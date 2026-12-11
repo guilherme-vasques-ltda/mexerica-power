@@ -18,6 +18,10 @@ export type CuaCall = {
   arguments?: Record<string, unknown>
   title?: string
   timeoutMs?: number
+  /** The standing-access kind the server classified this call as (MEP-393). */
+  computerAccess?: 'screen' | 'apps'
+  /** The owner approved this conversation on the chat card, not the computer's switch. */
+  approvedInChat?: boolean
 }
 
 export type CuaElicitation = { message: string; meta: Record<string, unknown> }

@@ -5,6 +5,7 @@ import { Sun as SunIcon, Moon as MoonIcon, Monitor as MonitorIcon } from 'lucide
 import { AppSelect } from '../../components/ui/select'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { useTheme } from '../../hooks/useTheme'
+import { api } from '../../api'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
 import { AppIconPicker } from '../../mexerica/AppIconPicker'
 import { AuditLogView } from '../AuditLogView'
@@ -12,6 +13,7 @@ import { TeamMembersView } from '../TeamMembersView'
 
 import { Field, SectionHeader } from './shared'
 
+import type { UserInfo } from '../../types'
 import type { ThemePreference } from '../../hooks/useTheme'
 import type { JournalChatTarget } from '../../lib/journalEvent'
 import type { LucideIcon } from 'lucide-react'
@@ -70,7 +72,21 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }
   { value: 'dark', label: t('Dark'), icon: MoonIcon },
 ]
 
-export function AppearanceSection() {
+/** Desktop locale codes in the backend's saved-language spelling (MEP-402). */
+function accountLanguage(code: string): string {
+  if (code === 'zh-CN') return 'zh-Hans'
+  if (code === 'zh-TW') return 'zh-Hant'
+
+  return code
+}
+
+export function AppearanceSection({
+  user,
+  onUserUpdated,
+}: {
+  user?: UserInfo
+  onUserUpdated?: (user: UserInfo) => void
+}) {
   const { preference, setPreference } = useTheme()
 
   return (
@@ -111,7 +127,30 @@ export function AppearanceSection() {
         <Field label={t('Language')}>
           <AppSelect
             value={locale}
-            onValueChange={(next) => setLocale(next as typeof locale)}
+            onValueChange={(next) => {
+              const code = next as typeof locale
+
+              // Save the choice on the account first (errors and push follow
+              // it everywhere), then switch this window. A failed save still
+              // switches locally; the server keeps the previous language.
+              void (async () => {
+                if (user) {
+                  try {
+                    const saved = await api.authUpdateProfile({
+                      name: user.name,
+                      username: user.username,
+                      avatarURL: user.avatarURL ?? '',
+                      language: accountLanguage(code),
+                    })
+
+                    onUserUpdated?.(saved)
+                  } catch {
+                    // Local switch below still applies.
+                  }
+                }
+                setLocale(code)
+              })()
+            }}
             options={LOCALES.map((l) => ({ value: l.code, label: l.name }))}
             ariaLabel={t('Language')}
           />

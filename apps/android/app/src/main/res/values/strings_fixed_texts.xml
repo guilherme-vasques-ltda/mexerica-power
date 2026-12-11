@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
+    <string name="fixed_use_passkey">Use a passkey</string>
     <string name="fixed_bot_make_failed">Couldn’t make this a Bot. Try again.</string>
     <string name="fixed_bot_turn_task_failed">Couldn’t turn this into a Task. Try again.</string>
     <string name="fixed_bot_open_failed">Couldn’t open this Bot. Try again.</string>
@@ -20,7 +21,6 @@
     <string name="fixed_choose_from_files">Choose this file from Files instead.</string>
     <string name="fixed_model_unavailable">Model unavailable</string>
     <string name="fixed_model_label">Model</string>
-    <string name="fixed_use_passkey">Use a passkey</string>
     <string name="fixed_started">Started</string>
     <string name="fixed_messaged">Messaged</string>
     <string name="fixed_continue_in_agent">Continue in agent</string>

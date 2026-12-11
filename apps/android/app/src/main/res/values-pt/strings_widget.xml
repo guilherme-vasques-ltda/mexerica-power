@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: pt-BR text for the Bot widgets. See NOTICE. -->
+<resources>
+    <string name="widget_bot_name">Bot</string>
+    <string name="widget_bots_name">Bots</string>
+    <string name="widget_bot_description">O estado de um Bot. Mostra o Bot que precisa de você, ou escolha um.</string>
+    <string name="widget_bots_description">O estado dos seus Bots, primeiro os que precisam de você.</string>
+    <string name="widget_bot_pick_hint">Deixe vazio para mostrar o Bot que precisa de você.</string>
+    <string name="widget_bots_pick_hint">Deixe vazio para mostrar primeiro os Bots que precisam de você.</string>
+    <string name="widget_caught_up">Tudo em dia</string>
+    <string name="widget_bot_not_found">Bot não encontrado</string>
+    <string name="widget_pick_another">Toque e segure para escolher outro Bot.</string>
+    <string name="widget_no_bots">Nenhum Bot ainda</string>
+    <string name="widget_create_bot">Crie um Bot no Mexerica para ver o estado dele aqui.</string>
+    <string name="widget_sign_in">Entrar no Mexerica</string>
+    <string name="widget_signed_out_message">Seus Bots e o estado deles aparecem aqui.</string>
+    <string name="widget_working">Trabalhando…</string>
+    <string name="widget_new_post">Mensagem nova</string>
+    <string name="widget_no_new_posts">Nenhuma mensagem nova</string>
+    <string name="widget_no_posts_yet">Nenhuma mensagem ainda</string>
+</resources>

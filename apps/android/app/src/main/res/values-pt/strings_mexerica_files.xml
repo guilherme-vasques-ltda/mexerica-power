@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Arquivos</string>
+    <string name="mexerica_files_open">Arquivos e mídias</string>
+    <string name="mexerica_files_takes_up">Ocupa %1$s</string>
+    <string name="mexerica_files_usage">%1$d%% usado · %2$s de %3$s · %4$s livre</string>
+    <string name="mexerica_files_usage_near">Quase sem espaço. Apague arquivos ou esvazie a lixeira para liberar espaço.</string>
+    <string name="mexerica_files_usage_full">Sem espaço. O Bot não consegue guardar arquivos novos até você liberar espaço.</string>
+    <string name="mexerica_files_usage_zero">Esta conta não tem espaço para arquivos. O Bot não consegue guardar arquivos novos.</string>
+    <string name="mexerica_files_biggest">O que mais ocupa espaço</string>
+    <string name="mexerica_files_folder_received">Recebidos</string>
+    <string name="mexerica_files_folder_generated">Gerados</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Conversas</string>
+    <string name="mexerica_files_folder_backups">Backups</string>
+    <string name="mexerica_files_folder_exports">Exportações</string>
+    <string name="mexerica_files_trash">Lixeira</string>
+    <string name="mexerica_files_trash_note">Arquivos na lixeira ainda ocupam espaço. Restaure ou apague de vez.</string>
+    <string name="mexerica_files_empty_trash">Esvaziar lixeira</string>
+    <string name="mexerica_files_empty_trash_title">Esvaziar a lixeira?</string>
+    <string name="mexerica_files_delete_many_title">Apagar estes arquivos de vez?</string>
+    <string name="mexerica_files_delete_many_body">Não dá para desfazer. %1$s (%2$s) serão apagados de vez e não poderão ser recuperados.</string>
+    <string name="mexerica_files_delete_one_title">Apagar “%1$s” de vez?</string>
+    <string name="mexerica_files_delete_one_body">Não dá para desfazer. O arquivo é apagado de vez e não pode ser recuperado.</string>
+    <string name="mexerica_files_delete_for_good">Apagar de vez</string>
+    <string name="mexerica_files_cancel">Cancelar</string>
+    <string name="mexerica_files_move_to_trash">Mover para a lixeira</string>
+    <string name="mexerica_files_restore">Restaurar</string>
+    <string name="mexerica_files_download">Baixar</string>
+    <string name="mexerica_files_deletion_title">O Bot pede para apagar arquivos de vez</string>
+    <string name="mexerica_files_deletion_lost">O que será perdido: %1$s, %2$s. Não dá para desfazer.</string>
+    <string name="mexerica_files_and_more">e mais %1$d</string>
+    <string name="mexerica_files_already_confirmed">Você já confirmou. A exclusão parou antes de terminar.</string>
+    <string name="mexerica_files_decline">Recusar</string>
+    <string name="mexerica_files_confirm">Confirmar</string>
+    <string name="mexerica_files_finish_deleting">Terminar de apagar</string>
+    <string name="mexerica_files_trash_empty">A lixeira está vazia</string>
+    <string name="mexerica_files_folder_empty">Nada nesta pasta</string>
+    <string name="mexerica_files_failed_load">Não foi possível carregar os arquivos</string>
+    <string name="mexerica_files_failed_change">Não foi possível alterar o arquivo</string>
+    <string name="mexerica_files_failed_download">Não foi possível baixar o arquivo</string>
+    <string name="mexerica_files_saved">Arquivo salvo</string>
+    <string name="mexerica_files_not_available">Indisponível</string>
+    <string name="mexerica_files_purge_on">Apagado de vez em %1$s</string>
+    <string name="mexerica_files_bucket_note">Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.</string>
+    <string name="mexerica_files_back">Voltar</string>
+    <string name="mexerica_files_retry">Tentar de novo</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">%1$d arquivo</item>
+        <item quantity="other">%1$d arquivos</item>
+    </plurals>
+</resources>

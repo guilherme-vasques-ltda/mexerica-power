@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ChatComposer -->
+    <string name="composer_draft_save_failed">Não foi possível salvar este rascunho. Libere espaço de armazenamento e tente de novo.</string>
+    <string name="composer_voice_unavailable">Escolha uma equipe e confirme sua escolha sobre o compartilhamento com IA para usar a entrada de voz.</string>
+    <string name="composer_voice_start_failed">Não foi possível iniciar a entrada de voz. Verifique a permissão do microfone e tente de novo.</string>
+    <string name="composer_voice_failed">A entrada de voz falhou</string>
+    <string name="composer_add_to_draft">Adicionar ao rascunho</string>
+    <string name="composer_ok">OK</string>
+    <string name="composer_discard_transcript">Descartar transcrição</string>
+    <string name="composer_recalled_files_failed">Os anexos na fila foram mantidos, mas não couberam neste rascunho. Remova um anexo e tente de novo.</string>
+    <string name="composer_files_still_loading">Espere os arquivos atuais terminarem de carregar e tente de novo.</string>
+    <string name="composer_max_files">Selecione no máximo 20 arquivos.</string>
+    <string name="composer_draft_changed_reading">O rascunho mudou durante a leitura dos arquivos. Selecione os arquivos de novo.</string>
+    <string name="composer_read_files_failed">Não foi possível ler os arquivos selecionados.</string>
+    <string name="composer_draft_changed_choosing">O rascunho mudou durante a escolha dos arquivos. Selecione os arquivos de novo.</string>
+    <string name="composer_share_save_failed">Não foi possível salvar este compartilhamento. Verifique os limites do rascunho e libere espaço de armazenamento, depois tente de novo.</string>
+    <string name="composer_sent_cleanup_failed">A mensagem foi aceita, mas a limpeza do rascunho salvo falhou. Não envie de novo.</string>
+    <string name="composer_drafts_update_failed">Não foi possível atualizar os rascunhos salvos. Libere espaço de armazenamento antes de enviar.</string>
+    <string name="composer_suggested_next">Próxima mensagem sugerida</string>
+    <string name="composer_computers">Computadores</string>
+    <string name="composer_loading_computers">Carregando computadores…</string>
+    <string name="composer_computer_pick_failed">Seleção de computador indisponível. O IAM não foi alterado.</string>
+    <string name="composer_reading_files">Lendo arquivos…</string>
+    <string name="composer_model">Modelo</string>
+    <string name="composer_credentials">Credenciais</string>
+    <string name="composer_credentials_count">Credenciais · %1$d</string>
+    <string name="composer_computers_count">Computadores · %1$d</string>
+    <string name="composer_queue_a_message">Enfileirar uma mensagem</string>
+    <string name="composer_ask_nuphos">Pergunte qualquer coisa ao Nuphos</string>
+    <string name="composer_remove_attachment_failed">Não foi possível remover este anexo salvo. Verifique o armazenamento e tente de novo.</string>
+    <string name="composer_photos">Fotos</string>
+    <string name="composer_files">Arquivos</string>
+    <string name="composer_paste">Colar</string>
+    <string name="composer_paste_failed">Não foi possível colar este item. Tente escolhê-lo em Arquivos.</string>
+    <string name="composer_runtime_usage">Uso do runtime</string>
+    <string name="composer_queue_message">Enfileirar mensagem</string>
+    <string name="composer_remove">Remover</string>
+    <string name="composer_content_only">Só há suporte para anexos de provedores de conteúdo.</string>
+    <string name="composer_open_file_failed">Não foi possível abrir o arquivo selecionado.</string>
+
+    <!-- CredentialSheets -->
+    <string name="composer_clear_all">Limpar tudo</string>
+    <string name="composer_select_all">Selecionar tudo</string>
+    <string name="composer_all_credentials">Todas as credenciais</string>
+    <string name="composer_all_computers">Todos os computadores</string>
+    <string name="composer_all_credentials_footer">Inclui as credenciais adicionadas depois.</string>
+    <string name="composer_all_computers_footer">Inclui os computadores adicionados depois.</string>
+    <string name="composer_choose_computers">Escolher computadores</string>
+    <string name="composer_clear">Limpar</string>
+    <string name="composer_retry">Tentar de novo</string>
+    <string name="composer_loading_iam">Carregando IAM…</string>
+    <string name="composer_no_computers">Nenhum computador disponível. Conecte um computador no Nuphos para usá-lo aqui.</string>
+    <string name="composer_no_computers_or_iam">Nenhum computador ou IAM disponível. Conecte um computador ou uma conta na nuvem no Nuphos para usá-los aqui.</string>
+    <string name="composer_allow_computers">Permitir que este agente opere os computadores que você selecionar.</string>
+    <string name="composer_permission_mode">Modo de permissão</string>
+
+    <!-- ConversationAgentSheet -->
+    <string name="composer_load_runtimes_failed">Não foi possível carregar os runtimes.</string>
+    <string name="composer_switch_runtime_failed">Não foi possível trocar de runtime. Atualize e tente de novo.</string>
+    <string name="composer_switching_runtime">Trocando de runtime…</string>
+    <string name="composer_runtime_view_only">Você pode ver o runtime desta tarefa, mas não pode movê-lo.</string>
+    <string name="composer_runtime_wait">Espere a mensagem sendo enviada ou o envio do arquivo terminar e troque de runtime.</string>
+    <string name="composer_loading_runtimes">Carregando runtimes…</string>
+    <string name="composer_no_runtimes">Nenhum runtime disponível.</string>
+    <string name="composer_no_runtimes_body">Abra o Nuphos no seu computador para adicionar um Box ou conectar seu próprio computador.</string>
+    <string name="composer_manage_runtimes">Gerenciar computadores e runtimes</string>
+    <string name="composer_refresh_runtimes">Atualizar runtimes</string>
+    <string name="composer_move_to">Mover para %1$s?</string>
+    <string name="composer_move_local_body">Este runtime roda no seu computador. Depois da mudança, as pessoas desta tarefa só poderão responder se puderem usar este computador; as outras ainda poderão ler.</string>
+    <string name="composer_move">Mover</string>
+
+    <!-- ModelSettingsSheet -->
+    <string name="composer_changes_not_applied">As alterações não foram aplicadas.</string>
+    <string name="composer_updating_model">Atualizando configurações do modelo…</string>
+    <string name="composer_changes_after_reply">As alterações valem depois desta resposta.</string>
+    <string name="composer_cancel_pending">Cancelar alterações pendentes</string>
+    <string name="composer_runtime_offline">Este runtime está offline. As configurações do modelo voltam quando ele se reconectar.</string>
+    <string name="composer_runtime_no_model">Este runtime não oferece configurações de modelo.</string>
+
+    <!-- IncomingShareSheet -->
+    <string name="composer_share_open_failed">Não foi possível abrir este rascunho. Seu compartilhamento não foi enviado.</string>
+    <string name="composer_share_no_workspace">Abra uma equipe em Conta para receber este compartilhamento. Nada foi enviado.</string>
+    <string name="composer_preparing_draft">Preparando rascunho</string>
+    <string name="composer_open_draft_failed">Não foi possível abrir o rascunho</string>
+    <string name="composer_preparing_share">Preparando o conteúdo compartilhado…</string>
+    <string name="composer_opening_draft">Abrindo seu novo rascunho. Nada foi enviado.</string>
+    <string name="composer_cancel_share">Cancelar compartilhamento</string>
+
+    <!-- ServerQueuedMessages -->
+    <string name="composer_queued_messages">Mensagens na fila</string>
+    <string name="composer_queue_usage_held">Sem uso disponível. Elas rodam quando o uso for redefinido.</string>
+    <string name="composer_queue_usage_held_days">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dd %2$dh.</string>
+    <string name="composer_queue_usage_held_hours">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dh %2$dmin.</string>
+    <string name="composer_queue_usage_held_minutes">Sem uso disponível. Elas rodam quando o uso for redefinido em %1$dmin.</string>
+    <string name="composer_refresh_queue">Atualizar fila</string>
+    <string name="composer_taken_back">Retirada. Restaure este texto antes de sair da tarefa.</string>
+    <string name="composer_queued_attachment">Anexo na fila</string>
+    <string name="composer_restore_draft">Restaurar rascunho</string>
+    <string name="composer_edit">Editar</string>
+    <string name="composer_send_into_turn">Enviar para o turno</string>
+
+    <!-- SecretCard -->
+    <string name="composer_secret_saved">%1$s salvo no runtime da tarefa.</string>
+    <string name="composer_secret_closed">Solicitação de %1$s encerrada. Peça ao agente para solicitá-la de novo.</string>
+    <string name="composer_secret_owner_only">Só o dono desta tarefa pode fornecer este segredo.</string>
+    <string name="composer_secret_busy">O agente está trabalhando. Você pode enviar isto quando o turno dele terminar.</string>
+    <string name="composer_secret_save_failed">Não foi possível salvar no runtime do agente: %1$s</string>
+    <string name="composer_unknown_error">erro desconhecido</string>
+    <string name="composer_secret_needed">Segredo necessário:</string>
+    <string name="composer_paste_value">Cole o valor</string>
+    <string name="composer_saving">Salvando…</string>
+    <string name="composer_send_securely">Enviar com segurança</string>
+    <string name="composer_secret_footer">O valor é gravado em um arquivo no runtime da tarefa e nunca aparece nesta tarefa.</string>
+    <string name="composer_secret_details_needed">Detalhes necessários para %1$s</string>
+    <string name="composer_secret_fields_footer">Os valores são gravados em arquivos no runtime da tarefa e informados em %1$s sem passar por esta tarefa.</string>
+    <string name="composer_secret_reveal">Mostrar valores</string>
+    <string name="composer_secret_hide">Ocultar valores</string>
+
+    <!-- TransferCard -->
+    <string name="composer_attachments_unavailable">Anexos indisponíveis</string>
+    <string name="composer_attachments">Anexos</string>
+    <string name="composer_loading_attachments">Carregando anexos…</string>
+    <string name="composer_save_file">Salvar %1$s</string>
+    <string name="composer_downloading">Baixando…</string>
+    <string name="composer_attachments_expired">Anexos expirados ou indisponíveis</string>
+    <string name="composer_save_failed">Não foi possível salvar o arquivo. Tente de novo.</string>
+    <string name="composer_retry_attachments">Tentar de novo os anexos</string>
+</resources>

@@ -27,7 +27,6 @@
     <string name="storetext_runtime_selected">Runtime selecionado para novas tarefas. O registro não confirma que o provedor está pronto.</string>
     <string name="storetext_runtime_signin_maybe_started">O login pode ter começado. Leia o status salvo antes de reiniciar.</string>
     <string name="storetext_runtime_signin_other_saved">Há outro login salvo. Esta tentativa não pode enviá-lo nem cancelá-lo.</string>
-    <string name="storetext_runtime_signin_connected">Login no provedor conectado. Atualizando o registro salvo do runtime; ainda não está confirmado que ele está pronto.</string>
     <string name="storetext_runtime_signin_invalid_answer">Informe uma resposta válida para a etapa atual do login.</string>
     <string name="storetext_runtime_signin_other_ignored">Uma resposta de outro login foi ignorada.</string>
     <string name="storetext_runtime_signin_cancelled">Login cancelado. O runtime registrado continua salvo.</string>

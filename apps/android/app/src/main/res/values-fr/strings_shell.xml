@@ -165,5 +165,4 @@
     <string name="shell_use_recovery_code">Utiliser un code de récupération</string>
     <string name="shell_use_authenticator">Utiliser votre application d’authentification</string>
     <string name="shell_verifying">Vérification…</string>
-    <string name="shell_server_cloud_settings">Mexerica Cloud · Paramètres du serveur</string>
 </resources>

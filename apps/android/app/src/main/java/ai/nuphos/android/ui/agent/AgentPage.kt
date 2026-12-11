@@ -251,7 +251,7 @@ fun AgentPage(
                                     if (row.divider) HorizontalDivider(Modifier.padding(vertical = 8.dp).testTag("tasks-attention-divider"), color = MaterialTheme.colorScheme.outlineVariant)
                                     if (row.conversation.isProject) ProjectRow(row, toggle) else
                                     ConversationTreeRow(row,
-                                        ConversationNesting.status(row) { store.historyObservation(it)?.label(maxOf(statusClock, RuntimeObservation.now())) },
+                                        ConversationNesting.status(row) { store.historyObservation(it)?.kind(maxOf(statusClock, RuntimeObservation.now())) },
                                         onWatch = if (store.canWatch(row.conversation)) ({ scope.launch { store.setWatching(row.conversation) } }) else null,
                                         watchBusy = store.isChangingWatch(row.conversation.sessionId),
                                         onUnlink = if (store.canUnlink(row.conversation)) ({ store.clearUnlinkError(); unlinkTarget = row.conversation }) else null,
@@ -302,7 +302,7 @@ private fun RefreshableHistoryState(content: @Composable () -> Unit) {
 
 /** Cap visual indentation so malformed/deep trees cannot squeeze the title off-screen. */
 @Composable
-internal fun ConversationTreeRow(row: ConversationNesting.Row, status: String?, onToggle: () -> Unit, onClick: () -> Unit, onUnlink: (() -> Unit)? = null, unlinking: Boolean = false, onWatch: (() -> Unit)? = null, watchBusy: Boolean = false, selected: Boolean = false, interactions: ConversationRowInteractions = remember { ConversationRowInteractions() }, onArchive: (() -> Unit)? = null, actionBusy: Boolean = false, onRename: (() -> Unit)? = null, onSetBot: (() -> Unit)? = null) {
+internal fun ConversationTreeRow(row: ConversationNesting.Row, status: ConversationNesting.Status?, onToggle: () -> Unit, onClick: () -> Unit, onUnlink: (() -> Unit)? = null, unlinking: Boolean = false, onWatch: (() -> Unit)? = null, watchBusy: Boolean = false, selected: Boolean = false, interactions: ConversationRowInteractions = remember { ConversationRowInteractions() }, onArchive: (() -> Unit)? = null, actionBusy: Boolean = false, onRename: (() -> Unit)? = null, onSetBot: (() -> Unit)? = null) {
     val depth = row.depth.coerceAtMost(4)
     val levelDescription = stringResource(R.string.agent_sub_agent_level, row.depth)
     Box(Modifier.fillMaxWidth().treeLines(row, MaterialTheme.colorScheme.outlineVariant).semantics {
@@ -373,7 +373,7 @@ internal fun Modifier.treeLines(row: ConversationNesting.Row, line: androidx.com
 }
 
 @Composable
-internal fun ConversationRow(conversation: AgentConversation, status: String?, threads: Int = 0, folded: Boolean = false, onToggle: () -> Unit = {}, onClick: () -> Unit, onUnlink: (() -> Unit)? = null, unlinking: Boolean = false, onWatch: (() -> Unit)? = null, watchBusy: Boolean = false, selected: Boolean = false, interactions: ConversationRowInteractions = remember { ConversationRowInteractions() }, onArchive: (() -> Unit)? = null, actionBusy: Boolean = false, onRename: (() -> Unit)? = null, onSetBot: (() -> Unit)? = null, depth: Int = 0) {
+internal fun ConversationRow(conversation: AgentConversation, status: ConversationNesting.Status?, threads: Int = 0, folded: Boolean = false, onToggle: () -> Unit = {}, onClick: () -> Unit, onUnlink: (() -> Unit)? = null, unlinking: Boolean = false, onWatch: (() -> Unit)? = null, watchBusy: Boolean = false, selected: Boolean = false, interactions: ConversationRowInteractions = remember { ConversationRowInteractions() }, onArchive: (() -> Unit)? = null, actionBusy: Boolean = false, onRename: (() -> Unit)? = null, onSetBot: (() -> Unit)? = null, depth: Int = 0) {
     val rename = stringResource(R.string.agent_rename)
     val watch = stringResource(if (conversation.watching == true) R.string.agent_unwatch else R.string.agent_watch)
     val unlink = stringResource(if (unlinking) R.string.agent_unlinking else R.string.agent_unlink)
@@ -399,14 +399,20 @@ internal fun ConversationRow(conversation: AgentConversation, status: String?, t
             Row(
                 Modifier.padding(end = 4.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-            ) {
+) {
+                val statusLabel = when (status) {
+                    ConversationNesting.Status.RUNNING -> stringResource(R.string.convtext_status_running)
+                    ConversationNesting.Status.PAUSED -> stringResource(R.string.convtext_status_paused)
+                    ConversationNesting.Status.BACKGROUND_TOOLS -> stringResource(R.string.convtext_status_background_tools)
+                    else -> null
+                }
                 // As on iOS: the status sits in a gutter before the runtime mark, never a face.
                 Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
-                    if (status == "Running") {
-                        CircularProgressIndicator(Modifier.size(10.dp).semantics { stateDescription = status }, strokeWidth = 1.5.dp)
-                    } else if (status != null && status != "Unread") {
-                        Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape).semantics { stateDescription = status })
-                    } else if (status == "Unread" || HistoryStatus.unread(conversation)) {
+                    if (status == ConversationNesting.Status.RUNNING) {
+                        CircularProgressIndicator(Modifier.size(10.dp).semantics { stateDescription = statusLabel.orEmpty() }, strokeWidth = 1.5.dp)
+                    } else if (status == ConversationNesting.Status.PAUSED || status == ConversationNesting.Status.BACKGROUND_TOOLS) {
+                        Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape).semantics { stateDescription = statusLabel.orEmpty() })
+                    } else if (status == ConversationNesting.Status.UNREAD || HistoryStatus.unread(conversation)) {
                         val unread = stringResource(R.string.agent_unread_reply)
                         Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.onSurface, CircleShape).semantics { stateDescription = unread })
                     }
@@ -418,7 +424,7 @@ internal fun ConversationRow(conversation: AgentConversation, status: String?, t
                 }
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(conversation.displayTitle, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(meta(conversation, status?.takeUnless { it == "Unread" }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
+                    Text(meta(conversation, statusLabel), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.52f), maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (threads > 0) {
                     val foldState = stringResource(if (folded) R.string.agent_collapsed else R.string.agent_expanded)

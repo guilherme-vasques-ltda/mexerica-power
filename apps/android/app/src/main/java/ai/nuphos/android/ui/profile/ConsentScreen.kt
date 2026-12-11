@@ -34,7 +34,9 @@ fun ConsentScreen(user: NuphosUser) {
         Button(onClick = { auth.setAIConsent(true) }, enabled = !auth.consentBusy && auth.consentVersion == AccountApi.AI_CONSENT_VERSION,
             modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_consent_agree)) }
         TextButton(onClick = { account = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_consent_not_now)) }
-        TextButton(onClick = { auth.loadAIConsent() }, enabled = !auth.consentBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_consent_retry)) }
+        if (auth.consentError != null) {
+            TextButton(onClick = { auth.loadAIConsent() }, enabled = !auth.consentBusy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.profile_consent_retry)) }
+        }
     }
     if (account) ProfileSheet(user) { account = false }
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Ler em voz alta</string>
+    <string name="mexerica_voice_read_stop">Parar a leitura</string>
+    <string name="mexerica_voice_read_failed">Não foi possível ler a resposta em voz alta</string>
+    <string name="mexerica_voice_read_device">Voz deste celular (grátis)</string>
+    <string name="mexerica_voice_read_help">Usada pelo botão de ouvir embaixo de cada resposta. A voz de um provedor é cobrada na sua chave; a voz do celular é grátis e não sai deste celular.</string>
+    <string name="mexerica_voice_read_key_missing">Adicione uma chave que funcione para esta voz em Ajustes > Voz.</string>
+    <string name="mexerica_voice_read_busy">O provedor de voz está ocupado. Tente de novo mais tarde.</string>
+</resources>

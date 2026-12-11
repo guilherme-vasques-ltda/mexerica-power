@@ -227,10 +227,17 @@ struct MexericaPrivateRoomView: View {
             let hostFingerprint = MexericaPrivateRoomCrypto.fingerprint(
                 publicKey: Data(base64Encoded: host.publicKey) ?? Data())
 
-            // 3) Pin check: same host device with a changed key blocks before
-            // anything is wrapped or sent. A matching pin proceeds quietly;
-            // no pin (or a different host device) asks for visible confirmation.
-            if let pin = MexericaPrivateRoomDeviceKey.pinnedHost(token: token), pin.deviceId == host.id {
+            // 3) Pin check (Safe R2 cheap notes): an existing pin must match
+            // exactly — same device id AND same fingerprint — or creation
+            // blocks before anything is wrapped. A different host device id
+            // never re-asks for confirmation and never replaces the pin.
+            // Only with no pin at all does the first-time trust alert apply.
+            if let pin = MexericaPrivateRoomDeviceKey.pinnedHost(token: token) {
+                guard pin.deviceId == host.id else {
+                    failure = String(localized: "The bot's computer is a different device than the one you trusted. Nothing was sent.")
+                    busy = false
+                    return
+                }
                 guard pin.fingerprint == hostFingerprint else {
                     failure = String(localized: "The bot computer's key changed since you trusted it. Nothing was sent.")
                     busy = false
@@ -275,14 +282,15 @@ struct MexericaPrivateRoomView: View {
         return (String(parts[0]), String(parts[1]))
     }
 
-    /// Pins the host pair, then mints the room: the client-generated roomId
-    /// is exactly the vault name (AAD) for the wraps and every packet.
+    /// Mints the room under the client-generated roomId (v3: it binds the
+    /// wraps via HPKE info and every packet via its AAD). The returned
+    /// roomId must be exactly the one generated here — a different id fails
+    /// before the room is used or the host pair is pinned (Safe R2 note).
     private func proceed(myDevice: MexericaPrivateRoomAPI.VaultDevice, host: MexericaPrivateRoomAPI.VaultDevice, fingerprint: String, botId: String) async {
         busy = true
         failure = nil
         defer { busy = false }
         do {
-            try MexericaPrivateRoomDeviceKey.pinHost(token: token, deviceId: host.id, fingerprint: fingerprint)
             let newRoomId = UUID().uuidString.lowercased()
             let key = MexericaPrivateRoomCrypto.newRoomKey()
             let wraps = try [myDevice, host].map { device -> MexericaPrivateRoomAPI.KeyWrap in
@@ -292,7 +300,12 @@ struct MexericaPrivateRoomView: View {
             let room = try await MexericaPrivateRoomAPI.createRoom(
                 token: token, roomId: newRoomId, botSessionId: botId,
                 hostVaultDeviceId: host.id, keys: wraps)
-            roomId = room.roomId
+            guard room.roomId == newRoomId else {
+                failure = String(localized: "The server returned a different room. Nothing was used.")
+                return
+            }
+            try MexericaPrivateRoomDeviceKey.pinHost(token: token, deviceId: host.id, fingerprint: fingerprint)
+            roomId = newRoomId
             roomKey = key
             myDeviceId = myDevice.id
             after = 0

@@ -6,6 +6,7 @@ import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { BRAND_NAME } from '@/mexerica/brand'
+import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
 
 import { getConversationBySessionId } from './db'
 import { clearReplyFailed, pushTimelineEvent } from './db/participants'
@@ -49,11 +50,16 @@ async function tellOwnerSignedOut(
   const reason = withOutdatedHint(`its ${label}sign-in is no longer valid.`, error)
   const agentName = agent.title || `${BRAND_NAME} agent`
 
+  const language = await accountLanguage(agent.userId)
+
   notify([agent.userId], {
     sessionId: agent.sessionId,
     teamId: agent.teamId,
-    title: 'Bot signed out',
-    body: `${agentName} could not reply in a channel: ${reason ?? ''} Sign the agent in again.`,
+    title: pushTemplate(language, 'botSignedOutTitle'),
+    body: fillTemplate(pushTemplate(language, 'botSignedOutBody'), {
+      agent: agentName,
+      reason: reason ?? '',
+    }),
   })
 }
 

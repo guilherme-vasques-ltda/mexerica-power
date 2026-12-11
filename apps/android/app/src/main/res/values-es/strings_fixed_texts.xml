@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
+    <string name="fixed_use_passkey">Usar llave de acceso</string>
     <string name="fixed_bot_make_failed">No se pudo convertir en Bot. Inténtalo de nuevo.</string>
     <string name="fixed_bot_turn_task_failed">No se pudo convertir en Tarea. Inténtalo de nuevo.</string>
     <string name="fixed_bot_open_failed">No se pudo abrir este Bot. Inténtalo de nuevo.</string>
@@ -20,7 +21,6 @@
     <string name="fixed_choose_from_files">Elige este archivo desde la app Archivos.</string>
     <string name="fixed_model_unavailable">Modelo no disponible</string>
     <string name="fixed_model_label">Modelo</string>
-    <string name="fixed_use_passkey">Usar llave de acceso</string>
     <string name="fixed_started">Inició</string>
     <string name="fixed_messaged">Envió mensaje</string>
     <string name="fixed_continue_in_agent">Continuar en el agente</string>

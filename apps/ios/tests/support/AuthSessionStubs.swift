@@ -50,7 +50,7 @@ enum AccountAPI {
         if path == "ai-consent", let consentReply { return try await consentReply(token ?? "") as! T }
         if path == "email/verify-code", let mfaChallenge { throw NuphosAPI.Failure.mfaRequired(token: mfaChallenge) }
         if path == "mfa/verify", body?["mfaToken"] as? String != mfaChallenge || body?["code"] as? String != "654321" {
-            throw NuphosAPI.Failure.http(401, message: "That code is not valid")
+            throw NuphosAPI.Failure.http(401, message: "That code is not valid", serverCode: "invalid_mfa_code")
         }
         let json: Any = path == "ai-consent"
             ? ["version": aiConsentVersion, "accepted": true]

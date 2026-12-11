@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plans_title_fallback">Plano</string>
+    <string name="plans_back">Voltar</string>
+    <string name="plans_actions">Ações</string>
+    <string name="plans_mark_unplanned">Marcar como não planejado</string>
+    <string name="plans_plan_number">Plano %1$s</string>
+    <string name="plans_untitled">Plano sem título</string>
+    <string name="plans_still_building">O agente ainda está montando este plano — etapas, custo e risco chegam antes de ele poder ser aprovado.</string>
+    <string name="plans_decisions">Decisões</string>
+    <string name="plans_steps">Etapas</string>
+    <string name="plans_cost">Custo</string>
+    <string name="plans_cost_one_time">"Único  %1$s"</string>
+    <string name="plans_cost_monthly">"Mensal  %1$s"</string>
+    <string name="plans_cost_savings">"Economia  %1$s"</string>
+    <string name="plans_risk">Risco</string>
+    <string name="plans_risk_worst_case">"Pior caso  %1$s"</string>
+    <string name="plans_approval">Aprovação</string>
+    <string name="plans_approval_requester">Solicitante %1$s</string>
+    <string name="plans_approval_team">Equipe %1$d/%2$d</string>
+    <string name="plans_loading">Carregando plano…</string>
+    <string name="plans_unplan_confirm_title">Marcar o plano %1$s como não planejado?</string>
+    <string name="plans_unplan_confirm_body">O plano é mantido para consulta, mas não será mais executado.</string>
+    <string name="plans_error_title">Algo deu errado</string>
+    <string name="plans_ok">OK</string>
+    <string name="plans_approval_notice_title">Aprovação do plano</string>
+    <string name="plans_approval_already_recorded">Sua aprovação já está registrada neste plano.</string>
+    <string name="plans_approve_failed">Não foi possível aprovar o plano.</string>
+    <plurals name="plans_step_count">
+        <item quantity="one">Etapas: %1$d</item>
+        <item quantity="other">Etapas: %1$d</item>
+    </plurals>
+    <plurals name="plans_job_count">
+        <item quantity="one">Tarefas: %1$d</item>
+        <item quantity="other">Tarefas: %1$d</item>
+    </plurals>
+    <plurals name="plans_command_count">
+        <item quantity="one">Comandos: %1$d</item>
+        <item quantity="other">Comandos: %1$d</item>
+    </plurals>
+    <plurals name="plans_approvals_recorded">
+        <item quantity="one">Aprovações registradas: %1$d</item>
+        <item quantity="other">Aprovações registradas: %1$d</item>
+    </plurals>
+</resources>

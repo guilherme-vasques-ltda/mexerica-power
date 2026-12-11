@@ -102,6 +102,16 @@ export function WhatsappView({
               </Button>
             )}
           </div>
+          {capabilities.host && number.state === 'reconnecting' && (
+            <div
+              role="alert"
+              className="flex gap-2 rounded-lg border border-line-control px-3 py-2.5"
+            >
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" strokeWidth={1.8} />
+              <p className="text-secondary">{waText.hostPaused()}</p>
+            </div>
+          )}
+          {capabilities.host && <p className="text-xs text-secondary">{waText.hostBridgeNote()}</p>}
           {!linked && (
             <WhatsappPairing
               teamId={teamId}

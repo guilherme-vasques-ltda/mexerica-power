@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Carregando suas chaves salvas…</string>
+    <string name="mexerica_voice_provider_limited">O provedor está limitando os pedidos. Espere alguns minutos e tente de novo.</string>
+    <string name="mexerica_voice_keys_failed">Não foi possível carregar suas chaves salvas.</string>
+</resources>
