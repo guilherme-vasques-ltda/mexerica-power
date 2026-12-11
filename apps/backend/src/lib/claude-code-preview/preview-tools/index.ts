@@ -17,6 +17,7 @@ import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
+import { driveToolModule } from '@/mexerica/drive/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
 import { withReactionTools } from '@/mexerica/reactions/tools'
@@ -28,23 +29,25 @@ import { publishPreviewFrame } from '../run-frame-bridge'
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
 import { dispatcherModule } from './antigravity-dispatcher'
 import { boxToolModule } from './boxes'
-import { connectorToolModule } from './connectors'
-import { decisionToolModule } from './decisions'
 import { channelInviteToolModule } from './channel-invites'
 import { channelToolModule } from './channels'
-import { reactionToolModule } from './reactions'
-import { stickerToolModule } from './sticker'
-import { meetingToolModule } from './meetings'
+import { connectorToolModule } from './connectors'
+import { decisionToolModule } from './decisions'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
 import { localCuaToolModule } from './local-cua'
 import { localExecToolModule } from './local-exec'
-import { slackPreviewToolModule } from './slack'
+import { meetingToolModule } from './meetings'
+import { memoryAudience } from './memory-audience'
+import { guardedMemoryTools } from './memory-guard'
+import { reactionToolModule } from './reactions'
 import { sessionResourceToolModule } from './session-resources'
+import { slackPreviewToolModule } from './slack'
+import { stickerToolModule } from './sticker'
 import { threadToolModule } from './threads'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
-import type { MemoryTool } from '@/lib/agent/memory-slots/types'
+import type { MemoryToolContext } from '@/lib/agent/memory-slots/types'
 
 async function settleActivity(tasks: Promise<unknown>[]): Promise<void> {
   try {
@@ -87,7 +90,10 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     teamId: ctx.teamId,
     requestId: `mcp-${randomUUID()}`,
     emitFrame: (frame) => {
-      void publishPreviewFrame(ctx, frame).catch(() => null)
+      const pending = settleActivity([publishPreviewFrame(ctx, frame)])
+
+      pendingActivity.add(pending)
+      void pending.finally(() => pendingActivity.delete(pending))
     },
     recordEvent: recordAgentEvent,
   })
@@ -110,7 +116,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     },
   })
 
-  const tools = resolution.provider.tools.create({
+  const context: MemoryToolContext = {
     userId: ctx.userId,
     teamId: ctx.teamId,
     conversationId: ctx.sessionId,
@@ -130,33 +136,15 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
         return null
       }
     },
-  })
-
-  return Object.fromEntries(
-    Object.entries(tools).map(([name, tool]) => [name, flushMemoryActivity(tool, pendingActivity)]),
-  )
-}
-
-/** Provider observers are synchronous by SPI contract. Hold the MCP result
- * until every activity frame they started has reached the hosting turn, so
- * the finalizer cannot snapshot attribution first. */
-function flushMemoryActivity(tool: MemoryTool, pending: Set<Promise<void>>): MemoryTool {
-  const execute = tool.execute
-
-  if (!execute) return tool
-
-  return {
-    ...tool,
-    execute: async (input, options) => {
-      try {
-        const output: unknown = await execute(input, options)
-
-        return output
-      } finally {
-        await Promise.all(pending)
-      }
-    },
   }
+
+  return guardedMemoryTools(
+    resolution.providerId,
+    resolution.provider,
+    context,
+    () => memoryAudience(ctx),
+    () => Promise.all(pendingActivity).then(() => {}),
+  )
 }
 
 /** Every AI SDK tool set the preview adapts, keyed by group for the report. */
@@ -202,6 +190,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => botStorageToolModule(ctx),
+  (ctx) => driveToolModule(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
 ]

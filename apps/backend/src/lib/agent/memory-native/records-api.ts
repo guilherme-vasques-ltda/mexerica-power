@@ -15,7 +15,8 @@ import {
   recordToItem,
   VISIBLE_PLAYBOOK_STATUSES,
 } from './records-api-items'
-import { agentMemories, LIVE_RECORD_FILTER, teamMemories } from './store'
+import { agentMemories, LIVE_RECORD_FILTER, memoryRecordAccessFilter, teamMemories } from './store'
+import { memorySessionAccessFilter } from './store/shared'
 
 import type { NativeCursor } from './records-api-items'
 import type {
@@ -67,10 +68,7 @@ export async function listAutoLearnedIngestItems(
       conversationId,
       source: 'auto_ingest',
       ...(onlyMemoryId ? { _id: new ObjectId(onlyMemoryId) } : {}),
-      $or: [
-        { scope: 'personal', ownerUserId: userId },
-        ...(teamId ? [{ scope: 'team' as const, teamId }] : []),
-      ],
+      $and: [memoryRecordAccessFilter(userId, teamId), memorySessionAccessFilter(conversationId)],
     })
     .sort({ createdAt: 1 })
     .limit(10)
@@ -102,10 +100,7 @@ export async function getFlatMemoryIngestItemById(
     _id: new ObjectId(memoryId),
     ...LIVE_RECORD_FILTER,
     conversationId,
-    $or: [
-      { scope: 'personal', ownerUserId: userId },
-      ...(teamId ? [{ scope: 'team' as const, teamId }] : []),
-    ],
+    $and: [memoryRecordAccessFilter(userId, teamId), memorySessionAccessFilter(conversationId)],
   })
 
   if (!row) return null

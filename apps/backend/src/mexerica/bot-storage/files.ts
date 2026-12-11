@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { extname } from 'node:path'
 
@@ -143,10 +144,10 @@ export async function listFiles(space: StorageSpace, folder: string, trash: bool
         await storageFiles().distinct('folder', {
           spaceId: space._id,
           trashedAt: { $exists: false },
-          folder: { $regex: `^${escape(folder)}/` },
+          folder: { $regex: folder ? `^${escape(folder)}/` : '.' },
         })
       )
-        .map((path) => path.slice(folder.length + 1).split('/')[0] ?? '')
+        .map((path) => path.slice(folder ? folder.length + 1 : 0).split('/')[0] ?? '')
         .filter((name, index, all) => name && all.indexOf(name) === index)
 
   return { files: files.map(publicFile), folders }

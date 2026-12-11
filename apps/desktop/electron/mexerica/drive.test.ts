@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { driveRequest } from '../../src/mexerica/drive/paths.ts'
+
+import type { DriveOperation, DriveTarget } from '../../src/mexerica/drive/contract'
+import type { IpcMainInvokeEvent } from 'electron'
+
+const api = 'https://drive.invalid/base'
+const target = { scope: 'personal' } as const
+const download = { kind: 'download', target, id: 'file', name: 'doc.md' } as const
+const upload = {
+  kind: 'upload',
+  target,
+  folder: 'work',
+  name: 'doc.md',
+  bytes: new ArrayBuffer(4),
+  contentType: 'text/plain',
+} as const
+
+test('Drive routes preserve scope and reject unknown targets, path injection and invalid versions', () => {
+  const paths: [DriveTarget, string][] = [
+    [target, '/agent/teams/team/personal/mexerica-storage/files?folder=a%2Fb%3F%26'],
+    [{ scope: 'team' }, '/agent/teams/team/mexerica-storage/files?folder=a%2Fb%3F%26'],
+    [
+      { scope: 'group', ref: 'my-room' },
+      '/agent/channels/my-room/mexerica-storage/files?teamId=team&folder=a%2Fb%3F%26',
+    ],
+    [
+      { scope: 'bot', ref: 'bot' },
+      '/agent/bots/bot/mexerica-storage/files?teamId=team&folder=a%2Fb%3F%26',
+    ],
+  ]
+
+  for (const [space, path] of paths) {
+    assert.deepEqual(driveRequest('team', { kind: 'files', target: space, folder: 'a/b?&' }), {
+      method: 'GET',
+      path,
+    })
+  }
+  assert.throws(() => driveRequest('..', download))
+  assert.throws(() => driveRequest('team', { ...download, id: 'f?other' }))
+  assert.throws(() => driveRequest('team', { ...download, target: { scope: 'group' } }))
+  assert.throws(() => driveRequest('team', { kind: 'read', id: 'doc', version: 0 }))
+  assert.throws(() => driveRequest('team', { kind: 'read', id: 'doc', version: Infinity }))
+  assert.throws(() => driveRequest('team', { ...upload, bytes: {} as ArrayBuffer }))
+  assert.equal(
+    driveRequest('team', { kind: 'read', id: 'doc', version: 'wiki' }).path,
+    '/agent/teams/team/drive/documents/doc?version=wiki',
+  )
+  assert.throws(() => driveRequest('team', { kind: 'access', id: 'doc?other', wiki: false }))
+  assert.equal(
+    driveRequest('team', { kind: 'access', id: 'doc', wiki: true }).path,
+    '/agent/teams/team/drive/documents/doc?accessOnly=true&version=wiki',
+  )
+  assert.deepEqual(driveRequest('team', upload).body, {
+    size: 4,
+    contentType: 'text/plain',
+    name: 'doc.md',
+    folder: 'work',
+  })
+})
+
+class HttpError extends Error {
+  status = 409
+}
+
+test('main pins the account, preserves edit conflicts and only transfers signed objects at its own origin', async (t) => {
+  const controller = new AbortController()
+  const account = { api, signal: controller.signal }
+  const ticket = `${api}/mexerica-storage/objects/ticket`
+  let url = 'https://other.invalid/mexerica-storage/objects/ticket'
+  let canceled = true
+  let calls = 0
+  const files: unknown[][] = []
+  const puts: unknown[][] = []
+
+  t.mock.module('electron', {
+    namedExports: {
+      BrowserWindow: { fromWebContents: () => null },
+      dialog: { showSaveDialog: async () => ({ canceled, filePath: 'simulated.md' }) },
+    },
+  })
+  t.mock.module('../account-request.ts', {
+    namedExports: {
+      accountSignal: () => controller.signal,
+      stillCurrent: () => controller.signal.throwIfAborted(),
+    },
+  })
+  t.mock.module('../agent/http.ts', {
+    namedExports: {
+      agentAccount: async () => account,
+      AtlasHttpError: HttpError,
+      callJson: async (
+        method: string,
+        path: string,
+        body: unknown,
+        _timeout: number,
+        context: unknown,
+      ) => {
+        assert.equal(context, account)
+        calls++
+        if (method === 'PATCH') {
+          assert.deepEqual(body, { version: 1, change: { action: 'archive', expectedSequence: 7 } })
+          throw new HttpError('Conflict')
+        }
+        if (path.endsWith('/withdraw')) {
+          assert.equal(method, 'POST')
+          assert.deepEqual(body, { withdrawKey: 'opaque-key' })
+
+          return { ok: true }
+        }
+
+        return method === 'POST' ? { upload: { url } } : { url }
+      },
+    },
+  })
+  t.mock.module('./bot-download.ts', {
+    namedExports: {
+      saveDownload: async (...args: unknown[]) => {
+        files.push(args)
+      },
+    },
+  })
+  t.mock.method(globalThis, 'fetch', async (...args: unknown[]) => {
+    puts.push(args)
+
+    return new Response(null, { status: 204 })
+  })
+  const { driveHandler } = await import('./drive.ts')
+  const handler = driveHandler((name) => name)
+  const invoke = (op: DriveOperation) => handler({} as IpcMainInvokeEvent, 'team', op)
+
+  assert.deepEqual(await invoke(download), { ok: true, value: false })
+  assert.equal(calls, 0)
+  canceled = false
+  assert.equal((await invoke(download)).ok, false)
+  assert.equal((await invoke(upload)).ok, false)
+  assert.equal(files.length, 0)
+  assert.equal(puts.length, 0)
+  url = ticket
+  assert.deepEqual(await invoke(download), { ok: true, value: true })
+  assert.deepEqual(files, [[account, ticket, 'simulated.md']])
+  assert.deepEqual(await invoke(upload), { ok: true, value: true })
+  assert.deepEqual(puts, [
+    [ticket, { method: 'PUT', body: upload.bytes, redirect: 'error', signal: controller.signal }],
+  ])
+  assert.deepEqual(
+    await invoke({
+      kind: 'change',
+      version: 1,
+      id: 'doc',
+      change: { action: 'archive', expectedSequence: 7 },
+    }),
+    { ok: false, status: 409, message: 'Conflict' },
+  )
+  assert.deepEqual(await invoke({ kind: 'withdraw', id: 'doc', withdrawKey: 'opaque-key' }), {
+    ok: true,
+    value: { ok: true },
+  })
+  controller.abort()
+  const before = calls
+
+  assert.equal((await invoke(download)).ok, false)
+  assert.equal(calls, before)
+})
+
+test('management sequences stay inside the action and Wiki withdrawal has its own POST', () => {
+  for (const action of ['share', 'archive', 'restore', 'publish', 'unpublish'] as const) {
+    const change =
+      action === 'share'
+        ? { action, expectedSequence: 7, grants: [] }
+        : { action, expectedSequence: 7 }
+
+    assert.deepEqual(driveRequest('team', { kind: 'change', id: 'doc', version: 1, change }).body, {
+      version: 1,
+      change,
+    })
+  }
+  assert.deepEqual(
+    driveRequest('team', { kind: 'withdraw', id: 'doc', withdrawKey: 'opaque-key' }),
+    {
+      method: 'POST',
+      path: '/agent/teams/team/drive/documents/doc/withdraw',
+      body: { withdrawKey: 'opaque-key' },
+    },
+  )
+})

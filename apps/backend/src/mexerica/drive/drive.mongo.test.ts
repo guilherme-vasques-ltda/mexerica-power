@@ -1,0 +1,1415 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+import { Collection, ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { createUserSession, userSessions } from '@/lib/identity/sessions'
+import { teams, users } from '@/lib/identity/shared'
+import { removeUserFromTeam } from '@/lib/identity/team-removal'
+import { signNuphosToken } from '@/lib/identity/token'
+import { requireAuth } from '@/middleware/auth'
+
+import { storageContext } from '../bot-storage/context'
+import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
+import { createBotStorageObjectRoutes, createBotStorageRoutes } from '../bot-storage/routes'
+import { storageFiles, storageQuotas, storageSpaces, storageUsage } from '../bot-storage/store'
+import { purgeExpiredTrash } from '../bot-storage/trash'
+
+import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
+import { documents, sweepStagedDocuments } from './storage'
+import { internalChannel } from './turn-audience'
+
+import type {
+  DriveAction,
+  DriveChoices,
+  DriveDoc,
+  DriveEntry,
+  DriveGrant,
+  DriveInput,
+} from './contract'
+import type { BotStorageContext } from '../bot-storage/files'
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+const id = () => new ObjectId().toHexString()
+const team = id()
+const otherTeam = id()
+const owner = id()
+const editor = id()
+const viewer = id()
+const outsider = id()
+const people = [owner, editor, viewer, outsider]
+const sessions = new Map<string, string>()
+const bot = { teamId: team, userId: editor, sessionId: crypto.randomUUID() }
+const base = `/teams/${team}`
+const docs = `${base}/drive/documents`
+const personal = `${base}/personal/mexerica-storage`
+const files = `${personal}/files`
+const fields = { title: 'Release', content: 'Café 🍊', folder: 'Guias/2026', template: true }
+const edit = (content: string): DriveAction => ({ action: 'edit', ...fields, content })
+const readOnly = { canManage: false, canPublish: false, canEdit: false }
+const original = config.mexericaBotStorage
+let root = ''
+let ctx: BotStorageContext
+const deps = { context: () => ctx }
+const app = new Hono()
+  .route('/mexerica-storage', createBotStorageObjectRoutes(deps))
+  .route('/agent', new Hono().use('*', requireAuth).route('/', createBotStorageRoutes(deps)))
+  .onError(errorHandler)
+
+async function call(user: string, path: string, method = 'GET', body?: unknown) {
+  return app.request(`/agent${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${sessions.get(user) ?? user}`,
+      'content-type': 'application/json',
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+}
+
+async function json<T>(request: Promise<Response>, status = 200) {
+  const res = await request
+  const body: unknown = await res.json()
+
+  expect(res.status, JSON.stringify(body)).toBe(status)
+
+  return body as T
+}
+
+async function rejects(request: Promise<Response>, status: number, code: string) {
+  expect(await json(request, status)).toMatchObject({ error: { code } })
+}
+
+const create = (user: string, input: Partial<DriveInput> = {}) =>
+  json<DriveDoc>(call(user, docs, 'POST', { scope: 'personal', ...fields, ...input }), 201)
+const read = (user: string, key: string) => json<DriveDoc>(call(user, `${docs}/${key}`))
+const list = (user: string, wiki = false) =>
+  json<DriveEntry[]>(call(user, docs + (wiki ? '?wiki=true' : '')))
+
+type TestChange = DriveAction extends infer Action
+  ? Action extends object
+    ? Omit<Action, 'expectedSequence'>
+    : never
+  : never
+const patch = async (user: string, key: string, version: number, action: TestChange) => {
+  const change =
+    action.action === 'edit' || action.action === 'comment'
+      ? action
+      : {
+          ...action,
+          expectedSequence: (await documents().findOne({ _id: key }))?.sequence ?? 1,
+        }
+
+  return call(user, `${docs}/${key}`, 'PATCH', { version, change })
+}
+const change = (user: string, key: string, version: number, action: TestChange) =>
+  json<Omit<DriveDoc, 'content'> & { content?: string }>(patch(user, key, version, action))
+const share = (key: string, grants: DriveGrant[]) =>
+  change(editor, key, 1, { action: 'share', grants })
+const reader: DriveGrant = { kind: 'user', id: viewer, role: 'reader' }
+const writer: DriveGrant = { ...reader, role: 'editor' }
+
+async function conversation(sessionId: string, options: Partial<AgentConversation>) {
+  await agentConversations().insertOne({
+    sessionId,
+    teamId: team,
+    userId: editor,
+    title: sessionId,
+    firstMessage: '',
+    messageCount: 0,
+    createdAt: new Date(),
+    lastActiveAt: new Date(),
+    generalAccess: 'none',
+    ...options,
+  })
+}
+
+async function usage(user: string, bytes: number, reserved = 0) {
+  expect(await storageUsage().findOne({ _id: user })).toMatchObject({ bytes, reserved })
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use the test Mongo URI and a test database')
+    await connectDb()
+    root = await mkdtemp(join(tmpdir(), 'drive-mongo-'))
+    const now = new Date()
+
+    for (const user of people) {
+      await users().insertOne({
+        _id: new ObjectId(user),
+        name: user,
+        username: user,
+        email: `${user}@example.invalid`,
+        language: 'en',
+        avatarURL: '',
+        createdAt: now,
+        updatedAt: now,
+      })
+      sessions.set(user, await createUserSession(user))
+    }
+    const common = {
+      name: 'Drive',
+      avatarUrl: '',
+      ownerID: new ObjectId(owner),
+      contactEmails: [],
+      createdAt: now,
+      updatedAt: now,
+    }
+    const admin = { userId: new ObjectId(owner), role: 'ADMINISTRATOR' as const, joinedAt: now }
+
+    await teams().insertMany([
+      {
+        ...common,
+        _id: new ObjectId(team),
+        members: [
+          admin,
+          { userId: new ObjectId(editor), role: 'EDITOR', joinedAt: now },
+          { userId: new ObjectId(viewer), role: 'VIEWER', joinedAt: now },
+        ],
+      },
+      { ...common, _id: new ObjectId(otherTeam), members: [admin] },
+    ])
+  })
+
+  beforeEach(() => {
+    config.mexericaBotStorage = {
+      ...original,
+      enabled: true,
+      shared: true,
+      dir: root,
+      maxFileBytes: 1024,
+      freeBytes: null,
+      device: false,
+      managed: null,
+      s3: false,
+    }
+    ctx = storageContext()
+  })
+
+  afterEach(async () => {
+    config.mexericaBotStorage = original
+    const scope = { teamId: { $in: [team, otherTeam] } }
+
+    await documents().deleteMany(scope)
+    await agentConversations().deleteMany(scope)
+    await storageFiles().deleteMany(scope)
+    await storageSpaces().deleteMany(scope)
+    await storageUsage().deleteMany({ _id: { $in: people } })
+    await storageQuotas().deleteMany({ _id: { $in: people } })
+  })
+
+  afterAll(async () => {
+    if (!root) return
+    await teams().deleteMany({ _id: { $in: [new ObjectId(team), new ObjectId(otherTeam)] } })
+    await userSessions().deleteMany({ userId: { $in: people } })
+    await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
+    await closeDb()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  test('keeps exact Markdown, quoted comments and immutable versions through archive and restore', async () => {
+    const first = await create(editor, { content: '\uFEFF# Café 🍊\r\n  text  \n' })
+
+    expect(first).toMatchObject({
+      version: 1,
+      ownerId: editor,
+      canEdit: true,
+      canManage: true,
+      canPublish: true,
+      content: '\uFEFF# Café 🍊\r\n  text  \n',
+      grants: [],
+      comments: [],
+    })
+    const path = `${docs}/${first.id}`
+    const res = await call(editor, path)
+
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(await res.json()).toEqual(first)
+    const note = { action: 'comment' as const, text: '  check  ', quote: 'Café 🍊' }
+
+    await rejects(
+      patch(editor, first.id, 1, { ...note, quote: 'gone' }),
+      409,
+      'drive_version_conflict',
+    )
+    const commented = await change(editor, first.id, 1, note)
+
+    expect(commented.comments).toMatchObject([
+      { version: 1, author: editor, text: 'check', quote: note.quote },
+    ])
+    const next = await change(editor, first.id, 1, {
+      action: 'edit',
+      title: 'Revised',
+      folder: '',
+      template: false,
+      content: '',
+    })
+
+    expect(next).toMatchObject({
+      version: 2,
+      content: '',
+      comments: commented.comments,
+      versions: [
+        { version: 1, title: first.title, author: editor },
+        { version: 2, title: 'Revised', author: editor },
+      ],
+    })
+    expect(await read(editor, `${first.id}?version=1`)).toMatchObject({
+      ...fields,
+      ...readOnly,
+      content: first.content,
+      version: 1,
+    })
+    await rejects(call(editor, `${path}?version=3`), 404, 'not_found')
+    await rejects(patch(editor, first.id, 1, edit('stale')), 409, 'drive_version_conflict')
+    await rejects(patch(editor, first.id, 1, { action: 'archive' }), 409, 'drive_version_conflict')
+    const archived = await change(editor, first.id, 2, { action: 'archive' })
+
+    expect(archived).toMatchObject({
+      archived: true,
+      canManage: true,
+      canEdit: false,
+      canPublish: false,
+    })
+    await rejects(patch(editor, first.id, 2, edit('blocked')), 403, 'drive_forbidden')
+    const { content: _content, ...state } = next
+    const restored = await change(editor, first.id, 2, { action: 'restore' })
+
+    expect(restored).not.toHaveProperty('content')
+    expect(restored).toEqual({ ...state, sequence: 5 })
+    const [entry] = await list(editor)
+
+    expect(entry).toMatchObject({
+      id: first.id,
+      version: 2,
+      template: false,
+      folder: '',
+      title: 'Revised',
+    })
+    for (const key of ['content', 'comments', 'grants', 'history', 'versions', 'fileId'])
+      expect(entry).not.toHaveProperty(key)
+  })
+
+  test('rejects invalid targets, paths, versions and attempts to write internal fields', async () => {
+    for (const invalid of [
+      { ref: owner },
+      { scope: 'bot' },
+      { scope: 'group', ref: 'x/y' },
+      { title: ' ' },
+      { folder: '../private' },
+      { ownerId: owner },
+      { grants: [writer] },
+      { content: 'x'.repeat(250001) },
+    ]) {
+      await rejects(
+        call(editor, docs, 'POST', { ...fields, scope: 'personal', ...invalid }),
+        400,
+        'invalid_request',
+      )
+    }
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(0)
+    const first = await create(editor)
+    const path = `${docs}/${first.id}`
+
+    for (const version of ['0', '-1', '1.5', '1x', 'draft', '1000000000'])
+      await rejects(call(editor, `${path}?version=${version}`), 400, 'invalid_request')
+    for (const body of [
+      { change: edit('x') },
+      { version: 0, change: edit('x') },
+      { version: 1, change: { ...edit('x'), scope: 'team' } },
+      { version: 1, change: { action: 'comment', text: ' ' } },
+      { version: 1, change: { action: 'share', grants: [{ ...writer, role: 'owner' }] } },
+    ])
+      await rejects(call(editor, path, 'PATCH', body), 400, 'invalid_request')
+    expect(await read(editor, first.id)).toEqual(first)
+  })
+
+  test('personal grants replace access immediately and never delegate management or billing', async () => {
+    const { id: key } = await create(editor)
+
+    for (const person of [owner, viewer]) {
+      expect(await list(person)).toEqual([])
+      await rejects(call(person, `${docs}/${key}`), 404, 'not_found')
+      await rejects(patch(person, key, 2, edit('guess')), 404, 'not_found')
+    }
+    expect((await share(key, [reader])).grants).toEqual([reader])
+    expect(await read(viewer, key)).toMatchObject({
+      ...readOnly,
+      grants: [],
+      content: fields.content,
+    })
+    await rejects(patch(viewer, key, 1, edit('x')), 403, 'drive_forbidden')
+    await rejects(patch(viewer, key, 1, { action: 'comment', text: 'x' }), 403, 'drive_forbidden')
+    for (const grants of [
+      [reader, writer],
+      [{ ...reader, id: outsider }],
+      [{ ...reader, id: editor }],
+    ]) {
+      await rejects(patch(editor, key, 1, { action: 'share', grants }), 403, 'drive_forbidden')
+    }
+    expect((await read(editor, key)).grants).toEqual([reader])
+    await share(key, [writer])
+    const edited = await change(viewer, key, 1, edit('hello'))
+
+    expect(edited).toMatchObject({
+      canEdit: true,
+      canManage: false,
+      canPublish: false,
+      grants: [],
+      version: 2,
+    })
+    expect(edited.versions[1]?.author).toBe(viewer)
+    await change(viewer, key, 2, { action: 'comment', text: 'done' })
+    for (const action of ['publish', 'unpublish', 'archive', 'restore'] as const)
+      await rejects(patch(viewer, key, 2, { action }), 403, 'drive_forbidden')
+    await rejects(patch(viewer, key, 2, { action: 'share', grants: [] }), 403, 'drive_forbidden')
+    await usage(editor, Buffer.byteLength(fields.content) + 5)
+    expect(await storageUsage().findOne({ _id: viewer })).toBeNull()
+    await change(editor, key, 2, { action: 'archive' })
+    expect(await list(viewer)).toEqual([])
+    await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+    await change(editor, key, 2, { action: 'restore' })
+    expect((await read(viewer, key)).content).toBe('hello')
+    await change(editor, key, 2, { action: 'share', grants: [] })
+    expect(await list(viewer)).toEqual([])
+    await rejects(call(viewer, `${docs}/${key}?version=1`), 404, 'not_found')
+  })
+
+  test('only team writers can manage team documents and the team owner pays for every version', async () => {
+    const first = await create(editor, { scope: 'team' })
+
+    expect(first).toMatchObject({ scope: 'team', canEdit: true, canManage: true, canPublish: true })
+    expect(await read(viewer, first.id)).toMatchObject({ ...readOnly, content: fields.content })
+    await rejects(call(viewer, docs, 'POST', { scope: 'team', ...fields }), 403, 'drive_forbidden')
+    await rejects(patch(viewer, first.id, 1, edit('x')), 403, 'drive_forbidden')
+    await rejects(patch(viewer, first.id, 1, { action: 'publish' }), 403, 'drive_forbidden')
+    await rejects(
+      patch(owner, first.id, 1, { action: 'share', grants: [writer] }),
+      403,
+      'drive_forbidden',
+    )
+    const second = await change(owner, first.id, 1, edit('v2'))
+
+    expect(second.versions.map((v) => v.author)).toEqual([editor, owner])
+    await change(editor, first.id, 2, { action: 'publish' })
+    expect(await read(viewer, `${first.id}?version=wiki`)).toMatchObject({
+      ...readOnly,
+      content: 'v2',
+      publishedVersion: 2,
+    })
+    await usage(owner, Buffer.byteLength(fields.content) + 2)
+    expect(await storageUsage().findOne({ _id: editor })).toBeNull()
+    await change(owner, first.id, 2, { action: 'archive' })
+    expect(await list(viewer)).toEqual([])
+    expect(await list(viewer, true)).toEqual([])
+    expect((await read(editor, first.id)).archived).toBe(true)
+    const personalDoc = await create(viewer)
+
+    expect(personalDoc.canPublish).toBe(false)
+    await rejects(patch(viewer, personalDoc.id, 1, { action: 'publish' }), 403, 'drive_forbidden')
+  })
+
+  test('Wiki exposes only the published snapshot, even to its author, and never indexes private metadata', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const first = await create(editor)
+    const key = first.id
+    const wiki = `${key}?version=wiki`
+
+    await share(key, [reader])
+    await change(editor, key, 1, { action: 'comment', text: 'redacted' })
+    await rejects(call(owner, `${docs}/${wiki}`), 404, 'not_found')
+    await change(editor, key, 1, { action: 'publish' })
+    const summary: DriveEntry = {
+      id: key,
+      title: first.title,
+      updatedAt: first.updatedAt,
+      version: 1,
+      publishedVersion: 1,
+      archived: false,
+      ownerId: '',
+      scope: 'team',
+      folder: '',
+      template: false,
+      ...readOnly,
+    }
+    const snapshot = { ...summary, content: first.content, versions: [], grants: [], comments: [] }
+
+    await change(editor, key, 1, {
+      action: 'edit',
+      ...fields,
+      title: 'Secret',
+      folder: 'Hidden',
+      content: 'draft',
+    })
+    expect(await list(owner)).toEqual([])
+    await rejects(call(owner, `${docs}/${key}`), 404, 'not_found')
+    await rejects(call(owner, `${docs}/${key}?version=1`), 404, 'not_found')
+    await rejects(patch(owner, key, 1, edit('overwrite')), 404, 'not_found')
+    for (const person of [editor, viewer, owner]) {
+      expect(await list(person, true)).toEqual([summary])
+      const page = await read(person, wiki)
+
+      expect(page).toEqual(
+        person === owner ? { ...snapshot, withdrawKey: expect.any(String) } : snapshot,
+      )
+    }
+    expect(await readBotDocument(bot, key, true)).toEqual(snapshot)
+    expect(await listBotDocuments(bot, true, 'RELEASE cafe')).toEqual([summary])
+    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=cafe`))).toEqual([summary])
+    expect(await json<DriveEntry[]>(call(owner, `${docs}?wiki=true&q=draft`))).toEqual([])
+    for (const term of ['Guias', 'redacted', 'secret', 'hidden', 'draft', 'release draft', '!!!'])
+      expect(await listBotDocuments(bot, true, term)).toEqual([])
+    await change(editor, key, 2, { action: 'publish' })
+    expect(await read(owner, wiki)).toEqual({
+      withdrawKey: expect.any(String),
+      ...snapshot,
+      version: 2,
+      publishedVersion: 2,
+      title: 'Secret',
+      content: 'draft',
+      updatedAt: (await read(editor, key)).updatedAt,
+    })
+    expect(await listBotDocuments(bot, true, 'café')).toEqual([])
+    await change(editor, key, 2, { action: 'unpublish' })
+    expect(await list(owner, true)).toEqual([])
+    await rejects(call(owner, `${docs}/${wiki}`), 404, 'not_found')
+    await change(editor, key, 2, { action: 'publish' })
+    await change(editor, key, 2, { action: 'archive' })
+    await change(editor, key, 2, { action: 'restore' })
+    expect(await list(owner, true)).toEqual([])
+    await rejects(call(editor, `${docs}/${wiki}`), 404, 'not_found')
+  })
+
+  test('team boundaries, signed-in people and the shared flag gate all Drive surfaces', async () => {
+    const { id: key } = await create(editor, { scope: 'team' })
+
+    await change(editor, key, 1, { action: 'publish' })
+    const path = `${docs}/${key}`
+
+    expect((await app.request(`/agent${docs}`)).status).toBe(401)
+    const run = signNuphosToken(owner, 60)
+
+    for (const route of [
+      docs,
+      path,
+      `${path}?version=wiki`,
+      `${docs}?wiki=true`,
+      `${base}/drive/choices`,
+      files,
+    ]) {
+      await rejects(call(outsider, route), 404, 'not_found')
+      await rejects(call(run, route), 403, 'storage_person_only')
+    }
+    await rejects(call(owner, path.replace(team, otherTeam)), 404, 'not_found')
+    await rejects(call(owner, `${path.replace(team, otherTeam)}?version=wiki`), 404, 'not_found')
+    expect(
+      await json<DriveEntry[]>(call(owner, `${docs.replace(team, otherTeam)}?wiki=true`)),
+    ).toEqual([])
+    expect(await json(call(owner, path.replace(team, team.toUpperCase())))).toMatchObject({
+      id: key,
+    })
+    const capabilities = '/mexerica-storage/capabilities'
+
+    expect(await json(call(owner, capabilities))).toMatchObject({ botStorageDocuments: true })
+    config.mexericaBotStorage.shared = false
+    expect(await json(call(owner, capabilities))).not.toHaveProperty('botStorageDocuments')
+    for (const route of [docs, `${path}?version=wiki`, `${base}/drive/choices`, files])
+      await rejects(call(owner, route), 404, 'mexerica_storage_disabled')
+    await expect(listBotDocuments(bot, true)).rejects.toMatchObject({
+      code: 'mexerica_storage_disabled',
+    })
+  })
+
+  test('groups honor live channel read and reply access, with billing and management for the creator', async () => {
+    const ref = crypto.randomUUID()
+
+    await conversation(ref, {
+      kind: 'channel',
+      group: true,
+      generalAccess: 'view',
+      participantIds: [owner, outsider],
+    })
+    const input = { scope: 'group' as const, ref }
+    const { id: key } = await create(owner, input)
+
+    expect(await read(viewer, key)).toMatchObject({ ...readOnly, scope: 'group', ref })
+    await rejects(call(viewer, docs, 'POST', { ...fields, ...input }), 403, 'drive_forbidden')
+    await rejects(patch(viewer, key, 1, edit('x')), 403, 'drive_forbidden')
+    await rejects(call(outsider, `${docs}/${key}`), 404, 'not_found')
+    await rejects(patch(owner, key, 1, { action: 'publish' }), 403, 'drive_forbidden')
+    await usage(editor, Buffer.byteLength(fields.content))
+    expect(await storageUsage().findOne({ _id: owner })).toBeNull()
+    await agentConversations().updateOne(
+      { sessionId: ref },
+      { $set: { generalAccess: 'none', participantIds: [viewer] } },
+    )
+    expect(await list(owner)).toEqual([])
+    await rejects(call(owner, `${docs}/${key}`), 404, 'not_found')
+    const edited = await change(viewer, key, 1, edit('poster'))
+
+    expect(edited).toMatchObject({ canManage: false, canEdit: true, canPublish: false })
+    await rejects(patch(viewer, key, 2, { action: 'archive' }), 403, 'drive_forbidden')
+    await change(editor, key, 2, { action: 'archive' })
+    expect(await list(viewer)).toEqual([])
+    await change(editor, key, 2, { action: 'restore' })
+    await agentConversations().updateOne({ sessionId: ref }, { $set: { archivedAt: new Date() } })
+    expect(await read(editor, key)).toMatchObject({ archived: true, ...readOnly })
+    expect(await list(viewer)).toEqual([])
+  })
+
+  test('choices and validation exclude foreign, archived, external and one-on-one conversations', async () => {
+    const group = crypto.randomUUID()
+    const chat = crypto.randomUUID()
+    const foreign = crypto.randomUUID()
+    const archived = crypto.randomUUID()
+    const external = crypto.randomUUID()
+    const elsewhere = crypto.randomUUID()
+
+    await conversation(bot.sessionId, { avatar: 'a', title: 'Mine' })
+    await conversation(group, { kind: 'channel', group: true, title: 'Project' })
+    await conversation(chat, {
+      kind: 'channel',
+      agentSessionIds: [bot.sessionId],
+      participantIds: [editor],
+    })
+    await conversation(foreign, { avatar: 'a', userId: owner, public: true })
+    await conversation(archived, { avatar: 'a', archivedAt: new Date() })
+    await conversation(external, { avatar: 'a', external: 'slack' })
+    await conversation(elsewhere, { avatar: 'a', teamId: otherTeam })
+    const choices = await json<DriveChoices>(call(editor, `${base}/drive/choices`))
+
+    expect(choices.bots).toEqual([{ id: bot.sessionId, name: 'Mine' }])
+    expect(choices.groups).toEqual([{ id: group, name: 'Project' }])
+    expect(new Set(choices.users.map((u) => u.id))).toEqual(new Set([owner, viewer]))
+    const { id: key } = await create(editor)
+
+    for (const ref of [foreign, archived, external, elsewhere, chat, group]) {
+      await rejects(
+        call(editor, docs, 'POST', { ...fields, scope: 'bot', ref }),
+        403,
+        'drive_forbidden',
+      )
+      await rejects(
+        patch(editor, key, 1, { action: 'share', grants: [{ ...reader, kind: 'bot', id: ref }] }),
+        403,
+        'drive_forbidden',
+      )
+    }
+    await rejects(
+      call(editor, docs, 'POST', { ...fields, scope: 'group', ref: chat }),
+      403,
+      'drive_forbidden',
+    )
+    await rejects(
+      call(owner, docs, 'POST', { ...fields, scope: 'group', ref: group }),
+      403,
+      'drive_forbidden',
+    )
+  })
+
+  test('bots see only their own space and explicit grants, with content-only writes and no collaborators or history', async () => {
+    const sibling = { ...bot, sessionId: crypto.randomUUID() }
+
+    await conversation(bot.sessionId, { avatar: 'a' })
+    await conversation(sibling.sessionId, { avatar: 'b' })
+    const privateDoc = await createBotDocument(bot, fields)
+
+    expect(privateDoc).toMatchObject({
+      scope: 'bot',
+      ref: bot.sessionId,
+      canEdit: true,
+      canManage: false,
+      canPublish: false,
+    })
+    expect((await read(editor, privateDoc.id)).canManage).toBe(true)
+    await rejects(call(owner, `${docs}/${privateDoc.id}`), 404, 'not_found')
+    await rejects(patch(editor, privateDoc.id, 1, { action: 'publish' }), 403, 'drive_forbidden')
+    await expect(readBotDocument(sibling, privateDoc.id, false)).rejects.toMatchObject({
+      status: 404,
+    })
+    await expect(listBotDocuments({ ...bot, userId: owner }, false)).rejects.toMatchObject({
+      status: 404,
+    })
+    const { id: key } = await create(editor)
+    const teamDoc = await create(editor, { scope: 'team' })
+
+    for (const target of [key, teamDoc.id])
+      await expect(readBotDocument(bot, target, false)).rejects.toMatchObject({ status: 404 })
+    await change(editor, key, 1, { action: 'comment', text: 'Internal' })
+    const grant: DriveGrant = { kind: 'bot', id: bot.sessionId, role: 'reader' }
+
+    await share(key, [grant, writer])
+    expect(await readBotDocument(bot, key, false)).toMatchObject({
+      ...readOnly,
+      comments: [],
+      versions: [],
+      grants: [],
+    })
+    await expect(editBotDocument(bot, key, 1, 'bad')).rejects.toMatchObject({ status: 403 })
+    await share(key, [{ ...grant, role: 'editor' }, writer])
+    const saved = await editBotDocument(bot, key, 1, 'updated')
+
+    expect(saved).toMatchObject({
+      ...fields,
+      content: 'updated',
+      version: 2,
+      canEdit: true,
+      canManage: false,
+      canPublish: false,
+      comments: [],
+      versions: [],
+      grants: [],
+    })
+    expect((await read(editor, key)).versions[1]?.author).toBe(bot.sessionId)
+    await expect(editBotDocument(bot, key, 1, 'stale')).rejects.toMatchObject({ status: 409 })
+    expect(new Set((await listBotDocuments(bot, false)).map((d) => d.id))).toEqual(
+      new Set([privateDoc.id, key]),
+    )
+    expect(await listBotDocuments(sibling, false)).toEqual([])
+    await change(editor, key, 2, { action: 'share', grants: [] })
+    await expect(readBotDocument(bot, key, false)).rejects.toMatchObject({ status: 404 })
+    await agentConversations().updateOne(
+      { sessionId: bot.sessionId },
+      { $set: { archivedAt: new Date() } },
+    )
+    await expect(listBotDocuments(bot, false)).rejects.toMatchObject({ status: 404 })
+    expect(await read(editor, privateDoc.id)).toMatchObject({ archived: true, ...readOnly })
+  })
+
+  test('personal uploads use private tickets, share the payer quota, and never expose document objects', async () => {
+    const first = await create(editor)
+    const size = Buffer.byteLength(first.content)
+    const revision = await storageFiles().findOne({ teamId: team, folder: first.id })
+
+    if (!revision) throw new Error('Missing document bytes')
+    expect(revision).toMatchObject({
+      state: 'ready',
+      origin: { kind: 'document' },
+      size,
+      contentType: 'text/markdown',
+    })
+    expect(revision.origin).not.toHaveProperty('staged')
+    expect(await json<Record<string, unknown>>(call(editor, files))).toEqual({
+      canWrite: true,
+      files: [],
+      folders: [],
+    })
+    for (const prefix of [files, `${base}/mexerica-storage/files`]) {
+      const path = `${prefix}/${revision._id}`
+
+      await rejects(call(editor, `${path}/download`), 404, 'not_found')
+      await rejects(call(editor, `${path}/trash`, 'POST'), 404, 'not_found')
+    }
+    const input = { folder: 'Pessoal/Notas', name: 'Olá.txt', size: 3 }
+    const upload = await json<{ file: { id: string }; upload: { url: string } }>(
+      call(editor, files, 'POST', input),
+      201,
+    )
+    const path = `${files}/${upload.file.id}`
+    const put = () =>
+      app.request(new URL(upload.upload.url).pathname, { method: 'PUT', body: 'abc' })
+
+    await usage(editor, size, 3)
+    await rejects(call(editor, `${path}/download`), 404, 'not_found')
+    expect((await put()).status).toBe(200)
+    expect((await put()).status).toBe(409)
+    await usage(editor, size + 3)
+    const listed = await json(call(editor, `${files}?folder=${input.folder}`))
+
+    expect(listed).toMatchObject({ files: [{ ...input, id: upload.file.id, origin: 'upload' }] })
+    expect(JSON.stringify(listed)).not.toContain('objectKey')
+    expect(await json<Record<string, unknown>>(call(owner, files))).toEqual({
+      canWrite: true,
+      files: [],
+      folders: [],
+    })
+    await rejects(call(owner, `${path}/download`), 404, 'not_found')
+    await rejects(call(owner, `${path}/trash`, 'POST'), 404, 'not_found')
+    const { url } = await json<{ url: string }>(call(editor, `${path}/download`))
+    const download = () => app.request(new URL(url).pathname)
+
+    expect(await (await download()).text()).toBe('abc')
+    await json(call(editor, path, 'PATCH', { folder: '', name: 'moved.txt' }))
+    await json(call(editor, `${path}/trash`, 'POST'))
+    expect(await json(call(editor, `${personal}/usage`))).toMatchObject({
+      bytes: 3,
+      trash: { bytes: 3, files: 1 },
+    })
+    await json(call(editor, `${path}/restore`, 'POST'))
+    expect(await json<Record<string, unknown>>(call(editor, files))).toMatchObject({
+      files: [{ name: 'moved.txt' }],
+    })
+    config.mexericaBotStorage.shared = false
+    expect((await download()).status).toBe(404)
+    config.mexericaBotStorage.shared = true
+    await json(call(editor, `${path}/trash`, 'POST'))
+    await json(call(editor, path, 'DELETE'))
+    expect((await download()).status).toBe(404)
+    await usage(editor, size)
+    expect(await read(editor, first.id)).toEqual(first)
+  })
+
+  test('counts UTF-8 bytes, reservations and retained revisions and rolls back quota and size failures', async () => {
+    const size = Buffer.byteLength(fields.content)
+
+    await storageQuotas().insertOne({
+      _id: editor,
+      limitBytes: size + 3,
+      source: 'admin',
+      updatedAt: new Date(),
+    })
+    const first = await create(editor)
+
+    await usage(editor, size)
+    await rejects(patch(editor, first.id, 1, edit('🍊')), 507, 'storage_quota_exceeded')
+    await rejects(patch(editor, first.id, 1, edit('é'.repeat(513))), 413, 'storage_file_too_large')
+    expect(await read(editor, first.id)).toEqual(first)
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    await usage(editor, size)
+    await change(editor, first.id, 1, edit('abc'))
+    await usage(editor, size + 3)
+    await rejects(
+      call(editor, files, 'POST', { folder: '', name: 'a.txt', size: 1 }),
+      507,
+      'storage_quota_exceeded',
+    )
+    await rejects(
+      call(editor, docs, 'POST', { ...fields, scope: 'personal' }),
+      507,
+      'storage_quota_exceeded',
+    )
+    expect(await json<Record<string, unknown>>(call(editor, '/mexerica-storage/usage'))).toEqual({
+      bytes: size + 3,
+      limitBytes: size + 3,
+      freeBytes: 0,
+    })
+    expect((await list(editor)).map((d) => d.id)).toEqual([first.id])
+    expect((await read(editor, `${first.id}?version=1`)).content).toBe(first.content)
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
+  })
+
+  test('a pending revision reserves the last free bytes against a competing personal upload', async () => {
+    await storageQuotas().insertOne({
+      _id: editor,
+      limitBytes: 6,
+      source: 'admin',
+      updatedAt: new Date(),
+    })
+    const first = await create(editor, { content: 'one' })
+
+    duringNextWrite(async () => {
+      await usage(editor, 3, 3)
+      await rejects(
+        call(editor, files, 'POST', { folder: '', name: 'other.txt', size: 1 }),
+        507,
+        'storage_quota_exceeded',
+      )
+    })
+    const saved = await change(editor, first.id, 1, edit('two'))
+
+    expect(saved.content).toBe('two')
+    await usage(editor, 6)
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
+  })
+
+  test('a failed revocation rolls back the departure and can be retried', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    const failure = spyOn(Collection.prototype, 'updateMany').mockRejectedValueOnce(
+      new Error('Drive offline'),
+    )
+
+    try {
+      await expect(removeUserFromTeam(team, editor, owner)).rejects.toThrow('Drive offline')
+      expect((await read(editor, id)).grants).toEqual([reader])
+      expect(await removeUserFromTeam(team, editor, owner)).toBe('removed')
+      expect(await list(viewer, true)).toEqual([])
+    } finally {
+      failure.mockRestore()
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $unset: { 'members.$.deletedAt': '' } },
+      )
+    }
+    await rejects(call(viewer, `${docs}/${id}`), 404, 'not_found')
+  })
+
+  test('membership removal withdraws personal publications even if the person later rejoins', async () => {
+    const { id: key } = await create(editor)
+
+    await share(key, [reader])
+    await change(editor, key, 1, { action: 'publish' })
+    try {
+      expect(await removeUserFromTeam(team, editor, owner)).toBe('removed')
+      expect(await list(viewer, true)).toEqual([])
+      await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+    } finally {
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $unset: { 'members.$.deletedAt': '' } },
+      )
+    }
+    expect(await list(viewer, true)).toEqual([])
+    expect((await read(editor, key)).grants).toEqual([])
+  })
+
+  test('team handoff moves the quota of all revisions on the next save, leaving personal files alone', async () => {
+    const first = await create(editor, { scope: 'team', content: '123' })
+
+    await create(owner, { content: '45' })
+    const transfer = (user: string) =>
+      teams().updateOne({ _id: new ObjectId(team) }, { $set: { ownerID: new ObjectId(user) } })
+
+    try {
+      await transfer(editor)
+      await change(editor, first.id, 1, edit('67'))
+      await usage(owner, 2)
+      await usage(editor, 5)
+    } finally {
+      await transfer(owner)
+    }
+  })
+
+  test('finds inflected Portuguese words in a publication, not the next draft', async () => {
+    const { id: key } = await create(editor, { content: 'Reuniões e decisões do projeto' })
+
+    await change(editor, key, 1, { action: 'publish' })
+    await change(editor, key, 1, edit('contratos'))
+    const hits = (query: string) =>
+      json<DriveEntry[]>(call(viewer, `${docs}?wiki=true&q=${encodeURIComponent(query)}`))
+
+    expect((await hits('reuniao decisão')).map((page) => page.id)).toEqual([key])
+    expect(await hits('contrato')).toEqual([])
+    expect(await hits('reunião contrato')).toEqual([])
+  })
+
+  test('only an internal channel with a verified roster can read team knowledge', async () => {
+    const room = crypto.randomUUID()
+
+    await conversation(bot.sessionId, { avatar: 'a' })
+    await conversation(room, {
+      kind: 'channel',
+      group: true,
+      participantIds: [owner, viewer],
+      agentSessionIds: [bot.sessionId],
+    })
+    expect(await internalChannel(bot, room)).toBe(true)
+    const filter = { sessionId: room }
+
+    await agentConversations().updateOne(filter, { $set: { participantIds: [outsider] } })
+    expect(await internalChannel(bot, room)).toBe(false)
+    await agentConversations().updateOne(filter, {
+      $set: { participantIds: [owner], guestAgentIds: [bot.sessionId] },
+    })
+    expect(await internalChannel(bot, room)).toBe(false)
+    await agentConversations().updateOne(filter, { $set: { guestAgentIds: [], external: 'slack' } })
+    expect(await internalChannel(bot, room)).toBe(false)
+    expect(await internalChannel({ ...bot, teamId: otherTeam }, room)).toBe(false)
+  })
+
+  test('a stale sharing window cannot regrant a revoked reader', async () => {
+    const { id: key } = await create(editor)
+    const snapshot = await share(key, [reader])
+
+    await share(key, [])
+    await rejects(
+      call(editor, `${docs}/${key}`, 'PATCH', {
+        version: 1,
+        change: { action: 'share', expectedSequence: snapshot.sequence, grants: [reader] },
+      }),
+      409,
+      'drive_version_conflict',
+    )
+    await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+  })
+
+  test('two archived bots cannot prevent revoking a person or each other', async () => {
+    const { id } = await create(editor)
+    const bots: DriveGrant[] = [crypto.randomUUID(), crypto.randomUUID()].map((ref) => ({
+      kind: 'bot',
+      id: ref,
+      role: 'reader',
+    }))
+
+    for (const grant of bots) await conversation(grant.id, { avatar: 'a' })
+    await share(id, [...bots, reader])
+    await agentConversations().updateMany(
+      { teamId: team, sessionId: { $in: bots.map((g) => g.id) } },
+      { $set: { archivedAt: new Date() } },
+    )
+    expect((await share(id, bots)).grants).toEqual(bots)
+    await rejects(call(viewer, docs + '/' + id), 404, 'not_found')
+    const one = bots[0]!
+
+    for (const grants of [[one, one], [{ ...one, role: 'editor' as const }]])
+      await rejects(patch(editor, id, 1, { action: 'share', grants }), 403, 'drive_forbidden')
+    expect((await share(id, [one])).grants).toEqual([one])
+    await rejects(patch(editor, id, 1, { action: 'share', grants: bots }), 403, 'drive_forbidden')
+    expect((await share(id, [])).grants).toEqual([])
+  })
+
+  test('recovery without bytes returns only revocable grants or the public withdrawal key', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    const { withdrawKey } = await read(owner, `${id}?version=wiki`)
+
+    await change(editor, id, 1, { action: 'edit', ...fields, title: 'Private draft' })
+    const path = `${docs}/${id}?accessOnly=true`
+    const wiki = `${path}&version=wiki`
+    const original = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async () => {
+      throw new Error('offline')
+    }
+    try {
+      expect(await json<Partial<DriveDoc>>(call(editor, path))).toEqual({
+        id,
+        title: 'Private draft',
+        version: 2,
+        sequence: 4,
+        grants: [reader],
+        publishedVersion: 1,
+      })
+      expect(await json<Partial<DriveDoc>>(call(owner, wiki))).toEqual({
+        id,
+        title: fields.title,
+        withdrawKey,
+      })
+      for (const [user, url] of [
+        [viewer, path],
+        [owner, path],
+        [viewer, wiki],
+        [outsider, wiki],
+      ] as const)
+        await rejects(call(user, url), 404, 'not_found')
+      await change(editor, id, 2, { action: 'unpublish' })
+      await rejects(call(owner, wiki), 404, 'not_found')
+    } finally {
+      ctx.provider.read = original
+    }
+  })
+
+  test('a missing draft cannot block withdrawal, revocation or archival', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'publish' })
+    await change(editor, id, 1, edit('draft'))
+    const row = await documents().findOne({ _id: id })
+    const file = await storageFiles().findOne({ _id: row!.head.fileId })
+
+    await ctx.provider.remove(file!.objectKey)
+    const page = `${docs}/${id}`
+
+    await rejects(call(editor, page), 503, 'drive_missing_revision')
+    await rejects(patch(editor, id, 2, { action: 'publish' }), 503, 'drive_missing_revision')
+    await rejects(
+      patch(editor, id, 2, { action: 'comment', text: 'a', quote: 'draft' }),
+      503,
+      'drive_missing_revision',
+    )
+    expect((await read(viewer, `${id}?version=1`)).content).toBe(fields.content)
+    expect(await change(editor, id, 2, { action: 'share', grants: [] })).toMatchObject({
+      grants: [],
+    })
+    await rejects(call(viewer, `${page}?version=1`), 404, 'not_found')
+    expect(await change(editor, id, 2, { action: 'unpublish' })).not.toHaveProperty('content')
+    await rejects(call(viewer, `${page}?version=wiki`), 404, 'not_found')
+    expect((await change(editor, id, 2, { action: 'archive' })).archived).toBe(true)
+    expect((await change(editor, id, 2, { action: 'restore' })).archived).toBe(false)
+  })
+
+  test('a reader follows a single concurrent autosave even after the old draft was retired', async () => {
+    const { id } = await create(editor)
+
+    await share(id, [reader])
+    await change(editor, id, 1, { action: 'edit', ...fields, automatic: true })
+    const open = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async (name) => {
+      ctx.provider.read = open
+      await change(editor, id, 2, {
+        action: 'edit',
+        ...fields,
+        content: 'new draft',
+        automatic: true,
+      })
+
+      return open(name)
+    }
+    expect(await read(viewer, id)).toMatchObject({ version: 3, content: 'new draft', ...readOnly })
+  })
+
+  test('an archived group can only be recovered by its owner in read-only mode', async () => {
+    const ref = crypto.randomUUID()
+
+    await conversation(ref, { kind: 'channel', group: true, participantIds: [owner] })
+    const { id } = await create(owner, { scope: 'group', ref })
+
+    await agentConversations().updateOne({ sessionId: ref }, { $set: { archivedAt: new Date() } })
+    expect(await read(editor, id)).toMatchObject({
+      ...readOnly,
+      archived: true,
+      content: fields.content,
+    })
+    await rejects(call(owner, `${docs}/${id}`), 404, 'not_found')
+    await rejects(patch(editor, id, 1, edit('x')), 403, 'drive_forbidden')
+  })
+
+  test('a private autosave does not interrupt a read of the published version', async () => {
+    const { id: key } = await create(editor)
+
+    await change(editor, key, 1, { action: 'publish' })
+    const open = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async (name) => {
+      ctx.provider.read = open
+      await change(editor, key, 1, edit('draft'))
+
+      return open(name)
+    }
+    const wiki = await read(viewer, `${key}?version=wiki`)
+
+    expect(wiki.content).toBe(fields.content)
+    expect(wiki).not.toHaveProperty('sequence')
+    expect(wiki).not.toHaveProperty('withdrawKey')
+  })
+
+  test('a team administrator can withdraw only the publication they saw without accessing private drafts', async () => {
+    const { id: key } = await create(editor)
+    const path = `${docs}/${key}/withdraw`
+    const wiki = `${key}?version=wiki`
+
+    await change(editor, key, 1, { action: 'publish' })
+    const { withdrawKey } = await read(owner, wiki)
+
+    expect(withdrawKey).toBeString()
+    await rejects(call(viewer, path, 'POST', { withdrawKey }), 403, 'drive_forbidden')
+    await change(editor, key, 1, { action: 'unpublish' })
+    await change(editor, key, 1, { action: 'publish' })
+    await rejects(call(owner, path, 'POST', { withdrawKey }), 409, 'drive_version_conflict')
+    const latest = await read(owner, wiki)
+
+    await change(editor, key, 1, edit('private'))
+    expect(
+      await json<{ ok: boolean }>(call(owner, path, 'POST', { withdrawKey: latest.withdrawKey })),
+    ).toEqual({
+      ok: true,
+    })
+    await rejects(call(owner, `${docs}/${key}`), 404, 'not_found')
+    expect(await list(viewer, true)).toEqual([])
+    expect((await read(editor, key)).content).toBe('private')
+  })
+
+  test('losing publishing rights during slow storage I/O stops the write', async () => {
+    const { id: key } = await create(editor)
+    const open = ctx.provider.read.bind(ctx.provider)
+    const role = (value: 'VIEWER' | 'EDITOR') =>
+      teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $set: { 'members.$.role': value } },
+      )
+
+    ctx.provider.read = async (name) => {
+      ctx.provider.read = open
+      await role('VIEWER')
+
+      return open(name)
+    }
+    try {
+      await rejects(patch(editor, key, 1, { action: 'publish' }), 403, 'drive_forbidden')
+      expect(await list(viewer, true)).toEqual([])
+    } finally {
+      await role('EDITOR')
+    }
+  })
+
+  test('a publication reads the object only once and a create needs no second download', async () => {
+    const open = ctx.provider.read.bind(ctx.provider)
+    let reads = 0
+
+    ctx.provider.read = async (name) => {
+      reads++
+
+      return open(name)
+    }
+    const { id: key } = await create(editor)
+
+    expect(reads).toBe(0)
+    await change(editor, key, 1, { action: 'publish' })
+    expect(reads).toBe(1)
+  })
+
+  test('typing coalesces automatic versions, preserves manual, quoted and published versions, and refunds replaced bytes', async () => {
+    const { id: key } = await create(editor, { content: '1' })
+    const automatic = (content: string) => ({
+      ...fields,
+      content,
+      action: 'edit' as const,
+      automatic: true,
+    })
+
+    await change(editor, key, 1, automatic('2'))
+    await change(editor, key, 2, automatic('3'))
+    await usage(editor, 2)
+    await change(editor, key, 3, { action: 'publish' })
+    await change(editor, key, 3, automatic('4'))
+    await change(editor, key, 4, { action: 'comment', quote: '4', text: 'Check' })
+    await change(editor, key, 4, automatic('5'))
+    await change(editor, key, 5, edit('6'))
+    const saved = await change(editor, key, 6, automatic('7'))
+
+    expect(saved.versions.map((v) => v.version)).toEqual([1, 3, 4, 5, 6, 7])
+    expect((await read(viewer, `${key}?version=wiki`)).content).toBe('3')
+    await usage(editor, 6)
+    await rejects(call(editor, `${docs}/${key}?version=2`), 404, 'not_found')
+  })
+
+  test('the owner can recover archived bot documents but the bot cannot read them', async () => {
+    await conversation(bot.sessionId, { avatar: 'a' })
+    const { id: key } = await create(editor, { scope: 'bot', ref: bot.sessionId })
+
+    await agentConversations().updateOne(
+      { sessionId: bot.sessionId },
+      { $set: { archivedAt: new Date() } },
+    )
+    expect(await read(editor, key)).toMatchObject({
+      archived: true,
+      ...readOnly,
+      content: fields.content,
+    })
+    await rejects(patch(editor, key, 1, edit('x')), 403, 'drive_forbidden')
+    await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+    await expect(readBotDocument(bot, key, false)).rejects.toMatchObject({ status: 404 })
+  })
+
+  test('publishing cannot replace a newer head while reading the old snapshot', async () => {
+    const { id: key } = await create(editor)
+    const open = ctx.provider.read.bind(ctx.provider)
+
+    ctx.provider.read = async (objectKey) => {
+      ctx.provider.read = open
+      await change(editor, key, 1, edit('newer'))
+
+      return open(objectKey)
+    }
+    await rejects(patch(editor, key, 1, { action: 'publish' }), 409, 'drive_version_conflict')
+    expect(await list(viewer, true)).toEqual([])
+    expect(await read(editor, key)).toMatchObject({ version: 2, content: 'newer' })
+  })
+
+  test('a second writer wins the head CAS and the loser leaves no bytes, quota or revision behind', async () => {
+    const { id: key } = await create(editor, { content: 'one' })
+    const lost = duringNextWrite(() => change(editor, key, 1, edit('winner')))
+
+    await rejects(patch(editor, key, 1, edit('loser')), 409, 'drive_version_conflict')
+    expect(await ctx.provider.read(lost())).toBeNull()
+    expect(await read(editor, key)).toMatchObject({
+      content: 'winner',
+      version: 2,
+      versions: [{ version: 1 }, { version: 2 }],
+    })
+    expect((await read(editor, `${key}?version=1`)).content).toBe('one')
+    const rows = await storageFiles().find({ teamId: team }).toArray()
+
+    expect(rows).toHaveLength(2)
+    for (const row of rows) expect(row.origin).toEqual({ kind: 'document' })
+    await usage(editor, 9)
+  })
+
+  test('revocation fences an in-flight collaborator edit even though the content version is unchanged', async () => {
+    const { id: key } = await create(editor, { content: 'one' })
+
+    await share(key, [writer])
+    const lost = duringNextWrite(() => share(key, []))
+
+    await rejects(patch(viewer, key, 1, edit('revoked')), 409, 'drive_version_conflict')
+    await rejects(call(viewer, `${docs}/${key}`), 404, 'not_found')
+    expect(await read(editor, key)).toMatchObject({ content: 'one', version: 1, grants: [] })
+    expect(await ctx.provider.read(lost())).toBeNull()
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    await usage(editor, 3)
+  })
+
+  test('an interrupted discard retries through the trash sweep and refunds the loser exactly once', async () => {
+    const { id: key } = await create(editor, { content: 'one' })
+    const remove = ctx.provider.remove.bind(ctx.provider)
+
+    ctx.provider.remove = () => {
+      ctx.provider.remove = remove
+
+      return Promise.reject(new Error('temporary removal failure'))
+    }
+    const lost = duringNextWrite(() => change(editor, key, 1, { action: 'comment', text: 'kept' }))
+
+    await rejects(patch(editor, key, 1, edit('lost')), 409, 'drive_version_conflict')
+    const discarded = await storageFiles().findOne({ teamId: team, objectKey: lost() })
+
+    expect(discarded).toMatchObject({
+      origin: { kind: 'document', staged: true },
+      trashedAt: expect.any(Date),
+    })
+    await usage(editor, 7)
+    await purgeExpiredTrash(ctx)
+    await purgeExpiredTrash(ctx)
+    expect(await ctx.provider.read(lost())).toBeNull()
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    expect(await read(editor, key)).toMatchObject({
+      content: 'one',
+      version: 1,
+      comments: [{ text: 'kept' }],
+    })
+    await usage(editor, 3)
+  })
+
+  test('a crash after upload leaves a staged object, swept only after the grace period', async () => {
+    const first = await create(editor, { content: 'one' })
+    const space = await ensureSpace({
+      teamId: team,
+      kind: 'document',
+      ref: editor,
+      payerUserId: editor,
+    })
+    const staged = await createPendingFile(ctx, space, {
+      name: 'unattached.md',
+      folder: first.id,
+      size: 4,
+      contentType: 'text/markdown',
+      origin: { kind: 'document', staged: true },
+      createdBy: { userId: editor },
+    })
+
+    await receiveFile(ctx, staged._id, new Blob(['lost']).stream())
+    await sweepStagedDocuments(ctx)
+    await usage(editor, 7)
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
+    await storageFiles().updateMany(
+      { teamId: team },
+      { $set: { updatedAt: new Date(Date.now() - 7200000) } },
+    )
+    await Promise.all([sweepStagedDocuments(ctx), sweepStagedDocuments(ctx)])
+    expect(await ctx.provider.read(staged.objectKey)).toBeNull()
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    expect(await read(editor, first.id)).toEqual(first)
+    await usage(editor, 3)
+  })
+
+  test('unpublishing or revoking a grant while fetching the bytes blocks the response', async () => {
+    const { id: key } = await create(editor)
+
+    await share(key, [reader])
+    await change(editor, key, 1, { action: 'publish' })
+    const provider = ctx.provider
+    const readBytes = provider.read.bind(provider)
+
+    for (const wiki of [true, false]) {
+      provider.read = async (name) => {
+        provider.read = readBytes
+        if (wiki) await change(editor, key, 1, { action: 'unpublish' })
+        else await share(key, [])
+
+        return readBytes(name)
+      }
+      await rejects(call(viewer, `${docs}/${key}${wiki ? '?version=wiki' : ''}`), 404, 'not_found')
+    }
+  })
+
+  const endpoint = process.env.TEST_BOT_STORAGE_S3_ENDPOINT
+
+  if (endpoint)
+    test('a move from disk to a managed bucket keeps the previously published revision readable', async () => {
+      const { CreateBucketCommand, S3Client, DeleteObjectCommand, DeleteBucketCommand } =
+        await import('@aws-sdk/client-s3')
+      const { id: key } = await create(editor, { content: 'published' })
+
+      await change(editor, key, 1, { action: 'publish' })
+      const bucket = `drive-test-${id()}`
+      const region = 'us-east-1'
+      const credentials = {
+        accessKeyId: process.env.TEST_BOT_STORAGE_S3_ACCESS_KEY_ID ?? '',
+        secretAccessKey: process.env.TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY ?? '',
+      }
+      const s3 = new S3Client({ region, endpoint, forcePathStyle: true, credentials })
+
+      await s3.send(new CreateBucketCommand({ Bucket: bucket }))
+      try {
+        config.mexericaBotStorage = {
+          ...config.mexericaBotStorage,
+          s3Endpoints: [new URL(endpoint).origin],
+          managed: { bucket, region, endpoint, ...credentials },
+        }
+        ctx = storageContext()
+        await change(editor, key, 1, edit('new draft'))
+        expect((await read(editor, key)).content).toBe('new draft')
+        const file = await storageFiles().findOne({
+          teamId: team,
+          folder: key,
+          'location.bucket': bucket,
+        })
+
+        expect(file?.location).toMatchObject({ provider: 'managed', bucket })
+        expect((await read(viewer, `${key}?version=wiki`)).content).toBe('published')
+        await change(editor, key, 2, { action: 'publish' })
+        expect((await read(viewer, `${key}?version=wiki`)).content).toBe('new draft')
+      } finally {
+        const objects = await storageFiles()
+          .find({ teamId: team, folder: key, 'location.bucket': bucket })
+          .toArray()
+
+        for (const row of objects)
+          await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: row.objectKey }))
+        await s3.send(new DeleteBucketCommand({ Bucket: bucket }))
+        s3.destroy()
+      }
+    })
+
+  test('a corrupt or missing published object never falls back to the draft', async () => {
+    const { id: key } = await create(editor, { content: 'one' })
+    const published = await storageFiles().findOne({ teamId: team, folder: key })
+
+    if (!published) throw new Error('Missing document bytes')
+    await change(editor, key, 1, { action: 'publish' })
+    await change(editor, key, 1, edit('secret'))
+    await ctx.provider.write(published.objectKey, new Blob(['bad']).stream(), 3)
+    const wiki = `${docs}/${key}?version=wiki`
+
+    await rejects(call(owner, wiki), 503, 'drive_missing_revision')
+    await rejects(call(editor, `${docs}/${key}?version=1`), 503, 'drive_missing_revision')
+    await ctx.provider.remove(published.objectKey)
+    await rejects(call(owner, wiki), 503, 'drive_missing_revision')
+    expect((await read(editor, key)).content).toBe('secret')
+  })
+})
+
+// Interleave a second request after the disk write and before the first transaction links it.
+function duringNextWrite(other: () => Promise<unknown>) {
+  const provider = ctx.provider
+  const write = provider.write.bind(provider)
+  let objectKey = ''
+
+  provider.write = async (...args) => {
+    provider.write = write
+    objectKey = args[0]
+    const result = await write(...args)
+
+    await other()
+
+    return result
+  }
+
+  return () => objectKey
+}

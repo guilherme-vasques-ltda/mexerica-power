@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -15,6 +16,7 @@ let filters: Filter<NuphosTeamDoc>[] = []
 // The read sees OWNER_ID as owner; every write then misses, as if a transfer
 // to the target committed in between.
 useDb({
+  withTransaction: (body: (session: never) => Promise<void>) => body({} as never),
   db: () => ({
     collection: () => ({
       findOne: () =>

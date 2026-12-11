@@ -4,7 +4,6 @@
 // any messages queued while no turn was running (they ride the first prompt).
 
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
-import { modelContextText } from '@/mexerica/model-context'
 import {
   clearConversationPreviewLocalTools,
   clearConversationPreviewTurn,
@@ -28,6 +27,7 @@ import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-tran
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
+import { modelContextText } from '@/mexerica/model-context'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
@@ -150,6 +150,9 @@ export async function persistPreviewTurnContext(
     await setConversationPreviewContext(args.sessionId, args.teamId, {
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
+      ...(args.origin === 'trigger' && args.scheduledTriggerId
+        ? { activeScheduledTriggerId: args.scheduledTriggerId }
+        : {}),
       ...(args.localToolsEnabled ? { localTools: true } : {}),
       ...(args.secretCardEnabled ? { secretCard: true } : {}),
       ...(args.diagramId ? { diagramId: args.diagramId } : {}),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { updateConversationSettings } from './settings-history'
 import { agentConversations, liveAttachment } from './shared'
 
@@ -31,6 +32,7 @@ export async function clearConversationPreviewTurn(
       $unset: {
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
+        'claudeCodePreviewContext.activeScheduledTriggerId': '',
       },
     },
   )

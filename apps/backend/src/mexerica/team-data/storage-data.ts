@@ -1,12 +1,12 @@
 // What bot storage keeps, for the registry: its rows go only once their bytes are gone (MEP-180).
-import { db } from '@/lib/db'
-
 import { config } from '@/config'
+import { db } from '@/lib/db'
 
 import { forgetConnection } from '../bot-storage/connections'
 import { dropDeviceFiles } from '../bot-storage/device'
 import { HOLDS_BYTES, bytesIn } from '../bot-storage/move-items'
 
+import { eraseAccountDrive, eraseTeamDrive } from './drive-erasure'
 import { noteDeviceFiles, noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
 
@@ -59,6 +59,7 @@ export async function eraseTeamStorage(teamId: string) {
   // Noted as soon as a bucket is seen, before anything that defers the erasure.
   await noteOwnBuckets(`team:${teamId}`, [...buckets, ...inBuckets])
   await dropOffDevices(`team:${teamId}`, { teamId: sameTeam(teamId) })
+  await eraseTeamDrive(teamId)
   if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
     throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
   }
@@ -76,7 +77,9 @@ export async function eraseTeamStorage(teamId: string) {
     .toArray()
 
   await storage('deletions').deleteMany({ spaceId: { $in: spaces.map((space) => space._id) } })
-  await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
+  await dropEmptySpaces({ teamId: sameTeam(teamId) })
+  if (await storage('spaces').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } }))
+    throw new Error(`A team's storage changed during erasure. ${STORAGE_FIRST}`)
   await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
   for (const id of buckets) forgetConnection(id)
@@ -122,6 +125,8 @@ export async function eraseAccountStorage(userId: string) {
       },
     ],
   )
+  await eraseAccountDrive(userId)
+  await dropEmptySpaces({ ...theirs, kind: 'document' })
   const left =
     (await storage('spaces').findOne(theirs, { projection: { _id: 1 } })) ??
     (await storage('files').findOne(

@@ -1,0 +1,82 @@
+import { parseFileListing } from '../files/contract'
+
+import { MAX_DRIVE_UPLOAD } from './contract'
+
+import type {
+  DriveAction,
+  DriveChoices,
+  DriveDoc,
+  DriveEntry,
+  DriveInput,
+  DriveOperation,
+  DriveRecovery,
+  DriveTarget,
+} from './contract'
+import type { StoredFile } from '../files/contract'
+
+async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
+  const response = await window.api.mexericaDrive(teamId, op)
+
+  if (!response.ok) throw Object.assign(new Error(response.message), { status: response.status })
+
+  return response.value as T
+}
+
+export async function driveEnabled() {
+  try {
+    const flags = await request<{ botStorageDocuments?: boolean }>('', { kind: 'capabilities' })
+
+    return flags.botStorageDocuments === true
+  } catch {
+    return false
+  }
+}
+
+export function driveChoices(teamId: string) {
+  return request<DriveChoices>(teamId, { kind: 'choices' })
+}
+export function listDocuments(teamId: string, wiki = false, query = '') {
+  return request<DriveEntry[]>(teamId, { kind: 'list', wiki, ...(wiki && query ? { query } : {}) })
+}
+export function readRecovery(teamId: string, id: string, wiki: boolean) {
+  return request<DriveRecovery>(teamId, { kind: 'access', id, wiki })
+}
+export function readDocument(teamId: string, id: string, version?: number | 'wiki') {
+  return request<DriveDoc>(teamId, { kind: 'read', id, version })
+}
+export function createDocument(teamId: string, input: DriveInput) {
+  return request<DriveDoc>(teamId, { kind: 'create', input })
+}
+export function withdrawDocument(teamId: string, id: string, withdrawKey: string) {
+  return request<{ ok: true }>(teamId, { kind: 'withdraw', id, withdrawKey })
+}
+export function changeDocument(teamId: string, id: string, version: number, change: DriveAction) {
+  return request<DriveDoc | Omit<DriveDoc, 'content'>>(teamId, {
+    kind: 'change',
+    id,
+    version,
+    change,
+  })
+}
+export async function listDriveFiles(teamId: string, target: DriveTarget, folder: string) {
+  return parseFileListing(await request(teamId, { kind: 'files', target, folder }))
+}
+export function downloadDriveFile(teamId: string, target: DriveTarget, file: StoredFile) {
+  return request<boolean>(teamId, { kind: 'download', target, id: file.id, name: file.name })
+}
+export async function uploadDriveFile(
+  teamId: string,
+  target: DriveTarget,
+  folder: string,
+  file: File,
+) {
+  if (file.size > MAX_DRIVE_UPLOAD) throw new Error('File exceeds the 100 MiB upload limit')
+  await request(teamId, {
+    kind: 'upload',
+    target,
+    folder,
+    name: file.name,
+    contentType: file.type,
+    bytes: await file.arrayBuffer(),
+  })
+}

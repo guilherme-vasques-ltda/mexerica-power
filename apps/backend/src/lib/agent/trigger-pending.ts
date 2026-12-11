@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { logEvent } from '@/lib/observability'
@@ -7,6 +8,16 @@ import { agentTriggers } from './trigger-db'
 import { triggerIdOf } from './trigger-missed-runs'
 
 import type { PendingUserMessage } from './pending-messages'
+
+export function scheduledTriggerOf(messages: PendingUserMessage[]) {
+  const head = messages[0]
+
+  return messages.length === 1 &&
+    head?.scheduledTriggerId &&
+    triggerIdOf(head) === head.scheduledTriggerId
+    ? head.scheduledTriggerId
+    : undefined
+}
 
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>

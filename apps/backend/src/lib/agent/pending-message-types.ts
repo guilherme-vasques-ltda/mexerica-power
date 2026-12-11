@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
@@ -21,6 +22,8 @@ export type QueuedChatTurn = {
 }
 
 export type PendingUserMessage = {
+  /** Server-side provenance for a single cron fire, including delayed delivery. */
+  scheduledTriggerId?: string
   id: string
   /** Execution principal this instruction is allowed to steer. */
   actorUserId?: string
@@ -64,7 +67,7 @@ export function usageHeld(head: PendingUserMessage | undefined) {
   const hold = head?.usageHold
   const until = hold?.until
 
-  if (!hold || (until && Date.parse(until) <= Date.now())) return undefined
+  if (!hold || (until && Date.parse(until) <= Date.now())) return
 
   return { reason: 'usage_limit' as const, ...(until ? { until } : {}) }
 }

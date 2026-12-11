@@ -120,7 +120,7 @@ agent.get('/memories/ingest/:sessionId', async (c) => {
   // their owner, team-scope items only inside the verified team context.
   const visible = (snapshot: { userId: string; teamId: string | null }, scope: MemoryScope) =>
     scope === 'personal'
-      ? snapshot.userId === userId
+      ? snapshot.userId === userId && snapshot.teamId === (teamId ?? null)
       : teamId !== undefined && snapshot.teamId === teamId
   const memories = snapshots.flatMap((snapshot) =>
     snapshot.saved

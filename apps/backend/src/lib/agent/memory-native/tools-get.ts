@@ -27,8 +27,8 @@ export function createMemoryGetTool(deps: {
       'Load a memory by `memoryId` (from an earlier search result) OR search the full memory pool by `query`. ' +
       'Nothing from memory is placed in your context for you: when a relevant memory may exist, search with `query` (keyword full-text over every saved memory AND team experience entry you can read) instead of assuming none exists. ' +
       'Memories have no names or keys: a name your instructions cite is only a keyword, so also search the concrete terms at hand (places, IPs, devices). ' +
-      'Write the query as English keywords — most memories are stored in English; add the Chinese term too only when you expect it verbatim (error strings, product names). ' +
-      'If a search returns nothing, retry once with different or broader keywords before concluding no memory exists. ' +
+      'Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ' +
+      'If results are empty or do not match the subject, retry once with synonyms or broader keywords before concluding no memory exists. ' +
       'Team experience matches come back as one-line summaries — load the full strategy with memory_get(memoryId). ' +
       'Re-verify against live state before applying — it is historical experience, not current truth.',
     inputSchema: z
@@ -70,7 +70,7 @@ export function createMemoryGetTool(deps: {
           // Playbook hits are summaries (title + signals), not full bodies —
           // loading one by id is what counts as a fetch. A personal-only
           // search honors its scope filter and skips playbooks entirely.
-          teamId && input.scope !== 'personal'
+          teamId && input.scope !== 'personal' && !input.tags?.length
             ? searchTeamPlaybooks(teamId, input.query)
             : Promise.resolve([]),
         ])

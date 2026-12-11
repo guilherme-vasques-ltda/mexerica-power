@@ -104,6 +104,7 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
       'vertical',
     )
     assert.ok(view.button('Stats'))
+    assert.equal(view.button('Drive'), undefined)
     const connectors = view.button('Connectors')
 
     assert.ok(connectors, 'a Connectors button')
@@ -215,5 +216,25 @@ test('with a scope shown instead of the pages, no tab is selected nor points at 
     ])
   } finally {
     await scope.unmount()
+  }
+})
+
+test('Drive opens from the rail and its full-width page deselects the list tabs', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    drive: { active: true, onOpen: () => calls.push('drive') },
+  })
+
+  try {
+    const drive = view.button('Drive')
+
+    assert.ok(drive)
+    assert.equal(drive.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
+    await act(() => drive.click())
+    assert.deepEqual(calls, ['drive'])
+  } finally {
+    await view.unmount()
   }
 })

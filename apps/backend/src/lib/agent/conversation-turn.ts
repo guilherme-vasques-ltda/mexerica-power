@@ -11,11 +11,11 @@ import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
 import { systemSender } from './message-metadata'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
-import { requeueTurnQueue } from './session-released'
 import { noteReplyFailed, usageResetsAtOf } from './reply-failed'
+import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
 import { recordFiresRan } from './trigger-missed-runs'
-import { liveTriggerMessages } from './trigger-pending'
+import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
@@ -52,12 +52,7 @@ export async function executeConversationTurn(...args: TurnArgs): Promise<void> 
   await startConversationTurn(...args).then(({ run }) => run)
 }
 
-/**
- * Hands the message to the target: 'started' when it took the run (`run` settles
- * with the turn's finish reason), 'queued' when it waits behind the turns ahead
- * of it. Waiting messages run together in one turn, whoever sent them; an app
- * send still runs alone.
- */
+/** Queued messages run together across senders. App sends always run alone. */
 export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
 ): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
@@ -77,6 +72,7 @@ export async function startConversationTurn(
   const message = {
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
+    ...(data.trigger?.kind === 'scheduled' ? { scheduledTriggerId: data.trigger.id } : {}),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
   }
@@ -163,6 +159,7 @@ export async function runTurn(
         ...(data.locale ? { locale: data.locale } : {}),
         // 'user' adds no Full Access default: a thread took its parent's mode at creation.
         origin: source === 'agent.resource' ? 'trigger' : 'user',
+        scheduledTriggerId: scheduledTriggerOf(fresh),
         // The channels this turn answers, where a question was answered too: they show it typing.
         channelIds: fresh.flatMap((m) => channelIdOf(m) ?? speaksInOf(m) ?? []),
         ...(fresh.every((message) => channelIdOf(message)) ? { channelWoken: true } : {}),
@@ -178,7 +175,9 @@ export async function runTurn(
         // Only an unbroken run of offline tries counts; out of usage waits for its reset.
         const offlineSince = offline ? (head.offlineSince ?? new Date().toISOString()) : undefined
         const requeued = { ...head, offlineSince }
-        const usage = limited && { until: await usageResetsAtOf(target).catch(() => undefined) }
+        const usage = limited && {
+          until: await usageResetsAtOf(target).catch((): undefined => undefined),
+        }
 
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []

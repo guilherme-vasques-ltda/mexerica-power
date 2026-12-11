@@ -27,3 +27,13 @@ test('asking again gives the composer a new seed', () => {
   assert.notEqual(second?.nonce, first?.nonce)
   consumeChannelSeed('chat-1')
 })
+
+test('append mode keeps the composer draft and never sends it', () => {
+  seedChannelComposer('drive-chat', 'Explain this excerpt', { append: true })
+  const seed = channelSeed('drive-chat')
+
+  assert.equal(seed?.replace, false)
+  assert.equal(seed?.text, 'Explain this excerpt')
+  assert.equal(seed?.autoSend, undefined)
+  consumeChannelSeed('drive-chat')
+})

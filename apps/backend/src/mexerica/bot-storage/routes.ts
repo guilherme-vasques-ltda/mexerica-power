@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities; an old server answers
 // 404. A bot's private space is its owner's alone: nobody else, a team admin included, opens it.
 import { Hono } from 'hono'
@@ -5,14 +6,16 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { registerDrive } from '../drive/routes'
+
 import { botAccess, groupAccess, teamAccess } from './access'
 import { registerBackupRoutes } from './backup-routes'
 import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, json, parsed, personOnly, unavailable } from './http'
-import { createBotStorageObjectRoutes as objectRoutes } from './objects'
 import { registerMoveRoutes } from './move-routes'
+import { createBotStorageObjectRoutes as objectRoutes } from './objects'
 import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
@@ -37,7 +40,7 @@ export function botStorageCapabilities(
 
   return {
     botStorage: true,
-    ...(settings.shared ? { botStorageShared: true } : {}),
+    ...(settings.shared ? { botStorageShared: true, botStorageDocuments: true } : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
     botStorageQuota: true,
     // A copy of a bot and an export of its conversations, into its own space.
@@ -87,6 +90,7 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerDrive(app, shared)
   registerBackupRoutes(app, ready)
   registerConnectionRoutes(
     app,

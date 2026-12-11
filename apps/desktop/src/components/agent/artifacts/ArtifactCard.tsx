@@ -6,6 +6,7 @@ import { useEffect } from 'react'
 import { useWorkspacePane } from '../../../app/workspace/WorkspacePaneContext'
 import { t } from '../../../i18n'
 import { artifactPagePath, pickArtifactVersion } from '../../../lib/sessionArtifacts'
+import { SaveArtifact } from '../../../mexerica/drive/SaveArtifact'
 import { MessageResponse } from '../MessageResponse'
 import { LoadingText, ToolElapsedBadge } from '../panel/partChrome'
 import { getToolLabel } from '../panel/toolPartUtils'
@@ -100,7 +101,7 @@ function ArtifactCard({
       {latest && <ArtifactPreview payload={payload} teamId={teamId} />}
       <div className="flex items-center gap-4 px-4 py-3.5">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {/* The title is the card's one control; its hit area stretches over the whole card. */}
+          {/* The title opens the preview. Save sits above its stretched hit area. */}
           <button
             type="button"
             disabled={!canOpen}
@@ -119,6 +120,16 @@ function ArtifactCard({
           </button>
           <span className="truncate text-[12.5px] leading-5 text-secondary">{meta}</span>
         </div>
+        {done && teamId && payload.kind === 'markdown' && (
+          <SaveArtifact
+            source={
+              call ? JSON.stringify([call.sessionId, call.artifactId, version]) : part.toolCallId
+            }
+            teamId={teamId}
+            title={payload.title}
+            content={payload.content}
+          />
+        )}
         <span
           aria-hidden
           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-control px-2 text-[12px] leading-none text-secondary transition-colors duration-150 group-hover/artifact:bg-state-hover group-hover/artifact:text-main group-active/artifact:bg-state-hover group-has-[button:disabled]/artifact:opacity-50 motion-reduce:transition-none"

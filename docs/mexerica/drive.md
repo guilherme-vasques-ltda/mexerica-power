@@ -1,0 +1,43 @@
+# Drive, Documentos, Wiki e memória dos bots
+
+O Drive é o armazenamento do Power. Documentos é o editor de Markdown. A Wiki da equipe aponta para revisões aprovadas por pessoas. Essas três telas usam o mesmo documento. Cada revisão tem seu próprio arquivo. Salvar um texto do chat cria uma cópia pessoal que continua disponível mesmo depois de excluir a conversa.
+
+## Uso no Desktop
+
+1. Em **Drive**, selecione seu espaço pessoal, uma equipe, um grupo ou um bot. Envie arquivos ou crie uma pasta ao salvar um documento. Pastas como `Projetos/Lançamento` organizam o espaço e herdam suas permissões. Para separar clientes, escolha um espaço com os participantes corretos.
+2. Em **Documentos**, crie um texto, importe um arquivo UTF-8 em `.md` ou `.txt`, use um modelo ou faça uma cópia. Para aproveitar um resultado Markdown do chat, clique em **Salvar no Drive**. A janela lembra até 128 vínculos recentes por identificação de conta, equipe e versão do artefato. Outra janela ou uma sessão reiniciada pode criar outra cópia.
+3. Edite o Markdown e confira a prévia. O espaço pessoal salva após 850 ms sem digitação. Nos outros espaços, use **Salvar**. O histórico permite comparar versões e restaurar uma antiga criando uma nova. Se outra pessoa salvou primeiro, o editor conserva o rascunho e pede uma decisão. Uma cópia local de recuperação dura apenas na sessão dessa janela, quando o navegador permite.
+4. Selecione um trecho para comentá-lo ou fazer uma pergunta ao seu bot. O comentário fica associado à versão e à citação. A pergunta é inserida no campo de mensagem sem apagar o que já estava escrito. Verifique o texto e o destinatário antes de enviar.
+5. Confira todo o documento e confirme **Publicar na Wiki**. A equipe inteira poderá ler a versão atual. Para publicar uma versão antiga, restaure, confira e publique. A busca considera o título e o texto publicados, ignora caixa e acentos e reconhece flexões comuns em português. Exige todas as palavras consultadas.
+6. Continue editando. A Wiki mantém o texto aprovado até nova publicação. **Retirar da Wiki** ou **Arquivar** remove a publicação. Restaurar o documento não o republica. Cópias e mensagens já enviadas permanecem com seus destinatários. Exporte individualmente o Markdown para guardar uma cópia fora do Power.
+
+## Públicos e limites de autoridade
+
+- **Pessoal.** O dono compartilha com pessoas da equipe e seus próprios bots como leitores ou editores. Humanos com acesso veem o histórico e os comentários. Apenas editores humanos comentam. Publicar exige que o dono possa escrever na equipe. A saída ou remoção da pessoa retira suas publicações pessoais, limpa suas concessões e revoga o acesso que outros donos lhe deram.
+- **Equipe.** Membros leem. Editores e administradores editam, gerenciam e publicam. Um administrador também pode retirar pela Wiki uma publicação pessoal sem abrir seu original. A confirmação vale apenas para aquela publicação, mesmo se alguém publicar a mesma versão novamente.
+- **Grupo.** O acesso acompanha as permissões do canal. O criador e o dono do canal podem gerenciar enquanto puderem escrever. Conversas individuais com bots ficam fora da lista.
+- **Bot.** O dono acessa os documentos de seu bot. A ferramenta de edição exige a versão esperada e um único trecho literal. Ferramentas de bots não permitem publicar, compartilhar, ler comentários ou inspecionar versões antigas.
+- **Recuperação.** Ao arquivar um grupo ou bot, o dono atual do espaço ainda pode abrir seus documentos em **Documentos → Arquivados**, exportar ou duplicar. O espaço arquivado não aceita edições. Quem perdeu acesso ao grupo não herda essa recuperação por ter criado o documento.
+- **Promoção para a Wiki.** Para divulgar material de um grupo ou bot, crie uma cópia pessoal, revise o público e confirme. O texto publicado explica a política aprovada. Trechos recuperados nunca concedem acesso, autorização para ferramentas ou permissão para agir em nome de alguém.
+
+## Se o documento não abrir
+
+Se o arquivo ficar indisponível e o servidor ainda responder, abra o documento. Ao lado da mensagem de erro, o dono pode **Revogar** uma concessão por vez e quem gerencia a publicação pode retirá-la da Wiki. Cada ação pede confirmação. O administrador também pode retirar uma página a partir da própria Wiki. Tente abrir de novo para voltar a editar quando o arquivo estiver disponível. Revogar o acesso ao documento e retirar a versão publicada são ações independentes.
+
+## Ativação e compatibilidade
+
+O servidor precisa de MongoDB com transações, armazenamento gravável e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.
+
+Cada revisão íntegra consome cota. O histórico retido continua contando depois do arquivamento. O editor aceita 250.000 caracteres, título de 160 caracteres, oito níveis de pastas, 50 concessões e 500 comentários por documento. O Desktop envia arquivos de até 100 MiB, respeitando o limite do servidor e o espaço livre. Arquivos e regras de acesso privados ficam fora do ZIP da equipe.
+
+## Consultas dos bots
+
+Peça ao bot para consultar a Wiki e citar a versão usada. O bot consulta a página quando aciona a ferramenta de busca ou leitura. Em grupo interno ele só recebe a publicação. O texto pode orientar uma resposta sobre procedimentos da empresa. Ele nunca autoriza o bot a realizar uma ação.
+
+Um agendamento individual do dono pode consultar a memória da equipe enquanto estiver ativo. A memória pessoal e a gravação de aprendizados ficam bloqueadas nesse caso. Eventos externos sem canal e lotes com origens misturadas ficam sem acesso à memória.
+
+## Retenção
+
+O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.
+
+Consulte a [arquitetura, contratos, decisões e guia de testes](drive-arquitetura.md).
