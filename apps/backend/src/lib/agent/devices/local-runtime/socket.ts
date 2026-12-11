@@ -63,6 +63,7 @@ const CAPABILITY: Partial<Record<TunnelPurpose, keyof LocalRuntimeStatus>> = {
   browserView: 'localBrowserView',
   instances: 'agentInstances',
   storage: 'botStorageDevice',
+  private: 'privateRoomHost',
 }
 
 /** Why a connected computer cannot take this stream; the person still reads "offline". */

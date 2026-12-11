@@ -46,6 +46,7 @@ import { setupNativeAuthIndexes } from '@/lib/native-auth'
 import { logEvent } from '@/lib/observability'
 import { setupPushDeviceIndexes } from '@/lib/push/devices'
 import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
+import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
 import { setupSlackAgentIndexes } from '@/lib/slack/agent-bot'
 import { unwatchExternalChats } from '@/lib/slack/external-chats'
 import { setupVaultIndexes } from '@/lib/vault'
@@ -91,6 +92,7 @@ export async function setupIndexes(): Promise<void> {
     ['identity', setupIdentityIndexes],
     ['email-otp', setupEmailOtpIndexes],
     ['vault', setupVaultIndexes],
+    ['private-rooms', setupPrivateRoomIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],
     ['download-link-email', setupDownloadLinkEmailIndexes],

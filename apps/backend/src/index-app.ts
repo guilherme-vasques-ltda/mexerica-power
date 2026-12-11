@@ -17,6 +17,7 @@ import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -132,6 +133,7 @@ app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
 app.route('/mexerica-storage', createBotStorageObjectRoutes())
+app.route('/mexerica-private', createPrivateRoomRoutes())
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),

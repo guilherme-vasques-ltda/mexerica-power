@@ -69,6 +69,9 @@ export function connectLocalStream(
     vnc: deps.connectVnc,
     deviceApps: deps.connectDeviceApps,
     storage: deps.connectStorage,
+    // No host yet: an older Desktop has no connector and the stream stays
+    // refused, which the backend reads as offline (MEP-396 phase 1).
+    private: undefined,
   }
 
   return connectors[purpose]?.(instanceId)
