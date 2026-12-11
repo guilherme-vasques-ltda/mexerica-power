@@ -2,6 +2,7 @@
 // folders that group their Bots, and a read-only calendar of scheduled automations. Announced on
 // /capabilities; a server without them answers 404 and the apps keep the plain Bots list.
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { listTriggers } from '@/lib/agent/trigger-service/read'
@@ -9,7 +10,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { MAX_WINDOW_DAYS, automationRuns, calendarAutomation } from './automation-runs'
-import { replaceSectionsSchema, serializeSections } from './sections'
+import { MAX_SECTIONS_BODY_BYTES, replaceSectionsSchema, serializeSections } from './sections'
 import { mongoBotSectionsStore } from './sections-store'
 
 import type { CalendarTrigger } from './automation-runs'
@@ -30,6 +31,13 @@ const liveDeps: MexericaHomeDeps = {
   triggers: (scope) => listTriggers(scope),
   now: () => new Date(),
 }
+
+const sectionsBodyLimit = bodyLimit({
+  maxSize: MAX_SECTIONS_BODY_BYTES,
+  onError: () => {
+    throw new AppError(413, 'payload_too_large', 'The sections are too large')
+  },
+})
 
 const DAY = 86_400_000
 const windowSchema = z
@@ -53,7 +61,7 @@ export function createMexericaHomeRoutes(deps: Partial<MexericaHomeDeps> = {}) {
     c.json(serializeSections(await store.read(c.get('teamId'), c.get('userId')))),
   )
 
-  app.put('/sections', zv('json', replaceSectionsSchema), async (c) => {
+  app.put('/sections', sectionsBodyLimit, zv('json', replaceSectionsSchema), async (c) => {
     const teamId = c.get('teamId')
     const userId = c.get('userId')
     const { expectedRevision, sections } = c.req.valid('json')

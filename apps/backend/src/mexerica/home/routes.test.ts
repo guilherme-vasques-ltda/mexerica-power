@@ -163,12 +163,39 @@ describe('sections', () => {
     ['an empty name', [{ ...shop, name: '   ' }]],
     ['a name over 40 characters', [{ ...shop, name: 'x'.repeat(41) }]],
     ['an id with spaces', [{ ...shop, id: 'a b' }]],
+    ['a Bot id over 64 characters', [{ ...shop, sessionIds: ['x'.repeat(65)] }]],
   ])('refuses %s', async (_label, sections) => {
     const h = harness()
     const res = await h.put({ expectedRevision: 0, sections })
 
     expect(res.status).toBe(400)
     expect(h.store.docs.size).toBe(0)
+  })
+
+  test('refuses a body over 256 KB before reading it', async () => {
+    const h = harness()
+    const res = await h.put({
+      expectedRevision: 0,
+      sections: [shop],
+      padding: 'x'.repeat(256 * 1024),
+    })
+
+    expect(res.status).toBe(413)
+    expect(h.store.docs.size).toBe(0)
+  })
+
+  test('takes the largest valid layout', async () => {
+    const h = harness()
+    const sections = Array.from({ length: 50 }, (_, index) => ({
+      id: `s${String(index)}`,
+      name: `Sessão ${String(index)}`,
+      collapsed: false,
+      sessionIds: Array.from({ length: 40 }, (_, bot) =>
+        `${String(index)}-${String(bot)}-`.padEnd(36, 'f'),
+      ),
+    }))
+
+    expect((await h.put({ expectedRevision: 0, sections })).status).toBe(200)
   })
 
   test('drops fields it does not know, so a newer app cannot store them here', async () => {
