@@ -4540,6 +4540,7 @@
   "Remove {name}": "นำ {name} ออก",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "นำ {name} ออกจากทีมนี้ใช่ไหม เขาจะเสียแชตของทีม คอมพิวเตอร์ที่เขาแชร์ไว้ที่นี่จะหยุดแชร์ แชตของเพื่อนร่วมทีมบนเครื่องเหล่านั้นจะใช้งานไม่ได้ คอมพิวเตอร์จาก Nuphos ที่เขาเพิ่มไว้ที่นี่จะย้ายไปเป็นของเจ้าของทีม และทุกอย่างที่เขาเปิดไว้บนคอมพิวเตอร์ของเพื่อนร่วมทีมจะปิดลง",
   "Remove {name} from your vault?": "นำ {name} ออกจากห้องนิรภัยหรือไม่",
+  "Remove {name} sign-in?": "นำการลงชื่อเข้าใช้ด้วย {name} ออกใช่ไหม",
   "Remove {name}?": "นำ {name} ออกใช่ไหม",
   "Remove {title} from Favorites": "ลบ {title} ออกจากรายการโปรด",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "นำ “{name}” พร้อมข้อมูลรับรองที่เข้ารหัสและเมทาดาทาของทรัพยากรออกหรือไม่ การดำเนินการนี้จะไม่ลบหรือแก้ไขตัวฐานข้อมูล",

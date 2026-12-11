@@ -163,7 +163,7 @@ function SignInMethods({ email, onSignOut }: { email: string; onSignOut: () => v
       ))}
       <ConfirmDialog
         open={removing !== null}
-        title={t('Remove {name}?', { name: removing?.name ?? '' })}
+        title={t('Remove {name} sign-in?', { name: removing?.name ?? '' })}
         description={t(
           'You can still sign in with the email code, and connect {name} again whenever you want.',
           { name: removing?.name ?? '' },

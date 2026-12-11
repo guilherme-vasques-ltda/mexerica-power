@@ -4540,6 +4540,7 @@
   "Remove {name}": "Hapus {name}",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "Hapus {name} dari tim ini? Mereka kehilangan obrolannya. Komputer yang mereka bagikan di sini berhenti dibagikan, sehingga obrolan rekan tim di sana berhenti berfungsi. Komputer dari Nuphos yang mereka tambahkan di sini beralih ke pemilik tim, dan apa pun yang mereka buka di komputer rekan tim akan ditutup.",
   "Remove {name} from your vault?": "Hapus {name} dari vault Anda?",
+  "Remove {name} sign-in?": "Hapus masuk dengan {name}?",
   "Remove {name}?": "Hapus {name}?",
   "Remove {title} from Favorites": "Hapus {title} dari Favorit",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "Hapus “{name}” beserta kredensial terenkripsi dan metadata resource-nya? Ini tidak menghapus atau mengubah database itu sendiri.",

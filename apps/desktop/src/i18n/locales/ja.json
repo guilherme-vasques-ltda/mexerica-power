@@ -4540,6 +4540,7 @@
   "Remove {name}": "{name} を削除",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "{name} をこのチームから削除しますか？チームのチャットにアクセスできなくなります。ここで共有しているコンピューターは共有が解除され、その上のチームメイトのチャットは動作しなくなります。ここで追加した Nuphos のコンピューターはチームオーナーに移り、チームメイトのコンピューターで開いているものはすべて閉じます。",
   "Remove {name} from your vault?": "{name} をボールトから削除しますか？",
+  "Remove {name} sign-in?": "{name} でのサインインを削除しますか？",
   "Remove {name}?": "{name} を削除しますか？",
   "Remove {title} from Favorites": "{title} をお気に入りから削除",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "「{name}」とその暗号化された認証情報およびリソースのメタデータを削除しますか？データベース自体は削除・変更されません。",

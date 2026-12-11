@@ -4540,6 +4540,7 @@
   "Remove {name}": "{name} 제거",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "{name}님을 이 팀에서 제거하시겠어요? 팀의 채팅을 잃게 됩니다. 여기서 공유한 컴퓨터는 공유가 중지되어 그 위의 팀원 채팅이 작동하지 않습니다. 여기서 추가한 Nuphos 컴퓨터는 팀 소유자에게 넘어가고, 팀원 컴퓨터에서 열어 둔 항목은 모두 닫힙니다.",
   "Remove {name} from your vault?": "보관함에서 {name}을(를) 제거할까요?",
+  "Remove {name} sign-in?": "{name} 로그인을 제거할까요?",
   "Remove {name}?": "{name} 런타임을 제거할까요?",
   "Remove {title} from Favorites": "즐겨찾기에서 {title} 제거",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "“{name}”과(와) 암호화된 자격 증명 및 리소스 메타데이터를 제거할까요? 데이터베이스 자체는 삭제되거나 수정되지 않습니다.",

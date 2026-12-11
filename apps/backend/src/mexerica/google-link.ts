@@ -5,12 +5,7 @@ import { db } from '@/lib/db'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
 import { AppError } from '@/lib/errors'
 import { mapUser, users } from '@/lib/identity/shared'
-import {
-  SOCIAL_ID_FIELDS,
-  SOCIAL_PROVIDERS,
-  oidcConfigured,
-  providerSettings,
-} from '@/lib/identity/social'
+import { SOCIAL_ID_FIELDS, SOCIAL_PROVIDERS, providerSettings } from '@/lib/identity/social'
 import { findPendingNativeSession, redeemNativeSession } from '@/lib/native-auth'
 import { hashToken } from '@/lib/oauth/tokens'
 import {
@@ -18,6 +13,7 @@ import {
   assertSocialIdentityAvailable,
   attachSocialIdentity,
   linkableUser,
+  socialConfigured,
 } from '@/mexerica/social-link-identity'
 
 import type { SocialClaims, SocialProvider } from '@/lib/identity/social'
@@ -82,15 +78,6 @@ async function record(
     subHash: hashToken(sub),
     at: new Date(),
   })
-}
-
-/** Whether the provider can sign someone in on this server, without asking it over the network. */
-function socialConfigured(provider: SocialProvider): boolean {
-  if (provider === 'google') return googleConfigured()
-  if (provider === 'oidc') return oidcConfigured()
-  const { clientId, teamId, keyId, privateKey } = config.auth.apple
-
-  return Boolean(clientId && teamId && keyId && privateKey)
 }
 
 export async function googleLinkStatus(userId: string) {

@@ -4540,6 +4540,7 @@
   "Remove {name}": "移除 {name}",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "要將 {name} 移出這個團隊嗎？對方會失去團隊的聊天。對方在這裡分享的電腦會停止分享，隊友在上面的聊天也會停止運作。對方在這裡新增的 Nuphos 電腦會轉給團隊擁有者，對方在隊友電腦上開啟的任何東西都會關閉。",
   "Remove {name} from your vault?": "要從保險庫移除 {name} 嗎？",
+  "Remove {name} sign-in?": "要移除 {name} 登入嗎？",
   "Remove {name}?": "要移除 {name} 嗎？",
   "Remove {title} from Favorites": "從我的最愛移除 {title}",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "要移除「{name}」及其加密憑證與資源中繼資料嗎？這不會刪除或修改資料庫本身。",

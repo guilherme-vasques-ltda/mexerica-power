@@ -4540,6 +4540,7 @@
   "Remove {name}": "Supprimer {name}",
   "Remove {name} from this team? They lose its chats. Computers they share here stop being shared, so teammates’ chats on them stop working. The computers they added from Nuphos here go to the team owner, and anything they have open on teammates’ computers closes.": "Retirer {name} de cette équipe ? Cette personne perdra ses chats. Les ordinateurs qu’elle partage ici cesseront d’être partagés, et les chats de ses coéquipiers sur ces ordinateurs ne fonctionneront plus. Les ordinateurs fournis par Nuphos qu’elle a ajoutés ici reviendront au propriétaire de l’équipe, et tout ce qu’elle a ouvert sur les ordinateurs de ses coéquipiers sera fermé.",
   "Remove {name} from your vault?": "Retirer {name} de votre coffre ?",
+  "Remove {name} sign-in?": "Supprimer la connexion avec {name} ?",
   "Remove {name}?": "Retirer {name} ?",
   "Remove {title} from Favorites": "Retirer {title} des favoris",
   "Remove “{name}” and its encrypted credential and resource metadata? This does not delete or modify the database itself.": "Retirer « {name} », ses identifiants chiffrés et les métadonnées de la ressource ? La base de données elle-même n’est ni supprimée ni modifiée.",

@@ -1,8 +1,10 @@
 import { MongoServerError, ObjectId } from 'mongodb'
+
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { getDeletionRequest } from '@/lib/identity/account-deletion'
 import { mapUser, users } from '@/lib/identity/shared'
-import { SOCIAL_ID_FIELDS } from '@/lib/identity/social'
+import { SOCIAL_ID_FIELDS, oidcConfigured } from '@/lib/identity/social'
 
 import type { SocialProvider } from '@/lib/identity/social'
 
@@ -60,4 +62,14 @@ export async function attachSocialIdentity(
     if (error instanceof MongoServerError && error.code === 11000) throw identityInUse(provider)
     throw error
   }
+}
+
+/** Whether the provider can sign someone in on this server, without asking it over the network. */
+export function socialConfigured(provider: SocialProvider): boolean {
+  if (provider === 'google')
+    return Boolean(config.auth.google.clientId && config.auth.google.clientSecret)
+  if (provider === 'oidc') return oidcConfigured()
+  const { clientId, teamId, keyId, privateKey } = config.auth.apple
+
+  return Boolean(clientId && teamId && keyId && privateKey)
 }
