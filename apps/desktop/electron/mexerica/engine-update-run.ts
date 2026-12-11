@@ -8,6 +8,8 @@ import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
 
 const ANSI = new RegExp(`${String.fromCodePoint(27)}\\[[\\d;?]*[A-Za-z]`, 'gu')
+/** A release number from the registry, possibly with a prerelease tag. */
+const RELEASE = /^\d+\.\d+\.\d+[\w.-]{0,40}$/u
 const plain = (text: string) => text.replaceAll(ANSI, '')
 
 export async function engineVersion(
@@ -44,7 +46,8 @@ async function updateOpenCode(
   }
   const version = await latestOneX()
 
-  if (!version) throw new Error('OpenCode could not be upgraded.')
+  // It becomes an argument, and a .cmd goes through cmd.exe: only a release number gets there.
+  if (!version || !RELEASE.test(version)) throw new Error('OpenCode could not be upgraded.')
   await upgrade(['upgrade', version])
   await upgrade(['upgrade', '--major']).catch(() => '')
 }
@@ -59,4 +62,19 @@ export async function updateEngine(
   if (mode === 'reinstall') return installAgentCli(provider, env)
   if (provider === 'opencode') return updateOpenCode(env, latestOneX)
   await updateAgentCli(provider, env)
+}
+
+/**
+ * Whether a task runs here, asked fresh of the agents. When they cannot answer it counts as running, so
+ * the round is skipped: an update must never start under a turn that is still going.
+ */
+export async function engineBusy(activity: {
+  inTurn: () => Promise<boolean>
+  busy: () => boolean
+}): Promise<boolean> {
+  try {
+    return (await activity.inTurn()) || activity.busy()
+  } catch {
+    return true
+  }
 }

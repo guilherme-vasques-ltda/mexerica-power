@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 
-import { engineVersion, updateEngine } from './engine-update-run.ts'
+import { engineBusy, engineVersion, updateEngine } from './engine-update-run.ts'
 
 /** An opencode that logs each call and answers a plain `upgrade` with `plain` and a stepped one with `stepped`. */
 function fakeOpenCode(t: test.TestContext, plain: string, stepped = 'Upgrade complete') {
@@ -70,4 +70,31 @@ test('the version is the one the engine prints', skip, async (t) => {
 
   assert.equal(await engineVersion('opencode', env), '1.14.25')
   assert.equal(await engineVersion('codex', env), undefined)
+})
+
+test(
+  'a version from the registry that is not a release number never becomes an argument',
+  skip,
+  async (t) => {
+    const { env, calls } = fakeOpenCode(t, 'Upgrade failed')
+
+    for (const version of ['1.19.6" & calc', '1.19.6; rm -rf', '$(id)', 'latest'])
+      await assert.rejects(
+        updateEngine('opencode', 'self', env, () => Promise.resolve(version)),
+        /could not be upgraded/u,
+      )
+    assert.deepEqual([...new Set(calls())], ['upgrade'])
+    await updateEngine('opencode', 'self', env, () => Promise.resolve('1.20.0-rc.1'))
+    assert.ok(calls().includes('upgrade 1.20.0-rc.1'))
+  },
+)
+
+test('when the agents cannot say whether a turn runs, the round counts it as running', async () => {
+  const fails = () => Promise.reject(new Error('tunnel down'))
+  const idle = () => Promise.resolve(false)
+
+  assert.equal(await engineBusy({ inTurn: fails, busy: () => false }), true)
+  assert.equal(await engineBusy({ inTurn: idle, busy: () => false }), false)
+  assert.equal(await engineBusy({ inTurn: idle, busy: () => true }), true)
+  assert.equal(await engineBusy({ inTurn: () => Promise.resolve(true), busy: () => false }), true)
 })

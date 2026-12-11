@@ -6,12 +6,13 @@ import path from 'node:path'
 
 import { app, BrowserWindow } from 'electron'
 
+import { isDev } from '../main/env.ts'
 import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { LOCAL_AGENT_NAMES, LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
 import { taskActivity } from '../main/local-runtime/sleep-prevention-electron.ts'
 
 import { engineMode } from './engine-update-mode.ts'
-import { engineVersion, updateEngine } from './engine-update-run.ts'
+import { engineBusy, engineVersion, updateEngine } from './engine-update-run.ts'
 import { EngineUpdates } from './engine-updates.ts'
 
 import type { EnginePersisted, InstalledEngine } from './engine-updates.ts'
@@ -50,7 +51,7 @@ function updates(): EngineUpdates {
     },
     version: async (provider) => engineVersion(provider, await envOf()),
     update: async (provider, mode) => updateEngine(provider, mode, await envOf()),
-    busy: () => taskActivity.refresh(),
+    busy: () => engineBusy(taskActivity),
     load: () => {
       try {
         return JSON.parse(readFileSync(storeFile(), 'utf8')) as unknown
@@ -86,13 +87,16 @@ const tick = () =>
     .catch((error: unknown) => console.warn(String(error)))
 
 /** Checks now and every few hours; `env` is the user's shell environment, so the engines are found as in a terminal. */
-export function startEngineUpdates(env: () => Promise<NodeJS.ProcessEnv>): void {
-  if (timer) return
+export function startEngineUpdates(env: () => Promise<NodeJS.ProcessEnv>): boolean {
+  // Only the installed app: a development window, with whatever backend, leaves the developer's engines alone.
+  if (timer || isDev || !app.isPackaged) return false
   envOf = env
   updates().start()
   setTimeout(() => void tick(), LAUNCH_DELAY_MS).unref()
   timer = setInterval(() => void tick(), TICK_MS)
   timer.unref()
+
+  return true
 }
 
 export function stopEngineUpdates(): void {

@@ -56,7 +56,7 @@ export function updateAgentCli(
     execFile(
       command.file,
       command.args,
-      { env: updateEnv, timeout: UPDATE_TIMEOUT_MS, shell: command.shell },
+      { env: updateEnv, timeout: UPDATE_TIMEOUT_MS, shell: command.shell, windowsHide: true },
       (error, stdout, stderr) =>
         error ? reject(new Error(error.message)) : resolve(`${stdout}${stderr}`),
     )

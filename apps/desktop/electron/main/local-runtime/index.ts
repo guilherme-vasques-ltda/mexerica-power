@@ -205,8 +205,7 @@ export const cancelLocalCodexLogin = () => logins.cancel('codex')
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
   sleep.initSleepPrevention(broadcastState)
-  // A development window is not this computer's own app: it leaves the person's engines alone.
-  if (deviceRegistrationAllowed(isDev)) startEngineUpdates(userEnv)
+  startEngineUpdates(userEnv)
   // One pass on its own, well after launch: the size of the workspace is worth
   // knowing, and not worth slowing a start for.
   startDiskMaintenance({
