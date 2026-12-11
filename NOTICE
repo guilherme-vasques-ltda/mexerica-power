@@ -1167,10 +1167,12 @@ apps/whatsapp-bridge is a separate program under the GNU General Public License,
 version 3 only (GPL-3.0-only, apps/whatsapp-bridge/LICENSE), Copyright 2026
 Guilherme Vasques Ltda. It is the only part of this repository that uses the
 Baileys library (MIT, WhiskeySockets/Baileys), which depends on libsignal-node
-(GPL-3.0, WhiskeySockets/libsignal-node). It runs as its own separate process
-and talks to the Mexerica server over a local Unix socket; the server and the
-rest of this repository stay under the Apache License, Version 2.0 and never
-import the bridge.
+(GPL-3.0, WhiskeySockets/libsignal-node). It runs as its own separate process:
+beside the server it talks over a local Unix socket, and on a bot's own computer
+(MEP-397) it is staged as a separate component the Desktop/CLI host launches and
+pipes to the device tunnel, keeping its session and inbox sealed on that computer.
+The server and the rest of this repository stay under the Apache License,
+Version 2.0 and never import the bridge; the bridge's source is this folder.
 
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
