@@ -69,6 +69,11 @@ export async function addComputerToVault(
   // A user id goes into a shell command: refuse anything but its plain characters,
   // and a leading "-" that would read as an option.
   if (!/^\w[\w-]*$/.test(actorId)) throw new AppError(400, 'bad_request', 'Invalid user')
+  // Only the computer's owner adds it to a vault, and to their own: registering
+  // another person's computer here would put that person's key in the actor's
+  // vault, linked to a computer the actor does not own (MEP-396).
+  if (computer.userId !== actorId)
+    throw new AppError(403, 'vault_computer_forbidden', 'This computer belongs to another person')
   // Desktop has no CLI to make a key: it offers the one it holds in its owner's vault.
   const own = await deps.ownerKey(linkOf(computer))
 

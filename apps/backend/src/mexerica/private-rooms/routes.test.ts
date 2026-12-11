@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
@@ -19,8 +20,24 @@ const CLIENT_ROOM = '123e4567-e89b-42d3-a456-426614174000'
 let memory = portabilityDb()
 let enabled = true
 let maxPackets = 100000
+/** Whose computer the bot's runtimeId names; the owner's, unless a test says otherwise. */
+let runtimeOwner = OWNER
+/** The computer the host vault device is linked to; the bot's own, unless a test says otherwise. */
+let vaultLink: { userId: string; deviceId: string } | undefined = { userId: OWNER, deviceId: HOST }
 
 useDb({ db: () => memory as never })
+useAgentDb({
+  getConversationBySessionId: async (sessionId) =>
+    sessionId === 'bot-1'
+      ? {
+          userId: OWNER,
+          teamId: TEAM,
+          kind: 'dm',
+          avatar: 'bot-avatar',
+          runtimeId: `local_${runtimeOwner}_${HOST}`,
+        }
+      : null,
+})
 useIdentity({
   authenticateToken: async (token) => {
     if (token === 'cli-token')
@@ -48,10 +65,8 @@ const routes = new Hono()
     '/mexerica-private',
     (await import('./routes')).createPrivateRoomRoutes({
       settings,
-      bot: async (sessionId, userId) =>
-        sessionId === 'bot-1' && userId === OWNER ? { teamId: TEAM, runtimeDeviceId: HOST } : null,
       vaultDevices: async (userId) =>
-        userId === OWNER ? [{ id: VAULT_HOST, state: 'enrolled' }] : [],
+        userId === OWNER ? [{ id: VAULT_HOST, state: 'enrolled', computer: vaultLink }] : [],
     }),
   )
   .onError(errorHandler)
@@ -60,6 +75,8 @@ beforeEach(() => {
   memory = portabilityDb()
   enabled = true
   maxPackets = 100000
+  runtimeOwner = OWNER
+  vaultLink = { userId: OWNER, deviceId: HOST }
 })
 
 const call = (path: string, init: RequestInit & { token?: string } = {}) => {
@@ -164,6 +181,29 @@ test('a host vault device with no wrapped key in the room enrols no room', async
   expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
 })
 
+test('an enrolled host vault device not linked to the bot computer enrols no room', async () => {
+  for (const link of [
+    undefined,
+    { userId: OTHER, deviceId: HOST },
+    { userId: OWNER, deviceId: 'other-pc' },
+  ]) {
+    vaultLink = link
+    const { response } = await createRoom()
+
+    expect(response.status).toBe(404)
+  }
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
+})
+
+test('a bot whose runtime computer is not the owner enrols no room', async () => {
+  runtimeOwner = OTHER
+
+  const { response } = await createRoom()
+
+  expect(response.status).toBe(404)
+  expect(memory.rows('mexerica_private_rooms')).toHaveLength(0)
+})
+
 test('the owner CLI token creates a room; a run token does not', async () => {
   const { response } = await createRoom('cli-token')
 
@@ -193,6 +233,34 @@ test('keys and packets answer as if the room did not exist for anyone else', asy
 
   expect(keys.status).toBe(404)
   expect(packets.status).toBe(404)
+})
+
+test('a run token reads neither keys nor packets', async () => {
+  const { body } = await createRoom()
+
+  const keys = await call(`/mexerica-private/rooms/${body.roomId}/keys`, { token: 'agent-token' })
+  const packets = await call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+    token: 'agent-token',
+  })
+
+  expect(keys.status).toBe(403)
+  expect(packets.status).toBe(403)
+})
+
+test('only a wrapped device may send, and only the host vault device as host', async () => {
+  const { body } = await createRoom()
+  const sealed = Buffer.from('selado-opaco').toString('base64')
+  const post = (senderDeviceId: string, kind?: string) =>
+    call(`/mexerica-private/rooms/${body.roomId}/packets`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ senderDeviceId, packet: sealed, ...(kind ? { kind } : {}) }),
+    })
+
+  expect((await post('device-unknown')).status).toBe(403)
+  expect((await post('phone-1', 'host')).status).toBe(403)
+  expect((await post(VAULT_HOST, 'host')).status).toBe(201)
+  expect(memory.rows('mexerica_private_packets')).toMatchObject([{ kind: 'host' }])
 })
 
 test('packets get a growing seq, read back after a number, and hold no text', async () => {

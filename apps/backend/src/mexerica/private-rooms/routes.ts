@@ -33,8 +33,10 @@ export type PrivateRoomDeps = {
     sessionId: string,
     userId: string,
   ) => Promise<{ teamId: string; runtimeDeviceId: string } | null>
-  /** The owner's vault devices; the host's must be among the enrolled ones. */
-  vaultDevices: (userId: string) => Promise<{ id: string; state: string }[]>
+  /** The owner's vault devices; the host's must be enrolled and linked to the bot's computer. */
+  vaultDevices: (
+    userId: string,
+  ) => Promise<{ id: string; state: string; computer?: { userId: string; deviceId: string } }[]>
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
@@ -114,8 +116,10 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
   // The bot itself and its team: a bot is its owner's alone, so a team admin
   // opening another person's bot gets the same answer as a missing one.
   if (!bot?.teamId || !isBot(bot) || bot.userId !== userId) return null
-  // No computer on the bot means no host can ever open a packet; it is no room.
-  const hostDeviceId = bot.runtimeId ? parseLocalRuntimeId(bot.runtimeId)?.deviceId : undefined
+  // No computer on the bot, or one that is not the owner's own, means no host can
+  // ever open a packet; it is no room. The runtime's owner is part of its id.
+  const ref = bot.runtimeId ? parseLocalRuntimeId(bot.runtimeId) : undefined
+  const hostDeviceId = ref?.userId === userId ? ref.deviceId : undefined
 
   return hostDeviceId ? { teamId: bot.teamId, runtimeDeviceId: hostDeviceId } : null
 }
@@ -144,8 +148,8 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
   }
 
   app.post('/rooms', async (c) => {
-    personOnly(c)
     ready()
+    personOnly(c)
     const userId = c.get('userId')
     const body = parsed(createRoomBody, await json(c))
     const found = await bot(body.botSessionId, userId)
@@ -157,13 +161,19 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
 
     if (devices.size !== body.keys.length || !devices.has(body.hostVaultDeviceId)) return negative()
 
-    // The host key must belong to an enrolled vault device of the owner: a
-    // wrapped key for a device the vault does not know opens nothing there.
-    const enrolled = (await vaultDevices(userId)).some(
-      (device) => device.id === body.hostVaultDeviceId && device.state === 'enrolled',
+    // The host key must belong to an enrolled vault device of the owner linked
+    // to this bot's own computer: a wrapped key for a device the vault does
+    // not know, one floating free, or one tied to someone else's computer
+    // opens nothing on the bot's computer.
+    const host = (await vaultDevices(userId)).some(
+      (device) =>
+        device.id === body.hostVaultDeviceId &&
+        device.state === 'enrolled' &&
+        device.computer?.userId === userId &&
+        device.computer?.deviceId === owned.runtimeDeviceId,
     )
 
-    if (!enrolled) return negative()
+    if (!host) return negative()
 
     const room = await createPrivateRoom({
       roomId: body.roomId,
@@ -180,15 +190,26 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
 
   app.get('/rooms/:id/keys', async (c) => {
     ready()
+    personOnly(c)
 
     return c.json({ keys: await listRoomKeys(c.req.param('id') ?? '', c.get('userId')) })
   })
 
   app.post('/rooms/:id/packets', async (c) => {
-    personOnly(c)
     const current = ready()
+
+    personOnly(c)
     const room = await ownedRoom(c.req.param('id') ?? '', c.get('userId'))
     const body = parsed(packetBody, await json(c))
+
+    // The sender must be a device the room's key was wrapped for, and only the
+    // host vault device may send a packet as the host's answer: the server
+    // stores both fields as given, so they are checked against the room here.
+    const senderKnown = room.keys.some((key) => key.deviceId === body.senderDeviceId)
+    const kindKnown = body.kind !== 'host' || body.senderDeviceId === room.hostVaultDeviceId
+
+    if (!senderKnown || !kindKnown)
+      throw new AppError(403, 'private_room_sender_forbidden', 'Sender is not part of this room')
 
     if (body.packet.length > current.maxPacketKb * 1024)
       throw new AppError(413, 'private_packet_too_large', 'Packet is too large')
@@ -213,6 +234,7 @@ export function createPrivateRoomRoutes(deps: Partial<PrivateRoomDeps> = {}) {
 
   app.get('/rooms/:id/packets', async (c) => {
     ready()
+    personOnly(c)
     const room = await ownedRoom(c.req.param('id') ?? '', c.get('userId'))
     const after = Number(c.req.query('after') ?? 0)
 
