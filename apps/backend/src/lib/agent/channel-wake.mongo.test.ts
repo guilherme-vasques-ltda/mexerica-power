@@ -87,6 +87,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         const shown = await wake()
 
         expect(shown).toContain(round === 0 ? 'screenshot' : `new ${String(round)}`)
+        if (round === 0)
+          expect(JSON.parse(shown.slice(shown.indexOf('{'))).messages[0]).toMatchObject({
+            index: 1,
+            files: 1,
+            getFiles: { tool: 'channel_read', before: 2, limit: 1 },
+          })
         await post(`new ${String(round + 1)}`)
       }
       // More than a page was posted behind the screenshot while the Bot was away.
