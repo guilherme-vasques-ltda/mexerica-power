@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 
 import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserFavicon, browserLanguage } from '@/mexerica/browser-brand'
+import { browserPage } from '@/mexerica/browser-page'
 
 /*
  * Public landing page behind the "Accept invitation" button in team
@@ -41,26 +42,15 @@ export function inviteLandingPage(teamName: string | null): string {
   const team = teamName?.trim() ? escapeHtml(teamName.trim()) : ''
   const heading = browserCopy.invite.heading(team)
 
-  return `<!doctype html>
-<html lang="${browserLanguage}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${browserCopy.invite.title}</title>
-${browserFavicon}
-<style>
-  *{box-sizing:border-box}
-  body{font-family:Geist,-apple-system,'Segoe UI',Roboto,sans-serif;background:#18181b;color:#fff;display:flex;min-height:100vh;margin:0;align-items:center;justify-content:center;padding:24px}
-  .card{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:32px;width:400px;max-width:100%;text-align:center}
-  h1{font-size:19px;font-weight:600;margin:0 0 6px;letter-spacing:-.01em}
-  p.sub{color:rgba(255,255,255,.65);font-size:13.5px;margin:0 0 20px;line-height:1.6}
-  .btn{display:block;width:100%;text-align:center;text-decoration:none;margin-top:18px;padding:10px 12px 11px;border:0;border-radius:6px;background:#7d36ec;box-shadow:inset 0 -2px 0 0 #5621aa;color:#fff;font-size:14px;font-weight:500;font-family:inherit;cursor:pointer}
-  .btn:hover{background:#8b46f2}
-</style></head>
-<body><div class="card">
-  <h1>${heading}</h1>
-  <p class="sub">${browserCopy.invite.instructions}</p>
-  <a class="btn" href="${OPEN_APP_URL}">${browserCopy.open}</a>
-</div>
-<script>location.href = ${JSON.stringify(OPEN_APP_URL)}</script>
-</body></html>`
+  const page = browserPage({
+    lang: browserLanguage,
+    title: browserCopy.invite.title,
+    heading,
+    body: `<p class="sub">${browserCopy.invite.instructions}</p><a class="btn" href="${OPEN_APP_URL}">${browserCopy.open}</a>`,
+    favicon: browserFavicon,
+  })
+
+  return `${page.slice(0, -'</body></html>'.length)}<script>location.href = ${JSON.stringify(OPEN_APP_URL)}</script></body></html>`
 }
 
 export const inviteLandingRoutes = new Hono()

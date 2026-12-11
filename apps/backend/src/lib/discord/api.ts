@@ -50,9 +50,9 @@ export type DiscordChannel = {
 }
 export type DiscordGuild = { id: string; name: string }
 
-export const NUPHOS_DISCORD_COMMAND = {
-  name: 'nuphos',
-  description: 'Manage Nuphos in this Discord channel',
+export const MEXERICA_DISCORD_COMMAND = {
+  name: 'mexerica',
+  description: 'Manage Mexerica in this Discord channel',
   // Channel administration is enforced in the handler; members may change their own mode.
   default_member_permissions: null,
   dm_permission: false,
@@ -62,12 +62,12 @@ export const NUPHOS_DISCORD_COMMAND = {
     {
       type: 1,
       name: 'enable',
-      description: 'Allow linked team members to mention Nuphos in this channel',
+      description: 'Allow linked team members to mention Mexerica in this channel',
     },
     {
       type: 1,
       name: 'disable',
-      description: 'Stop Nuphos from accepting mentions in this channel',
+      description: 'Stop Mexerica from accepting mentions in this channel',
     },
   ],
 } as const
@@ -80,13 +80,23 @@ export const getDiscordGuild = (guildId: string) =>
 export const getDiscordUser = (userId: string) =>
   discordApi<{ username: string }>(`/users/${encodeURIComponent(userId)}`)
 
+// The pre-brand command, kept registered beside `/mexerica` so channels that
+// already learned `/nuphos` keep working while the new name rolls out.
+export const NUPHOS_DISCORD_COMMAND = {
+  ...MEXERICA_DISCORD_COMMAND,
+  name: 'nuphos',
+  description: 'Manage Nuphos in this Discord channel (use /mexerica)',
+}
+
 export async function registerDiscordCommands(): Promise<void> {
   const clientId = config.discord.clientId
 
   if (!clientId) throw new Error('DISCORD_CLIENT_ID is not configured')
+  // Bulk overwrite: registering both names. Dropping the legacy one is a
+  // separate step, once every guild has reconnected on the new name.
   await discordApi(`/applications/${encodeURIComponent(clientId)}/commands`, {
-    method: 'POST',
-    body: JSON.stringify(NUPHOS_DISCORD_COMMAND),
+    method: 'PUT',
+    body: JSON.stringify([MEXERICA_DISCORD_COMMAND, NUPHOS_DISCORD_COMMAND]),
   })
 }
 
