@@ -465,15 +465,20 @@ export function runShim({
     agent = undefined
     previous?.kill('SIGTERM')
     let endpoint
-    if (provider === 'opencode' && !withoutStatus) {
+    const originalEnv = env
+    const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
+    // Mexerica: OpenCode 2.x has neither --pure nor the status endpoint (--hostname, --port):
+    // a turn it refuses is not read from its status there. An unknown version is taken as 1.x.
+    const openCode1 =
+      provider === 'opencode' &&
+      (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
+    if (openCode1 && !withoutStatus) {
       try {
         endpoint = await openCodeEndpoint()
       } catch {
         // A missing status endpoint must not prevent an otherwise normal turn.
       }
     }
-    const originalEnv = env
-    const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
     const compatible = compatibleBridge
       ? await openCodeCompatibleSession(compatibleBridge, childEnv)
       : { env: childEnv }
@@ -494,8 +499,7 @@ export function runShim({
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
     // An adapter runs the CLI itself, named to it in its home's environment.
     const executable = spec.adapter ? command : env.NUPHOS_AGENT_EXECUTABLE || command
-    // Mexerica: OpenCode 2.x rejects --pure; an unknown version keeps it.
-    if (compatibleBridge && (await acceptsPure(executable, env))) args.push('--pure')
+    if (compatibleBridge && openCode1) args.push('--pure')
     validateCompatible = compatible.check
       ? async (directory) =>
           compatible.check(await resolveOpenCodeConfig(executable, env, directory))
