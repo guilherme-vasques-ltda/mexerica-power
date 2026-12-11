@@ -1,4 +1,6 @@
+/* eslint-disable max-lines -- the file was at the limit; the engine updates add their lines */
 import { ipcRenderer } from 'electron'
+import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
@@ -270,6 +272,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...destinationsApi,
     ...whatsappPreloadApi(),
     ...privateRoomPreloadApi,
+    ...engineUpdatesPreloadApi,
   }
 }
 

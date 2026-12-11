@@ -68,6 +68,10 @@ const boundaries: Record<string, Record<string, unknown>> = {
     },
   },
   '../env.ts': { isDev: false },
+  '../../mexerica/engine-updates-electron.ts': {
+    startEngineUpdates: noop,
+    stopEngineUpdates: noop,
+  },
   '../updater.ts': {
     getUpdaterState: () => ({ kind: 'idle' }),
     installUpdate: noop,

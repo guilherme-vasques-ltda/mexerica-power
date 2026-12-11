@@ -8,6 +8,11 @@ import { createServer } from 'node:net'
 import { promisify } from 'node:util'
 
 import { cmdShell } from './cmd-shell.mjs'
+import {
+  OpenCodeConfigRefusal,
+  openCodeAcceptsPure,
+  openCodeEffectiveConfig,
+} from './mexerica/opencode-v2-config.mjs'
 
 const runFile = promisify(execFile)
 
@@ -257,10 +262,12 @@ function openCompatibleLease(origin, control) {
   })
 }
 
-export async function readOpenCodeConfig(executable, env, cwd) {
-  const cmd = cmdShell(executable, ['debug', 'config', '--pure'])
+export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
+  // Mexerica: OpenCode 2.x has no --pure and lists its sources (mexerica/opencode-v2-config.mjs).
+  const v2 = !(await openCodeAcceptsPure(executable, env, run))
+  const cmd = cmdShell(executable, ['debug', 'config', v2 ? '--standalone' : '--pure'])
   try {
-    const { stdout } = await runFile(cmd.file, cmd.args, {
+    const { stdout } = await run(cmd.file, cmd.args, {
       env,
       cwd,
       shell: cmd.shell,
@@ -269,8 +276,9 @@ export async function readOpenCodeConfig(executable, env, cwd) {
       windowsHide: true,
     })
 
-    return JSON.parse(stdout)
-  } catch {
+    return openCodeEffectiveConfig(JSON.parse(stdout), v2, env, openCodePattern)
+  } catch (error) {
+    if (error instanceof OpenCodeConfigRefusal) throw error
     throw new Error('Could not validate the effective OpenCode configuration.')
   }
 }

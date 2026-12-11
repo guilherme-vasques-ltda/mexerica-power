@@ -30,7 +30,8 @@ rl.on('line', (line) => {
     MEXERICA_COMPATIBLE_BRIDGE: process.env.MEXERICA_COMPATIBLE_BRIDGE,
     DSH_HOME: process.env.DSH_HOME, OPENAB_CREDENTIALS_DIR: process.env.OPENAB_CREDENTIALS_DIR,
     NODE_OPTIONS: process.env.NODE_OPTIONS, NUPHOS_ADOPT_FD: process.env.NUPHOS_ADOPT_FD,
-    AGENT_CLI_CREDENTIAL_STORE: process.env.AGENT_CLI_CREDENTIAL_STORE }, cwd: process.cwd() }
+    AGENT_CLI_CREDENTIAL_STORE: process.env.AGENT_CLI_CREDENTIAL_STORE,
+    OPENCODE_SERVER_PASSWORD: process.env.OPENCODE_SERVER_PASSWORD ? 'set' : '' }, cwd: process.cwd() }
   const result = m.method === 'session/new' ? { sessionId: 's' + ++sessions, configOptions: [], seen } : { seen }
   process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
 })
@@ -168,6 +169,79 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
       },
     },
   )
+})
+
+test('OpenCode is given --pure under a compatible provider only when it accepts the flag', async (t) => {
+  const control = 'synthetic-bridge-control'
+  const server = createServer((_request, response) => {
+    response.writeHead(201, { 'content-type': 'application/json' })
+    response.write(`${JSON.stringify({ token: 'c'.repeat(43) })}\n`)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+  })
+  const runtimeEnv = {
+    MEXERICA_COMPATIBLE_BRIDGE: JSON.stringify({
+      origin: `http://127.0.0.1:${server.address().port}`,
+      control,
+      protocol: 'anthropic-messages',
+      name: 'Fixture',
+      models: ['model-a'],
+    }),
+  }
+  for (const accepts of [true, false]) {
+    await withShim(
+      'opencode',
+      async ({ call, children }) => {
+        await call('initialize', { protocolVersion: 1 })
+        const { seen } = (await call('session/new', session(''))).result
+
+        assert.equal(children.at(-1).command.includes('--pure'), accepts)
+        // 2.x has no status endpoint: no flags for it, and no password in its environment.
+        for (const { command } of children)
+          if (accepts) {
+            assert.deepEqual(command.slice(0, 6), [
+              'opencode',
+              'acp',
+              '--pure',
+              '--hostname',
+              '127.0.0.1',
+              '--port',
+            ])
+            assert.equal(command.length, 7)
+          } else assert.deepEqual(command, ['opencode', 'acp'])
+        assert.equal(seen.env.OPENCODE_SERVER_PASSWORD, accepts ? 'set' : '')
+      },
+      FAKE_AGENT,
+      undefined,
+      {
+        runtimeEnv,
+        acceptsPure: async () => accepts,
+        resolveOpenCodeConfig: async (_cli, env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT),
+      },
+    )
+  }
+})
+
+test('OpenCode 2.x without a compatible provider is started with no status endpoint', async () => {
+  for (const accepts of [true, false])
+    await withShim(
+      'opencode',
+      async ({ call, children }) => {
+        await call('initialize', { protocolVersion: 1 })
+        const { seen } = (await call('session/new', session(''))).result
+
+        for (const { command } of children)
+          assert.equal(command.length, accepts ? 6 : 2, command.join(' '))
+        assert.deepEqual(children.at(-1).command.slice(0, 2), ['opencode', 'acp'])
+        assert.equal(seen.env.OPENCODE_SERVER_PASSWORD, accepts ? 'set' : '')
+      },
+      FAKE_AGENT,
+      undefined,
+      { acceptsPure: async () => accepts },
+    )
 })
 
 test('grok opens the session under its own env and takes the instructions as rules', async () => {

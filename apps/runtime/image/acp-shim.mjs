@@ -31,6 +31,7 @@ import {
   readOpenCodeConfig,
   reportOpenCodeStderr,
 } from './opencode-session.mjs'
+import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
 import { nuphosApplyRuntimeDefaults, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs'
@@ -349,6 +350,7 @@ export function instructionsBlock(text) {
 export function runShim({
   provider,
   resolveOpenCodeConfig = readOpenCodeConfig,
+  acceptsPure = openCodeAcceptsPure,
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
@@ -463,15 +465,20 @@ export function runShim({
     agent = undefined
     previous?.kill('SIGTERM')
     let endpoint
-    if (provider === 'opencode' && !withoutStatus) {
+    const originalEnv = env
+    const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
+    // Mexerica: OpenCode 2.x has neither --pure nor the status endpoint (--hostname, --port):
+    // a turn it refuses is not read from its status there. An unknown version is taken as 1.x.
+    const openCode1 =
+      provider === 'opencode' &&
+      (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
+    if (openCode1 && !withoutStatus) {
       try {
         endpoint = await openCodeEndpoint()
       } catch {
         // A missing status endpoint must not prevent an otherwise normal turn.
       }
     }
-    const originalEnv = env
-    const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
     const compatible = compatibleBridge
       ? await openCodeCompatibleSession(compatibleBridge, childEnv)
       : { env: childEnv }
@@ -490,9 +497,9 @@ export function runShim({
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
     // A computer running the agent locally names its own CLI, which may be off PATH.
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
-    if (compatibleBridge) args.push('--pure')
     // An adapter runs the CLI itself, named to it in its home's environment.
     const executable = spec.adapter ? command : env.NUPHOS_AGENT_EXECUTABLE || command
+    if (compatibleBridge && openCode1) args.push('--pure')
     validateCompatible = compatible.check
       ? async (directory) =>
           compatible.check(await resolveOpenCodeConfig(executable, env, directory))
