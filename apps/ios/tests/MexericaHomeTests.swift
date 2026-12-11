@@ -21,6 +21,7 @@ struct MexericaHomeTests {
         search()
         calendar()
         capabilities()
+        rules()
         print("MexericaHomeTests passed")
     }
 
@@ -158,6 +159,67 @@ struct MexericaHomeTests {
         check(AutomationCalendar.next(3, of: "t1", in: page.runs, after: now) == [page.runs[1].at], "the next runs are after now")
         check(AutomationCalendar.rows(page.runs, automations: page.automations).count == 4, "a run of an automation not listed is left out")
         check(AutomationCalendar.weekdaySymbols(calendar: cal).count == 7, "seven weekday initials")
+    }
+
+    static let ruleKeys = ["Every day at %@", "Weekdays at %@", "%1$@ at %2$@", "Day %1$lld of every month at %2$@",
+                           "Every hour", "Every %lld hours", "%1$@, %2$@", "%1$@ and %2$@"]
+
+    /// The rule's words as the app's catalog has them in one language.
+    static func words(_ language: String) -> AutomationRule.Words {
+        let path = CommandLine.arguments.dropFirst().first ?? "Shared/Localizable.xcstrings"
+        let catalog = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as! [String: Any]
+        let strings = catalog["strings"] as! [String: [String: Any]]
+        let w = ruleKeys.map { key -> String in
+            guard language != "en" else { return key }
+            let unit = ((strings[key]?["localizations"] as? [String: Any])?[language] as? [String: Any])?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String ?? "MISSING \(key)"
+        }
+        return .init(daily: w[0], weekdays: w[1], onDays: w[2], monthly: w[3], everyHour: w[4], everyHours: w[5], join: w[6], joinLast: w[7])
+    }
+
+    static func rules() {
+        let saoPaulo = TimeZone(identifier: "America/Sao_Paulo")!
+        let losAngeles = TimeZone(identifier: "America/Los_Angeles")!
+        let day = ISO8601DateFormatter().date(from: "2026-12-11T15:00:00Z")!
+        func text(_ cron: String, _ language: String, _ device: TimeZone = saoPaulo, zone: String = "America/Sao_Paulo") -> String? {
+            let locale = Locale(identifier: language == "en" ? "en_US" : language == "es" ? "es_ES" : "pt_BR")
+            return AutomationRule.parse(cron: cron, timeZone: zone, device: device, today: day)?
+                .text(words(language), locale: locale, device: device)
+                .replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+        }
+        func same(_ got: String?, _ want: String, _ what: String) { check(got == want, "\(what): \(got ?? "nil")") }
+        same(text("0 11 * * *", "en", losAngeles), "Every day at 6:00 AM", "every day, in the device's zone")
+        same(text("0 11 * * *", "es"), "Todos los días a las 11:00", "every day in Spanish")
+        same(text("0 11 * * *", "pt-BR"), "Todos os dias às 11:00", "every day in Portuguese")
+        same(text("30 9 * * 1-5", "en"), "Weekdays at 9:30 AM", "weekdays")
+        same(text("30 9 * * MON-FRI", "es"), "De lunes a viernes a las 9:30", "weekdays by name in Spanish")
+        same(text("30 9 * * 1-5", "pt-BR"), "Dias úteis às 09:30", "weekdays in Portuguese")
+        same(text("0 13 * * 1,3,5", "en"), "Monday, Wednesday and Friday at 1:00 PM", "chosen days")
+        same(text("0 13 * * 1,3,5", "es"), "Lunes, miércoles y viernes a las 13:00", "chosen days in Spanish")
+        same(text("0 13 * * 1,3,5", "pt-BR"), "Segunda-feira, quarta-feira e sexta-feira às 13:00", "chosen days in Portuguese")
+        same(text("0 10 * * 0", "pt-BR"), "Domingo às 10:00", "Sunday as 0")
+        same(text("0 10 * * 7", "en"), "Sunday at 10:00 AM", "Sunday as 7")
+        same(text("0 1 * * 1", "en", losAngeles), "Sunday at 8:00 PM", "a day moves when the device's zone crosses midnight")
+        same(text("0 1 * * 1", "es", losAngeles), "Domingo a las 20:00", "a day moves in Spanish too")
+        same(text("0 20 28 * *", "en"), "Day 28 of every month at 8:00 PM", "day of the month")
+        same(text("0 20 28 * *", "es"), "El día 28 de cada mes a las 20:00", "day of the month in Spanish")
+        same(text("0 20 28 * *", "pt-BR"), "Dia 28 de cada mês às 20:00", "day of the month in Portuguese")
+        check(text("0 1 28 * *", "en", losAngeles) == nil, "a day of the month that moves to another day falls back to the server")
+        same(text("0 */6 * * *", "en"), "Every 6 hours", "every few hours")
+        same(text("0 */6 * * *", "es"), "Cada 6 horas", "every few hours in Spanish")
+        same(text("0 */6 * * *", "pt-BR"), "A cada 6 horas", "every few hours in Portuguese")
+        same(text("15 * * * *", "en"), "Every hour", "every hour")
+        same(text("15 * * * *", "pt-BR"), "A cada hora", "every hour in Portuguese")
+        for cron in ["*/15 * * * *", "0 9 * 1 *", "0 9 1 * 1", "@daily", "0 25 * * *", "0 9 * * 6-1"] {
+            check(AutomationRule.parse(cron: cron, timeZone: "America/Sao_Paulo", device: saoPaulo, today: day) == nil, "\(cron) falls back to the server")
+        }
+        check(AutomationRule.parse(cron: "0 9 * * *", timeZone: nil, device: saoPaulo, today: day) == nil, "no time zone falls back to the server")
+        check(AutomationRule.parse(cron: "0 9 * * *", timeZone: "Not/AZone", device: saoPaulo, today: day) == nil, "an unknown time zone falls back to the server")
+        for language in ["es", "fr", "id", "ja", "ko", "pt-BR", "th", "zh-Hans", "zh-Hant"] {
+            let w = words(language)
+            let all = [w.daily, w.weekdays, w.onDays, w.monthly, w.everyHour, w.everyHours, w.join, w.joinLast]
+            check(!all.contains { $0.hasPrefix("MISSING") }, "\(language) has every rule word")
+        }
     }
 
     static func capabilities() {

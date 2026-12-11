@@ -211,7 +211,7 @@ struct MexericaAgendaView: View {
     }
 
     private func detail(_ automation: CalendarAutomation, bot: AgentConversation?) -> String {
-        [bot.map { store.title(of: $0) }, automation.scheduleDescription].compactMap { $0 }.joined(separator: " · ")
+        [bot.map { store.title(of: $0) }, automation.repeats].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// The Bot the automation posts to, only when it is one this app already lists.
@@ -383,7 +383,7 @@ private struct AutomationSheet: View {
             .padding(.top, 28)
             .padding(.bottom, 16)
             line
-            if let repeats = automation.scheduleDescription {
+            if let repeats = automation.repeats {
                 field(Text("Repeats")) { Text(repeats) }
                 line
             }
@@ -475,5 +475,29 @@ private struct AutomationSheet: View {
             }
             saving = false
         }
+    }
+}
+
+private extension CalendarAutomation {
+    /// The repeat rule in the app's language, or the server's words for a cron the app doesn't read.
+    var repeats: String? {
+        AutomationRule.parse(cron: cronExpression, timeZone: timeZone, device: .current, today: .now)?
+            .text(.app, locale: HistoryTime.appLanguage, device: .current) ?? scheduleDescription
+    }
+}
+
+private extension AutomationRule.Words {
+    /// Raw format strings, filled in by AutomationRule.
+    static var app: Self {
+        Self(
+            daily: NSLocalizedString("Every day at %@", comment: ""),
+            weekdays: NSLocalizedString("Weekdays at %@", comment: ""),
+            onDays: NSLocalizedString("%1$@ at %2$@", comment: ""),
+            monthly: NSLocalizedString("Day %1$lld of every month at %2$@", comment: ""),
+            everyHour: NSLocalizedString("Every hour", comment: ""),
+            everyHours: NSLocalizedString("Every %lld hours", comment: ""),
+            join: NSLocalizedString("%1$@, %2$@", comment: ""),
+            joinLast: NSLocalizedString("%1$@ and %2$@", comment: "")
+        )
     }
 }

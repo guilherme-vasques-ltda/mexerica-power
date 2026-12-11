@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the account in the floating bar opens (MEP-413): the Agenda, computers and runtimes,
-/// Mexerica Plugins, another team, the settings and signing out. Each one reuses the screen the
+/// Mexerica Plugins, another workspace, the settings and signing out. Each one reuses the screen the
 /// home already had; this sheet only reaches them.
 struct MexericaAccountSheet: View {
     enum Destination { case agenda, runtimes, plugins, switchTeam, settings, signOut }
@@ -31,9 +31,7 @@ struct MexericaAccountSheet: View {
                     }
                     row("computer", Text("Computers & runtimes"), .runtimes)
                     row("plugins", Text("Mexerica Plugins"), .plugins)
-                    if store.teams.count > 1 {
-                        row("swap", Text("Switch team"), .switchTeam)
-                    }
+                    row("swap", Text("Switch workspace"), .switchTeam)
                     row("settings", Text("Settings"), .settings)
                 }
                 .padding(.vertical, 6)
