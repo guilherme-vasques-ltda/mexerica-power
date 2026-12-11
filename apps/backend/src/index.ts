@@ -64,6 +64,9 @@ import {
   migrateLegacyAliyunBindings,
   migrateLegacyTencentBindings,
 } from '@/models'
+import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
+import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { shutdownTelemetry } from '@/otel/bootstrap'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
@@ -119,6 +122,9 @@ if (cancelledPlans > 0) {
 
 await restoreStrandedBotChats()
 await backfillPersonalTokenExpiry()
+await renameGuideBots()
+startMexericaDataErasure()
+startPublicBotsSweep()
 
 // A queued message starts when the turn ahead lets go; a runtime back wakes its agents.
 installQueuedTurnStarter(startQueuedTurn)
