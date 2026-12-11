@@ -43,6 +43,13 @@ services:
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?run ./init-env.sh first}
       RUSTFS_ADDRESS: 0.0.0.0:9000
       S3_ENDPOINT: http://127.0.0.1:9000
+      # Bucket names stay nuphos-* here on purpose: transfer records store the
+      # bucket name, so renaming without copying first loses the files. The
+      # production override (deploy/mexerica) also defaults to nuphos-* and
+      # only takes mexerica-* from an explicit .env choice after a copy-first
+      # procedure in arquivos-r2.md; a local stack can equally set
+      # MEXERICA_FILE_TRANSFER_S3_BUCKET / MEXERICA_SKILLS_BUCKET (Lote 2) once
+      # the buckets exist with those names. See MEP-395 Lote 3.
       BUCKETS: nuphos-file-transfers nuphos-skills nuphos-journal
     entrypoint: ['/bin/sh', '-ec']
     command:

@@ -93,6 +93,7 @@ async function dictate(
       headers: {
         authorization: `Bearer ${current.token}`,
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
         'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
       },
       body: form,

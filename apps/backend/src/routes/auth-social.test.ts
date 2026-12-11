@@ -138,6 +138,8 @@ test('provider chooser offers only configured providers without reflecting arbit
 
   expect(response.status).toBe(200)
   expect(response.headers.get('x-nuphos-social-login')).toBe('1')
+  expect(response.headers.get('x-mexerica-social-login')).toBe('1')
+  expect(response.headers.get('x-mexerica-social-providers')).toBe('google')
   expect(response.headers.get('x-nuphos-social-providers')).toBe('google')
   const html = await response.text()
 

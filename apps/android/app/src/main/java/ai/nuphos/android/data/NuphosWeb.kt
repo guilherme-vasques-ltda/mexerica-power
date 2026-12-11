@@ -50,7 +50,10 @@ object NuphosWeb {
         client.newBuilder().callTimeout(10, TimeUnit.SECONDS).build().newCall(request).execute().use { response ->
             if (response.code == 503) return SocialOptions(emptyList())
             if (!response.isSuccessful) throw IOException("Sign-in options are unavailable.")
-            return options(response.header("X-Nuphos-Social-Providers"), response.header("X-Nuphos-Social-Oidc-Name"))
+            return options(
+                response.header("X-Mexerica-Social-Providers") ?: response.header("X-Nuphos-Social-Providers"),
+                response.header("X-Mexerica-Social-Oidc-Name") ?: response.header("X-Nuphos-Social-Oidc-Name"),
+            )
         }
     }
 
