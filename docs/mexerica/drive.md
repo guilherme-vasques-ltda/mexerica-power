@@ -1,42 +1,33 @@
-# Drive, Documentos e Wiki (MEP-412)
+# Drive, Documentos, Wiki e memória dos bots
 
-O Drive reúne arquivos e documentos. Em **Documentos**, o editor trabalha com Markdown e mantém versões. A **Wiki** mostra à equipe uma versão escolhida por uma pessoa. Os três acessos usam o armazenamento configurado no Power. Encerrar ou remover a conversa que originou um texto não apaga a cópia salva no Drive pessoal.
+O Drive é o armazenamento do Power. Documentos é o editor de Markdown. A Wiki da equipe aponta para revisões aprovadas por pessoas. Essas três telas usam o mesmo documento. Cada revisão tem seu próprio arquivo. Salvar um texto do chat cria uma cópia pessoal que continua disponível mesmo depois de excluir a conversa.
 
-## Disponibilidade
+## Uso no Desktop
 
-O servidor precisa de MongoDB com transações, armazenamento gravável e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. O Desktop só oferece as entradas quando a resposta de `GET /agent/mexerica-storage/capabilities` inclui `botStorageDocuments: true`. Desligar o compartilhamento oculta o recurso e interrompe o acesso às rotas do Drive. Isso preserva os arquivos já gravados.
+1. Em **Drive**, selecione seu espaço pessoal, uma equipe, um grupo ou um bot. Envie arquivos ou crie uma pasta ao salvar um documento. Pastas como `Projetos/Lançamento` organizam o espaço e herdam suas permissões. Para separar clientes, escolha um espaço com os participantes corretos.
+2. Em **Documentos**, crie um texto, importe um arquivo UTF-8 em `.md` ou `.txt`, use um modelo ou faça uma cópia. Para aproveitar um resultado Markdown do chat, clique em **Salvar no Drive**. A janela lembra até 128 vínculos recentes por identificação de conta, equipe e versão do artefato. Outra janela ou uma sessão reiniciada pode criar outra cópia.
+3. Edite o Markdown e confira a prévia. O espaço pessoal salva após 850 ms sem digitação. Nos outros espaços, use **Salvar**. O histórico permite comparar versões e restaurar uma antiga criando uma nova. Se outra pessoa salvou primeiro, o editor conserva o rascunho e pede uma decisão. Uma cópia local de recuperação dura apenas na sessão dessa janela, quando o navegador permite.
+4. Selecione um trecho para comentá-lo ou fazer uma pergunta ao seu bot. O comentário fica associado à versão e à citação. A pergunta é inserida no campo de mensagem sem apagar o que já estava escrito. Verifique o texto e o destinatário antes de enviar.
+5. Confira todo o documento e confirme **Publicar na Wiki**. A equipe inteira poderá ler a versão atual. Para publicar uma versão antiga, restaure, confira e publique. A busca considera o título e o texto publicados, ignora caixa e acentos e reconhece flexões comuns em português. Exige todas as palavras consultadas.
+6. Continue editando. A Wiki mantém o texto aprovado até nova publicação. **Retirar da Wiki** ou **Arquivar** remove a publicação. Restaurar o documento não o republica. Cópias e mensagens já enviadas permanecem com seus destinatários. Exporte individualmente o Markdown para guardar uma cópia fora do Power.
 
-## Do chat à publicação
+## Públicos e limites de autoridade
 
-1. Em um resultado Markdown concluído no chat, escolha **Salvar no Drive**. A cópia é pessoal. Também é possível criar um documento, importar um arquivo de texto em UTF-8 ou começar com um modelo.
-2. Escolha um espaço e uma pasta. Uma pasta como `Projetos/Lançamento` organiza o conteúdo e mantém as permissões do espaço.
-3. Edite o Markdown e confira a prévia. Documentos pessoais têm salvamento automático. Para os outros espaços, use **Salvar**. Se alguém salvar uma nova versão enquanto você edita, compare as versões antes de decidir o que manter. Restaurar uma versão cria uma nova revisão.
-4. Selecione um trecho para comentá-lo ou fazer uma pergunta a um bot seu. A pergunta abre a conversa com o trecho preenchido. Confira o destinatário e o conteúdo antes de enviar.
-5. Confira o texto inteiro e confirme **Publicar na Wiki**. A equipe poderá ler aquela versão mesmo sem acesso ao documento. Uma edição posterior fica fora da Wiki até a próxima publicação. A busca considera as palavras do título e do conteúdo publicados, sem diferenciar caixa e acentos.
-6. Retirar a publicação ou arquivar o documento remove a página da Wiki. Restaurar o documento não publica novamente. A retirada não apaga cópias que leitores já tenham feito.
+- **Pessoal.** O dono compartilha com pessoas da equipe e seus próprios bots como leitores ou editores. Humanos com acesso veem o histórico e os comentários. Apenas editores humanos comentam. Publicar exige que o dono possa escrever na equipe. A saída ou remoção da pessoa retira suas publicações pessoais, limpa suas concessões e revoga o acesso que outros donos lhe deram.
+- **Equipe.** Membros leem. Editores e administradores editam, gerenciam e publicam. Um administrador também pode retirar pela Wiki uma publicação pessoal sem abrir seu original. A confirmação vale apenas para aquela publicação, mesmo se alguém publicar a mesma versão novamente.
+- **Grupo.** O acesso acompanha as permissões do canal. O criador e o dono do canal podem gerenciar enquanto puderem escrever. Conversas individuais com bots ficam fora da lista.
+- **Bot.** O dono acessa os documentos de seu bot. A ferramenta de edição exige a versão esperada e um único trecho literal. Ferramentas de bots não permitem publicar, compartilhar, ler comentários ou inspecionar versões antigas.
+- **Recuperação.** Ao arquivar um grupo ou bot, o dono atual do espaço ainda pode abrir seus documentos em **Documentos → Arquivados**, exportar ou duplicar. O espaço arquivado não aceita edições. Quem perdeu acesso ao grupo não herda essa recuperação por ter criado o documento.
+- **Promoção para a Wiki.** Para divulgar material de um grupo ou bot, crie uma cópia pessoal, revise o público e confirme. O texto publicado explica a política aprovada. Trechos recuperados nunca concedem acesso, autorização para ferramentas ou permissão para agir em nome de alguém.
 
-## Quem pode acessar
+## Ativação e compatibilidade
 
-- **Pessoal.** O dono pode compartilhar com membros da equipe e com seus próprios bots, como leitores ou editores. O compartilhamento com uma pessoa permite ver o histórico e os comentários. Apenas editores humanos podem comentar. O dono pode publicar se tiver permissão de escrita na equipe.
-- **Equipe.** Membros leem. Editores e administradores podem editar, gerenciar e publicar.
-- **Grupo.** Leitura e escrita acompanham as permissões do canal. O criador do documento e o dono do canal podem gerenciá-lo enquanto puderem escrever. Conversas individuais com bots ficam fora da lista de grupos.
-- **Bot.** O proprietário acessa os documentos do próprio bot. Em um turno privado autorizado, o bot pode consultar a Wiki publicada, criar documentos em seu espaço, ler os próprios e os compartilhados com ele e alterar um trecho único sob versão esperada. Não recebe o histórico, comentários ou lista de permissões. As ferramentas não concedem publicação ou compartilhamento.
-- Para publicar algo que nasceu em um grupo ou bot, prepare uma cópia pessoal, revise o público e confirme a publicação. O original permanece no espaço de origem.
+O servidor precisa de MongoDB com transações, armazenamento gravável e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.
 
-## Armazenamento e limites
+Cada revisão íntegra consome cota. O histórico retido continua contando depois do arquivamento. O editor aceita 250.000 caracteres, título de 160 caracteres, oito níveis de pastas, 50 concessões e 500 comentários por documento. O Desktop envia arquivos de até 100 MiB, respeitando o limite do servidor e o espaço livre. Arquivos e regras de acesso privados ficam fora do ZIP da equipe.
 
-Cada revisão guarda o Markdown como um objeto separado, validado por tamanho e SHA-256. A cota é do dono do espaço. As versões anteriores continuam consumindo cota depois de arquivar. O editor aceita até 250.000 caracteres, título de 160 caracteres e até 500 comentários por documento. A importação aceita `.md` e `.txt`. O envio de arquivos pelo Desktop aceita até 100 MiB, sujeito também ao limite do servidor e à cota livre.
+## Retenção
 
-O banco mantém metadados, comentários, referências às revisões e termos derivados da publicação. O histórico é acessado pela API de documentos. As rotas comuns de arquivos não oferecem esses objetos. A transação vincula a revisão pronta à versão esperada. Uma gravação concorrente que perder a disputa libera a reserva, com recuperação de objetos abandonados pela rotina de limpeza.
+O número da versão aumenta em toda gravação. Para evitar uma cópia permanente a cada pausa, salvamentos automáticos pessoais do mesmo autor substituem o rascunho automático anterior por até 15 minutos a partir do início da janela. A numeração do histórico pode pular. Mantêm-se até 20 revisões automáticas anteriores. Publicar ou comentar protege a versão. Gravações manuais e edições de bot também são preservadas. Ao atingir o limite de 1.000 revisões anteriores, duplique o documento para continuar. Essa proteção evita descartar decisões humanas por falta de espaço na linha do MongoDB.
 
-## Verificação
-
-Em `apps/backend`, execute `bun test src/mexerica/drive/tools.test.ts`. Para `bun test src/mexerica/drive/drive.mongo.test.ts`, use uma réplica descartável com `MONGODB_DB=nuphos_test` e `TEST_MONGODB_URI` e `MONGODB_URI` apontando para a mesma réplica de teste.
-
-Em `apps/desktop`, execute os testes de interface em processos separados, pois cada um simula módulos diferentes.
-
-```sh
-bun test src/mexerica/drive/Editor.test.tsx
-bun test src/mexerica/drive/Library.test.tsx
-node --experimental-strip-types --experimental-test-module-mocks --test electron/mexerica/drive.test.ts src/mexerica/drive/library.test.ts
-```
+Consulte a [arquitetura, contratos, decisões e guia de testes](drive-arquitetura.md).
