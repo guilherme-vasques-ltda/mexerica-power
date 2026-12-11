@@ -328,7 +328,7 @@ describe('shared dock terminal authorization', () => {
     const result = await tool.execute({ label: 'open', action: 'open', device: 'd1' }, {})
 
     expect(result).toMatchObject({ error: expect.stringContaining('not approved') })
-    expect(dispatchCalls.length).toBe(before)
+    expect(dispatchCalls).toHaveLength(before)
   })
 
   test('a terminal approved on the chat card is marked for the Mac (MEP-393)', async () => {

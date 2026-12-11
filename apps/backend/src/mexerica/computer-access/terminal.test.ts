@@ -44,7 +44,12 @@ test('a yes is remembered for the conversation and marked for the Mac', async ()
     await terminalAccess(
       turn,
       mac,
-      deps({ ask: async () => true, remember: async (_t, id) => void remembered.push(id) }),
+      deps({
+        ask: async () => true,
+        remember: async (_t, id) => {
+          remembered.push(id)
+        },
+      }),
     ),
   ).toBe('chat')
   expect(remembered).toEqual(['mac'])
