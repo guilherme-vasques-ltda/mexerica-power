@@ -1,0 +1,125 @@
+package ai.nuphos.android.mexerica.home
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+
+enum class TasksMode { List, Agenda }
+
+/**
+ * The Mexerica home's own state for one workspace (MEP-413): what the server announces, the person's Sessions,
+ * the Search tab and the Tasks page's List | Agenda choice. Home keeps one and hands it down.
+ */
+@Stable
+class MexericaHome(val token: String, val teamId: String?, val sections: BotSectionsStore?) {
+    var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
+        internal set
+    var searchOpen by mutableStateOf(false)
+    var accountOpen by mutableStateOf(false)
+    var pluginsOpen by mutableStateOf(false)
+    var tasksMode by mutableStateOf(TasksMode.List)
+    /** The "+" menu's New session, shown by the Bots page. */
+    var creatingSection by mutableStateOf(false)
+    /** A Bot that goes into the Session being created ("New session with this Bot"). */
+    var creatingWith by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
+
+    /** The row being dragged, and the group under it ("" = "No session"). */
+    var dragging by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
+    var dropTarget by mutableStateOf<String?>(null)
+    var moving by mutableStateOf<ai.nuphos.android.model.AgentConversation?>(null)
+    var renaming by mutableStateOf<BotSection?>(null)
+    var deleting by mutableStateOf<BotSection?>(null)
+    var looseCollapsed by mutableStateOf(false)
+    var hintDismissed by mutableStateOf(false)
+        internal set
+
+    fun dismissHint(context: android.content.Context) {
+        hintDismissed = true
+        prefs(context).edit().putBoolean(HINT_KEY, true).apply()
+    }
+
+    /** Sessions only when the server announces them and the person's copy has been read. */
+    val sectionsReady: Boolean get() = capabilities.botSections && sections?.loaded == true
+    val calendarAvailable: Boolean get() = capabilities.automationCalendar && teamId != null
+
+    fun openAgenda() {
+        tasksMode = TasksMode.Agenda
+    }
+
+    fun newSection(with: ai.nuphos.android.model.AgentConversation? = null) {
+        creatingWith = with
+        creatingSection = true
+    }
+
+    /** Moves [row] into [to] (null = "No session"), with Undo back to where it was. */
+    fun move(row: ai.nuphos.android.model.AgentConversation, to: String?, index: Int? = null) {
+        val store = sections ?: return
+        val current = store.sections
+        val (from, fromIndex) = BotSections.locate(row, current)
+        if (from == to && (index == null || index == fromIndex)) return
+        val ids = BotSections.ids(row)
+        store.change(SectionOp.Move(row.sessionId, to, ids, index),
+            SectionsFeedback.Moved(rowTitle(row), current.firstOrNull { it.id == to }?.name,
+                SectionOp.Move(row.sessionId, from, ids, fromIndex)))
+    }
+
+    fun create(name: String, with: ai.nuphos.android.model.AgentConversation?) {
+        val store = sections ?: return
+        val id = BotSections.newId()
+        store.change(SectionOp.Create(id, name, emptyList()))
+        if (with != null) move(with, id)
+    }
+
+    fun delete(section: BotSection) {
+        val store = sections ?: return
+        val index = store.sections.indexOfFirst { it.id == section.id }.takeIf { it >= 0 } ?: return
+        store.change(SectionOp.Delete(section.id), SectionsFeedback.Deleted(section.name, SectionOp.Restore(section, index)))
+    }
+
+    companion object {
+        private const val HINT_KEY = "sections_hint_dismissed"
+        internal fun prefs(context: android.content.Context) =
+            context.applicationContext.getSharedPreferences("mexerica_home", android.content.Context.MODE_PRIVATE)
+        internal fun hintDismissed(context: android.content.Context) = prefs(context).getBoolean(HINT_KEY, false)
+
+        /** The row's name as the Bots list shows it, for the notices. */
+        fun rowTitle(row: ai.nuphos.android.model.AgentConversation): String =
+            row.title.ifBlank { row.faces?.singleOrNull()?.name?.takeIf { it.isNotBlank() } ?: row.displayTitle }
+    }
+}
+
+val LocalMexericaHome = compositionLocalOf<MexericaHome?> { null }
+
+/**
+ * Home's [MexericaHome] for [teamId]: asks /capabilities on each workspace and on each return to the
+ * foreground, and reads the Sessions when they are announced. A server without them changes nothing.
+ */
+@Composable
+fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): MexericaHome {
+    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val home = remember(token, teamId, allowed) {
+        val api = teamId?.takeIf { allowed && token.isNotEmpty() }?.let { MexericaHomeApi(token, it) }
+        MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) })
+            .also { it.hintDismissed = MexericaHome.hintDismissed(context) }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(home, lifecycle) {
+        val teamId = home.teamId ?: return@LaunchedEffect
+        val api = MexericaHomeApi(token, teamId)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            home.capabilities = api.capabilities()
+            if (home.capabilities.botSections) home.sections?.load()
+        }
+    }
+    return home
+}

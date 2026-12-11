@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import androidx.compose.foundation.background
@@ -81,6 +82,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
         }
     }
     val rows = store.listedBots
+    val sections = ai.nuphos.android.mexerica.home.rememberBotSections()
     var pinRetry by remember(team, store.workspaceRevision) { mutableStateOf<Pair<AgentConversation, Boolean>?>(null) }
     fun pin(row: AgentConversation, pinned: Boolean) {
         pinRetry = row to pinned
@@ -172,7 +174,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                     else openBot(row.sessionId)
                 }, onUnpin = { pin(it, false) })
         }
-        items(rows, key = { it.sessionId }) { row ->
+        ai.nuphos.android.mexerica.home.botItems(this, sections, rows) { row ->
             // As iOS's `acted`: a Bot's chat acts on its Bot; a group chat has no Bot, so only Pin.
             val bot = (if (row.isChannel) row.botId else row.sessionId)?.let(store::botRow)?.takeIf { it.isBot }
             val rowActions = actions(bot)
@@ -209,12 +211,14 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
     val title = if (chat.isChannel) chat.displayTitleForChat else chat.displayTitle
     val preview = chat.previewLine
     var menu by remember { mutableStateOf(false) }
+    val drag = ai.nuphos.android.mexerica.home.LocalBotRowDrag.current
     val typingLabel = stringResource(R.string.chats_is_typing, title)
     val unreadLabel = stringResource(R.string.chats_unread_posts)
     val openingLabel = stringResource(R.string.chats_opening)
     Box { BotPreviewMenu(expanded = menu, onDismissRequest = { menu = false }) {
         BotConversationPreview(chat)
         PinAction(chat, pinned, pinEnabled) { menu = false; onPin() }
+        drag?.MenuItem { menu = false }
         actions.forEach { action ->
             DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { Icon(action.icon, null) }, enabled = action.enabled,
                 modifier = Modifier.testTag("bot-menu-${action.id}:${chat.sessionId}"),
@@ -228,8 +232,9 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
     Row(
         Modifier.fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+            .then(drag?.modifier { menu = true } ?: Modifier)
             .combinedClickable(enabled = !opening, onClick = onOpen,
-                onLongClick = { menu = true }, onLongClickLabel = stringResource(R.string.chats_more_actions))
+                onLongClick = { menu = true }.takeIf { drag == null }, onLongClickLabel = stringResource(R.string.chats_more_actions))
             .testTag("chat-row:${chat.sessionId}").semantics {
                 contentDescription = listOfNotNull(title, if (typing) typingLabel else preview, unreadLabel.takeIf { unread }, openingLabel.takeIf { opening }).joinToString(", ")
             }
