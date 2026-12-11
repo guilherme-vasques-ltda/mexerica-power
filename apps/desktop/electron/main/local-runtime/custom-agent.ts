@@ -2,7 +2,7 @@
 // it as given and signs nothing in for it. It is saved in a file only the owner can read, beside
 // custom-providers.json and never in the agent's own home; nothing of it comes from the team.
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { executable } from './agent-cli-apps.ts'
@@ -46,7 +46,11 @@ export function saveCustomAgent(dir: string, value: unknown): void {
   const agent = parseCustomAgent(value)
 
   mkdirSync(dir, { recursive: true })
-  writeFileSync(path.join(dir, FILE), JSON.stringify(agent), { mode: 0o600 })
+  const file = path.join(dir, FILE)
+
+  writeFileSync(file, JSON.stringify(agent), { mode: 0o600 })
+  // The mode option only applies when the file is created; an existing one keeps its mode.
+  chmodSync(file, 0o600)
 }
 
 /** A probe in which the saved program stands in for the CLI and the sign-in, found beside the home. */
