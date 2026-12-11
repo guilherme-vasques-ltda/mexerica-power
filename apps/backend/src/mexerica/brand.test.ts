@@ -13,6 +13,7 @@ describe('brandText (server error/notice text)', () => {
   test('leaves identifiers merely containing the word untouched', () => {
     const technical =
       'nuphos-tools NUPHOS_API_URL https://api.nuphos.ai/teams/t1 nuphos:team:x NuphosDashboard'
+
     expect(brandText(technical)).toBe(technical)
   })
 })
