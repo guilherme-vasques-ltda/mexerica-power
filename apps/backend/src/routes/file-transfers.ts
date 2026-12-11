@@ -27,9 +27,6 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 export type FileTransferVariables = TeamAuthVariables & {
   // Set by the agent-session mount; undefined for team-level (Desktop) calls.
   transferSessionId?: string
-  // Set with the session: the host runtime the credential belongs to (MEP-392 r2), so a
-  // delivery confirmation can be bound to the bot's own computer.
-  transferRuntimeId?: string
 }
 
 const fileIntentSchema = z.object({
@@ -56,14 +53,8 @@ function scopeOf(c: {
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const userId = c.get('userId')
   const sessionId = c.get('transferSessionId')
-  const runtimeId = c.get('transferRuntimeId')
 
-  return {
-    teamId,
-    userId,
-    ...(sessionId ? { sessionId } : {}),
-    ...(runtimeId ? { runtimeId } : {}),
-  }
+  return { teamId, userId, ...(sessionId ? { sessionId } : {}) }
 }
 
 // Create a transfer group + presigned PUT URLs (producer side).

@@ -1,6 +1,5 @@
 import { Hono } from 'hono'
 
-import { getConversationBySessionId } from '@/lib/agent/db'
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
 import { agentSessionClusterContexts, renderAgentKubeconfig } from '@/lib/byos/agent-kubeconfig'
 import { listSelectedCredentials } from '@/lib/claude-code-preview/credential-listing'
@@ -251,12 +250,7 @@ teamScoped.route('/zeabur-providers/:zeaburId', zeaburScoped)
 const fileTransferScoped = new Hono<{ Variables: AgentVars & FileTransferVariables }>()
 
 fileTransferScoped.use('*', async (c, next) => {
-  const agent = c.get('agent')
-
-  c.set('transferSessionId', agent.sessionId)
-  const runtimeId = (await getConversationBySessionId(agent.sessionId))?.runtimeId
-
-  if (runtimeId) c.set('transferRuntimeId', runtimeId)
+  c.set('transferSessionId', c.get('agent').sessionId)
   await next()
 })
 fileTransferScoped.route('/', fileTransfersRoutes)

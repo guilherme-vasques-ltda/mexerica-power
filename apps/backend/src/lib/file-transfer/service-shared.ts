@@ -17,8 +17,9 @@ export type TransferScope = {
   userId: string
   // Present in agent context; scopes the group to a conversation.
   sessionId?: string
-  // The host runtime this agent credential belongs to, when the session mount can pin it
-  // (MEP-392): a delivery confirmation is accepted only from that computer.
+  // The host runtime of an internal caller that already knows its own computer (device
+  // downloads). The HTTP route never sets it: the runtime is resolved from the conversation
+  // in recipient.ts. When present, a delivery confirmation is accepted only from it.
   runtimeId?: string
 }
 
