@@ -13,6 +13,12 @@ import Testing
     private let cliWrapped = "DLhrFkE1hgChQy3jTc0W87HZBTGOjG0c/oUm4cAgBlvHWhJ3SaCq9zIcBSUFkR0fMWfD84axVHZj+0jveXqArLuWR5oTnwXsJd+rUT5M3Zo="
     private let cliSealed = "62kjfgR0VtLvMfSScbFoakfj5xH1qgtso2+Ads8wl1bbsnejc3W1"
 
+    // Canonical v2 (MEP-396): in a private room the vault name is exactly the
+    // client-minted roomId. Fictitious uuids here; the vault vector above
+    // keeps its own original name ("github-token") and does not mix the two.
+    private let roomId = "00000000-0000-4000-8000-000000000001"
+    private let otherRoomId = "00000000-0000-4000-8000-000000000002"
+
     @Test func opensWhatTheCliWrappedAndSealed() throws {
         let publicKey = try MexericaPrivateRoomCrypto.publicKey(fromPrivate: cliPrivate)
         #expect(publicKey.base64EncodedString() == cliPublic)
@@ -23,27 +29,26 @@ import Testing
         #expect(String(data: plain, encoding: .utf8) == "ghp_example")
     }
 
-    @Test func aRoomKeyRoundTripsAndBindsToItsName() throws {
+    @Test func aRoomKeyRoundTripsAndBindsToTheRoomId() throws {
         let roomKey = MexericaPrivateRoomCrypto.newRoomKey()
-        let name = "private-room:bot-1"
-        let sealed = try MexericaPrivateRoomCrypto.seal(itemKey: roomKey, name: name, value: Data("oi".utf8))
-        #expect(String(data: try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: name, ciphertext: sealed), encoding: .utf8) == "oi")
-        // Packet from another room (other name) must be rejected.
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: "private-room:bot-2", ciphertext: sealed) }
+        let sealed = try MexericaPrivateRoomCrypto.seal(itemKey: roomKey, name: roomId, value: Data("oi".utf8))
+        #expect(String(data: try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: roomId, ciphertext: sealed), encoding: .utf8) == "oi")
+        // Packet from another room (other roomId) must be rejected.
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: otherRoomId, ciphertext: sealed) }
         // Tampered packet must be rejected.
         var tampered = Data(base64Encoded: sealed)!
         tampered[tampered.count - 1] ^= 0x01
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: name, ciphertext: tampered.base64EncodedString()) }
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: roomId, ciphertext: tampered.base64EncodedString()) }
     }
 
     @Test func aWrappedKeyOpensOnlyForItsDeviceAndName() throws {
         let device = cliPrivate
         let publicKey = try MexericaPrivateRoomCrypto.publicKey(fromPrivate: device)
         let itemKey = Data(repeating: 7, count: 32)
-        let wrapped = try MexericaPrivateRoomCrypto.wrap(itemKey: itemKey, name: "private-room:bot-1", toPublicKey: publicKey)
-        #expect(try MexericaPrivateRoomCrypto.unwrap(wrapped, name: "private-room:bot-1", privateKey: device) == itemKey)
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: "private-room:bot-2", privateKey: device) }
+        let wrapped = try MexericaPrivateRoomCrypto.wrap(itemKey: itemKey, name: roomId, toPublicKey: publicKey)
+        #expect(try MexericaPrivateRoomCrypto.unwrap(wrapped, name: roomId, privateKey: device) == itemKey)
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: otherRoomId, privateKey: device) }
         let other = Data(repeating: 0x33, count: 32)
-        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: "private-room:bot-1", privateKey: other) }
+        #expect(throws: (any Error).self) { try MexericaPrivateRoomCrypto.unwrap(wrapped, name: roomId, privateKey: other) }
     }
 }

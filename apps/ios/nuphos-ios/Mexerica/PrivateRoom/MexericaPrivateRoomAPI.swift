@@ -28,25 +28,31 @@ enum MexericaPrivateRoomAPI {
         private struct ComputerLink: Decodable { let userId: String?; let deviceId: String? }
     }
 
+    /// Canonical v2: `{privateRooms: true}` when on, `{}` when off.
     struct Capabilities: Decodable, Equatable, Sendable {
         let enabled: Bool
         init(_ json: JSONValue) {
-            // The backend announces `{mexericaPrivate: true}` (or enabled) when
-            // on; anything else, including a 404 body, reads as off.
-            enabled = json["mexericaPrivate"]?.boolValue == true
-                || json["enabled"]?.boolValue == true
-                || json["capabilities"]?["mexericaPrivate"]?.boolValue == true
+            enabled = json["privateRooms"]?.boolValue == true
         }
-        private enum CodingKeys: String, CodingKey { case mexericaPrivate, enabled }
+        private enum CodingKeys: String, CodingKey { case privateRooms }
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            enabled = (try? c.decodeIfPresent(Bool.self, forKey: .mexericaPrivate)) == true
-                || (try? c.decodeIfPresent(Bool.self, forKey: .enabled)) == true
+            enabled = (try? c.decodeIfPresent(Bool.self, forKey: .privateRooms)) == true
         }
+        init(enabled: Bool) { self.enabled = enabled }
     }
 
+    /// The `POST /mexerica-private/rooms` 201 body (canonical v2).
     struct CreatedRoom: Decodable, Equatable, Sendable {
-        let id: String
+        let roomId: String
+        let ownerId: String?
+        let teamId: String?
+        let botSessionId: String?
+        /// The bot host's runtime device id, for dispatch on the server side.
+        let hostDeviceId: String?
+        let hostVaultDeviceId: String?
+        let keys: [KeyWrap]?
+        let createdAt: String?
     }
 
     struct KeyWrap: Decodable, Equatable, Sendable {
@@ -54,10 +60,13 @@ enum MexericaPrivateRoomAPI {
         let wrapped: String
     }
 
+    /// One stored packet (canonical v2): `kind` is `"user"` or `"host"`.
     struct Packet: Decodable, Equatable, Sendable, Identifiable {
         let seq: Int
+        let senderDeviceId: String?
         let packet: String
         let kind: String?
+        let createdAt: String?
         var id: Int { seq }
     }
 
@@ -104,23 +113,20 @@ enum MexericaPrivateRoomAPI {
 
     // MARK: - Rooms
 
-    /// `POST /mexerica-private/rooms` — creates a room for `botSessionId` with
-    /// the room key wrapped for each enrolled device in `keys`.
-    static func createRoom(token: String, botSessionId: String, keys: [KeyWrap]) async throws -> CreatedRoom {
+    /// `POST /mexerica-private/rooms` (canonical v2) — the client minted
+    /// `roomId`; that same id is the vault AAD binding key and packets.
+    /// `hostVaultDeviceId` is the bot computer's vault device, wrapped too.
+    static func createRoom(token: String, roomId: String, botSessionId: String, hostVaultDeviceId: String, keys: [KeyWrap]) async throws -> CreatedRoom {
         struct Body: Encodable {
+            let roomId: String
             let botSessionId: String
+            let hostVaultDeviceId: String
             let keys: [Entry]
             struct Entry: Encodable { let deviceId: String; let wrapped: String }
         }
-        struct Envelope: Decodable { let room: CreatedRoom?; let id: String? }
-        let body = Body(botSessionId: botSessionId, keys: keys.map { .init(deviceId: $0.deviceId, wrapped: $0.wrapped) })
+        let body = Body(roomId: roomId, botSessionId: botSessionId, hostVaultDeviceId: hostVaultDeviceId, keys: keys.map { .init(deviceId: $0.deviceId, wrapped: $0.wrapped) })
         let data = try await AgentChatAPI.send("POST", "mexerica-private/rooms", token: token, body: body, timeout: 20)
-        if let envelope = try? decode(Envelope.self, data) {
-            if let room = envelope.room { return room }
-            if let id = envelope.id { return CreatedRoom(id: id) }
-        }
-        let direct = try decode(CreatedRoom.self, data)
-        return direct
+        return try decode(CreatedRoom.self, data)
     }
 
     /// `GET /mexerica-private/rooms/:id/keys` — the wraps stored for this room.
@@ -131,10 +137,11 @@ enum MexericaPrivateRoomAPI {
         return try decode([KeyWrap].self, data)
     }
 
-    /// `POST /mexerica-private/rooms/:id/packets` — one sealed text packet.
-    static func sendPacket(token: String, roomId: String, packet: String, kind: String = "text") async throws {
-        struct Body: Encodable { let packet: String; let kind: String }
-        _ = try await AgentChatAPI.send("POST", "mexerica-private/rooms/\(roomId)/packets", token: token, body: Body(packet: packet, kind: kind), timeout: 20)
+    /// `POST /mexerica-private/rooms/:id/packets` (canonical v2) — one sealed
+    /// text packet; this iPhone sends `kind: "user"` as `senderDeviceId`.
+    static func sendPacket(token: String, roomId: String, senderDeviceId: String, packet: String, kind: String = "user") async throws {
+        struct Body: Encodable { let senderDeviceId: String; let packet: String; let kind: String }
+        _ = try await AgentChatAPI.send("POST", "mexerica-private/rooms/\(roomId)/packets", token: token, body: Body(senderDeviceId: senderDeviceId, packet: packet, kind: kind), timeout: 20)
     }
 
     /// `GET /mexerica-private/rooms/:id/packets?after=N`.

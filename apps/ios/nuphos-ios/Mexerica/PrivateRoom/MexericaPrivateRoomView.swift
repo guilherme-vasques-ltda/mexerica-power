@@ -12,9 +12,11 @@ struct MexericaPrivateRoomView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var pickedBotId: String?
+    /// Client-minted room id (canonical v2). It is also the exact vault AAD
+    /// name binding the wrapped key and every sealed packet — nothing else.
     @State private var roomId: String?
     @State private var roomKey: Data?
-    @State private var roomName: String?
+    @State private var myDeviceId: String?
     @State private var messages: [Line] = []
     @State private var draft = ""
     @State private var after = 0
@@ -177,30 +179,33 @@ struct MexericaPrivateRoomView: View {
                 return
             }
 
-            // 2) The bot's computer device: the enrolled vault device linked to
-            // a computer. The pilot wraps for every enrolled device it can name
-            // for this bot; with none linked, only this iPhone is wrapped and
-            // the bot cannot open the room (reported, never invented silently).
-            let botDevices = devices.filter { $0.state == "enrolled" && ($0.computerDeviceId != nil || $0.desktop == true) }
-            let targets = [myDevice] + botDevices.filter { $0.id != myDevice.id }
-            guard !botDevices.isEmpty else {
+            // 2) The bot computer's vault device: prefer an enrolled device
+            // linked to a computer; otherwise the first enrolled device that
+            // is not this iPhone. With none, the bot cannot open the room —
+            // reported, never invented silently.
+            let others = devices.filter { $0.state == "enrolled" && $0.id != myDevice.id }
+            let hostDevice = others.first { $0.computerDeviceId != nil || $0.desktop == true } ?? others.first
+            guard let hostDevice else {
                 failure = String(localized: "The bot's computer is not in your vault yet. Link it in Desktop first, then try again.")
                 return
             }
 
-            // 3) New room key, wrapped per device under a name that binds it to
-            // this bot's private room only. The same name seals and opens every
-            // packet, so a packet from another room is rejected by its AAD.
+            // 3) Client-minted roomId (uuid). It is exactly the vault name:
+            // the room key is wrapped for this iPhone and the host under it,
+            // and every packet seals/opens under it, so a packet from another
+            // room is rejected by its AAD.
+            let newRoomId = UUID().uuidString.lowercased()
             let key = MexericaPrivateRoomCrypto.newRoomKey()
-            let name = "private-room:\(botId)"
-            let wraps = try targets.map { device -> MexericaPrivateRoomAPI.KeyWrap in
+            let wraps = try [myDevice, hostDevice].map { device -> MexericaPrivateRoomAPI.KeyWrap in
                 let raw = Data(base64Encoded: device.publicKey) ?? Data()
-                return .init(deviceId: device.id, wrapped: try MexericaPrivateRoomCrypto.wrap(itemKey: key, name: name, toPublicKey: raw))
+                return .init(deviceId: device.id, wrapped: try MexericaPrivateRoomCrypto.wrap(itemKey: key, name: newRoomId, toPublicKey: raw))
             }
-            let room = try await MexericaPrivateRoomAPI.createRoom(token: token, botSessionId: botId, keys: wraps)
-            roomId = room.id
+            let room = try await MexericaPrivateRoomAPI.createRoom(
+                token: token, roomId: newRoomId, botSessionId: botId,
+                hostVaultDeviceId: hostDevice.id, keys: wraps)
+            roomId = room.roomId
             roomKey = key
-            roomName = name
+            myDeviceId = myDevice.id
             after = 0
             await poll()
         } catch {
@@ -209,14 +214,14 @@ struct MexericaPrivateRoomView: View {
     }
 
     private func send() async {
-        guard let roomId, let roomKey, let name = roomName else { return }
+        guard let roomId, let roomKey, let myDeviceId else { return }
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         busy = true
         defer { busy = false }
         do {
-            let sealed = try MexericaPrivateRoomCrypto.seal(itemKey: roomKey, name: name, value: Data(text.utf8))
-            try await MexericaPrivateRoomAPI.sendPacket(token: token, roomId: roomId, packet: sealed)
+            let sealed = try MexericaPrivateRoomCrypto.seal(itemKey: roomKey, name: roomId, value: Data(text.utf8))
+            try await MexericaPrivateRoomAPI.sendPacket(token: token, roomId: roomId, senderDeviceId: myDeviceId, packet: sealed, kind: "user")
             draft = ""
             await poll()
         } catch {
@@ -225,17 +230,17 @@ struct MexericaPrivateRoomView: View {
     }
 
     private func poll() async {
-        guard let roomId, let roomKey, let name = roomName else { return }
+        guard let roomId, let roomKey else { return }
         do {
             let fresh = try await MexericaPrivateRoomAPI.packets(token: token, roomId: roomId, after: after)
             for packet in fresh where packet.seq > after {
                 after = packet.seq
-                if let plain = try? MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: name, ciphertext: packet.packet),
+                if let plain = try? MexericaPrivateRoomCrypto.open(itemKey: roomKey, name: roomId, ciphertext: packet.packet),
                    let text = String(data: plain, encoding: .utf8) {
-                    // Direction by kind when the server stamps it; a packet we
-                    // sealed ourselves is the only one opened from this side's
-                    // draft flow, so unmarked packets show as incoming.
-                    messages.append(Line(seq: packet.seq, text: text, mine: packet.kind == "mine"))
+                    // Canonical v2: our packets are kind "user" sent as this
+                    // device; the bot host's replies are kind "host".
+                    let mine = packet.kind == "user" || (myDeviceId != nil && packet.senderDeviceId == myDeviceId)
+                    messages.append(Line(seq: packet.seq, text: text, mine: mine))
                 }
             }
         } catch {
