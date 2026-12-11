@@ -153,7 +153,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     const read = await agentConversations().findOne({ sessionId: CHAT })
 
     expect(read?.agentReadIndex?.[BOT]).toBe(index - 1)
-    expect(read?.agentRemindedIndex?.[BOT]).toBe(index - 1)
+    expect(read?.agentReminders?.[BOT]?.index).toBe(index - 1)
     // A turn that was running when the post came ends without a reminder for it.
     const started: unknown[] = []
 
@@ -226,7 +226,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     const places = async () => {
       const chat = await agentConversations().findOne({ sessionId: CHAT })
 
-      return [chat?.agentReadIndex?.[BOT], chat?.agentRemindedIndex?.[BOT]]
+      return [chat?.agentReadIndex?.[BOT], chat?.agentReminders?.[BOT]?.index]
     }
 
     await store(CHAT, 'e1', 'user', 'Pronto, publiquei.', sender('agent', BOT))

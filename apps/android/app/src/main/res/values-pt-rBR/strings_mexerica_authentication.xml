@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mexerica: Account → Authentication (MEP-398), the same words as Desktop. -->
+<resources>
+    <string name="mexerica_auth_title">Autenticação</string>
+    <string name="mexerica_auth_intro">As formas de entrar nesta conta.</string>
+    <string name="mexerica_auth_email_code">Código por e-mail</string>
+    <string name="mexerica_auth_email_detail">Sempre disponível. Um código é enviado para %1$s.</string>
+    <string name="mexerica_auth_connected">Conectado</string>
+    <string name="mexerica_auth_not_connected">Não conectado</string>
+    <string name="mexerica_auth_connect">Conectar</string>
+    <string name="mexerica_auth_remove">Remover</string>
+    <string name="mexerica_auth_remove_title">Remover o login com %1$s?</string>
+    <string name="mexerica_auth_remove_body">Você continua podendo entrar com o código por e-mail e pode conectar %1$s de novo quando quiser.</string>
+    <string name="mexerica_auth_connect_done">Forma de entrar conectada</string>
+    <string name="mexerica_auth_remove_done">Forma de entrar removida</string>
+    <string name="mexerica_auth_connect_failed">Não foi possível conectar a forma de entrar</string>
+    <string name="mexerica_auth_remove_failed">Não foi possível remover a forma de entrar</string>
+    <string name="mexerica_auth_sign_in_again">Saia e entre de novo para mudar as formas de entrar.</string>
+    <string name="mexerica_auth_waiting">Termine no navegador para conectar %1$s.</string>
+    <string name="mexerica_auth_last_method">Mantenha outra forma de entrar antes de remover esta.</string>
+</resources>

@@ -17,13 +17,14 @@ import type { BindState } from './use-bind-state'
 
 export function BindDialogBody({
   st,
-  teamId,
   onConnectCloudflare,
   cloudflareShareField,
 }: {
   cloudflareShareField?: ReactNode
   st: BindState
-  teamId: string
+  // Kept for call-site compatibility; the AWS/Tailscale steps now read the
+  // team-scoped subject from the fetched OIDC details instead of teamId.
+  teamId?: string
   onConnectCloudflare: (scopes: string[]) => void
 }) {
   const { provider, purpose } = st
@@ -33,7 +34,7 @@ export function BindDialogBody({
       {provider === 'aws' ? (
         <AwsBindWizard
           step={st.awsStep}
-          teamId={teamId}
+          oidc={st.awsOidc}
           roleArn={st.roleArn}
           onRoleArnChange={st.setRoleArn}
           purpose={purpose}
@@ -63,7 +64,7 @@ export function BindDialogBody({
       ) : provider === 'uptime-kuma' ? (
         <UptimeKumaForm st={st} />
       ) : provider === 'tailscale' ? (
-        <TailscaleForm st={st} teamId={teamId} />
+        <TailscaleForm st={st} />
       ) : provider === 'vanta' ? (
         <VantaForm st={st} />
       ) : provider === 'secureframe' ? (

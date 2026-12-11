@@ -163,6 +163,7 @@ export function TeamHomeView({
         filter={filter}
         onFilterChange={onFilterChange}
         onAdd={(key) => bindFlowRef.current?.openIntegration(key)}
+        onOpenAddModal={() => bindFlowRef.current?.openAddModal?.()}
         onOpen={openConnector}
         onOpenSettingsSection={onOpenSettingsSection}
       />

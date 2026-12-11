@@ -55,6 +55,17 @@ export class S3StorageProvider implements StorageProvider {
         'File transfer storage is not configured on this server',
       )
     }
+    // A signed URL is fetched by the phone, the desktop and the bot's computer, never by this
+    // server: it must carry an address those devices can resolve. When the backend's own endpoint
+    // is an internal name (a compose service), the public one is required rather than guessed —
+    // a missing public endpoint here is the failure the MEP-392 diagnosis recorded.
+    if (endpoint && !publicEndpoint && isInternalEndpoint(endpoint)) {
+      throw new AppError(
+        503,
+        'file_transfer_unconfigured',
+        'File transfer storage is not configured on this server',
+      )
+    }
 
     const clientAt = (url: string | undefined) =>
       makeS3Client({
@@ -137,4 +148,35 @@ function isNotFound(err: unknown): boolean {
   const e = err as { name?: string; $metadata?: { httpStatusCode?: number } }
 
   return e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404
+}
+
+/** True for an endpoint only this server's own network can resolve: a bare service name
+ * (no dot), loopback, or a private/link-local IP literal. A public host or a public IP is not. */
+function isInternalEndpoint(endpoint: string): boolean {
+  let host: string
+
+  try {
+    host = new URL(endpoint).hostname.toLowerCase()
+  } catch {
+    return false
+  }
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true
+  if (!host.includes('.')) return true
+  const v4 = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/u.exec(host)
+
+  if (v4) {
+    const a = Number(v4[1])
+    const b = Number(v4[2])
+
+    return (
+      a === 10 ||
+      a === 127 ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 169 && b === 254) ||
+      a === 0
+    )
+  }
+
+  return false
 }

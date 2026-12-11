@@ -56,7 +56,10 @@ import { linodeAccountsRoutes } from '@/routes/linode-accounts'
 import { monitoringRoutes } from '@/routes/monitoring'
 import { onpremClustersRoutes } from '@/routes/onprem-clusters'
 import { permissionGrantProposalsRoutes } from '@/routes/permission-grant-proposals'
-import { composioRoutes, personalCredentialTokenRoutes } from '@/routes/personal-credentials'
+import {
+  composioRoutes,
+  personalCredentialTokenRoutes,
+} from '@/routes/personal-credential-handouts'
 import { plaudAccountsRoutes } from '@/routes/plaud-accounts'
 import { posthogIntegrationsRoutes } from '@/routes/posthog-integrations'
 import { runtimeFallbackRoutes } from '@/routes/runtime-fallback'
@@ -79,6 +82,7 @@ import {
   dispatchConversationTeamApi,
   requireUserOrConversationAuth,
 } from '@/routes/teams/conversation-auth'
+import { registerTeamComputerRoutes } from '@/routes/teams/computers'
 import { registerTeamInvitationRoutes } from '@/routes/teams/invitations'
 import { registerBindingShareRoutes } from '@/routes/teams/binding-share'
 import { registerTeamManagementRoutes } from '@/routes/teams/management'
@@ -147,6 +151,7 @@ registerTeamManagementRoutes(teamScoped)
 registerTeamMigrationRoutes(teamScoped)
 registerBindingShareRoutes(teamScoped)
 registerTeamInvitationRoutes(teamScoped)
+registerTeamComputerRoutes(teamScoped)
 registerAgentRuntimeRoutes(teamScoped)
 registerExternalRuntimeRoute(teamScoped)
 registerRuntimeLoginRoutes(teamScoped)

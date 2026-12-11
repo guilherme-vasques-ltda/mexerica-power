@@ -179,6 +179,7 @@ export async function startDesktop() {
     cwd: DESKTOP_DIR,
     env: {
       ...process.env,
+      MEXERICA_API_URL: apiUrl,
       NUPHOS_API_URL: apiUrl,
       NUPHOS_LAUNCHER_HEALTH: '1',
       NUPHOS_CLI_CONFIG: DEV_CLI_CONFIG,

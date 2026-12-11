@@ -15,7 +15,8 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
-import { personalCredentialRoutes, personalCredentialTokenRoutes } from './personal-credentials'
+import { personalCredentialTokenRoutes } from './personal-credential-handouts'
+import { personalCredentialRoutes } from './personal-credentials'
 
 import type { AgentCredentialAccess } from '@/lib/agent/db'
 import type { EncryptedSecret } from '@/lib/byos/secrets'

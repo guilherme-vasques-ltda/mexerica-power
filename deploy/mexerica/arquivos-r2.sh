@@ -110,10 +110,14 @@ remoto_s3 rustfs http://rustfs:9000 us-east-1 \
   "$(jq -r '.services.rustfs.environment.RUSTFS_ACCESS_KEY // ""' <<<"$JSON")" \
   "$(jq -r '.services.rustfs.environment.RUSTFS_SECRET_KEY // ""' <<<"$JSON")"
 
+# Os nomes do lado do RustFS sao os da receita de origem; o destino de fora pode
+# ter outro nome (mexerica-*), porque os registros gravam o nome do bucket.
+declare -A BALDE_RUSTFS=( [transferencias]=nuphos-file-transfers [skills]=nuphos-skills )
+
 if [ "$SUBSTITUIR" = 1 ]; then
   colisoes=0
   for loja in "${LOJAS_FORA[@]}"; do
-    if [ "$ACAO" = ida ]; then de=rustfs:${LOJA_BUCKET[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${LOJA_BUCKET[$loja]}; fi
+    if [ "$ACAO" = ida ]; then de=rustfs:${BALDE_RUSTFS[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${BALDE_RUSTFS[$loja]}; fi
     lista=$(rclone_docker "$RUSTFS" -- check "$de" "$para" --one-way --download --differ - --quiet 2>/dev/null) || true
     [ -z "$lista" ] || {
       printf '%s: estes objetos de %s vao substituir os de %s:\n%s\n' "$loja" "$de" "$para" "$lista" >&2
@@ -127,7 +131,7 @@ if [ "$SUBSTITUIR" = 1 ]; then
 fi
 
 for loja in "${LOJAS_FORA[@]}"; do
-  if [ "$ACAO" = ida ]; then de=rustfs:${LOJA_BUCKET[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${LOJA_BUCKET[$loja]}; fi
+  if [ "$ACAO" = ida ]; then de=rustfs:${BALDE_RUSTFS[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${BALDE_RUSTFS[$loja]}; fi
   log "copiando $loja: $de -> $para"
   if [ "$SUBSTITUIR" = 1 ]; then
     if ! rclone_docker "$RUSTFS" -- copy "$de" "$para" --ignore-times --quiet ||

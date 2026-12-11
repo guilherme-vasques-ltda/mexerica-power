@@ -197,6 +197,7 @@ export const integrationsApi = {
     window.api.atlasListVolcengineEcsInstances(teamId, accountId),
   atlasListAzureAccounts: (teamId: string) => window.api.atlasListAzureAccounts(teamId),
   atlasGetAzureOidcInfo: (teamId: string) => window.api.atlasGetAzureOidcInfo(teamId),
+  atlasGetAwsOidcInfo: (teamId: string) => window.api.atlasGetAwsOidcInfo(teamId),
   atlasGetGcpWifInfo: (teamId: string) => window.api.atlasGetGcpWifInfo(teamId),
   atlasBindAzureAccount: (
     teamId: string,

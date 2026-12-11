@@ -83,7 +83,8 @@ export function withSticker(
  * download card.
  */
 const CLOSING_FENCE = /(^|\n) {0,3}(`{3,}|~{3,})$/
-const FILE_CITATION = /!\[[^\]\n]*\]\(https:\/\/nuphos\.ai\/_reply-images\/[0-9a-f]{24}\)$/
+const FILE_CITATION =
+  /!\[[^\]\n]*\]\(https:\/\/(?:nuphos\.ai|mexerica\.app)\/_reply-images\/[0-9a-f]{24}\)$/
 
 /** Text the person reads as the answer: not blank, and not the progress commentary before it. */
 function isAnswer(part: UIMessage['parts'][number]): boolean {
