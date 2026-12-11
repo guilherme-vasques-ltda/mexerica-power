@@ -26,8 +26,8 @@ use crate::config;
 use crate::render::clean;
 use crate::secret;
 
-type PrivateKey = <X25519HkdfSha256 as Kem>::PrivateKey;
-type PublicKey = <X25519HkdfSha256 as Kem>::PublicKey;
+pub(crate) type PrivateKey = <X25519HkdfSha256 as Kem>::PrivateKey;
+pub(crate) type PublicKey = <X25519HkdfSha256 as Kem>::PublicKey;
 
 static SERVICE: std::sync::LazyLock<String> =
     std::sync::LazyLock::new(|| crate::local_paths::credential_service("vault.device"));
@@ -37,9 +37,9 @@ const ITEM_AAD: &str = "nuphos-vault/v1 item:";
 const MAX_VALUE: usize = 64 * 1024;
 
 /// This device's enrollment: its id at Nuphos and its private key.
-struct Device {
-    id: String,
-    key: PrivateKey,
+pub(crate) struct Device {
+    pub(crate) id: String,
+    pub(crate) key: PrivateKey,
 }
 
 /// The credential store, or a 0600 file beside `cli.yaml` without one.
@@ -84,7 +84,7 @@ fn forget_device(user: &str) -> Result<()> {
     }
 }
 
-fn enrolled_device(ctx: &Ctx) -> Result<Device> {
+pub(crate) fn enrolled_device(ctx: &Ctx) -> Result<Device> {
     load_device(&ctx.me_id)?.ok_or_else(|| anyhow!("this device is not in your vault: run `mexerica vault enroll`"))
 }
 
@@ -94,7 +94,7 @@ pub(crate) fn fingerprint(public_key: &[u8]) -> String {
     digest[..10].chunks(2).map(|pair| format!("{:02X}{:02X}", pair[0], pair[1])).collect::<Vec<_>>().join("-")
 }
 
-fn public_key_of(device: &Value) -> Result<PublicKey> {
+pub(crate) fn public_key_of(device: &Value) -> Result<PublicKey> {
     let bytes = B64.decode(device["publicKey"].as_str().unwrap_or_default())?;
     PublicKey::from_bytes(&bytes).map_err(|_| anyhow!("device {} has an invalid public key", device["id"]))
 }

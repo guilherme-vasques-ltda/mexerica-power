@@ -27402,60 +27402,60 @@
         }
       }
     },
-    "Couldn’t set up Nubie. Try again." : {
+    "Couldn’t set up Mexeriquinha. Try again." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo configurar Nubie. Inténtalo de nuevo."
+            "value" : "No se pudo configurar Mexeriquinha. Inténtalo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de configurer Nubie. Réessayez."
+            "value" : "Impossible de configurer Mexeriquinha. Réessayez."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tidak dapat menyiapkan Nubie. Coba lagi."
+            "value" : "Tidak dapat menyiapkan Mexeriquinha. Coba lagi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nubie を設定できませんでした。もう一度お試しください。"
+            "value" : "Mexeriquinha を設定できませんでした。もう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nubie를 설정하지 못했습니다. 다시 시도하세요."
+            "value" : "Mexeriquinha를 설정하지 못했습니다. 다시 시도하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível configurar o Nubie. Tente de novo."
+            "value" : "Não foi possível configurar o Mexeriquinha. Tente de novo."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ตั้งค่า Nubie ไม่สำเร็จ ลองอีกครั้ง"
+            "value" : "ตั้งค่า Mexeriquinha ไม่สำเร็จ ลองอีกครั้ง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法设置 Nubie，请重试。"
+            "value" : "无法设置 Mexeriquinha，请重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法設定 Nubie，請再試一次。"
+            "value" : "無法設定 Mexeriquinha，請再試一次。"
           }
         }
       }
@@ -99255,7 +99255,124 @@
           }
         }
       }
+    },
+    "On the Mac hosting the desktop: System Settings > Privacy & Security > Screen Recording. Allow %@ and reopen the app." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la Mac que aloja el escritorio, ve a Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla. Autoriza a %@, vuelve a abrir la app e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le Mac qui héberge le bureau : Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran. Autorisez %@ et rouvrez l’app."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Mac yang menjalankan desktop, buka Pengaturan Sistem > Privasi & Keamanan > Perekaman Layar. Izinkan %@, lalu buka kembali dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップをホストしているMacで「システム設定」＞「プライバシーとセキュリティ」＞「画面収録」を開いてください。%@ を許可し、アプリを開き直してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크톱을 호스팅하는 Mac에서 시스템 설정 > 개인정보 보호 및 보안 > 화면 기록으로 이동하세요. %@을 허용한 다음 앱을 다시 열고 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac da área de trabalho: Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela. Permita %@ e reabra o app."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บน Mac ที่โฮสต์เดสก์ท็อป ให้ไปที่การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การบันทึกหน้าจอ อนุญาตให้ %@ เข้าถึง แล้วเปิดแอปอีกครั้งและลองใหม่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在托管桌面的 Mac 上，打开“系统设置”>“隐私与安全性”>“屏幕录制”。允许 %@，然后重新打开该应用并重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在託管桌面的 Mac 上，打開「系統設定」>「隱私權與安全性」>「螢幕錄製」。允許 %@，然後重新打開該 App 並再試一次。"
+          }
+        }
+      }
+    },
+    "On the Mac hosting the desktop: System Settings > Privacy & Security > Accessibility. Allow %@ and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la Mac que aloja el escritorio, ve a Ajustes del Sistema > Privacidad y seguridad > Accesibilidad. Autoriza a %@ e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le Mac qui héberge le bureau : Réglages Système > Confidentialité et sécurité > Accessibilité. Autorisez %@ et réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di Mac yang menjalankan desktop, buka Pengaturan Sistem > Privasi & Keamanan > Aksesibilitas. Izinkan %@, lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デスクトップをホストしているMacで「システム設定」＞「プライバシーとセキュリティ」＞「アクセシビリティ」を開いてください。%@ を許可して、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데스크톱을 호스팅하는 Mac에서 시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용으로 이동하세요. %@을 허용한 다음 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac da área de trabalho: Ajustes do Sistema > Privacidade e Segurança > Acessibilidade. Permita %@ e tente novamente."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บน Mac ที่โฮสต์เดสก์ท็อป ให้ไปที่การตั้งค่าระบบ > ความเป็นส่วนตัวและความปลอดภัย > การช่วยการเข้าถึง อนุญาตให้ %@ เข้าถึง แล้วลองใหม่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在托管桌面的 Mac 上，打开“系统设置”>“隐私与安全性”>“辅助功能”。允许 %@，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在託管桌面的 Mac 上，打開「系統設定」>「隱私權與安全性」>「輔助使用」。允許 %@，然後再試一次。"
+          }
+        }
+      }
     }
+
   },
   "version" : "1.0"
 }

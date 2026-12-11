@@ -78,7 +78,7 @@ async function reactAsAgent(ctx: PreviewToolContext, input: ReactInput) {
     ownerUserId: target.userId,
     messageId: input.messageId,
     emoji,
-    actor: { type: 'agent', id: self.sessionId, name: self.title || 'Nuphos agent' },
+    actor: { type: 'agent', id: self.sessionId, name: self.title || 'Mexerica agent' },
     action: input.action,
   })
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_private_title">บทสนทนาส่วนตัว</string>
+    <string name="mexerica_private_warning">ก่อนเริ่มต้น: บทสนทนานี้อยู่เฉพาะบนอุปกรณ์ของคุณและคอมพิวเตอร์ของ Bot เท่านั้น</string>
+    <string name="mexerica_private_warning_body">หากคุณทำอุปกรณ์ทั้งหมดและคอมพิวเตอร์ของ Bot หาย ประวัติจะไม่กลับมา ข้อความเท่านั้น — ไม่มีรูปภาพ ไฟล์ หรือปฏิกิริยา</string>
+    <string name="mexerica_private_understand">เข้าใจแล้ว</string>
+    <string name="mexerica_private_new">บทสนทนาส่วนตัวใหม่</string>
+    <string name="mexerica_private_no_bot">ยังไม่มี Bot ที่ใช้งานได้</string>
+    <string name="mexerica_private_no_bot_device">คอมพิวเตอร์ของ Bot ยังไม่อยู่ในห้องนิรภัย เปิด Mexerica บนคอมพิวเตอร์เครื่องนั้นและอนุมัติก่อน</string>
+    <string name="mexerica_private_approve_first">อนุมัติอุปกรณ์นี้ใน Mexerica บนเดสก์ท็อปก่อน (อุปกรณ์ห้องนิรภัย) ที่นี่ไม่ได้อนุมัติอะไร</string>
+    <string name="mexerica_private_failed">ทำไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_private_message_hint">ข้อความ</string>
+    <string name="mexerica_private_notification">ข้อความใหม่</string>
+    <string name="mexerica_private_host_confirm_title">ยืนยันคอมพิวเตอร์ของ Bot ของคุณ</string>
+    <string name="mexerica_private_host_confirm_body">ชื่อ: %1$s\nID: %2$s\nลายนิ้วมือ: %3$s\n\nตรวจสอบว่าลายนิ้วมือนี้ตรงกับที่แสดงบนคอมพิวเตอร์ของ Bot ของคุณ กุญแจห้องจะถูกห่อเฉพาะสำหรับอุปกรณ์นี้</string>
+    <string name="mexerica_private_host_confirm_use">ใช้คอมพิวเตอร์เครื่องนี้</string>
+    <string name="mexerica_private_host_pin_changed">กุญแจของคอมพิวเตอร์ Bot เครื่องนี้เปลี่ยนไปตั้งแต่คุณยืนยัน จึงไม่มีการส่งอะไร ตรวจสอบอุปกรณ์ห้องนิรภัยบนเดสก์ท็อปก่อนลองอีกครั้ง</string>
+    <string name="mexerica_private_host_ambiguous">ไม่สามารถระบุคอมพิวเตอร์ของ Bot ของคุณได้อย่างปลอดภัย ไม่มีการส่งอะไร ตรวจสอบอุปกรณ์ห้องนิรภัยบนเดสก์ท็อป</string>
+</resources>
