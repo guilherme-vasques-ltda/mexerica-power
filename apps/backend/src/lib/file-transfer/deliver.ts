@@ -151,6 +151,7 @@ export async function confirmDelivery(
   const allDelivered = items.every(
     (item) => item.status !== 'ready' || confirmed.has(item._id.toHexString()),
   )
+
   await fileTransferGroups().updateOne(
     { _id: group._id },
     {
