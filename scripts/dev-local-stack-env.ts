@@ -10,10 +10,7 @@ export type LocalStack = {
   jwtSecret: string
 }
 
-// Same names the local compose stack creates (see the bucket note in
-// deploy/compose/docker-compose.yml). Renaming them means renaming the
-// buckets the stack creates first — a fresh `docker compose down -v` stack
-// could, an existing one could not without copying (MEP-395 Lote 3).
+// Same bucket names the local compose stack creates (see its bucket note).
 const S3_BUCKETS = {
   fileTransfers: 'nuphos-file-transfers',
   skills: 'nuphos-skills',
