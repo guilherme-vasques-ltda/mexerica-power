@@ -26,14 +26,20 @@ class VaultCryptoTest {
         assertEquals("ghp_example", VaultCrypto.openPacket(itemKey, "github-token", cliSealed).toString(StandardCharsets.UTF_8))
     }
 
-    @Test fun aRoomRoundTrips() {
+    // Canonical v2: the vault name is the roomId itself (client-generated uuid).
+    private val roomId = "550e8400-e29b-41d4-a716-446655440000"
+
+    @Test fun aRoomRoundTripsWithRoomIdAsName() {
         val (privateKey, publicKey) = VaultCrypto.generateDeviceKey()
         val roomKey = ByteArray(32) { 7 }
-        val wrapped = VaultCrypto.wrap(roomKey, "private-room-test", publicKey)
+        val wrapped = VaultCrypto.wrap(roomKey, roomId, publicKey)
         assertEquals(32 + 32 + 16, Base64.getDecoder().decode(wrapped).size)
-        assertArrayEquals(roomKey, VaultCrypto.unwrap(wrapped, "private-room-test", privateKey))
-        val packet = VaultCrypto.seal(roomKey, "private-room-test", "olá".toByteArray(StandardCharsets.UTF_8))
-        assertEquals("olá", VaultCrypto.openPacket(roomKey, "private-room-test", packet).toString(StandardCharsets.UTF_8))
+        assertArrayEquals(roomKey, VaultCrypto.unwrap(wrapped, roomId, privateKey))
+        val packet = VaultCrypto.seal(roomKey, roomId, "olá".toByteArray(StandardCharsets.UTF_8))
+        assertEquals("olá", VaultCrypto.openPacket(roomKey, roomId, packet).toString(StandardCharsets.UTF_8))
+        // The same key and packet under any other roomId must not open.
+        assertThrows(Exception::class.java) { VaultCrypto.unwrap(wrapped, "550e8400-e29b-41d4-a716-446655440001", privateKey) }
+        assertThrows(Exception::class.java) { VaultCrypto.openPacket(roomKey, "550e8400-e29b-41d4-a716-446655440001", packet) }
     }
 
     @Test fun movedOrTamperedDoesNotOpen() {

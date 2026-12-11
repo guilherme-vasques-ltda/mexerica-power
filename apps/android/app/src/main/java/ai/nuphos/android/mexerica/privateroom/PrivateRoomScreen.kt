@@ -42,6 +42,7 @@ import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.UUID
 
 data class PrivateRoomMessage(val seq: Long, val text: String, val mine: Boolean)
 
@@ -67,12 +68,10 @@ fun PrivateRoomSheet(
     var phase by remember { mutableStateOf("choose") }
     var error by remember { mutableStateOf<String?>(null) }
     var roomId by remember { mutableStateOf<String?>(null) }
-    var roomName by remember { mutableStateOf("") }
     var roomKey by remember { mutableStateOf<ByteArray?>(null) }
     var deviceId by remember { mutableStateOf<String?>(null) }
     var messages by remember { mutableStateOf<List<PrivateRoomMessage>>(emptyList()) }
     var lastSeq by remember { mutableStateOf(0L) }
-    val sentPackets = remember { mutableSetOf<String>() }
     var draft by remember { mutableStateOf("") }
     var warned by remember { mutableStateOf(false) }
 
@@ -100,24 +99,25 @@ fun PrivateRoomSheet(
             try {
                 val (myId, privateKey) = withContext(Dispatchers.IO) { ensureMyDevice() }
                 val devices = api.vaultDevices()
-                val botDevice = devices.firstOrNull { it.state == "enrolled" && it.id != myId }
+                val botDevice = selectHostVaultDevice(devices, myId, bot.runtimeId)
                     ?: run { fail(context.getString(R.string.mexerica_private_no_bot_device)); return@launch }
                 if (devices.firstOrNull { it.id == myId }?.state != "enrolled") {
                     fail(context.getString(R.string.mexerica_private_approve_first))
                     return@launch
                 }
-                val name = "private-room-" + Base64.getUrlEncoder().withoutPadding()
-                    .encodeToString(ByteArray(12).also { SecureRandom().nextBytes(it) })
+                // Canonical v2: the client-generated roomId uuid is the vault
+                // name binding both the wrapped key and every packet (AAD).
+                val newRoomId = UUID.randomUUID().toString()
                 val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
                 val wraps = listOf(
-                    myId to VaultCrypto.wrap(key, name, VaultCrypto.publicKeyFromPrivate(privateKey)),
-                    botDevice.id to VaultCrypto.wrap(key, name, Base64.getDecoder().decode(botDevice.publicKey)),
+                    myId to VaultCrypto.wrap(key, newRoomId, VaultCrypto.publicKeyFromPrivate(privateKey)),
+                    botDevice.id to VaultCrypto.wrap(key, newRoomId, Base64.getDecoder().decode(botDevice.publicKey)),
                 )
-                val created = api.createRoom(bot.sessionId, wraps)
-                roomId = created
-                roomName = name
+                val created = api.createRoom(newRoomId, bot.sessionId, botDevice.id, wraps)
+                check(created.roomId == newRoomId) { "server returned a different roomId" }
+                roomId = created.roomId
                 roomKey = key
-                onOpenedRoom(created)
+                onOpenedRoom(created.roomId)
                 phase = "warn"
             } catch (e: Exception) {
                 fail(e.message ?: context.getString(R.string.mexerica_private_failed))
@@ -128,14 +128,14 @@ fun PrivateRoomSheet(
     suspend fun pullPackets() {
         val id = roomId ?: return
         val key = roomKey ?: return
-        val name = roomName
+        val name = id
         val fresh = api.packetsAfter(id, lastSeq)
         if (fresh.isEmpty()) return
         val opened = withContext(Dispatchers.IO) {
             fresh.mapNotNull { packet ->
                 runCatching {
                     val text = VaultCrypto.openPacket(key, name, packet.packet).toString(StandardCharsets.UTF_8)
-                    PrivateRoomMessage(packet.seq, text, mine = packet.packet in sentPackets)
+                    PrivateRoomMessage(packet.seq, text, mine = packet.senderDeviceId == deviceId || packet.kind == "user")
                 }.getOrNull()
             }
         }
@@ -146,7 +146,8 @@ fun PrivateRoomSheet(
     fun send(text: String) {
         val id = roomId ?: return
         val key = roomKey ?: return
-        val name = roomName
+        val sender = deviceId ?: return
+        val name = id
         val plain = text.trim()
         if (plain.isEmpty()) return
         scope.launch {
@@ -154,8 +155,7 @@ fun PrivateRoomSheet(
                 val packet = withContext(Dispatchers.IO) {
                     VaultCrypto.seal(key, name, plain.toByteArray(StandardCharsets.UTF_8))
                 }
-                sentPackets += packet
-                api.sendPacket(id, packet, kind = "text")
+                api.sendPacket(id, sender, packet, kind = "user")
                 draft = ""
                 pullPackets()
             } catch (e: Exception) {

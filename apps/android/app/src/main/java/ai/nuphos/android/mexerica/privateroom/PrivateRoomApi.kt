@@ -5,16 +5,57 @@ import ai.nuphos.android.data.JsonValue
 import kotlinx.coroutines.CancellationException
 import java.util.Base64
 
-data class VaultDeviceRow(val id: String, val name: String, val publicKey: String, val state: String)
-data class PrivateRoomPacket(val seq: Long, val packet: String, val kind: String?)
+data class VaultDeviceRow(
+    val id: String,
+    val name: String,
+    val publicKey: String,
+    val state: String,
+    val computerDeviceId: String? = null,
+)
+
+data class PrivateRoomPacket(
+    val seq: Long,
+    val senderDeviceId: String?,
+    val packet: String,
+    val kind: String?,
+    val createdAt: String?,
+)
+
+data class CreatedPrivateRoom(
+    val roomId: String,
+    val ownerId: String?,
+    val teamId: String?,
+    val botSessionId: String?,
+    val hostDeviceId: String?,
+    val hostVaultDeviceId: String?,
+    val createdAt: String?,
+)
 
 /**
- * Backend contract for the private-room pilot (MEP-396, branch
- * brand/private-rooms-backend in parallel): GET /mexerica-private/capabilities,
- * POST /mexerica-private/rooms, GET /mexerica-private/rooms/:id/keys,
- * POST /mexerica-private/rooms/:id/packets, GET .../packets?after=N, plus the
- * existing /vault/devices routes. Programmed against that contract; a missing
- * route reads as unavailable, never as a silent approval.
+ * The Bot computer's vault device: an enrolled device linked to that computer
+ * when the row says so, otherwise the first enrolled device that is not this
+ * one. The vault listing does not always expose the computer link, so this
+ * stays best-effort against the canonical v2 contract.
+ */
+fun selectHostVaultDevice(devices: List<VaultDeviceRow>, myDeviceId: String, botRuntimeId: String?): VaultDeviceRow? {
+    val enrolled = devices.filter { it.state == "enrolled" && it.id != myDeviceId }
+    if (botRuntimeId != null) {
+        enrolled.firstOrNull { device ->
+            val computer = device.computerDeviceId
+            computer != null && (computer == botRuntimeId || botRuntimeId.endsWith("_$computer") || computer in botRuntimeId)
+        }?.let { return it }
+    }
+    return enrolled.firstOrNull()
+}
+
+/**
+ * Canonical v2 contract (backend brand/private-rooms-backend): the roomId,
+ * a client-generated uuid, is the vault name that binds key and packet
+ * (AAD = roomId). GET /mexerica-private/capabilities -> {privateRooms:true}|{}.
+ * POST /mexerica-private/rooms {roomId, botSessionId, hostVaultDeviceId,
+ * keys:[{deviceId,wrapped}]}; GET .../rooms/:id/keys; POST .../rooms/:id/packets
+ * {senderDeviceId, packet, kind?:"user"|"host"}; GET .../packets?after=N.
+ * Plus the existing /vault/devices routes. Display approval stays on Desktop.
  */
 class PrivateRoomApi(
     private val http: suspend (method: String, path: String, query: List<Pair<String, String>>, body: JsonValue?) -> String,
@@ -31,19 +72,24 @@ class PrivateRoomApi(
         if (code in UNAVAILABLE || (e as? AgentChatApi.Conflict.Other)?.status == 404) null else throw e
     }
 
-    /** True only when the server announces mexerica-private/capabilities. */
+    /** True only when the server announces {privateRooms:true}. */
     suspend fun capabilities(): Boolean = unlessUnavailable {
-        val caps = json("GET", "mexerica-private/capabilities")
-        caps["mexericaPrivate"]?.boolValue == true ||
-            caps.get("capabilities")?.arrayValue?.any { it.stringValue == "mexerica-private" } == true ||
-            caps.get("features")?.arrayValue?.any { it.stringValue == "mexerica-private" } == true
+        json("GET", "mexerica-private/capabilities")["privateRooms"]?.boolValue == true
     } ?: false
 
     suspend fun vaultDevices(): List<VaultDeviceRow> {
         val rows = json("GET", "vault/devices")["devices"]?.arrayValue.orEmpty()
         return rows.mapNotNull { row ->
             val id = row["id"]?.stringValue ?: return@mapNotNull null
-            VaultDeviceRow(id, row["name"]?.stringValue.orEmpty(), row["publicKey"]?.stringValue.orEmpty(), row["state"]?.stringValue.orEmpty())
+            VaultDeviceRow(
+                id = id,
+                name = row["name"]?.stringValue.orEmpty(),
+                publicKey = row["publicKey"]?.stringValue.orEmpty(),
+                state = row["state"]?.stringValue.orEmpty(),
+                computerDeviceId = row["computer"]?.get("deviceId")?.stringValue
+                    ?: row["computer"]?.stringValue
+                    ?: row["computerDeviceId"]?.stringValue,
+            )
         }
     }
 
@@ -61,15 +107,29 @@ class PrivateRoomApi(
         )
     }
 
-    suspend fun createRoom(botSessionId: String, keys: List<Pair<String, String>>): String {
+    suspend fun createRoom(
+        roomId: String,
+        botSessionId: String,
+        hostVaultDeviceId: String,
+        keys: List<Pair<String, String>>,
+    ): CreatedPrivateRoom {
         val room = json("POST", "mexerica-private/rooms", body = JsonValue.obj(
+            "roomId" to JsonValue.Str(roomId),
             "botSessionId" to JsonValue.Str(botSessionId),
+            "hostVaultDeviceId" to JsonValue.Str(hostVaultDeviceId),
             "keys" to JsonValue.Arr(keys.map { (deviceId, wrapped) ->
                 JsonValue.obj("deviceId" to JsonValue.Str(deviceId), "wrapped" to JsonValue.Str(wrapped))
             }),
         ))
-        return room["id"]?.stringValue ?: room["room"]?.get("id")?.stringValue
-            ?: throw IllegalStateException("private room creation failed")
+        return CreatedPrivateRoom(
+            roomId = room["roomId"]?.stringValue ?: throw IllegalStateException("private room creation failed"),
+            ownerId = room["ownerId"]?.stringValue,
+            teamId = room["teamId"]?.stringValue,
+            botSessionId = room["botSessionId"]?.stringValue,
+            hostDeviceId = room["hostDeviceId"]?.stringValue,
+            hostVaultDeviceId = room["hostVaultDeviceId"]?.stringValue,
+            createdAt = room["createdAt"]?.stringValue,
+        )
     }
 
     /** The wrapped room key for this device, or null when the server has none for it. */
@@ -79,8 +139,10 @@ class PrivateRoomApi(
         return list.firstOrNull { it["deviceId"]?.stringValue == deviceId }?.get("wrapped")?.stringValue
     }
 
-    suspend fun sendPacket(roomId: String, packet: String, kind: String = "text") {
+    suspend fun sendPacket(roomId: String, senderDeviceId: String, packet: String, kind: String = "user") {
+        require(kind == "user" || kind == "host") { "kind must be user or host" }
         json("POST", "mexerica-private/rooms/${segment(roomId)}/packets", body = JsonValue.obj(
+            "senderDeviceId" to JsonValue.Str(senderDeviceId),
             "packet" to JsonValue.Str(packet),
             "kind" to JsonValue.Str(kind),
         ))
@@ -92,9 +154,11 @@ class PrivateRoomApi(
         return list.mapNotNull { row ->
             val packet = row["packet"]?.stringValue ?: return@mapNotNull null
             PrivateRoomPacket(
-                seq = row["seq"]?.numberValue?.toLong() ?: row["sequence"]?.numberValue?.toLong() ?: after,
+                seq = row["seq"]?.numberValue?.toLong() ?: after,
+                senderDeviceId = row["senderDeviceId"]?.stringValue,
                 packet = packet,
                 kind = row["kind"]?.stringValue,
+                createdAt = row["createdAt"]?.stringValue,
             )
         }.sortedBy { it.seq }
     }
