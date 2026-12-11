@@ -141,10 +141,11 @@ export const errorHandler: ErrorHandler = (err, c) => {
 // only have the request side, which is why clients send Accept-Language.
 function requestLanguage(c: Context): ReturnType<typeof resolveLanguage> {
   const user: unknown = c.get('user')
-  const accountLanguage =
+  const rawLanguage =
     typeof user === 'object' && user !== null && 'language' in user
-      ? String((user as { language: unknown }).language ?? '')
+      ? (user as { language: unknown }).language
       : undefined
+  const accountLanguage = typeof rawLanguage === 'string' ? rawLanguage : undefined
 
   return resolveLanguage({
     accountLanguage,
