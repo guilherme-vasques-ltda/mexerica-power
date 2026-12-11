@@ -6209,6 +6209,7 @@
   "Updated": "已更新",
   "Updated on {date}": "更新於 {date}",
   "Updated outside this app": "在此應用程式之外更新",
+  "{name} 2 does not work with Mexerica yet. Go back to version 1.": "{name} 2 目前還無法在 Mexerica 中使用。請退回版本 1。",
   "Updated the existing connection {name}": "已更新現有連接 {name}",
   "Updated the permissions of {name}": "已更新 {name} 的權限",
   "Updated to {version}": "已更新至 {version}",

@@ -35,21 +35,35 @@ test('a plain upgrade that finishes cleanly is all OpenCode needs', skip, async 
   assert.deepEqual(calls(), ['upgrade'])
 })
 
-test('OpenCode takes the --major step its own upgrade offers', skip, async (t) => {
+test('OpenCode never takes the --major step its own upgrade offers', skip, async (t) => {
   const { env, calls } = fakeOpenCode(
     t,
     'OpenCode 2 is available. Upgrade with \u001B[1mopencode upgrade --major\u001B[0m',
   )
 
   await updateEngine('opencode', 'self', env, none)
-  assert.deepEqual(calls(), ['upgrade', 'upgrade --major'])
+  assert.deepEqual(calls(), ['upgrade'])
 })
 
-test('an upgrade that fails with exit code 0 steps to the last 1.x, then to 2', skip, async (t) => {
+test(
+  'an upgrade that fails with exit code 0 steps to the last 1.x and stops there',
+  skip,
+  async (t) => {
+    const { env, calls } = fakeOpenCode(t, 'Upgrade failed')
+
+    await updateEngine('opencode', 'self', env, () => Promise.resolve('1.19.6'))
+    assert.deepEqual(calls(), ['upgrade', 'upgrade 1.19.6'])
+  },
+)
+
+test('a 2.x release is never the step target', skip, async (t) => {
   const { env, calls } = fakeOpenCode(t, 'Upgrade failed')
 
-  await updateEngine('opencode', 'self', env, () => Promise.resolve('1.19.6'))
-  assert.deepEqual(calls(), ['upgrade', 'upgrade 1.19.6', 'upgrade --major'])
+  await assert.rejects(
+    updateEngine('opencode', 'self', env, () => Promise.resolve('2.5.1')),
+    /could not be upgraded/u,
+  )
+  assert.deepEqual(calls(), ['upgrade'])
 })
 
 test('an upgrade that fails and has no 1.x to step to is a failure', skip, async (t) => {

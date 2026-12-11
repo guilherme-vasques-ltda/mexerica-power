@@ -6209,6 +6209,7 @@
   "Updated": "업데이트됨",
   "Updated on {date}": "{date}에 업데이트됨",
   "Updated outside this app": "이 앱 밖에서 업데이트됩니다",
+  "{name} 2 does not work with Mexerica yet. Go back to version 1.": "{name} 2는 아직 Mexerica에서 작동하지 않습니다. 버전 1로 되돌리세요.",
   "Updated the existing connection {name}": "기존 연결 {name}을(를) 업데이트했습니다",
   "Updated the permissions of {name}": "{name}의 권한을 업데이트했습니다",
   "Updated to {version}": "{version}(으)로 업데이트됨",

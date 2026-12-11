@@ -49,17 +49,17 @@ const claude: InstalledEngine = { provider: 'claude-code', name: 'Claude Code', 
 const grokManual: InstalledEngine = { provider: 'grok', name: 'Grok Build', mode: 'manual' }
 
 test('an old engine is updated at launch and its version and date are kept', async () => {
-  const { scheduler, log } = setup([opencode], { opencode: ['1.14.25', '2.5.1'] })
+  const { scheduler, log } = setup([opencode], { opencode: ['1.14.25', '1.19.6'] })
 
   scheduler.start()
   await scheduler.tick()
   assert.deepEqual(log.updates, ['opencode:self'])
   const [engine] = scheduler.state().engines
 
-  assert.equal(engine?.version, '2.5.1')
+  assert.equal(engine?.version, '1.19.6')
   assert.equal(engine?.status, 'current')
   assert.equal(engine?.updatedAt, '2026-12-11T12:00:00.000Z')
-  assert.equal(log.saved.at(-1)?.engines.opencode?.version, '2.5.1')
+  assert.equal(log.saved.at(-1)?.engines.opencode?.version, '1.19.6')
 })
 
 test('an engine that was already current keeps no update date, only the check', async () => {
@@ -91,7 +91,7 @@ test('nothing runs before the round is due, then again every six hours', async (
 test('it waits while a task runs and updates once it is idle', async () => {
   const { scheduler, control, log } = setup([claude, opencode], {
     'claude-code': ['2.1.0'],
-    opencode: ['1.14.25', '2.5.1'],
+    opencode: ['1.14.25', '1.19.6'],
   })
 
   scheduler.start()
@@ -107,7 +107,7 @@ test('it waits while a task runs and updates once it is idle', async () => {
 test('a task that starts mid-round holds back the engines left, which are not run twice', async () => {
   const { scheduler, control, log } = setup([claude, opencode], {
     'claude-code': ['2.1.0'],
-    opencode: ['1.14.25', '2.5.1'],
+    opencode: ['1.14.25', '1.19.6'],
   })
   let calls = 0
 
@@ -127,7 +127,7 @@ test('a task that starts mid-round holds back the engines left, which are not ru
 test('a failure shows on that engine, the others go on, and the next try waits an hour', async () => {
   const { scheduler, clock, control, log } = setup([claude, opencode], {
     'claude-code': ['2.1.0'],
-    opencode: ['1.14.25', '2.5.1'],
+    opencode: ['1.14.25', '1.19.6'],
   })
 
   control.failing.add('claude-code')
@@ -152,7 +152,7 @@ test('a failure shows on that engine, the others go on, and the next try waits a
 test('retry runs the failed engine now and leaves the others and the schedule alone', async () => {
   const { scheduler, clock, control, log } = setup([claude, opencode], {
     'claude-code': ['2.1.0', '2.2.0'],
-    opencode: ['1.14.25', '2.5.1'],
+    opencode: ['1.14.25', '1.19.6'],
   })
 
   control.failing.add('claude-code')
@@ -177,7 +177,7 @@ test('retry runs the failed engine now and leaves the others and the schedule al
 test('with the switch off nothing runs by itself, but a retry still does', async () => {
   const { scheduler, log } = setup(
     [opencode],
-    { opencode: ['1.14.25', '2.5.1'] },
+    { opencode: ['1.14.25', '1.19.6'] },
     {
       enabled: false,
       engines: {},
@@ -196,7 +196,7 @@ test('with the switch off nothing runs by itself, but a retry still does', async
 test('turning the switch on again checks at once and the choice is saved', async () => {
   const { scheduler, log } = setup(
     [opencode],
-    { opencode: ['1.14.25', '2.5.1'] },
+    { opencode: ['1.14.25', '1.19.6'] },
     {
       enabled: false,
       engines: {},
@@ -277,4 +277,23 @@ test('an engine taken off the computer leaves the list', async () => {
     scheduler.state().engines.map((e) => e.provider),
     ['claude-code'],
   )
+})
+
+test('OpenCode 2 on the computer is flagged and never updated or downgraded', async () => {
+  const { scheduler, log } = setup([opencode, claude], {
+    opencode: ['2.5.1', '1.19.6'],
+    'claude-code': ['2.1.0', '2.2.0'],
+  })
+
+  scheduler.start()
+  await scheduler.tick()
+  scheduler.retry('opencode')
+  await scheduler.tick()
+  const [oc, cc] = scheduler.state().engines
+
+  assert.deepEqual(log.updates, ['claude-code:self'])
+  assert.equal(oc?.version, '2.5.1')
+  assert.equal(oc?.status, 'unsupported')
+  assert.equal(cc?.status, 'current')
+  assert.equal(cc?.version, '2.2.0')
 })

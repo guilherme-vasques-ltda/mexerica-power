@@ -2,9 +2,10 @@ import type { LocalAgentProvider } from '../../api/local-agent-providers.ts'
 
 /**
  * 'manual' is an engine the app does not update: it has no command of its own, or a desktop app or
- * another package manager keeps it. 'failed' lasts until the next try works.
+ * another package manager keeps it. 'failed' lasts until the next try works. 'unsupported' is an engine
+ * version the app cannot use (OpenCode 2): it is left as it is.
  */
-export type EngineUpdateStatus = 'current' | 'updating' | 'failed' | 'manual'
+export type EngineUpdateStatus = 'current' | 'updating' | 'failed' | 'manual' | 'unsupported'
 
 export type EngineUpdateEntry = {
   provider: LocalAgentProvider

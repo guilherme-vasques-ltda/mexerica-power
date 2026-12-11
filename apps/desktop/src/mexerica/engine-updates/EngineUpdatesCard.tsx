@@ -12,6 +12,10 @@ const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateS
 function engineStatusText(engine: EngineUpdateEntry): string {
   if (engine.status === 'updating') return t('Updating…')
   if (engine.status === 'failed') return t('Could not update {name}', { name: engine.name })
+  if (engine.status === 'unsupported')
+    return t('{name} 2 does not work with Mexerica yet. Go back to version 1.', {
+      name: engine.name,
+    })
   if (engine.status === 'manual') return t('Updated outside this app')
   if (engine.updatedAt) return t('Updated on {date}', { date: day(engine.updatedAt) })
   if (engine.checkedAt) return t('Checked on {date}', { date: day(engine.checkedAt) })
