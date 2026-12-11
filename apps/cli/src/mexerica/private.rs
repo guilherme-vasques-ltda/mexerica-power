@@ -1,7 +1,7 @@
 //! `mexerica private`: a private conversation between one person and one Bot (MEP-396, pilot), only
 //! on a server that announces it. Text only. Each conversation has a random 32-byte key, wrapped
 //! with the vault's HPKE for this device and for the vault device of the Bot's computer, with the
-//! conversation's name bound to it; each packet is sealed with that key the way a vault item is
+//! room id — a uuid made here — bound to it; each packet is sealed with that key the way a vault item is
 //! (`crate::vault`), so the server and support keep only ciphertext. The text comes from stdin,
 //! never from the command line, and is shown only on stdout; no key or text is written to disk.
 
@@ -10,7 +10,6 @@ use std::io::{BufRead, IsTerminal, Read, Write};
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Result};
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use hpke::kem::X25519HkdfSha256;
 use hpke::Kem;
@@ -25,7 +24,6 @@ use crate::render::clean;
 use crate::vault::{self, Device};
 
 const BASE: &str = "/mexerica-private";
-const NAME_PREFIX: &str = "private-room-";
 /// A message, not a file.
 const MAX_TEXT: usize = 32 * 1024;
 const POLL: Duration = Duration::from_secs(2);
@@ -50,10 +48,9 @@ pub struct PrivateArgs {
     pub wait: u64,
 }
 
-/// Only an exact `true`, or `mexerica-private` in a list of capabilities, turns it on.
+/// Only an exact `privateRooms: true` turns it on; `{}` or anything else is off.
 pub fn parse_capabilities(answer: &Value) -> bool {
-    let listed = |key: &str| answer[key].as_array().is_some_and(|l| l.iter().any(|v| v == "mexerica-private"));
-    answer["mexericaPrivate"] == true || listed("capabilities") || listed("features")
+    answer["privateRooms"] == true
 }
 
 /// What the server offers; a 404, a refusal or no answer at all means nothing.
@@ -74,32 +71,28 @@ fn check_id(id: &str) -> Result<&str> {
     Ok(id)
 }
 
-fn new_name() -> String {
-    let mut random = [0u8; 12];
-    OsRng.fill_bytes(&mut random);
-    format!("{NAME_PREFIX}{}", URL_SAFE_NO_PAD.encode(random))
+/// The room id is a uuid made here; it is also the name the vault binds the key and packets to.
+fn new_room_id() -> String {
+    uuid::Uuid::new_v4().to_string()
 }
 
-fn check_room_name(name: &str) -> Result<&str> {
-    if !name.starts_with(NAME_PREFIX) {
-        bail!(lang::tr("The server sent a name that is not a private conversation's.", &[]));
+/// A room id goes into a path and into the vault's associated data, so only a uuid is accepted.
+fn check_room_id(id: &str) -> Result<&str> {
+    check_id(id)?;
+    if uuid::Uuid::parse_str(id).is_err() {
+        bail!(lang::tr("{id} is not a conversation id.", &[("id", &clean(id))]));
     }
-    vault::check_name(name)
+    Ok(id)
 }
 
-/// The name this device first saw for a conversation is the one it opens with, so the server
-/// cannot hand it another conversation's key and packets under this id.
-fn pinned_name(pinned: Option<&str>, offered: Option<&str>) -> Result<String> {
-    match (pinned, offered) {
-        (Some(pinned), Some(offered)) if pinned != offered => {
-            bail!(lang::tr(
-                "The server sent another name for this conversation than the one this device knows; it was not opened.",
-                &[]
-            ))
+/// The id this device saved for a conversation must be the id itself, so a saved pin from
+/// another naming cannot silently open this conversation under a different name.
+fn pinned_name(pinned: Option<&str>, id: &str) -> Result<String> {
+    match pinned {
+        Some(pinned) if pinned != id => {
+            bail!(lang::tr("The name saved for this conversation is not its id; it was not opened.", &[]))
         }
-        (Some(pinned), _) => Ok(pinned.to_string()),
-        (None, Some(offered)) => Ok(check_room_name(offered)?.to_string()),
-        (None, None) => bail!(lang::tr("The server did not say this conversation's name.", &[])),
+        _ => Ok(id.to_string()),
     }
 }
 
@@ -163,26 +156,37 @@ impl Room {
 
 /// Makes the key, wraps it for this device and the Bot's computer, and creates the room.
 async fn create_room(api: &Api, bot_session: &str, me: &Device, bot: &Value) -> Result<Room> {
-    let name = new_name();
+    let room_id = new_room_id();
     let mut key = vec![0u8; 32];
     OsRng.fill_bytes(&mut key);
     let keys = json!([
-        { "deviceId": me.id, "wrapped": vault::wrap(&key, &name, &X25519HkdfSha256::sk_to_pk(&me.key))? },
-        { "deviceId": bot["id"], "wrapped": vault::wrap(&key, &name, &vault::public_key_of(bot)?)? },
+        { "deviceId": me.id, "wrapped": vault::wrap(&key, &room_id, &X25519HkdfSha256::sk_to_pk(&me.key))? },
+        { "deviceId": bot["id"], "wrapped": vault::wrap(&key, &room_id, &vault::public_key_of(bot)?)? },
     ]);
-    let body = json!({ "botSessionId": bot_session, "name": name, "keys": keys });
+    let body = json!({
+        "roomId": room_id,
+        "botSessionId": bot_session,
+        "hostVaultDeviceId": bot["id"],
+        "keys": keys,
+    });
     let made = api.call(Method::POST, &format!("{BASE}/rooms"), &[], Some(&body)).await?;
-    let id = made["id"].as_str().or(made["room"]["id"].as_str());
-    let id = check_id(id.ok_or_else(|| anyhow!(lang::tr("Mexerica did not return the conversation's id.", &[])))?)?;
-    Ok(Room { id: id.to_string(), name, key })
+    let returned = check_room_id(
+        made["roomId"]
+            .as_str()
+            .ok_or_else(|| anyhow!(lang::tr("Mexerica did not return the conversation's id.", &[])))?,
+    )?;
+    if returned != room_id {
+        bail!(lang::tr("Mexerica returned another conversation id than the one sent; it was not opened.", &[]));
+    }
+    Ok(Room { id: room_id.clone(), name: room_id, key })
 }
 
 /// The room's key, unwrapped with this device's key.
 async fn join_room(api: &Api, id: &str, me: &Device, pinned: Option<&str>) -> Result<Room> {
-    let id = check_id(id)?;
+    let id = check_room_id(id)?;
+    let name = pinned_name(pinned, id)?;
     let answer = api.call(Method::GET, &format!("{BASE}/rooms/{id}/keys"), &[], None).await?;
-    let name = pinned_name(pinned, answer["name"].as_str().or(answer["room"]["name"].as_str()))?;
-    let keys = answer["keys"].as_array().or(answer.as_array()).cloned().unwrap_or_default();
+    let keys = answer["keys"].as_array().cloned().unwrap_or_default();
     let mine = keys
         .iter()
         .find(|k| k["deviceId"].as_str() == Some(me.id.as_str()))
@@ -219,7 +223,7 @@ impl Chat {
             bail!(lang::tr("A message holds at most {size} KiB.", &[("size", &(MAX_TEXT / 1024).to_string())]));
         }
         let packet = self.room.seal(text)?;
-        let body = json!({ "packet": packet, "kind": "text" });
+        let body = json!({ "senderDeviceId": self.me, "packet": packet, "kind": "user" });
         api.call(Method::POST, &format!("{BASE}/rooms/{}/packets", self.room.id), &[], Some(&body)).await?;
         self.sent.insert(packet);
         Ok(())
@@ -235,7 +239,7 @@ impl Chat {
             .or(answer.as_array())
             .into_iter()
             .flatten()
-            .filter_map(|p| Some((p["seq"].as_u64().or(p["sequence"].as_u64())?, p)))
+            .filter_map(|p| Some((p["seq"].as_u64()?, p)))
             .filter(|(seq, _)| *seq > self.after)
             .collect();
         rows.sort_by_key(|(seq, _)| *seq);
@@ -248,7 +252,7 @@ impl Chat {
             }
             match self.room.open(packet) {
                 Ok(text) => {
-                    let mine = row["deviceId"].as_str() == Some(self.me.as_str());
+                    let mine = row["senderDeviceId"].as_str() == Some(self.me.as_str());
                     messages.push(Message { seq, mine, text });
                 }
                 Err(e) => eprintln!("mexerica: {e}"),
@@ -463,7 +467,8 @@ mod tests {
 
     #[test]
     fn a_changed_packet_does_not_open() {
-        let room = Room { id: "r1".into(), name: new_name(), key: vec![0x22; 32] };
+        let room_id = new_room_id();
+        let room = Room { id: room_id.clone(), name: room_id, key: vec![0x22; 32] };
         let sealed = room.seal("só entre nós").unwrap();
         assert_eq!(room.open(&sealed).unwrap(), "só entre nós");
         let mut bytes = B64.decode(&sealed).unwrap();
@@ -479,11 +484,12 @@ mod tests {
     #[test]
     fn a_packet_or_key_of_another_room_does_not_open() {
         let key = vec![0x22; 32];
-        let here = Room { id: "r1".into(), name: new_name(), key: key.clone() };
-        let there = Room { id: "r2".into(), name: new_name(), key };
+        let (here_id, there_id) = (new_room_id(), new_room_id());
+        let here = Room { id: here_id.clone(), name: here_id.clone(), key: key.clone() };
+        let there = Room { id: there_id.clone(), name: there_id, key };
         assert_ne!(here.name, there.name);
         assert!(here.open(&there.seal("v").unwrap()).is_err());
-        let other_key = Room { id: "r1".into(), name: here.name.clone(), key: vec![0x33; 32] };
+        let other_key = Room { id: here_id.clone(), name: here.name.clone(), key: vec![0x33; 32] };
         assert!(here.open(&other_key.seal("v").unwrap()).is_err());
         let (me, public) = device("laptop");
         let wrapped = vault::wrap(&here.key, &there.name, &public).unwrap();
@@ -491,36 +497,35 @@ mod tests {
     }
 
     #[test]
-    fn a_room_name_is_random_and_a_plain_path_segment() {
-        let name = new_name();
-        assert!(check_room_name(&name).is_ok());
-        assert_ne!(name, new_name());
-        assert!(check_room_name("github-token").is_err());
-        assert!(check_room_name("private-room-a/b").is_err());
+    fn a_room_id_is_a_fresh_uuid_and_the_name_that_binds_the_room() {
+        let id = new_room_id();
+        assert!(uuid::Uuid::parse_str(&id).is_ok());
+        assert_eq!(check_room_id(&id).unwrap(), id);
+        assert_ne!(id, new_room_id());
+        assert!(check_room_id("github-token").is_err());
+        assert!(check_room_id("65f0c0ffee_r-1").is_err());
         for bad in ["", "a/b", "..", "a?b", &"a".repeat(129)] {
             assert!(check_id(bad).is_err(), "{bad}");
+            assert!(check_room_id(bad).is_err(), "{bad}");
         }
-        assert!(check_id("65f0c0ffee_r-1").is_ok());
     }
 
     #[test]
-    fn the_server_cannot_rename_a_room_this_device_knows() {
-        let name = new_name();
-        assert_eq!(pinned_name(Some(&name), Some(&name)).unwrap(), name);
-        assert_eq!(pinned_name(Some(&name), None).unwrap(), name);
-        assert!(pinned_name(Some(&name), Some(&new_name())).is_err());
-        assert_eq!(pinned_name(None, Some(&name)).unwrap(), name);
-        assert!(pinned_name(None, Some("github-token")).is_err());
-        assert!(pinned_name(None, None).is_err());
+    fn a_saved_pin_from_another_naming_does_not_open_the_room() {
+        let id = new_room_id();
+        assert_eq!(pinned_name(Some(&id), &id).unwrap(), id);
+        assert_eq!(pinned_name(None, &id).unwrap(), id);
+        assert!(pinned_name(Some("private-room-oldname"), &id).is_err());
+        assert!(pinned_name(Some(&new_room_id()), &id).is_err());
     }
 
     #[test]
     fn capabilities_count_only_when_announced() {
         assert!(!parse_capabilities(&json!({})));
         assert!(!parse_capabilities(&Value::Null));
-        assert!(!parse_capabilities(&json!({ "mexericaPrivate": "yes" })));
-        assert!(parse_capabilities(&json!({ "mexericaPrivate": true })));
-        assert!(parse_capabilities(&json!({ "capabilities": ["mexerica-private"] })));
+        assert!(!parse_capabilities(&json!({ "privateRooms": "yes" })));
+        assert!(!parse_capabilities(&json!({ "mexericaPrivate": true })));
+        assert!(parse_capabilities(&json!({ "privateRooms": true })));
     }
 
     #[test]
@@ -584,27 +589,47 @@ mod tests {
                     let mut s = state.lock().unwrap();
                     s.bodies.push(body.clone());
                     let sent: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
-                    match target.as_str() {
-                        "GET /mexerica-private/capabilities" => (200, json!({ "mexericaPrivate": true })),
-                        "POST /mexerica-private/rooms" => {
-                            s.room = sent;
-                            (201, json!({ "room": { "id": "r1" } }))
-                        }
-                        "GET /mexerica-private/rooms/r1/keys" => {
-                            (200, json!({ "room": { "id": "r1", "name": s.room["name"] }, "keys": s.room["keys"] }))
-                        }
-                        "POST /mexerica-private/rooms/r1/packets" => {
-                            let seq = s.packets.len() + 1;
-                            s.packets.push(json!({ "seq": seq, "packet": sent["packet"], "kind": sent["kind"] }));
-                            (201, json!({ "seq": seq }))
-                        }
-                        t if t.starts_with("GET /mexerica-private/rooms/r1/packets?after=") => {
-                            let after: u64 = t.rsplit('=').next().unwrap().parse().unwrap();
-                            let fresh: Vec<Value> =
-                                s.packets.iter().filter(|p| p["seq"].as_u64().unwrap() > after).cloned().collect();
-                            (200, json!({ "packets": fresh }))
-                        }
-                        _ => (404, json!({ "error": { "code": "not_found", "message": "Not found" } })),
+                    let room_id = s.room["roomId"].as_str().unwrap_or_default().to_string();
+                    let keys_path = format!("GET /mexerica-private/rooms/{room_id}/keys");
+                    let post_path = format!("POST /mexerica-private/rooms/{room_id}/packets");
+                    let get_prefix = format!("GET /mexerica-private/rooms/{room_id}/packets?after=");
+                    if target == "GET /mexerica-private/capabilities" {
+                        (200, json!({ "privateRooms": true }))
+                    } else if target == "POST /mexerica-private/rooms" {
+                        s.room = sent.clone();
+                        (
+                            201,
+                            json!({
+                                "roomId": sent["roomId"],
+                                "ownerId": "me",
+                                "teamId": "team1",
+                                "botSessionId": sent["botSessionId"],
+                                "hostDeviceId": "runtime1",
+                                "hostVaultDeviceId": sent["hostVaultDeviceId"],
+                                "keys": sent["keys"],
+                                "createdAt": "2026-12-11T00:00:00.000Z",
+                            }),
+                        )
+                    } else if target == keys_path {
+                        (200, json!({ "keys": s.room["keys"] }))
+                    } else if target == post_path {
+                        let seq = s.packets.len() + 1;
+                        let row = json!({
+                            "seq": seq,
+                            "senderDeviceId": sent["senderDeviceId"],
+                            "packet": sent["packet"],
+                            "kind": sent["kind"],
+                            "createdAt": "2026-12-11T00:00:00.000Z",
+                        });
+                        s.packets.push(row.clone());
+                        (201, row)
+                    } else if target.starts_with(&get_prefix) {
+                        let after: u64 = target.rsplit('=').next().unwrap().parse().unwrap();
+                        let fresh: Vec<Value> =
+                            s.packets.iter().filter(|p| p["seq"].as_u64().unwrap() > after).cloned().collect();
+                        (200, json!({ "packets": fresh }))
+                    } else {
+                        (404, json!({ "error": { "code": "not_found", "message": "Not found" } }))
                     }
                 };
                 let reply = reply.to_string();
@@ -635,32 +660,48 @@ mod tests {
         let (stranger, _) = device("phone");
 
         let room = create_room(&api, "bot1", &me, &listed("box", "enrolled", &bot_public)).await.unwrap();
-        assert_eq!(room.id, "r1");
+        let room_id = room.id.clone();
+        assert!(uuid::Uuid::parse_str(&room_id).is_ok());
+        {
+            let s = state.lock().unwrap();
+            assert_eq!(s.room["roomId"], room_id);
+            assert_eq!(s.room["hostVaultDeviceId"], "box");
+            assert_eq!(s.room["keys"][1]["deviceId"], "box");
+        }
         let mut chat = Chat::new(room, "laptop");
         chat.send(&api, "olá, só entre nós").await.unwrap();
+        {
+            let s = state.lock().unwrap();
+            assert_eq!(s.packets[0]["senderDeviceId"], "laptop");
+            assert_eq!(s.packets[0]["kind"], "user");
+        }
 
-        let bot_room = join_room(&api, "r1", &bot, None).await.unwrap();
+        let bot_room = join_room(&api, &room_id, &bot, None).await.unwrap();
         let first = state.lock().unwrap().packets[0]["packet"].as_str().unwrap().to_string();
         assert_eq!(bot_room.open(&first).unwrap(), "olá, só entre nós");
-        assert!(join_room(&api, "r1", &stranger, None).await.is_err());
-        assert!(join_room(&api, "r1", &bot, Some(&new_name())).await.is_err());
+        assert!(join_room(&api, &room_id, &stranger, None).await.is_err());
+        assert!(join_room(&api, &room_id, &bot, Some(&new_room_id())).await.is_err());
 
         let reply = bot_room.seal("oi! tudo certo").unwrap();
+        let other_id = new_room_id();
         let other =
-            Room { id: "r2".into(), name: new_name(), key: bot_room.key.clone() }.seal("de outra sala").unwrap();
+            Room { id: other_id.clone(), name: other_id, key: bot_room.key.clone() }.seal("de outra sala").unwrap();
         let mut changed = B64.decode(bot_room.seal("adulterado").unwrap()).unwrap();
         changed[20] ^= 1;
         {
             let mut s = state.lock().unwrap();
-            s.packets.push(json!({ "seq": 2, "packet": other, "deviceId": "box" }));
-            s.packets.push(json!({ "seq": 3, "packet": B64.encode(changed), "deviceId": "box" }));
-            s.packets.push(json!({ "seq": 4, "packet": reply, "deviceId": "box" }));
+            let at = "2026-12-11T00:00:00.000Z";
+            s.packets
+                .push(json!({ "seq": 2, "senderDeviceId": "box", "packet": other, "kind": "host", "createdAt": at }));
+            s.packets.push(json!({ "seq": 3, "senderDeviceId": "box", "packet": B64.encode(changed), "kind": "host", "createdAt": at }));
+            s.packets
+                .push(json!({ "seq": 4, "senderDeviceId": "box", "packet": reply, "kind": "host", "createdAt": at }));
         }
         let got = chat.next(&api).await.unwrap();
         assert_eq!(got, vec![Message { seq: 4, mine: false, text: "oi! tudo certo".into() }]);
         assert!(chat.next(&api).await.unwrap().is_empty());
 
-        let mine = join_room(&api, "r1", &me, None).await.unwrap();
+        let mine = join_room(&api, &room_id, &me, None).await.unwrap();
         assert_eq!(mine.key, bot_room.key);
         let s = state.lock().unwrap();
         for body in &s.bodies {
