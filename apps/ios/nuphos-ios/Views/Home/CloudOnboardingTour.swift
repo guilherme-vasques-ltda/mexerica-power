@@ -1634,7 +1634,7 @@ private struct ClaimFlow: View {
         if let owned = teams.first(where: { $0.isOwner == true }) { return owned }
         let created: WorkspaceAPI.TeamEnvelope = try await WorkspaceAPI.request(
             "teams", token: token, method: "POST",
-            body: .object(["name": .string("My workspace")])
+            body: .object(["name": .string(String(localized: "My workspace"))])
         )
         return created.team
     }

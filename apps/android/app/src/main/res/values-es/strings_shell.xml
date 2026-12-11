@@ -161,4 +161,6 @@
     <string name="shell_inbox_unsnooze">Dejar de posponer</string>
     <string name="desktop_fit_window">Ajustar a la ventana delantera</string>
     <string name="desktop_show_whole">Mostrar todo el escritorio</string>
+    <string name="shell_desktop_permission_screen">En la Mac que aloja el escritorio, ve a Ajustes del Sistema &gt; Privacidad y seguridad &gt; Grabación de pantalla. Autoriza a %1$s, vuelve a abrir la app e inténtalo de nuevo.</string>
+    <string name="shell_desktop_permission_accessibility">En la Mac que aloja el escritorio, ve a Ajustes del Sistema &gt; Privacidad y seguridad &gt; Accesibilidad. Autoriza a %1$s e inténtalo de nuevo.</string>
 </resources>

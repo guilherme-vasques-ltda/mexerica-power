@@ -66,7 +66,7 @@ export function FirstBotPage({
     setError(null)
     onStarted()
     try {
-      team.current ??= await resolveOwnTeam(onCreateWorkspace)
+      team.current ??= await resolveOwnTeam((name) => onCreateWorkspace(name === 'My workspace' ? t('My workspace') : name))
 
       if (!startsBot) {
         if (!cancelled.current) onFinish(team.current)

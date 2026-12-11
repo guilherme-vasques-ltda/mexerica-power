@@ -115,4 +115,5 @@
     <string name="onboarding_connector_failed">Não foi possível conectar</string>
     <string name="onboarding_connector_ok">OK</string>
     <string name="onboarding_connector_no_credentials">Não foi possível carregar suas credenciais. Tente de novo.</string>
+    <string name="my_workspace">Meu espaço de trabalho</string>
 </resources>

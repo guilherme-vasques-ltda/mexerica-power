@@ -132,6 +132,8 @@ extension RuntimeInstance.Provider {
         case "pi": "Pi"
         case "cursor": "Cursor"
         case "codebuddy": "CodeBuddy"
+        case "maritaca": "Maritaca"
+        case "openrouter": "OpenRouter"
         case "nuphos": "Mexerica"
         default: raw?.isEmpty == false ? String(localized: "Unknown runtime") : String(localized: "Runtime")
         }

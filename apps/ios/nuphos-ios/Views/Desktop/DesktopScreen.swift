@@ -276,6 +276,18 @@ struct DesktopScreen: View {
         }
     }
 
+    /// The host sends the Mac permission sentence in English with its code in brackets; show the
+    /// sentence in the app's language and never the code.
+    static func permissionText(_ message: String) -> String {
+        if message.contains("mac_screen_recording_required") {
+            return String(localized: "On the Mac hosting the desktop: System Settings > Privacy & Security > Screen Recording. Allow %@ and reopen the app.", defaultValue: "On the Mac hosting the desktop: System Settings > Privacy & Security > Screen Recording. Allow %@ and reopen the app.").replacingOccurrences(of: "%@", with: "Mexerica", options: [])
+        }
+        if message.contains("mac_accessibility_required") {
+            return String(localized: "On the Mac hosting the desktop: System Settings > Privacy & Security > Accessibility. Allow %@ and try again.", defaultValue: "On the Mac hosting the desktop: System Settings > Privacy & Security > Accessibility. Allow %@ and try again.").replacingOccurrences(of: "%@", with: "Mexerica", options: [])
+        }
+        return message
+    }
+
     @ViewBuilder
     private var status: some View {
         switch desktop.phase {
@@ -283,7 +295,8 @@ struct DesktopScreen: View {
             ProgressView("Connecting…")
                 .tint(.white)
                 .foregroundStyle(.white.opacity(0.7))
-        case .failed(let message):
+        case .failed(let rawMessage):
+            let message = Self.permissionText(rawMessage)
             VStack(spacing: 14) {
                 LucideIcon("monitor-x")
                     .font(.system(size: 34, weight: .light))

@@ -471,7 +471,8 @@ fun HomeScreen(
                                     HomePage.Chats -> R.drawable.home_tab_bots
                                     HomePage.Agent -> R.drawable.home_tab_tasks
                                     else -> R.drawable.home_tab_inbox
-                                }), contentDescription = null) }
+                                }), contentDescription = null,
+                                tint = if (destination == HomePage.Chats) androidx.compose.ui.graphics.Color.Unspecified else androidx.compose.material3.LocalContentColor.current) }
                         },
                     )
                 }
@@ -518,7 +519,7 @@ fun HomeScreen(
                         DropdownMenu(expanded = showCreateMenu && canCreate && !createsTask, onDismissRequest = { showCreateMenu = false }) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.home_toolbar_new_bot)) },
-                                leadingIcon = { Icon(painterResource(R.drawable.home_tab_bots), null) },
+                                leadingIcon = { Icon(painterResource(R.drawable.home_tab_bots), null, tint = androidx.compose.ui.graphics.Color.Unspecified) },
                                 // Like New Task, it asks for a runtime when the remembered one is unavailable (#3947).
                                 onClick = { if (canCreate && !store.creatingBot) { showCreateMenu = false; showNewBot = true } },
                                 enabled = canCreate && !store.creatingBot,
