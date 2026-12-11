@@ -26,6 +26,7 @@ import type { VoiceRouteDeps } from '../routes'
 import type { CallTicket } from './limits'
 import type { RelayDeps } from './relay-deps'
 import type { UpstreamListener } from './upstream/types'
+import { consentVersionHeader } from '@/lib/identity/ai-consent'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -133,7 +134,7 @@ export function mountRelayRoutes(
       }
       const check = () =>
         listRealtimeModels(ticket.provider, key, deps.upstream, deps.now()).catch(markInvalid)
-      const consent = c.req.header('x-nuphos-ai-consent-version')
+      const consent = consentVersionHeader((n) => c.req.header(n))
       const signInId = c.get('sessionId')
       const signedIn = () => (signInId ? relay.signedIn(userId, signInId) : Promise.resolve(false))
       const allowed = async () =>

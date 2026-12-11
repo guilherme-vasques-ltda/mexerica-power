@@ -1,7 +1,7 @@
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { notificationIdentity } from '@/lib/push/notification-identity'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
 import { readingWatchers } from '@/lib/push/watchers'
 

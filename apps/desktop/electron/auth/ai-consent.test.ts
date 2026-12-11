@@ -58,6 +58,7 @@ test('consent to the notice this build shows counts, and is asked for that notic
   assert.deepEqual(await readAIConsent(), { version: AI_CONSENT_VERSION, accepted: true })
   assert.equal(requests.at(-1)?.url, `${API}/auth/ai-consent`)
   assert.equal(requests.at(-1)?.init.method, 'GET')
+  assert.equal(header('x-mexerica-ai-consent-version'), AI_CONSENT_VERSION)
   assert.equal(header('x-nuphos-ai-consent-version'), AI_CONSENT_VERSION)
   assert.equal(header('authorization'), 'Bearer tok-pied-piper')
 })

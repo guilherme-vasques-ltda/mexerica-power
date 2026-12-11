@@ -2,6 +2,8 @@ import { t } from '../../i18n'
 
 import { StepList, ConsoleLink, CopyableValue, Field, Fill } from './shared'
 
+import type { AwsOidcInfo } from '../../types'
+
 const AWS_CREATE_PROVIDER_URL =
   'https://us-east-1.console.aws.amazon.com/iam/home#/identity_providers/create'
 
@@ -9,17 +11,27 @@ const AWS_CREATE_ROLE_URL = 'https://us-east-1.console.aws.amazon.com/iam/home#/
 
 export function AwsWizardStepContent({
   step,
-  teamId,
+  oidc,
   roleArn,
   onRoleArnChange,
   purpose,
 }: {
   step: number
-  teamId: string
+  oidc: AwsOidcInfo | null
   roleArn: string
   onRoleArnChange: (v: string) => void
   purpose: 'operational'
 }) {
+  // Render the backend-provided values, or a muted placeholder until oidc-info
+  // loads. Never fall back to a hard-coded issuer/audience/subject: a wrong
+  // value would guide the user to author a trust policy that never matches.
+  const issuer = oidc?.issuer
+  const issuerHost = issuer ? issuer.replace(/^https?:\/\//, '').replace(/\/$/, '') : undefined
+  const oidcValue = (v: string | undefined) =>
+    v ? <CopyableValue value={v} /> : <span className="text-tertiary italic">{t('loading…')}</span>
+  const oidcText = (v: string | undefined) =>
+    v ?? <span className="text-tertiary italic">{t('loading…')}</span>
+
   return (
     <>
       {step === 0 && (
@@ -42,16 +54,10 @@ export function AwsWizardStepContent({
               />
             </li>
             <li>
-              <Fill
-                text={t('Provider URL: {value}')}
-                value={<CopyableValue value="https://nuphos.ai" />}
-              />
+              <Fill text={t('Provider URL: {value}')} value={oidcValue(issuer)} />
             </li>
             <li>
-              <Fill
-                text={t('Audience: {value}')}
-                value={<CopyableValue value="sts.amazonaws.com" />}
-              />
+              <Fill text={t('Audience: {value}')} value={oidcValue(oidc?.audience)} />
             </li>
             <li>
               <Fill
@@ -63,7 +69,7 @@ export function AwsWizardStepContent({
           <div className="text-[11.5px] text-tertiary">
             <Fill
               text={t('Already added {provider} in this AWS account? Skip ahead with Next.')}
-              provider={<span className="font-mono">nuphos.ai</span>}
+              provider={<span className="font-mono">{oidcText(issuerHost)}</span>}
             />
           </div>
         </div>
@@ -87,17 +93,17 @@ export function AwsWizardStepContent({
             <li>
               <Fill
                 text={t('Identity provider: {provider} · Audience: {audience}')}
-                provider={<span className="text-main">nuphos.ai</span>}
-                audience={<span className="text-main">sts.amazonaws.com</span>}
+                provider={<span className="text-main">{oidcText(issuerHost)}</span>}
+                audience={<span className="text-main">{oidcText(oidc?.audience)}</span>}
               />
             </li>
             <li>
               <Fill
                 text={t('Click {button} — Key: {field} · Condition: {condition} · Value: {value}')}
                 button={<span className="text-main">Add condition</span>}
-                field={<CopyableValue value="nuphos.ai:sub" />}
+                field={oidcValue(issuerHost ? `${issuerHost}:sub` : undefined)}
                 condition={<span className="text-main">StringEquals</span>}
-                value={<CopyableValue value={`nuphos:team:${teamId}`} />}
+                value={oidcValue(oidc?.subject)}
               />
             </li>
             <li>

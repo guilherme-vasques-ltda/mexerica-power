@@ -54,7 +54,8 @@ nonisolated struct BotStorageAPI: Sendable {
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let clientHeader { request.setValue(clientHeader, forHTTPHeaderField: "x-atlas-client") }
-        if let consentVersion { request.setValue(consentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version") }
+        if let consentVersion { request.setValue(consentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
+        request.setValue(consentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version") }
         if method == "POST" || method == "PATCH" {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)

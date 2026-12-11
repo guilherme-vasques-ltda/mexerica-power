@@ -39,11 +39,11 @@ test('loads an idle runtime conversation that stays attached to its stream', () 
   assert.equal(shouldLoadTransferDownloads(tab({ streaming: true })), true)
 })
 
-test("never loads a teammate's conversation, whose downloads route is owner-only", () => {
-  assert.equal(shouldLoadTransferDownloads(tab({ foreign: true, readOnly: true })), false)
+test("loads a teammate's conversation: anyone who can read it sees its files", () => {
+  assert.equal(shouldLoadTransferDownloads(tab({ foreign: true, readOnly: true })), true)
 })
 
-test('an owner-side read-only view still loads', () => {
+test('a read-only view still loads', () => {
   assert.equal(shouldLoadTransferDownloads(tab({ readOnly: true })), true)
 })
 
@@ -291,10 +291,14 @@ test('inline reply images do not also produce a duplicate download card', () => 
   const id = '0123456789abcdef01234567'
   const reply = message('a1', 'assistant')
 
-  reply.parts = [{ type: 'text', text: `![preview](https://nuphos.ai/_reply-images/${id})` }]
   const auto = { ...group(id, '2026-01-01T00:00:00Z'), label: 'Reply image' }
 
-  assert.equal(anchorDownloadGroups([reply], [auto]).size, 0)
+  // Both the legacy and the brand host suppress the duplicate card.
+  for (const host of ['nuphos.ai', 'mexerica.app']) {
+    reply.parts = [{ type: 'text', text: `![preview](https://${host}/_reply-images/${id})` }]
+    assert.equal(anchorDownloadGroups([reply], [auto]).size, 0)
+  }
   assert.equal(anchorDownloadGroups([message('a1', 'assistant')], [auto]).get('a1')?.length, 1)
+  reply.parts = [{ type: 'text', text: `![preview](https://nuphos.ai/_reply-images/${id})` }]
   assert.equal(anchorDownloadGroups([reply], [{ ...auto, label: null }]).get('a1')?.length, 1)
 })

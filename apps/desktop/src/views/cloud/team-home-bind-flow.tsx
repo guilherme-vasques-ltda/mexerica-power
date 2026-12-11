@@ -23,6 +23,7 @@ import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
 export type TeamHomeBindFlowHandle = {
   openIntegration: (key: AddIntegrationKey, mode?: BindMode) => void
+  openAddModal?: () => void
 }
 
 export const TeamHomeBindFlow = forwardRef<
@@ -172,7 +173,10 @@ export const TeamHomeBindFlow = forwardRef<
     }
   }
 
-  useImperativeHandle(ref, () => ({ openIntegration: handlePickIntegration }))
+  useImperativeHandle(ref, () => ({
+    openIntegration: handlePickIntegration,
+    openAddModal: () => setAddOpen(true),
+  }))
 
   return (
     <>

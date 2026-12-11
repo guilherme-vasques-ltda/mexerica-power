@@ -105,7 +105,7 @@ const browserTool = (channels: typeof turnChannels, fill?: string): DeviceTool =
   },
   errorReason: 'browser_error',
   noDevice:
-    'No local device is usable in this conversation. Either none is selected in its credential selector, or the selected one is offline: Nuphos Desktop must be open and signed in on it, or `nuphos agent` running, with local exec allowed. list_credentials shows which.',
+    'No local device is usable in this conversation. Either none is selected in its credential selector, or the selected one is offline: Mexerica Desktop must be open and signed in on it, or `mexerica agent` running, with local exec allowed. list_credentials shows which.',
   unsupported:
     'The device disconnected or does not support local_browser yet: update Nuphos Desktop, or on a computer running only `nuphos agent`, update the CLI and install Chromium or Google Chrome.',
 })

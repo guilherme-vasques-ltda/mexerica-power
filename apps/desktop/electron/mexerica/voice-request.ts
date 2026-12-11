@@ -23,6 +23,7 @@ export async function readOffer(path: string) {
     headers: {
       authorization: `Bearer ${account.token}`,
       [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
       'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
     cache: 'no-store',
@@ -83,7 +84,10 @@ export async function voiceRequest(
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
         ...(isVoiceKeyOwnerRequest(method, path)
           ? {}
-          : { 'x-nuphos-ai-consent-version': AI_CONSENT_VERSION }),
+          : {
+              'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
+              'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+            }),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

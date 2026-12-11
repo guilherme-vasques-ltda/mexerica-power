@@ -24,7 +24,7 @@ import type {
 } from './connection-names'
 import type { ConnectionPolicies, ConnectionPolicyChange } from './connection-policy-contract'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
-import type { AccountSocialLink, GoogleLinkStatus } from './google-link'
+import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type {
   DeviceAppAccess,
   DeviceAppDecision,
@@ -72,8 +72,9 @@ export type MexericaWindowApi = PrivateRoomWindowApi & {
   atlasGoogleLinkStatus(): Promise<GoogleLinkStatus>
   atlasConnectGoogle(): Promise<void>
   atlasDisconnectGoogle(): Promise<GoogleLinkStatus>
-  mexericaAccountSocialLinks(): Promise<AccountSocialLink[] | null>
+  mexericaAccountSocialLinks(): Promise<AccountSocialLinks | null>
   mexericaConnectAccountSocialLink(provider: string): Promise<void>
+  mexericaRemoveAccountSocialLink(provider: string): Promise<void>
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>

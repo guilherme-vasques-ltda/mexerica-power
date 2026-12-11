@@ -124,8 +124,10 @@ does not have email and calendar Triggers set up.
   decide whether it matters instead.
 - The target must be a Bot you own, and the account must be your own Personal
   Credential (`gmail` or `google-calendar`) connected in this team. Without
-  one, the server returns a missing-account error (400). Ask your owner to
-  connect it, then create the Trigger.
+  one, the server returns a missing-account error (400). Ask for it with
+  `request_user_decision` (category `integration`, `credentials`
+  `[{provider: "personal", id: "gmail"}]` or `google-calendar`), never with
+  `providers`, then create the Trigger once the card is answered.
 - Leave out `composio.credentialId` to watch your only connected account of
   that provider. With several connected, the server asks which account to use
   (400). Ask your owner which account to watch and pass its id.

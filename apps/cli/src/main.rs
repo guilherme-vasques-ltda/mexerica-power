@@ -40,7 +40,7 @@ use crate::api::Api;
 #[command(name = "mexerica", version)]
 struct Args {
     /// Team id or name. Defaults to the team used last.
-    #[arg(long, global = true, env = "NUPHOS_TEAM")]
+    #[arg(long, global = true, env = "MEXERICA_TEAM")]
     team: Option<String>,
     /// Print JSON instead of text.
     #[arg(long, global = true)]
@@ -115,7 +115,7 @@ enum Command {
         /// Create a Bot named NAME.
         #[arg(long, requires = "name")]
         create: bool,
-        /// Mint a token a script can read and post with as Bot NAME, in its channels only. Shown once.
+        /// Mint a token a script can use as Bot NAME: it reads and posts in its channels and drives its Tasks over MCP, until the Bot is archived. Shown once.
         #[arg(long, requires = "name", conflicts_with = "create")]
         token: bool,
         /// The new Bot's face, such as 01-vermeer-girl (the desktop's Bot picker shows them).
@@ -155,7 +155,7 @@ enum Command {
         #[arg(long, conflicts_with = "token")]
         device: bool,
         /// Use an agent token from https://web.mexerica.app/settings/tokens. Pass `-` and pipe it to stdin,
-        /// so it stays out of the shell history. `NUPHOS_CLI_TOKEN` works without saving it.
+        /// so it stays out of the shell history. `MEXERICA_CLI_TOKEN` works without saving it.
         #[arg(long, value_name = "TOKEN")]
         token: Option<String>,
     },
@@ -197,6 +197,9 @@ enum Command {
         #[command(subcommand)]
         command: mexerica::transcription::TranscriptionCommand,
     },
+    /// A private conversation with one Bot, sealed on your devices, on servers that offer it. Text
+    /// only, typed at the prompt or piped on stdin: never on the command line.
+    Private(mexerica::private::PrivateArgs),
 }
 
 #[derive(Subcommand)]
@@ -311,6 +314,15 @@ fn invoked_by_old_name(arg0: Option<std::ffi::OsString>) -> bool {
 async fn main() {
     if invoked_by_old_name(std::env::args_os().next()) && std::io::stderr().is_terminal() {
         eprintln!("mexerica: the `nuphos` command is now `mexerica`; `nuphos` keeps working for now.");
+    }
+    // Clap reads a single env name per option; fold the legacy team variable
+    // in when the new one is unset or empty, so NUPHOS_TEAM keeps working.
+    let team_set =
+        std::env::var_os("MEXERICA_TEAM").map(|v| !v.is_empty()).unwrap_or(false);
+    if !team_set {
+        if let Some(legacy) = std::env::var_os("NUPHOS_TEAM").filter(|v| !v.is_empty()) {
+            std::env::set_var("MEXERICA_TEAM", legacy);
+        }
     }
     let args = Args::parse();
     match run(args).await {
@@ -488,6 +500,7 @@ async fn run(args: Args) -> Result<i32> {
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
+        Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }
@@ -522,7 +535,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
         AuthCommand::List => {
             // From the file: listing never needs a token, nor the keychain.
             let session = config::saved_session();
-            // NUPHOS_CLI_TOKEN outranks the saved sign-in: commands use it, and
+            // MEXERICA_CLI_TOKEN outranks the saved sign-in: commands use it, and
             // which account it is is not known without asking the backend.
             let from_env = config::env_token_set();
             let cli = if from_env { None } else { accounts::key_of(&session) };
@@ -542,7 +555,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
             }
             match &cli {
                 _ if from_env => {
-                    println!("CLI: the NUPHOS_CLI_TOKEN environment variable (`mexerica team` checks whose it is)")
+                    println!("CLI: the MEXERICA_CLI_TOKEN environment variable (`mexerica team` checks whose it is)")
                 }
                 Some(key) => println!("CLI: {} ({})", who(&session), render::clean(key)),
                 None => println!("CLI: not signed in"),
@@ -565,7 +578,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
             let env_api = config::env_api_override();
             if accounts::override_conflicts(env_api.as_deref(), &target.api) {
                 bail!(
-                    "NUPHOS_API_URL points at {}, not {}'s backend ({}); unset it to switch to that account",
+                    "MEXERICA_API_URL points at {}, not {}'s backend ({}); unset it to switch to that account",
                     render::clean(env_api.as_deref().unwrap_or_default()),
                     render::clean(&target.who),
                     render::clean(&target.api)
@@ -583,10 +596,10 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
 }
 
 /// "Grok Bot, an agent of Yuanlin" for an agent token, else the user. Not
-/// known locally for `NUPHOS_CLI_TOKEN`, which nothing has checked yet.
+/// known locally for `MEXERICA_CLI_TOKEN`, which nothing has checked yet.
 fn who(session: &config::Session) -> String {
     if session.from_env {
-        return "whoever NUPHOS_CLI_TOKEN belongs to (not checked locally; `mexerica team` checks it)".to_string();
+        return "whoever MEXERICA_CLI_TOKEN belongs to (not checked locally; `mexerica team` checks it)".to_string();
     }
     let user = session.user_info.as_ref().and_then(|u| u["email"].as_str()).or(session.user.as_deref());
     let user = render::clean(user.unwrap_or("unknown"));
@@ -701,7 +714,8 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
     let token = session.token.clone().unwrap_or_default();
     let app = app::App::new(Api::new(api_url, token), config::read_prefs());
     if let Some((team_id, session_id)) = app.run(start, team, session).await? {
-        let web = std::env::var("NUPHOS_WEB_URL").unwrap_or_else(|_| "https://web.mexerica.app".into());
+        let web = config::env_first(&["MEXERICA_WEB_URL", "NUPHOS_WEB_URL"])
+            .unwrap_or_else(|| "https://web.mexerica.app".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
         println!("Task: {}{path}", web.trim_end_matches('/'));
         println!("Continue with: mexerica resume {}", render::clean(&session_id));
@@ -784,6 +798,23 @@ mod avatar_tests {
         std::fs::write(&small, b"png").unwrap();
         assert_eq!(read_avatar(small.to_str().unwrap()).await.unwrap(), b"png");
         std::fs::remove_file(&small).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod private_args {
+    use clap::Parser;
+
+    use super::Args;
+
+    #[test]
+    fn the_text_of_a_private_conversation_never_comes_from_the_command_line() {
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--", "a secret"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--room", "r"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--room", "r", "--device", "d"]).is_err());
+        assert!(Args::try_parse_from(["mexerica", "private", "--bot", "b", "--device", "d"]).is_ok());
     }
 }
 

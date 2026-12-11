@@ -39,6 +39,8 @@ export type TunnelClientDeps = {
   connectStorage?: () => SocketLike
   /** A private room read by this computer's local agent (`mexerica/private-room-device.ts`). */
   connectPrivate?: () => SocketLike
+  /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
+  connectWhatsapp?: () => SocketLike
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   status: () => LocalRuntimeTunnelStatus
@@ -72,6 +74,7 @@ export function connectLocalStream(
     deviceApps: deps.connectDeviceApps,
     storage: deps.connectStorage,
     private: deps.connectPrivate,
+    whatsapp: deps.connectWhatsapp,
   }
 
   return connectors[purpose]?.(instanceId)

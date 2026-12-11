@@ -21,6 +21,7 @@ export type StreamPurpose =
   | 'deviceApps'
   | 'storage'
   | 'private'
+  | 'whatsapp'
 
 export type BackendFrame =
   | {
@@ -102,4 +103,6 @@ export type LocalRuntimeTunnelStatus = {
   botStorageDevice?: boolean
   /** This computer reads private-room packets for its local agent (`mexerica/private-room-device.ts`). */
   privateRoomHost?: boolean
+  /** This computer runs the WhatsApp bridge as its own program (`mexerica/whatsapp-bridge-stream.ts`, MEP-397). */
+  whatsappBridge?: boolean
 }

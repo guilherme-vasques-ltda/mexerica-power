@@ -14,6 +14,9 @@ const keys = [
   'MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK',
   'MEXERICA_AI_GATEWAY_DAILY_TOKENS',
   'MEXERICA_AI_GATEWAY_DAILY_USD',
+  'MEXERICA_AI_GATEWAY_HOSTED_TOOLS',
+  'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS',
+  'MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -150,5 +153,39 @@ describe('mexericaAiGatewayConfig', () => {
     expect(() => mexericaAiGatewayConfig()).toThrow(TypeError)
     process.env.MEXERICA_AI_GATEWAY_ROUTES = 'fast-1.5=dynamic/fast, mexerica@2=dynamic/main'
     expect(mexericaAiGatewayConfig().routes.map((r) => r.id)).toEqual(['fast-1.5', 'mexerica@2'])
+  })
+
+  test('hosted tools default off with no worst case, and the flag holds only with a USD worst case', () => {
+    env('https://gateway.ai.cloudflare.com/v1/acct/gw/compat')
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: false,
+      hostedToolWorstCaseTokens: 0,
+      hostedToolWorstCaseUsd: 0,
+    })
+    // The flag on its own reserves no USD for a hosted tool, so it does not hold.
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOLS = 'true'
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS = '250000'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: false,
+      hostedToolWorstCaseTokens: 250000,
+      hostedToolWorstCaseUsd: 0,
+    })
+    // The flag and a USD worst case alone do not hold: the token worst case is required too.
+    delete process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOLS = 'true'
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD = '0.05'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: false,
+      hostedToolWorstCaseTokens: 0,
+      hostedToolWorstCaseUsd: 0.05,
+    })
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_TOKENS = '250000'
+    expect(mexericaAiGatewayConfig()).toMatchObject({
+      hostedTools: true,
+      hostedToolWorstCaseTokens: 250000,
+      hostedToolWorstCaseUsd: 0.05,
+    })
+    process.env.MEXERICA_AI_GATEWAY_HOSTED_TOOL_WORST_CASE_USD = '-1'
+    expect(() => mexericaAiGatewayConfig()).toThrow(TypeError)
   })
 })

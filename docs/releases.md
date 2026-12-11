@@ -155,4 +155,10 @@ Environment secrets:
   project and `ExportOptions.plist`. If it lacks Push Notifications, the build ships without push
   and the run warns.
 - `APPLE_WIDGETS_APPSTORE_PROFILE_BASE64`, the App Store provisioning profile
-  for the Live Activity extension, `computer.mexerica.appios.widgets`, named the same way.
+  for the widget extension (the Live Activity and the Home Screen and Lock
+  Screen widgets), `computer.mexerica.appios.widgets`, named the same way. The
+  widgets read the app's data from the `group.computer.mexerica.appios` App
+  Group, so enable App Groups with that group on the
+  `computer.mexerica.appios.widgets` App ID before generating the profile.
+  Unlike push, the run does not work around a profile without it: the archive
+  fails.

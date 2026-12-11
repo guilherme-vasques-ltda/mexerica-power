@@ -1,5 +1,9 @@
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+import { fileTransferGroups } from '@/models'
+
 import type { getStorageProvider } from '@/lib/storage'
 import type {
   FileTransferDirection,
@@ -8,15 +12,15 @@ import type {
   FileTransferItem,
 } from '@/models'
 
-import { config } from '@/config'
-import { AppError } from '@/lib/errors'
-import { fileTransferGroups } from '@/models'
-
 export type TransferScope = {
   teamId: ObjectId
   userId: string
   // Present in agent context; scopes the group to a conversation.
   sessionId?: string
+  // The host runtime of an internal caller that already knows its own computer (device
+  // downloads). The HTTP route never sets it: the runtime is resolved from the conversation
+  // in recipient.ts. When present, a delivery confirmation is accepted only from it.
+  runtimeId?: string
 }
 
 export type FileIntentInput = {
@@ -61,6 +65,8 @@ export type TransferGroupView = {
   label: string | null
   createdAt: string
   expiresAt: string
+  // Present once the consumer confirmed delivery (MEP-392); older servers omit it.
+  deliveredAt?: string
   files: ResolvedFileView[]
 }
 
@@ -135,6 +141,7 @@ export async function loadGroup(scope: TransferScope, groupId: string): Promise<
   if (!ObjectId.isValid(groupId)) {
     throw new AppError(400, 'invalid_id', `Invalid transfer group id: ${groupId}`)
   }
+
   // Any member, bot or conversation of the team can reach a group by id, so a
   // file one conversation produced can be handed to another by passing the id.
   const group = await fileTransferGroups().findOne({
@@ -198,6 +205,7 @@ export async function view(
     label: group.label ?? null,
     createdAt: group.createdAt.toISOString(),
     expiresAt: group.expiresAt.toISOString(),
+    ...(group.deliveredAt ? { deliveredAt: group.deliveredAt.toISOString() } : {}),
     files,
   }
 }

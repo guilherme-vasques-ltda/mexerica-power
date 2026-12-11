@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
 
 import { createDockTerminalStream } from '../../agent/dock-terminal.ts'
@@ -11,6 +10,7 @@ import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
@@ -41,7 +41,7 @@ import { startDiskMaintenance } from './disk-usage.ts'
 import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
 import { askAccessibility, macScreenApp } from './mac-screen-app.ts'
-import { bundledModelProbe } from './model-probe.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
@@ -151,7 +151,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      ...privateRoomStreams(runtime),
+      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectTerminal: createDockTerminalStream,
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)

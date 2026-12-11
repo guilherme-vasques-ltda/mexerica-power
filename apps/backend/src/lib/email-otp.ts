@@ -72,7 +72,7 @@ export async function requestEmailOtp(
   const key = otpKey(normalized, scope?.id)
 
   if (!config.email.devLogOtp && !isEmailConfigured()) {
-    // Nothing can be sent, but a code an operator issued (`nuphos-admin sign-in-code`) can be entered.
+    // Nothing can be sent, but a code an operator issued (`mexerica-admin sign-in-code`) can be entered.
     if (!scope && (await otps().findOne({ email: normalized, expiresAt: { $gt: new Date() } })))
       return
     throw new AppError(503, 'email_not_configured', 'Email sign-in is not available on this server')
@@ -280,7 +280,7 @@ function hashCode(email: string, code: string): string {
     const secret = config.auth.jwtSecret
 
     if (!secret) {
-      throw new Error('NUPHOS_JWT_SECRET or JWT_SECRET_KEY is required for email OTP sign-in')
+      throw new Error('MEXERICA_JWT_SECRET or JWT_SECRET_KEY is required for email OTP sign-in')
     }
     otpHmacKey = Buffer.from(hkdfSync('sha256', secret, '', 'nuphos-email-otp-v1', 32))
   }

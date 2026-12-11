@@ -1,7 +1,7 @@
-import { isOpenAbProvider, runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
+import { isOpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 import { serializeTimelineEvents } from './conversation-timeline'
-import { label, sentenceOf } from './settings-sentence'
+import { label, runtimeActor, sentenceOf } from './settings-sentence'
 
 import type { ConversationOwner } from './conversation-view'
 import type { LineActor, Setting, Shown } from './settings-sentence'
@@ -19,7 +19,12 @@ const PICKED = ['model', 'effort', 'fast'] as const
 const MOVES = new Set<SettingsChangeVia>(['runtime_move', 'runtime_fallback'])
 
 type Diff = { from?: SettingValue; to?: SettingValue }
-export type SettingsAgent = { sessionId: string; title: string; provider?: OpenAbProvider }
+export type SettingsAgent = {
+  sessionId: string
+  title: string
+  provider?: OpenAbProvider
+  runtimeId?: string
+}
 export type SettingsLookup = {
   owners: Map<string, ConversationOwner>
   agents: Map<string, SettingsAgent>
@@ -64,11 +69,6 @@ const filledIn = (change: SettingsChange) =>
 const sentence = (line: Line) =>
   sentenceOf(line.actor, line.form, settingsOf(line.diffs), setValues(line.diffs))
 
-const runtimeActor = (provider?: OpenAbProvider): LineActor =>
-  provider
-    ? { type: 'runtime', label: runtimeLabel(provider), provider }
-    : { type: 'runtime', label: 'The runtime' }
-
 function lineOf(
   change: SettingsChange,
   provider: OpenAbProvider | undefined,
@@ -84,13 +84,15 @@ function lineOf(
     avatarURL: owner?.avatarURL ?? '',
   }
 
-  if (change.actorId === 'system') actor = reported ? runtimeActor(provider) : { type: 'nuphos' }
+  if (change.actorId === 'system')
+    actor = reported ? runtimeActor(provider, change.runtime?.to?.id) : { type: 'nuphos' }
   else if (change.agentSessionId)
     actor = {
       type: 'task',
       sessionId: change.agentSessionId,
       title: agent?.title ?? 'A Task',
       ...(agent?.provider ? { provider: agent.provider } : {}),
+      ...(agent?.runtimeId ? { runtimeId: agent.runtimeId } : {}),
     }
 
   return {
@@ -156,7 +158,10 @@ function movedLine(change: SettingsChange, lookup: SettingsLookup) {
         kind: 'runtime_moved',
         at: change.at,
         actorId: change.actorId,
-        ...(from ? { fromLabel: from.label ?? from.id, fromProvider: from.provider } : {}),
+        ...(from
+          ? { fromId: from.id, fromLabel: from.label ?? from.id, fromProvider: from.provider }
+          : {}),
+        toId: to.id,
         toLabel: to.label ?? to.id,
         toProvider: to.provider,
         ...(change.reason ? { reason: change.reason } : {}),

@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { parseUtcCron } from '@/lib/cron'
 import { logError, logEvent } from '@/lib/observability'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { agentTriggers, liveTriggerShapeFilter, triggerConfigRevisionFilter } from './trigger-db'
 

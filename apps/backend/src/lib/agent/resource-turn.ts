@@ -1,6 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { notifyNudge } from '@/lib/push/notify'
+import { notifyNudge } from '@/lib/push/notify-entry'
 
 import { executeConversationTurn } from './conversation-turn'
 import { agentConversations } from './db'
