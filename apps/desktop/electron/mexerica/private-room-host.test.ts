@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { privateAgentFromSocket, privateSessionMeta } from './private-room-host.ts'
+import {
+  PRIVATE_TURN_PROFILE,
+  privateAgentFromSocket,
+  privateSessionMeta,
+} from './private-room-host.ts'
 
 import type { SocketEvent, SocketLike } from '../main/local-runtime/tunnel-streams.ts'
 
@@ -64,11 +68,41 @@ test('the agent answers in text over ACP, without its thoughts, and every tool i
   const meta = openab.sent.find((frame) => frame.method === 'session/new')?.params?._meta
 
   assert.deepEqual(meta, privateSessionMeta('claude-code'))
+  const options = (meta as Record<string, unknown>).claudeCode as {
+    options: Record<string, unknown>
+  }
+
+  // The hard profile rides the honored path: _meta.claudeCode.options is
+  // spread over the SDK options the adapter builds.
+  assert.deepEqual(options.options.tools, [])
+  assert.deepEqual(options.options.allowedTools, [])
+  assert.deepEqual(options.options.settingSources, [])
+  assert.equal(options.options.strictMcpConfig, true)
+  assert.equal(options.options.persistSession, false)
+  assert.ok((options.options.disallowedTools as string[]).includes('Read'))
+  assert.ok((options.options.disallowedTools as string[]).includes('Bash'))
   assert.equal(openab.closed(), true)
 })
 
 test('no running agent is an error the host turns into the sealed not-wired text', async () => {
   await assert.rejects(privateAgentFromSocket(() => null)('oi', 'room-1'))
+})
+
+test('the hard profile is what sessionMeta sends, per provider', () => {
+  const claude = privateSessionMeta('claude-code')
+  const options = (claude.claudeCode as { options: Record<string, unknown> }).options
+
+  assert.deepEqual(options.tools, PRIVATE_TURN_PROFILE.tools)
+  assert.deepEqual(options.disallowedTools, PRIVATE_TURN_PROFILE.disallowedTools)
+  assert.equal(options.settingSources, PRIVATE_TURN_PROFILE.settingSources)
+  assert.equal('permissionMode' in options, false)
+
+  const shim = privateSessionMeta('opencode')
+  const session = shim['ai.nuphos/session'] as Record<string, unknown>
+
+  assert.equal(typeof session.systemPrompt, 'string')
+  assert.deepEqual(session.tools, [])
+  assert.equal(session.persistSession, false)
 })
 
 test('the no-tools instruction reaches codex in its own field', () => {

@@ -115,12 +115,8 @@ export class PrivateRoomDeviceStream implements SocketLike {
     if (this.readyState === 1) this.emit('message', { data: JSON.stringify(message) })
   }
 
-  private replySealed(key: Buffer, room: string, role: 'assistant', text: string) {
-    this.answer({
-      t: 'private',
-      room,
-      packet: seal(key, room, Buffer.from(JSON.stringify({ role, text }))),
-    })
+  private replySealed(key: Buffer, room: string, text: string) {
+    this.answer({ t: 'private', room, packet: seal(key, room, Buffer.from(text, 'utf-8')) })
   }
 
   private async handle(frame: Frame) {
@@ -134,7 +130,7 @@ export class PrivateRoomDeviceStream implements SocketLike {
     let text: string
 
     try {
-      text = openMessage(key, room, frame.packet).text
+      text = openMessage(key, room, frame.packet)
     } catch {
       return
     }
@@ -149,7 +145,7 @@ export class PrivateRoomDeviceStream implements SocketLike {
       }
     }
 
-    this.replySealed(key, room, 'assistant', reply.slice(0, 60 * 1024))
+    this.replySealed(key, room, reply.slice(0, 60 * 1024))
   }
 
   private emit(type: string, event: SocketEvent): void {

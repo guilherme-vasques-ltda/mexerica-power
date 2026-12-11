@@ -71,16 +71,67 @@ function openFirstRuntime(runtime: Runtime): Running | null {
   return null
 }
 
-/** The no-tools instruction, in the shape each runtime reads (openab-acp-session.ts sessionMeta). */
-export function privateSessionMeta(provider: LocalAgentProvider): Record<string, unknown> {
-  const policy = { 'dev.openab/permissionPolicy': 'relay' }
+// The hard no-tools turn profile, mirroring the WhatsApp turn profile
+// (runtime/image/mexerica/whatsapp-turn-profile.mjs): no built-in tools, no
+// user settings/skills/plugins/agents, no extra MCP, nothing persisted.
+export const PRIVATE_TURN_PROFILE = {
+  tools: [],
+  allowedTools: [],
+  disallowedTools: [
+    'Agent',
+    'Bash',
+    'Edit',
+    'Glob',
+    'Grep',
+    'NotebookEdit',
+    'Read',
+    'Skill',
+    'Task',
+    'TodoWrite',
+    'WebFetch',
+    'WebSearch',
+    'Write',
+  ],
+  settingSources: [],
+  strictMcpConfig: true,
+  persistSession: false,
+  agents: {},
+  plugins: [],
+  skills: [],
+  additionalDirectories: [],
+}
 
+/**
+ * The no-tools instruction in the shape each runtime honors. For Claude Code
+ * the adapter spreads `_meta.claudeCode.options` over the SDK options it
+ * builds (tools/disallowedTools are merged in, settingSources overridden),
+ * so the profile there is real. permissionMode is managed by the ACP
+ * adapter and never taken from options, so it is not sent. For Codex and
+ * the shim providers the repo shows no honored tools-off switch — only the
+ * instruction, no MCP servers and cancelled permission requests — so the
+ * profile is carried in their session meta for the day the shim honors it,
+ * without claiming more than that.
+ */
+export function privateSessionMeta(provider: LocalAgentProvider): Record<string, unknown> {
   if (provider === 'codex')
-    return { ...policy, 'ai.nuphos/codex': { developerInstructions: PRIVATE_PROMPT } }
+    return {
+      'dev.openab/permissionPolicy': 'relay',
+      'ai.nuphos/codex': { developerInstructions: PRIVATE_PROMPT },
+      'ai.nuphos/session': { systemPrompt: PRIVATE_PROMPT, ...PRIVATE_TURN_PROFILE },
+    }
+
+  if (provider === 'claude-code')
+    return {
+      'dev.openab/permissionPolicy': 'relay',
+      systemPrompt: { append: PRIVATE_PROMPT },
+      claudeCode: {
+        options: { ...PRIVATE_TURN_PROFILE, env: { ENABLE_TOOL_SEARCH: 'false' } },
+      },
+    }
 
   return {
-    ...policy,
-    'ai.nuphos/session': { systemPrompt: PRIVATE_PROMPT },
+    'dev.openab/permissionPolicy': 'relay',
+    'ai.nuphos/session': { systemPrompt: PRIVATE_PROMPT, ...PRIVATE_TURN_PROFILE },
     systemPrompt: { append: PRIVATE_PROMPT },
   }
 }

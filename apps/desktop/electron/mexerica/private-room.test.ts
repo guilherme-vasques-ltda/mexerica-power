@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { generateDeviceKey, publicKeyFromPrivate } from '../vault/crypto.ts'
+import { fingerprint, generateDeviceKey, publicKeyFromPrivate } from '../vault/crypto.ts'
 
 import {
   MAX_FRAME,
@@ -9,8 +9,9 @@ import {
   openMessage,
   openRoomKey,
   parsePrivateCapabilities,
+  hostPinDecision,
   parseVaultDevices,
-  pickHostVaultDevice,
+  resolveHostDevice,
   readRoom,
   sealMessage,
   sendPacket,
@@ -26,6 +27,14 @@ const OTHER_ROOM = '7c9e6679-7425-40de-944b-e07a310e8d64'
 /** The CLI vault vector (crypto.test.ts): private key 0x11 x 32, item key 0x22 x 32. */
 const CLI_PRIVATE = Buffer.alloc(32, 0x11)
 const CLI_PUBLIC = 'e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM='
+
+/** Common v2 vector: AAD is exactly the roomId, payload is raw UTF-8 text. */
+const VECTOR_ROOM = '00000000-0000-4000-8000-000000000001'
+const VECTOR_WRAPPED =
+  'lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E='
+const VECTOR_SEALED =
+  'rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN'
+const VECTOR_TEXT = 'conversa privada — vetor comum v2'
 
 function device(id: string, seed: number): PrivateDevice {
   const key = Buffer.alloc(32, seed)
@@ -73,9 +82,17 @@ test('fixed CLI-vector devices round-trip the room key, sealed between two devic
   assert.throws(() => openRoomKey(wrappedForMe, ROOM, other))
 
   // A packet sealed by one device opens on the other, same room key above.
-  const packet = sealMessage(roomKey, ROOM, 'user', 'olá, bot')
+  const packet = sealMessage(roomKey, ROOM, 'olá, bot')
 
-  assert.deepEqual(openMessage(roomKey, ROOM, packet), { role: 'user', text: 'olá, bot' })
+  assert.equal(openMessage(roomKey, ROOM, packet), 'olá, bot')
+
+  // Common v2 vector: the wrapped key and the raw-text packet open as-is.
+  assert.deepEqual(openRoomKey(VECTOR_WRAPPED, VECTOR_ROOM, mine), roomKey)
+  assert.equal(openMessage(roomKey, VECTOR_ROOM, VECTOR_SEALED), VECTOR_TEXT)
+  assert.equal(
+    openMessage(roomKey, VECTOR_ROOM, sealMessage(roomKey, VECTOR_ROOM, VECTOR_TEXT)),
+    VECTOR_TEXT,
+  )
 
   // Fresh vault devices do the same, and the wrap is room-bound.
   const fresh = generateDeviceKey()
@@ -96,7 +113,7 @@ test('fixed CLI-vector devices round-trip the room key, sealed between two devic
 
 test('an altered packet, or a packet from another room, is rejected', () => {
   const key = Buffer.alloc(32, 9)
-  const sealed = sealMessage(key, ROOM, 'user', 'segredo')
+  const sealed = sealMessage(key, ROOM, 'segredo')
 
   const tampered = Buffer.from(sealed, 'base64')
 
@@ -113,29 +130,77 @@ test('capabilities only announce when the server says so', () => {
   assert.deepEqual(parsePrivateCapabilities({ privateRooms: false }), { privateRooms: false })
 })
 
-test('the host vault device comes from /vault/devices, never from capabilities', () => {
-  const devices = parseVaultDevices({
-    devices: [
-      { id: 'me', publicKey: CLI_PUBLIC, state: 'enrolled' },
-      { id: 'pending-one', publicKey: CLI_PUBLIC, state: 'pending' },
-      { id: 'bot', publicKey: CLI_PUBLIC, state: 'enrolled' },
-      { id: 'linked', publicKey: CLI_PUBLIC, state: 'enrolled', computer: { deviceId: 'box-1' } },
-      { id: 'broken', publicKey: 'not-a-key', state: 'enrolled' },
-    ],
+test('the host is the computer-linked device, or exactly one other enrolled — never a silent first pick', () => {
+  const raw = (devices: unknown[]) => parseVaultDevices({ devices })
+  const twoOthers = raw([
+    { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'bot', name: 'Bot box', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'phone', name: 'Other phone', publicKey: CLI_PUBLIC, state: 'enrolled' },
+  ])
+
+  // Two others and no determinable link: blocked, never enrolled[0].
+  assert.equal(resolveHostDevice(twoOthers, 'me'), null)
+  assert.equal(resolveHostDevice([], 'me'), null)
+
+  const onlyOther = raw([
+    { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'bot', name: 'Bot box', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'waiting', name: 'Pending', publicKey: CLI_PUBLIC, state: 'pending' },
+  ])
+  const host = resolveHostDevice(onlyOther, 'me')
+
+  assert.deepEqual(host, {
+    deviceId: 'bot',
+    name: 'Bot box',
+    fingerprint: fingerprint(Buffer.from(CLI_PUBLIC, 'base64')),
+    publicKey: CLI_PUBLIC,
+    via: 'only-enrolled',
   })
 
-  assert.deepEqual(
-    devices.map((d) => d.deviceId),
-    ['me', 'pending-one', 'bot', 'linked'],
+  // The true link wins over another enrolled device when determinable.
+  const linked = raw([
+    { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    { id: 'phone', name: 'Other phone', publicKey: CLI_PUBLIC, state: 'enrolled' },
+    {
+      id: 'bot',
+      name: 'Bot box',
+      publicKey: CLI_PUBLIC,
+      state: 'enrolled',
+      computer: { userId: 'owner-1', deviceId: 'runtime-9' },
+    },
+  ])
+  const botComputer = { deviceId: 'runtime-9', userId: 'owner-1' }
+
+  assert.equal(resolveHostDevice(linked, 'me', botComputer)?.via, 'computer-link')
+  assert.equal(resolveHostDevice(linked, 'me', botComputer)?.deviceId, 'bot')
+  // Links exposed but none for this computer/owner: blocked, no fallback pick.
+  assert.equal(
+    resolveHostDevice(linked, 'me', { deviceId: 'runtime-9', userId: 'someone-else' }),
+    null,
   )
-  // Determinable when the link is there; otherwise first enrolled that is not me.
-  assert.deepEqual(pickHostVaultDevice(devices, 'me', 'box-1'), {
-    deviceId: 'linked',
+  assert.equal(resolveHostDevice(linked, 'me', { deviceId: 'other-box', userId: 'owner-1' }), null)
+})
+
+test('the pin asks once, then blocks when the host fingerprint changes', () => {
+  const host = {
+    deviceId: 'bot',
+    name: 'Bot box',
+    fingerprint: 'AAAA-BBBB',
     publicKey: CLI_PUBLIC,
-  })
-  assert.deepEqual(pickHostVaultDevice(devices, 'me'), { deviceId: 'bot', publicKey: CLI_PUBLIC })
-  assert.equal(pickHostVaultDevice(devices, 'me')?.deviceId === 'me', false)
-  assert.equal(pickHostVaultDevice([], 'me'), null)
+    via: 'only-enrolled' as const,
+  }
+
+  assert.equal(hostPinDecision(null, host, false), 'needs-confirmation')
+  assert.equal(hostPinDecision(null, host, true), 'ok')
+  assert.equal(hostPinDecision({ deviceId: 'bot', fingerprint: 'AAAA-BBBB' }, host, false), 'ok')
+  assert.equal(
+    hostPinDecision({ deviceId: 'bot', fingerprint: 'XXXX-YYYY' }, host, true),
+    'blocked',
+  )
+  assert.equal(
+    hostPinDecision({ deviceId: 'injected', fingerprint: 'AAAA-BBBB' }, host, true),
+    'blocked',
+  )
 })
 
 test('create, send and read over a fake server that speaks contract v2', async () => {
@@ -153,14 +218,6 @@ test('create, send and read over a fake server that speaks contract v2', async (
   const fake: PrivateRequest = async (method, path, body) => {
     seenBodies.push(JSON.stringify(body ?? null))
     if (method === 'GET' && path === '/mexerica-private/capabilities') return { privateRooms: true }
-    if (method === 'GET' && path === '/vault/devices')
-      return {
-        devices: [
-          { id: 'me', publicKey: me.publicKey.toString('base64'), state: 'enrolled' },
-          { id: 'bot', publicKey: bot.publicKey.toString('base64'), state: 'enrolled' },
-          { id: 'waiting', publicKey: bot.publicKey.toString('base64'), state: 'pending' },
-        ],
-      }
     if (method === 'POST' && path === '/mexerica-private/rooms') {
       createBody = body as Record<string, unknown>
       const { roomId, keys } = body as {
@@ -206,7 +263,27 @@ test('create, send and read over a fake server that speaks contract v2', async (
     throw new Error(`unexpected ${method} ${path}`)
   }
 
-  const { roomId, key } = await createPrivateRoom(fake, me, 'bot-session-1')
+  const host = resolveHostDevice(
+    parseVaultDevices({
+      devices: [
+        {
+          id: 'me',
+          name: 'This desktop',
+          publicKey: me.publicKey.toString('base64'),
+          state: 'enrolled',
+        },
+        {
+          id: 'bot',
+          name: 'Bot box',
+          publicKey: bot.publicKey.toString('base64'),
+          state: 'enrolled',
+        },
+      ],
+    }),
+    'me',
+  )!
+
+  const { roomId, key } = await createPrivateRoom(fake, me, 'bot-session-1', host)
 
   assert.match(roomId, /^[0-9a-f-]{36}$/)
   assert.deepEqual(
@@ -227,18 +304,26 @@ test('create, send and read over a fake server that speaks contract v2', async (
   assert.equal(packetBody?.senderDeviceId, 'me')
   assert.equal(packetBody?.kind, 'user')
 
-  const read = await readRoom(fake, roomId, key, 0)
+  const read = await readRoom(fake, roomId, key, 0, 'me')
 
   assert.deepEqual(read.messages, [{ role: 'user', text: 'não conte a ninguém' }])
-  assert.equal(read.nextAfter, 2)
+  // nextAfter is the last seq itself (the server returns seq > after).
+  assert.equal(read.nextAfter, 1)
   assert.equal(read.bad, 0)
+
+  // The host's reply (kind host, sender = bot device) shows on the next read.
+  await sendPacket(fake, roomId, key, 'bot', 'host', 'resposta selada')
+  const followUp = await readRoom(fake, roomId, key, read.nextAfter, 'me')
+
+  assert.deepEqual(followUp.messages, [{ role: 'assistant', text: 'resposta selada' }])
+  assert.equal(followUp.nextAfter, 2)
   // Nothing the server was sent for packets contains the text in clear.
   assert.ok(!seenBodies.join(' ').includes('não conte'))
 })
 
 test('the host opens the packet, asks the agent and seals the reply back', async () => {
   const key = Buffer.alloc(32, 0x66)
-  const packet = sealMessage(key, ROOM, 'user', 'pergunta')
+  const packet = sealMessage(key, ROOM, 'pergunta')
 
   const { answers } = await run(
     async () => key,
@@ -249,25 +334,22 @@ test('the host opens the packet, asks the agent and seals the reply back', async
   assert.equal(answers.length, 1)
   assert.equal(answers[0]?.t, 'private')
   assert.equal(answers[0]?.room, ROOM)
-  assert.deepEqual(openMessage(key, ROOM, answers[0]?.packet), {
-    role: 'assistant',
-    text: 'resposta a: pergunta',
-  })
+  assert.equal(openMessage(key, ROOM, answers[0]?.packet), 'resposta a: pergunta')
 })
 
 test('without an agent the host seals the not-wired text; bad packets get no answer', async () => {
   const key = Buffer.alloc(32, 0x77)
-  const good = sealMessage(key, ROOM, 'user', 'oi')
+  const good = sealMessage(key, ROOM, 'oi')
 
   const unwired = await run(async () => key, [{ t: 'private', room: ROOM, packet: good }])
 
-  assert.deepEqual(openMessage(key, ROOM, unwired.answers[0]?.packet), {
-    role: 'assistant',
-    text: 'host privado ainda não ligado ao agente',
-  })
+  assert.equal(
+    openMessage(key, ROOM, unwired.answers[0]?.packet),
+    'host privado ainda não ligado ao agente',
+  )
 
   // Tampered or another room's packet: silence (the stream still closes at the end).
-  const otherRoom = sealMessage(key, OTHER_ROOM, 'user', 'oi')
+  const otherRoom = sealMessage(key, OTHER_ROOM, 'oi')
   const tampered = Buffer.from(good, 'base64')
 
   tampered[tampered.length - 20] ^= 0xff

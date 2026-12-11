@@ -5,12 +5,19 @@ export type PrivateRole = 'user' | 'assistant'
 export type PrivateMessage = { role: PrivateRole; text: string }
 export type PrivateCapabilities = { privateRooms: boolean }
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
+export type PrivateHost = {
+  deviceId: string
+  name: string
+  fingerprint: string
+  needsConfirmation: boolean
+}
 export type PrivateCreated = { room: string }
 
 /** The private-room part of window.api (electron/mexerica/private-room-preload.ts). */
 export type PrivateRoomWindowApi = {
   mexericaPrivateCapabilities(): Promise<PrivateCapabilities>
-  mexericaPrivateCreate(botSessionId: string): Promise<PrivateCreated>
+  mexericaPrivateHost(): Promise<PrivateHost>
+  mexericaPrivateCreate(botSessionId: string, confirmed: boolean): Promise<PrivateCreated>
   mexericaPrivateSend(room: string, text: string): Promise<{ ok: true }>
   mexericaPrivateRead(room: string, after: number): Promise<PrivateRead>
 }

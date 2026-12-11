@@ -19,7 +19,9 @@ import {
   wrap,
 } from '../vault/crypto.ts'
 
-import { parseVaultDevices, pickHostVaultDevice } from './private-room-devices.ts'
+import { hostPinDecision, parseVaultDevices, resolveHostDevice } from './private-room-devices.ts'
+
+import type { HostDevice } from './private-room-devices.ts'
 
 export type PrivateRole = 'user' | 'assistant'
 export type PrivateMessage = { role: PrivateRole; text: string }
@@ -27,8 +29,8 @@ export type PrivateDevice = { deviceId: string; privateKey: Buffer; publicKey: B
 export type WrapTarget = { deviceId: string; publicKey: string }
 export type PrivateCapabilities = { privateRooms: boolean }
 
-export { parseVaultDevices, pickHostVaultDevice }
-export type { VaultDeviceInfo } from './private-room-devices.ts'
+export { parseVaultDevices, resolveHostDevice, hostPinDecision }
+export type { HostDevice, HostPin, VaultDeviceInfo } from './private-room-devices.ts'
 export type PrivateRead = { messages: PrivateMessage[]; nextAfter: number; bad: number }
 
 /** A frame larger than this is not one of ours (bot-storage-device.ts sets the same bound). */
@@ -40,31 +42,26 @@ const freshNoPrivate = (): PrivateCapabilities => ({ privateRooms: false })
 export const validRoom = (room: unknown): room is string =>
   typeof room === 'string' && validName(room)
 
-export function sealMessage(key: Buffer, room: string, role: PrivateRole, text: string): string {
-  const plain = Buffer.from(JSON.stringify({ role, text }), 'utf-8')
+export type PrivateKind = 'user' | 'host'
+
+/** The payload is the raw UTF-8 text; the role comes from kind/senderDeviceId. */
+export function sealMessage(key: Buffer, room: string, text: string): string {
+  const plain = Buffer.from(text, 'utf-8')
 
   if (plain.length > MAX_VALUE) throw new Error('private message is too large')
 
   return seal(key, room, plain)
 }
 
-export function openMessage(key: Buffer, room: string, packet: unknown): PrivateMessage {
+export function openMessage(key: Buffer, room: string, packet: unknown): string {
   if (typeof packet !== 'string' || packet.length > MAX_FRAME)
     throw new Error('private packet is not ours')
 
-  const value = JSON.parse(open(key, room, packet).toString('utf-8')) as {
-    role?: unknown
-    text?: unknown
-  }
+  const plain = open(key, room, packet)
 
-  if (
-    (value.role !== 'user' && value.role !== 'assistant') ||
-    typeof value.text !== 'string' ||
-    Buffer.byteLength(value.text, 'utf-8') > MAX_VALUE
-  )
-    throw new Error('private packet content is not ours')
+  if (plain.length > MAX_VALUE) throw new Error('private packet content is not ours')
 
-  return { role: value.role, text: value.text }
+  return plain.toString('utf-8')
 }
 
 /** This computer's vault device; its private key never leaves main. */
@@ -129,26 +126,18 @@ export async function privateCapabilities(
 }
 
 // Creates a room (v2): client-generated roomId (the wrap binds the key to
-// it), key wrapped for this device and the host's, server echoes the roomId.
+// it), key wrapped for this device and the confirmed, pinned host device.
 export async function createPrivateRoom(
   request: PrivateRequest,
   device: PrivateDevice,
   botSessionId: string,
-  computerDeviceId?: string,
+  host: HostDevice,
 ): Promise<{ roomId: string; key: Buffer }> {
-  const host = pickHostVaultDevice(
-    parseVaultDevices(await request('GET', '/vault/devices')),
-    device.deviceId,
-    computerDeviceId,
-  )
-
-  if (!host) throw new Error('no other enrolled vault device can host this conversation')
-
   const roomId = randomUUID()
   const key = randomBytes(32)
   const targets = [
     { deviceId: device.deviceId, publicKey: device.publicKey.toString('base64') },
-    host,
+    { deviceId: host.deviceId, publicKey: host.publicKey },
   ]
   const keys = targets.map((target) => ({
     deviceId: target.deviceId,
@@ -207,17 +196,17 @@ export async function sendPacket(
   room: string,
   key: Buffer,
   senderDeviceId: string,
-  kind: PrivateRole,
+  kind: PrivateKind,
   text: string,
 ): Promise<void> {
   await request('POST', `/mexerica-private/rooms/${encodeURIComponent(room)}/packets`, {
     senderDeviceId,
-    packet: sealMessage(key, room, kind, text),
+    packet: sealMessage(key, room, text),
     kind,
   })
 }
 
-type PacketItem = { packet: string; seq?: number }
+type PacketItem = { packet: string; seq?: number; senderDeviceId?: string }
 
 function parsePackets(raw: unknown): PacketItem[] {
   const items: PacketItem[] = []
@@ -231,6 +220,9 @@ function parsePackets(raw: unknown): PacketItem[] {
         items.push({
           packet: entry.packet,
           ...(typeof entry.seq === 'number' ? { seq: entry.seq } : {}),
+          ...(typeof entry.senderDeviceId === 'string'
+            ? { senderDeviceId: entry.senderDeviceId }
+            : {}),
         })
     }
   }
@@ -244,6 +236,7 @@ export async function readRoom(
   room: string,
   key: Buffer,
   after: number,
+  myDeviceId: string,
 ): Promise<PrivateRead> {
   const items = parsePackets(
     await request(
@@ -256,7 +249,10 @@ export async function readRoom(
 
   for (const item of items) {
     try {
-      messages.push(openMessage(key, room, item.packet))
+      messages.push({
+        role: item.senderDeviceId === myDeviceId ? 'user' : 'assistant',
+        text: openMessage(key, room, item.packet),
+      })
     } catch {
       bad += 1
     }
@@ -265,8 +261,8 @@ export async function readRoom(
 
   return {
     messages,
-    nextAfter:
-      seqs.length === items.length && seqs.length ? Math.max(...seqs) + 1 : after + items.length,
+    // The server returns seq > after, so the next read resumes AT the last seq.
+    nextAfter: seqs.length ? Math.max(...seqs) : after,
     bad,
   }
 }

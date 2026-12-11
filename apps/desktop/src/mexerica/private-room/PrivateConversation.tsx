@@ -14,7 +14,7 @@ import { t } from '../../i18n'
 
 import { usePrivateCapabilities } from './use-private-room'
 
-import type { PrivateMessage } from './contract'
+import type { PrivateHost, PrivateMessage } from './contract'
 
 const POLL_MS = 4000
 
@@ -50,6 +50,8 @@ function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onCl
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [hostPending, setHostPending] = useState<PrivateHost | null>(null)
+  const [errorText, setErrorText] = useState('')
   const afterRef = useRef(0)
 
   const readNow = useCallback(async () => {
@@ -73,18 +75,45 @@ function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onCl
     return () => clearInterval(timer)
   }, [room, readNow])
 
-  const start = async () => {
+  const showStartError = (err: unknown) => {
+    setFailed(true)
+    setErrorText(err instanceof Error ? err.message : t('Something went wrong'))
+    toast.apiError(t('Could not start the private conversation'), err)
+  }
+
+  const begin = async (confirmed: boolean) => {
     setBusy(true)
     setFailed(false)
+    setErrorText('')
     try {
-      const created = await window.api.mexericaPrivateCreate(botSessionId)
+      const created = await window.api.mexericaPrivateCreate(botSessionId, confirmed)
 
       afterRef.current = 0
       setRoom(created.room)
+      setHostPending(null)
     } catch (err) {
-      setFailed(true)
-      toast.apiError(t('Could not start the private conversation'), err)
+      showStartError(err)
     } finally {
+      setBusy(false)
+    }
+  }
+
+  const start = async () => {
+    setBusy(true)
+    setFailed(false)
+    setErrorText('')
+    try {
+      const host = await window.api.mexericaPrivateHost()
+
+      if (host.needsConfirmation) {
+        setHostPending(host)
+        setBusy(false)
+
+        return
+      }
+      await begin(false)
+    } catch (err) {
+      showStartError(err)
       setBusy(false)
     }
   }
@@ -113,10 +142,33 @@ function PrivateRoomView({ botSessionId, onClose }: { botSessionId: string; onCl
         {t('Only you and this Bot can read this conversation. The server keeps it sealed.')}
       </p>
       {!room ? (
-        <div>
-          <Button variant="primary" disabled={busy} onClick={() => void start()}>
-            {t('Start private conversation')}
-          </Button>
+        <div className="flex flex-col gap-3">
+          {hostPending ? (
+            <>
+              <p className="text-sm text-secondary">
+                {t('This vault device receives the room key')}
+              </p>
+              <p className="text-sm text-main">
+                {hostPending.name} · {hostPending.deviceId}
+              </p>
+              <p className="font-mono text-sm text-secondary">{hostPending.fingerprint}</p>
+              <p className="text-sm text-secondary">
+                {t('Compare this fingerprint with the Bot computer screen, then confirm.')}
+              </p>
+              <div>
+                <Button variant="primary" disabled={busy} onClick={() => void begin(true)}>
+                  {t('Use this device')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div>
+              <Button variant="primary" disabled={busy} onClick={() => void start()}>
+                {t('Start private conversation')}
+              </Button>
+            </div>
+          )}
+          {errorText && <p className="text-sm text-error">{errorText}</p>}
         </div>
       ) : (
         <>
