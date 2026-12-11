@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
+import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
 import type { MexericaWindowApi } from '../mexerica/window-api'
 import type {
   AgentChatDeepLinkPayload,
@@ -53,6 +54,7 @@ import type { SocialOption } from '../types/app-misc.ts'
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
 export type WindowAppApi = MexericaWindowApi &
+  EngineUpdatesWindowApi &
   WindowMacPermissionsApi & {
     claimFirstLaunchIntro?(): Promise<boolean>
     authUpdateProfile(input: {
