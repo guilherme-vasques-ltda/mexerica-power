@@ -283,6 +283,22 @@ export async function readOpenCodeConfig(executable, env, cwd, run = runFile) {
   }
 }
 
+export async function openCodeAcceptsPure(executable, env, run = runFile) {
+  const cmd = cmdShell(executable, ['--version'])
+  try {
+    const { stdout } = await run(cmd.file, cmd.args, {
+      env,
+      shell: cmd.shell,
+      timeout: 10_000,
+      windowsHide: true,
+    })
+
+    return !(Number(/(\d+)\./u.exec(stdout)?.[1]) >= 2)
+  } catch {
+    return true
+  }
+}
+
 export function reportOpenCodeStderr(stderr, log) {
   stderr.once('data', () => log('OpenCode wrote diagnostics; raw output omitted.'))
   stderr.resume()

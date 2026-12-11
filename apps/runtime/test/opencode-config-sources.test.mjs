@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { readOpenCodeConfig } from '../image/opencode-session.mjs'
+import { openCodeAcceptsPure, readOpenCodeConfig } from '../image/opencode-session.mjs'
 
 const bridge = { provider: { bridge: { npm: 'x', options: { baseURL: 'http://127.0.0.1:1' } } } }
 
@@ -60,4 +60,13 @@ test('2.x: an unreadable or pathless source fails closed', async () => {
 test('a command that fails both ways fails closed', async () => {
   const { run } = fake(() => new Error('boom'))
   await assert.rejects(readOpenCodeConfig('opencode', {}, '/tmp', run), /Could not validate/u)
+})
+
+test('--pure is passed only to OpenCode 1.x; an unknown version keeps it', async () => {
+  const version = (out) => async () =>
+    out instanceof Error ? Promise.reject(out) : { stdout: out }
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('1.14.25\n')), true)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('2.5.1\n')), false)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version(new Error('x'))), true)
+  assert.equal(await openCodeAcceptsPure('opencode', {}, version('dev\n')), true)
 })
