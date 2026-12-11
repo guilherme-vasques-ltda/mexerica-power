@@ -1,8 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
-
 import { boxMetricsSchema } from '../metrics-schema'
-
 import { localUsageSchema } from './usage-schema'
 
 import type { TunnelPurpose } from './tunnel-purpose'
