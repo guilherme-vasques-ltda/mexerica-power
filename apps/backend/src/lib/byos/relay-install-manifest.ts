@@ -64,7 +64,7 @@ spec:
         app.kubernetes.io/name: nuphos-relay-agent
     spec:
       # The tunnel needs no Kubernetes API access of its own. The credential the
-      # Nuphos agent uses is the one in the kubeconfig you handed over, and its
+      # Mexerica agent uses is the one in the kubeconfig you handed over, and its
       # permissions are that ServiceAccount's RBAC — not this pod's.
       automountServiceAccountToken: false
       # In-flight work (a kubectl exec, a long watch) is allowed to drain; the

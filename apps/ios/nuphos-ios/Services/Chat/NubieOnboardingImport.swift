@@ -60,7 +60,7 @@ enum NubieOnboardingImport {
         }
 
         guard item.state == "applied", let channelId = item.privateChatId, !channelId.isEmpty else {
-            throw NuphosAPI.Failure.http(422, message: item.error ?? String(localized: "Couldn’t set up Nubie. Try again."))
+            throw NuphosAPI.Failure.http(422, message: item.error ?? String(localized: "Couldn’t set up Mexeriquinha. Try again."))
         }
         try await AgentChatAPI.rename(token: token, teamId: teamId, sessionId: item.sessionId, title: title)
         _ = try await AgentChatAPI.send(

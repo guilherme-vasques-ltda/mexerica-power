@@ -186,6 +186,8 @@
     <string name="shell_inbox_unsnooze">Unsnooze</string>
     <string name="desktop_fit_window">Fit the front window</string>
     <string name="desktop_show_whole">Show the whole Desktop</string>
+    <string name="shell_desktop_permission_screen">On the Mac hosting the desktop: System Settings &gt; Privacy &amp; Security &gt; Screen Recording. Allow %1$s and reopen the app.</string>
+    <string name="shell_desktop_permission_accessibility">On the Mac hosting the desktop: System Settings &gt; Privacy &amp; Security &gt; Accessibility. Allow %1$s and try again.</string>
     <string name="shell_use_passkey">Use a passkey</string>
     <string name="shell_use_recovery_code">Use a recovery code</string>
     <string name="shell_use_authenticator">Use your authenticator app</string>
