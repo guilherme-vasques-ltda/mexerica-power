@@ -6,7 +6,9 @@
 //! never from the command line, and is shown only on stdout; no key or text is written to disk. The
 //! first sealing for a Bot's computer asks for the fingerprint to confirm and pins it locally; a
 //! changed fingerprint blocks instead of sealing. A packet's payload is the raw UTF-8 text: whose
-//! message it is comes from `senderDeviceId`, never from the payload.
+//! message it is comes from `senderDeviceId`, never from the payload. Format v3: the room key is
+//! wrapped with HPKE `info = "nuphos-vault/v1 item-key:" + roomId` and empty associated data (the
+//! vault item wrap is untouched); packets keep the vault seal, whose AAD is the room id.
 
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, IsTerminal, Read, Write};
@@ -14,8 +16,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, bail, Result};
 use base64::Engine;
+use hpke::aead::AesGcm256;
+use hpke::kdf::HkdfSha256;
 use hpke::kem::X25519HkdfSha256;
-use hpke::Kem;
+use hpke::{Deserializable, Kem, OpModeR, OpModeS, Serializable};
 use rand::rngs::OsRng;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -25,7 +29,7 @@ use crate::api::{Api, Method};
 use crate::cli::Ctx;
 use crate::mexerica::lang;
 use crate::render::clean;
-use crate::vault::{self, Device};
+use crate::vault::{self, Device, PrivateKey, PublicKey};
 
 const BASE: &str = "/mexerica-private";
 /// A message, not a file.
@@ -228,14 +232,54 @@ impl Room {
     }
 }
 
+const ROOM_WRAP_INFO: &str = "nuphos-vault/v1 item-key:";
+
+/// Wraps the room key for one device (format v3): the room id goes in the HPKE `info`, and the
+/// associated data is empty. The vault's item wrap keeps its own format.
+fn room_wrap(key: &[u8], room_id: &str, to: &PublicKey) -> Result<String> {
+    let info = format!("{ROOM_WRAP_INFO}{room_id}");
+    let (encapped, sealed) = hpke::single_shot_seal::<AesGcm256, HkdfSha256, X25519HkdfSha256, _>(
+        &OpModeS::Base,
+        to,
+        info.as_bytes(),
+        key,
+        b"",
+        &mut OsRng,
+    )
+    .map_err(|e| anyhow!(lang::tr("wrapping the room key: {error}", &[("error", &clean(&e.to_string()))])))?;
+    Ok(base64::engine::general_purpose::STANDARD.encode([encapped.to_bytes().as_slice(), &sealed].concat()))
+}
+
+/// Opens a room key wrapped for this device (format v3), bound to this room id alone.
+fn room_unwrap(wrapped: &str, room_id: &str, key: &PrivateKey) -> Result<Vec<u8>> {
+    use base64::engine::general_purpose::STANDARD as B64;
+    let bytes = B64.decode(wrapped)?;
+    let split = <X25519HkdfSha256 as Kem>::EncappedKey::size();
+    if bytes.len() <= split {
+        bail!(lang::tr("the wrapped room key is too short", &[]));
+    }
+    let encapped = <X25519HkdfSha256 as Kem>::EncappedKey::from_bytes(&bytes[..split])
+        .map_err(|_| anyhow!(lang::tr("the wrapped room key is damaged", &[])))?;
+    let info = format!("{ROOM_WRAP_INFO}{room_id}");
+    hpke::single_shot_open::<AesGcm256, HkdfSha256, X25519HkdfSha256>(
+        &OpModeR::Base,
+        key,
+        &encapped,
+        info.as_bytes(),
+        &bytes[split..],
+        b"",
+    )
+    .map_err(|_| anyhow!(lang::tr("this device cannot open the room key", &[])))
+}
+
 /// Makes the key, wraps it for this device and the Bot's computer, and creates the room.
 async fn create_room(api: &Api, bot_session: &str, me: &Device, bot: &Value) -> Result<Room> {
     let room_id = new_room_id();
     let mut key = vec![0u8; 32];
     OsRng.fill_bytes(&mut key);
     let keys = json!([
-        { "deviceId": me.id, "wrapped": vault::wrap(&key, &room_id, &X25519HkdfSha256::sk_to_pk(&me.key))? },
-        { "deviceId": bot["id"], "wrapped": vault::wrap(&key, &room_id, &vault::public_key_of(bot)?)? },
+        { "deviceId": me.id, "wrapped": room_wrap(&key, &room_id, &X25519HkdfSha256::sk_to_pk(&me.key))? },
+        { "deviceId": bot["id"], "wrapped": room_wrap(&key, &room_id, &vault::public_key_of(bot)?)? },
     ]);
     let body = json!({
         "roomId": room_id,
@@ -265,7 +309,7 @@ async fn join_room(api: &Api, id: &str, me: &Device, pinned: Option<&str>) -> Re
         .iter()
         .find(|k| k["deviceId"].as_str() == Some(me.id.as_str()))
         .ok_or_else(|| anyhow!(lang::tr("This conversation is not shared with this device.", &[])))?;
-    let key = vault::unwrap(mine["wrapped"].as_str().unwrap_or_default(), &name, &me.key)?;
+    let key = room_unwrap(mine["wrapped"].as_str().unwrap_or_default(), &name, &me.key)?;
     if key.len() != 32 {
         bail!(lang::tr("This conversation's key is damaged.", &[]));
     }
@@ -554,23 +598,27 @@ mod tests {
         }
     }
 
-    /// The common v2 vector, made by Desktop's vault: private key 0x11 x 32, room id as the name
-    /// binding key and packet, room key 0x22 x 32, raw UTF-8 text (no JSON wrapping).
+    /// The common v3 vector, made by Desktop's vault: private key 0x11 x 32, room id bound in the
+    /// wrap's HPKE `info` and in the packet seal's AAD, room key 0x22 x 32, raw UTF-8 text.
     #[test]
-    fn opens_the_common_v2_vector() {
+    fn opens_the_common_v3_vector() {
         let key = PrivateKey::from_bytes(&[0x11u8; 32]).unwrap();
         assert_eq!(
             B64.encode(X25519HkdfSha256::sk_to_pk(&key).to_bytes()),
             "e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM="
         );
         let room_id = "00000000-0000-4000-8000-000000000001";
-        let wrapped = "lyuaM2NYzhq4KQ9Re1YhHtEOVO2kLmGusqrj4rtXU0Adu5jhJA6l8mzIyFESqplMahfDGIf5OvBKT/figHWPGDJk0/J/X1LRjCtYLhWCm+E=";
-        let room_key = vault::unwrap(wrapped, room_id, &key).unwrap();
+        let wrapped = "bR43paL+8kld0RMozB3o5AGrAlHn/BuC4NxOaZtCkQwJfFy8T3vP3bdnHqMaKqPo4V7ctGHs3aIYl5aW9c1mL9kVC2VIAP4mIJc2oad+QnE=";
+        let room_key = room_unwrap(wrapped, room_id, &key).unwrap();
         assert_eq!(room_key, [0x22u8; 32]);
-        let room = Room { id: room_id.into(), name: room_id.into(), key: room_key };
-        let sealed = "rop5KmfUch7MNkp/bur7nfTPKv9xgOG87zieNHJF3MNJinxoHGqoMnKua4ku47p2izIOhJ5G90Cryav0nqnN";
-        assert_eq!(room.open(sealed).unwrap(), "conversa privada — vetor comum v2");
-        assert!(vault::unwrap(wrapped, "github-token", &key).is_err());
+        let room = Room { id: room_id.into(), name: room_id.into(), key: room_key.clone() };
+        let sealed = "5FVdXyAk/Vx/AfztTZyhZT64vg++V7a38cbNqFXi6eUmDq1UWVf6SqR0JIQjRY+Pba9WZEIRaNCpeFHSVByy";
+        assert_eq!(room.open(sealed).unwrap(), "conversa privada — vetor comum v3");
+        // Another room id is another `info` (and another seal AAD): both reject.
+        assert!(room_unwrap(wrapped, "00000000-0000-4000-8000-000000000002", &key).is_err());
+        assert!(vault::unwrap(wrapped, room_id, &key).is_err());
+        let other = Room { id: new_room_id(), name: new_room_id(), key: room_key.clone() };
+        assert!(other.open(sealed).is_err());
     }
 
     #[test]
@@ -600,8 +648,9 @@ mod tests {
         let other_key = Room { id: here_id.clone(), name: here.name.clone(), key: vec![0x33; 32] };
         assert!(here.open(&other_key.seal("v").unwrap()).is_err());
         let (me, public) = device("laptop");
-        let wrapped = vault::wrap(&here.key, &there.name, &public).unwrap();
-        assert!(vault::unwrap(&wrapped, &here.name, &me.key).is_err());
+        let wrapped = room_wrap(&here.key, &there.name, &public).unwrap();
+        assert!(room_unwrap(&wrapped, &here.name, &me.key).is_err());
+        assert_eq!(room_unwrap(&wrapped, &there.name, &me.key).unwrap(), here.key);
     }
 
     #[test]
