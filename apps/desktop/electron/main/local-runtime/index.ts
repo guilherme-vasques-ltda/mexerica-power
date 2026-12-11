@@ -42,6 +42,7 @@ import { stopAllComputerAccess } from './computer-access.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
+import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import type { AccountContext } from '../../auth-session.ts'
@@ -204,6 +205,7 @@ export const cancelLocalCodexLogin = () => logins.cancel('codex')
 /** The runtime follows the signed-in account: any change of session stops it first. */
 export function initLocalRuntime(): void {
   sleep.initSleepPrevention(broadcastState)
+  startEngineUpdates(userEnv)
   // One pass on its own, well after launch: the size of the workspace is worth
   // knowing, and not worth slowing a start for.
   startDiskMaintenance({
@@ -248,6 +250,7 @@ export function initLocalRuntime(): void {
 export function stopLocalRuntime(): Promise<void> {
   mexericaAi.close()
   sleep.stopSleepPrevention()
+  stopEngineUpdates()
   cancelLocalClaudeLogin()
   cancelLocalCodexLogin()
 

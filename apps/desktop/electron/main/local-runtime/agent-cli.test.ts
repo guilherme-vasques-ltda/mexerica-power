@@ -103,6 +103,37 @@ test(
 )
 
 test(
+  'update runs each CLI with the command it updates itself with, and none for DeepSeek Harness',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'nuphos-cli-update-own-'))
+    const bin = path.join(home, '.local', 'bin')
+
+    t.after(() => rmSync(home, { recursive: true, force: true }))
+    mkdirSync(bin, { recursive: true })
+    for (const name of ['opencode', 'grok', 'dsh'])
+      writeFileSync(
+        path.join(bin, name),
+        `#!/bin/sh\necho "$@ $npm_config_prefix" > ${JSON.stringify(path.join(home, name))}\n`,
+        { mode: 0o700 },
+      )
+    const env = { PATH: bin, HOME: home }
+
+    await updateAgentCli('opencode', env)
+    await updateAgentCli('grok', env)
+    assert.equal(
+      readFileSync(path.join(home, 'opencode'), 'utf8').trim(),
+      `upgrade ${path.join(home, '.local')}`,
+    )
+    assert.equal(
+      readFileSync(path.join(home, 'grok'), 'utf8').trim(),
+      `update ${path.join(home, '.local')}`,
+    )
+    await assert.rejects(updateAgentCli('dsh', env), /Install the runtime/u)
+  },
+)
+
+test(
   'a Claude login is read from its credential, never by running claude auth status',
   { skip: process.platform === 'win32' },
   async (t) => {
