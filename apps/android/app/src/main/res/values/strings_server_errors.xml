@@ -24,13 +24,13 @@
     <string name="mx_server_error_forbidden_roles">Requires one of: %1$s.</string>
     <string name="mx_server_error_bad_request">Check the details and try again.</string>
     <string name="mx_server_error_unauthorized_status">Sign in again.</string>
-    <string name="mx_server_error_forbidden_status">You don&#x27;t have permission for this.</string>
+    <string name="mx_server_error_forbidden_status">You don\'t have permission for this.</string>
     <string name="mx_server_error_not_found_status">This no longer exists.</string>
     <string name="mx_server_error_conflict">Something changed while you were editing. Refresh and try again.</string>
     <string name="mx_server_error_too_large">Too large.</string>
     <string name="mx_server_error_too_many_attempts">Too many attempts. Wait a bit.</string>
     <string name="mx_server_error_server_problem">The server had a problem. Try again.</string>
-    <string name="mx_server_error_offline">You&#x27;re offline. Check your connection and try again.</string>
+    <string name="mx_server_error_offline">You\'re offline. Check your connection and try again.</string>
     <string name="mx_server_error_timeout">The server took too long to respond. Try again.</string>
-    <string name="mx_server_error_unreachable">Couldn&#x27;t reach the server. Try again.</string>
+    <string name="mx_server_error_unreachable">Couldn\'t reach the server. Try again.</string>
 </resources>
