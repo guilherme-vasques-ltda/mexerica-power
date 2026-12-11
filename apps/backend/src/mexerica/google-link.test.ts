@@ -328,7 +328,7 @@ describe('connecting Google from the account', () => {
   })
 
   test('disconnecting removes the Google id, keeps the account and is recorded', async () => {
-    const user = account({ googleID: 'google-sub' })
+    const user = account({ googleID: 'google-sub', passwordHash: 'hash' })
 
     expect(await unlinkGoogle(idOf(user), 'session-1')).toEqual({ linked: false })
     expect(user.googleID).toBeUndefined()
