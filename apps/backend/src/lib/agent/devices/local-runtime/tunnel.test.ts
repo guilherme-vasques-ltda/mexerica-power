@@ -66,6 +66,8 @@ async function connectDesktop(
     /** Connected but has not sent its first frame yet. */
     silent?: boolean
     recordAgents?: () => Promise<void>
+    /** Current permission per actor; absent means every member may open. */
+    permitted?: Map<string, Set<string>>
     /** Answers every ping, as an awake computer does. */
     pong?: boolean
     steady?: () => void
@@ -93,6 +95,8 @@ async function connectDesktop(
       presence,
       isMember: async (u, teamId) =>
         teams.has(teamId) && (options.members?.get(teamId)?.has(u) ?? true),
+      canOpen: async (_owner, _deviceId, actorId) =>
+        options.permitted ? (options.permitted.get('t1')?.has(actorId) ?? false) : true,
       heartbeatMs: options.heartbeatMs ?? 60_000,
       ...(options.idleTimeoutMs ? { idleTimeoutMs: options.idleTimeoutMs } : {}),
       ...(options.recordAgents ? { recordAgents: options.recordAgents } : {}),
@@ -224,6 +228,166 @@ describe('local runtime tunnel', () => {
     await eventually(() => inT2.events.some((event) => event.type === 'message'))
 
     expect(inT2.events.some((event) => event.type === 'close')).toBe(false)
+  })
+
+  test('an open asked after the actor lost permission on this computer is refused', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const permitted = new Map([['t1', new Set<string>()]])
+
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true, permitted })
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
+    expect(desktop.frames.filter((frame) => frame.t === 'open')).toEqual([])
+  })
+
+  test('an open whose permission check fails is refused (fail closed)', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+
+    // Reconnect with a holder whose permission check throws, as a lost database would.
+    desktop.tunnel.closed()
+    const throwing = await attachRuntimeTunnel(
+      owner.userId,
+      owner.deviceId,
+      {
+        send: (frame) => {
+          desktop.frames.push(frame)
+          if (frame.t === 'open') desktop.send({ t: 'opened', s: frame.s })
+        },
+        close: () => {},
+      },
+      {
+        bus,
+        presence,
+        isMember: async () => true,
+        canOpen: async () => {
+          throw new Error('database down')
+        },
+        heartbeatMs: 60_000,
+      },
+    )
+
+    tunnels.push(throwing)
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
+  })
+
+  test('revoking while an open is still being checked closes that opening', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    let releaseCheck: () => void = () => {}
+    const checking = new Promise<void>((resolve) => {
+      releaseCheck = resolve
+    })
+    const desktop = await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+
+    desktop.tunnel.closed()
+    const slow = await attachRuntimeTunnel(
+      owner.userId,
+      owner.deviceId,
+      {
+        send: (frame) => {
+          desktop.frames.push(frame)
+          if (frame.t === 'open') desktop.send({ t: 'opened', s: frame.s })
+        },
+        close: () => {},
+      },
+      {
+        bus,
+        presence,
+        isMember: async () => true,
+        canOpen: async () => {
+          await checking
+
+          return true
+        },
+        heartbeatMs: 60_000,
+      },
+    )
+
+    tunnels.push(slow)
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await tick()
+    await tick()
+    await bus.publish(
+      holderChannel(owner.userId, owner.deviceId),
+      JSON.stringify({ t: 'revoke-actor', actorId: 'alice', teamId: 't1' }),
+    )
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+    releaseCheck()
+    await tick()
+    await tick()
+
+    expect(alice.events.map((event) => event.type)).toEqual(['close'])
+    expect(desktop.frames.filter((frame) => frame.t === 'open')).toEqual([])
+  })
+
+  test('revoking a whole team closes a departed member stream too, and confirms none remain', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const members = new Map<string, Set<string>>([['t1', new Set(['bob'])]])
+
+    await connectDesktop(bus, presence, new Set(['t1']), { echo: true, members })
+    // Alice opened while she was a member; her stream is still registered at the holder.
+    const { revokeTeamStreams } = await import('../box-access')
+    const gone = openStream(bus, presence, 't1', 'alice')
+
+    await tick()
+    await tick()
+    const device = {
+      userId: owner.userId,
+      deviceId: owner.deviceId,
+      label: 'Mac',
+      platform: 'darwin',
+      allowLocalExec: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      access: [],
+    }
+
+    await revokeTeamStreams([device as never], 't1', bus)
+    await eventually(() => gone.events.some((event) => event.type === 'close'))
+
+    expect(gone.events.map((event) => event.type)).toEqual(['close'])
+  })
+
+  test('a team revocation nobody confirms fails; the retry re-sends it and succeeds only once closed', async () => {
+    const bus = createLocalTunnelBus()
+    const presence = createMemoryPresenceStore()
+    const { revokeTeamStreams } = await import('../box-access')
+    const device = {
+      userId: owner.userId,
+      deviceId: owner.deviceId,
+      label: 'Mac',
+      platform: 'darwin',
+      allowLocalExec: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      access: [],
+    }
+
+    // No holder subscribed: publishing reaches nobody, which is not a success.
+    await expect(revokeTeamStreams([device as never], 't1', bus)).rejects.toMatchObject({
+      status: 503,
+    })
+    await connectDesktop(bus, presence, new Set(['t1']), { echo: true })
+    const alice = openStream(bus, presence, 't1', 'alice')
+
+    await eventually(() => alice.events.some((event) => event.type === 'open'))
+    // The retry re-sends the close and resolves only after the holder confirms none remain.
+    await revokeTeamStreams([device as never], 't1', bus)
+    await eventually(() => alice.events.some((event) => event.type === 'close'))
+
+    expect(alice.events.find((event) => event.type === 'close')?.reason).toContain('removed')
   })
 
   test('an offline computer fails the connection instead of hanging, and says why', async () => {
@@ -741,7 +905,7 @@ test('a model catalog over its bounds costs the catalog, never the presence', as
     { send: () => {}, close: () => {} },
     { bus: createLocalTunnelBus(), presence, isMember: async () => true },
   )
-  const models = Array.from({ length: 201 }, (_, i) => ({ id: `m${i}`, name: `M${i}` }))
+  const models = Array.from({ length: 501 }, (_, i) => ({ id: `m${i}`, name: `M${i}` }))
 
   tunnels.push(tunnel)
   tunnel.receive(

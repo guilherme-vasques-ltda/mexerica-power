@@ -7,7 +7,7 @@ description: "Show interactive charts, diagrams or pickers in a Mexerica Desktop
 
 # Inline visualizations in Mexerica Desktop
 
-Mexerica Desktop renders an agent's ` ```nuphos-visualize ` code fence as a live
+Mexerica Desktop, iOS and Android render an agent's ` ```nuphos-visualize ` code fence as a live
 HTML page, inline in the message, in a sandboxed frame: in your replies in a
 conversation, and in what you post to a Mexerica channel or a Bot chat (for
 example with `channel_post`). A fence a person writes stays code. Use it when a picture
@@ -19,8 +19,8 @@ or a small interactive page explains the answer better than text or a table:
 - a small picker: buttons that put the reader's next request in the composer
 
 Do not use it for plain lists or short tables (write markdown), for documents
-the user will keep or download (use an artifact), or when the reader is not on
-Mexerica Desktop (Slack, LINE, Discord, email show the fence as code).
+the user will keep or download (use an artifact), or when the reader is not in a
+Mexerica app (Slack, LINE, Discord, email show the fence as code).
 
 ## Format
 
@@ -145,5 +145,5 @@ The frame is sandboxed. Plan for these limits; there is no way around them:
 ## Trying it
 
 Post a short ` ```nuphos-visualize ` block in a conversation, a Nuphos channel
-or a Bot chat and open it in Nuphos Desktop. Its buttons act on that chat's own
+or a Bot chat and open it in Nuphos Desktop, iOS or Android. Its buttons act on that chat's own
 composer.

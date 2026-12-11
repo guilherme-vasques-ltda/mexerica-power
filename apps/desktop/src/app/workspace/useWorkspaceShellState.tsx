@@ -96,7 +96,7 @@ export function useWorkspaceShellState() {
   // Section SettingsPage should land on when opened via a deep entry point
   // (e.g. picking Slack in the connector marketplace); null = default.
   const [settingsInitialSection, setSettingsInitialSection] = useState<string | null>(() =>
-    wantsTwoFactorResume() ? 'account.mfa' : null,
+    wantsTwoFactorResume() ? 'account.authentication' : null,
   )
   const [settingsInitialFilter, setSettingsInitialFilter] = useState<string | undefined>()
   // Bumped on every deep entry so Settings remounts on the requested section,

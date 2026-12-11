@@ -23,6 +23,7 @@ export function SessionLinkLabel({ teamId, sessionId }: { teamId: string; sessio
         avatar: bot.agent?.avatar,
         avatarBackground: bot.agent?.avatarBackground,
         provider: bot.agent?.provider,
+        runtimeId: target?.runtimeId,
       }
     : target && {
         agentId: sessionId,
@@ -31,6 +32,7 @@ export function SessionLinkLabel({ teamId, sessionId }: { teamId: string; sessio
         avatar: target.avatar,
         avatarBackground: target.avatarBackground,
         provider: target.agentRuntime,
+        runtimeId: target.runtimeId,
       }
 
   return (
@@ -42,6 +44,7 @@ export function SessionLinkLabel({ teamId, sessionId }: { teamId: string; sessio
             avatar={shown.avatar}
             avatarBackground={shown.avatarBackground}
             provider={shown.provider}
+            runtimeId={shown.runtimeId}
             size={16}
             showBadge={false}
           />

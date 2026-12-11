@@ -10,7 +10,7 @@ import { LOGIN_TIMEOUT_MS, listenOnLoopback, onCallback } from '../auth/callback
 import { errorPage, SUCCESS_HTML } from '../auth/pages.ts'
 import { registerNativeSession, socialOptions } from '../auth/plan.ts'
 
-import type { AccountSocialLink, GoogleLinkStatus } from '../../src/mexerica/google-link'
+import type { AccountSocialLinks, GoogleLinkStatus } from '../../src/mexerica/google-link'
 
 /**
  * Connecting Google to the signed-in account (Settings → Account → Google). The server ties the
@@ -22,11 +22,31 @@ export const googleLinkStatus = () => call<GoogleLinkStatus>('GET', '/auth/socia
 export const disconnectGoogle = () =>
   call<GoogleLinkStatus>('DELETE', '/auth/social/google/link', undefined, { retry: false })
 
-export async function accountSocialLinks() {
+export async function accountSocialLinks(): Promise<AccountSocialLinks | null> {
   if (!(await socialOptions(apiUrl())).linkConfirmation) return null
+  const listed = await call<Partial<AccountSocialLinks> & Pick<AccountSocialLinks, 'providers'>>(
+    'GET',
+    '/auth/social/account-links',
+  )
 
-  return (await call<{ providers: AccountSocialLink[] }>('GET', '/auth/social/account-links'))
-    .providers
+  // A server from before removal of Apple and OIDC does not send `unlink`.
+  return { providers: listed.providers, unlink: listed.unlink === true }
+}
+
+async function offeredProvider(provider: string, linked: boolean) {
+  const offered = await accountSocialLinks()
+  const option = offered?.providers.find((item) => item.provider === provider)
+
+  if (!/^[a-z][a-z0-9-]*$/.test(provider) || !option || option.linked !== linked)
+    throw buildAtlasError('This sign-in method is unavailable', 'provider_unavailable')
+
+  return offered
+}
+
+export async function removeAccountSocialLink(provider: string) {
+  if (!(await offeredProvider(provider, true))?.unlink)
+    throw buildAtlasError('This server cannot remove this sign-in method', 'provider_unavailable')
+  await call('DELETE', `/auth/social/account-links/${provider}`, undefined, { retry: false })
 }
 
 async function browserReturn(server: ReturnType<typeof createServer>, clientState: string) {
@@ -63,13 +83,7 @@ export function connectGoogle() {
 }
 
 export async function connectAccountSocialLink(provider: string) {
-  const offered = await accountSocialLinks()
-
-  if (
-    !/^[a-z][a-z0-9-]*$/.test(provider) ||
-    !offered?.some((option) => option.provider === provider)
-  )
-    throw buildAtlasError('This sign-in method is unavailable', 'provider_unavailable')
+  await offeredProvider(provider, false)
 
   return connectThrough(`/auth/social/account-links/${provider}`)
 }

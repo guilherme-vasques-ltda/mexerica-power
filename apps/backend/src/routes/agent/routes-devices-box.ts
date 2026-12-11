@@ -8,6 +8,7 @@ import {
   listAccessibleDevices,
   losingUse,
   memberAccess,
+  requireBoxDeletion,
   requireDeviceAccess,
 } from '@/lib/agent/devices/box-access'
 import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
@@ -241,11 +242,10 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
 
   routes.delete('/devices/:deviceId/box', zv('param', deviceParam), async (c) => {
     const { deviceId } = c.req.valid('param')
-    const { userId } = await requireDeviceAccess(
+    const { userId } = await requireBoxDeletion(
       c.get('userId'),
       readTeamIdCandidate(c),
       deviceId,
-      'owner',
       deps.access,
     )
 

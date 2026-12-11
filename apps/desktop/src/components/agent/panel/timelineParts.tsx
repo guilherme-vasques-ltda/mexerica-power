@@ -22,7 +22,11 @@ export function Person({ person }: { person: AgentTimelinePerson }) {
 export function Runtime({ runtime }: { runtime: AgentTimelineRuntime }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1 text-secondary">
-      <AgentProviderIcon provider={runtime.provider} className="h-3 w-3 shrink-0" />
+      <AgentProviderIcon
+        provider={runtime.provider}
+        runtimeId={runtime.runtimeId}
+        className="h-3 w-3 shrink-0"
+      />
       <span className="truncate font-medium">{runtime.label}</span>
     </span>
   )

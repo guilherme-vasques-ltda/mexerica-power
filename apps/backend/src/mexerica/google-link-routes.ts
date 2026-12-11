@@ -11,6 +11,7 @@ import {
   googleLinkStatus,
   startAccountSocialLink,
   startGoogleLink,
+  unlinkAccountSocialLink,
   unlinkGoogle,
 } from '@/mexerica/google-link'
 import { linkableUser } from '@/mexerica/social-link-identity'
@@ -54,6 +55,11 @@ googleLink.delete('/', requireAuth, async (c) =>
 function supportedProvider(raw: string) {
   if (!emailOtpDeliveryAvailable())
     throw new AppError(503, 'email_not_configured', 'Email confirmation is unavailable')
+
+  return knownProvider(raw)
+}
+
+function knownProvider(raw: string) {
   const provider = SOCIAL_PROVIDERS.find((item) => item === raw)
 
   if (!provider) throw new AppError(404, 'unknown_provider', 'Unknown sign-in provider')
@@ -62,7 +68,7 @@ function supportedProvider(raw: string) {
 }
 
 accountSocialLinks.get('/', requireAuth, async (c) => {
-  if (!emailOtpDeliveryAvailable()) return c.json({ providers: [] })
+  if (!emailOtpDeliveryAvailable()) return c.json({ providers: [], unlink: true })
   const user = await linkableUser(c.get('userId'))
   const providers = await Promise.all(
     SOCIAL_PROVIDERS.map(async (provider) => {
@@ -81,7 +87,8 @@ accountSocialLinks.get('/', requireAuth, async (c) => {
     }),
   )
 
-  return c.json({ providers: providers.filter((provider) => provider !== null) })
+  // `unlink` tells newer apps that DELETE /:provider exists; older apps ignore it.
+  return c.json({ providers: providers.filter((provider) => provider !== null), unlink: true })
 })
 
 accountSocialLinks.post('/:provider/start', requireAuth, async (c) => {
@@ -100,4 +107,10 @@ accountSocialLinks.post('/:provider/complete', requireAuth, async (c) => {
   return c.json(
     await completeAccountSocialLink(provider, c.get('userId'), await recentSession(c), body ?? {}),
   )
+})
+
+accountSocialLinks.delete('/:provider', requireAuth, async (c) => {
+  const provider = knownProvider(c.req.param('provider'))
+
+  return c.json(await unlinkAccountSocialLink(provider, c.get('userId'), await recentSession(c)))
 })
