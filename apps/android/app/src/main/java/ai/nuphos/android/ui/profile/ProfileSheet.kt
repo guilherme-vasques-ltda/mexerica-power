@@ -134,7 +134,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
     }
     if (edit) EditProfileSheet(user = auth.user ?: user, onDismiss = { edit = false })
     if (devices) SignedInDevicesSheet(onDismiss = { devices = false })
-    if (twoFactor) TwoFactorSheet(onDismiss = { twoFactor = false })
+    if (twoFactor) ai.nuphos.android.mexerica.AuthenticationPage((auth.user ?: user).email, onDismiss = { twoFactor = false })
     if (deletion) AccountDeletionSheet(onDismiss = { deletion = false })
     if (appIcon) AppIconSheet(onDismiss = { appIcon = false })
     if (withdraw) {
@@ -188,7 +188,7 @@ internal fun ProfileContent(
             ProfileGroup(stringResource(R.string.account)) {
                 ProfileAction(stringResource(R.string.profile_devices_title), disclosure = true, onClick = onDevices)
                 ProfileDivider(Modifier.testTag("profile-account-line-devices"))
-                ProfileAction(stringResource(R.string.profile_two_factor), disclosure = true, onClick = onTwoFactor)
+                ProfileAction(stringResource(R.string.mexerica_auth_title), disclosure = true, onClick = onTwoFactor)
                 if (workspaceSettings != null) {
                     ProfileDivider(Modifier.testTag("profile-account-line-workspace"))
                     workspaceSettings()
