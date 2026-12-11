@@ -545,14 +545,9 @@ final class ChatSession {
         }
         var parts: [ChatPart] = []
         if !trimmed.isEmpty { parts.append(.text(.init(text: trimmed, state: .done))) }
-        let uploads = isNativeRuntime ? attachments : attachments.filter { !$0.isImage }
-        if !isNativeRuntime {
-            for a in attachments {
-                if let url = a.dataURL {
-                    parts.append(.file(.init(mediaType: "image/jpeg", filename: a.name, url: url)))
-                }
-            }
-        }
+        // Photos go through the transfer store like every other attachment (MEP-392): the
+        // conversation keeps only the reference, never the bytes embedded in the history.
+        let uploads = attachments
         failedSubmission = nil
         error = nil
         sending = Sending(submission: submission)

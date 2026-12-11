@@ -4,8 +4,8 @@ Como tirar os arquivos do produto do RustFS da máquina e guardá-los no Cloudfl
 
 | O quê                                                        | Hoje                    | Depois da troca                           |
 | ------------------------------------------------------------ | ----------------------- | ----------------------------------------- |
-| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `nuphos-file-transfers`        |
-| Skills editáveis                                             | RustFS da máquina       | R2, bucket `nuphos-skills`                |
+| Arquivos de transferência (enviados e baixados pelo Desktop) | RustFS da máquina       | R2, bucket `mexerica-file-transfers`        |
+| Skills editáveis                                             | RustFS da máquina       | R2, bucket `mexerica-skills`                |
 | Diário de auditoria                                          | RustFS da máquina       | RustFS da máquina (não muda)              |
 | Backup                                                       | Banco, RustFS e config. | O mesmo, mais uma cópia dos buckets do R2 |
 
@@ -19,18 +19,18 @@ O diário grava cada lote com bloqueio de objeto (_Object Lock_), para que nem o
 
 A receita do Compose habilita e verifica o Object Lock no bucket do diário antes de sinalizar que o RustFS está pronto. Ao atualizar, use também o `docker-compose.yml` novo e recrie o contêiner do RustFS mantendo o volume atual. O bucket existente é atualizado no lugar, sem ser recriado; a configuração de retenção por objeto continua no backend.
 
-## Por que os buckets mantêm os nomes de hoje
+## Os nomes dos buckets mudam na troca
 
-Cada transferência guarda no banco o nome do bucket e a região do arquivo. Um arquivo enviado antes da troca só baixa depois dela se o bucket do R2 tiver o mesmo nome. Por isso os buckets no R2 se chamam `nuphos-file-transfers` e `nuphos-skills`, e a receita não tem variável para trocar o nome. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
+As transferências antigas não são importadas (as que existem falharam e estão pendentes), então os buckets do R2 podem — e devem — ter nomes novos: `mexerica-file-transfers` e `mexerica-skills`. O nome vem do `.env`: `ARQUIVOS_S3_BALDE_TRANSF` e `ARQUIVOS_S3_BALDE_SKILLS`, com esses padrões quando `ARQUIVOS_S3_ENDPOINT` está definido, e vira `NUPHOS_FILE_TRANSFER_S3_BUCKET` / `ATLAS_SKILLS_BUCKET` no override. Cada transferência e cada arquivo de skill guardam o nome do bucket no banco, então um nome novo só vale para o que for escrito depois da troca. A cópia leva o conteúdo de `nuphos-skills` do RustFS para `mexerica-skills` do R2; as transferências não precisam ir. A região fica `us-east-1`, que o R2 aceita como apelido da região `auto`.
 
 ## O que criar na Cloudflare antes
 
 No painel da Cloudflare, em R2:
 
-1. Crie os buckets `nuphos-file-transfers` e `nuphos-skills`, com localização automática. Não ligue acesso público nem domínio próprio: o Desktop envia e baixa por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai do processo do Desktop, não de uma página web.
+1. Crie os buckets `mexerica-file-transfers` e `mexerica-skills`, com localização automática. Não ligue acesso público nem domínio próprio: celular, Desktop e o computador do bot enviam e baixam por endereço assinado, válido por 15 minutos, direto na API S3. Não precisa de regra de CORS: o envio sai dos aplicativos, não de uma página web.
 2. Crie um token de API do R2 com permissão _Object Read & Write_, restrito a esses dois buckets. Anote a _Access Key ID_ e a _Secret Access Key_ no cofre de senhas. Não use o token do bucket de backup: são chaves separadas.
 3. Anote o endereço da API S3 da conta, `https://<ID_DA_CONTA>.r2.cloudflarestorage.com`.
-4. No `nuphos-file-transfers`, crie uma regra de ciclo de vida que apaga os objetos com mais de 2 dias. O backend apaga do banco o registro de cada transferência depois de 24 horas, mas não apaga o arquivo no bucket: quem apaga é essa regra. Sem ela, os arquivos se acumulam no R2 e em cada backup.
+4. No `mexerica-file-transfers`, crie uma regra de ciclo de vida que apaga os objetos com mais de 1 dia. O arquivo é de passagem: quando o computador do bot confirma que baixou, o backend apaga o objeto na hora, e o registro da transferência some depois de 24 horas. A regra é só a rede de segurança para o que nunca foi confirmado. Sem ela, os arquivos esquecidos se acumulam no R2 e em cada backup.
 
 ## Antes do dia
 
@@ -121,7 +121,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
 
    As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. Ele segue a última cópia conferida, que anota na marca o endereço e o bucket de cada armazenamento: depois da ida, só conclui com os dois armazenamentos no endereço e nos buckets para onde a cópia foi. Se o `.env` mudou de endereço ou de bucket depois da cópia, ele recusa e a marca continua. A marca suspende o backup, mas não bloqueia o tráfego. Bloqueie o acesso dos clientes, mantenha o backend parado e verifique se houve gravações no destino divergente. Se houve, ou se não der para provar que não houve, preserve os dois lados e reconcilie os objetos antes de religar. Só então volte a configuração ao destino da cópia ou faça uma nova cópia conferida. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
 
-9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
+9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `mexerica-file-transfers` mostra o objeto novo em `transfers/`; depois que o computador do bot confirma a entrega, o objeto some.
 
 10. Rode o backup de novo e confira no registro a linha dos arquivos de fora:
 

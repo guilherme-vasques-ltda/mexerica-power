@@ -15,6 +15,8 @@ export type StorageCapabilities = {
 export const NO_STORAGE: StorageCapabilities = { botStorage: false, shared: false, quota: false }
 
 export const BOT_FOLDERS = [
+  'midias',
+  'artifacts',
   'recebidos',
   'gerados',
   'whatsapp',
