@@ -148,7 +148,12 @@ export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string
   const api = apiUrl || null
 
   if (!SAFE.test(token) || (api && !SAFE.test(api))) throw new Error('Unexpected join token')
-  const env = [api && `NUPHOS_API_URL='${api}'`, `NUPHOS_JOIN_TOKEN='${token}'`]
+  const env = [
+    api && `MEXERICA_API_URL='${api}'`,
+    api && `NUPHOS_API_URL='${api}'`,
+    `MEXERICA_JOIN_TOKEN='${token}'`,
+    `NUPHOS_JOIN_TOKEN='${token}'`,
+  ]
     .filter(Boolean)
     .join(' ')
 

@@ -81,7 +81,7 @@ assert api(root + '/agent-triggers/scheduler-status')['cronEnabled'] is False
 print('PASS: email sign-in and team creation; cron is disabled', flush=True)
 
 admin_email = f'compose-admin-{time.time_ns()}@example.com'
-out = compose('exec', '-T', 'backend', 'nuphos-admin', 'bootstrap',
+out = compose('exec', '-T', 'backend', 'mexerica-admin', 'bootstrap',
               '--email', admin_email, '--team', 'Compose admin')
 admin_team = re.search(r'ATLAS_ADMIN_TEAM_ID=([0-9a-f]{24})', out).group(1)
 admin_code = re.search(r'\): (\d{6})$', out, re.M).group(1)
@@ -89,9 +89,9 @@ user_token, token = token, None
 token = api('/auth/email/verify-code', {'email': admin_email, 'code': admin_code})['token']
 assert admin_team in [team['id'] for team in api('/teams')['teams']]
 admin_token, token = token, user_token
-join = compose('exec', '-T', 'backend', 'nuphos-admin', 'join-token', '--team', admin_team)
+join = compose('exec', '-T', 'backend', 'mexerica-admin', 'join-token', '--team', admin_team)
 join_token = re.search(r'nbj_[A-Za-z0-9_-]{20,}', join).group(0)
-print('PASS: nuphos-admin bootstrap signs in to its team and issues a join token', flush=True)
+print('PASS: mexerica-admin bootstrap signs in to its team and issues a join token', flush=True)
 
 # The runtime stays unjoined until it has a token. Keep it exported so the later
 # `compose` calls keep it set, as a `.env` entry would.

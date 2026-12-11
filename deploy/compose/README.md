@@ -59,13 +59,13 @@ Or create the user and team from the backend container, which works the same on
 a production stack with no mail service:
 
 ```sh
-docker compose exec backend nuphos-admin bootstrap --email me@example.com --team Local
+docker compose exec backend mexerica-admin bootstrap --email me@example.com --team Local
 ```
 
 It prints the team id, a sign-in code valid for 10 minutes, and an
 `ATLAS_ADMIN_TEAM_ID=<id>` line. Running it again reuses the same user and team.
 Add the line to `.env` and run `docker compose up -d backend` to turn on `/admin`
-for that team. `nuphos-admin sign-in-code --email <email>` prints a code for
+for that team. `mexerica-admin sign-in-code --email <email>` prints a code for
 anyone else: on a backend without Resend (`RESEND_API_KEY` and
 `NUPHOS_EMAIL_FROM` unset) email sign-in is otherwise off, and **Continue with
 email** goes through only while such a code is waiting.
@@ -76,7 +76,7 @@ A server nobody signs in on joins with a one-time token, without a browser or
 `nuphos login --device`:
 
 ```sh
-docker compose exec backend nuphos-admin join-token --team <team-id> --label build-vm
+docker compose exec backend mexerica-admin join-token --team <team-id> --label build-vm
 ```
 
 It joins as the team owner's computer. The compose runtime does this for you (see [Connect the runtime](#connect-the-runtime)). On another server, run the command it prints
@@ -109,10 +109,10 @@ The desktop app's sign-in is stored in `~/.config/mexerica/desktop.yaml` (on mac
 
 The `runtime` service starts `nuphos agent --join`, so it appears under Settings → Computers like any server. It needs no port, password or console.
 
-1. Print a join token for your team (the team id is in the `nuphos-admin bootstrap` output above):
+1. Print a join token for your team (the team id is in the `mexerica-admin bootstrap` output above):
 
    ```sh
-   docker compose exec backend nuphos-admin join-token --team <team-id> --label compose-runtime
+   docker compose exec backend mexerica-admin join-token --team <team-id> --label compose-runtime
    ```
 
 2. Put the `nbj_…` token in `.env` as `NUPHOS_JOIN_TOKEN=` and start the runtime:
@@ -121,7 +121,7 @@ The `runtime` service starts `nuphos agent --join`, so it appears under Settings
    docker compose up -d runtime
    ```
 
-   Leave the token in `.env`. The runtime saves its own credential on the `runtime-home` volume the first time and uses that on later starts; the token itself is single use. With no token set, the runtime discards that credential and starts unjoined (serving its setup console on port 8080, which is not published). `NUPHOS_API_URL` defaults to `http://backend:3000`, the address the runtime reaches inside the compose network (the URL `join-token` prints is for hosts outside it).
+   Leave the token in `.env`. The runtime saves its own credential on the `runtime-home` volume the first time and uses that on later starts; the token itself is single use. With no token set, the runtime discards that credential and starts unjoined (serving its setup console on port 8080, which is not published). `MEXERICA_API_URL` (o antigo `NUPHOS_API_URL` também vale) defaults to `http://backend:3000`, the address the runtime reaches inside the compose network (the URL `join-token` prints is for hosts outside it).
 
 3. Sign the runtime in to Claude once, with:
 
@@ -219,9 +219,9 @@ With the Helm chart, add both variables to `backend.extraEnv`.
 **See the last report and switch it off or on** without a restart:
 
 ```sh
-docker compose exec backend nuphos-admin telemetry       # status and the exact last payload
-docker compose exec backend nuphos-admin telemetry off   # stop sending
-docker compose exec backend nuphos-admin telemetry on    # resume
+docker compose exec backend mexerica-admin telemetry       # status and the exact last payload
+docker compose exec backend mexerica-admin telemetry off   # stop sending
+docker compose exec backend mexerica-admin telemetry on    # resume
 ```
 
 Admins can do the same over HTTP with `GET /admin/telemetry` and
