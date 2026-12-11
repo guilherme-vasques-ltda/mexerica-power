@@ -99,7 +99,7 @@ const boundaries: Record<string, Record<string, unknown>> = {
     askAccessibility: () => {},
     macScreenApp: () => ({ deps: () => ({}) }),
   },
-  './model-probe.ts': { bundledModelProbe: () => noop },
+  './bundled-model-probe.ts': { bundledModelProbe: () => noop },
   './openab-process.ts': { OpenabProcess: class {} },
   './sleep-prevention-electron.ts': {},
 }

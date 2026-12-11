@@ -92,7 +92,7 @@ export function PaneAgentPage({
           onImportConsumed={onPagePendingImportConsumed}
           pendingPrompt={pendingChatPrompt}
           onPromptConsumed={onChatPromptConsumed}
-          onTitleChange={(title, reportedSessionId, agentRuntime) => {
+          onTitleChange={(title, reportedSessionId, agentRuntime, _canRename, runtimeId) => {
             // Reported with its session because the publish also fires on a
             // session change, while the panel still holds the outgoing
             // conversation — a stale title would flicker through both the tab
@@ -103,11 +103,20 @@ export function PaneAgentPage({
             setPageMeta({
               pageKey: 'team.agent',
               title: title || t('Task'),
-              iconKey: `${reportedSessionId ?? 'new'}:${agentRuntime ?? ''}`,
+              iconKey: `${reportedSessionId ?? 'new'}:${agentRuntime ?? ''}:${runtimeId ?? ''}`,
               icon: reportedSessionId ? (
-                <AgentAvatar agentId={reportedSessionId} provider={agentRuntime} size={16} />
+                <AgentAvatar
+                  agentId={reportedSessionId}
+                  provider={agentRuntime}
+                  runtimeId={runtimeId}
+                  size={16}
+                />
               ) : (
-                <AgentProviderIcon provider={agentRuntime} className="h-3.5 w-3.5" />
+                <AgentProviderIcon
+                  provider={agentRuntime}
+                  runtimeId={runtimeId}
+                  className="h-3.5 w-3.5"
+                />
               ),
               canonicalHref: pageHref,
             })

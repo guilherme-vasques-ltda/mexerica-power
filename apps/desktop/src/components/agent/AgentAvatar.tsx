@@ -21,6 +21,7 @@ export function AgentAvatar({
   avatar,
   avatarBackground,
   provider,
+  runtimeId,
   size = 24,
   sidebar = false,
   animated = false,
@@ -35,6 +36,8 @@ export function AgentAvatar({
   /** The tint its face sits on, as last fetched; like `avatar`, a newer one seen in the app wins. */
   avatarBackground?: string
   provider?: AgentProvider | null
+  /** The runtime when known, so a Connect your AI card wears its own mark as the badge too. */
+  runtimeId?: string
   size?: number
   sidebar?: boolean
   /** Cycles the frames of this agent's state, as the Bots list does. Elsewhere the face holds the state's first frame; hover still blinks a free one. */
@@ -69,7 +72,11 @@ export function AgentAvatar({
   // Center the badge on the lower-right arc, including on uploaded circular photos.
   const badgeInset = (box - badgeSize) / 2 - box / Math.sqrt(8)
   const runtime = (
-    <AgentProviderIcon provider={provider} style={{ width: '100%', height: '100%' }} />
+    <AgentProviderIcon
+      provider={provider}
+      runtimeId={runtimeId}
+      style={{ width: '100%', height: '100%' }}
+    />
   )
 
   return (
@@ -109,7 +116,12 @@ export function AgentAvatar({
             </>
           )}
           {showBadge && provider && (
-            <AgentRuntimeBadge provider={provider} size={badgeSize} inset={badgeInset} />
+            <AgentRuntimeBadge
+              provider={provider}
+              runtimeId={runtimeId}
+              size={badgeSize}
+              inset={badgeInset}
+            />
           )}
         </>
       ) : (
@@ -144,10 +156,12 @@ function runtimeBadgeSize(face: number): number {
 /** Decorative runtime disc on a Bot's face. */
 function AgentRuntimeBadge({
   provider,
+  runtimeId,
   size,
   inset,
 }: {
   provider: AgentProvider
+  runtimeId?: string
   size: number
   inset: number
 }) {
@@ -158,7 +172,11 @@ function AgentRuntimeBadge({
       className="absolute flex items-center justify-center rounded-full bg-main p-px text-secondary"
       style={{ width: size, height: size, right: inset, bottom: inset }}
     >
-      <AgentProviderIcon provider={provider} style={{ width: '100%', height: '100%' }} />
+      <AgentProviderIcon
+        provider={provider}
+        runtimeId={runtimeId}
+        style={{ width: '100%', height: '100%' }}
+      />
     </span>
   )
 }
