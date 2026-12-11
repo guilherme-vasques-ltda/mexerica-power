@@ -362,7 +362,7 @@ private fun AutomationSheet(
             Spacer(Modifier.height(16.dp))
             val rule = automation.scheduleDescription ?: automation.cronExpression
             if (rule != null) InfoRow(R.drawable.mexerica_home_repeat, stringResource(R.string.mexerica_home_repeats),
-                listOfNotNull(rule, automation.timeZone).joinToString(" · "))
+                listOfNotNull(rule, automation.timeZone?.takeUnless { it in rule }).joinToString(" · "))
             val next = if (enabled) AgendaCalendar.next(runs, automation.id, Instant.now()) else emptyList()
             InfoRow(R.drawable.mexerica_home_clock, stringResource(R.string.mexerica_home_upcoming),
                 if (next.isEmpty()) stringResource(R.string.mexerica_home_paused).takeIf { !enabled } ?: "—"
