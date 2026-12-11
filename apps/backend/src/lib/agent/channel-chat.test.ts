@@ -1840,9 +1840,11 @@ describe('a channel wake cut off by a runtime restart', () => {
     const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
 
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    // Since the origin's 0.180.0 the peek no longer holds before a file post (`upTo` is
+    // the last post); the file is protected by the wake rollback below, not by the cursor.
     expect(
       (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)).upTo,
-    ).toBe(0)
+    ).toBe(1)
     await cutOff(pending, 'answer to the text, not the file', 0)
 
     expect(pending).toHaveLength(1)

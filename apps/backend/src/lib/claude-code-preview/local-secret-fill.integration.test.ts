@@ -64,8 +64,8 @@ test('both fields of a card are accepted and read back exactly as they were save
   for (const name of ['EMAIL', 'PASSWORD'] as const) {
     const [root, batch, index, file] = relative(workspace, paths[name]).split(sep)
 
-    expect([root, index, file]).toEqual(['.nuphos-attachments', '0', name])
-    expect(batch).toStartWith('nuphos-attachments-')
+    expect([root, index, file]).toEqual(['.mexerica-attachments', '0', name])
+    expect(batch).toStartWith('mexerica-attachments-')
     expect(fillProblem(fields(paths[name]))).toBeUndefined()
     const { data } = await readSecret(paths[name])
 

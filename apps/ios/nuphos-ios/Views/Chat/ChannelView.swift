@@ -701,6 +701,11 @@ private struct ChannelPostRow: View {
                 if !downloads.isEmpty {
                     TransferCard(groupIds: downloads, fromUser: false, files: read(downloads), resolve: channel.transferGroup)
                 }
+                if !post.sending, !post.isRecord {
+                    MexericaReactionBar(sessionId: channel.channelId, teamId: channel.teamId, messageId: post.id, server: post.reactions,
+                                        mayReply: channel.loaded && !channel.readOnly, trailing: mine,
+                                        reload: { await channel.refresh(force: true) })
+                }
             }
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contextMenu {

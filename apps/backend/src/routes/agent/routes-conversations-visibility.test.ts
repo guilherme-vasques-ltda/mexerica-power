@@ -9,10 +9,14 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
+import { withPublicBotsOn } from '@/mexerica/public-bots-test-support'
 
 import { agent } from './router'
 
 import type * as dbActual from '@/lib/db'
+
+// These origin tests exercise public-Bot steering; ours stay off by default.
+withPublicBotsOn()
 
 const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const owner = 'bbbbbbbbbbbbbbbbbbbbbbbb'
