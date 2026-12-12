@@ -8,6 +8,10 @@ import { mock, test } from 'node:test'
 type Call = { file: string; args: string[]; env: NodeJS.ProcessEnv; exists: boolean }
 const calls: Call[] = []
 
+const connection = JSON.stringify([
+  { id: 'demo', connections: [{ type: 'credential', id: 'sample' }] },
+])
+
 // Capture the exact launch on every platform. The files are deliberately inert.
 mock.module('node:child_process', {
   namedExports: {
@@ -19,16 +23,29 @@ mock.module('node:child_process', {
       callback: (error: null, stdout: string, stderr: string) => void,
     ) => {
       calls.push({ file, args, env: { ...env }, exists: existsSync(env.HOME ?? '') })
-      callback(null, args[0] === '--version' ? '1.9.0' : '[]', '')
+      const connected = args[1] === 'list' && !calls.some((call) => call.args[1] === 'logout')
+      const list = connected ? connection : '[]'
+
+      callback(null, args[0] === '--version' ? '1.9.0' : list, '')
     },
   },
 })
 
 const { probeAgentCli } = await import('../../local-runtime/agent-cli.ts')
+const { deleteAgentCredentials, logoutOpenCode } =
+  await import('../../local-runtime/agent-credentials.ts')
+const { agentCliEnv, agentEnv, agentLoginEnv } = await import('../../local-runtime/config.ts')
 const { engineVersion } = await import('../../../mexerica/engine-update-run.ts')
 
+function assertProfile(env: NodeJS.ProcessEnv, home: string) {
+  assert.equal(env.HOME, home)
+  assert.equal(env.USERPROFILE, home)
+  assert.equal(env.APPDATA, path.join(home, 'AppData', 'Roaming'))
+  assert.equal(env.LOCALAPPDATA, path.join(home, 'AppData', 'Local'))
+}
+
 for (const provider of ['pi', 'opencode'] as const) {
-  test(`${provider} version checks never borrow the login or personal home`, async (t) => {
+  test(`${provider} uses one managed profile for authentication and execution, and a fresh one for each version check`, async (t) => {
     const root = mkdtempSync(path.join(tmpdir(), 'probe-'))
     const personal = path.join(root, 'personal')
     const managed = path.join(root, 'managed')
@@ -47,6 +64,14 @@ for (const provider of ['pi', 'opencode'] as const) {
     mkdirSync(managed)
     mkdirSync(personal)
     writeFileSync(file, 'fixture', { mode: 0o700 })
+    const authFile = (home: string) => path.join(home, '.pi', 'agent', 'auth.json')
+
+    if (provider === 'pi') {
+      for (const home of [managed, personal]) {
+        mkdirSync(path.dirname(authFile(home)), { recursive: true })
+        writeFileSync(authFile(home), '{"demo":true}')
+      }
+    }
     const outside = await probeAgentCli(provider, env, managed)
     const withoutHome = await probeAgentCli(provider, env, undefined)
 
@@ -55,6 +80,12 @@ for (const provider of ['pi', 'opencode'] as const) {
     assert.equal(withoutHome.loggedIn, null)
     assert.equal(withoutHome.version, '1.9.0')
     assert.equal(await engineVersion(provider, env), '1.9.0')
+
+    assert.equal(outside.loggedIn, true)
+    if (provider === 'pi') {
+      deleteAgentCredentials(provider, managed)
+      assert.ok(!existsSync(authFile(managed)) && existsSync(authFile(personal)))
+    } else assert.equal(await logoutOpenCode(env, managed), false)
 
     const versions = new Set<string>()
     const auth = []
@@ -66,9 +97,7 @@ for (const provider of ['pi', 'opencode'] as const) {
       assert.ok(call.exists && home)
       assert.equal(call.env.SystemRoot, env.SystemRoot)
       assert.equal(call.env.PATH, root)
-      assert.equal(call.env.USERPROFILE, home)
-      assert.equal(call.env.APPDATA, path.join(home, 'AppData', 'Roaming'))
-      assert.equal(call.env.LOCALAPPDATA, path.join(home, 'AppData', 'Local'))
+      assertProfile(call.env, home)
       if (call.args[0] === '--version') {
         assert.notEqual(home, personal)
         assert.notEqual(home, managed)
@@ -80,7 +109,37 @@ for (const provider of ['pi', 'opencode'] as const) {
       }
     }
     assert.equal(versions.size, 3)
-    assert.deepEqual(auth, provider === 'pi' ? [] : ['auth list --standalone --format json'])
-    assert.equal(env.USERPROFILE, personal)
+    const list = 'auth list --standalone --format json'
+
+    assert.deepEqual(
+      auth,
+      provider === 'pi' ? [] : [list, list, 'auth logout demo sample --standalone', list],
+    )
+
+    writeFileSync(path.join(root, `${provider}-login.mjs`), '')
+    const launch = {
+      provider,
+      env,
+      cliPath: file,
+      agentHome: managed,
+      bundle: { root, openab: path.join(root, 'openab'), adapters: {} },
+      adapter: { entry: 'agent', bridge: 'bridge', version: '1' },
+      nodeExecPath: process.execPath,
+      workspace: root,
+      openabHome: path.join(root, 'openab-home'),
+      port: 0,
+      authKey: '',
+    }
+
+    assertProfile(agentEnv(launch), managed)
+    assertProfile(agentLoginEnv(launch), managed)
+    assertProfile(env, personal)
+  })
+
+  test(`${provider} does not add Windows paths when none are inherited`, () => {
+    const env = agentCliEnv({ provider, env: {}, cliPath: provider, agentHome: 'managed' })
+
+    assert.equal(env.HOME, 'managed')
+    for (const key of ['USERPROFILE', 'APPDATA', 'LOCALAPPDATA']) assert.ok(!(key in env))
   })
 }

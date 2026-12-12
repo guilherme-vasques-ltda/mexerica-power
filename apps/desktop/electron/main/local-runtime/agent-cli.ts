@@ -7,7 +7,7 @@ import path from 'node:path'
 
 import { antigravityStatus } from '../../../../runtime/image/antigravity-status.mjs'
 import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
-import { probeCliEnv, withVersionEnv } from '../mexerica/engine/probe.ts'
+import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
 import { readAccountKey } from './agent-account.ts'
 import { appManagedCli, homeOf } from './agent-cli-apps.ts'
@@ -15,6 +15,7 @@ import { locateAgentCli } from './agent-cli-find.ts'
 import { OPENCODE_AUTH_LIST, parseOpenCodeAuthList } from './agent-cli-opencode.ts'
 import { CODEX_MIN_VERSION, olderThan, versionOf } from './agent-cli-version.ts'
 import { claudeKeychainService } from './claude-keychain.ts'
+import { agentCliEnv } from './config.ts'
 import { homeLogin } from './providers.ts'
 
 import type { LocalAgentProvider } from './providers.ts'
@@ -227,7 +228,7 @@ export async function probeAgentCli(
   // Finding the executable uses the shell; checking its login uses the runtime's home.
   // Never report the shell's login if the isolated home could not be prepared.
   const runtimeEnv = agentHome
-    ? probeCliEnv({ provider, env, agentHome, cliPath: file })
+    ? agentCliEnv({ provider, env, agentHome, cliPath: file })
     : undefined
   let dshVersion: string | undefined
   let dshUsable = false
