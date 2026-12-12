@@ -19,6 +19,16 @@ export type Evidence = {
 }
 
 const isRule = (file: string) => /^(?:agents|claude)\.md$/i.test(file)
+const withoutComments = (text: string) => {
+  let previous
+
+  do {
+    previous = text
+    text = text.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  } while (text !== previous)
+
+  return text
+}
 const clean = (text: string) =>
   text
     .replace(/\p{Cf}/gu, '')
@@ -31,9 +41,8 @@ export function overview(files: ProjectSource[], previous?: Overview): Overview 
   const fingerprint = [readme?.hash, manifest?.hash].join('/')
 
   if (previous?.fingerprint === fingerprint) return previous
-  const lines = readme?.text
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/```[\s\S]*?```/g, '')
+  const lines = (readme && withoutComments(readme.text))
+    ?.replace(/```[\s\S]*?```/g, '')
     .replace(/^ {0,3}#{1,6}[ \t].*/gm, '')
     .replace(/!?\[([^\]]{0,180})\]\([^)]{0,300}\)/g, '$1')
     .split(/\n[ \t\r]*\n/)
