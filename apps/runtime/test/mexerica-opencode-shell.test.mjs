@@ -8,6 +8,7 @@ import { assertOpenCodeDenials } from '../image/mexerica/opencode-v2-config.mjs'
 import { openCodeShellPolicy } from '../image/mexerica/opencode-shell.mjs'
 
 const permission = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission
+const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
 
 test('the OpenCode shell is denied by default', () => {
   assert.deepEqual(permission(openCodeShellPolicy({}, {})), { bash: 'deny' })
@@ -74,5 +75,50 @@ test('the compatible provider check requires the shell denial in the effective c
   assert.throws(
     () => assertOpenCodeDenials(env, { permission: { bash: 'allow' } }, false),
     /does not carry the permissions/,
+  )
+})
+
+test("the project's OpenCode configuration is not read", () => {
+  assert.equal(openCodeShellPolicy({}, {}).OPENCODE_DISABLE_PROJECT_CONFIG, '1')
+  assert.equal(
+    agentEnv('opencode', undefined, { HOME: tmpdir() }).OPENCODE_DISABLE_PROJECT_CONFIG,
+    '1',
+  )
+})
+
+test("every agent's rules end with the shell rule, built-in agents included", () => {
+  const sessionConfig = {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({
+      agent: {
+        title: { disable: true },
+        build: { model: 'a/b', permission: { bash: 'allow', '*': 'allow' } },
+        review: { permission: 'allow' },
+        broken: 'x',
+      },
+    }),
+  }
+  const denied = agents(openCodeShellPolicy(sessionConfig, {}))
+
+  assert.deepEqual(Object.keys(denied).sort(), [
+    'broken',
+    'build',
+    'explore',
+    'general',
+    'plan',
+    'review',
+    'title',
+  ])
+  assert.deepEqual(denied.title, { disable: true, permission: { bash: 'deny' } })
+  assert.equal(denied.build.model, 'a/b')
+  assert.deepEqual(Object.entries(denied.build.permission), [
+    ['*', 'allow'],
+    ['bash', 'deny'],
+  ])
+  assert.deepEqual(denied.review.permission, { '*': 'allow', bash: 'deny' })
+  for (const name of ['plan', 'general', 'explore', 'broken'])
+    assert.deepEqual(denied[name], { permission: { bash: 'deny' } })
+  assert.deepEqual(
+    agents(openCodeShellPolicy(sessionConfig, { MEXERICA_OPENCODE_SHELL: 'ask' })).build.permission,
+    { '*': 'allow', bash: 'ask' },
   )
 })
