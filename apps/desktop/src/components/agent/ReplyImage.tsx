@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
+import { currentImageTrust } from '../../mexerica/current-image-trust'
+import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { toast } from '../ui/toast'
 
@@ -28,6 +30,23 @@ function lightboxItem(
   return { url, fileName: file.fileName, video: kind === 'video' }
 }
 
+/** An image from another site, which loads only when the person clicks it. */
+function ExternalImageCard({ host, onLoad }: { host: string; onLoad: () => void }) {
+  return (
+    <button
+      type="button"
+      className="my-1 flex max-w-full cursor-pointer items-center justify-center rounded-lg border border-line-control px-4 py-6 text-sm text-secondary hover:text-main"
+      onClick={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        onLoad()
+      }}
+    >
+      {t('Click to load image from {domain}', { domain: host })}
+    </button>
+  )
+}
+
 /**
  * Any other markdown or HTML image (GitHub bodies and comments included):
  * clicking it opens the shared lightbox, even when the image sits inside a link.
@@ -44,9 +63,27 @@ export function MarkdownImage({
   height?: number | string
 }) {
   const [preview, setPreview] = useState<number | null>(null)
+  const [, setApproved] = useState(0)
 
   if (!src) return null
   if (isOriginHostUrl(src)) return alt?.trim() ? <span>{alt}</span> : null
+  const trust = currentImageTrust()
+
+  if (!approvedImages.has(src) && !loadsOnItsOwn(src, trust)) {
+    const host = cardHost(src, trust.page)
+
+    if (!host) return alt?.trim() ? <span>{alt}</span> : null
+
+    return (
+      <ExternalImageCard
+        host={host}
+        onLoad={() => {
+          approvedImages.add(src)
+          setApproved((count) => count + 1)
+        }}
+      />
+    )
+  }
   const name = alt?.trim() ? alt : (src.split(/[?#]/)[0].split('/').pop() ?? t('Image'))
 
   return (

@@ -1001,6 +1001,7 @@
   "Click the screen to follow its links, {left} {right} to move, {esc} to leave": "Clique na tela para seguir os links, {left} {right} para mover, {esc} para sair",
   "Click to deselect all; hover for individual roles": "Clique para desmarcar tudo; passe o cursor para ver cada função",
   "Click to enlarge": "Clique para ampliar",
+  "Click to load image from {domain}": "Clique para carregar imagem de {domain}",
   "Click to select all; hover for individual roles": "Clique para marcar tudo; passe o cursor para ver cada função",
   "Click {action}.": "Clique em {action}.",
   "Click {button}": "Clique em {button}",

@@ -1001,6 +1001,7 @@
   "Click the screen to follow its links, {left} {right} to move, {esc} to leave": "画面をクリックでリンク先へ、{left} {right} で移動、{esc} で終了",
   "Click to deselect all; hover for individual roles": "クリックですべて選択解除、ホバーで個別のロールを表示",
   "Click to enlarge": "クリックで拡大",
+  "Click to load image from {domain}": "クリックして {domain} の画像を読み込む",
   "Click to select all; hover for individual roles": "クリックですべて選択、ホバーで個別のロールを表示",
   "Click {action}.": "{action} をクリックします。",
   "Click {button}": "{button} をクリック",

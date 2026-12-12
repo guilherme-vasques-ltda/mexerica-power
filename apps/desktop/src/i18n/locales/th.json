@@ -1001,6 +1001,7 @@
   "Click the screen to follow its links, {left} {right} to move, {esc} to leave": "คลิกหน้าจอเพื่อไปตามลิงก์ {left} {right} เพื่อเลื่อน {esc} เพื่อออก",
   "Click to deselect all; hover for individual roles": "คลิกเพื่อเลิกเลือกทั้งหมด วางเมาส์เพื่อดูแต่ละบทบาท",
   "Click to enlarge": "คลิกเพื่อขยาย",
+  "Click to load image from {domain}": "คลิกเพื่อโหลดรูปภาพจาก {domain}",
   "Click to select all; hover for individual roles": "คลิกเพื่อเลือกทั้งหมด วางเมาส์เพื่อดูแต่ละบทบาท",
   "Click {action}.": "คลิก {action}",
   "Click {button}": "คลิก {button}",
