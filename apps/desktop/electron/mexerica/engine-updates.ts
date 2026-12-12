@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Keeps the engines found on this computer (OpenCode, Claude Code, Codex, ...) current without anyone
 // opening a terminal. The engines stop updating themselves behind the shim, so the Desktop runs each one's
 // own update command: at launch, every few hours, and when a failed one is retried. It waits while a task
@@ -5,12 +6,17 @@
 //
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
+import { LOCAL_AGENT_PROVIDERS } from '../main/local-runtime/providers.ts'
+
 import type {
   EngineUpdateEntry,
   EngineUpdateStatus,
   EngineUpdatesState,
 } from '../../src/mexerica/engine-updates/contract.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
+
+const external = (name: string) =>
+  name !== 'custom' && LOCAL_AGENT_PROVIDERS.some((provider) => provider === name)
 
 export const ENGINE_UPDATE_EVERY_MS = 6 * 60 * 60_000
 export const ENGINE_UPDATE_RETRY_MS = 60 * 60_000
@@ -51,7 +57,10 @@ export function parseEnginePersisted(value: unknown): EnginePersisted {
   return {
     enabled: typeof raw.enabled === 'boolean' ? raw.enabled : true,
     ...(typeof raw.lastRunAt === 'number' ? { lastRunAt: raw.lastRunAt } : {}),
-    engines: raw.engines && typeof raw.engines === 'object' ? raw.engines : {},
+    engines:
+      raw.engines && typeof raw.engines === 'object'
+        ? Object.fromEntries(Object.entries(raw.engines).filter(([id]) => external(id)))
+        : {},
   }
 }
 
@@ -112,6 +121,7 @@ export class EngineUpdates {
 
   /** Asks for another try at the engine given, or at each one that failed; the next tick runs it. */
   retry(provider?: LocalAgentProvider): void {
+    if (provider && !external(provider)) return
     if (provider) this.forced.add(provider)
     else for (const [name, status] of this.status) if (status === 'failed') this.forced.add(name)
   }
@@ -144,7 +154,7 @@ export class EngineUpdates {
   }
 
   private async round(): Promise<void> {
-    const installed = await this.deps.installed()
+    const installed = (await this.deps.installed()).filter(({ provider }) => external(provider))
     const rows = await Promise.all(
       installed.map(async (engine) => ({
         engine,

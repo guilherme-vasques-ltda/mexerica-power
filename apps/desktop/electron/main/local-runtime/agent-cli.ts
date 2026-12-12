@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -209,8 +210,13 @@ export async function probeAgentCli(
   env: NodeJS.ProcessEnv,
   agentHome: string | undefined,
 ): Promise<AgentCliStatus> {
-  const file = await locateAgentCli(provider, env)
+  let file: string | null
 
+  try {
+    file = await locateAgentCli(provider, env)
+  } catch {
+    return { installed: false, error: 'Could not verify the external runtime location.' }
+  }
   if (!file) return { installed: false }
   // Finding the executable uses the shell; checking its login uses the runtime's home.
   // Never report the shell's login if the isolated home could not be prepared.
@@ -252,10 +258,14 @@ export async function probeAgentCli(
       }
     }
   }
+  const isolated = provider === 'pi' || provider === 'opencode'
+
+  if (isolated && runtimeEnv && agentHome) runtimeEnv.USERPROFILE = agentHome
+  const versionEnv = isolated ? runtimeEnv : env
+  const readVersion = () =>
+    versionEnv && run(file, ['--version'], versionEnv).then(versionOf, () => {})
   const [version, auth, accountKey] = await Promise.all([
-    provider === 'dsh'
-      ? Promise.resolve(dshVersion)
-      : run(file, ['--version'], env).then(versionOf, () => {}),
+    provider === 'dsh' ? Promise.resolve(dshVersion) : readVersion(),
     loginOf(provider, file, runtimeEnv, agentHome),
     runtimeEnv ? readAccountKey(provider, runtimeEnv) : undefined,
   ])

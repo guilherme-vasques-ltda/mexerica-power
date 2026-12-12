@@ -1,8 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
 import { run } from '../main/local-runtime/agent-cli.ts'
 import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
 import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
+import { agentCliEnv } from '../main/local-runtime/config.ts'
 
 import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
@@ -18,7 +24,18 @@ export async function engineVersion(
 ): Promise<string | undefined> {
   const file = await locateAgentCli(provider, env)
 
-  return file ? versionOf(await run(file, ['--version'], env)) : undefined
+  if (!file) return
+  if (provider !== 'pi' && provider !== 'opencode')
+    return versionOf(await run(file, ['--version'], env))
+  const agentHome = mkdtempSync(path.join(tmpdir(), 'mexerica-version-'))
+
+  try {
+    const scoped = agentCliEnv({ provider, cliPath: file, agentHome, env })
+
+    return versionOf(await run(file, ['--version'], { ...scoped, USERPROFILE: agentHome }))
+  } finally {
+    rmSync(agentHome, { recursive: true, force: true })
+  }
 }
 
 const majorOf = (version?: string) => Number.parseInt(version ?? '', 10)

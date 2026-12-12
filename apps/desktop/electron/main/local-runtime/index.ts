@@ -21,6 +21,8 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
+import { reserveEngine } from '../mexerica/engine/external.ts'
+import { EngineHost } from '../mexerica/engine/host.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -184,6 +186,22 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   log: logLocalTool,
 })
 
+// Development only. The local host has no entry in the CLI catalog or device tunnel.
+export const developmentEngine = !devBuild()
+  ? undefined
+  : new EngineHost({
+      root: dataDir(),
+      file: reserveEngine(path.join(app.getAppPath(), 'node_modules', '.cache', 'mexerica-engine')),
+      keys: providerKeys,
+      identity: () => {
+        const { userId, token, api } = authSession.context()
+
+        return token && userId && userId === controller.state().userId
+          ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
+          : null
+      },
+    })
+
 // The tunnel status names the app's update: announce a change, not every progress tick.
 let announcedApp = ''
 
@@ -246,6 +264,7 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
+    developmentEngine?.close()
     mexericaAi.follow(account.token ? account.userId : null)
     void controller.setUser(userId)
   }
@@ -261,6 +280,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
+  developmentEngine?.close()
   mexericaAi.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()
