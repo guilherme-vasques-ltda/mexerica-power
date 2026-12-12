@@ -10,6 +10,7 @@ import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff
 import { useEmail } from '@/lib/test/doubles/email'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useObservability } from '@/lib/test/doubles/observability'
+import { useRedis } from '@/lib/test/doubles/redis'
 import { resetLocalQuota } from '@/lib/local-quota'
 
 type Doc = Record<string, unknown>
@@ -85,6 +86,10 @@ useObservability({
     logged.push({ event, properties })
   },
 })
+
+let redisConfigured = false
+
+useRedis({ redisEnabled: () => redisConfigured })
 
 let quota: 'allowed' | 'limited' | 'unavailable' = 'unavailable'
 const quotaKeys: string[] = []
@@ -216,6 +221,50 @@ describe('email OTP abuse limits', () => {
     await expect(requestEmailOtp('late@example.com', '203.0.113.50')).rejects.toMatchObject({
       code: 'otp_cooldown',
     })
+  })
+
+  test('with Redis configured but down the caps are still counted, and the outage is logged', async () => {
+    config.email.devLogOtp = true
+    redisConfigured = true
+    try {
+      for (let i = 0; i < 10; i++) {
+        await requestEmailOtp('down@example.com', `203.0.113.${i}`)
+        otps.clear()
+      }
+      await expect(requestEmailOtp('down@example.com', '203.0.113.99')).rejects.toMatchObject({
+        code: 'otp_cooldown',
+      })
+      expect(logged.some((line) => line.event === 'auth.email_otp.quota_unavailable')).toBe(true)
+    } finally {
+      redisConfigured = false
+    }
+  })
+
+  test('plus tags, Gmail dots and case do not open a new daily count', async () => {
+    config.email.devLogOtp = true
+    const variants = [
+      'ab@gmail.com',
+      'a.b@gmail.com',
+      'A.B+news@gmail.com',
+      'ab+x@googlemail.com',
+      'a.b+y@Gmail.com',
+      'ab+1@gmail.com',
+      'ab+2@gmail.com',
+      'a.b+3@gmail.com',
+      'a.b+4@googlemail.com',
+      'ab+5@gmail.com',
+    ]
+
+    for (const [i, address] of variants.entries()) {
+      await requestEmailOtp(address, `203.0.113.${i}`)
+      otps.clear()
+    }
+    await expect(requestEmailOtp('a.b+6@gmail.com', '203.0.113.99')).rejects.toMatchObject({
+      code: 'otp_cooldown',
+    })
+    // A different local part, or the same dots on another provider, is a different mailbox.
+    await expect(requestEmailOtp('abc@gmail.com', '203.0.113.98')).resolves.toBeUndefined()
+    await expect(requestEmailOtp('a.b@example.com', '203.0.113.97')).resolves.toBeUndefined()
   })
 
   test('a shared quota that answers keeps the final say', async () => {
