@@ -28,7 +28,8 @@ const newBot = () => {
 const keyA = randomBytes(32).toString('hex')
 const keyB = randomBytes(32).toString('hex')
 const onlyA = () => sessionSealKeys(keyA)
-const now = new Date('2026-12-05T12:00:00Z')
+// The store stamps contacts with the wall clock, so the test's clock starts there too.
+const now = new Date()
 const at = (days: number) => new Date(now.getTime() + days * 86_400_000)
 const maria = '5511987654321@s.whatsapp.net'
 

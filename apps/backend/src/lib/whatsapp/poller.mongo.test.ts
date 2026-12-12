@@ -7,7 +7,6 @@ import { ObjectId } from 'mongodb'
 import { sealers } from '@/lib/byos/secrets'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
-import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { whatsappRoutes } from '@/routes/whatsapp'
 
@@ -18,18 +17,16 @@ import type { WhatsAppAgent } from './store'
 import type { AuthVariables } from '@/middleware/auth'
 
 const TEAM = new ObjectId().toHexString()
-const MEMBER = 'member-user'
-const OUTSIDER = 'outsider-user'
+const MEMBER = new ObjectId().toHexString()
+const OUTSIDER = new ObjectId().toHexString()
 const KEY = 'whatsapp-key-not-real'
 let viewer = MEMBER
 
-useAuthMiddleware({
-  requireAuth: async (c, next) => {
-    c.set('userId', viewer)
-    await next()
-  },
-})
+// The real auth middleware answers: another suite that loads the whole app binds it first.
 useIdentity({
+  authenticateToken: async (token: string) => ({
+    user: { id: token, email: 'fixture@example.com', name: 'Fixture' },
+  }),
   getTeamMembership: async (userId, teamId) =>
     teamId === TEAM && userId === MEMBER ? ({ role: 'MEMBER' } as never) : null,
 })
@@ -39,10 +36,11 @@ const app = new Hono<{ Variables: AuthVariables }>()
 app.route('/whatsapp', whatsappRoutes)
 app.onError(errorHandler)
 
+const signedIn = () => ({ authorization: `Bearer ${viewer}` })
 const put = (apiKey = KEY, teamId = TEAM) =>
   app.request('/whatsapp', {
     method: 'PUT',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...signedIn() },
     body: JSON.stringify({ teamId, apiKey }),
   })
 const stored = () => whatsappAgents().findOne({ teamId: TEAM, userId: MEMBER })
@@ -189,7 +187,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('WhatsApp agents on a real databa
 
   test('a disconnect stops the loop and removes the sealed key', async () => {
     const agent = await insertAgent({ leaseOwner: 'me' })
-    const response = await app.request(`/whatsapp?teamId=${TEAM}`, { method: 'DELETE' })
+    const response = await app.request(`/whatsapp?teamId=${TEAM}`, {
+      method: 'DELETE',
+      headers: signedIn(),
+    })
 
     expect(response.status).toBe(200)
     expect(await stored()).toBeNull()
@@ -205,13 +206,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('WhatsApp agents on a real databa
 
   test('the status never carries the key, and a non-member is refused', async () => {
     await insertAgent()
-    const status = await app.request(`/whatsapp?teamId=${TEAM}`)
+    const status = await app.request(`/whatsapp?teamId=${TEAM}`, { headers: signedIn() })
     const text = await status.text()
 
     expect(JSON.parse(text)).toEqual({ connected: true, invalid: false })
     expect(text).not.toContain(KEY)
     viewer = OUTSIDER
-    const refused = await app.request(`/whatsapp?teamId=${TEAM}`)
+    const refused = await app.request(`/whatsapp?teamId=${TEAM}`, { headers: signedIn() })
 
     expect(refused.status).toBe(400)
     expect(await refused.text()).not.toContain(KEY)
