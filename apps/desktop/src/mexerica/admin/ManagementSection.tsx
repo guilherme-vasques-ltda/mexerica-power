@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/button'
 import { HeaderEdge } from '../../components/ui/header-edge'
 import { SectionHeader } from '../../views/settings/shared'
 
+import { AccountsTab } from './AccountsTab'
 import { AuditTab } from './AuditTab'
 import { CostTab, MeteringTab } from './MeteringTab'
 import { OverviewTab } from './OverviewTab'
@@ -12,7 +13,7 @@ import { adminText } from './text'
 import { UsageTab } from './UsageTab'
 import { useAdminAccess } from './use-admin'
 
-const TABS = ['overview', 'usage', 'metering', 'cost', 'people', 'audit'] as const
+const TABS = ['overview', 'usage', 'metering', 'cost', 'people', 'accounts', 'audit'] as const
 
 type Tab = (typeof TABS)[number]
 
@@ -22,6 +23,7 @@ const TAB_LABEL: Record<Tab, () => string> = {
   metering: () => adminText('tabMetering'),
   cost: () => adminText('tabCost'),
   people: () => adminText('tabPeople'),
+  accounts: () => adminText('tabAccounts'),
   audit: () => adminText('tabAudit'),
 }
 
@@ -58,6 +60,7 @@ export function ManagementSection() {
         {tab === 'metering' && <MeteringTab month={month} onMonth={setMonth} />}
         {tab === 'cost' && <CostTab month={month} onMonth={setMonth} />}
         {tab === 'people' && <PeopleTab month={month} />}
+        {tab === 'accounts' && <AccountsTab />}
         {tab === 'audit' && <AuditTab />}
       </div>
     </HeaderEdge>

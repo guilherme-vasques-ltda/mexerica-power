@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { isMfaEnabled } from '@/lib/identity/mfa'
 import { createMfaChallenge } from '@/lib/identity/mfa-challenge'
@@ -5,6 +6,7 @@ import { createUserSession } from '@/lib/identity/sessions'
 import { isNewSignIn, sendNewSignInAlert } from '@/lib/identity/sign-in-alert'
 import { signInSource } from '@/lib/request-origin'
 import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { recordSignInCountry } from '@/mexerica/sign-in-country'
 
 import type { NuphosUser } from '@/lib/identity/types'
 import type { Context } from 'hono'
@@ -35,6 +37,8 @@ export async function issueSession(c: Context, user: NuphosUser, viaWebsite = fa
   // Compared with the account's other sessions before this one joins them.
   const isNew = await isNewSignIn(user, source)
   const token = await createUserSession(user.id, source)
+
+  await recordSignInCountry(user.id, user.createdAt, source.country)
 
   if (isNew) void sendNewSignInAlert(user, source)
 
