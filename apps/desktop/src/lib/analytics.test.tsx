@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The real posthog-js in a DOM, with every way out of the page recorded: what
 // matters is what leaves this computer, not which options were passed.
 import assert from 'node:assert/strict'
@@ -126,7 +127,7 @@ test('usage analytics stays off a self-hosted backend, and on Cloud sends only n
   const names = () => events.map((event) => event.event)
 
   assert.ok(names().includes('app_ready'), 'a named product event is sent')
-  assert.ok(requests.length > 0 && requests.every((url) => url.startsWith(HOST)))
+  assert.ok(requests.length > 0 && requests.every((url) => new URL(url).origin === HOST))
   // No autocapture, so nothing of what the button says leaves either.
   assert.ok(!names().includes('$autocapture'), JSON.stringify(names()))
   assert.ok(!JSON.stringify(events).includes(TITLE))
