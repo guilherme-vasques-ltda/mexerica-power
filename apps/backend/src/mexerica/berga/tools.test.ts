@@ -3,8 +3,9 @@ import { expect, test } from 'bun:test'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 
+import { bergaInstructions } from './prompt'
 import { coordinatorRole } from './role'
-import { leaderTools, specialistTools } from './tools'
+import { leaderTools, specialistTools, withoutRequestId } from './tools'
 
 const ctx = { teamId: 'team', userId: 'owner', sessionId: 'session', locale: 'pt-BR' }
 const row = {
@@ -87,4 +88,24 @@ test('a decision cannot request a secret or wake an unrelated session', async ()
 
     expect(JSON.stringify(result.content)).toContain('ordinary decision')
   }
+})
+
+test('the decision card’s own id never reaches the coordinator, and an error passes as it is', async () => {
+  const { toolError, toolResult } = await import('@/lib/mcp/protocol')
+  const asked = toolResult({
+    category: 'approval',
+    question: 'Send the offer?',
+    requestId: 'nuphos-0b8c1f4e-0000-4000-8000-000000000000',
+  })
+  const stripped = withoutRequestId(asked)
+
+  expect(stripped.structuredContent).toEqual({ category: 'approval', question: 'Send the offer?' })
+  expect(JSON.stringify(stripped)).not.toContain('nuphos-')
+  const failed = toolError('A private owner turn is required.')
+
+  expect(withoutRequestId(failed)).toBe(failed)
+})
+
+test('the coordinator is told to name things, never to show an id', () => {
+  expect(bergaInstructions()).toContain('Names, never ids.')
 })

@@ -10,6 +10,7 @@ import {
   MEXERICA_AI_KEY_ENV,
   MEXERICA_AI_TURN_HEADER,
   mexericaAiConfigFile,
+  namesModel,
   offeredModels,
   withMexericaAi,
 } from './ai-gateway.ts'
@@ -53,6 +54,7 @@ type Entry = {
 const ourConfig = (agentHome: string) =>
   JSON.parse(readFileSync(mexericaAiConfigFile(agentHome), 'utf8')) as {
     provider: Record<string, Entry>
+    model?: string
   }
 const entryOf = (agentHome: string) => ourConfig(agentHome).provider['mexerica-ai']
 
@@ -130,6 +132,41 @@ test('OpenCode gets our own config file and a key, never the session', async () 
   })
   assert.deepEqual(Object.keys(entry?.models ?? {}), ['mexerica', 'mexerica-rapido'])
   assert.doesNotMatch(readFileSync(env.OPENCODE_CONFIG ?? '', 'utf8'), new RegExp(SESSION))
+})
+
+test('a new Bot starts on the first IA do Mexerica model, never on a free third-party one', async () => {
+  const run = launch()
+
+  await ai(backend(on).impl).start(run)
+  assert.equal(ourConfig(run.agentHome).model, 'mexerica-ai/mexerica')
+})
+
+test('a model the person named in their own OpenCode files stays the default', async () => {
+  for (const [name, text] of [
+    ['opencode.json', '{ "model": "anthropic/claude-sonnet" }'],
+    [
+      'opencode.jsonc',
+      '{\n  // mine\n  "provider": { "x": { "model": "n" } },\n  "model": "x/y",\n}\n',
+    ],
+  ] as const) {
+    const run = launch()
+    const file = path.join(run.agentHome, '.config', 'opencode', name)
+
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, text)
+    await ai(backend(on).impl).start(run)
+    assert.equal(ourConfig(run.agentHome).model, undefined)
+    assert.ok(entryOf(run.agentHome))
+  }
+})
+
+test('only a top-level model counts as the person’s own default', () => {
+  assert.equal(namesModel('{ "model": "a/b" }'), true)
+  assert.equal(namesModel('{ "model": "" }'), false)
+  assert.equal(namesModel('{ "agent": { "build": { "model": "a/b" } } }'), false)
+  assert.equal(namesModel('{ "x": "model", "small_model": "a/b" }'), false)
+  assert.equal(namesModel('{ /* "model": "a/b" */ "theme": "dark" } // "model": "c/d"'), false)
+  assert.equal(namesModel('not json'), false)
 })
 
 test('the person’s own OpenCode files are never written, on or off', async () => {
@@ -226,7 +263,7 @@ test('an OpenCode config the person chose for the runtime is kept: nothing is of
       return Promise.resolve({} as RunningRuntime)
     },
     stop: () => Promise.resolve(),
-    onExit: () => () => undefined,
+    onExit: () => () => {},
   }
   const options = { ...run, secretEnv: { OPENCODE_CONFIG: '/theirs.json' } }
 
@@ -249,7 +286,7 @@ test('a key ends with its runtime: on exit, on stop, and a new start gets a new 
     onExit: (listener) => {
       exits.push(listener)
 
-      return () => undefined
+      return () => {}
     },
   }
   const wrapped = withMexericaAi(fake, made)
