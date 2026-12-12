@@ -74,8 +74,6 @@ export type LocalRuntimeSummary = {
   probeError?: string
   /** Who signed it in through Nuphos, and when, while it is signed in. */
   signedInBy?: { userId: string; at: string }
-  /** Seen signed in at least once; a host's default agent no one used, or a failed sign-in, has none. */
-  everSignedIn?: true
   /** Provider usage that computer reported; the backend normalizes it. */
   usage?: unknown
   /** When that computer read the usage above. */
@@ -107,21 +105,6 @@ export type RuntimeInstance = {
   starting?: boolean
   createdAt: string
 }
-
-/** A runtime the operator runs themselves: Nuphos only learns where it is and
- *  the password its container was started with. The backend detects the
- *  provider when it is omitted and names the runtime after its host. */
-export type RegisterExternalRuntimeInput = {
-  url: string
-  password: string
-  provider?: RuntimeInstance['provider']
-}
-
-/** Best-effort agent detection for a runtime the operator has not registered
- *  yet, from just the address and password the connect form collects.
- *  `provider` is null when the runtime is unreachable or its adapter did not
- *  identify itself. */
-export type ExternalRuntimeProviderProbe = { provider: RuntimeInstance['provider'] | null }
 
 export type UpdateRuntimeInput = {
   label?: string

@@ -8,6 +8,12 @@ import SwiftUI
 import UIKit
 #endif
 
+extension EnvironmentValues {
+    /// Set where a message's text can take a reaction: its selection menu offers
+    /// Add reaction, which calls this. Nil where it cannot.
+    @Entry var addReaction: (() -> Void)?
+}
+
 /// Text rendered as Markdown, only as wide as it needs; a transcript that
 /// wants a full-width column frames it. Wraps the package's
 /// `MarkdownTextView` directly (its SwiftUI `MarkdownView` wires no link
@@ -196,7 +202,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
     let onLink: ((URL) -> Void)?
 
     func makeUIView(context: Context) -> MarkdownTextView {
-        let view = MarkdownTextView()
+        let view = ReactionMenuMarkdownTextView()
         view.theme = theme
         view.setContentHuggingPriority(.required, for: .vertical)
         view.setContentCompressionResistancePriority(.required, for: .vertical)
@@ -217,6 +223,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         context.coordinator.onLink = onLink
         context.coordinator.plain = plain
         context.coordinator.keepsLineBreaks = keepsLineBreaks
+        (view as? ReactionMenuMarkdownTextView)?.addReaction = context.environment.addReaction
         view.textLabelView.isSelectable = selectable
         context.coordinator.setTextThrottled(text, theme: theme, on: view)
         context.coordinator.selectText(request: selectionRequest, in: view)
@@ -324,9 +331,9 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             let content = if plain {
                 MarkdownContent(blocks: [.paragraph(content: [.text(text)])], rendered: [:], highlightMaps: [:])
             } else if keepsLineBreaks {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText.keepingLineBreaks
+                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText.keepingLineBreaks
             } else {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText
+                MarkdownContent(markdown: text, theme: theme).linkingURLs.replyMarkersAsText
             }
             fills = content.blocks.contains(where: \.isWide)
             view.setContentImmediately(content, theme: theme)
@@ -365,6 +372,24 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
         }
     }
 }
+
+/// Offers Add reaction first in the selection menu where the message can take
+/// one, as a channel post's menu offers it.
+private final class ReactionMenuMarkdownTextView: MarkdownTextView {
+    var addReaction: (() -> Void)?
+
+    override func textLabelView(_ textLabelView: TextLabelView, editMenuForSelection range: NSRange,
+                                suggestedActions: [UIMenuElement]) -> UIMenu? {
+        guard addReaction != nil else {
+            return super.textLabelView(textLabelView, editMenuForSelection: range, suggestedActions: suggestedActions)
+        }
+        let add = UIAction(title: String(localized: "Add reaction"), image: UIImage(named: "lucide-smile-plus")) { [weak self, weak textLabelView] _ in
+            textLabelView?.selectionRange = nil
+            self?.addReaction?()
+        }
+        return UIMenu(children: [add] + suggestedActions)
+    }
+}
 #else
 private struct MarkdownTextRepresentable: View {
     let text: String
@@ -393,9 +418,14 @@ private extension MarkdownContent {
 
 /// Each bare URL ends where `BareURL` says, not at the next ASCII space. GFM
 /// gives a bare URL a link whose text is that URL (a bare `www.` gets `http://`).
+/// Inline code that is nothing but a web address links to it too, keeping its
+/// code look: people quote a URL in backticks and still expect to open it.
 private extension MarkdownContent {
-    var endingBareURLs: MarkdownContent {
-        let ended = blocks.rewrite { (node: MarkdownInlineNode) -> [MarkdownInlineNode] in
+    var linkingURLs: MarkdownContent {
+        let linked = blocks.rewrite { (node: MarkdownInlineNode) -> [MarkdownInlineNode] in
+            if case let .code(code) = node, BareURL.isWhole(code) {
+                return [.link(destination: code, children: [node])]
+            }
             guard case let .link(destination, children) = node, children.count == 1,
                   case let .text(literal) = children[0], destination.hasSuffix(literal),
                   let split = BareURL.split(literal)
@@ -403,7 +433,7 @@ private extension MarkdownContent {
             let url = String(destination.dropLast(split.rest.count))
             return [.link(destination: url, children: [.text(split.url)]), .text(split.rest)]
         }
-        return MarkdownContent(blocks: ended, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
+        return MarkdownContent(blocks: linked, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
     }
 }
 

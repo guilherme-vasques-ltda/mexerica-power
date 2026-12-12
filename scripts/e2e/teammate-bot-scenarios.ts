@@ -5,6 +5,7 @@ import { mexeriquinhaArt } from '../../apps/desktop/src/mexerica/mexeriquinhas.t
 import { joinTeam } from './dashboard-scenarios.ts'
 import { details } from './bot-details-narrow.ts'
 import { artifacts } from './processes.ts'
+import { startMemberComputer } from './second-computer.ts'
 
 import type { Scenario } from './ui.ts'
 
@@ -15,6 +16,8 @@ export const teammateBotScenarios: Scenario[] = [
     run: async (page, stack) => {
       const teammate = await joinTeam(stack, 'teammate')
       const third = await joinTeam(stack, 'third')
+
+      await startMemberComputer(stack, teammate)
       const call = async <T>(token: string, path: string, body: unknown): Promise<T> => {
         const response = await fetch(`${stack.apiUrl}${path}`, {
           method: 'POST',

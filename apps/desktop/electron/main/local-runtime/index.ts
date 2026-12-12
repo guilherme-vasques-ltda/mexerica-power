@@ -41,6 +41,7 @@ import { localLogins } from './local-logins.ts'
 import { stopAllComputerAccess } from './computer-access.ts'
 import { macScreenApp } from './mac-screen-app.ts'
 import { bundledModelProbe } from './bundled-model-probe.ts'
+import { hostMemoryProtection } from './memory-protection.ts'
 import { OpenabProcess } from './openab-process.ts'
 import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
@@ -65,8 +66,7 @@ function bundleRoot(): string {
   )
 }
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
-// A dev build keeps keys out of the OS credential store (token-store.ts): in memory only, until
-// it quits.
+// A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
 const providerKeys: KeyStore = secureStorageEnabled()
   ? keychainFor(PROVIDER_KEYCHAIN_SERVICE)
@@ -92,6 +92,7 @@ function broadcastState(): void {
 }
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
+const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { log: logLocalTool })
 let tunnel: RuntimeTunnelClient | undefined
 
 const controller: LocalRuntimeController = new LocalRuntimeController({
@@ -126,8 +127,15 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
-    const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
-      tunnel?.sendStatus(),
+    const [guardedStatus, guardedInstances] = memoryGuard.wrap(
+      runtime,
+      runtimeStatus,
+      appTunnel.status,
+      appTunnel.instances,
+    )
+    const { status, instances, ...access } = macScreen.accessDeps(
+      { status: guardedStatus, instances: guardedInstances },
+      () => tunnel?.sendStatus(),
     )
 
     tunnel = new RuntimeTunnelClient({
@@ -184,9 +192,14 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
+
+export const adoptLocalAgent = (provider: unknown) =>
+  controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
+
 const logins = localLogins({
   changed: broadcastState,
   refresh: (provider) => controller.refresh(true, [provider]),
+  adopt: adoptLocalAgent,
   userId: () => controller.state().userId,
   userEnv,
   userDir: (userId) => path.join(dataDir(), 'users', userId),
@@ -242,13 +255,12 @@ export function initLocalRuntime(): void {
     broadcastState()
     controller.reconnect()
   })
-  powerMonitor.on('unlock-screen', () => {
-    controller.reconnect()
-  })
+  powerMonitor.on('unlock-screen', () => controller.reconnect())
 }
 
 export function stopLocalRuntime(): Promise<void> {
   mexericaAi.close()
+  memoryGuard.stop()
   sleep.stopSleepPrevention()
   stopEngineUpdates()
   cancelLocalClaudeLogin()

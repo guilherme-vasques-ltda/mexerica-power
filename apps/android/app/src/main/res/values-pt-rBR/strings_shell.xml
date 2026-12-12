@@ -165,4 +165,12 @@
     <string name="shell_voice_prompt_help">O prompt orienta a ortografia e o estilo de escrita. As gravações são transcritas pela OpenAI por meio do Mexerica.</string>
     <string name="shell_desktop_permission_screen">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Gravação de Tela. Permita %1$s e reabra o app.</string>
     <string name="shell_desktop_permission_accessibility">No Mac da área de trabalho: Ajustes do Sistema &gt; Privacidade e Segurança &gt; Acessibilidade. Permita %1$s e tente novamente.</string>
+    <string name="shell_tasks_badge">%1$d não lidas em Tarefas</string>
+    <string name="shell_continue_with_apple">Continuar com a Apple</string>
+    <string name="shell_inbox_no_team_body">Sua Caixa de entrada vai mostrar os pedidos da sua equipe quando você entrar em uma.</string>
+    <string name="shell_inbox_no_team_title">Nenhuma equipe ainda</string>
+    <string name="shell_use_passkey">Usar uma chave de acesso</string>
+    <string name="shell_use_recovery_code">Usar um código de recuperação</string>
+    <string name="shell_use_authenticator">Usar seu app autenticador</string>
+    <string name="shell_verifying">Verificando…</string>
 </resources>

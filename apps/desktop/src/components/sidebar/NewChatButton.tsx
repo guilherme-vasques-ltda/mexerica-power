@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { Bot, Plus, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 
@@ -6,9 +7,11 @@ import { api } from '../../api'
 import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
+import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
+import { PublicBotField } from '../agent/PublicBotField'
 import { createBotChannel } from '../channels/botChannel'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
@@ -194,6 +197,8 @@ function NewBotForm({
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [coordinate, setCoordinate] = useState(false)
+  // A new Bot is private until its maker makes it public.
+  const [isPublic, setIsPublic] = useState(false)
   const [createdBot, setCreatedBot] = useState<{
     sessionId: string
     title: string
@@ -233,6 +238,7 @@ function NewBotForm({
           locale,
           ...(coordinate ? { starter: 'coordinate' as const } : {}),
           title,
+          public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
           ...(runtime
@@ -270,7 +276,7 @@ function NewBotForm({
         background={background}
         onBackgroundChange={setBackground}
         busy={busy}
-        identityLocked={!!createdBot}
+        identityLocked={Boolean(createdBot)}
         disabled={loading}
         submitLabel={createdBot ? t('Retry setup') : t('Create')}
       >
@@ -279,7 +285,7 @@ function NewBotForm({
             <Checkbox
               checked={coordinate}
               onCheckedChange={(checked) => setCoordinate(checked)}
-              disabled={busy || !!createdBot}
+              disabled={busy || Boolean(createdBot)}
               aria-describedby="bot-coordination-description"
             />
             {t('Help me coordinate work')}
@@ -291,6 +297,13 @@ function NewBotForm({
             {t('Break down work, delegate tasks, and follow up on results.')}
           </p>
         </div>
+        {PUBLIC_BOTS_ENABLED && (
+          <PublicBotField
+            checked={isPublic}
+            onChange={setIsPublic}
+            disabled={busy || Boolean(createdBot)}
+          />
+        )}
       </BotIdentityFields>
     </form>
   )

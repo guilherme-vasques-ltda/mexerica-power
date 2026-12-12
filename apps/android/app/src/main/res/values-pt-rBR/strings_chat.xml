@@ -194,14 +194,9 @@
     <string name="chat_summary_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
     <string name="chat_summary_idle">Ocioso</string>
     <string name="chat_bot_details_title">Detalhes do Bot</string>
-    <string name="chat_bot_state_waiting">Aguardando resposta: %1$d</string>
-    <string name="chat_bot_state_running">%1$d em execução</string>
     <string name="chat_summary_idle_since">Ocioso · %1$s</string>
     <string name="chat_bot_details_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
     <string name="chat_summary_paused">Pausado</string>
-    <string name="chat_bot_instructions">Instruções do Bot</string>
-    <string name="chat_bot_instructions_edit">Editar instruções</string>
-    <string name="chat_bot_instructions_none">Nenhuma ainda</string>
     <string name="chat_dock_browser_tabs">Dock</string>
     <string name="chat_dock_open_address">Abrir %1$s</string>
     <string name="chat_dock_untitled_tab">Sem título</string>
@@ -215,4 +210,19 @@
     <string name="chat_tool_auto_rule">Autorizado automaticamente pela regra: %1$s</string>
     <string name="chat_tool_auto_judge">Autorizado automaticamente: %1$s</string>
     <string name="chat_tool_judged_safe">considerado seguro</string>
+    <string name="chat_menu_work_tools">Ferramentas de trabalho</string>
+    <string name="chat_update_task_failed">Não foi possível atualizar a tarefa</string>
+    <string name="chat_load_failed_title">Não foi possível carregar esta tarefa</string>
+    <string name="chat_summary_empty_title">Nada aqui ainda</string>
+    <string name="chat_summary_empty_body">Perguntas, mudanças, subtarefas e arquivos desta tarefa aparecem aqui conforme o trabalho avança.</string>
+    <string name="chat_bot_edit">Editar Bot</string>
+    <string name="chat_bot_access">Acesso</string>
+    <string name="chat_bot_access_all">Tudo</string>
+    <string name="chat_bot_read_only">Somente leitura</string>
+    <string name="chat_bot_edit_name">Nome</string>
+    <string name="chat_bot_edit_character">Personagem</string>
+    <string name="chat_bot_edit_background">Fundo</string>
+    <string name="chat_bot_edit_instructions">Instruções</string>
+    <string name="chat_bot_edit_instructions_placeholder">Diga a este Bot como trabalhar…</string>
+    <string name="chat_bot_edit_save_failed">Não foi possível salvar o Bot</string>
 </resources>

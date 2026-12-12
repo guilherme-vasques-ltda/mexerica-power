@@ -81,6 +81,9 @@ export function BotChatQuestion({
     const snooze = dismissible
       ? (_card: unknown, until: Date) => void snoozeQuestion(teamId, sessionId, requestId, until)
       : undefined
+    const unsnooze = dismissible
+      ? () => void snoozeQuestion(teamId, sessionId, requestId, null)
+      : undefined
 
     return {
       credentials,
@@ -89,6 +92,7 @@ export function BotChatQuestion({
       answer: (answer, card) => stableOnAnswer(answer, replyTo(card)),
       dismiss,
       snooze,
+      unsnooze,
       source,
       // Written on the asking agent's runtime, as its own secure card writes it.
       saveSecret: async (name, value) =>

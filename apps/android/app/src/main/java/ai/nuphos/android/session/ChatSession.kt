@@ -21,6 +21,8 @@ import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.model.CredentialSelection
 import ai.nuphos.android.model.PermissionMode
 import ai.nuphos.android.model.Plan
+import ai.nuphos.android.model.ReactionDrafts
+import ai.nuphos.android.model.Reactor
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import kotlinx.coroutines.CancellationException
@@ -430,7 +432,6 @@ class ChatSession(
         try {
             val observedAt = RuntimeObservation.now()
             val watchReadRevision = watchRevision
-            val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
             val detail = readDetail(token, teamId, sessionId)
             if (!hasAiAccess || detailGeneration != detailLoadGeneration) return
             fromDevice = false
@@ -458,7 +459,6 @@ class ChatSession(
                 loaded = true
             }
             loadError = null
-            ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started)
             recordReadTranscript(detail)
             lastSyncedSignature = signature()
             runCatching { readBypass(token, sessionId) }.getOrNull()?.let {
@@ -828,6 +828,21 @@ class ChatSession(
 
     fun requestPlanChanges(reason: String) {
         send(Words(R.string.convtext_plan_changes_requested, reason))
+    }
+
+    /** Whoever may send here may react to any message, as on Desktop; a read-only viewer only sees reactions. */
+    val canReact get() = permissions.writable && ai.nuphos.android.mexerica.reactions.MexericaReactionsStore.shared.capabilities(token).reactions
+
+    /** The viewer's reactions not yet in the server's copy of the transcript. */
+    val reactionDrafts = ReactionDrafts()
+
+    /** Adds or removes [viewer]'s [emoji] on a message; false when it could not be saved and was taken back. */
+    suspend fun react(messageId: String, emoji: String, viewer: Reactor, add: Boolean): Boolean {
+        if (!canReact) return false
+        val server = messages.firstOrNull { it.id == messageId }?.reactions ?: return false
+        return reactionDrafts.set(messageId, server, emoji, viewer, add) {
+            AgentChatApi.setReaction(token, teamId, sessionId, messageId, emoji, add)
+        }
     }
 
     suspend fun rate(messageId: String, rating: String?) {
@@ -1222,6 +1237,16 @@ class ChatSession(
         reconcileSteeringReceipts()
     }
 
+    /**
+     * A reaction changes no message but `transcriptUpdatedAt`, so a read that brings nothing newer
+     * still brings who reacted with what; the messages themselves stay as they are here.
+     */
+    private fun adoptReactions(server: List<ChatMessage>) {
+        val byId = server.associate { it.id to it.reactions }
+        if (messages.none { m -> byId[m.id]?.let { it != m.reactions } == true }) return
+        messages = messages.map { m -> byId[m.id]?.takeIf { it != m.reactions }?.let { m.copy(reactions = it) } ?: m }
+    }
+
     private fun reconcileAdmission(detail: AgentConversationDetail) {
         if (!runtimeRecoveryRequired) return
         val userId = pendingUserMessage?.id ?: return
@@ -1243,7 +1268,6 @@ class ChatSession(
         val generation = transportGeneration
         val observedAt = RuntimeObservation.now()
         val watchReadRevision = watchRevision
-        val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
         val detail = runCatching { readDetail(token, teamId, sessionId) }.getOrNull()
         if (generation != transportGeneration || movingAgent || !hasAiAccess) return
         if (detail == null) { recallRows = emptySet(); return }
@@ -1251,7 +1275,8 @@ class ChatSession(
         reconcileAdmission(detail)
         if (isStreaming) { recallRows = emptySet(); readTranscript = null; return }
         val serverTotal = (detail.messagesFirstIndex ?: 0) + detail.messages.size
-        if (isNative || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail); ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started) }
+        if (isNative || serverTotal >= baseIndex + messages.size) { adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0); keep(detail) }
+        else adoptReactions(detail.messages)
         recordReadTranscript(detail)
         lastSyncedSignature = signature()
     }
@@ -1276,7 +1301,6 @@ class ChatSession(
                 val generation = transportGeneration
                 val observedAt = RuntimeObservation.now()
                 val watchReadRevision = watchRevision
-                val started = ai.nuphos.android.mexerica.reactions.ReactionReads.shared.begin(sessionId)
                 val detail = runCatching { readDetail(token, teamId, sessionId) }.getOrNull()
                 if (generation != transportGeneration || movingAgent || !hasAiAccess) continue
                 if (detail == null) { recallRows = emptySet(); continue }
@@ -1289,9 +1313,9 @@ class ChatSession(
                     startTurn(follow)
                     continue
                 }
+                if (!isStreaming) adoptReactions(detail.messages)
                 if (!isStreaming && (isNative || (detail.messagesFirstIndex ?: 0) + detail.messages.size > baseIndex + messages.size)) {
                     adoptMessages(detail.messages, detail.messagesFirstIndex ?: 0)
-                    ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId, started)
                     recordReadTranscript(detail)
                     lastSyncedSignature = signature()
                     keep(detail)

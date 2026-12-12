@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
 
@@ -180,6 +181,20 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
     },
   )
 
+  // Registering a runtime by address is gone: a runtime joins as a computer.
+  for (const path of [
+    '/agent-runtimes/external',
+    '/agent-runtimes/pair',
+    '/claude-code-runtimes',
+    '/codex-runtimes',
+  ])
+    teamScoped.post(path, requireTeamRole('ADMINISTRATOR'), () => {
+      throw new AppError(
+        410,
+        'runtime_registration_removed',
+        'Connecting a runtime by address is no longer supported. Join it as a computer instead: create a token with `mexerica-admin join-token`, then start the runtime with `mexerica agent --join`.',
+      )
+    })
   teamScoped.post('/agent-runtimes', requireTeamRole('ADMINISTRATOR'), () => {
     throw new AppError(
       410,

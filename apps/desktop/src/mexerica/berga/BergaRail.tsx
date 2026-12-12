@@ -153,7 +153,7 @@ export function BergaRail({
         badge={
           urgent || suggestion ? (
             <StatusDot
-              tone={urgent ? 'attention' : 'unread'}
+              tone={urgent ? 'warning' : 'unread'}
               label={urgent ? t('Urgent notice') : t('Control tower: automatic approval suggested')}
               className="absolute right-1.5 top-1.5"
             />

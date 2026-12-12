@@ -15,6 +15,7 @@ import ai.nuphos.android.data.ConversationReadApi
 import ai.nuphos.android.data.ConversationActions
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.data.TransferDownloads
 import ai.nuphos.android.model.AgentConversation
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.model.BotFaces
@@ -100,6 +101,8 @@ class AgentStore(
             .sortedWith(compareBy<AgentConversation> { taskState(it, now).ordinal }.thenByDescending { it.lastActiveAt })
     }
     suspend fun markRead(teamId: String, sessionId: String, seq: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq)
+    /** A file group a question's body cites, with fresh links. Team-scoped, so any member who sees the question can read it. */
+    suspend fun transferGroup(teamId: String, groupId: String) = TransferDownloads.group(token, teamId, groupId)
     fun applyRead(teamId: String, sessionId: String, seq: Long, state: ConversationReadApi.State) {
         if (!hasAiAccess() || selectedTeam?.id != teamId) return
         fun merged(rows: List<AgentConversation>) = rows.map { row ->
@@ -233,7 +236,10 @@ class AgentStore(
     private var devicesListing: kotlinx.coroutines.Job? = null
 
     fun refreshRuntimes() = listRuntimes(force = true)
-    /** A Bot's chat reads the runtimes and devices again whenever its Bot's presence changes, for whether its computer is a paused Box, as iOS (ChannelView.swift:210-214). */
+    /**
+     * A Bot's chat reads the runtimes and devices again whenever its Bot's presence changes, for whether its computer is a paused Box, as iOS
+     * (ChannelView.swift:210-214); a signed-out agent's chat, for whether the viewer manages its computer.
+     */
     fun refreshRuntimeDevices() {
         if (runtimesListing?.isActive == true) return
         listRuntimes(force = true, devices = true)
@@ -309,6 +315,21 @@ class AgentStore(
 
     /** The Bots page: every chat, and each Bot without one yet. */
     val botsList: List<AgentConversation> get() = botsList(channels, bots)
+
+    /**
+     * What the Tasks list shows, matching iOS `AgentStore.listedConversations` (#6551):
+     * excludes Bots and any thread dispatched by a Bot at any ancestor depth.
+     */
+    val listedConversations: List<AgentConversation>
+        get() = ConversationNesting.listedTasks(conversations, bots)
+
+    /**
+     * Unread Tasks for the bottom-bar Tasks badge, matching iOS `AgentStore.unreadTaskCount`:
+     * excludes Bots, Bot-dispatched threads, open Inbox questions, archived rows, and the
+     * conversation currently open on screen.
+     */
+    fun unreadTaskCount(readingSessionId: String? = null): Int =
+        ConversationNesting.unreadTaskCount(conversations, bots, selectedTeam?.id, readingSessionId)
 
     /** The Bots the home screen widgets show (#5803): every Bots row with a Bot, no group chat. */
     val widgetBots: List<ai.nuphos.android.widget.BotWidgetSnapshot.Bot>
@@ -641,6 +662,7 @@ class AgentStore(
                 .also { session ->
                     val row = channel(sessionId)
                     session.faces = row?.faces.orEmpty()
+                    session.groupPhoto = row?.groupPhoto
                     session.botId = row?.botId
                 }
         }
@@ -857,20 +879,54 @@ class AgentStore(
     /** A Bot by id: from the history, or from the Bots listing when its page isn't loaded yet. */
     fun botRow(botId: String) = conversations.firstOrNull { it.sessionId == botId } ?: bots.firstOrNull { it.sessionId == botId }
 
-    /** Only the Bot's owner sees and rewrites its instructions, as on iOS and Desktop. */
-    fun ownsBot(botId: String) = botRow(botId)?.let { it.isOwner == true && it.readOnly != true } == true && !disposed && hasAiAccess()
-
-    /** Saves a Bot's standing instructions and keeps what the server kept; the error says why it refused them. */
-    suspend fun setBotInstructions(botId: String, text: String) {
+    /** Saves what changed in Edit Bot; sends only modified fields and updates local state. */
+    suspend fun saveBot(
+        botId: String,
+        title: String?,
+        face: Pair<String, String>?,
+        instructions: String?,
+    ) {
+        if (title == null && face == null && instructions == null) return
         val team = selectedTeam?.id ?: return
         val workspace = workspaceRevision
-        val saved = ai.nuphos.android.data.BotActions.setInstructions(token, team, botId, text)
-        if (disposed || selectedTeam?.id != team || workspaceRevision != workspace) return
-        fun kept(rows: List<AgentConversation>) = rows.map {
-            if (it.sessionId == botId && (it.teamId ?: team) == team) it.copy(instructions = saved) else it
+        var savedTitle: String? = null
+        var savedFace: Pair<String, String>? = null
+        var savedInstructions: String? = null
+        try {
+            if (title != null) {
+                savedTitle = ai.nuphos.android.data.ConversationActions.rename(token, team, botId, title)
+            }
+            if (face != null) {
+                ai.nuphos.android.data.BotActions.setAvatar(token, team, botId, face.first, face.second)
+                savedFace = face
+            }
+            if (instructions != null) {
+                savedInstructions = ai.nuphos.android.data.BotActions.setInstructions(token, team, botId, instructions)
+            }
+        } finally {
+            if ((savedTitle != null || savedFace != null || savedInstructions != null) &&
+                !disposed && selectedTeam?.id == team && workspaceRevision == workspace
+            ) {
+                if (savedFace != null) {
+                    ai.nuphos.android.model.BotFaces.learn(botId, savedFace.first, savedFace.second.takeUnless { it == "none" })
+                }
+                fun updated(rows: List<AgentConversation>) = rows.map {
+                    if (it.sessionId == botId && (it.teamId ?: team) == team) {
+                        it.copy(
+                            title = savedTitle ?: it.title,
+                            avatar = savedFace?.first ?: it.avatar,
+                            avatarBackground = if (savedFace != null) savedFace.second.takeUnless { bg -> bg == "none" } else it.avatarBackground,
+                            instructions = savedInstructions ?: it.instructions,
+                        )
+                    } else it
+                }
+                bots = updated(bots)
+                conversations = updated(conversations)
+            }
         }
-        bots = kept(bots)
-        conversations = kept(conversations)
+        if (disposed || selectedTeam?.id != team || workspaceRevision != workspace) return
+        reload()
+        loadChannels()
     }
 
     /** The owner's own Bot, listed and not archived. Its chats go with it. */

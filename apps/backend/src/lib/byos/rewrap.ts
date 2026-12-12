@@ -4,6 +4,7 @@ import { users } from '@/lib/identity/shared'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { sealerOf } from '@/lib/personal-credentials/seal'
 import { teamWebhooks } from '@/lib/webhooks/store'
+import { whatsappAgents } from '@/lib/whatsapp/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -188,6 +189,11 @@ export async function rewrapByokSecrets(options: {
     mexerica_transcription_keys: await rewrapCollection(
       transcriptionKeyCollection() as unknown as Collection,
       transcriptionKeySealer,
+      options.dryRun,
+    ),
+    whatsapp_agents: await rewrapCollection(
+      whatsappAgents() as unknown as Collection,
+      sealerForFields('whatsapp', ['token']),
       options.dryRun,
     ),
   }

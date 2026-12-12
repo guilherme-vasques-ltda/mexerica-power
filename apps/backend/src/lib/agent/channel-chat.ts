@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { getTeamMembership } from '@/lib/identity'
+import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents } from '@/mexerica/channel-router'
@@ -278,10 +279,12 @@ async function startNotice(
 
   // The channel already has its line: runTurn reports a notice it could not run.
   run.catch((error: unknown) => {
-    logError('agent.channel.turn_failed', error, {
-      channel_id: channel.sessionId,
-      session_id: agent.sessionId,
-    })
+    logError(
+      'agent.channel.turn_failed',
+      error,
+      { team_id: channel.teamId, channel_id: channel.sessionId, session_id: agent.sessionId },
+      isUpstreamRateLimit(error) ? 'warn' : 'error',
+    )
   })
 
   return status === 'queued' ? messageId : undefined

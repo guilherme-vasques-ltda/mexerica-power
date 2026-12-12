@@ -18,12 +18,13 @@ import type { Context } from 'hono'
 // process: a per-request line would bury the one an operator needs to read.
 let reportedUnresolvedClientIp = false
 
-function reportUnresolvedClientIp(source: ClientIpSource): void {
+function reportUnresolvedClientIp(c: Context, source: ClientIpSource): void {
   // Tests call the resolver with contexts that have no peer on purpose.
   if (reportedUnresolvedClientIp || config.nodeEnv === 'test') return
   reportedUnresolvedClientIp = true
   logEvent('warn', 'http.client_ip.unresolved', {
     source: source.kind === 'forwarded' ? `forwarded:${String(source.hops)}` : source.kind,
+    path: c.req.path,
   })
 }
 
@@ -50,7 +51,9 @@ function headerAddress(c: Context, name: string): string | undefined {
 
 /**
  * The client IP, from wherever this deployment says it is trustworthy
- * (`CLIENT_IP_SOURCE`, via `config.clientIpSource`). Defaults to the TCP peer.
+ * (`CLIENT_IP_SOURCE`, via `config.clientIpSource`). Not from the headers by
+ * default: a caller that can reach the backend directly writes those itself, and
+ * an IP it picks is a fresh rate-limit bucket it hands to itself.
  */
 export function clientIp(
   c: Context,
@@ -58,7 +61,7 @@ export function clientIp(
 ): string | undefined {
   const ip = resolveClientIp(c, source)
 
-  if (!ip) reportUnresolvedClientIp(source)
+  if (!ip) reportUnresolvedClientIp(c, source)
 
   return ip
 }
@@ -119,7 +122,11 @@ export function requestOrigin(
 export type SignInSource = Partial<RequestOrigin> & { client?: string; userAgent?: string }
 
 /**
- * Sign-in alerts include IP and place only in Cloudflare mode.
+ * The IP and place come only from Cloudflare, and only when the deployment says
+ * Cloudflare is what sets the client IP: behind it (hosted Nuphos only accepts
+ * Cloudflare, via Authenticated Origin Pulls) CF-Connecting-IP is the real
+ * client. X-Forwarded-For is whatever the caller sends, and the new sign-in
+ * alert trusts this IP, so under any other source the IP is unknown.
  */
 export function signInSource(
   c: Context,

@@ -18,12 +18,20 @@ extension NuphosAPI {
         return envelope.teams
     }
 
-    /// `GET /invitations`: how many invitations to a workspace this account has not answered yet.
-    static func pendingInvitations(token: String, timeout: TimeInterval = 20) async throws -> Int {
-        struct Invitation: Decodable { let acceptedAt: String?; let rejectedAt: String? }
-        struct Envelope: Decodable { let invitations: [Invitation]? }
+    /// `GET /invitations`: the invitations to this account's email that nobody has answered yet. One
+    /// to a team that is gone comes back without it and can never be accepted, so it is left out.
+    static func pendingInvitations(token: String, timeout: TimeInterval = 20) async throws -> [TeamInvitation] {
+        struct Envelope: Decodable { let invitations: [TeamInvitation]? }
         let envelope: Envelope = try await get("invitations", token: token, timeout: timeout)
-        return (envelope.invitations ?? []).filter { $0.acceptedAt == nil && $0.rejectedAt == nil }.count
+        return (envelope.invitations ?? []).filter { $0.isPending && $0.team != nil }
+    }
+
+    /// `POST /invitations/:id/accept` joins the team; `.../reject` declines. A 404 `invitation_not_found`
+    /// means it was answered or withdrawn meanwhile.
+    static func answerInvitation(token: String, id: String, accept: Bool) async throws {
+        let _: JSONValue = try await WorkspaceAPI.request(
+            "invitations/\(id)/\(accept ? "accept" : "reject")", token: token, method: "POST", body: .object([:])
+        )
     }
 
     /// `GET /teams/:id/members?includeRemoved=true`. Removed members are
@@ -84,7 +92,7 @@ extension NuphosAPI {
     /// `GET /agent/conversations/:sessionId?teamId=&tail=` — the last `tail`
     /// messages of a conversation.
     static func conversationDetail(
-        token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true
+        token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true, replyFailures: Bool = false
     ) async throws -> AgentConversationDetail {
         let data = try await getData(
             "agent/conversations/\(sessionId)",
@@ -92,7 +100,8 @@ extension NuphosAPI {
             // live, and otherwise answers with the state it last recorded, like the
             // list. Probing on every read made a slow computer hold each one for 3 s.
             query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
-                    URLQueryItem(name: "runtimeState", value: "omit")],
+                    URLQueryItem(name: "runtimeState", value: "omit")]
+                + (replyFailures ? [MexericaReplyFailure.ask] : []),
             token: token,
             timeout: 20
         )
@@ -146,6 +155,11 @@ extension NuphosAPI {
     static func saveSidebarFavorites(token: String, teamId: String, entries: [SidebarFavorites.Entry], revision: Int) async throws {
         struct Body: Encodable { let expectedRevision: Int; let entries: [SidebarFavorites.Entry] }
         try await AgentChatAPI.send("PUT", "teams/\(teamId)/favorites", token: token, body: Body(expectedRevision: revision, entries: entries), timeout: 20)
+    }
+
+    /// `GET /agent/bots/capabilities`: what this server announces; an older one answers 404.
+    static func botCapabilities(token: String) async throws -> Data {
+        try await getData("agent/bots/capabilities", token: token, timeout: 10)
     }
 
     // MARK: - Transport

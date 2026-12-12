@@ -23,7 +23,8 @@ import { signNuphosToken } from './token'
 
 import { errorHandler } from '@/lib/errors'
 import { sha256Hex } from '@/lib/journal/hashing'
-import { peerEnv, withClientIpSource } from '@/lib/test/client-peer'
+import { clientIp } from '@/lib/request-origin'
+import { contextWithPeer, peerEnv, withClientIpSource } from '@/lib/test/client-peer'
 import { useDb } from '@/lib/test/doubles/db'
 import { useDownloadHandoffRateLimit } from '@/lib/test/doubles/download-handoff-rate-limit'
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
@@ -675,3 +676,35 @@ test.each(['socket', 'cloudflare'] as const)(
     expect(calls.map((window) => window.limit)).toEqual([30, 30])
   },
 )
+test('rotating CF-Connecting-IP does not buy a second bucket for password sign-in', async () => {
+  const peer = '203.0.113.7'
+  const key = `password-login:ip:${sha256Hex(peer)}`
+
+  setRateLimit({
+    consumeQuota: (window: QuotaWindow) => {
+      calls.push(window)
+
+      return Promise.resolve('allowed')
+    },
+  })
+
+  try {
+    // Each attempt forges a different Cloudflare address — the whole bypass,
+    // since a caller that reaches the backend directly writes that header. The
+    // route reads the connection's peer instead, so both attempts are one
+    // client: same key, same window.
+    for (const forged of ['192.0.2.10', '192.0.2.20']) {
+      const ip = clientIp(contextWithPeer({ 'CF-Connecting-IP': forged }, peer))
+
+      expect(ip).toBe(peer)
+      await expect(
+        signInWithPassword({ email: 'victim@example.com', password: wrongPassword }, ip),
+      ).rejects.toMatchObject({ code: 'invalid_credentials' })
+    }
+  } finally {
+    setRateLimit()
+  }
+
+  expect(calls.map((window) => window.key)).toEqual([key, key])
+  expect(calls.map((window) => window.limit)).toEqual([30, 30])
+})

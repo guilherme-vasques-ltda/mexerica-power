@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_title">Cofre</string>
+    <string name="vault_intro">Guarde segredos que só os seus aparelhos aprovados conseguem ler. O Mexerica os guarda criptografados e não consegue abri-los.</string>
+    <string name="vault_load_failed">Não foi possível carregar seu cofre.</string>
+    <string name="vault_failed">Algo deu errado. Tente de novo.</string>
+    <string name="vault_changed">Isto mudou em outro aparelho. Tente de novo.</string>
+    <string name="vault_unlock">Desbloquear seu cofre</string>
+    <string name="vault_set_up">Configurar este celular</string>
+    <string name="vault_set_up_body">Adicione este celular ao seu cofre. A chave dele fica no hardware seguro do celular e precisa da sua digital, do rosto ou do bloqueio de tela para ser usada.</string>
+    <string name="vault_needs_lock">Defina um bloqueio de tela neste celular para usar o cofre.</string>
+    <string name="vault_devices">Aparelhos</string>
+    <string name="vault_this_device">%1$s (este celular)</string>
+    <string name="vault_waiting">Aguardando aprovação</string>
+    <string name="vault_waiting_note">Aprove este celular em um aparelho que já está no seu cofre.</string>
+    <string name="vault_approve">Aprovar</string>
+    <string name="vault_approve_title">Aprovar %1$s?</string>
+    <string name="vault_approve_body">Só aprove se este código for igual ao mostrado naquele aparelho:\n\n%1$s</string>
+    <string name="vault_remove">Remover</string>
+    <string name="vault_remove_title">Remover %1$s do seu cofre?</string>
+    <string name="vault_remove_body">Ele deixa de receber itens novos. Os itens que ele já abriu ainda podem ser lidos de uma cópia que tenha guardado.</string>
+    <string name="vault_items">Itens</string>
+    <string name="vault_empty">Seu cofre está vazio.</string>
+    <string name="vault_shared_with">Compartilhado com %1$s</string>
+    <string name="vault_add">Adicionar item</string>
+    <string name="vault_edit">Editar</string>
+    <string name="vault_save">Salvar</string>
+    <string name="vault_show">Mostrar</string>
+    <string name="vault_hide">Ocultar</string>
+    <string name="vault_copy">Copiar</string>
+    <string name="vault_delete">Apagar</string>
+    <string name="vault_delete_title">Apagar %1$s?</string>
+    <string name="vault_delete_body">Todos os aparelhos perdem este item. Não dá para desfazer.</string>
+    <string name="vault_name">Nome</string>
+    <string name="vault_name_rules">Letras, números, “.”, “_” ou “-”, até 128.</string>
+    <string name="vault_value">Valor</string>
+    <string name="vault_too_large">Até 64 KiB.</string>
+    <string name="vault_key_lost">Sua chave neste celular não pode mais ser usada. Remova este celular e configure de novo.</string>
+    <string name="vault_backend_old">Seu servidor Mexerica ainda não aceita adicionar itens deste celular. Atualize o servidor ou tente mais tarde.</string>
+</resources>

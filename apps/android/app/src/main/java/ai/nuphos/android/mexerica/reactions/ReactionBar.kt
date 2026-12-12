@@ -46,114 +46,15 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 /**
- * The reactions under one message, once the server announces them: one chip per emoji, and a way
- * to add one for anyone who may reply. A reply drawn in several text rows shows them under its last ([textRow]).
+ * Whether the server turned reactions on. The app's reaction menus and chips follow it, so a server
+ * with them off, or one that does not know them (404), offers none.
  */
 @Composable
-fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boolean = false, textRow: String? = null) {
-    val message = session.messages.firstOrNull { it.id == messageId } ?: return
-    if (textRow != null && MessageReactions.lastTextRow(message) != textRow) return
-    MexericaReactionBar(session.sessionId, session.teamId, messageId, message.reactions,
-        session.loaded && !session.readOnly, alignEnd, reload = { session.reloadFromServer() })
-}
-
-/** The same bar under a post in a chat with Bots or people, which keeps its own posts. */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
-@Composable
-fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, reactions: List<MessageReaction>?,
-                        mayReply: Boolean, alignEnd: Boolean = false, reload: suspend () -> Unit = {}) {
-    val auth = LocalAuthSession.current
-    val token = auth.token
+fun rememberMexericaReactionsOn(teamId: String?): Boolean {
+    val token = LocalAuthSession.current.token
     val store = MexericaReactionsStore.shared
-    LaunchedEffect(token) { store.refresh(token, teamId) }
-    if (!store.capabilities(token).reactions) return
-    val user = auth.user
-    val groups = store.shown(messageId, reactions, sessionId).orEmpty()
-    val canReact = mayReply && user != null && token != null
-    if (groups.isEmpty() && !canReact) return
-    val scope = rememberCoroutineScope()
-    var picking by remember { mutableStateOf(false) }
-    var who by remember { mutableStateOf<MessageReaction?>(null) }
-    fun toggle(emoji: String) {
-        if (user == null || token == null) return
-        val me = MessageReaction.Reactor("user", user.id, user.displayName)
-        scope.launch { store.toggle(emoji, messageId, reactions, me, token, teamId, sessionId, reload) }
-    }
-    FlowRow(
-        Modifier.fillMaxWidth().padding(top = 4.dp).testTag("mexerica-reactions"),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, if (alignEnd) Alignment.End else Alignment.Start),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        groups.forEach { group ->
-            val mine = group.includes(user?.id)
-            val names = group.by.joinToString(", ") { it.name }
-            val label = stringResource(R.string.mexerica_reactions_chip, group.emoji, names)
-            val state = stringResource(R.string.mexerica_reactions_mine)
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (mine) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, if (mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier
-                    .combinedClickable(enabled = true, onClick = { if (canReact) toggle(group.emoji) else who = group }, onLongClick = { who = group })
-                    .semantics { contentDescription = label; selected = mine; if (mine) stateDescription = state }
-                    .testTag("mexerica-reaction-${group.emoji}"),
-            ) {
-                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(group.emoji)
-                    Text(" ${group.by.size}", style = MaterialTheme.typography.labelMedium,
-                        color = if (mine) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (canReact) IconButton(onClick = { picking = true }, modifier = Modifier.size(32.dp).testTag("mexerica-reactions-add")) {
-            Icon(Icons.Outlined.AddReaction, contentDescription = stringResource(R.string.mexerica_reactions_add),
-                modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (picking) ReactionPicker(onDismiss = { picking = false }) { emoji ->
-        picking = false
-        val shown = store.shown(messageId, reactions, sessionId)
-        if (shown?.firstOrNull { it.emoji == emoji }?.includes(user?.id) != true) toggle(emoji)
-    }
-    who?.let { group ->
-        AlertDialog(onDismissRequest = { who = null },
-            confirmButton = { TextButton(onClick = { who = null }) { Text(stringResource(android.R.string.ok)) } },
-            title = { Text(group.emoji) },
-            text = { Column { group.by.forEach { Text(it.name.ifEmpty { stringResource(R.string.mexerica_reactions_someone) }) } } })
-    }
-    store.notice?.let { notice ->
-        AlertDialog(onDismissRequest = { store.notice = null },
-            confirmButton = { TextButton(onClick = { store.notice = null }) { Text(stringResource(android.R.string.ok)) } },
-            text = { Text(stringResource(notice)) })
-    }
-}
-
-/** The common emoji in one short row, and a field for any other. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ReactionPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    var other by remember { mutableStateOf("") }
-    val typed = MessageReactions.single(other.trim())
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.mexerica_reactions_add)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MessageReactions.COMMON.forEach { emoji ->
-                        TextButton(onClick = { onPick(emoji) }, modifier = Modifier.width(48.dp).testTag("mexerica-reactions-pick-$emoji")) {
-                            Text(emoji, style = MaterialTheme.typography.titleLarge)
-                        }
-                    }
-                }
-                OutlinedTextField(other, { other = it }, singleLine = true,
-                    label = { Text(stringResource(R.string.mexerica_reactions_other)) },
-                    modifier = Modifier.testTag("mexerica-reactions-other"))
-            }
-        },
-        confirmButton = { TextButton(onClick = { typed?.let(onPick) }, enabled = typed != null) { Text(stringResource(R.string.mexerica_reactions_add_other)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
+    LaunchedEffect(token, teamId) { store.refresh(token, teamId) }
+    return store.capabilities(token).reactions
 }
 
 /** Settings -> "Bot reactions and emoji", shown only when the server offers the setting. */

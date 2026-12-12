@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A model provider of the user's own (a gateway, a proxy, another vendor's compatible API) for
-// this computer's Claude Code, Codex and OpenCode, wired the way each CLI already supports one.
+// this computer's Claude Code, Codex, OpenCode and Antigravity, wired the way each CLI already
+// supports one.
 
 import path from 'node:path'
 
@@ -42,10 +43,11 @@ export type CustomProvider = StoredCustomProvider
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
-/** Claude Code's gateway token, and the variables Codex's and OpenCode's configs name. */
+/** Claude Code's gateway token, the variable Codex's config names, and agy's. */
 export const PROVIDER_KEY_ENV = {
   'claude-code': 'ANTHROPIC_AUTH_TOKEN',
   codex: CODEX_KEY_ENV,
+  antigravity: 'GEMINI_API_KEY',
 }
 
 /** OpenCode's provider of OpenAI's shape, which prefixes its model ids; Azure's is `azure`. */
@@ -58,7 +60,10 @@ const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
 
 export const isAgent = (provider: unknown): provider is CustomProviderAgent =>
-  provider === 'claude-code' || provider === 'codex' || provider === 'opencode'
+  provider === 'claude-code' ||
+  provider === 'codex' ||
+  provider === 'opencode' ||
+  provider === 'antigravity'
 
 /** HTTPS, or plain HTTP to a gateway on this computer; never credentials in the URL. */
 export function parseCustomProvider(
@@ -67,7 +72,7 @@ export function parseCustomProvider(
   checking = false,
 ): CustomProvider {
   const { baseUrl, models, type, name } = (value ?? {}) as Record<string, unknown>
-  const azure = provider !== 'claude-code' && type === 'azure'
+  const azure = (provider === 'codex' || provider === 'opencode') && type === 'azure'
   const compatible = provider === 'opencode' && isCompatibleProtocol(type)
 
   if (isCompatibleProtocol(type) && !compatible) throw new Error('Select an OpenCode runtime.')
@@ -254,7 +259,10 @@ export async function customProviderLaunch(
     // OpenCode names a model by its provider too, as its config does (custom-provider-opencode.ts).
     models:
       provider === 'opencode' ? saved.models.map((id) => opencodeModel(saved, id)) : saved.models,
-    env: key && provider !== 'opencode' ? { [PROVIDER_KEY_ENV[provider]]: key } : {},
+    env: {
+      ...(key && provider !== 'opencode' ? { [PROVIDER_KEY_ENV[provider]]: key } : {}),
+      ...(provider === 'antigravity' ? { GOOGLE_GEMINI_BASE_URL: saved.baseUrl } : {}),
+    },
   }
 }
 
