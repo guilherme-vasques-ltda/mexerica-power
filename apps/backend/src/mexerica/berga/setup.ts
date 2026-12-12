@@ -1,0 +1,15 @@
+import { setupBriefIndexes } from './brief-store'
+import { setupBergaDispatch } from './dispatch-store'
+import { setupBergaIdentity } from './identity'
+import { setupBergaProposals } from './proposal-store'
+import { setupBergaRoutingIndexes } from './routing-policy'
+
+export async function setupBergaIndexes() {
+  await Promise.all([
+    setupBergaIdentity(),
+    setupBergaDispatch(),
+    setupBergaProposals(),
+    setupBergaRoutingIndexes(),
+    setupBriefIndexes(),
+  ])
+}

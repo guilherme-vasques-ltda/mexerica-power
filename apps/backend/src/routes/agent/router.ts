@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { DEVICE_CREDENTIAL_PREFIX, hashDeviceSecret } from '@/lib/agent/devices/join-tokens'
 import { findAgentDeviceByCredentialHash } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { getNuphosUserForCredential } from '@/lib/identity'
+import { bergaRouteGuard } from '@/mexerica/berga/guard'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
@@ -77,3 +79,4 @@ export function requireAuthOrDeviceCredential(
 export const agent = new Hono<{ Variables: AuthVariables }>()
 
 agent.use('*', requireAuthOrDeviceCredential())
+agent.use('*', bergaRouteGuard())

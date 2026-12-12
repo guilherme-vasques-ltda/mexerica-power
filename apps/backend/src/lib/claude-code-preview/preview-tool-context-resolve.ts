@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Builds the PreviewToolContext for an MCP call, which only carries the
 // conversation id: locale and the desktop's per-turn context come from the
 // conversation doc, the Slack binding from the thread store.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
+import { coordinatorRole } from '@/mexerica/berga/role'
 
 import type { PreviewToolContext } from './preview-tool-context'
 
@@ -17,14 +19,17 @@ export async function resolvePreviewToolContext(args: {
     getSlackAgentThreadBySessionId(args.sessionId).catch(() => null),
   ])
   const context = conversation?.claudeCodePreviewContext
+  const bergaRole = coordinatorRole(conversation, args)
 
   return {
     userId: args.userId,
+    ...(bergaRole ? { bergaRole } : {}),
     ...(args.conversationOwnerUserId
       ? { conversationOwnerUserId: args.conversationOwnerUserId }
       : {}),
     teamId: args.teamId,
     sessionId: args.sessionId,
+    ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
     ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),

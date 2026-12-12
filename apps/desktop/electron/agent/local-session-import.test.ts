@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -8,6 +9,8 @@ let importLocalSession: typeof import('./local-session-import.ts').importLocalSe
 const calls: { method: string; route: string; body: unknown }[] = []
 // Conversations whose import the backend fails.
 const failingTitles = new Set<string>()
+// Conversation id -> message count the fake server holds.
+const stored = new Map<string, number>()
 const originalHome = process.env.HOME
 const originalConfigHome = process.env.XDG_CONFIG_HOME
 const originalAppData = process.env.APPDATA
@@ -38,9 +41,22 @@ before(async () => {
           return Promise.reject(new Error('Bad gateway'))
         }
 
+        const id = /^\/agent\/conversations\/([^/]+)\/transcript/u.exec(route)?.[1]
+
+        // The server keeps a conversation that already exists and only reports its size.
+        if (id && stored.has(id)) {
+          return Promise.resolve({
+            ok: true,
+            skipped: 'server_authoritative',
+            messageCount: stored.get(id),
+          })
+        }
+        if (id) stored.set(id, (body as { messages: unknown[] }).messages.length)
+
         return Promise.resolve({ ok: true })
       },
       teamQuery: (teamId?: string) => (teamId ? `?teamId=${teamId}` : ''),
+      agentAccount: () => Promise.resolve({ userId: 'user-1', token: 't' }),
     },
   })
   ;({ importLocalSession } = await import('./local-session-import.ts'))
@@ -203,4 +219,59 @@ test('a side session that fails to import does not fail the session it nests und
   } finally {
     failingTitles.clear()
   }
+})
+
+test('importing the same session again reopens its conversation instead of duplicating it', async () => {
+  const projects = path.join(home, '.claude', 'projects', 'again')
+
+  mkdirSync(projects, { recursive: true })
+  const log = path.join(projects, 'session-again.jsonl')
+
+  writeFileSync(
+    log,
+    `${JSON.stringify({ type: 'user', message: { role: 'user', content: 'Draft the plan' } })}\n`,
+  )
+  calls.length = 0
+  const first = await importLocalSession({ source: 'claude-code', id: log, ...args })
+  const second = await importLocalSession({ source: 'claude-code', id: log, ...args })
+
+  assert.equal(second.sessionId, first.sessionId)
+  assert.equal(first.alreadyImported, undefined)
+  assert.equal(second.alreadyImported, true)
+  assert.equal(second.messageCount, 1)
+  // Another team gets its own conversation: nothing is merged across teams.
+  const other = await importLocalSession({
+    source: 'claude-code',
+    id: log,
+    ...args,
+    teamId: 'other-team',
+  })
+
+  assert.notEqual(other.sessionId, first.sessionId)
+  assert.equal(other.alreadyImported, undefined)
+})
+
+test('the conversation id is a UUID tied to account, team, source and session', async () => {
+  const { importedSessionId } = await import('./local-session-import.ts')
+  const id = importedSessionId('u', 't', 'codex', '/a/rollout-1.jsonl')
+
+  assert.match(id, /^[\da-f]{8}-[\da-f]{4}-8[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/u)
+  // The same log copied elsewhere is the same session.
+  assert.equal(importedSessionId('u', 't', 'codex', '/b/rollout-1.jsonl'), id)
+  for (const changed of [
+    importedSessionId('v', 't', 'codex', '/a/rollout-1.jsonl'),
+    importedSessionId('u', 'x', 'codex', '/a/rollout-1.jsonl'),
+    importedSessionId('u', 't', 'claude-code', '/a/rollout-1.jsonl'),
+    importedSessionId('u', 't', 'codex', '/a/rollout-2.jsonl'),
+  ])
+    assert.notEqual(changed, id)
+})
+
+test('Antigravity history is refused with the reason, never guessed', async () => {
+  calls.length = 0
+  await assert.rejects(
+    () => importLocalSession({ source: 'antigravity', id: 'x', ...args }),
+    /Antigravity conversations on this computer cannot be imported yet/u,
+  )
+  assert.equal(calls.length, 0)
 })

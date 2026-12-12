@@ -1,14 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { t } from '../../../i18n/index.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
-import { queryClient } from '../../../lib/query/client.ts'
 import { rememberOpenedConversation } from '../../../lib/openedConversation.ts'
+import { queryClient } from '../../../lib/query/client.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { finalizeIncompleteTools } from './clientTools.ts'
-import { openingAfterFailure } from './conversationUnavailable.ts'
 import { storedConversationCredentialAccess } from './conversationCredentialAccess.ts'
+import { openingAfterFailure } from './conversationUnavailable.ts'
 import { credentialOptionsLoaded, credentialSelectionSignature } from './credentialAccess.ts'
 import { loadedCredentialOptions } from './loadedCredentialOptions.ts'
 import { fromPersistedMessages, transcriptSignature } from './persistence.ts'
@@ -18,9 +19,9 @@ import { cachedTask, fetchTask, readTask } from './taskTranscript.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toUiMessages } from './toUiMessages.ts'
 
-import type { AgentConversationDetail, AgentCredentialOptions } from '../../../api.ts'
 import type { PanelCtx } from './ctx.ts'
 import type { Tab } from './model.ts'
+import type { AgentConversationDetail, AgentCredentialOptions } from '../../../api.ts'
 
 export type OpenConversationCtx = Pick<
   PanelCtx,
@@ -134,6 +135,7 @@ export async function runOpenConversation(
       foreign: detail.isOwner === false ? true : undefined,
       canManage: detail.canManage === true ? true : undefined,
       canArchive: detail.canArchive,
+      ...(detail.berga ? { berga: true } : {}),
       archived: detail.archivedAt ? true : undefined,
       watching: detail.watching,
       slackThread: detail.slackThread ?? null,

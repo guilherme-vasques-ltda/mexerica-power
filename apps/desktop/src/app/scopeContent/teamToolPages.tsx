@@ -17,6 +17,8 @@ import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
+import { renderBergaTower } from '../../mexerica/berga/TowerPage'
 import { ArchivedChatsView } from '../../views/ArchivedChatsView'
 import { BrowserView } from '../../views/BrowserView'
 import { InboxView } from '../../views/InboxView'
@@ -41,7 +43,6 @@ import {
 import type { ScopeRenderContext } from './context'
 import type { ReactNode } from 'react'
 
-// Browser owns its dynamic page metadata; other pages use the shared wrapper.
 // eslint-disable-next-line sonarjs/function-return-type
 export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefined {
   const {
@@ -77,6 +78,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
   const drive = DRIVE_NAV_ITEMS.find((item) => item.key === active)
 
   if (drive) return <LazyDriveView ctx={ctx} page={drive.key} />
+  if (active === BERGA_TOWER_PAGE) return renderBergaTower(ctx)
 
   if (active === 'team.schedule') {
     return renderPage(

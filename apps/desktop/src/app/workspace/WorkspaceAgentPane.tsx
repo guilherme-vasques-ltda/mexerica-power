@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -12,9 +13,11 @@ import { ChatSummaryToggle } from '../../components/agent/summary/ChatSummaryTog
 import { useOpenQuestions } from '../../components/agent/summary/useOpenQuestions'
 import { useSessionInputRequests } from '../../components/agent/summary/useSessionInputRequests'
 import { HeaderEdge } from '../../components/ui/header-edge'
-import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { t } from '../../i18n'
+import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
+import { useOpenedConversation } from '../../lib/openedConversation'
+import { BergaFace } from '../../mexerica/berga/Welcome'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { PaneCloseButton } from './PaneCloseButton'
@@ -75,6 +78,7 @@ export function WorkspaceAgentPane({
 
   // The open dock takes the right edge from the summary panel; see setChatSummaryDocked.
   useEffect(() => setChatSummaryDocked(paneId, dockOpen), [paneId, dockOpen])
+  const berga = useOpenedConversation(selectedSessionId ?? '')?.berga
   const savedSessionId = currentHeading.saved ? selectedSessionId : null
   // The titlebar menu's Rename opens the same inline editor as clicking the title.
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null)
@@ -159,8 +163,8 @@ export function WorkspaceAgentPane({
             key={`heading-${selectedSessionId ?? 'home'}`}
             className="titlebar-drag flex min-w-0 flex-1 self-stretch items-center gap-2 overflow-hidden text-[13px] font-medium text-secondary"
           >
-            {selectedSessionId && (
-              // A Task is its runtime here, even a Bot's: the face belongs to its chat.
+            {berga && <BergaFace />}
+            {selectedSessionId && !berga && (
               <AgentAvatar
                 agentId={selectedSessionId}
                 provider={currentHeading.runtime}
@@ -182,7 +186,7 @@ export function WorkspaceAgentPane({
                 )
               }
             />
-            {savedSessionId && (
+            {savedSessionId && !berga && (
               <SessionTitlebarResources
                 key={`resources-${savedSessionId}`}
                 sessionId={savedSessionId}
@@ -192,7 +196,7 @@ export function WorkspaceAgentPane({
               />
             )}
           </div>
-          {savedSessionId && (
+          {savedSessionId && !berga && (
             <SessionParticipants
               key={savedSessionId}
               sessionId={savedSessionId}
@@ -204,7 +208,7 @@ export function WorkspaceAgentPane({
               onOpenComputers={() => openSettingsSection('workspace.computers')}
             />
           )}
-          {savedSessionId && (
+          {savedSessionId && !berga && (
             <SessionHeaderMenu
               key={`menu-${savedSessionId}`}
               sessionId={savedSessionId}
@@ -221,7 +225,7 @@ export function WorkspaceAgentPane({
               summaryInMenu={tight}
             />
           )}
-          {!savedSessionId && pane?.split && <PaneMenu onClosePane={pane.closePane} />}
+          {(!savedSessionId || berga) && pane?.split && <PaneMenu onClosePane={pane.closePane} />}
           {savedSessionId && (
             <ChatSummaryToggle
               active={paneInFront}

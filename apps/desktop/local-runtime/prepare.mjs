@@ -80,6 +80,8 @@ export const SHIM_SOURCES = [
   'cmd-shell.mjs',
   'hermes-session.mjs',
   'opencode-session.mjs',
+  'mexerica/opencode-v2-config.mjs',
+  'mexerica/mexerica-ai.mjs',
   'pi-session.mjs',
   'process-death.mjs',
   'mcp-bridge-config.mjs',

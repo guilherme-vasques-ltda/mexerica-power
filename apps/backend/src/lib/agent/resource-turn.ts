@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { notifyNudge } from '@/lib/push/notify-entry'
+import { noteBergaResourceEvent } from '@/mexerica/berga/brief-signals'
 
 import { executeConversationTurn } from './conversation-turn'
 import { agentConversations } from './db'
@@ -18,6 +20,8 @@ export async function executeResourceTurn(data: ResourceTurn, notify = notifyNud
   // wakeup reads nothing more from GitHub and can't be lost to a failed read.
   const { conversation, resource } = authorized
 
+  // Mexerica: the owner's private brief groups this authorized change into one card per PR.
+  await noteBergaResourceEvent(conversation, resource)
   try {
     await executeConversationTurn(
       {

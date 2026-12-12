@@ -3,6 +3,7 @@ import { shell } from 'electron'
 import { openExternal } from '../main/open-external'
 import { projectMemoryChannels } from '../project-memory/service'
 
+import { bergaChannels } from './berga'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
 import * as catalog from './composio-connections'
@@ -33,6 +34,7 @@ export const mexericaAppChannels = {
   ...projectMemoryChannels,
   ...voiceChannels,
   ...botStorageChannels,
+  ...bergaChannels,
   ...privateRoomChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>

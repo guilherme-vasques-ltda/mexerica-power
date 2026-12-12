@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
+import { BERGA_SOURCE } from '@/mexerica/berga/history'
 
 import { isFolderWorkspace } from './chat-validate'
 
@@ -19,6 +21,13 @@ export function isTranscriptImport(
 ): boolean {
   if (!requested) return false
   if (!existing) return true
+  // Mexerica: an import starts its own conversation and is never merged into BERGA's chat.
+  if (existing.metadata?.source === BERGA_SOURCE)
+    throw new AppError(
+      409,
+      'berga_import_refused',
+      'Imported history starts its own conversation; it is never merged into BERGA.',
+    )
 
   return (
     existing.userId === userId &&

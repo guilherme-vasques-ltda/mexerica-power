@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Tab } from './model'
 
 /**
@@ -5,9 +6,13 @@ import type { Tab } from './model'
  * A Task under a Bot (`credentialSource`) runs in the Bot's mode, so it has none.
  */
 export function ownsPermissionMode(
-  tab: Pick<Tab, 'sessionId' | 'readOnly' | 'foreign' | 'canManage' | 'credentialSource'>,
+  tab: Pick<Tab, 'sessionId' | 'readOnly' | 'foreign' | 'canManage' | 'berga' | 'credentialSource'>,
 ): boolean {
   return Boolean(
-    tab.sessionId && !tab.readOnly && (!tab.foreign || tab.canManage) && !tab.credentialSource,
+    tab.sessionId &&
+    !tab.berga &&
+    !tab.readOnly &&
+    (!tab.foreign || tab.canManage) &&
+    !tab.credentialSource,
   )
 }

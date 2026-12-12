@@ -31,7 +31,7 @@ function partText(part: unknown): string | null {
   if (value.type === 'text' && typeof value.text === 'string') return value.text
   if (value.type === MODEL_CONTEXT_PART) return modelContextText(value)
   if (value.type === 'data-steering' && value.data && typeof value.data === 'object')
-    return steeringHistoryText(value.data as Record<string, unknown>)
+    return steeringHistoryText(value.data)
   if (typeof value.type === 'string' && value.type.startsWith('tool-')) {
     const name = value.type.slice('tool-'.length)
     const input = value.input === undefined ? '' : ` ${JSON.stringify(value.input)}`
@@ -57,12 +57,14 @@ export function previewHistoryPreamble(
   compactionSummary?: string | null,
   uncertain = false,
   inputCount = 1,
+  /** Mexerica: a block restating what must survive the move (BERGA's continuity). */
+  continuity?: string | null,
 ): string | null {
   const prior = messages
     .slice(0, messages.length - inputCount)
     .filter((m) => m.role === 'user' || m.role === 'assistant')
 
-  if (prior.length === 0 && !compactionSummary) return null
+  if (prior.length === 0 && !compactionSummary && !continuity) return null
   const lines: string[] = []
   let budget = HISTORY_BUDGET_CHARS
   let omitted = false
@@ -97,6 +99,7 @@ export function previewHistoryPreamble(
     'This conversation continues from earlier turns your session no longer holds. Treat the following as your own prior context — do not summarize it back to the user.',
     backgroundWorkNotice(uncertain),
     ...(compactionSummary ? [`Summary of earlier turns:\n${compactionSummary}`] : []),
+    ...(continuity ? [continuity] : []),
     ...(omitted
       ? [
           'Earlier turns are omitted: they did not fit. Read them with read_conversation on this conversation when you need them.',

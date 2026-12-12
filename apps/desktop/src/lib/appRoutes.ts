@@ -3,6 +3,7 @@
 // Each PROVIDER_SECTIONS row serves both directions.
 // Runtime imports must stay free of React for plain `node --test`.
 import { parseDashboardViewRange } from '../dashboards/view/range.ts'
+import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
 
 import { kubernetesNavigation } from './app-routes/clusterParse.ts'
 import { architectureDetailOf, designDetailOf } from './app-routes/detailParse.ts'
@@ -54,13 +55,7 @@ export type {
   SshTerminalLocation,
 } from './app-routes/types.ts'
 
-/**
- * Path segments that follow `/teams/<id>/agent/` and are *pages*, not agent
- * session ids. Anything not listed here is read as a session id — by this
- * parser and, more importantly, by the mention parser in `atlasLinkMention`,
- * which sees these links first. A page added below without being added here
- * would resolve to the Agent page instead (that bug shipped once for Skills).
- */
+// Keep page segments distinct from chat ids in both this parser and atlasLinkMention.
 export const AGENT_SUBPAGE_SEGMENTS = new Set(['memories', 'skills', 'archived'])
 
 /**
@@ -144,6 +139,8 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       })
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
+    case 'berga':
+      return emptyNavigation(teamScope, BERGA_TOWER_PAGE)
     case 'calendar':
     case 'schedule':
       return emptyNavigation(teamScope, 'team.schedule')

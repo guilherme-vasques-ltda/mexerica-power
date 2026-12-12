@@ -6,6 +6,7 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
+import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 
 import { ChatColumn } from './ChatColumn'
 import { useComposerOverlay } from './composerOverlay'
@@ -166,6 +167,7 @@ export function Conversation({
         style={{ paddingBottom: `calc(1rem + ${String(room)}px)` }}
       >
         <ChatColumn sidebar={sidebar}>
+          {tab.berga && !tab.messages.length && !tab.streaming && <BergaWelcome />}
           <ConversationMessageList
             tab={tab}
             teamId={teamId}

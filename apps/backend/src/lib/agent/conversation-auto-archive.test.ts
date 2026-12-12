@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -12,14 +13,14 @@ import {
 let archives = 0
 
 useAgentDb({
-  agentConversations: (() => ({
+  agentConversations: () => ({
     updateMany: async () => {
       archives += 1
 
       return { modifiedCount: 0 }
     },
     find: () => ({ toArray: async () => [] }),
-  })) as never,
+  }),
 })
 
 // Redis SET NX PX, shared by every replica in the test.
@@ -36,7 +37,7 @@ useRedis({
 
         return 'OK'
       },
-    } as never) as never,
+    } as never),
 })
 
 describe('idleConversationFilter', () => {
@@ -53,6 +54,7 @@ describe('idleConversationFilter', () => {
         {
           $or: [{ archiveRestoredAt: { $exists: false } }, { archiveRestoredAt: { $lt: cutoff } }],
         },
+        { 'metadata.source': { $ne: 'agent.berga' } },
       ],
     })
   })

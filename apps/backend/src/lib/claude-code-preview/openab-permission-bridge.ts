@@ -3,17 +3,17 @@ import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
+import { refuseExecution } from '@/mexerica/berga/permission'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
 import {
   awaitPreviewDecision,
+  previewToolCall,
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
-
-import { previewToolCall } from './decision-waiter'
 
 import type { PreviewDecision, PreviewToolCall, PreviewWait } from './decision-waiter'
 import type {
@@ -35,6 +35,7 @@ const PERMISSION_SUPERSEDED_TEXT =
   'Not run: a new message cancelled the pending approval. Ask again if you still want it.'
 
 type PermissionBridgeDeps = {
+  refuseExecution?: typeof refuseExecution
   getSessionBypass: (conversationId: string, userId: string) => Promise<boolean>
   registerWait: (args: {
     userId: string
@@ -69,6 +70,7 @@ type PermissionBridgeDeps = {
 
 const defaultDeps: PermissionBridgeDeps = {
   getSessionBypass,
+  refuseExecution,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
   hasPendingMessages: hasWaitingMessageFrom,
@@ -132,15 +134,14 @@ export async function handleOpenAbPermissionRequest(
 
     return cancelled()
   }
+  if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
+    return deniedOutcome(request.options, 'reject')
   const bypass = await deps.getSessionBypass(
     args.conversationId,
     args.conversationOwnerUserId ?? args.userId,
   )
 
-  // Nuphos MCP tool cards are normally hidden (the handler renders its own);
-  // an approval request has nowhere to attach unless this card is visible.
-  // Full Access asks nothing, so revealing it would show such a call twice,
-  // beside the card its handler renders.
+  // Reveal the normally hidden MCP card only when an approval needs somewhere to attach.
   args.handleTool({
     kind: 'tool',
     toolCallId,
@@ -214,10 +215,7 @@ export async function handleOpenAbPermissionRequest(
   })
 
   rememberPermissionCard(wait.waitId, request.toolCall)
-  // Close both sides of the enqueue/register race. If the message arrived
-  // first, this check resolves the wait we just registered. If the wait was
-  // already visible first, the Slack enqueue path resolves it. In neither
-  // ordering can an acknowledged message sit behind an approval timeout.
+  // Close both sides of the race. Earlier messages resolve this wait here, later ones on enqueue.
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
   const hasPendingMessages = deps.hasPendingMessages ?? defaultDeps.hasPendingMessages!
   const supersedePermissions = deps.supersedePermissions ?? defaultDeps.supersedePermissions!

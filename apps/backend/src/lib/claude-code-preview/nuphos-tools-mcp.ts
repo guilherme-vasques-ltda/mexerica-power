@@ -49,14 +49,17 @@ export const NUPHOS_TOOLS_INSTRUCTIONS =
 export function nuphosToolsSurface(
   modules: readonly PreviewToolModule[],
   agentRuntime?: string,
+  role?: PreviewToolContext['bergaRole'],
 ): McpSurface {
+  const advice =
+    role === 'leader'
+      ? `Coordinate with berga_overview and berga_delegate. ${DECISIONS}`
+      : NUPHOS_TOOLS_INSTRUCTIONS
+
   return brandSurface({
     serverName: 'nuphos-tools',
     // Antigravity sees one dispatcher instead of the tools, so it is told how to reach them.
-    instructions:
-      agentRuntime === 'antigravity'
-        ? DISPATCH_INSTRUCTIONS + NUPHOS_TOOLS_INSTRUCTIONS
-        : NUPHOS_TOOLS_INSTRUCTIONS,
+    instructions: agentRuntime === 'antigravity' ? DISPATCH_INSTRUCTIONS + advice : advice,
     toolDefinitions: modules.flatMap((module) => [...module.definitions]),
   })
 }
@@ -68,7 +71,7 @@ export async function nuphosToolsMcp(
   const modules = await previewToolModules(ctx)
 
   return {
-    surface: nuphosToolsSurface(modules, ctx.agentRuntime),
+    surface: nuphosToolsSurface(modules, ctx.agentRuntime, ctx.bergaRole),
     tools: mergeToolHandlers(modules, ctx),
   }
 }

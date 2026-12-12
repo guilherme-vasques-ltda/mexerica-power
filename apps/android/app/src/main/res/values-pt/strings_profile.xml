@@ -49,7 +49,6 @@
     <string name="profile_accounts_sign_out_confirm">Sair desta conta?</string>
     <string name="profile_accounts_sign_in_again">Entrar de novo</string>
     <string name="profile_accounts_active">Conta ativa</string>
-    <string name="profile_workspace_back">Voltar para Conta</string>
     <string name="profile_workspace">Equipe</string>
     <string name="profile_workspace_none">Nenhuma equipe disponível</string>
     <string name="profile_workspace_current">Equipe atual</string>

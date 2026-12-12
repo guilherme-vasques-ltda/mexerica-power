@@ -26,11 +26,6 @@
     <string name="chat_rename_task_title">Renomear tarefa</string>
     <string name="chat_rename_title_label">Título</string>
     <string name="chat_save">Salvar</string>
-    <string name="chat_restore_task_title">Restaurar tarefa?</string>
-    <string name="chat_archive_task_title">Arquivar tarefa?</string>
-    <string name="chat_restore_task_body">Mover esta tarefa para Ativas.</string>
-    <string name="chat_archive_task_body">Ela sai da lista de Tarefas. Abra-a de novo para restaurar.</string>
-    <string name="chat_action_failed_title">A ação falhou</string>
     <string name="chat_ok">OK</string>
     <string name="chat_triggers_load_failed">Não foi possível carregar os gatilhos</string>
     <string name="chat_triggers_update_failed">Não foi possível atualizar o gatilho</string>
@@ -82,15 +77,7 @@
     <string name="chat_video_ready">Pronto para reproduzir</string>
     <string name="chat_video_loading">Carregando vídeo</string>
     <string name="chat_video_load_failed">Não foi possível carregar o vídeo. Tente de novo.</string>
-    <string name="chat_resources_loading">Carregando recursos vinculados</string>
-    <string name="chat_resources_unavailable">Recursos vinculados indisponíveis</string>
     <string name="chat_retry">Tentar de novo</string>
-    <string name="chat_resources_refresh">Atualizar recursos vinculados</string>
-    <string name="chat_resource_open_failed">Não foi possível abrir este link.</string>
-    <string name="chat_resource_description_link_unavailable">%1$s, %2$s, %3$s, link indisponível</string>
-    <string name="chat_resource_link_unavailable">Link indisponível</string>
-    <string name="chat_resources_hide_finished">%1$s, ocultar links concluídos</string>
-    <string name="chat_resources_show_finished">%1$s, mostrar links concluídos</string>
     <string name="chat_share_clip_label">Link da tarefa</string>
     <string name="chat_share_task">Compartilhar tarefa</string>
     <string name="chat_share_copied">Copiado</string>
@@ -126,8 +113,6 @@
     <string name="chat_show_task_triggers">Mostrar gatilhos da tarefa</string>
     <string name="chat_runtime_description">Runtime: %1$s</string>
     <string name="chat_back">Voltar</string>
-    <string name="chat_archived_task">Tarefa arquivada</string>
-    <string name="chat_retry_files">Tentar arquivos de novo</string>
     <string name="chat_delivery_check_needed">É preciso verificar a entrega da mensagem antes de você enviar de novo.</string>
     <string name="chat_check_delivery">Verificar entrega</string>
     <string name="chat_steering_rejected">A orientação foi rejeitada. O texto não enviado foi mantido.</string>
@@ -147,7 +132,6 @@
     <string name="chat_upload_cancel">Cancelar envio</string>
     <string name="chat_upload_retry">Tentar mensagem com anexo de novo</string>
     <string name="chat_upload_remove">Remover mensagem com anexo</string>
-    <string name="chat_read_only_task">Tarefa somente leitura</string>
     <string name="chat_computers_and_runtimes">Computadores e runtimes</string>
     <string name="chat_agent_fallback_title">Tarefa</string>
     <string name="chat_memory_updated">Memória atualizada</string>
@@ -231,14 +215,4 @@
     <string name="chat_tool_auto_rule">Autorizado automaticamente pela regra: %1$s</string>
     <string name="chat_tool_auto_judge">Autorizado automaticamente: %1$s</string>
     <string name="chat_tool_judged_safe">considerado seguro</string>
-    <string name="settings_changed">Configurações alteradas</string>
-    <string name="settings_changed_name">Nome</string>
-    <string name="settings_changed_avatar">Avatar</string>
-    <string name="settings_changed_instructions">Instruções</string>
-    <string name="settings_changed_show">Mostrar alterações</string>
-    <string name="settings_changed_hide">Ocultar alterações</string>
-    <string name="settings_changed_added">Adicionado</string>
-    <string name="settings_changed_removed">Removido</string>
-    <string name="settings_changed_custom">Personalizado</string>
-    <string name="settings_changed_empty">Vazio</string>
 </resources>

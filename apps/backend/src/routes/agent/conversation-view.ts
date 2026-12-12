@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { normalizeConversationActivitySource } from '@/lib/agent/conversation-activity-source'
 import { normalizeConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
@@ -9,6 +10,7 @@ import { slackThreadFallbackUrl } from '@/lib/agent/session-thread-resources'
 import { runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { getTeamMembers } from '@/lib/identity'
 import { logError, logEvent } from '@/lib/observability'
+import { isBerga } from '@/mexerica/berga/marker'
 import { instructionsShownTo } from '@/mexerica/chat-settings/instructions-privacy'
 
 import { serializeConversationDoc } from './transcript'
@@ -158,6 +160,7 @@ export function serializeConversationForViewer(
 ) {
   const isOwner = conversation.userId === viewer.id
   const grants = conversation as unknown as AgentConversation
+  const berga = isBerga(grants)
   const owner =
     ownerById.get(conversation.userId) ??
     (isOwner
@@ -204,7 +207,8 @@ export function serializeConversationForViewer(
     access,
     generalAccess: generalAccessOf(grants),
     // Whether Share is offered: never on a Bot, its chat, or what an agent opened.
-    shareable: isShareable(grants),
+    ...(berga ? { berga: true } : {}),
+    shareable: !berga && isShareable(grants),
     readOnly: !canReply(access),
     // iOS v0.8.0 and earlier read these two and treat a missing value as
     // false, which hides steering, approvals and Stop during a turn. Anyone
@@ -216,8 +220,9 @@ export function serializeConversationForViewer(
     canManage: isOwner,
     // Someone else in a Task archives it for themselves alone; a group chat they leave.
     canArchive:
-      isOwner ||
-      (conversation.kind !== 'channel' && (grants.participantIds?.includes(viewer.id) ?? false)),
+      !berga &&
+      (isOwner ||
+        (conversation.kind !== 'channel' && (grants.participantIds?.includes(viewer.id) ?? false))),
     // A channel's members each have their own marker; any other conversation is the owner's.
     ...(isOwner || conversation.kind === 'channel'
       ? conversationReadState(conversation, viewer.id)
