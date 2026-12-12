@@ -81,6 +81,22 @@ enum ExternalImagePolicyTests {
         check(ExternalImageApprovals.shared.contains(a), "a tap approves that image")
         check(!ExternalImageApprovals.shared.contains(b), "and only that image")
 
+        // Every image a message carries, however it is written, is judged by the same rules: only ours loads by itself.
+        let text = """
+        ![a](https://tracker-one.example.com/a.png)
+        <img src="https://tracker-two.example.com/b.png" width="40">
+        Inline ![c](https://tracker-three.example.com/c.png) text [![d](https://tracker-four.example.com/d.png)](https://example.com)
+        | A | B |
+        |---|---|
+        | ![e](https://tracker-five.example.com/e.png) | <img src="https://api.example-server.test/files/own.png"> |
+        """
+        let urls = MarkdownImages.segments(of: text).compactMap { segment -> URL? in
+            if case .image(let url, _) = segment { return url }
+            return nil
+        }
+        check(urls.count == 6, "six images in the message, got \(urls)")
+        check(urls.filter { ExternalImagePolicy.autoLoads($0, serverOrigins: server) }.map(\.lastPathComponent) == ["own.png"], "only our own image loads by itself")
+        check(urls.filter { !ExternalImagePolicy.autoLoads($0, serverOrigins: server) }.allSatisfy { ExternalImagePolicy.cardHost($0) != nil }, "every other one gets a card")
         print("ExternalImagePolicy tests passed")
     }
 }

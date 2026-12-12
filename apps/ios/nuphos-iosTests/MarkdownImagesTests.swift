@@ -11,7 +11,6 @@ enum MarkdownImagesTests {
         splitsHtmlTablesAndMidLineImages()
         keepsFencedImages()
         recognisesCitedReplyFiles()
-        externalImagesWaitForATap()
         print("Markdown images passed")
     }
 
@@ -88,25 +87,5 @@ enum MarkdownImagesTests {
         #expect(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/abc")!) == nil)
         #expect(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/\(id)/x")!) == nil)
         #expect(MarkdownImages.cites("See ![shot](https://nuphos.ai/_reply-images/\(id))", groupId: id))
-    }
-
-    /// Every image a message carries, however it is written, is judged by the same rules: only ours loads by itself.
-    private static func externalImagesWaitForATap() {
-        let server = [URL(string: "https://api.example-server.test")!]
-        let text = """
-        ![a](https://tracker-one.example.com/a.png)
-        <img src="https://tracker-two.example.com/b.png" width="40">
-        Inline ![c](https://tracker-three.example.com/c.png) text [![d](https://tracker-four.example.com/d.png)](https://example.com)
-        | A | B |
-        |---|---|
-        | ![e](https://tracker-five.example.com/e.png) | <img src="https://api.example-server.test/files/own.png"> |
-        """
-        let urls = MarkdownImages.segments(of: text).compactMap { segment -> URL? in
-            if case .image(let url, _) = segment { return url }
-            return nil
-        }
-        #expect(urls.count == 6, "got \(urls)")
-        #expect(urls.filter { ExternalImagePolicy.autoLoads($0, serverOrigins: server) }.map(\.lastPathComponent) == ["own.png"])
-        #expect(urls.filter { ExternalImagePolicy.autoLoads($0, serverOrigins: server) == false }.allSatisfy { ExternalImagePolicy.cardHost($0) != nil })
     }
 }
