@@ -347,7 +347,10 @@ export async function attachRuntimeTunnel(
               .catch(() => {
                 recorded = undefined
               })
-          } else if (recoveredModels) void refreshPresence()
+          } else {
+            if (recoveredModels) void refreshPresence()
+            deps.settlePending?.(userId, deviceId, reported)
+          }
           break
         }
         case 'pong': // Answers the heartbeat; it counts as liveness like every other frame.
