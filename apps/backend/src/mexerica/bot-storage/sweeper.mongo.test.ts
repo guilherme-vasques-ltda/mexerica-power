@@ -62,6 +62,7 @@ const conversations: Record<string, AgentConversation> = {
     teamId: TEAM,
     kind: 'channel',
     title: 'Equipe',
+    generalAccess: 'none',
     agentSessionIds: [BOT],
     participantIds: [OWNER, MEMBER, LEFT],
   } as AgentConversation,
@@ -110,6 +111,24 @@ const deps = (): SweepDeps => ({
     )
   }) as unknown as typeof fetch,
 })
+
+// Route transfer copies to a managed location so they count against quota.
+// The test bucket writes bytes only in this suite's temporary directory.
+function transferDeps(limit: number | null = null): SweepDeps {
+  const sweep = deps()
+
+  return {
+    ...sweep,
+    context: {
+      ...sweep.context,
+      limit: () => Promise.resolve(limit),
+      place: async () => ({ provider: 'managed' as const, bucket: 'test', region: 'test' }),
+      providers: async () => sweep.context.provider,
+    },
+  }
+}
+
+const utcDay = (at: Date) => at.toISOString().slice(0, 10).replaceAll('-', '/')
 
 async function batch(
   sessionId: string,
@@ -180,16 +199,39 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  test('what the person sends lands in recebidos, what the agent delivers in gerados', async () => {
+  test('without bucket placement the temporary transfer remains the only copy', async () => {
+    const sent = await batch(BOT, 'upload', { 'temporary.txt': 'temp' })
+    const before = await storageUsage().findOne({ _id: OWNER })
+
+    await sweepTransfers(deps())
+    expect(await copies(sent)).toHaveLength(0)
+    expect(await storageUsage().findOne({ _id: OWNER })).toEqual(before)
+    expect(await storageTransferSweeps().findOne({ _id: sent._id.toHexString() })).toMatchObject({
+      copiedItemIds: [],
+    })
+    expect(await fileTransferItems().countDocuments({ groupId: sent._id, status: 'ready' })).toBe(1)
+  })
+
+  test('uploads land in dated midias and agent deliveries in dated artifacts', async () => {
     const sent = await batch(CHAT, 'upload', { 'foto.png': 'png' })
     const made = await batch(BOT, 'download', { 'relatório.pdf': 'pdf!' })
 
-    await sweepTransfers(deps())
-    expect((await copies(sent)).map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
-      ['recebidos', 'foto.png', 'ready', { userId: OWNER }],
+    await sweepTransfers(transferDeps())
+    const uploads = await copies(sent)
+    const deliveries = await copies(made)
+
+    expect(uploads).toHaveLength(1)
+    expect(deliveries).toHaveLength(1)
+    expect(uploads.map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
+      [`midias/${utcDay(uploads[0]!.createdAt)}`, 'foto.png', 'ready', { userId: OWNER }],
     ])
-    expect((await copies(made)).map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
-      ['gerados', 'relatório.pdf', 'ready', { botSessionId: BOT }],
+    expect(deliveries.map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
+      [
+        `artifacts/${utcDay(deliveries[0]!.createdAt)}`,
+        'relatório.pdf',
+        'ready',
+        { botSessionId: BOT },
+      ],
     ])
     expect((await storageUsage().findOne({ _id: OWNER }))?.bytes).toBe(7)
   })
@@ -201,7 +243,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { groupId: early._id, fileName: 'b.txt' },
       { $set: { status: 'pending' } },
     )
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect((await copies(early)).map((f) => f.name)).toEqual(['a.txt'])
     const sweep = await storageTransferSweeps().findOne({ _id: early._id.toHexString() })
 
@@ -210,7 +252,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { groupId: early._id, fileName: 'b.txt' },
       { $set: { status: 'ready' } },
     )
-    await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
+    await sweepTransfers({ ...transferDeps(), now: () => new Date(Date.now() + 3 * 60_000) })
     expect((await copies(early)).map((f) => f.name).toSorted((x, y) => x.localeCompare(y))).toEqual(
       ['a.txt', 'b.txt'],
     )
@@ -219,7 +261,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   test('a batch with no items yet is not done', async () => {
     const empty = await batch(BOT, 'upload', {})
 
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(
       (await storageTransferSweeps().findOne({ _id: empty._id.toHexString() }))?.retryAfter,
     ).toBeDate()
@@ -228,8 +270,8 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   test('a batch is copied once, however many sweeps run', async () => {
     const sent = await batch(BOT, 'upload', { 'a.txt': 'a' })
 
-    await Promise.all([sweepTransfers(deps()), sweepTransfers(deps())])
-    await sweepTransfers(deps())
+    await Promise.all([sweepTransfers(transferDeps()), sweepTransfers(transferDeps())])
+    await sweepTransfers(transferDeps())
     expect(await copies(sent)).toHaveLength(1)
   })
 
@@ -237,7 +279,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const plain = await batch(PLAIN, 'upload', { 'x.txt': 'x' })
     const foreign = await batch(BOT, 'upload', { 'y.txt': 'y' }, OTHER)
 
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(await copies(plain)).toHaveLength(0)
     expect(await copies(foreign)).toHaveLength(0)
   })
@@ -254,12 +296,12 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     )
 
     objects.delete(key)
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(await copies(flaky)).toHaveLength(0)
     objects.set(key, 'z')
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(await copies(flaky)).toHaveLength(0)
-    await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
+    await sweepTransfers({ ...transferDeps(), now: () => new Date(Date.now() + 3 * 60_000) })
     expect(await copies(flaky)).toHaveLength(1)
     expect(await copies(old)).toHaveLength(0)
   })
@@ -267,7 +309,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   test('batches already copied do not use up the limit of a sweep', async () => {
     const fresh = await batch(BOT, 'upload', { 'novo.txt': 'n' })
 
-    await sweepTransfers(deps(), 1)
+    await sweepTransfers(transferDeps(), 1)
     expect(await copies(fresh)).toHaveLength(1)
   })
 
@@ -275,10 +317,10 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const broken = await batch(BOT, 'upload', { 'q.txt': 'q' })
 
     objects.delete(`transfers/${TEAM}/${broken._id.toHexString()}/q.txt`)
-    await sweepTransfers(deps(), 1)
+    await sweepTransfers(transferDeps(), 1)
     const behind = await batch(BOT, 'upload', { 'atras.txt': 'a' })
 
-    await sweepTransfers(deps(), 1)
+    await sweepTransfers(transferDeps(), 1)
     expect(await copies(behind)).toHaveLength(1)
   })
 
@@ -292,7 +334,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       _id: crypto.randomUUID(),
       spaceId: space!._id,
       teamId: TEAM,
-      folder: 'recebidos',
+      folder: `midias/${utcDay(at)}`,
       name: 'h.txt',
       size: 1,
       contentType: 'text/plain',
@@ -308,7 +350,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       createdAt: at,
       updatedAt: at,
     })
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(
       (await storageTransferSweeps().findOne({ _id: held._id.toHexString() }))?.retryAfter,
     ).toBeDate()
@@ -318,27 +360,29 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const sent = await batch(GROUP, 'upload', { 'ata.txt': 'ata' }, MEMBER)
     const stranger = await batch(GROUP, 'upload', { 'x.txt': 'x' }, OTHER)
 
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(await copies(sent)).toHaveLength(0)
-    await storageTransferSweeps().deleteOne({ _id: sent._id.toHexString() })
-    await sweepTransfers({ ...deps(), shared: true })
+    await storageTransferSweeps().deleteMany({
+      _id: { $in: [sent._id.toHexString(), stranger._id.toHexString()] },
+    })
+    await sweepTransfers({ ...transferDeps(), shared: true })
     const [copy] = await copies(sent)
     const space = await storageSpaces().findOne({ _id: copy!.spaceId })
 
     expect(space).toMatchObject({ kind: 'group', ref: GROUP, payerUserId: OWNER })
     expect([copy!.folder, copy!.name, copy!.createdBy]).toEqual([
-      'recebidos',
+      `midias/${utcDay(copy!.createdAt)}`,
       'ata.txt',
       { userId: MEMBER },
     ])
     expect(await copies(stranger)).toHaveLength(0)
     const gone = await batch(GROUP, 'upload', { 'saiu.txt': 's' }, LEFT)
 
-    await sweepTransfers({ ...deps(), shared: true })
+    await sweepTransfers({ ...transferDeps(), shared: true })
     expect(await copies(gone)).toHaveLength(0)
     const read = await batch(READONLY, 'upload', { 'r.txt': 'r' }, READER)
 
-    await sweepTransfers({ ...deps(), shared: true })
+    await sweepTransfers({ ...transferDeps(), shared: true })
     expect(await copies(read)).toHaveLength(0)
   })
 
@@ -852,13 +896,10 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const failing = await batch(BOT, 'upload', { 'falha.txt': 'f' })
 
     objects.delete(`transfers/${TEAM}/${failing._id.toHexString()}/falha.txt`)
-    await sweepTransfers(deps())
+    await sweepTransfers(transferDeps())
     expect(await held()).toBe(before)
     const full = await batch(BOT, 'upload', { 'cheio.txt': 'c' })
-    const result = await sweepTransfers({
-      ...deps(),
-      context: { ...deps().context, limit: () => Promise.resolve(0) },
-    })
+    const result = await sweepTransfers(transferDeps(0))
 
     expect(result.retry).toBeGreaterThan(0)
     expect(await copies(full)).toHaveLength(0)
