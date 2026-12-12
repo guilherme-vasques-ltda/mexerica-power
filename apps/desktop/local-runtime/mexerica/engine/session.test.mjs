@@ -50,7 +50,8 @@ for (const [kind, protocol] of [
 ]) {
   test(
     'verified Pi library through the local ' + kind + ' ' + protocol + ' bridge',
-    { timeout: 30000 },
+    // One flow launches many fresh workers. Allow for translation on Intel builds under Rosetta.
+    { timeout: process.platform === 'darwin' && process.arch === 'x64' ? 180000 : 30000 },
     async (t) => {
       const root = mkdtempSync(path.join(tmpdir(), 'engine-'))
       const marker = 'project-instruction-marker'
