@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Check, ChevronRight, Link2Off } from 'lucide-react'
@@ -28,7 +29,9 @@ function useEntity(teamId: string, ref: EntityRef): ResolvedEntityRef | undefine
 // A Trigger opens in its Bot's details; one with no Bot has nowhere to open.
 const opens = (entity: Entity) => entity.kind !== 'trigger' || Boolean(entity.target.sessionId)
 
-const ROW = 'relative flex h-12 w-full items-center gap-3 px-3 text-left'
+const ROW = 'relative flex min-h-12 w-full items-center gap-3 px-3 py-1.5 text-left'
+// Mexerica: a ring a keyboard user can see, on rows and chips alike.
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-line-focus'
 // Between rows, inset past the leading lane.
 const hairline = <span className="absolute top-0 right-0 left-[52px] h-px bg-line-control/60" />
 
@@ -69,14 +72,17 @@ export function EntityRow({
   return (
     <Row
       {...(open && { type: 'button' as const, onClick: () => open(entity) })}
-      className={clsx(ROW, open && 'transition-colors hover:bg-surface-hover')}
+      className={clsx(
+        ROW,
+        open && ['transition-colors hover:bg-surface-hover focus-visible:ring-inset', FOCUS],
+      )}
     >
       {divided && hairline}
       <Lead entity={entity} />
       <span className="min-w-0 flex-1">
         <span
           className={clsx(
-            'block truncate text-[13.5px] leading-5',
+            'line-clamp-2 block text-[13.5px] leading-5 break-words',
             entity.kind === 'todo' && entity.status === 'done' ? 'text-secondary' : 'text-primary',
             struck && 'text-tertiary line-through',
           )}
@@ -96,9 +102,21 @@ export function EntityRow({
           )}
         </span>
       </span>
-      {open && <ChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden />}
+      {open && <RowEnd entity={entity} />}
     </Row>
   )
+}
+
+/** Mexerica: an open question says Reply, which only opens it; anything else, a chevron. */
+function RowEnd({ entity }: { entity: Entity }) {
+  if (entity.kind === 'decision' && entity.status === 'pending')
+    return (
+      <span className="shrink-0 rounded-md bg-status-attention/10 px-2 py-1 text-[12px] leading-4 font-semibold text-status-attention">
+        {t('Reply')}
+      </span>
+    )
+
+  return <ChevronRight size={14} className="shrink-0 text-tertiary" aria-hidden />
 }
 
 const CARD = 'w-full max-w-[380px] overflow-hidden rounded-xl'
@@ -195,7 +213,7 @@ export function EntityChip({
     )
   if (!entity)
     return <span className={clsx(chip, 'surface-raised bg-surface-raised')}>{children}</span>
-  const { tone, struck } = entityState(entity)
+  const { tone, struck, state } = entityState(entity)
   const done = entity.kind === 'todo' && entity.status === 'done'
   const trail =
     tone === 'attention' || (tone === 'success' && entity.kind === 'thread') ? (
@@ -209,11 +227,15 @@ export function EntityChip({
 
   return (
     <Chip
-      {...(Chip === 'button' && { type: 'button' as const, onClick: () => onOpen(entity) })}
+      {...(Chip === 'button' && {
+        type: 'button' as const,
+        onClick: () => onOpen(entity),
+        'aria-label': [entity.title, state].filter(Boolean).join(', '),
+      })}
       className={clsx(
         chip,
         'surface-raised bg-surface-raised',
-        Chip === 'button' && 'hover:bg-surface-hover',
+        Chip === 'button' && ['hover:bg-surface-hover', FOCUS],
       )}
     >
       <Glyph entity={entity} size={13} />

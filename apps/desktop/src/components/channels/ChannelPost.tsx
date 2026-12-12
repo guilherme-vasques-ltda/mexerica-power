@@ -6,6 +6,7 @@ import { memo } from 'react'
 
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
+import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -23,7 +24,6 @@ import { exactTime } from './chatTime'
 import { CreatedTriggersLine } from './CreatedTriggersLine'
 import { DecisionRecord } from './DecisionRecord'
 import { entityRefsOf, linkEntityRefs } from './entityRefParts'
-import { EntityTray } from './EntityRefs'
 import { channelFiles } from './postFiles'
 import { ReplyButton } from './ReplyButton'
 
@@ -264,7 +264,7 @@ export const ChannelMessage = memo(function ChannelMessage({
           )}
           {shown({ ...posted, uploads: [] })}
           {links.onOpenEntity && refs.length > 0 && (
-            <EntityTray teamId={teamId} refs={refs} onOpen={links.onOpenEntity} />
+            <EntityList teamId={teamId} refs={refs} onOpen={links.onOpenEntity} />
           )}
           {chips}
           {answered}

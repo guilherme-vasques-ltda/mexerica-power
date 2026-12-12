@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -80,7 +81,7 @@ test('each object says its state in the tone the design gives it', () => {
   })
   assert.deepEqual(entityState(ref({ kind: 'thread', status: 'idle' })), {
     kind: 'Task',
-    state: 'Done',
+    state: 'Not running',
     tone: 'quiet',
   })
   assert.equal(entityState(ref({ kind: 'thread', status: 'idle', bot: true })).state, undefined)
