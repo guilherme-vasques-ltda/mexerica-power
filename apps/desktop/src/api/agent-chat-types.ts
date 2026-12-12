@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 import type { AgentProvider } from '../types/runtime.ts'
@@ -26,6 +27,8 @@ export type AgentStartArgs = {
   initialSessionConfig?: SessionConfigPick
   /** The project folder a new task works in. */
   workspace?: { kind: 'folder'; path: string }
+  /** The team project a new task opens in (MEP-500). */
+  mexericaProjectId?: string
 }
 
 export type AgentDecisionApi = {

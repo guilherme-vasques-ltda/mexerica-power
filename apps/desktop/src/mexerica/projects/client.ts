@@ -1,0 +1,86 @@
+import { parseProject } from './contract.ts'
+
+import type { ProjectDraft, ProjectOperation, ServerProject } from './contract.ts'
+
+/** A refused request, with the HTTP status the server answered (0 when none). */
+export class ProjectError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ProjectError'
+    this.status = status
+  }
+}
+
+async function request(teamId: string, op: ProjectOperation): Promise<unknown> {
+  const response = await window.api.mexericaProjects(teamId, op)
+
+  if (!response.ok) throw new ProjectError(response.message, response.status)
+
+  return response.value
+}
+
+function project(value: unknown): ServerProject {
+  const parsed = parseProject(value)
+
+  if (!parsed) throw new ProjectError('Unexpected project answer', 0)
+
+  return parsed
+}
+
+/**
+ * Whether this team's server keeps projects. An old one answers 404 and reads as no, so the app
+ * keeps its local folders only.
+ */
+export async function projectsSupported(teamId: string): Promise<boolean> {
+  try {
+    const value = (await request(teamId, { kind: 'capabilities' })) as { projects?: unknown } | null
+
+    return value?.projects === 1
+  } catch (error) {
+    if (error instanceof ProjectError && error.status === 404) return false
+    throw error
+  }
+}
+
+export async function listProjects(teamId: string): Promise<ServerProject[]> {
+  const value = (await request(teamId, { kind: 'list' })) as { projects?: unknown } | null
+
+  return (Array.isArray(value?.projects) ? value.projects : []).flatMap((item: unknown) => {
+    const parsed = parseProject(item)
+
+    return parsed ? [parsed] : []
+  })
+}
+
+export const createProject = async (teamId: string, draft: ProjectDraft) =>
+  project(await request(teamId, { kind: 'create', project: draft }))
+
+export const updateProject = async (
+  teamId: string,
+  id: string,
+  expectedRevision: number,
+  draft: ProjectDraft,
+) => project(await request(teamId, { kind: 'update', id, expectedRevision, project: draft }))
+
+export async function removeProject(teamId: string, id: string): Promise<void> {
+  await request(teamId, { kind: 'remove', id })
+}
+
+export async function moveBotToProject(
+  teamId: string,
+  sessionId: string,
+  projectId: string | null,
+): Promise<void> {
+  await request(teamId, { kind: 'moveBot', sessionId, projectId })
+}
+
+/** The project's folder on this computer, where a task here works. */
+export async function localProjectFolder(teamId: string, folder: string): Promise<string> {
+  const value = await request(teamId, { kind: 'localFolder', folder })
+
+  if (typeof value !== 'string') throw new ProjectError('Unexpected folder', 0)
+
+  return value
+}

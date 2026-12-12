@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Cloud, Compass, MessageSquare, Star } from 'lucide-react'
 
 import { navigationFromAppPath } from '../../lib/appRoutes'
@@ -85,6 +86,8 @@ export type Item = {
   dot?: RowDot
   /** A task's project folder. */
   projectPath?: string
+  /** The team project a task opened in, or a Bot was moved into (MEP-500). */
+  mexericaProjectId?: string
   /** A project's row, which folds its tasks. */
   project?: boolean
 }

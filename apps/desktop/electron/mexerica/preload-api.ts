@@ -6,6 +6,7 @@ import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
+import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
@@ -202,6 +203,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,
+    ...projectsPreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

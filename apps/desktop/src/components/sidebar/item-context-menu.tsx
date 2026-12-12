@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Archive,
   Bell,
@@ -21,6 +22,7 @@ import { t } from '../../i18n'
 import { openChangeBotAvatar } from '../../lib/changeBotAvatar'
 import { copyLinkWithFeedback } from '../../lib/copyLink'
 import { moveToItems } from '../../mexerica/home/moveToItems'
+import { botProjectItems } from '../../mexerica/projects/botMenu'
 import { leaveSession } from '../agent/channelPeople'
 import { agentSessionUrl } from '../agent/sessionUrl'
 import { makeBot } from '../channels/botChannel'
@@ -72,6 +74,7 @@ export function SidebarItemContextMenu({
   const botId = menu.item.botChannelOf ?? sessionId
   const viewerId = useCurrentUser()?.id ?? ''
   const moveTo = moveToItems(teamId, viewerId, menu.item)
+  const project = botProjectItems(teamId, viewerId, menu.item)
 
   return (
     <ContextMenu
@@ -97,6 +100,7 @@ export function SidebarItemContextMenu({
             ]
           : []),
         ...moveTo,
+        ...project,
         ...(menu.item.key.startsWith('agent-session:')
           ? [
               {

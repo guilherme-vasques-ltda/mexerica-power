@@ -23,6 +23,7 @@ import { homeChannels } from './home'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
+import { projectChannels } from './projects'
 import { voiceChannels } from './voice-realtime'
 
 import type {
@@ -41,6 +42,7 @@ export const mexericaAppChannels = {
   ...botStorageChannels,
   ...bergaChannels,
   ...homeChannels,
+  ...projectChannels,
   ...privateRoomChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
