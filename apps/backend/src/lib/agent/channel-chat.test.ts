@@ -397,6 +397,28 @@ describe('waking a channel’s agents', () => {
     ])
   })
 
+  test('a turn that fails, or whose computer drops mid-turn, records why as a code (MEP-430)', async () => {
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async () => ({ mode: 'run', release: () => {}, carried: [] }),
+      runAgentForTrigger: async ({ sessionId }) => {
+        if (sessionId === 'agent-a') throw new Error('HTTP 429 Too Many Requests from provider')
+
+        return { status: 'completed', finishReason: 'local-connection-lost' }
+      },
+    })
+    await say('hello')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    const failed = (await channel()).timelineEvents?.flatMap((event) =>
+      event.kind === 'agent_reply_failed' ? [[event.agentId, event.reason]] : [],
+    )
+
+    expect(failed?.sort()).toEqual([
+      ['agent-a', 'usage'],
+      ['agent-b', 'offline'],
+    ])
+    expect(JSON.stringify((await channel()).timelineEvents)).not.toContain('429')
+  })
+
   test('posts at the same moment leave one notice per agent', async () => {
     await Promise.all([say('one'), say('two'), say('three')])
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)

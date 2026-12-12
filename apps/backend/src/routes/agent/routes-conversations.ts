@@ -26,6 +26,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
 import { isTeamIdShape } from '@/lib/team-id'
+import { replyFailureLines, wantsReplyFailures } from '@/mexerica/reply-failure/timeline'
 
 import { serializeTimelineEvents, timelineEventUserIds } from './conversation-timeline'
 import {
@@ -274,6 +275,9 @@ agent.get('/conversations/:sessionId', async (c) => {
     timelineEvents: [
       ...serializeTimelineEvents(result.conversation.timelineEvents, ownerById),
       ...settingsLines,
+      ...(wantsReplyFailures(c.req.query('replyFailures'))
+        ? replyFailureLines(result.conversation.timelineEvents)
+        : []),
     ].sort((a, b) => a.at.localeCompare(b.at)),
     runtimeState,
     promptSuggestion: result.conversation.claudeCodePreviewContext?.promptSuggestion || null,

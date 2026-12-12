@@ -43,6 +43,8 @@ export type ConversationTimelineEvent = { at: Date; actorId: string } & (
       kind: 'agent_reply_failed'
       agentId?: string
       cause?: 'context_too_long'
+      /** Mexerica: a FailureReason code (mexerica/reply-failure); an older event's is free text. */
+      reason?: string
     }
   | {
       /** One of the session's messages was edited and ran again in a fork: the session it ran in. */
