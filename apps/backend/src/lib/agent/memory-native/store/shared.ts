@@ -60,7 +60,10 @@ export function playbookContentHash(playbook: Playbook): string {
 }
 
 // Every read path filters tombstones; deleteMemoryItem sets them.
-export const LIVE_RECORD_FILTER = { disabledAt: { $exists: false } } as const
+export const LIVE_RECORD_FILTER = {
+  disabledAt: { $exists: false },
+  forgottenAt: { $exists: false },
+} as const
 
 export function memorySessionAccessFilter(sessionId?: string): Record<string, unknown> {
   return sessionId

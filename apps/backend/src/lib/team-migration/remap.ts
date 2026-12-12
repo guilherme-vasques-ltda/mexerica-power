@@ -71,6 +71,8 @@ const dateFields = [
   'lastActiveAt',
   'archivedAt',
   'disabledAt',
+  'validUntil',
+  'forgottenAt',
   'lastVerifiedAt',
   'expiresAt',
 ] as const

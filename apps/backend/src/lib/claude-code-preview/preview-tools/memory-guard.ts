@@ -1,4 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { memoryAllowed } from '@/mexerica/memory-control/settings'
+
+import { lookupBudget } from './lookup-budget'
+
 import type { MemoryAudience } from './memory-audience'
 import type { MemoryProvider, MemoryTool, MemoryToolContext } from '@/lib/agent/memory-slots/types'
 
@@ -50,9 +54,16 @@ export function guardedMemoryTools(
   providerId: string,
   provider: MemoryProvider,
   ctx: MemoryToolContext,
-  audience: () => Promise<MemoryAudience>,
+  currentAudience: () => Promise<MemoryAudience>,
   flush: () => Promise<void>,
+  turnKey?: string,
 ): Record<string, MemoryTool> {
+  const audience = async () => {
+    if (!ctx.teamId || !(await memoryAllowed(ctx.userId, ctx.teamId, ctx.conversationId)))
+      return null
+
+    return currentAudience()
+  }
   const create = provider.tools!.create.bind(provider.tools)
   const tools = create({ ...ctx, observer: { saved() {}, fetched() {}, searched() {} } })
 
@@ -111,7 +122,38 @@ export function guardedMemoryTools(
             const execute = scoped[name]?.execute
 
             if (!execute) return denied()
+            const query = object(input).query
+            const limited =
+              providerId === 'native' &&
+              name === 'memory_get' &&
+              typeof query === 'string' &&
+              turnKey
+            const budget = limited
+              ? lookupBudget(
+                  JSON.stringify([
+                    ctx.userId,
+                    ctx.teamId,
+                    ctx.conversationId,
+                    turnKey,
+                    before,
+                    object(input).scope,
+                  ]),
+                  query,
+                )
+              : undefined
+
+            if (limited && !budget)
+              return {
+                ok: false,
+                error: 'Stop repeating memory lookups. Continue with the available evidence.',
+              }
             const output: unknown = await execute(input, options)
+            const result = object(output)
+
+            if (result.ok === true && result.kind === 'search' && Array.isArray(result.results))
+              budget?.(
+                !result.results.length && !(result.teamExperience as unknown[] | undefined)?.length,
+              )
 
             // Revalidate at each disclosure, including the first event and the
             // final result. There is no await between validation and publish.

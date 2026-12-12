@@ -112,6 +112,15 @@ export const portableSchemas = {
     source: text,
     conversationId: id.nullable(),
     restrictedToSessionId: id.optional(),
+    validUntil: date.optional(),
+    // Carry only scoped hashes for purged entries. History is private to the original team.
+    forgottenAt: date.optional(),
+    feedback: z.enum(['useful', 'wrong']).optional(),
+    textHash: text.regex(/^[0-9a-f]{32}$/).optional(),
+    retiredHashes: z
+      .array(text.regex(/^[0-9a-f]{32}$/))
+      .max(2048)
+      .optional(),
     disabledAt: date.optional(),
     disabledBy: id.optional(),
     disabledReason: text.optional(),

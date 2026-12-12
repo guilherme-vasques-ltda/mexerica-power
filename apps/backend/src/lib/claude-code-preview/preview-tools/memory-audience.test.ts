@@ -15,6 +15,7 @@ import * as slack from '@/lib/slack/agent-bot'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import * as rooms from '@/mexerica/drive/turn-audience'
+import * as settings from '@/mexerica/memory-control/settings'
 
 import * as bridge from '../run-frame-bridge'
 
@@ -98,6 +99,7 @@ beforeEach(() => {
   } as unknown as MemoryProvider
 
   spies.push(
+    spyOn(settings, 'memoryAllowed').mockResolvedValue(true),
     spyOn(rooms, 'internalChannel').mockImplementation(
       async (_bot, channel) => channel === 'group',
     ),
@@ -543,4 +545,10 @@ test('external, Slack and unknown wakes cannot auto-publish team methods', async
   })
   expect(executed).not.toHaveBeenCalled()
   expect(recorded).not.toHaveBeenCalled()
+})
+
+test('pausing or making a task temporary suppresses access', async () => {
+  spyOn(settings, 'memoryAllowed').mockResolvedValue(false)
+  expect(await (await tool())({ query: 'private' }, options)).toMatchObject({ ok: false })
+  expect(executed).not.toHaveBeenCalled()
 })

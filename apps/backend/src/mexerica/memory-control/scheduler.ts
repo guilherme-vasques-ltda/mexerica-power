@@ -1,0 +1,62 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { resolveRecordsProvider } from '@/lib/agent/memory-slots/records-wire'
+import { db } from '@/lib/db'
+import { logError } from '@/lib/observability'
+
+import { flushRevokedSkills } from '../memory-methods/revoke'
+
+import { settings } from './settings'
+
+let timer: ReturnType<typeof setInterval> | undefined
+let running = false
+
+/** Claim at most four opted-in accounts each minute, one page per account
+ * per hour. A crashed worker's claim expires without a manual unlock. */
+export async function reviewDue() {
+  const controls = resolveRecordsProvider()?.provider.records?.controls
+
+  if (!controls || running) return
+  running = true
+  try {
+    for (let n = 0; n < 4; n++) {
+      const now = new Date()
+      const account = await settings().findOneAndUpdate(
+        { reviewEnabled: true, paused: false, nextReview: { $lte: now } },
+        { $set: { nextReview: new Date(now.getTime() + 3600000) } },
+        { sort: { nextReview: 1 } },
+      )
+
+      if (!account) break
+      await controls.scan({ userId: account.userId, teamId: account.teamId })
+    }
+  } finally {
+    running = false
+  }
+}
+
+export function startMemoryReview() {
+  if (timer) return
+  void Promise.all([
+    settings().createIndex({ userId: 1, teamId: 1 }, { unique: true }),
+    settings().createIndex({ reviewEnabled: 1, paused: 1, nextReview: 1 }),
+    db().collection('mexerica_memory_skill_cleanup').createIndex({ dueAt: 1 }),
+    db()
+      .collection('mexerica_memory_reviews')
+      .createIndex({ userId: 1, teamId: 1, state: 1, createdAt: -1 }),
+  ]).catch((err: unknown) => {
+    logError('memory.review_index_failed', err)
+  })
+  timer = setInterval(() => {
+    void flushRevokedSkills().catch((err: unknown) => {
+      logError('memory.skill_cleanup_failed', err)
+    })
+    void reviewDue().catch((err: unknown) => {
+      logError('memory.review_failed', err)
+    })
+  }, 60_000)
+  timer.unref()
+}
+export function stopMemoryReview() {
+  if (timer) clearInterval(timer)
+  timer = undefined
+}

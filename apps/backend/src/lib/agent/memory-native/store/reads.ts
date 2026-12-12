@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 
+import { availableTo, playbookScope } from './availability'
 import {
   agentMemories,
   LIVE_RECORD_FILTER,
@@ -8,11 +9,13 @@ import {
   teamMemories,
 } from './shared'
 
+import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
 
 export async function getTeamMemory(
   teamId: string,
   memoryId: string,
+  viewer: PlaybookViewer,
 ): Promise<AgentTeamMemory | null> {
   if (!ObjectId.isValid(memoryId)) return null
 
@@ -21,7 +24,7 @@ export async function getTeamMemory(
   // Removed-items listing/restore in records-api use their own queries.
   return teamMemories().findOne({
     _id: new ObjectId(memoryId),
-    teamId,
+    ...(await playbookScope(teamId, viewer)),
     status: { $in: ['active', 'needs_review'] },
   })
 }
@@ -36,7 +39,11 @@ export async function getMemoryRecord(
 
   return agentMemories().findOne({
     _id: new ObjectId(memoryId),
-    $and: [memoryRecordAccessFilter(userId, teamId), memorySessionAccessFilter(sessionId)],
+    $and: [
+      memoryRecordAccessFilter(userId, teamId),
+      memorySessionAccessFilter(sessionId),
+      await availableTo(userId, teamId, sessionId),
+    ],
     ...LIVE_RECORD_FILTER,
   })
 }

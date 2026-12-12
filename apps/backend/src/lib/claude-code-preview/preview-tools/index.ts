@@ -20,7 +20,9 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
+import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { brandModules } from '@/mexerica/model-brand'
+import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
@@ -145,6 +147,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     context,
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
+    ctx.turnKey,
   )
 }
 
@@ -191,6 +194,8 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
   (ctx) => botStorageToolModule(ctx),
+  (ctx) => notebookToolModule(ctx),
+  (ctx) => methodToolModule(ctx),
   (ctx) => driveToolModule(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),

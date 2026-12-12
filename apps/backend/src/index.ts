@@ -9,13 +9,13 @@ import { config } from '@/config'
 import { app, startMexericaJobs, websocket } from '@/index-app'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
-import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
-import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
-import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import {
   conversationAutoArchive,
   restoreStrandedBotChats,
 } from '@/lib/agent/conversation-auto-archive'
+import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
+import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
+import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import { assertRegistryInvariants } from '@/lib/agent/memory-slots'
 import {
   initMemoryRetentionRollup,
@@ -24,10 +24,10 @@ import {
 import { cancelOpenAgentPlans } from '@/lib/agent/plans'
 import { drainAgentProducers, stopHttpWithDeadline } from '@/lib/agent/producer-drain'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushGuardWrites } from '@/lib/agent/run-store'
 import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { initStuckTurnProbe, shutdownStuckTurnProbe } from '@/lib/agent/stuck-turn-probe'
-import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushTraceWrites, setupTraceIndexes } from '@/lib/agent/trace-store/store'
 import { initTriggerScheduler } from '@/lib/agent/trigger-scheduler'
 import { quiesceAgentWorkers, closeAgentWorkerQueues } from '@/lib/agent/worker-shutdown'
@@ -58,6 +58,7 @@ import { shutdownPostHog } from '@/lib/posthog'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
+import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import {
   setupIndexes,
   tolerateIndexConflict,
@@ -83,9 +84,7 @@ await setupTraceIndexes().catch((error: unknown) => {
   logError('agent.trace.indexes_failed', error)
 })
 logEvent('info', 'backend.mongodb.connected')
-// Memory provider registry boot gate: a malformed provider bundle or a
-// MEMORY_PROVIDER default naming an unregistered/external provider fails the
-// deploy here, never a turn (SPI spec §a; A1 external-as-default rejection).
+// Reject malformed or external default memory providers before accepting traffic.
 assertRegistryInvariants()
 // Build indexes before listening (groups run in parallel). Several carry UNIQUE indexes
 // (identity, email-otp, invitations, slack/lark, …), and serving before they exist would let
@@ -132,8 +131,8 @@ if (await initJournalSealer()) {
 }
 
 conversationAutoArchive.init()
-// Track A 2.2: hourly retention-score recompute (idempotent full upsert).
 initMemoryRetentionRollup()
+startMemoryReview()
 logEvent('info', 'backend.memory_retention_rollup.ready')
 
 // Counts turns stranded on an unanswered tool call — the one agent failure no
@@ -227,6 +226,7 @@ async function shutdown(sig: string) {
   shutdownRuntimeMetricsSampler()
   shutdownDiscordGateway()
   shutdownMemoryRetentionRollup()
+  stopMemoryReview()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
   stopBotImportCleanup()

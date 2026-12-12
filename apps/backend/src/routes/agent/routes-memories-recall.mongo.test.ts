@@ -261,7 +261,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
         {
           id: id(),
           role: 'user',
-          parts: [{ type: 'text', text: 'Olá' }],
+          parts: [{ type: 'text', text: 'Qual é a prioridade da tarefa?' }],
           metadata: {
             version: 1,
             source: 'nuphos',

@@ -20,6 +20,7 @@ import {
   personalRecall,
   setPersonalRecall,
 } from '../memory-native/store/personal-recall'
+import { controls } from '../memory-native/store/reviews'
 import { createTeamMemoryTools } from '../memory-native/tools'
 
 import { MEMORY_SPI_VERSION } from './types'
@@ -56,10 +57,11 @@ function toRecordItem(item: MemoryListItem): MemoryRecordItem {
     // `gene` keeps today's field byte-compatible, `playbook` dual-emits the
     // new name during the rename window. disabledReason has no neutral-core
     // slot — it rides extra so state=removed listings keep their reason.
-    ...(item.gene || item.disabledReason || item.recallMode
+    ...(item.gene || item.disabledReason || item.recallMode || item.governance
       ? {
           extra: {
             ...(item.recallMode ? { recallMode: item.recallMode } : {}),
+            ...(item.governance ? { governance: item.governance } : {}),
             ...(item.gene ? { gene: item.gene, playbook: item.gene } : {}),
             ...(item.disabledReason ? { disabledReason: item.disabledReason } : {}),
           },
@@ -110,7 +112,14 @@ export const nativeMemoryProvider: MemoryProvider = {
   collectionPrefix: 'memory_native_',
   storageDescriptor: () => ({
     kind: 'mongo',
-    collections: ['agent_team_memories', 'agent_team_memory_proposals', 'agent_memories'],
+    collections: [
+      'agent_team_memories',
+      'agent_team_memory_proposals',
+      'agent_memories',
+      'mexerica_memory_controls',
+      'mexerica_memory_reviews',
+      'mexerica_memory_writes',
+    ],
   }),
   setup: () => setupTeamMemoryIndexes(),
   // Needs no keys; Mongo-up is the process's own liveness.
@@ -163,6 +172,7 @@ export const nativeMemoryProvider: MemoryProvider = {
   },
 
   records: {
+    controls,
     hasPersonalRecall,
     personalRecall,
     setPersonalRecall,

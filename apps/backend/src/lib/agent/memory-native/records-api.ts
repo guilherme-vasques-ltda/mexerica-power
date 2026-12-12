@@ -16,6 +16,7 @@ import {
   VISIBLE_PLAYBOOK_STATUSES,
 } from './records-api-items'
 import { agentMemories, LIVE_RECORD_FILTER, memoryRecordAccessFilter, teamMemories } from './store'
+import { availableTo, playbookScope } from './store/availability'
 import { memorySessionAccessFilter } from './store/shared'
 
 import type { NativeCursor } from './records-api-items'
@@ -41,11 +42,7 @@ export {
 } from './records-api-items'
 export { deleteMemoryItem, restoreMemoryItem } from './records-api-mutations'
 
-// A3 auto-ingest read surface: the distiller resolves after the SSE stream
-// closes, so the desktop fetches this turn's learned records post-hoc (and on
-// transcript reload). eventId compat: our synthesized chip ids embed the
-// memory id (`<sessionId>:auto-ingest:<memoryId>`) — when present, serve just
-// that record; a foreign (legacy xtrace) eventId gets an honest empty page.
+// Ingest event IDs embed the memory ID. Foreign IDs return an empty page.
 export async function listAutoLearnedIngestItems(
   userId: string,
   teamId: string | null,
@@ -68,7 +65,11 @@ export async function listAutoLearnedIngestItems(
       conversationId,
       source: 'auto_ingest',
       ...(onlyMemoryId ? { _id: new ObjectId(onlyMemoryId) } : {}),
-      $and: [memoryRecordAccessFilter(userId, teamId), memorySessionAccessFilter(conversationId)],
+      $and: [
+        memoryRecordAccessFilter(userId, teamId),
+        memorySessionAccessFilter(conversationId),
+        await availableTo(userId, teamId, conversationId),
+      ],
     })
     .sort({ createdAt: 1 })
     .limit(10)
@@ -100,7 +101,11 @@ export async function getFlatMemoryIngestItemById(
     _id: new ObjectId(memoryId),
     ...LIVE_RECORD_FILTER,
     conversationId,
-    $and: [memoryRecordAccessFilter(userId, teamId), memorySessionAccessFilter(conversationId)],
+    $and: [
+      memoryRecordAccessFilter(userId, teamId),
+      memorySessionAccessFilter(conversationId),
+      await availableTo(userId, teamId, conversationId),
+    ],
   })
 
   if (!row) return null
@@ -115,6 +120,33 @@ export async function getFlatMemoryIngestItemById(
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
+}
+
+/** Historical ingest snapshots are hints, never authorization. */
+export async function activeIngestIds(
+  userId: string,
+  teamId: string | null,
+  conversationId: string,
+  ids: string[],
+) {
+  if (!ids.length) return new Set<string>()
+  const rows = await agentMemories()
+    .find(
+      {
+        ...LIVE_RECORD_FILTER,
+        conversationId,
+        _id: { $in: ids.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) },
+        $and: [
+          memoryRecordAccessFilter(userId, teamId),
+          memorySessionAccessFilter(conversationId),
+          await availableTo(userId, teamId, conversationId),
+        ],
+      },
+      { projection: { _id: 1 } },
+    )
+    .toArray()
+
+  return new Set(rows.map((r) => r._id.toHexString()))
 }
 
 // ── List (GET /memories) ────────────────────────────────────────────────
@@ -134,7 +166,9 @@ export async function listMemoryItems(
 ): Promise<MemoryListPage> {
   const limit = Math.max(1, Math.min(100, opts.limit ?? DEFAULT_LIMIT))
   const removed = opts.state === 'removed'
-  const recordStateFilter = removed ? { disabledAt: { $exists: true } } : LIVE_RECORD_FILTER
+  const recordStateFilter = removed
+    ? { disabledAt: { $exists: true }, forgottenAt: { $exists: false } }
+    : LIVE_RECORD_FILTER
   const playbookStatusFilter = removed ? ['rejected' as const] : [...VISIBLE_PLAYBOOK_STATUSES]
 
   if (opts.scope === 'team') {
@@ -146,7 +180,7 @@ export async function listMemoryItems(
     if (!cursor.gd) {
       const playbooks = await teamMemories()
         .find({
-          teamId: opts.teamId,
+          ...(await playbookScope(opts.teamId, { userId }, 'manage')),
           status: { $in: playbookStatusFilter },
           ...keysetFilter('updatedAt', cursor.g),
         })
@@ -243,7 +277,7 @@ export async function getMemoryItem(
     if (record) return recordToItem(record)
     const playbook = await teamMemories().findOne({
       _id,
-      teamId: opts.teamId,
+      ...(await playbookScope(opts.teamId, { userId }, 'manage')),
       status: { $in: [...VISIBLE_PLAYBOOK_STATUSES] },
     })
 
@@ -260,8 +294,3 @@ export async function getMemoryItem(
 
   return record ? recordToItem(record) : null
 }
-
-// The SSE save-feedback frame builder (buildMemorySavedFrame) retired with
-// the Phase 2 PR 3 call-site swap: providers emit semantic MemorySavedEvents
-// and the RUNTIME renders the wire memory-ingest frame
-// (memory-slots/save-frame.ts, golden-locked by save-frame.test.ts).

@@ -1,0 +1,45 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { allows, preferences } from '@/mexerica/memory-control/settings'
+
+import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
+import type { Filter } from 'mongodb'
+
+/** Eligibility precedes search ranking, lookup and profile selection. History and
+ * the owner's management list intentionally remain accessible to correct mistakes. */
+export async function availableTo(
+  userId: string,
+  teamId: string | null | undefined,
+  sessionId?: string,
+): Promise<Filter<AgentMemoryRecord>> {
+  const prefs = teamId ? await preferences({ userId, teamId }) : null
+
+  if (prefs && !allows(prefs, sessionId ?? '')) return { _id: { $in: [] } }
+  const ignored = prefs ? [...prefs.ignoredSources, ...prefs.temporaryTasks] : []
+
+  return {
+    $and: [
+      { $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }] },
+      { $or: [{ feedback: { $exists: false } }, { feedback: 'useful' }] },
+    ],
+    ...(ignored.length ? { conversationId: { $nin: ignored } } : {}),
+  }
+}
+
+export type PlaybookViewer = { userId: string; conversationId?: string }
+
+/** A Playbook's title, instructions and index can all derive from any case.
+ * Exclude the entire document before ranking or paging if any case is hidden.
+ * Pausing blocks model reads while the human can still manage team records. */
+export async function playbookScope(
+  teamId: string,
+  viewer: PlaybookViewer,
+  mode: 'recall' | 'manage' = 'recall',
+): Promise<Filter<AgentTeamMemory>> {
+  const prefs = await preferences({ teamId, userId: viewer.userId })
+
+  if (mode === 'recall' && !allows(prefs, viewer.conversationId ?? ''))
+    return { teamId: { $in: [] } }
+  const ignored = [...prefs.ignoredSources, ...prefs.temporaryTasks]
+
+  return { teamId, ...(ignored.length ? { 'capsules.conversationId': { $nin: ignored } } : {}) }
+}

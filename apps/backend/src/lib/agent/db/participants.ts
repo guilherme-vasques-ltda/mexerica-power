@@ -1,4 +1,5 @@
-import { randomUUID } from 'node:crypto'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash, randomUUID } from 'node:crypto'
 
 import { withTransaction } from '@/lib/db'
 
@@ -82,13 +83,21 @@ export async function inviteConversationParticipants(
   return await agentConversations().findOne({ sessionId })
 }
 
+/** An opaque, Mongo-safe field name even for non-UUID session IDs. */
+export function notebookMemberKey(kind: 'person' | 'bot', id: string) {
+  return createHash('sha256').update(`${kind}/${id}`).digest('base64url')
+}
+
 export async function setGeneralAccess(
   sessionId: string,
   generalAccess: GeneralAccess,
 ): Promise<AgentConversation | null> {
   return await agentConversations().findOneAndUpdate(
     { sessionId },
-    { $set: { generalAccess } },
+    {
+      $set: { generalAccess },
+      ...(generalAccess === 'none' ? { $inc: { notebookPublicEpoch: 1 } } : {}),
+    },
     { returnDocument: 'after' },
   )
 }
@@ -103,6 +112,7 @@ export async function removeConversationParticipant(
     { sessionId, participantIds: userId },
     {
       $pull: { participantIds: userId },
+      $inc: { [`notebookEpochs.${notebookMemberKey('person', userId)}`]: 1 },
       // Their mention or invite entry here goes with them.
       $unset: { [`mentions.${userId}`]: '' },
       $push: pushTimelineEvent({
@@ -135,6 +145,7 @@ export async function handOverChannel(
       {
         $set: { userId: next },
         $pull: { participantIds: { $in: [owner, next] } },
+        $inc: { [`notebookEpochs.${notebookMemberKey('person', owner)}`]: 1 },
         $unset: { [`mentions.${owner}`]: '' },
         $push: pushTimelineEvent({
           kind: 'participant_removed',

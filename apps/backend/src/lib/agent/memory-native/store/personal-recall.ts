@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 
+import { recallAlternatives } from '@/mexerica/memory-guidance'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { segmentCjk } from '../search-text'
 
+import { availableTo } from './availability'
 import { agentMemories, findSecretBearingContent, LIVE_RECORD_FILTER } from './shared'
 
 import type { AgentMemoryRecord } from '../types'
@@ -73,7 +75,10 @@ export async function setPersonalRecall(
 
     return result.matchedCount ? 'ok' : 'missing'
   }
-  const record = await collection.findOne(filter)
+  const record = await collection.findOne({
+    ...filter,
+    $and: [await availableTo(input.userId, input.teamId)],
+  })
 
   if (!record) return 'missing'
   if (
@@ -82,7 +87,12 @@ export async function setPersonalRecall(
   )
     return 'invalid'
 
-  const expected = { ...filter, text: record.text, type: record.type }
+  const expected = {
+    ...filter,
+    text: record.text,
+    type: record.type,
+    revision: record.revision ?? { $exists: false },
+  }
 
   if (input.mode === 'relevant') {
     const recallTerms = terms([...(record.keywords ?? []), record.title, record.text].join(' '), 96)
@@ -126,6 +136,8 @@ export async function hasPersonalRecall(
   selected?: { id: string; mode: 'profile' | 'relevant' }[],
 ) {
   if (!owner.userId || !owner.teamId) return false
+  const allowed = await availableTo(owner.userId, owner.teamId)
+
   if (selected) {
     if (!selected.length || selected.length > SLOTS + 2) return false
     // The visibility check is asynchronous. A concurrent revocation, supersede
@@ -133,6 +145,7 @@ export async function hasPersonalRecall(
     const count = await agentMemories().countDocuments(
       {
         ...personal(owner),
+        $and: [allowed],
         $or: selected.map(({ id, mode }) => ({
           _id: new ObjectId(id),
           ...(mode === 'profile'
@@ -148,6 +161,7 @@ export async function hasPersonalRecall(
   const found = await agentMemories().findOne(
     {
       ...personal(owner),
+      $and: [allowed],
       $or: [{ profileSlot: { $exists: true } }, { recallTerms: { $exists: true } }],
     },
     { projection: { _id: 1 }, maxTimeMS: 150 },
@@ -163,8 +177,10 @@ const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant') =>
 
 export async function personalRecall(input: Owner & { query: string }) {
   if (!input.userId || !input.teamId) return []
-  const filter = personal(input)
-  const words = input.query.trimStart().startsWith('/') ? [] : terms(input.query.slice(0, 2048), 18)
+  const filter = { ...personal(input), $and: [await availableTo(input.userId, input.teamId)] }
+  const words = input.query.trimStart().startsWith('/')
+    ? []
+    : terms([input.query.slice(0, 2048), ...recallAlternatives(input.query)].join(' '), 18)
   const projection = { type: 1, text: 1 }
   const [profile, relevant] = await Promise.all([
     agentMemories()

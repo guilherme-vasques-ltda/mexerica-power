@@ -1,4 +1,5 @@
 import {
+  activeIngestIds,
   getFlatMemoryIngestItemById,
   listAutoLearnedIngestItems,
 } from '@/lib/agent/memory-native/records-api'
@@ -116,6 +117,10 @@ agent.get('/memories/ingest/:sessionId', async (c) => {
     else onlyMemoryId = selector.memoryId
   }
   const snapshots = await readIngestSnapshots(sessionId, snapshotTurnKey)
+  const nativeIds = snapshots
+    .filter((s) => s.provider === 'native')
+    .flatMap((s) => s.saved.map((event) => event.id))
+  const active = await activeIngestIds(userId, teamId ?? null, sessionId, nativeIds)
   // Tenancy mirrors the legacy Mongo filter: personal-scope items only for
   // their owner, team-scope items only inside the verified team context.
   const visible = (snapshot: { userId: string; teamId: string | null }, scope: MemoryScope) =>
@@ -127,6 +132,7 @@ agent.get('/memories/ingest/:sessionId', async (c) => {
       // Only live creations are learned records (corrections/drafts/vendor
       // deletes never rendered a chip — same rule as the frame sinks).
       .filter((event: MemorySavedEvent) => event.action === 'created')
+      .filter((event) => snapshot.provider !== 'native' || active.has(event.id))
       .filter((event: MemorySavedEvent) => !onlyMemoryId || event.id === onlyMemoryId)
       .filter((event: MemorySavedEvent) => visible(snapshot, event.scope ?? 'personal'))
       .map((event: MemorySavedEvent) => ({

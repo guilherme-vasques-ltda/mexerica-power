@@ -74,7 +74,44 @@ export type PersonalRecallItem = {
   text: string
 }
 
+type Owner = { userId: string; teamId: string }
+export type ControlViewer = Owner & { scope: MemoryScope; memoryId: string }
+export type MemoryChange = { revision: number } & (
+  | { action: 'correct'; text: string }
+  | { action: 'validity'; validUntil: string | null }
+  | { action: 'feedback'; feedback: 'useful' | 'wrong' | null }
+  | { action: 'forget' }
+)
+export type ReviewItem = {
+  id: string
+  kind: 'stale' | 'duplicate' | 'conflict' | 'correction' | 'recurring'
+  revision: number
+  memoryId: string
+  otherId?: string
+  evidence: string[]
+  suggestedText?: string
+}
+export type MethodCandidate = Pick<ReviewItem, 'memoryId' | 'revision' | 'evidence'> & {
+  text: string
+}
+export type MemoryControls = {
+  history(
+    viewer: ControlViewer,
+  ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
+  manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
+  reviews(owner: Owner): Promise<ReviewItem[]>
+  decide(
+    owner: Owner,
+    id: string,
+    revision: number,
+    action: 'accept' | 'dismiss',
+  ): Promise<'archived' | 'corrected' | 'candidate' | 'dismissed'>
+  candidates(owner: Owner): Promise<MethodCandidate[]>
+  scan(owner: Owner): Promise<void>
+}
+
 export type RecordsSurface = {
+  controls?: MemoryControls
   /** Explicit account controls. Never exposed as agent tools. */
   setPersonalRecall?(input: {
     userId: string

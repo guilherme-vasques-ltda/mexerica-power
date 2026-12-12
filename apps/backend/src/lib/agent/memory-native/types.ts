@@ -101,6 +101,8 @@ export type AgentTeamMemoryProposal = {
 // legacy), per docs/memory-poc-personal-layer-spec.md. NOT Playbook/Case;
 // served through /memories* routes as AgentMemoryItem.
 export type AgentMemoryRecordType = 'fact' | 'artifact' | 'episode'
+export type MemoryOrigin = 'saved' | 'legacy' | 'human' | 'review'
+export type PriorRecord = { revision: number; text: string; at: Date; origin: MemoryOrigin }
 
 export type AgentMemoryRecord = {
   _id: ObjectId
@@ -126,6 +128,13 @@ export type AgentMemoryRecord = {
   // Normalized-content hash (write-time dedupe + tombstone matching,
   // ADR-0006). Absent on records written before 2026-07-15.
   textHash?: string
+  revision?: number
+  origin?: MemoryOrigin
+  history?: PriorRecord[]
+  retiredHashes?: string[]
+  forgottenAt?: Date
+  validUntil?: Date
+  feedback?: 'useful' | 'wrong'
   // Tombstone (ADR-0005/0006): a removed record is disabled, never deleted —
   // audit survives, restore stays possible, and an identical later save
   // cannot silently resurrect it.

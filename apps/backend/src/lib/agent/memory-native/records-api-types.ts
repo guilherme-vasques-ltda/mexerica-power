@@ -6,6 +6,14 @@ export type MemoryScope = 'personal' | 'team'
 
 export type MemoryListItem = {
   id: string
+  governance?: {
+    revision: number
+    origin: 'saved' | 'legacy' | 'human' | 'review'
+    validUntil: string | null
+    feedback: 'useful' | 'wrong' | null
+    confidence: 'unrated' | 'confirmed' | 'contested'
+    expired: boolean
+  }
   recallMode?: 'off' | 'profile' | 'relevant'
   type: 'fact' | 'artifact' | 'episode'
   /** One-line retrieval label for flat records. Older/imported records may

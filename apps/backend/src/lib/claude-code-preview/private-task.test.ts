@@ -7,6 +7,7 @@ import * as identity from '@/lib/identity'
 import * as lark from '@/lib/lark/agent-bot'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
+import * as settings from '@/mexerica/memory-control/settings'
 
 import { promptMeta } from './openab-acp-session'
 import { isDirectTaskTurn, privateTaskForTurn, projectGrantForTurn } from './private-task'
@@ -79,6 +80,7 @@ beforeEach(() => {
     claudeCodePreviewContext: { activeTurnKey: turn.turnKey, activeTurnOrigin: 'user' },
   } as AgentConversation
   spies.push(
+    spyOn(settings, 'memoryAllowed').mockResolvedValue(true),
     spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'EDITOR' } as never),
     spyOn(lark, 'getLarkAgentThreadBySessionId').mockResolvedValue(null),
     spyOn(links, 'sessionThreadResources').mockResolvedValue(new Map()),
@@ -166,6 +168,8 @@ test('owner only, current app turn, no inherited or shared audiences', async () 
     { webhookId: 'provider' },
     { archivedAt: new Date() },
     { metadata: { source: 'agent.trigger' } },
+    { metadata: { source: 'agent.berga' } },
+    { metadata: undefined },
     { claudeCodePreviewContext: { activeTurnKey: 'old', activeTurnOrigin: 'user' } },
     { claudeCodePreviewContext: { activeTurnKey: turn.turnKey, activeTurnOrigin: 'trigger' } },
   ]
@@ -235,4 +239,9 @@ test('project recall uses only typed text, skipping attachments, hidden context 
   expect(await grant?.(session)).toMatchObject({ typedLength: 8 })
   task.claudeCodePreview = { ...task.claudeCodePreview!, forceNew: true }
   expect(await grant?.(session)).toBeUndefined()
+})
+
+test('pausing or making a task temporary suppresses access', async () => {
+  spyOn(settings, 'memoryAllowed').mockResolvedValue(false)
+  expect(await privateTaskForTurn(turn)).toBeUndefined()
 })

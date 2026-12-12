@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { expandSearchQuery } from '../search-text'
 
+import { availableTo, playbookScope } from './availability'
 import {
   agentMemories,
   LIVE_RECORD_FILTER,
@@ -10,6 +11,7 @@ import {
   teamMemories,
 } from './shared'
 
+import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory, PlaybookStatus } from '../types'
 
 // Full-text search across every record the session may read (personal pool +
@@ -38,6 +40,7 @@ export async function searchMemoryRecords(
         $and: [
           memoryRecordAccessFilter(userId, teamId),
           memorySessionAccessFilter(filters?.sessionId),
+          await availableTo(userId, teamId, filters?.sessionId),
         ],
         ...LIVE_RECORD_FILTER,
         ...(filters?.tags?.length ? { categories: { $all: filters.tags } } : {}),
@@ -66,6 +69,7 @@ export type PlaybookSearchHit = {
 export async function searchTeamPlaybooks(
   teamId: string,
   query: string,
+  viewer: PlaybookViewer,
   limit = 5,
 ): Promise<PlaybookSearchHit[]> {
   const trimmed = query.trim()
@@ -75,7 +79,7 @@ export async function searchTeamPlaybooks(
     .find(
       {
         $text: { $search: expandSearchQuery(trimmed) },
-        teamId,
+        ...(await playbookScope(teamId, viewer)),
         status: { $in: ['active', 'needs_review'] },
       },
       {
@@ -121,7 +125,7 @@ export async function recordMemoryFetches(memoryIds: ObjectId[]): Promise<void> 
   const now = new Date()
 
   await agentMemories().updateMany(
-    { _id: { $in: memoryIds } },
+    { _id: { $in: memoryIds }, ...LIVE_RECORD_FILTER },
     { $inc: { fetchCount: 1 }, $set: { lastFetchedAt: now } },
   )
 }

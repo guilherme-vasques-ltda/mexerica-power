@@ -1,7 +1,7 @@
 import { MongoError, ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
-import { agentMemories, teamMemories } from '@/lib/agent/memory-native/store/shared'
+import { agentMemories, teamMemories, memoryTextHash } from '@/lib/agent/memory-native/store/shared'
 import { plans } from '@/lib/agent/plans/collections'
 import { skillRecords } from '@/lib/agent/skill-store/metadata'
 import { skillObjectKey } from '@/lib/agent/skill-store/scope'
@@ -206,6 +206,22 @@ async function insertContents(
             )
           : destinations[part]!
       const mapped = remapRecord(part, row, ids, teamId, actorId)
+
+      if (part === 'knowledge/memories.ndjson' && row.kind === 'record') {
+        mapped.origin = 'legacy'
+        if (mapped.forgottenAt) {
+          if (
+            !mapped.textHash ||
+            !mapped.disabledAt ||
+            mapped.text ||
+            mapped.title ||
+            mapped.keywords ||
+            mapped.disabledReason ||
+            mapped.conversationId
+          )
+            throw new Error('Invalid forgotten memory')
+        } else mapped.textHash = memoryTextHash(String(mapped.text))
+      }
 
       mapped.migrationSource = {
         teamId: archive.manifest.sourceTeamId,

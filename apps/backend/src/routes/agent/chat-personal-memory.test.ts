@@ -122,3 +122,15 @@ test('automation, mixed queues, missing session proof and disabled providers ski
     personalMemoryForTurn(args, 'req', 0, { ...resolution, providerId: 'other' }),
   ).toBeUndefined()
 })
+
+test('greetings and commands do not even read the automatic profile', () => {
+  const { resolution, calls } = fixture()
+
+  for (const text of [' Olá! ', 'ok', 'obrigado', 'thanks', '/help']) {
+    const next = structuredClone(args)
+
+    next.messages[0]!.parts = [{ type: 'text', text }]
+    expect(personalMemoryForTurn(next, 'req', 0, resolution)).toBeUndefined()
+  }
+  expect(calls).toEqual([])
+})

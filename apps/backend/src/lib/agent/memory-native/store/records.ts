@@ -1,7 +1,10 @@
 import { ObjectId } from 'mongodb'
 
+import { allows, lockedPreferences } from '@/mexerica/memory-control/settings'
+
 import { buildCjkSearchText } from '../search-text'
 
+import { inMemoryPool } from './pool'
 import {
   agentMemories,
   findSecretBearingContent,
@@ -11,7 +14,9 @@ import {
 
 import type { AgentMemoryRecord, AgentMemoryRecordType } from '../types'
 
-export async function createMemoryRecord(input: {
+type Input = {
+  /** Authenticated writer, including team writes without an owner. */
+  actorUserId?: string
   scope: 'personal' | 'team'
   ownerUserId: string | null
   teamId: string | null
@@ -31,7 +36,9 @@ export async function createMemoryRecord(input: {
   // does via onMemorySuperseded). A future team-record supersede caller must
   // wire the same observer or the negative signal is silently lost.
   supersedes?: string | null
-}): Promise<{ ok: true; memoryId: string; existing: boolean } | { ok: false; error: string }> {
+}
+type Result = { ok: true; memoryId: string; existing: boolean } | { ok: false; error: string }
+export async function createMemoryRecord(input: Input): Promise<Result> {
   if (input.scope === 'personal' && !input.ownerUserId) {
     return { ok: false, error: 'personal record requires ownerUserId' }
   }
@@ -60,6 +67,11 @@ export async function createMemoryRecord(input: {
     }
   }
   const textHash = memoryTextHash(input.text)
+  const actor = input.actorUserId ?? input.ownerUserId
+
+  if (!actor || (input.scope === 'personal' && actor !== input.ownerUserId))
+    return { ok: false, error: 'A verified writer is required' }
+  const owner = input.teamId ? { userId: actor, teamId: input.teamId } : null
   const scopePool =
     input.scope === 'personal'
       ? { scope: 'personal' as const, ownerUserId: input.ownerUserId, teamId: input.teamId }
@@ -68,110 +80,138 @@ export async function createMemoryRecord(input: {
     ...scopePool,
     restrictedToSessionId: input.restrictedToSessionId ?? { $exists: false },
   }
-  let supersededId: ObjectId | null = null
 
-  if (input.supersedes) {
-    // The caller owns the supersede_correction signal (documented above): a
-    // supersede caller that skips it drops the correction from every
-    // retention score.
-    if (!ObjectId.isValid(input.supersedes)) {
-      return { ok: false, error: 'supersedes must be a memory id returned by memory_get' }
-    }
-    // Pool-scoped lookup: a model-supplied id can only ever disable a record
-    // this same owner/team could already see.
-    const target = await agentMemories().findOne(
-      { _id: new ObjectId(input.supersedes), ...pool, ...LIVE_RECORD_FILTER },
-      { projection: { _id: 1 } },
-    )
-
-    if (!target) {
-      return {
-        ok: false,
-        error: 'supersedes target not found in this memory pool (already removed, or not yours)',
-      }
-    }
-    supersededId = target._id
+  // Read once, *outside* the retry loop. A write conflict must not silently
+  // adopt a newer human correction as the revision the agent intended to retire.
+  if (input.supersedes && !ObjectId.isValid(input.supersedes))
+    return { ok: false, error: 'supersedes must be a memory id returned by memory_get' }
+  const target = input.supersedes
+    ? await agentMemories().findOne(
+        { _id: new ObjectId(input.supersedes), ...pool, ...LIVE_RECORD_FILTER },
+        { projection: { _id: 1, revision: 1, conversationId: 1, validUntil: 1, feedback: 1 } },
+      )
+    : null
+  const changed: Result = {
+    ok: false,
+    error: 'supersedes target not found in this memory pool or changed',
   }
-  {
-    // ADR-0006 write gate for every writer (the xtrace importer, the one
-    // historical exemption, is gone). Auto-ingest especially needs the
-    // tombstone check: without it, knowledge the user deliberately removed
-    // (possibly with a reason) would be silently re-learned on the next
-    // similar turn.
-    const match = await agentMemories().findOne(
-      { ...pool, textHash },
-      { projection: { _id: 1, disabledAt: 1, disabledBy: 1, disabledReason: 1 } },
-    )
 
-    if (match && !match.disabledAt) {
-      // Identical live memory: idempotent, no duplicate — but an explicit
-      // supersede must still land: the caller asked for old→new replacement
-      // and the "new" already exists as this match.
-      if (supersededId && !supersededId.equals(match._id)) {
-        await agentMemories().updateOne(
-          { _id: supersededId, ...LIVE_RECORD_FILTER },
+  if (input.supersedes && !target) return changed
+
+  return inMemoryPool<Result>(
+    {
+      scope: input.scope,
+      userId: actor,
+      teamId: input.teamId,
+      restrictedToSessionId: input.restrictedToSessionId,
+    },
+    async (session) => {
+      const prefs = owner
+        ? await lockedPreferences(owner, input.conversationId ?? '', session)
+        : null
+
+      if (owner && !prefs) return { ok: false, error: 'Memory unavailable for this source' }
+      if (
+        target &&
+        (target.feedback === 'wrong' ||
+          (target.validUntil && target.validUntil <= new Date()) ||
+          (prefs && !allows(prefs, target.conversationId ?? '')))
+      )
+        return changed
+      // ADR-0006 write gate for every writer (the xtrace importer, the one
+      // historical exemption, is gone). Auto-ingest especially needs the
+      // tombstone check: without it, knowledge the user deliberately removed
+      // (possibly with a reason) would be silently re-learned on the next
+      // similar turn.
+      const match = await agentMemories().findOne(
+        { ...pool, $or: [{ textHash }, { retiredHashes: textHash }] },
+        {
+          session,
+          projection: {
+            _id: 1,
+            textHash: 1,
+            forgottenAt: 1,
+            conversationId: 1,
+            validUntil: 1,
+            feedback: 1,
+            disabledAt: 1,
+            disabledBy: 1,
+            disabledReason: 1,
+          },
+        },
+      )
+
+      if (
+        match &&
+        (match.forgottenAt ||
+          match.textHash !== textHash ||
+          match.feedback === 'wrong' ||
+          (match.validUntil && match.validUntil <= new Date()) ||
+          (prefs && !allows(prefs, match.conversationId ?? '')))
+      )
+        return { ok: false, error: 'Memory unavailable. Identical content cannot be re-created.' }
+
+      if (match?.disabledAt) {
+        // Tombstone: the user removed this content; a later identical save must
+        // not silently bring it back (ADR-0005 non-resurrection).
+        return {
+          ok: false,
+          error: `An identical memory was previously removed by the user${
+            match.disabledBy ? ` (${match.disabledBy})` : ''
+            // The human's stated reason is the strongest signal the model can
+            // get here — surface it so the agent understands WHY, not just that.
+          }${
+            match.disabledReason ? ` with reason: "${match.disabledReason}"` : ''
+          } — not re-creating it. If it should come back, restore it from the Memories view instead.`,
+        }
+      }
+      const now = new Date()
+      const _id = match?._id ?? new ObjectId()
+
+      if (target && !target._id.equals(_id)) {
+        const retired = await agentMemories().updateOne(
           {
-            $set: {
-              disabledAt: new Date(),
-              disabledBy: input.ownerUserId ?? 'system',
-              supersededBy: match._id,
-            },
+            ...pool,
+            ...LIVE_RECORD_FILTER,
+            _id: target._id,
+            revision: target.revision ?? { $exists: false },
+          },
+          {
+            $inc: { revision: 1 },
+            $set: { disabledAt: now, disabledBy: actor, supersededBy: _id },
             $unset: { profileSlot: '', recallTerms: '' },
           },
+          { session },
         )
+
+        if (!retired.matchedCount) return changed
+      }
+      if (match) return { ok: true, memoryId: _id.toHexString(), existing: true }
+      const textSearch = buildCjkSearchText([input.text, input.title, ...(input.keywords ?? [])])
+      const doc: AgentMemoryRecord = {
+        _id,
+        scope: input.scope,
+        ownerUserId: input.ownerUserId,
+        teamId: input.teamId,
+        type: input.type,
+        text: input.text,
+        categories: input.categories ?? [],
+        ...(input.title ? { title: input.title } : {}),
+        ...(input.keywords?.length ? { keywords: input.keywords } : {}),
+        source: input.source,
+        conversationId: input.conversationId ?? null,
+        ...(input.restrictedToSessionId
+          ? { restrictedToSessionId: input.restrictedToSessionId }
+          : {}),
+        textHash,
+        ...(textSearch ? { textSearch } : {}),
+        createdAt: now,
+        updatedAt: now,
       }
 
-      return { ok: true, memoryId: match._id.toHexString(), existing: true }
-    }
-    if (match?.disabledAt) {
-      // Tombstone: the user removed this content; a later identical save must
-      // not silently bring it back (ADR-0005 non-resurrection).
-      return {
-        ok: false,
-        error: `An identical memory was previously removed by the user${
-          match.disabledBy ? ` (${match.disabledBy})` : ''
-          // The human's stated reason is the strongest signal the model can
-          // get here — surface it so the agent understands WHY, not just that.
-        }${
-          match.disabledReason ? ` with reason: "${match.disabledReason}"` : ''
-        } — not re-creating it. If it should come back, restore it from the Memories view instead.`,
-      }
-    }
-  }
-  const now = new Date()
-  const textSearch = buildCjkSearchText([input.text, input.title, ...(input.keywords ?? [])])
-  const doc: AgentMemoryRecord = {
-    _id: new ObjectId(),
-    scope: input.scope,
-    ownerUserId: input.ownerUserId,
-    teamId: input.teamId,
-    type: input.type,
-    text: input.text,
-    categories: input.categories ?? [],
-    ...(input.title ? { title: input.title } : {}),
-    ...(input.keywords?.length ? { keywords: input.keywords } : {}),
-    source: input.source,
-    conversationId: input.conversationId ?? null,
-    ...(input.restrictedToSessionId ? { restrictedToSessionId: input.restrictedToSessionId } : {}),
-    textHash,
-    ...(textSearch ? { textSearch } : {}),
-    createdAt: now,
-    updatedAt: now,
-  }
+      await agentMemories().insertOne(doc, { session })
 
-  await agentMemories().insertOne(doc)
-  if (supersededId) {
-    // After the new record exists: the old one tombstones with provenance.
-    // A crash between the two writes leaves both live — benign, and the next
-    // identical-save dedupe or a manual removal converges it.
-    await agentMemories().updateOne(
-      { _id: supersededId, ...LIVE_RECORD_FILTER },
-      {
-        $set: { disabledAt: now, disabledBy: input.ownerUserId ?? 'system', supersededBy: doc._id },
-        $unset: { profileSlot: '', recallTerms: '' },
-      },
-    )
-  }
-
-  return { ok: true, memoryId: doc._id.toHexString(), existing: false }
+      return { ok: true, memoryId: doc._id.toHexString(), existing: false }
+    },
+  )
 }

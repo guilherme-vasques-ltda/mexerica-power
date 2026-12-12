@@ -7,6 +7,7 @@ import { activeRunForSession } from '@/lib/agent/run-admission'
 import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
 import { getTeamMembership } from '@/lib/identity'
 import { getLarkAgentThreadBySessionId } from '@/lib/lark/agent-bot'
+import { memoryAllowed } from '@/mexerica/memory-control/settings'
 
 import type { TeamSession } from './team-openab-runtime'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -83,7 +84,7 @@ function privateTask(task: AgentConversation, turn: Turn) {
     !task.webhookId &&
     !task.delegation &&
     !task.originChannelIds?.length &&
-    (!task.metadata?.source || task.metadata.source === 'app')
+    task.metadata?.source === 'app'
   )
 }
 
@@ -96,15 +97,16 @@ export async function privateTaskForTurn(turn: Turn): Promise<AgentConversation 
     const run = await activeRunForSession(userId, sessionId)
 
     if (!run || run.streamId !== streamId || run.actorUserId !== userId) return
-    const [channels, member, threads, lark, task] = await Promise.all([
+    const [channels, member, threads, lark, task, enabled] = await Promise.all([
       liveChannels(userId, run),
       getTeamMembership(userId, teamId),
       sessionThreadResources([{ sessionId, firstMessage: '' }]),
       getLarkAgentThreadBySessionId(sessionId),
       getConversationBySessionId(sessionId),
+      memoryAllowed(userId, teamId, sessionId),
     ])
 
-    if (channels?.length !== 0 || !member || threads.has(sessionId) || lark) return
+    if (!enabled || channels?.length !== 0 || !member || threads.has(sessionId) || lark) return
 
     return task && privateTask(task, turn) ? task : undefined
   } catch {

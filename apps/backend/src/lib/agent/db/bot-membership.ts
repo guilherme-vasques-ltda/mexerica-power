@@ -3,8 +3,9 @@ import { AppError } from '@/lib/errors'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
-import { closeGuestSpan, guestOf } from './bot-guests'
 import { pushArchiveLog } from './archive-log'
+import { closeGuestSpan, guestOf } from './bot-guests'
+import { notebookMemberKey } from './participants'
 import { agentConversations } from './shared'
 
 import type { AgentConversation } from './shared'
@@ -68,8 +69,11 @@ export async function removeChannelAgent(
   await closeGuestSpan(channelId, agentSessionId)
 
   return await agentConversations().findOneAndUpdate(
-    { sessionId: channelId, kind: 'channel' },
-    { $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId } },
+    { sessionId: channelId, kind: 'channel', agentSessionIds: agentSessionId },
+    {
+      $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
+      $inc: { [`notebookEpochs.${notebookMemberKey('bot', agentSessionId)}`]: 1 },
+    },
     { returnDocument: 'after' },
   )
 }
@@ -123,6 +127,7 @@ async function leaveChat(chat: AgentConversation, agentSessionId: string) {
     { sessionId: chat.sessionId },
     {
       $pull: { agentSessionIds: agentSessionId, guestAgentIds: agentSessionId },
+      $inc: { [`notebookEpochs.${notebookMemberKey('bot', agentSessionId)}`]: 1 },
       // A lead that left leads no more.
       ...(chat.leadAgentSessionId === agentSessionId ? { $unset: { leadAgentSessionId: '' } } : {}),
     },

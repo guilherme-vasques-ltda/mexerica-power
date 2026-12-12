@@ -1,0 +1,528 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import {
+  createMemoryRecord,
+  agentMemories,
+  getMemoryRecord,
+  searchMemoryRecords,
+  memoryTextHash,
+} from '@/lib/agent/memory-native/store'
+import { getMemoryProvider } from '@/lib/agent/memory-slots'
+import { ingestEventSnapshots } from '@/lib/agent/memory-slots/ingest-events'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { createUserSession, userSessions } from '@/lib/identity/sessions'
+import { teams, users } from '@/lib/identity/shared'
+import { signNuphosToken } from '@/lib/identity/token'
+import { listMethodCandidates } from '@/mexerica/memory-control/candidates'
+import { reviewDue } from '@/mexerica/memory-control/scheduler'
+import { memoryAllowed, settings } from '@/mexerica/memory-control/settings'
+import { agent } from '@/routes/agent'
+
+import type { AgentMessage } from '@/lib/agent/db/shared'
+import type { AgentMemoryRecord } from '@/lib/agent/memory-native/types'
+import type { ReviewItem } from '@/lib/agent/memory-slots/types-records'
+
+const id = () => new ObjectId().toHexString()
+const teamId = id()
+const userId = id()
+const sessionId = crypto.randomUUID()
+const second = crypto.randomUUID()
+const owner = { userId, teamId }
+const now = new Date()
+const app = new Hono().route('/agent', agent).onError(errorHandler)
+const records = getMemoryProvider('native')!.records!
+const queue = () => db().collection('mexerica_memory_reviews')
+let token: string
+const call = (path: string, method = 'GET', body?: unknown, auth = token, scope = 'personal') =>
+  app.request(`/agent/${path}?teamId=${teamId}&scope=${scope}`, {
+    method,
+    headers: { authorization: `Bearer ${auth}`, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+const change = (key: string, revision: number, data: Record<string, unknown>, scope = 'personal') =>
+  call(`memories/${key}/manage`, 'POST', { revision, ...data }, token, scope)
+const update = (revision: number, data: Record<string, unknown>) =>
+  call('memory-settings', 'PUT', { revision, ...data })
+const save = (text: string, conversationId = sessionId) =>
+  createMemoryRecord({
+    teamId,
+    scope: 'personal',
+    ownerUserId: userId,
+    type: 'fact',
+    source: 'save_memory',
+    text,
+    conversationId,
+  })
+const item = (key: string) => agentMemories().findOne({ _id: new ObjectId(key) })
+const get = (key: string) => getMemoryRecord(key, userId, teamId, second)
+const recall = () => records.personalRecall!({ ...owner, query: 'tools' })
+const search = () => searchMemoryRecords(userId, teamId, 'tools', 8, { sessionId: second })
+
+async function list() {
+  const response = await call('memory-reviews')
+
+  expect(response.status).toBe(200)
+
+  return ((await response.json()) as { items: ReviewItem[] }).items
+}
+const decide = (row: ReviewItem, action = 'accept') =>
+  call(`memory-reviews/${row.id}`, 'POST', { action, revision: row.revision })
+
+async function task(session: string, patch = {}) {
+  await agentConversations().insertOne({
+    ...owner,
+    sessionId: session,
+    title: 'App',
+    firstMessage: 'Olá',
+    messageCount: 1,
+    createdAt: now,
+    lastActiveAt: now,
+    metadata: { source: 'app' },
+    generalAccess: 'none',
+    ...patch,
+  })
+}
+async function fact(text: string, patch: Partial<AgentMemoryRecord> = {}) {
+  const _id = new ObjectId()
+
+  await agentMemories().insertOne({
+    _id,
+    ownerUserId: userId,
+    teamId,
+    scope: 'personal',
+    type: 'fact',
+    source: 'save_memory',
+    conversationId: sessionId,
+    text,
+    textHash: memoryTextHash(text),
+    categories: [],
+    createdAt: now,
+    updatedAt: now,
+    ...patch,
+  })
+
+  return _id.toHexString()
+}
+let index = 0
+
+async function said(session: string, text: string, extra: Partial<AgentMessage> = {}) {
+  const at = new Date(now.getTime() + ++index * 100)
+  const _id = new ObjectId()
+
+  await agentMessages().insertOne({
+    _id,
+    userId,
+    sessionId: session,
+    messageId: id(),
+    index,
+    role: 'user',
+    parts: [{ type: 'text', text }],
+    metadata: {
+      version: 1,
+      sender: { type: 'user', id: userId, displayName: 'Owner' },
+      source: 'nuphos',
+      sentAt: at.toISOString(),
+    },
+    createdAt: at,
+    updatedAt: at,
+    ...extra,
+  })
+
+  return _id
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
+  beforeAll(async () => {
+    if (config.mongoUri !== process.env.TEST_MONGODB_URI || !/test/i.test(config.mongoDb))
+      throw new Error('Use an isolated Mongo test database')
+    await connectDb()
+    await getMemoryProvider('native')!.setup()
+    await users().insertOne({
+      _id: new ObjectId(userId),
+      name: userId,
+      username: userId,
+      email: `${userId}@example.invalid`,
+      language: 'en',
+      avatarURL: '',
+      createdAt: now,
+      updatedAt: now,
+    })
+    await teams().insertOne({
+      _id: new ObjectId(teamId),
+      name: 'Test',
+      avatarUrl: '',
+      ownerID: new ObjectId(userId),
+      contactEmails: [],
+      createdAt: now,
+      updatedAt: now,
+      members: [{ userId: new ObjectId(userId), role: 'ADMINISTRATOR', joinedAt: now }],
+    })
+    token = await createUserSession(userId)
+  })
+  afterEach(async () => {
+    await agentMemories().deleteMany({ teamId })
+    await agentMessages().deleteMany({ userId })
+    await agentConversations().deleteMany({ userId })
+    await settings().deleteMany({ userId })
+    await db().collection('mexerica_memory_writes').deleteMany({ teamId })
+    await queue().deleteMany({ userId })
+    await ingestEventSnapshots().deleteMany({ userId })
+  })
+  afterAll(async () => {
+    if (!token) return
+    await teams().deleteOne({ _id: new ObjectId(teamId) })
+    await users().deleteOne({ _id: new ObjectId(userId) })
+    await userSessions().deleteMany({ userId })
+    await closeDb()
+  })
+  test('strict owner, team and human identity checks protect history and changes', async () => {
+    const key = await fact('Design rules')
+
+    expect(
+      (await call(`memories/${key}/history`, 'GET', undefined, signNuphosToken(userId, 60))).status,
+    ).toBe(403)
+    expect(
+      (await call('memory-settings', 'GET', undefined, signNuphosToken(userId, 60))).status,
+    ).toBe(403)
+    expect((await change(key, 0, { action: 'forget' }, 'team')).status).toBe(404)
+    expect((await change(key, 0, { action: 'forget', userId })).status).toBe(400)
+    expect(
+      (await change(key, 0, { action: 'correct', text: 'postgres://app:supersecret1@host/db' }))
+        .status,
+    ).toBe(400)
+    for (const patch of [
+      { ownerUserId: id() },
+      { restrictedToSessionId: sessionId },
+      { teamId: null },
+    ]) {
+      const hidden = await fact('Private rules', patch)
+
+      expect((await change(hidden, 0, { action: 'forget' })).status).toBe(404)
+      expect((await call(`memories/${hidden}/history`)).status).toBe(404)
+      await agentMemories().deleteOne({ _id: new ObjectId(hidden) })
+    }
+    const shared = await fact('Shared rules', { scope: 'team', ownerUserId: null })
+
+    expect(
+      (await change(shared, 0, { action: 'correct', text: 'Safe shared update' }, 'team')).status,
+    ).toBe(200)
+    expect((await change(shared, 1, { action: 'forget' }, 'team')).status).toBe(200)
+  })
+  test('correction removes stale metadata, retains history, rejects stale saves and blocks reentry after purge', async () => {
+    const key = await fact('Original wording', {
+      title: 'Original',
+      keywords: ['original'],
+      profileSlot: 0,
+    })
+    const answers = await Promise.all(
+      ['New wording', 'Other wording'].map((text) => change(key, 0, { action: 'correct', text })),
+    )
+
+    expect(answers.map((res) => res.status).sort((left, right) => left - right)).toEqual([200, 409])
+    const edited = await item(key)
+
+    expect(edited?.title).toBeUndefined()
+    expect(edited?.profileSlot).toBeUndefined()
+    expect(edited?.revision).toBe(1)
+    expect(await (await call(`memories/${key}/history`)).json()).toMatchObject({
+      history: [{ text: 'Original wording', origin: 'saved', revision: 0 }],
+    })
+    expect((await save('original  WORDING')).ok).toBe(false)
+    await ingestEventSnapshots().insertOne({
+      v: 1,
+      provider: 'native',
+      teamId,
+      userId,
+      conversationId: sessionId,
+      turnKey: 'one',
+      status: 'completed',
+      saved: [{ id: key, title: edited!.text, action: 'created' }],
+      at: now,
+    })
+    expect((await change(key, 1, { action: 'forget' })).status).toBe(200)
+    const removed = await item(key)
+
+    expect(JSON.stringify(removed)).not.toContain('wording')
+    expect(removed?.history).toBeUndefined()
+    expect(removed?.conversationId).toBeNull()
+    expect(await get(key)).toBeNull()
+    expect((await save(edited!.text)).ok).toBe(false)
+    expect((await save('Original wording')).ok).toBe(false)
+    expect((await call(`memories/${key}/restore`, 'POST')).status).toBe(404)
+    expect((await call(`memories/${key}/history`)).status).toBe(404)
+    expect(
+      await records.list({
+        viewer: { ...owner, scope: 'personal' },
+        state: 'removed',
+        cursor: null,
+        limit: 10,
+      }),
+    ).toMatchObject({ items: [] })
+    expect((await ingestEventSnapshots().findOne({ userId }))?.saved).toEqual([])
+  })
+  test('concurrent identical saves and corrections produce one fact in the same scope', async () => {
+    const writes = await Promise.all(Array.from({ length: 10 }, () => save('My favorite editor')))
+
+    expect(writes.every((w) => w.ok)).toBe(true)
+    expect(writes.filter((w) => w.ok && !w.existing)).toHaveLength(1)
+    const a = await fact('First fact')
+    const b = await fact('Second fact')
+    const edits = await Promise.all(
+      [a, b].map((key) => change(key, 0, { action: 'correct', text: 'Coalesced fact' })),
+    )
+
+    expect(edits.map((e) => e.status).sort((left, right) => left - right)).toEqual([200, 409])
+  })
+  test('an archived record can be restored or explicitly forgotten, never silently revived', async () => {
+    const key = await fact('Keep the team calendar', { profileSlot: 0 })
+    const viewer = { ...owner, scope: 'personal' as const }
+
+    expect(await records.delete!(key, viewer, { reason: 'Private removal reason' })).toBe(true)
+    expect((await change(key, 0, { action: 'forget' })).status).toBe(409)
+    expect(await records.restore!(key, viewer)).toBe(true)
+    expect((await item(key))?.profileSlot).toBeUndefined()
+    expect(await records.delete!(key, viewer, { reason: 'Private removal reason' })).toBe(true)
+    expect((await change(key, 3, { action: 'forget' })).status).toBe(200)
+    expect((await item(key))?.disabledReason).toBeUndefined()
+    expect(await records.restore!(key, viewer)).toBe(false)
+  })
+  test('purge removes legacy duplicates and snapshots, but never another scope', async () => {
+    const a = await fact('Repeated fact')
+    const b = await fact('Repeated   fact')
+    const c = await fact('repeated fact')
+
+    await agentMemories().updateOne({ _id: new ObjectId(c) }, { $unset: { textHash: '' } })
+    const team = await fact('Repeated fact', { scope: 'team', ownerUserId: null })
+
+    for (const memoryId of [a, b, c])
+      await ingestEventSnapshots().insertOne({
+        v: 1,
+        provider: 'native',
+        teamId,
+        userId,
+        conversationId: sessionId,
+        turnKey: memoryId,
+        status: 'completed',
+        saved: [{ id: memoryId, title: 'Repeated fact', action: 'created' }],
+        at: now,
+      })
+    expect((await change(a.toUpperCase(), 0, { action: 'forget' })).status).toBe(200)
+    for (const key of [a, b, c]) {
+      expect((await item(key))?.text).toBe('')
+      expect(await get(key)).toBeNull()
+    }
+    expect(await get(team)).not.toBeNull()
+    expect(
+      await ingestEventSnapshots().countDocuments({ userId, 'saved.id': { $in: [a, b, c] } }),
+    ).toBe(0)
+    expect((await save('Repeated fact')).ok).toBe(false)
+  })
+  test('team writes respect the verified actor, including pause and source exclusions', async () => {
+    await task(sessionId)
+    const teamWrite = () =>
+      createMemoryRecord({
+        teamId,
+        scope: 'team',
+        ownerUserId: null,
+        actorUserId: userId,
+        type: 'fact',
+        source: 'save_memory',
+        text: 'Internal policy',
+        conversationId: sessionId,
+      })
+
+    await update(0, { paused: true })
+    expect((await teamWrite()).ok).toBe(false)
+    await update(1, { paused: false, temporaryTask: { id: sessionId, enabled: true } })
+    expect((await teamWrite()).ok).toBe(false)
+    await update(2, { temporaryTask: { id: sessionId, enabled: false } })
+    expect((await teamWrite()).ok).toBe(true)
+  })
+
+  test('query synonym expansion preserves the original personal recall index', async () => {
+    const key = await fact('Reuniões curtas funcionam melhor')
+
+    expect(await records.setPersonalRecall!({ ...owner, memoryId: key, mode: 'relevant' })).toBe(
+      'ok',
+    )
+    expect((await item(key))?.recallTerms).not.toContain('meeting')
+    expect(await records.personalRecall!({ ...owner, query: 'meeting' })).toMatchObject([
+      { id: key },
+    ])
+    expect(await records.personalRecall!({ ...owner, query: 'meeting-service' })).toEqual([])
+  })
+
+  test('expiry and negative feedback precede search, direct reads and profile selection', async () => {
+    const key = await fact('Tools for coding', { profileSlot: 0 })
+
+    expect(await recall()).toHaveLength(1)
+    expect(await search()).toHaveLength(1)
+    expect(
+      (await change(key, 0, { action: 'validity', validUntil: '2018-03-01T00:00:00Z' })).status,
+    ).toBe(200)
+    expect(await get(key)).toBeNull()
+    expect(await search()).toEqual([])
+    expect(await recall()).toEqual([])
+    expect((await change(key, 1, { action: 'validity', validUntil: null })).status).toBe(200)
+    expect(await get(key)).not.toBeNull()
+    expect((await change(key, 2, { action: 'feedback', feedback: 'wrong' })).status).toBe(200)
+    expect(await get(key)).toBeNull()
+    expect(await (await call(`memories/${key}`)).json()).toMatchObject({
+      governance: { revision: 3, confidence: 'contested' },
+    })
+    expect((await change(key, 3, { action: 'feedback', feedback: 'useful' })).status).toBe(200)
+    expect(await search()).toHaveLength(1)
+  })
+  test('preferences block future saves and retrieval without affecting another team or manager access', async () => {
+    const key = await fact('Tools for coding', { profileSlot: 0 })
+
+    await task(sessionId)
+    await task(second)
+    const foreign = id()
+
+    await task(foreign, { participantIds: [id()] })
+    expect((await update(0, { ignoreSource: { id: foreign, enabled: true } })).status).toBe(404)
+    expect((await update(0, { ignoreSource: { id: sessionId, enabled: true } })).status).toBe(200)
+    expect((await update(0, { paused: true })).status).toBe(409)
+    expect(await memoryAllowed(userId, teamId, sessionId)).toBe(false)
+    expect(await memoryAllowed(userId, id(), sessionId)).toBe(true)
+    expect(await get(key)).toBeNull()
+    expect(await search()).toEqual([])
+    expect(await recall()).toEqual([])
+    expect((await save('Not allowed')).ok).toBe(false)
+    expect(
+      (
+        await update(1, {
+          ignoreSource: { id: sessionId, enabled: false },
+          temporaryTask: { id: second, enabled: true },
+        })
+      ).status,
+    ).toBe(200)
+    expect((await save('Not allowed', second)).ok).toBe(false)
+    expect(await get(key)).toBeNull()
+    expect((await update(2, { paused: true })).status).toBe(200)
+    expect(await recall()).toEqual([])
+    expect((await call(`memories/${key}`)).status).toBe(200)
+    expect((await update(3, { paused: false })).status).toBe(200)
+    expect(await recall()).toHaveLength(1)
+  })
+  test('only verified owner speech creates review evidence, durable dismissals and human methods', async () => {
+    const text = 'Run tests before every deploy'
+    const key = await fact(text)
+
+    await task(sessionId)
+    await task(second)
+    await said(sessionId, text)
+    await said(second, text, { metadata: undefined })
+    await said(second, text, { role: 'assistant' })
+    await said(second, text, { turnOrigin: 'autonomous' })
+    expect(await list()).toEqual([])
+    expect((await update(0, { reviewEnabled: true })).status).toBe(200)
+    expect(await list()).toEqual([])
+    await said(second, text)
+    await reviewDue()
+    expect(await queue().countDocuments({ userId })).toBe(1)
+    const [pending] = await list()
+
+    expect(pending).toMatchObject({ kind: 'recurring', memoryId: key, evidence: [text, text] })
+    expect(JSON.stringify(await queue().findOne({ userId }))).not.toContain(text)
+    expect(await listMethodCandidates(userId, teamId)).toEqual([])
+    const choices = await Promise.all([decide(pending!), decide(pending!)])
+
+    expect(choices.map((c) => c.status).sort((left, right) => left - right)).toEqual([200, 409])
+    expect(await choices.find((c) => c.status === 200)!.json()).toEqual({
+      ok: true,
+      outcome: 'candidate',
+    })
+    expect(await listMethodCandidates(userId, teamId)).toMatchObject([{ memoryId: key, text }])
+    expect((await change(key, 0, { action: 'forget' })).status).toBe(200)
+    expect(await listMethodCandidates(userId, teamId)).toEqual([])
+    expect(await queue().countDocuments({ userId })).toBe(0)
+  })
+  test('a bounded pass advances the cursor, pause and a later audience change both block approval', async () => {
+    await task(sessionId)
+    const text = 'Review vintage tasks'
+    const key = await fact(text, { validUntil: new Date(1) })
+
+    await said(sessionId, text)
+    for (let i = 0; i < 8; i++) await fact(`Other memory ${String(i)}`)
+    await update(0, { reviewEnabled: true })
+    expect(await list()).toEqual([])
+    expect((await settings().findOne(owner))?.cursor).toBeDefined()
+    const [suggestion] = await list()
+
+    expect(suggestion).toMatchObject({ kind: 'stale', memoryId: key })
+    await update(1, { paused: true })
+    expect(await list()).toEqual([])
+    expect((await decide(suggestion!)).status).toBe(404)
+    await update(2, { paused: false })
+    await agentConversations().updateOne({ sessionId }, { $set: { participantIds: [id()] } })
+    expect((await decide(suggestion!)).status).toBe(409)
+    expect((await item(key))?.disabledAt).toBeUndefined()
+  })
+  test('proposal evidence is re-read, a changed quote cannot be accepted', async () => {
+    const text = 'Idioma: inglês'
+
+    await fact(text)
+    await task(sessionId)
+    await said(sessionId, text)
+    const ref = await said(sessionId, 'Idioma: português')
+
+    await update(0, { reviewEnabled: true })
+    const [pending] = await list()
+
+    expect(pending).toMatchObject({ kind: 'conflict', suggestedText: 'Idioma: português' })
+    await agentMessages().deleteOne({ _id: ref })
+    expect((await decide(pending!)).status).toBe(409)
+    expect(await list()).toEqual([])
+  })
+  test('source-backed repeated correction requires an explicit decision', async () => {
+    const key = await fact('Idioma: inglês')
+
+    await task(sessionId)
+    await said(sessionId, 'Idioma: inglês')
+    await said(sessionId, 'Idioma: português')
+    await said(sessionId, 'Idioma: português')
+    await update(0, { reviewEnabled: true })
+    const [pending] = await list()
+
+    expect(pending?.kind).toBe('correction')
+    expect((await item(key))?.text).toBe('Idioma: inglês')
+    expect(await (await decide(pending!)).json()).toEqual({ ok: true, outcome: 'corrected' })
+    expect((await item(key))?.origin).toBe('review')
+    expect((await item(key))?.text).toBe('Idioma: português')
+  })
+  test('stale suggestions stay dismissed and duplicates archive only the older memory', async () => {
+    await task(sessionId)
+    await update(0, { reviewEnabled: true })
+    const old = await fact('Review console errors', { validUntil: new Date(1) })
+
+    await said(sessionId, 'Review console errors')
+    const [stale] = await list()
+
+    expect(stale?.kind).toBe('stale')
+    expect(await (await decide(stale!, 'dismiss')).json()).toEqual({
+      ok: true,
+      outcome: 'dismissed',
+    })
+    expect(await list()).toEqual([])
+    expect((await item(old))?.disabledAt).toBeUndefined()
+    const first = await fact('Prefer short titles')
+    const next = await fact('Prefer short titles.')
+
+    await said(sessionId, 'Prefer short titles')
+    await said(sessionId, 'Prefer short titles.')
+    const [duplicate] = await list()
+
+    expect(duplicate).toMatchObject({ kind: 'duplicate', memoryId: first, otherId: next })
+    expect(await (await decide(duplicate!)).json()).toEqual({ ok: true, outcome: 'archived' })
+    expect(await get(first)).toBeNull()
+    expect(await get(next)).not.toBeNull()
+  })
+})

@@ -166,13 +166,13 @@ export async function writeDatabase(
     (row) => portableSchemas.instruction.parse(row),
   )
   const memories = archive.part('knowledge/memories.ndjson')
+  const withoutHistory = { session, projection: { history: 0 } }
 
-  for await (const row of agentMemories().find({ teamId, scope: 'team' }, { session }))
+  for await (const row of agentMemories().find({ teamId, scope: 'team' }, withoutHistory))
     memories.write({ kind: 'record', ...portableSchemas.memory.parse(row) })
   for await (const row of teamMemories().find({ teamId }, { session }))
     memories.write({ kind: 'playbook', ...portableSchemas.playbook.parse(row) })
   memories.end()
-
   await writeRows(
     archive,
     'conversations/sessions.ndjson',

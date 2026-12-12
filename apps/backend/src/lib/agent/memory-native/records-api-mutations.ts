@@ -39,6 +39,7 @@ export async function deleteMemoryItem(
     const disabled = await agentMemories().updateOne(
       { _id, scope: 'team', teamId: opts.teamId, ...LIVE_RECORD_FILTER },
       {
+        $inc: { revision: 1 },
         $set: {
           disabledAt: new Date(),
           disabledBy: userId,
@@ -86,6 +87,7 @@ export async function deleteMemoryItem(
       ...LIVE_RECORD_FILTER,
     },
     {
+      $inc: { revision: 1 },
       $set: {
         disabledAt: new Date(),
         disabledBy: userId,
@@ -124,7 +126,13 @@ export async function restoreMemoryItem(
   if (opts.scope === 'team') {
     if (!opts.teamId) return false
     const record = await agentMemories().findOne(
-      { _id, scope: 'team', teamId: opts.teamId, disabledAt: { $exists: true } },
+      {
+        _id,
+        scope: 'team',
+        teamId: opts.teamId,
+        disabledAt: { $exists: true },
+        forgottenAt: { $exists: false },
+      },
       { projection: { disabledBy: 1 } },
     )
 
@@ -143,8 +151,9 @@ export async function restoreMemoryItem(
           teamId: opts.teamId,
           disabledAt: { $exists: true },
           supersededBy: { $exists: false },
+          forgottenAt: { $exists: false },
         },
-        { $unset: { disabledAt: '', disabledBy: '' } },
+        { $inc: { revision: 1 }, $unset: { disabledAt: '', disabledBy: '', disabledReason: '' } },
       )
 
       return res.matchedCount > 0
@@ -182,8 +191,18 @@ export async function restoreMemoryItem(
       teamId: opts.teamId ?? null,
       disabledAt: { $exists: true },
       supersededBy: { $exists: false },
+      forgottenAt: { $exists: false },
     },
-    { $unset: { disabledAt: '', disabledBy: '', profileSlot: '', recallTerms: '' } },
+    {
+      $inc: { revision: 1 },
+      $unset: {
+        disabledAt: '',
+        disabledBy: '',
+        disabledReason: '',
+        profileSlot: '',
+        recallTerms: '',
+      },
+    },
   )
 
   return res.matchedCount > 0

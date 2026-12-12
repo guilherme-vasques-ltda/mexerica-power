@@ -101,7 +101,7 @@ const coll = (name: string) => {
   return c
 }
 
-useDb({ db: (() => ({ collection: coll })) as unknown as typeof dbActual.db })
+useDb({ db: () => ({ collection: coll }) })
 
 // Redis SET NX PX, shared by every replica in the test.
 const claims = new Map<string, string>()
@@ -117,7 +117,7 @@ useRedis({
 
         return 'OK'
       },
-    } as never) as never,
+    } as never),
 })
 
 // Read through the fake map, not the store's typed Collection handles — the
@@ -348,8 +348,19 @@ describe('computeRetentionScores (Track A 2.2)', () => {
 
 // ── Scorecard reads moved out of routes/agent.ts (Phase 2 PR 2) ─────────────
 // The GET /memories/scorecard route no longer imports memory-native/store;
-// these helpers carry the two native reads it needs, with the EXACT legacy
-// filter shapes (memoryRecordAccessFilter + LIVE_RECORD_FILTER) preserved.
+// The legacy ownership checks must also enforce current visibility.
+const visibleRecords = {
+  restrictedToSessionId: { $exists: false },
+  ...LIVE_RECORD_FILTER,
+  $and: [
+    {
+      $and: [
+        { $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: expect.any(Date) } }] },
+        { $or: [{ feedback: { $exists: false } }, { feedback: 'useful' }] },
+      ],
+    },
+  ],
+}
 
 describe('countAutoLearnedMemoriesSince', () => {
   beforeEach(() =>
@@ -368,7 +379,7 @@ describe('countAutoLearnedMemoriesSince', () => {
       source: 'auto_ingest',
       createdAt: { $gte: since },
       ...memoryRecordAccessFilter('u1', 't1'),
-      ...LIVE_RECORD_FILTER,
+      ...visibleRecords,
     })
   })
 
@@ -380,7 +391,7 @@ describe('countAutoLearnedMemoriesSince', () => {
       source: 'auto_ingest',
       createdAt: { $gte: since },
       ...memoryRecordAccessFilter('u1', undefined),
-      ...LIVE_RECORD_FILTER,
+      ...visibleRecords,
     })
   })
 })
@@ -408,14 +419,15 @@ describe('filterOwnedMemoryIds', () => {
     ])
 
     expect(owned).toEqual([idA.toHexString(), idB.toHexString()])
-    // Legacy filter shapes, verbatim.
     expect(coll('agent_memories').lastFindFilter).toEqual({
       _id: { $in: [idA, idB, idC] },
       ...memoryRecordAccessFilter('u1', 't1'),
+      ...visibleRecords,
     })
     expect(coll('agent_team_memories').lastFindFilter).toEqual({
       _id: { $in: [idA, idB, idC] },
       teamId: 't1',
+      status: { $in: ['active', 'needs_review'] },
     })
   })
 

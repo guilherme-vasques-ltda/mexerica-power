@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MongoServerError, ObjectId } from 'mongodb'
 
-import { buildCjkSearchText } from '../search-text'
+import { ensurePublishedMemory, SUPERSEDE_TARGET_UNAVAILABLE } from './publish-revision'
 
 import {
   findSecretBearingContent,
@@ -11,7 +12,8 @@ import {
   teamMemoryProposals,
 } from './shared'
 
-import type { AgentTeamMemory, AgentTeamMemoryProposal, EmbeddedCase, Playbook } from '../types'
+import type { AgentTeamMemoryProposal, EmbeddedCase, Playbook } from '../types'
+import type { ClientSession } from 'mongodb'
 
 // Fold the target into the key so same-title correction retries do not dedupe into the original.
 function proposalKey(conversationId: string, title: string, supersedesMemoryId?: ObjectId): string {
@@ -20,8 +22,6 @@ function proposalKey(conversationId: string, title: string, supersedesMemoryId?:
     supersedesMemoryId ? `${title} supersedes:${supersedesMemoryId.toHexString()}` : title,
   )
 }
-
-const SUPERSEDE_TARGET_UNAVAILABLE = Symbol('supersede target unavailable')
 
 function publishedProposal(
   proposal: AgentTeamMemoryProposal,
@@ -40,15 +40,18 @@ function publishedProposal(
   }
 }
 
-export async function createProposal(input: {
-  teamId: string
-  userId: string
-  conversationId: string
-  playbook: Playbook
-  caseRecord: EmbeddedCase
-  // Revises an existing live playbook lineage instead of creating a new one.
-  supersedesMemoryId?: ObjectId
-}): Promise<{ ok: true; proposalId: string; existing: boolean } | { ok: false; error: string }> {
+export async function createProposal(
+  input: {
+    teamId: string
+    userId: string
+    conversationId: string
+    playbook: Playbook
+    caseRecord: EmbeddedCase
+    // Revises an existing live playbook lineage instead of creating a new one.
+    supersedesMemoryId?: ObjectId
+  },
+  session?: ClientSession,
+): Promise<{ ok: true; proposalId: string; existing: boolean } | { ok: false; error: string }> {
   const secretKinds = await findSecretBearingContent({
     playbook: input.playbook,
     caseRecord: input.caseRecord,
@@ -69,7 +72,7 @@ export async function createProposal(input: {
   const rejected = await teamMemories()
     .find(
       { teamId: input.teamId, status: 'rejected' as const },
-      { projection: { gene: 1, updatedBy: 1 } },
+      { session, projection: { gene: 1, updatedBy: 1 } },
     )
     .toArray()
   const tombstone = rejected.find((m) => playbookContentHash(m.gene) === contentHash)
@@ -88,7 +91,10 @@ export async function createProposal(input: {
     input.supersedesMemoryId,
   )
   const now = new Date()
-  const existing = await teamMemoryProposals().findOne({ teamId: input.teamId, idempotencyKey })
+  const existing = await teamMemoryProposals().findOne(
+    { teamId: input.teamId, idempotencyKey },
+    { session },
+  )
 
   if (existing) {
     // Dedup only against proposals that can still lead somewhere: a live
@@ -103,7 +109,7 @@ export async function createProposal(input: {
     } else if (existing.status === 'published' && existing.publishedMemoryId) {
       const memory = await teamMemories().findOne(
         { _id: existing.publishedMemoryId },
-        { projection: { status: 1 } },
+        { session, projection: { status: 1 } },
       )
 
       // A MISSING doc is the publish claim→insert gap (or a crash inside it),
@@ -121,6 +127,7 @@ export async function createProposal(input: {
     await teamMemoryProposals().updateOne(
       { _id: existing._id, idempotencyKey },
       { $set: { idempotencyKey: `${idempotencyKey}:retired:${existing._id.toHexString()}` } },
+      { session },
     )
   }
   const doc: AgentTeamMemoryProposal = {
@@ -138,11 +145,14 @@ export async function createProposal(input: {
   }
 
   try {
-    await teamMemoryProposals().insertOne(doc)
+    await teamMemoryProposals().insertOne(doc, { session })
   } catch (err) {
     // Concurrent re-propose after retirement: the loser re-reads the winner.
-    if (err instanceof MongoServerError && err.code === 11000) {
-      const winner = await teamMemoryProposals().findOne({ teamId: input.teamId, idempotencyKey })
+    if (!session && err instanceof MongoServerError && err.code === 11000) {
+      const winner = await teamMemoryProposals().findOne(
+        { teamId: input.teamId, idempotencyKey },
+        { session },
+      )
 
       if (winner) return { ok: true, proposalId: winner._id.toHexString(), existing: true }
     }
@@ -152,19 +162,25 @@ export async function createProposal(input: {
   return { ok: true, proposalId: doc._id.toHexString(), existing: false }
 }
 
-export async function publishProposal(input: {
-  teamId: string
-  userId: string
-  proposalId: string
-}): Promise<
+export async function publishProposal(
+  input: {
+    teamId: string
+    userId: string
+    proposalId: string
+  },
+  session?: ClientSession,
+): Promise<
   | { ok: true; memoryId: string; title: string; supersededMemoryId: string | null }
   | { ok: false; error: string }
 > {
   if (!ObjectId.isValid(input.proposalId)) return { ok: false, error: 'invalid proposalId' }
-  const proposal = await teamMemoryProposals().findOne({
-    _id: new ObjectId(input.proposalId),
-    teamId: input.teamId,
-  })
+  const proposal = await teamMemoryProposals().findOne(
+    {
+      _id: new ObjectId(input.proposalId),
+      teamId: input.teamId,
+    },
+    { session },
+  )
 
   if (!proposal) return { ok: false, error: 'proposal not found' }
   if (proposal.status === 'published' && proposal.publishedMemoryId) {
@@ -172,7 +188,7 @@ export async function publishProposal(input: {
     // unconditional ok here would report success for an invisible memory.
     const memory = await teamMemories().findOne(
       { _id: proposal.publishedMemoryId },
-      { projection: { status: 1 } },
+      { session, projection: { status: 1 } },
     )
 
     if (memory && memory.status !== 'active' && memory.status !== 'needs_review') {
@@ -186,6 +202,7 @@ export async function publishProposal(input: {
       proposal,
       proposal.publishedMemoryId,
       input.userId,
+      session,
     )
 
     return publishedProposal(proposal, proposal.publishedMemoryId, supersededMemoryId)
@@ -198,17 +215,19 @@ export async function publishProposal(input: {
   const claim = await teamMemoryProposals().findOneAndUpdate(
     { _id: proposal._id, status: 'proposed' },
     { $set: { status: 'published', publishedMemoryId: _id } },
+    { session },
   )
 
   if (!claim) {
     // Lost the race — the winner's publishedMemoryId is authoritative.
-    const winner = await teamMemoryProposals().findOne({ _id: proposal._id })
+    const winner = await teamMemoryProposals().findOne({ _id: proposal._id }, { session })
 
     if (winner?.status === 'published' && winner.publishedMemoryId) {
       const supersededMemoryId = await ensurePublishedMemory(
         winner,
         winner.publishedMemoryId,
         input.userId,
+        session,
       )
 
       return publishedProposal(winner, winner.publishedMemoryId, supersededMemoryId)
@@ -216,85 +235,7 @@ export async function publishProposal(input: {
 
     return { ok: false, error: `proposal is ${winner?.status ?? 'missing'}` }
   }
-  const supersededMemoryId = await ensurePublishedMemory(proposal, _id, input.userId)
+  const supersededMemoryId = await ensurePublishedMemory(proposal, _id, input.userId, session)
 
   return publishedProposal(proposal, _id, supersededMemoryId)
-}
-
-// Insert the memory doc for a claimed proposal if it does not exist yet.
-// Idempotent (fixed _id): re-publish after a crash between claim and insert
-// repairs the missing doc; a duplicate-key race is benign.
-async function ensurePublishedMemory(
-  proposal: AgentTeamMemoryProposal,
-  memoryId: ObjectId,
-  publisherUserId: string,
-): Promise<ObjectId | null | typeof SUPERSEDE_TARGET_UNAVAILABLE> {
-  const existing = await teamMemories().findOne({ _id: memoryId }, { projection: { _id: 1 } })
-
-  if (existing) return null
-  const now = new Date()
-  const searchText = buildCjkSearchText([
-    proposal.draftGene.title,
-    ...proposal.draftGene.triggerSignals,
-    proposal.draftCapsule.problem,
-    proposal.draftCapsule.rootCause,
-  ])
-  // Revise-by-lineage: a supersede proposal inherits the prior
-  // playbook's lineage and bumps the revision; a plain proposal starts a fresh
-  // lineage at revision 1. Read the prior at publish time so a target removed
-  // between propose and publish falls back to a fresh lineage rather than
-  // losing the correction.
-  let lineageId = memoryId.toHexString()
-  let revision = 1
-  let supersedesId: ObjectId | undefined
-
-  if (proposal.supersedesMemoryId) {
-    const prior = await teamMemories().findOne(
-      {
-        _id: proposal.supersedesMemoryId,
-        teamId: proposal.teamId,
-        status: { $in: ['active', 'needs_review'] },
-      },
-      { projection: { lineageId: 1, revision: 1 } },
-    )
-
-    if (!prior) return SUPERSEDE_TARGET_UNAVAILABLE
-    lineageId = prior.lineageId
-    revision = prior.revision + 1
-    supersedesId = prior._id
-  }
-  const memory: AgentTeamMemory = {
-    _id: memoryId,
-    teamId: proposal.teamId,
-    lineageId,
-    status: 'active',
-    revision,
-    gene: proposal.draftGene,
-    capsules: [proposal.draftCapsule],
-    createdBy: proposal.userId,
-    createdAt: now,
-    updatedBy: publisherUserId,
-    updatedAt: now,
-    ...(supersedesId ? { supersedesId } : {}),
-    ...(searchText ? { searchText } : {}),
-  }
-
-  try {
-    await teamMemories().insertOne(memory)
-  } catch (err) {
-    // Lost the insert race: the winner owns the lineage and its retirement.
-    if ((err as { code?: number }).code === 11000) return null
-    throw err
-  }
-  // Retire after the successor is live, accepting a brief overlap.
-  if (supersedesId) {
-    const retired = await teamMemories().updateOne(
-      { _id: supersedesId, status: { $in: ['active', 'needs_review'] } },
-      { $set: { status: 'superseded', updatedBy: publisherUserId, updatedAt: new Date() } },
-    )
-
-    return retired.modifiedCount > 0 ? supersedesId : null
-  }
-
-  return null
 }

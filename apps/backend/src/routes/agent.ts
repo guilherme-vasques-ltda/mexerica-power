@@ -3,6 +3,7 @@ import './agent/routes-chat'
 import '@/mexerica/device-apps/human-turn-gate'
 import './agent/routes-chat-post'
 import './agent/routes-memories'
+import './agent/routes-memories-control'
 import './agent/routes-memories-insights'
 import './agent/routes-memories-item'
 import './agent/routes-conversations'
@@ -27,10 +28,12 @@ import './agent/routes-devices'
 import './agent/routes-device-runtime'
 import './agent/routes-group-photo'
 
+import { createNotebookRoutes, createMethodRoutes } from '@/lib/agent/memory-slots/routes'
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
+import { createSharedProjectRoutes } from '@/mexerica/shared-projects/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
 
 import { agent } from './agent/router'
@@ -48,6 +51,9 @@ agent.route('/', channelRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createBotStorageRoutes())
 agent.route('/', createDeviceAppsRoutes())
+agent.route('/', createNotebookRoutes())
+agent.route('/', createMethodRoutes())
+agent.route('/', createSharedProjectRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createTranscriptionRoutes())
 

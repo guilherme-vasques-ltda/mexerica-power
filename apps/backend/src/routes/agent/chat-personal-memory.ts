@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { prepareDelta, skipAutomaticRecall } from '@/lib/agent/memory-slots/delta'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { fenceUntrusted } from '@/lib/agent/untrusted-content'
 import {
@@ -50,7 +51,7 @@ export function personalMemoryForTurn(
   const turn = { userId, teamId, sessionId, turnKey: requestId, streamId: args.run.streamId }
   const query = typedTaskText(args).trim()
 
-  if (!query) return
+  if (skipAutomaticRecall(query)) return
 
   const matches = (session: TeamSession) =>
     session.userId === userId &&
@@ -82,7 +83,7 @@ export function personalMemoryForTurn(
       if (!(await records.hasPersonalRecall?.({ userId, teamId }, items)) || !matches(session))
         return
 
-      return memoryBlock(items)
+      return prepareDelta(session, items, memoryBlock)
     } catch {
       // Context is optional. Do not copy memory or driver errors into logs, UI or the prompt.
       return

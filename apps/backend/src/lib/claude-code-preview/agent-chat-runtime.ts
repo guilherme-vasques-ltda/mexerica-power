@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { admitDelta } from '@/lib/agent/memory-slots/delta'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
 import { RunHandoff } from '@/lib/lifecycle'
 
@@ -256,9 +257,8 @@ async function promptTurn(args: {
         mint: args.renewRuntimeEnv,
         push: (expected, next) => pushSessionCredentials(target, expected, next),
       })
-    let personal = await args.personalMemory?.(session).catch(() => undefined)
-    // Recheck local folder access last. A revoked task loses both blocks.
-    const projectMemory = await args.projectMemory?.(session).catch(() => undefined)
+    let personal = (await args.personalMemory?.(session).catch(() => {})) ?? undefined
+    const projectMemory = (await args.projectMemory?.(session).catch(() => {})) ?? undefined
 
     if (args.projectMemory && session.runtime?.workingDirectory && !projectMemory)
       personal = undefined
@@ -272,7 +272,7 @@ async function promptTurn(args: {
         text.onAgentUpdate,
         args.onPermissionRequest,
         () => {
-          // Admission selects the principal and cancellation route for later output.
+          if (!activeTurn.cancelled) admitDelta(session, personal)
           Object.assign(session, nextContext)
           void update.given()
           session.activeTurn = activeTurn
