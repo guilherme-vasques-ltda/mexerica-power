@@ -43,6 +43,7 @@ import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.chat.ConversationScreen
 import ai.nuphos.android.ui.chat.ToolCardView
 import ai.nuphos.android.ui.chats.ChannelScreen
+import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.ui.components.MarkdownText
 import ai.nuphos.android.ui.theme.BrandDark
 import ai.nuphos.android.ui.theme.BrandLight
@@ -98,10 +99,10 @@ class TaskMarkdownChartParityDeviceTest {
     @Suppress("UNCHECKED_CAST") private fun access() = AiAccess::class.java.getDeclaredField("state")
         .also { it.isAccessible = true }.get(AiAccess) as MutableState<Any?>
 
-    private val goodImg = "https://example.com/assets/diagram.png"
-    private val brokenImg = "https://example.com/assets/broken.png"
-    private val slowImg = "https://example.com/assets/slow.png"
-    private val nestedImg = "https://example.com/assets/nested.png"
+    private val goodImg = "${BackendOrigin.current}/assets/diagram.png"
+    private val brokenImg = "${BackendOrigin.current}/assets/broken.png"
+    private val slowImg = "${BackendOrigin.current}/assets/slow.png"
+    private val nestedImg = "${BackendOrigin.current}/assets/nested.png"
 
     private val channelReply = """
         ### Channel rollout

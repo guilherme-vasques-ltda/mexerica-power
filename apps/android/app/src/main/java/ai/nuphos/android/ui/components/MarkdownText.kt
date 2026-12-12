@@ -110,9 +110,6 @@ import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.size.Size as CoilSize
-import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
 import com.mikepenz.markdown.compose.components.MarkdownComponent
@@ -256,7 +253,7 @@ private fun StreamingMarkdownDocument(text: String, modifier: Modifier, compact:
                 colors = it.colors,
                 typography = it.typography,
                 padding = it.padding,
-                imageTransformer = Coil3ImageTransformerImpl,
+                imageTransformer = GatedImageTransformer,
                 animations = it.animations,
                 components = it.components,
                 annotator = it.annotator,
@@ -275,7 +272,7 @@ private fun StaticMarkdownDocument(text: String, modifier: Modifier, compact: Bo
             colors = it.colors,
             typography = it.typography,
             padding = it.padding,
-            imageTransformer = Coil3ImageTransformerImpl,
+            imageTransformer = GatedImageTransformer,
             animations = it.animations,
             components = it.components,
             annotator = it.annotator,
@@ -609,14 +606,18 @@ private const val CODE_COPY_FEEDBACK_MS = 1_500L
  */
 @Composable
 private fun NuphosMarkdownImage(url: String, alt: String, onLink: (String) -> Unit) {
+    if (ExternalImageApprovals.loads(url)) {
+        LoadedMarkdownImage(url, alt, onLink)
+    } else {
+        DisableSelection { ExternalImageCard(url) { ExternalImageApprovals.approve(url) } }
+    }
+}
+
+@Composable
+private fun LoadedMarkdownImage(url: String, alt: String, onLink: (String) -> Unit) {
     var previewing by remember(url) { mutableStateOf(false) }
     val context = LocalContext.current
-    val request = remember(url, context) {
-        ImageRequest.Builder(context)
-            .data(url)
-            .size(CoilSize.ORIGINAL)
-            .build()
-    }
+    val request = remember(url, context) { messageImageRequest(context, url) }
     val painter = rememberAsyncImagePainter(model = request)
     val state by painter.state.collectAsState()
     val shape = RoundedCornerShape(MARKDOWN_IMAGE_RADIUS)
@@ -700,9 +701,7 @@ private fun MarkdownImagePreviewDialog(url: String, alt: String, onDismiss: () -
             onDispose {}
         }
         val context = LocalContext.current
-        val request = remember(url, context) {
-            ImageRequest.Builder(context).data(url).size(CoilSize.ORIGINAL).build()
-        }
+        val request = remember(url, context) { messageImageRequest(context, url) }
         val painter = rememberAsyncImagePainter(model = request)
         val state by painter.state.collectAsState()
         var scale by remember(url) { mutableFloatStateOf(1f) }
