@@ -122,7 +122,7 @@ export type RecordsSurface = {
   /** Cheap opt-in check. Optionally require each selected record to retain that mode. */
   hasPersonalRecall?(
     input: { userId: string; teamId: string },
-    selected?: Pick<PersonalRecallItem, 'id' | 'mode'>[],
+    selected?: PersonalRecallItem[],
   ): Promise<boolean>
   /** Only the selected personal records in one verified private task. */
   personalRecall?(input: {

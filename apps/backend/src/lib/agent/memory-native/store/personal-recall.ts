@@ -133,7 +133,7 @@ async function pin(
 
 export async function hasPersonalRecall(
   owner: Owner,
-  selected?: { id: string; mode: 'profile' | 'relevant' }[],
+  selected?: { id: string; mode: 'profile' | 'relevant'; text: string }[],
 ) {
   if (!owner.userId || !owner.teamId) return false
   const allowed = await availableTo(owner.userId, owner.teamId)
@@ -146,7 +146,8 @@ export async function hasPersonalRecall(
       {
         ...personal(owner),
         $and: [allowed],
-        $or: selected.map(({ id, mode }) => ({
+        $or: selected.map(({ id, mode, text }) => ({
+          text,
           _id: new ObjectId(id),
           ...(mode === 'profile'
             ? { profileSlot: { $exists: true } }

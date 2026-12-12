@@ -6,7 +6,8 @@ import { z } from 'zod'
 
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { digest } from '@/mexerica/memory-control/settings'
+import { redactSecrets } from '@/lib/secrets/scan'
+import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { confirmed, unavailable } from './access'
@@ -79,8 +80,10 @@ const denied = (): never => {
   throw new AppError(403, 'forbidden', 'Not allowed in this notebook')
 }
 
-function fields(grant: Grant, input: Input) {
+async function fields(grant: Grant, input: Input) {
   if (!grant.canWrite || (grant.source && grant.scope !== 'bot')) denied()
+  if ((await redactSecrets(input.text)).matches.length)
+    throw new AppError(400, 'invalid_request', 'Remove credentials from the notebook entry')
   const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null
 
   if (
@@ -186,6 +189,7 @@ async function commit<T>(
 
   try {
     await withTransaction(async (session) => {
+      if (!(await lockMemoryPreferences(grant, grant.sessionId, session))) denied()
       result = await write(grant, session)
       // Read live state outside the transaction snapshot. A concurrent removal,
       // cancellation or pause rolls back the staged write.
@@ -217,7 +221,7 @@ export async function create(resolve: Resolve, input: Input) {
       hashes: [hash(grant, input)],
       version: 1,
       createdAt: new Date(),
-      ...fields(grant, input),
+      ...(await fields(grant, input)),
     }
 
     await entries().insertOne(row, { session })
@@ -280,7 +284,7 @@ export async function change(
         $inc: { version: 1 },
         ...(action === 'forget'
           ? { $set: { forgottenAt: now, updatedAt: now, editorId: grant.userId } }
-          : { $set: fields(grant, action), $addToSet: { hashes: hash(grant, action) } }),
+          : { $set: await fields(grant, action), $addToSet: { hashes: hash(grant, action) } }),
       },
       { session, returnDocument: 'after' },
     )

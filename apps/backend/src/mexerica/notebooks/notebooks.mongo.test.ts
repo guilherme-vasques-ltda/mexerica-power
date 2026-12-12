@@ -217,6 +217,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     await users().deleteMany({ _id: { $in: people.map((user) => new ObjectId(user)) } })
     await closeDb()
   })
+  test('credential-bearing notes cannot be created or inserted by editing a shared entry', async () => {
+    const input = { ...record, text: 'Configuration: password="sample-secret-value-3492"' }
+    const original = await add(room)
+    expect((await request(owner, bot, 'POST', input)).status).toBe(400)
+    expect(
+      (await request(owner, `${room}/${original.id}`, 'PATCH', { ...input, version: 1 })).status,
+    ).toBe(400)
+    expect((await list(room))[0]?.text).toBe(original.text)
+    expect(await list(bot)).toHaveLength(0)
+  })
   test('targets omit private bots, ordinary tasks and owner DMs; non-session tokens and foreign IDs denied', async () => {
     const user = await bodyOf<{ targets: { sessionId: string }[] }>(request(colleague, ''))
 

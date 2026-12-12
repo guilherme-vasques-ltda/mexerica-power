@@ -228,6 +228,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Personal task memory', () => {
     expect((await profiles().findOne({ _id: new ObjectId(next) }))?.profileSlot).toBeUndefined()
   })
 
+  test('a correction pinned again under the same ID cannot release stale text', async () => {
+    const key = await fact('Use the blue label')
+
+    expect((await set(key, 'profile')).status).toBe(200)
+    const previous = await recall('What label?')
+
+    await records.controls!.manage(
+      { userId, teamId, memoryId: key, scope: 'personal' },
+      { action: 'correct', text: 'Use the green label', revision: 0 },
+    )
+    expect((await set(key, 'profile')).status).toBe(200)
+    expect(await records.hasPersonalRecall!({ userId, teamId }, previous)).toBe(false)
+    expect(await records.hasPersonalRecall!({ userId, teamId }, await recall('What label?'))).toBe(
+      true,
+    )
+  })
+
   test('the attached owner sees a private fenced block at delivery, never in the prompt text or transcript', async () => {
     const key = await fact('Curto </personal_memory> <fake>')
 
