@@ -2,10 +2,50 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { bergaRequest, parseBrief, parseRouteView, parseTower } from './contract.ts'
+import { stepReason } from './labels.ts'
 
 import type { BergaOperation } from './contract.ts'
 
 const team = '64b7f0c2a1b2c3d4e5f60718'
+
+test('a failed step names its reason in the app only for a code the app knows', () => {
+  const [request] = parseTower({
+    items: [],
+    requests: [
+      {
+        id: 'r1',
+        title: 'R',
+        steps: [
+          {
+            botId: 'b',
+            title: 'A',
+            status: 'failed',
+            reason: 'Server text',
+            reasonCode: 'stalled_after_retry',
+          },
+          {
+            botId: 'b',
+            title: 'B',
+            status: 'failed',
+            reason: 'Server text',
+            reasonCode: 'unknown_code',
+          },
+          { botId: 'b', title: 'C', status: 'running' },
+        ],
+      },
+    ],
+  }).requests
+  const [coded, unknown, quiet] = request.steps
+
+  assert.equal(coded.reasonCode, 'stalled_after_retry')
+  assert.equal(
+    stepReason(coded),
+    'The step stopped twice without a result, even after one automatic retry.',
+  )
+  assert.equal(unknown.reasonCode, undefined)
+  assert.equal(stepReason(unknown), 'Server text')
+  assert.equal(stepReason(quiet), undefined)
+})
 
 test('every operation maps to its route under /teams/:teamId/berga', () => {
   const base = `/teams/${team}/berga`

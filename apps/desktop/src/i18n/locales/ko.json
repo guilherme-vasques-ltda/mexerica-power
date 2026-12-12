@@ -6242,6 +6242,7 @@
   "The sizes could not be loaded, so the new computer will be the smallest size.": "크기 정보를 불러올 수 없어 새 컴퓨터는 가장 작은 크기로 만들어집니다.",
   "The skill pack changed or the review expired. Review it again.": "스킬 팩이 변경되었거나 검토가 만료되었습니다. 다시 검토하세요.",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "스킬 저장소가 구성되지 않았습니다. 팀 공유 스킬을 사용하려면 백엔드에서 {name} 및 관련 S3 자격 증명을 설정하세요.",
+  "The step stopped twice without a result, even after one automatic retry.": "자동으로 한 번 다시 시도한 뒤에도 단계가 결과 없이 두 번 멈췄습니다.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "중지 요청이 서버에 전달되지 않았습니다. 턴이 실행 중인 동안에는 다음 메시지가 거부될 수 있습니다.",
   "The subscription you assigned the role on.": "역할을 할당한 구독입니다.",
   "The task could not be continued after running a local tool.": "로컬 도구를 실행한 후 작업을 계속할 수 없습니다.",

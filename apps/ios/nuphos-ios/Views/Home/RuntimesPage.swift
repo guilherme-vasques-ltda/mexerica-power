@@ -298,11 +298,11 @@ struct AgentSignInInstructions: View {
     /// The Runtimes page signs a runtime in from this app as well as from Mexerica on a computer.
     var steps: String {
         guard let local = runtime.local else {
-            return String(localized: "A team administrator can sign it in from the Runtimes page in Mexerica on their computer.")
+            return String(localized: "A team administrator can sign it in from the Runtimes page.")
         }
         return teammate
-            ? String(localized: "\(local.deviceLabel) belongs to a teammate, so only they can sign it in. Ask them to choose Sign in for this runtime on the Runtimes page in Mexerica.")
-            : String(localized: "On \(local.deviceLabel), open Mexerica, go to the Runtimes page and choose Sign in for this runtime.")
+            ? String(localized: "\(local.deviceLabel) belongs to a teammate, so only they can sign it in. Ask them to choose Sign in for this runtime on the Runtimes page.")
+            : String(localized: "Choose Sign in for this runtime on the Runtimes page, here or in Mexerica on \(local.deviceLabel).")
     }
 }
 

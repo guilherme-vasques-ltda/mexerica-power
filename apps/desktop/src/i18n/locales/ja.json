@@ -6242,6 +6242,7 @@
   "The sizes could not be loaded, so the new computer will be the smallest size.": "サイズを読み込めなかったため、新しいコンピュータは最小サイズになります。",
   "The skill pack changed or the review expired. Review it again.": "スキルパックが変更されたか、確認の有効期限が切れました。もう一度確認してください。",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "スキルストアが設定されていません。チーム共有のスキルを有効にするには、バックエンドで {name} と関連する S3 認証情報を設定してください。",
+  "The step stopped twice without a result, even after one automatic retry.": "自動で1回やり直しても、ステップは結果を返さないまま2回止まりました。",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "停止リクエストがサーバーに届きませんでした。ターンの実行中は、次のメッセージが拒否される場合があります。",
   "The subscription you assigned the role on.": "ロールを割り当てたサブスクリプション。",
   "The task could not be continued after running a local tool.": "ローカルツールの実行後、タスクを続行できませんでした。",

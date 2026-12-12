@@ -19,6 +19,7 @@ import {
   signInWithVerifiedEmail,
 } from '@/lib/identity'
 import { setTelemetryEnabled, telemetryStatus } from '@/lib/telemetry/report'
+import { brandText } from '@/mexerica/brand'
 import {
   cliNotDistributed,
   installAndJoinCommand,
@@ -123,9 +124,9 @@ if (!run) {
 
 await connectDb()
 try {
-  console.log(await run())
+  console.log(brandText(await run()))
 } catch (err) {
-  console.error(err instanceof Error ? err.message : err)
+  console.error(brandText(err instanceof Error ? err.message : String(err)))
   process.exitCode = 1
 } finally {
   await closeDb()

@@ -6242,6 +6242,7 @@
   "The sizes could not be loaded, so the new computer will be the smallest size.": "No se pudieron cargar los tamaños, así que la computadora nueva tendrá el tamaño más pequeño.",
   "The skill pack changed or the review expired. Review it again.": "El paquete de skills cambió o la revisión caducó. Revísalo de nuevo.",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "El almacén de habilidades no está configurado. Define {name} y las credenciales de S3 relacionadas en el backend para habilitar las habilidades compartidas por el equipo.",
+  "The step stopped twice without a result, even after one automatic retry.": "El paso se detuvo dos veces sin dar un resultado, incluso después de un reintento automático.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "La solicitud de detención no llegó al servidor. Es posible que tu próximo mensaje se rechace mientras el turno siga en curso.",
   "The subscription you assigned the role on.": "La suscripción en la que asignaste el rol.",
   "The task could not be continued after running a local tool.": "No se pudo continuar la tarea después de ejecutar una herramienta local.",

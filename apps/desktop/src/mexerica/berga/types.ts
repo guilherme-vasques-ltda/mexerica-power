@@ -39,6 +39,8 @@ export type BergaStep = {
   title: string
   status: string
   reason?: string
+  /** A reason the app says in the person's language; `reason` is the server's text for any other. */
+  reasonCode?: 'stalled_after_retry'
   routingReason?: string
   summary?: string
 }
