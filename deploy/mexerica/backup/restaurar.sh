@@ -528,7 +528,9 @@ if [ "$ENSAIO" = 1 ]; then
   for pasta in "$C"/arquivos-fora/*/; do
     [ -d "$pasta" ] || continue
     loja=$(basename "$pasta")
-    rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}" ||
+    # O remoto pula a checagem do bucket (NO_CHECK_BUCKET), e com ela o mkdir nao
+    # cria nada: so aqui ela volta, para o bucket com o nome do backup nascer.
+    (export "RCLONE_CONFIG_${loja^^}_NO_CHECK_BUCKET=false" && rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}") ||
       falha 7 "nao consegui criar o bucket ${LOJA_BUCKET[$loja]} no RustFS da pilha"
     rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
       falha 7 "nao consegui gravar os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]}"
