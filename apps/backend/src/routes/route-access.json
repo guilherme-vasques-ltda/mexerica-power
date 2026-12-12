@@ -1225,6 +1225,8 @@
   "POST /agent/bots/:sessionId/whatsapp/media/remove": "user",
   "POST /agent/bots/:sessionId/mexerica-storage/files": "user",
   "POST /agent/teams/:teamId/drive/documents": "user",
+  "POST /agent/teams/:teamId/drive/documents/:id/move": "user",
+  "POST /agent/teams/:teamId/drive/documents/:id/move/confirm": "user",
   "POST /agent/teams/:teamId/drive/documents/:id/withdraw": "user",
   "POST /agent/teams/:teamId/personal/mexerica-storage/files": "user",
   "POST /agent/teams/:teamId/personal/mexerica-storage/files/:fileId/restore": "user",

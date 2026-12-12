@@ -40,6 +40,8 @@ const grant = z
 export const withdrawalSchema = z.object({ withdrawKey: z.string().uuid() }).strict()
 const expectedSequence = z.number().int().positive().safe()
 
+export const moveSchema = z.object({ expectedSequence }).strict()
+
 export const changeSchema = z
   .object({
     version: z.number().int().positive(),

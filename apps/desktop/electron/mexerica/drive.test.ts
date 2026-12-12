@@ -190,3 +190,17 @@ test('management sequences stay inside the action and Wiki withdrawal has its ow
     },
   )
 })
+
+test('moving a document and dropping its old copies are their own POSTs', () => {
+  assert.deepEqual(driveRequest('team', { kind: 'move', id: 'doc', expectedSequence: 7 }), {
+    method: 'POST',
+    path: '/agent/teams/team/drive/documents/doc/move',
+    body: { expectedSequence: 7 },
+  })
+  assert.deepEqual(driveRequest('team', { kind: 'confirmMove', id: 'doc', expectedSequence: 8 }), {
+    method: 'POST',
+    path: '/agent/teams/team/drive/documents/doc/move/confirm',
+    body: { expectedSequence: 8 },
+  })
+  assert.throws(() => driveRequest('team', { kind: 'move', id: 'doc', expectedSequence: 0 }))
+})

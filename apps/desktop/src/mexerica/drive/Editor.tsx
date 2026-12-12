@@ -10,9 +10,11 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/me
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
+import { DocumentMove } from './DocumentMove'
 import { EditorActions } from './EditorActions'
 import { Conflict } from './EditorHistory'
 import { useEditor } from './EditorSession'
+import { useDriveMove } from './useDriveEnabled'
 
 import type { EditorProps } from './contract'
 import type { Session } from './EditorSession'
@@ -101,6 +103,7 @@ function Ask({
 
 function DocumentEditor(props: EditorProps & { storageKey?: string }) {
   const session = useEditor(props, props.storageKey)
+  const moves = useDriveMove() && !props.wiki
   const { editable, draft, edit, locked, conflict } = session
   const [preview, setPreview] = useState(!editable)
   const [selection, setSelection] = useState('')
@@ -161,7 +164,8 @@ function DocumentEditor(props: EditorProps & { storageKey?: string }) {
         }
       }}
     >
-      <EditorActions {...props} session={session} selection={excerpt} />
+      <EditorActions {...props} session={session} selection={excerpt} moves={moves} />
+      <DocumentMove session={session} canMove={moves} />
       {conflict && <Conflict session={session} />}
       <Title session={session} wiki={props.wiki} />
       <div className="flex flex-wrap items-center gap-1 border-b border-line-control px-5 py-2">

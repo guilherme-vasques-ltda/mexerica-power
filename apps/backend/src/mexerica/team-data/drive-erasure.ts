@@ -83,6 +83,11 @@ export async function eraseAccountDrive(userId: string) {
     )
       await movePayer(space, payer, new Date())
   }
+  // A document that moved away from the person keeps no trace of them as its former payer.
+  await storageSpaces().updateMany(
+    { kind: 'document', formerPayers: userId },
+    { $pull: { formerPayers: userId } },
+  )
   // The text of the person's comments on documents that stay goes with them (MEP-427).
   await purgeFiles({
     'origin.kind': 'document',

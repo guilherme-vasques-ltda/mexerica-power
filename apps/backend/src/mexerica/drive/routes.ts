@@ -8,6 +8,7 @@ import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
 import { listFor, recoveryFor } from './catalog'
+import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
@@ -92,6 +93,18 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     await withdrawPublication(actor, c.req.param('id') ?? '', await json(c))
 
     return c.json({ ok: true })
+  })
+  app.post(`${base}/documents/:id/move`, async (c) => {
+    const { ctx, actor } = await enter(c)
+
+    return c.json(await moveFor(ctx, actor, c.req.param('id') ?? '', await json(c)).catch(failed))
+  })
+  app.post(`${base}/documents/:id/move/confirm`, async (c) => {
+    const { ctx, actor } = await enter(c)
+
+    return c.json(
+      await confirmMoveFor(ctx, actor, c.req.param('id') ?? '', await json(c)).catch(failed),
+    )
   })
   app.patch(`${base}/documents/:id`, async (c) => {
     const { ctx, actor } = await enter(c)

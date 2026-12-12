@@ -14,6 +14,12 @@ export type DriveEntry = DriveTarget & {
   canEdit: boolean
   canManage: boolean
   canPublish: boolean
+  /** The group's owner left the team: read-only until its documents move to the team owner. */
+  payerLeft?: boolean
+  /** The reader pays for the document and may move its files to their place. */
+  canMove?: boolean
+  /** How many old copies a move left, until the payer confirms their removal. */
+  leftovers?: number
 }
 export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
 export type DriveComment = {
@@ -90,6 +96,7 @@ export type DriveOperation =
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
   | { kind: 'withdraw'; id: string; withdrawKey: string }
+  | { kind: 'move' | 'confirmMove'; id: string; expectedSequence: number }
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }

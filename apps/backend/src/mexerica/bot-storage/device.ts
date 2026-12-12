@@ -130,11 +130,16 @@ export async function devicePlace(
 async function stillTheirs(location: DeviceLocation, deps: DeviceDeps) {
   const space = await storageSpaces().findOne({ _id: location.spaceId })
 
-  if (space?.teamId !== location.teamId || space.payerUserId !== location.userId) return false
+  if (space?.teamId !== location.teamId) return false
   // A document's revisions stay reachable on its payer's computer; the payer is the person whose
   // computer it is, so a document that changes hands leaves them out of everyone's reach.
-  // Reads go on after the payer left: the group stays readable until its documents move.
-  if (space.kind === 'document') return true
+  // Reads go on after the payer left: the group stays readable until its documents move. A move
+  // still reaches the former payer's computer to copy and then delete the old copies.
+  if (space.kind === 'document')
+    return (
+      space.payerUserId === location.userId || (space.formerPayers ?? []).includes(location.userId)
+    )
+  if (space.payerUserId !== location.userId) return false
 
   return (await ownersComputer(space, deps))?.userId === location.userId
 }
@@ -195,7 +200,10 @@ export async function documentHost(
   // This document's computer first, then the one the payer's other documents in the team use.
   const kept = (await latest({ ...onComputer, spaceId: space._id })) ?? (await latest(onComputer))
 
-  if (kept?.location.provider === 'device') return chosen(kept.location.deviceId)
+  // A revision on a computer no longer on the list (an old Box, say) does not hold the choice.
+  const keptOn = kept?.location.provider === 'device' ? kept.location.deviceId : undefined
+
+  if (keptOn && devices.some((device) => device.id === keptOn)) return chosen(keptOn)
   if (hint.host) return chosen(hint.host)
   const states = await documentHosts(space.payerUserId, deps)
   const ready = states.filter((host) => host.state === 'ready')

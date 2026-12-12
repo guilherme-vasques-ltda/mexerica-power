@@ -13,9 +13,15 @@ export type DriveEntry = DriveTarget & {
   archived: boolean
   /** The group's owner left the team: read-only until its documents move to the team owner. */
   payerLeft?: boolean
+  /** The team owner sees a group whose owner left by its title alone until moving it. */
+  titleOnly?: boolean
   canEdit: boolean
   canManage: boolean
   canPublish: boolean
+  /** The reader pays for the document and may move its files to their place (MEP-427). */
+  canMove?: boolean
+  /** How many old copies a move left, until the payer confirms their removal. */
+  leftovers?: number
 }
 export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
 export type DriveComment = {
