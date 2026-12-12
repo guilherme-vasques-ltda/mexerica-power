@@ -113,15 +113,14 @@ test('aborting the turn cancels a pending offer and prevents later credential re
   assert.equal(requests.length, 2)
 })
 
-test('changing the account, device or turn during a grant read discards the result', async () => {
-  for (const change of ['session', 'token', 'device', 'turn']) {
+test('changing the account or turn during a grant read discards the result', async () => {
+  for (const change of ['session', 'token', 'turn']) {
     const { identity, account, session, managed, grant, turn } = setup()
     const route = await managed.resolve(identity, model)
 
     grant.token = () => {
       if (change === 'session') session.abort()
       if (change === 'token') account.token = fresh()
-      if (change === 'device') identity.device = 'other'
       if (change === 'turn') turn.abort()
 
       return Promise.resolve(fresh())

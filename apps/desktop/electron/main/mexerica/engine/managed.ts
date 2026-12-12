@@ -2,8 +2,6 @@ import { offeredModels } from '../ai-gateway-config.ts'
 import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { scopeOf } from './profile.ts'
-
 import type { MexericaAiAccount } from '../ai-gateway-config.ts'
 import type { Identity } from './profile.ts'
 
@@ -38,7 +36,6 @@ export function engineManaged(
 ): EngineManaged {
   return {
     async resolve(identity, model) {
-      const scope = scopeOf(identity)
       const { server, owner } = identity
       const { token, signal }: MexericaAiAccount & { signal?: AbortSignal } = account()
 
@@ -52,8 +49,7 @@ export function engineManaged(
           !turn?.aborted &&
           signedIn.userId === owner &&
           signedIn.api === server &&
-          signedIn.token === token &&
-          scopeOf(identity) === scope
+          signedIn.token === token
         )
       }
       const offered = async (turn?: AbortSignal) => {

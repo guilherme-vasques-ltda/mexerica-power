@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -37,7 +37,15 @@ test('project settings prevent probes, restart, reconnection and resumed turns',
   await host.turn(id, { ...turn, text })
   assert.deepEqual(chunks.splice(0), ['[]', 'test'])
   for (const dir of [project, profile.home]) {
-    for (const name of ['opencode.jsonc', 'opencode.json', '.pi/settings.json', '.mcp.json']) {
+    for (const name of [
+      'opencode.jsonc',
+      'opencode.json',
+      '.pi/settings.json',
+      '.pi/agent/models.json',
+      '.pi/agent/extensions',
+      '.pi/agent/skills',
+      '.mcp.json',
+    ]) {
       const file = path.join(dir, name)
 
       mkdirSync(path.dirname(file), { recursive: true })
@@ -74,4 +82,34 @@ test('an unfinished account offer cannot reconnect after signing out', async (t)
   finish()
   await assert.rejects(pending, /Connect/)
   assert.equal(store.size, 0)
+})
+
+for (const state of ['missing', 'configured']) {
+  test(`a ${state} project blocks sessions but does not prevent local removal`, async (t) => {
+    const { host, id, root, profile, store } = setup(t, { project: () => project })
+    const project = path.join(root, 'workspace')
+
+    mkdirSync(project)
+    await host.connect(id, config, 'demo')
+    if (state === 'missing') rmSync(project, { recursive: true })
+    else writeFileSync(path.join(project, '.mcp.json'), '{}')
+    await assert.rejects(host.probe(id), /configuration/)
+    await assert.rejects(host.connect(id, config, 'other'), /configuration/)
+    await assert.rejects(host.turn(id, turn), /configuration/)
+    await host.remove(id)
+    assert.equal(store.size, 0)
+    assert.equal(existsSync(profile.folder), false)
+    assert.equal(existsSync(path.join(project, '.mcp.json')), state === 'configured')
+  })
+}
+
+test('a refused permission cannot be used for a later request', async (t) => {
+  const { host, id, identity } = setup(t)
+  const { managedTurn } = await import('./grant.ts')
+  const grant = managedTurn(identity, id, 'another', {
+    'dev.openab/credentials': { MEXERICA_AI_TOKEN: 'demo' },
+  })
+
+  await assert.rejects(host.turn(id, { ...turn, grant }), /unavailable/)
+  assert.throws(() => grant.claim(identity, id, 'another'), /unavailable/)
 })

@@ -5,7 +5,7 @@ import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { encode, readBinding, resolveBinding, unavailable } from './bindings.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
-import { checkedTools, checkDirectory } from './policy.ts'
+import { checkedTools, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { runTurn } from './turn.ts'
 
@@ -58,25 +58,27 @@ export class EngineHost {
     return { ...profile, check, identity: { ...identity } }
   }
 
-  private resolve(id: string) {
+  private verified(id: string) {
     const profile = this.profile(id)
-    const project = this.options.project?.(id)
-    const checkSettings = () => {
-      if (project !== this.options.project?.(id)) throw unavailable()
-      checkDirectory(profile.home)
-      if (project !== undefined) checkDirectory(project)
-    }
-
-    checkSettings()
-    const tools = checkedTools(this.options.tools ?? [])
     const bytes = verifiedProgram(this.options.file)
     const check = () => {
       profile.check()
-      checkSettings()
       verifiedProgram(this.options.file)
     }
 
-    return { ...profile, check, bytes, tools }
+    return { ...profile, check, bytes }
+  }
+
+  private resolve(id: string) {
+    const profile = this.verified(id)
+    const settings = projectSettings(profile.home, () => this.options.project?.(id))
+    const tools = checkedTools(this.options.tools ?? [])
+    const check = () => {
+      profile.check()
+      settings()
+    }
+
+    return { ...profile, check, tools }
   }
 
   private session(account: string) {
@@ -199,7 +201,7 @@ export class EngineHost {
   }
 
   async remove(id: string) {
-    const folder = await this.change(this.resolve(id), (account) =>
+    const folder = await this.change(this.verified(id), (account) =>
       this.options.keys.delete(account),
     )
 
@@ -216,9 +218,10 @@ export class EngineHost {
 
   async turn(id: string, turn: Omit<Turn, 'grant'> & { grant?: TurnPermission }) {
     const { grant, ...request } = turn
-    const permission = grant?.claim(this.options.identity(), id, turn.conversation)
 
     try {
+      const permission = grant?.claim(this.options.identity(), id, turn.conversation)
+
       await this.execute(id, { ...request, grant: permission })
     } finally {
       grant?.revoke()

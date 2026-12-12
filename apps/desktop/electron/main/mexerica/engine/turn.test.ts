@@ -81,3 +81,33 @@ test('a late credential read cannot start a turn after sign-out', async (t) => {
   assert.deepEqual(chunks, [])
   assert.equal(store.size, 0)
 })
+
+test(
+  'an idle worker releases the instance without saving its partial turn',
+  { timeout: 10000 },
+  async (t) => {
+    const { host, id } = setup(t)
+    const abort = new AbortController()
+    const conversation = 'demo'
+    const chunks: string[] = []
+
+    await host.connect(id, config, 'demo')
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    await assert.rejects(
+      host.turn(id, {
+        conversation,
+        prompt: 'stall',
+        signal: abort.signal,
+        text() {
+          t.mock.timers.tick(300_001)
+          setImmediate(() => abort.abort())
+        },
+      }),
+      /complete/,
+    )
+    t.mock.timers.reset()
+    assert.equal((await host.probe(id)).tokens, 0)
+    await host.turn(id, { conversation, prompt: 'next', text: (part) => chunks.push(part) })
+    assert.deepEqual(chunks, ['[]', 'next'])
+  },
+)

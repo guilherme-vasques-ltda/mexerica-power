@@ -64,6 +64,17 @@ export function connections(root, identity, keys, watch, kind) {
   let key = watch.fresh()
   let permission
   const managed = kind === 'managed'
+  const linkCard = (enabled) => {
+    const links = enabled ? [{ instanceId, runtimeId: 'external', card: 'other' }] : []
+    writeFileSync(path.join(account, 'mexerica-connect-ai.json'), JSON.stringify(links))
+  }
+  const issueGrant = (id) => {
+    const value = watch.fresh()
+    if (managed) key = value
+    return managedTurn(identity, id, 'demo', {
+      'dev.openab/credentials': { MEXERICA_AI_TOKEN: value, NUPHOS_TOKEN: watch.fresh() },
+    })
+  }
   return {
     options: {
       cards: engineCards(root, keys, (id) => readEngineCardLinks(root, id)),
@@ -71,13 +82,12 @@ export function connections(root, identity, keys, watch, kind) {
     },
     managed,
     session,
+    linkCard,
+    issueGrant,
     key: () => key,
     grant(id) {
       if (!managed) return undefined
-      key = watch.fresh()
-      permission = managedTurn(identity, id, 'demo', {
-        'dev.openab/credentials': { MEXERICA_AI_TOKEN: key, NUPHOS_TOKEN: watch.fresh() },
-      })
+      permission = issueGrant(id)
       return permission
     },
     refresh() {
@@ -93,10 +103,7 @@ export function connections(root, identity, keys, watch, kind) {
       writeInstances(account, [
         { instanceId, provider: 'opencode', label: 'Existing', state: 'ready' },
       ])
-      writeFileSync(
-        path.join(account, 'mexerica-connect-ai.json'),
-        JSON.stringify([{ instanceId, runtimeId: 'external', card: 'other' }]),
-      )
+      linkCard(true)
       await saveCustomProvider(keys, dir, 'opencode', {
         type: config.protocol,
         name: 'Local',

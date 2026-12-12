@@ -10,7 +10,7 @@ const invalid = () => new Error('Mexerica Engine cannot use this project configu
 
 // The host supplies a local directory, never a path from the model or the server.
 // Refuse overrides without opening them, including dangling links.
-export function checkDirectory(dir: string) {
+function checkDirectory(dir: string) {
   try {
     if (!path.isAbsolute(dir) || !lstatSync(dir).isDirectory()) throw invalid()
     for (const entry of [
@@ -23,12 +23,30 @@ export function checkDirectory(dir: string) {
       '.pi/extensions',
       '.pi/skills',
       '.pi/agent/settings.json',
+      '.pi/agent/models.json',
+      '.pi/agent/extensions',
+      '.pi/agent/skills',
+      '.pi/agent/prompts',
+      '.pi/agent/tools',
       '.mcp.json',
     ])
       if (lstatSync(path.join(dir, entry), { throwIfNoEntry: false })) throw invalid()
   } catch {
     throw invalid()
   }
+}
+
+export function projectSettings(home: string, current: () => string | undefined) {
+  const project = current()
+  const check = () => {
+    if (project !== current()) throw invalid()
+    checkDirectory(home)
+    if (project !== undefined) checkDirectory(project)
+  }
+
+  check()
+
+  return check
 }
 
 export function checkedTools(tools: readonly EngineTool[]) {

@@ -24,6 +24,10 @@ export const fixture = Buffer.from(`
     process.once('message', ({ prompt, history = [], ticket }) => {
       if (!ticket) process.exit(1)
       process.send({ kind: 'text', text: JSON.stringify(history) })
+      if (prompt === 'stall') {
+        process.on('message', () => {})
+        return
+      }
       process.send({ kind: 'text', text: prompt })
       process.send({ kind: 'done', history: [...history, prompt], tokens: 7 })
     })

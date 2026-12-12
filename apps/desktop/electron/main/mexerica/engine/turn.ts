@@ -47,6 +47,7 @@ type WorkerEvent =
   | ({ kind: 'done' } & Reply)
   | { kind: 'error' }
 
+const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('Mexerica Engine could not complete this request.')
 
 function startWorker({ home }: Launch) {
@@ -89,6 +90,11 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
       reject(failed())
     }
 
+    const activity = () => {
+      clearTimeout(timer)
+      timer = setTimeout(fail, IDLE_TIMEOUT_MS)
+    }
+
     const receive = (message: WorkerEvent, request: Turn) => {
       switch (message.kind) {
         case 'text':
@@ -104,8 +110,9 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             .run(message.args, signal)
             .then((value) => {
               check()
-              if (stage === 'active' && child.connected)
-                child.send({ name: tool.name, result: value })
+              if (stage !== 'active' || !child.connected) return
+              activity()
+              child.send({ name: tool.name, result: value })
             })
             .catch(fail)
           break
@@ -172,6 +179,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
             return resolve({ history: [], tokens: 0 })
           }
           stage = 'active'
+          activity()
           child.send({
             ticket: bridge.localSession(),
             prompt: turn.prompt,
@@ -181,6 +189,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           return
         }
         if (stage !== 'active' || !turn) return fail()
+        activity()
         receive(message, turn)
       } catch {
         fail()
