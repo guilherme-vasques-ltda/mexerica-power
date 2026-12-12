@@ -48,3 +48,14 @@ export function privateBotConsultNote(): string {
     '</nuphos_bot_consult>',
   ].join('\n')
 }
+
+const QUESTION_ID = / \(requestId [^)\s]+\)/gu
+
+/**
+ * A turn's text as BERGA reads it: the notice that a question was answered names the question by
+ * its internal id for the apps to match it with its card, and BERGA would repeat that id to the
+ * person. The apps keep reading the stored message; only what the model reads is cut.
+ */
+export function withoutQuestionIds(text: string): string {
+  return text.replace(QUESTION_ID, '')
+}

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 
-import { bergaInstructions } from './prompt'
+import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
 
@@ -108,4 +108,34 @@ test('the decision card’s own id never reaches the coordinator, and an error p
 
 test('the coordinator is told to name things, never to show an id', () => {
   expect(bergaInstructions()).toContain('Names, never ids.')
+})
+
+test('the notice that a question was answered reaches BERGA without the question’s internal id', async () => {
+  const { answerNotice } = await import('@/lib/agent/decision-answer')
+  const request = {
+    id: 'nuphos-0b8c1f4e-0000-4000-8000-000000000000',
+    category: 'approval',
+    question: 'Send the offer?',
+    askedAt: new Date(),
+    status: 'open',
+  } as Parameters<typeof answerNotice>[0]
+  const who = { displayName: 'Maria', owner: true }
+  const stored = answerNotice(request, { text: 'Yes' } as Parameters<typeof answerNotice>[1], who)
+  const asker = { sessionId: 'session-1', title: 'Sales' }
+  const about = answerNotice(
+    request,
+    { text: 'Yes' } as Parameters<typeof answerNotice>[1],
+    who,
+    asker,
+  )
+
+  expect(stored).toContain('requestId nuphos-0b8c1f4e')
+  for (const notice of [stored, about]) {
+    const read = withoutQuestionIds(notice)
+
+    expect(read).not.toContain('nuphos-')
+    expect(read).not.toContain('requestId')
+    expect(read).toContain('Question: Send the offer?')
+  }
+  expect(withoutQuestionIds(stored).split('\n')[0]).toBe('Your question was answered.')
 })

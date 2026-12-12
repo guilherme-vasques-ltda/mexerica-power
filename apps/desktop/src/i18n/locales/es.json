@@ -3868,6 +3868,7 @@
   "No metrics on this host": "No hay métricas en este host",
   "No microphone was found.": "No se encontró ningún micrófono.",
   "No milestone": "Sin hito",
+  "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.": "No hay ningún modelo elegido. Conecta una IA o elige un modelo para este Bot y vuelve a enviar el mensaje.",
   "No more repositories. Connect GitHub in Settings to see more.": "No hay más repositorios. Conecta GitHub en Configuración para ver más.",
   "No mutations in this window.": "No hay mutaciones en este periodo.",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "No empieza ningún paso nuevo y se pide detener los que están en curso. Lo que ya ocurrió queda como está.",
