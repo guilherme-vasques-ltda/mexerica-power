@@ -23,6 +23,7 @@ export type BotStorageContext = {
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
   place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
+  documentPlace?: (hint: { bot?: string }) => NonNullable<BotStorageContext['place']>
   /** The most a person may keep in the operator's places; none means no limit. */
   limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number
@@ -33,7 +34,6 @@ export type BotStorageContext = {
 }
 
 export { BotStorageError } from './errors'
-export { dayFolder, reserveTransferCopy } from './places'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000

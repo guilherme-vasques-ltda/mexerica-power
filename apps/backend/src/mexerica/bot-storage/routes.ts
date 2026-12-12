@@ -40,7 +40,11 @@ export function botStorageCapabilities(
 
   return {
     botStorage: true,
-    ...(settings.shared ? { botStorageShared: true, botStorageDocuments: true } : {}),
+    // Documents live only in their payer's own bucket or computer (MEP-427), with the errors
+    // `drive_host_offline`, `drive_host_outdated`, `drive_choose_host` and `drive_no_place`.
+    ...(settings.shared
+      ? { botStorageShared: true, botStorageDocuments: true, driveOwnPlace: true }
+      : {}),
     ...(settings.s3 ? { botStorageS3: true, botStorageMove: true } : {}),
     botStorageQuota: true,
     // A copy of a bot and an export of its conversations, into its own space.

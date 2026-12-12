@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { BotStorageError } from '../bot-storage/errors'
 import { createPendingFile, ensureSpace, providerFor, receiveFile } from '../bot-storage/files'
 import { storageFiles } from '../bot-storage/store'
 import { deleteForever } from '../bot-storage/trash'
@@ -72,7 +73,20 @@ export async function readContent(ctx: BotStorageContext, teamId: string, rev: R
   })
 
   if (file) {
-    const read = await (await providerFor(ctx, file.location)).read(file.objectKey)
+    const read = await (
+      await providerFor(ctx, file.location)
+    )
+      .read(file.objectKey)
+      .catch((error: unknown) => {
+        // Kept on a computer that is off: out of reach for now, not lost.
+        if (file.location.provider === 'device' && error instanceof BotStorageError)
+          throw new AppError(
+            503,
+            'drive_host_offline',
+            'The computer that keeps this document is off',
+          )
+        throw error
+      })
 
     if (read && read.size === file.size) {
       const bytes = await new Response(read.body).bytes()
@@ -105,7 +119,17 @@ export async function writeContent(
     payerUserId,
   })
   const bytes = new TextEncoder().encode(content)
-  const pending = await createPendingFile(ctx, space, {
+  // A revision goes only where documents may live (MEP-427), never to the generic fallbacks.
+  const hint = row.scope === 'bot' && row.ref ? { bot: row.ref } : {}
+  const placing: BotStorageContext = {
+    ...ctx,
+    place:
+      ctx.documentPlace?.(hint) ??
+      (() => {
+        throw new BotStorageError(409, 'drive_no_place', 'Documents have no place on this server')
+      }),
+  }
+  const pending = await createPendingFile(placing, space, {
     folder: row._id,
     name: `${randomUUID()}.md`,
     size: bytes.length,

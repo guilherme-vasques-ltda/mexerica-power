@@ -192,6 +192,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       device: false,
       managed: null,
       s3: false,
+      // This suite keeps revisions on the server's disk, as a self-hosted server may ask to.
+      driveServerDisk: true,
     }
     ctx = storageContext()
   })
@@ -565,6 +567,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await agentConversations().updateOne({ sessionId: ref }, { $set: { archivedAt: new Date() } })
     expect(await read(editor, key)).toMatchObject({ archived: true, ...readOnly })
     expect(await list(viewer)).toEqual([])
+  })
+
+  test('a group whose owner left the team stays readable, takes no new text and is paid by the team owner', async () => {
+    const ref = crypto.randomUUID()
+
+    await conversation(ref, {
+      kind: 'channel',
+      group: true,
+      generalAccess: 'reply',
+      participantIds: [viewer],
+    })
+    const { id: key } = await create(editor, { scope: 'group', ref })
+    const before = await storageFiles().countDocuments({ teamId: team, folder: key })
+
+    try {
+      expect(await removeUserFromTeam(team, editor, owner)).toBe('removed')
+      // The person who left never receives what the others write next.
+      await rejects(patch(viewer, key, 1, edit('after leaving')), 403, 'drive_forbidden')
+      await rejects(
+        patch(viewer, key, 1, { action: 'comment', text: 'after leaving' }),
+        403,
+        'drive_forbidden',
+      )
+      await rejects(
+        call(viewer, docs, 'POST', { ...fields, scope: 'group', ref }),
+        403,
+        'drive_forbidden',
+      )
+      expect(await storageFiles().countDocuments({ teamId: team, folder: key })).toBe(before)
+      expect(await read(viewer, key)).toMatchObject({
+        ...readOnly,
+        content: fields.content,
+        payerLeft: true,
+      })
+    } finally {
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $unset: { 'members.$.deletedAt': '' } },
+      )
+    }
   })
 
   test('choices and validation exclude foreign, archived, external and one-on-one conversations', async () => {
@@ -1351,6 +1393,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
           ...config.mexericaBotStorage,
           s3Endpoints: [new URL(endpoint).origin],
           managed: { bucket, region, endpoint, ...credentials },
+          driveManaged: true,
         }
         ctx = storageContext()
         await change(editor, key, 1, edit('new draft'))
