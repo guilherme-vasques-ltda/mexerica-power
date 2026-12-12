@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CircleAlert, Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
 import { chatRowIndicator, runtimeStateLabel } from '../../lib/runtimeExecution'
+import { failureText, runtimeFailureReason } from '../../mexerica/turn-failure/reason'
 import { StatusDot } from '../ui/status-dot'
 
 import type { RuntimeExecution } from '../../lib/runtimeExecution'
@@ -20,15 +22,15 @@ export function ChatRowStatus({
   if (indicator === 'none') return null
   if (indicator === 'turn' || indicator === 'error') {
     const Icon = indicator === 'turn' ? Loader2 : CircleAlert
+    // Mexerica: the alert says why in the person's language, never the run's raw label.
+    const reason = runtimeFailureReason(state)
+    const label = reason ? failureText(reason) : runtimeStateLabel(state)
 
     return (
-      <span
-        title={runtimeStateLabel(state)}
-        className="flex-shrink-0 flex items-center text-tertiary"
-      >
+      <span title={label} className="flex-shrink-0 flex items-center text-tertiary">
         <Icon
           className={`h-3.5 w-3.5 ${indicator === 'turn' ? 'animate-spin' : ''}`}
-          aria-label={runtimeStateLabel(state)}
+          aria-label={label}
         />
       </span>
     )
