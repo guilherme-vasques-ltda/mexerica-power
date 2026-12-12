@@ -36,7 +36,7 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
 } from './mexerica/opencode-model-choice.mjs'
-import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
+import { assertNoGlobalOpenCodePlugins, openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -500,6 +500,8 @@ export function runShim({
     const openCode1 =
       provider === 'opencode' &&
       (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
+    // Mexerica: 2.x cannot skip plugins, so it refuses them (mexerica/opencode-shell.mjs).
+    if (provider === 'opencode' && !openCode1) assertNoGlobalOpenCodePlugins(childEnv)
     if (openCode1 && !withoutStatus) {
       try {
         endpoint = await openCodeEndpoint()
