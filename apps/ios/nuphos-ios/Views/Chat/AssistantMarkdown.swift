@@ -142,7 +142,7 @@ struct PlainMessageText: View {
 }
 
 /// A Markdown image on its own line: as wide as the reply allows, at most
-/// 260 pt tall. Tapping it opens the pager. If it can't load, its URL is
+/// 260 pt tall. One from another site is a card until it is tapped. Tapping it opens the pager. If it can't load, its URL is
 /// shown as a link, as before, unless the origin-host policy stopped it: then
 /// only its caption shows, with nothing to tap.
 private struct MarkdownImage: View {
@@ -151,12 +151,45 @@ private struct MarkdownImage: View {
     let onLink: ((URL) -> Void)?
 
     @State private var previewing = false
+    @State private var approved = false
 
     private static let side: CGFloat = 260
 
+    /// The domain of an image from another site that waits for a tap, or nil when it loads.
+    private var waitingHost: String? {
+        guard !approved, !ExternalImageApprovals.shared.contains(url),
+              !ExternalImagePolicy.autoLoads(url, serverOrigins: [NuphosAPI.baseURL]) else { return nil }
+        return ExternalImagePolicy.cardHost(url)
+    }
+
     var body: some View {
+        if let host = waitingHost {
+            Button {
+                ExternalImageApprovals.shared.approve(url)
+                approved = true
+            } label: {
+                Text("Tap to load image from \(host)")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding()
+                    .frame(maxWidth: .infinity, minHeight: Self.side / 3)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bubble))
+            }
+            .buttonStyle(.plain)
+        } else {
+            loaded
+        }
+    }
+
+    /// A redirect leaves for another site only where the person was shown the address: ours, or the site they tapped.
+    private var redirects: @Sendable (URL) -> Bool {
+        let original = url, origins = [NuphosAPI.baseURL]
+        return { ExternalImagePolicy.followsRedirect(from: original, to: $0, serverOrigins: origins) }
+    }
+
+    @ViewBuilder private var loaded: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        RemoteImage(url: url) { phase in
+        RemoteImage(url: url, redirects: redirects) { phase in
             switch phase {
             case .success(let image):
                 Button { previewing = true } label: {
@@ -182,7 +215,7 @@ private struct MarkdownImage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         #if os(iOS)
-        .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url) }
+        .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url, redirects: redirects) }
         #endif
     }
 }

@@ -34,6 +34,18 @@ enum OriginHostGuardTests {
         check(!follows("https://cdn.nuphos.ai/x.png"), "a redirect to the origin is refused")
         check(!follows("https://nuphos.ai/_reply-images/0123456789abcdef01234567"), "a redirect to the marker is refused")
         check(follows("https://other.example.com/b.png"), "a redirect between allowed hosts is followed")
+        // A load that names a rule follows a redirect only where the rule says, and a refusal keeps its reason.
+        let site: @Sendable (URL) -> Bool = { $0.host == "images.example.com" }
+        let ruled = OriginHostGuard.RedirectCheck(allowing: site)
+        func followsRuled(_ destination: String) -> Bool {
+            var followed: URLRequest?
+            ruled.urlSession(OriginHostGuard.session, task: task, willPerformHTTPRedirection: response,
+                             newRequest: URLRequest(url: URL(string: destination)!)) { followed = $0 }
+            return followed != nil
+        }
+        check(followsRuled("https://images.example.com/b.png"), "a redirect the rule accepts is followed")
+        check(!followsRuled("https://other.example.com/b.png"), "a redirect the rule turns down is not followed")
+        check(!followsRuled("https://cdn.nuphos.ai/x.png"), "the origin is refused whatever the rule says")
         task.cancel()
 
         // A refused redirect keeps its reason, so the failed image offers nothing to tap.
@@ -53,6 +65,10 @@ enum OriginHostGuardTests {
         check(OriginHostGuard.failure(of: HTTPURLResponse(url: image, statusCode: 200, httpVersion: nil, headerFields: nil)!) == nil,
               "a 2xx is no failure")
 
+        check(OriginHostGuard.failure(of: redirect("https://other.example.com/b.png"), allowing: site) is OriginHostGuard.Blocked,
+              "a redirect the rule turned down fails as the policy")
+        check(!(OriginHostGuard.failure(of: redirect("https://images.example.com/b.png"), allowing: site) is OriginHostGuard.Blocked),
+              "a redirect the rule accepts is no policy failure")
         let refused = OriginHostGuard.failure(of: redirect("https://nuphos.ai/x.png"))!
         check(OriginHostGuard.failureLink(for: image, error: refused) == nil, "tapping an image whose redirect was refused opens nothing")
         check(OriginHostGuard.failureLink(for: URL(string: "https://nuphos.ai/_reply-images/0123456789abcdef01234567")!,

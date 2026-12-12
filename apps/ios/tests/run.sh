@@ -15,6 +15,10 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
+# Which images the app fetches on its own, and which wait for a tap (MEP-479).
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
+  nuphos-ios/Services/Chat/MarkdownImages.swift nuphos-ios/Services/Chat/Visualize.swift tests/ExternalImagePolicyTests.swift -o "$test_dir/external-image-policy-tests"
+"$test_dir/external-image-policy-tests"
 # Connect your AI: which sign-in option and which runtime is a card (MEP-271).
 swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/LinuxLocalized.swift tests/ConnectAiCardsTests.swift -o "$test_dir/connect-ai-cards-tests"
 "$test_dir/connect-ai-cards-tests"

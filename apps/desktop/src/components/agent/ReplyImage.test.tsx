@@ -98,13 +98,56 @@ test('a markdown image on the origin servers is not requested; its caption stays
           src: 'https://nuphos.ai/_reply-images/x',
           alt: 'notes',
         }),
-        createElement(MarkdownImage, { key: 'b', src: 'https://example.test/a.png', alt: 'ok' }),
+        createElement(MarkdownImage, { key: 'b', src: 'data:image/png;base64,AAAA', alt: 'ok' }),
       ]),
     )
   })
   const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
 
-  assert.deepEqual(sources, ['https://example.test/a.png'])
+  assert.deepEqual(sources, ['data:image/png;base64,AAAA'])
   assert.match(container.textContent ?? '', /notes/)
+  root.unmount()
+})
+
+test('a markdown image from another site waits for a click and names its domain', async () => {
+  const { MarkdownImage } = await import('./ReplyImage')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const src = 'https://tracker.example.test/pixel.png?d=1'
+
+  await act(async () => {
+    root.render(createElement(MarkdownImage, { src, alt: 'pixel' }))
+  })
+  assert.equal(container.querySelectorAll('img').length, 0)
+  const card = container.querySelector('button')
+
+  assert.match(card?.textContent ?? '', /Click to load image from tracker\.example\.test/)
+
+  await act(async () => {
+    card?.dispatchEvent(new dom.MouseEvent('click', { bubbles: true, cancelable: true }))
+  })
+  assert.deepEqual(
+    [...container.querySelectorAll('img')].map((img) => img.getAttribute('src')),
+    [src],
+  )
+  root.unmount()
+})
+
+test('an address that can never load shows only its caption', async () => {
+  const { MarkdownImage } = await import('./ReplyImage')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(
+      createElement(MarkdownImage, { src: 'http://tracker.example.test/pixel.png', alt: 'cap' }),
+    )
+  })
+  assert.equal(container.querySelectorAll('img, button').length, 0)
+  assert.equal(container.textContent, 'cap')
   root.unmount()
 })

@@ -14,6 +14,8 @@ struct MediaPager: View {
     @State var current: URL
     /// Where a video page plays from: its copy on disk, or a link to stream.
     var load: (URL) async throws -> URL = { $0 }
+    /// Whether an image page may follow a redirect to a URL; absent, any but the origin's.
+    var redirects: (@Sendable (URL) -> Bool)?
     @State private var pull: CGFloat = 0
     @State private var closing = false
     @State private var topInset: CGFloat = 0
@@ -66,7 +68,7 @@ struct MediaPager: View {
             // to the system's pull-down first.
             .padding(.top, max(0, 20 - topInset))
             .opacity(pull > 0 ? 0 : 1)
-            Pages(urls: urls, current: $current, pull: $pull, load: load, close: close)
+            Pages(urls: urls, current: $current, pull: $pull, load: load, redirects: redirects, close: close)
                 .ignoresSafeArea(edges: [.horizontal, .bottom])
         }
         .overlay(alignment: .bottom) {
@@ -208,6 +210,7 @@ private struct Pages: UIViewControllerRepresentable {
     @Binding var current: URL
     @Binding var pull: CGFloat
     let load: (URL) async throws -> URL
+    let redirects: (@Sendable (URL) -> Bool)?
     let close: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -238,7 +241,7 @@ private struct Pages: UIViewControllerRepresentable {
         init(_ parent: Pages) { self.parent = parent }
 
         func page(_ url: URL) -> UIViewController & Page {
-            MediaPager.isVideo(url) ? PlayerPage(url: url, load: parent.load) : ZoomPage(url: url)
+            MediaPager.isVideo(url) ? PlayerPage(url: url, load: parent.load) : ZoomPage(url: url, redirects: parent.redirects)
         }
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
@@ -297,13 +300,15 @@ private protocol Page: UIViewController {
 /// nothing to pan, so its own pan stays out of the way of paging and the pull.
 private final class ZoomPage: UIViewController, Page, UIScrollViewDelegate {
     let url: URL
+    private let redirects: (@Sendable (URL) -> Bool)?
     private let scroll = UIScrollView()
     private let image = UIImageView()
 
     var isZoomed: Bool { scroll.zoomScale > 1 }
 
-    init(url: URL) {
+    init(url: URL, redirects: (@Sendable (URL) -> Bool)?) {
         self.url = url
+        self.redirects = redirects
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -336,7 +341,7 @@ private final class ZoomPage: UIViewController, Page, UIScrollViewDelegate {
     /// says so and offers to try again, as a video's does.
     private func fetch() {
         Task {
-            if let data = try? await OriginHostGuard.data(from: url), let fetched = UIImage(data: data) {
+            if let data = try? await OriginHostGuard.data(from: url, allowing: redirects), let fetched = UIImage(data: data) {
                 image.image = fetched
             } else {
                 offerRetry(String(localized: "Couldn't load the image. Try again.")) { [weak self] in self?.fetch() }
