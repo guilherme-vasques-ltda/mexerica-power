@@ -20,6 +20,7 @@ import { useChatPreviewTurn } from '@/lib/test/doubles/chat-preview-turn'
 import { useChatSlackBound } from '@/lib/test/doubles/chat-slack-bound'
 import { useChatValidate } from '@/lib/test/doubles/chat-validate'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { real, useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { useSessionQueueSignIn } from '@/lib/test/doubles/session-queue-sign-in'
 import { useSessionQueueTurn } from '@/lib/test/doubles/session-queue-turn'
@@ -47,6 +48,19 @@ useAuthMiddleware({
   },
 })
 const bypassInits: boolean[] = []
+let credentialLookups = 0
+
+useCredentialOptions({
+  getAgentCredentialOptions: () => {
+    credentialLookups++
+
+    return Promise.resolve(
+      new Proxy({} as Awaited<ReturnType<typeof real.getAgentCredentialOptions>>, {
+        get: () => [],
+      }),
+    )
+  },
+})
 
 useAutoModeStore({
   initializeSessionBypass: (_sessionId, _userId, enabled) => {
@@ -320,4 +334,31 @@ test('a new conversation asked in Full Access starts in it for the person, not f
     await settled(() => order.filter((step) => step === 'prompt').length === bypassInits.length)
   }
   expect(bypassInits).toEqual([true, false])
+})
+
+test('the credentials a new chat asks for are the person’s choice, not a task’s', async () => {
+  const lookups: number[] = []
+
+  for (const [id, headers] of [
+    ['creds-person', {}],
+    ['creds-run', { 'x-test-run': '1' }],
+  ] as const) {
+    credentialLookups = 0
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id,
+        streamId: `stream-${id}`,
+        teamId: 'team-1',
+        credentialAccess: { allCredentials: true },
+        messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    void response.body?.cancel().catch(() => {})
+    lookups.push(credentialLookups)
+  }
+  expect(lookups).toEqual([1, 0])
 })
