@@ -13,12 +13,23 @@ import { actorFor, denied, permissions } from './access'
 import type { Actor } from './access'
 import type { DriveComment, DriveGrant, DriveTarget, DriveVersion } from './contract'
 import type { BotStorageContext } from '../bot-storage/files'
+import type { StorageFile } from '../bot-storage/types'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 export type Revision = DriveVersion & {
   fileId: string
   folder: string
   template: boolean
   automaticSince?: number
+}
+/**
+ * A comment as the database keeps it: who and when. Its text and quote live in a file next to the
+ * revisions (MEP-427); `text` and `quote` here only on a comment written before that.
+ */
+export type StoredComment = Omit<DriveComment, 'text' | 'quote' | 'unavailable'> & {
+  fileId?: string
+  text?: string
+  quote?: string
 }
 export type DocumentRow = DriveTarget & {
   _id: string
@@ -28,8 +39,7 @@ export type DocumentRow = DriveTarget & {
   history: Revision[]
   published?: Revision
   publicationId?: string
-  publishedTerms?: string[]
-  comments: DriveComment[]
+  comments: StoredComment[]
   grants: DriveGrant[]
   archived: boolean
   // Also fence metadata changes (including grant revocation) during a file upload.
@@ -44,15 +54,23 @@ export async function ensureIndexes() {
     documents().createIndex({ teamId: 1, ownerId: 1 }),
     documents().createIndex({ teamId: 1, 'grants.id': 1 }),
     documents().createIndex({ teamId: 1, 'published.version': 1 }),
-    documents().createIndex(
-      { teamId: 1, publishedTerms: 1 },
-      { partialFilterExpression: { publishedTerms: { $exists: true } } },
-    ),
+    dropWordIndex(),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
   })
   await indexes
+}
+
+// The Wiki no longer keeps hashed words of published pages in the database (MEP-427).
+async function dropWordIndex() {
+  await documents().updateMany(
+    { publishedTerms: { $exists: true } } as Filter<DocumentRow>,
+    { $unset: { publishedTerms: '' } } as UpdateFilter<DocumentRow>,
+  )
+  await documents()
+    .dropIndex('teamId_1_publishedTerms_1')
+    .catch(() => undefined)
 }
 
 export function conflict(): never {
@@ -63,9 +81,14 @@ export function conflict(): never {
   )
 }
 
-export async function readContent(ctx: BotStorageContext, teamId: string, rev: Revision) {
+export function readContent(ctx: BotStorageContext, teamId: string, rev: Revision) {
+  return readText(ctx, teamId, rev.fileId)
+}
+
+/** A document file's text, checked for size and hash; never a substitute for a missing one. */
+export async function readText(ctx: BotStorageContext, teamId: string, fileId: string) {
   const file = await storageFiles().findOne({
-    _id: rev.fileId,
+    _id: fileId,
     teamId,
     state: 'ready',
     'origin.kind': 'document',
@@ -101,16 +124,16 @@ export async function readContent(ctx: BotStorageContext, teamId: string, rev: R
   throw new AppError(503, 'drive_missing_revision', 'This version is unavailable')
 }
 
-// Revision files have no raw listing or ticket endpoint. Only the document ACL grants access.
-// Finish the immutable upload before atomically linking it to the expected head. A crash or
-// losing writer leaves only a staged file, recoverable by the regular storage sweep.
-export async function writeContent(
+// Document files have no raw listing or ticket endpoint. Only the document ACL grants access.
+// Finish the immutable upload, check the writer again and link it in one transaction through
+// `commit`. A crash or losing writer leaves only a staged file, recovered by the storage sweep.
+export async function saveObject(
   ctx: BotStorageContext,
   actor: Actor,
   payerUserId: string,
   row: DocumentRow,
-  content: string,
-  retired: string[] = [],
+  object: { bytes: Uint8Array; contentType: string; comment?: true },
+  commit: (file: StorageFile, session: ClientSession) => Promise<void>,
 ) {
   const space = await ensureSpace({
     teamId: actor.teamId,
@@ -118,8 +141,7 @@ export async function writeContent(
     ref: row._id,
     payerUserId,
   })
-  const bytes = new TextEncoder().encode(content)
-  // A revision goes only where documents may live (MEP-427), never to the generic fallbacks.
+  // A document's files go only where documents may live (MEP-427), never to generic fallbacks.
   const hint = row.scope === 'bot' && row.ref ? { bot: row.ref } : {}
   const placing: BotStorageContext = {
     ...ctx,
@@ -131,18 +153,17 @@ export async function writeContent(
   }
   const pending = await createPendingFile(placing, space, {
     folder: row._id,
-    name: `${randomUUID()}.md`,
-    size: bytes.length,
-    contentType: 'text/markdown',
-    origin: { kind: 'document', staged: true },
+    name: `${randomUUID()}.${object.comment ? 'json' : 'md'}`,
+    size: object.bytes.length,
+    contentType: object.contentType,
+    origin: { kind: 'document', staged: true, ...(object.comment ? { comment: true } : {}) },
     createdBy: actor.botId ? { botSessionId: actor.botId } : { userId: actor.userId },
   })
-  const file = await receiveFile(ctx, pending._id, new Blob([bytes]).stream())
+  const file = await receiveFile(ctx, pending._id, new Blob([object.bytes]).stream())
 
-  row.head.fileId = file._id
   try {
     // A group member may have lost write access during a slow upload. Changes
-    // to the document itself (including revoked grants) are fenced by sequence below.
+    // to the document itself (including revoked grants) are fenced by sequence in `commit`.
     const live = await actorFor(actor.teamId, actor.userId, actor.botId)
     const rights = await permissions(live)(row)
 
@@ -155,40 +176,65 @@ export async function writeContent(
       )
 
       if (!attached.matchedCount) conflict()
-      if (row.sequence === 1) await documents().insertOne(row, { session })
-      else {
-        const updated = await documents().replaceOne(
-          { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
-          row,
-          { session },
-        )
-
-        if (!updated.matchedCount) conflict()
-        // Detach and enqueue the obsolete bytes in the SAME transaction. A lost
-        // CAS never removes a good revision. The normal trash sweep retries failures.
-        if (retired.length) {
-          const at = new Date()
-
-          await storageFiles().updateMany(
-            {
-              _id: { $in: retired },
-              teamId: row.teamId,
-              spaceId: space._id,
-              folder: row._id,
-              'origin.kind': 'document',
-              state: 'ready',
-            },
-            { $set: { trashedAt: at, purgeAfter: at, updatedAt: at } },
-            { session },
-          )
-        }
-      }
+      await commit(file, session)
     })
   } catch (error) {
     // Never delete bytes on an uncertain commit unless they are still staged.
     await discardStaged(ctx, file._id).catch(() => {})
     throw error
   }
+}
+
+export async function writeContent(
+  ctx: BotStorageContext,
+  actor: Actor,
+  payerUserId: string,
+  row: DocumentRow,
+  content: string,
+  retired: string[] = [],
+) {
+  const bytes = new TextEncoder().encode(content)
+
+  await saveObject(
+    ctx,
+    actor,
+    payerUserId,
+    row,
+    { bytes, contentType: 'text/markdown' },
+    async (file, session) => {
+      row.head.fileId = file._id
+      if (row.sequence === 1) {
+        await documents().insertOne(row, { session })
+
+        return
+      }
+      const updated = await documents().replaceOne(
+        { _id: row._id, teamId: actor.teamId, sequence: row.sequence - 1 },
+        row,
+        { session },
+      )
+
+      if (!updated.matchedCount) conflict()
+      // Detach and enqueue the obsolete bytes in the SAME transaction. A lost
+      // CAS never removes a good revision. The normal trash sweep retries failures.
+      if (retired.length) {
+        const at = new Date()
+
+        await storageFiles().updateMany(
+          {
+            _id: { $in: retired },
+            teamId: row.teamId,
+            spaceId: file.spaceId,
+            folder: row._id,
+            'origin.kind': 'document',
+            state: 'ready',
+          },
+          { $set: { trashedAt: at, purgeAfter: at, updatedAt: at } },
+          { session },
+        )
+      }
+    },
+  )
   for (const id of retired) {
     await purgeRetired(ctx, id).catch(() => {})
   }

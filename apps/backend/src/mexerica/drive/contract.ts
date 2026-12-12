@@ -25,6 +25,8 @@ export type DriveComment = {
   text: string
   quote?: string
   createdAt: string
+  /** Its text is on a computer that is off, or could not be read now (MEP-427). */
+  unavailable?: boolean
 }
 export type DriveDoc = DriveEntry & {
   sequence?: number
