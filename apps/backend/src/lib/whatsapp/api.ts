@@ -2,6 +2,7 @@
 // by long poll (there is no webhook), replies by POST. The key goes in the
 // Authorization header only; it is never part of a URL, a log line or an error.
 import { config } from '@/config'
+import { brandText } from '@/mexerica/brand'
 
 const BASE_URL = config.byos.whatsapp.apiBaseUrl ?? 'https://api.whatsapp.com/agent/v1'
 const SEND_LIMIT = 12 // Messages per minute, per agent.
@@ -156,7 +157,7 @@ export function createWhatsAppClient(options: WhatsAppClientOptions) {
         await takeSendSlot()
         await call('/messages', {
           method: 'POST',
-          body: JSON.stringify({ to, type: 'text', text: { body: chunk } }),
+          body: JSON.stringify({ to, type: 'text', text: { body: brandText(chunk) } }),
         })
       }
     },

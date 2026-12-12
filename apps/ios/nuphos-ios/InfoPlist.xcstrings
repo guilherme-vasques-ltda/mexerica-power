@@ -470,19 +470,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Nuphos asks for Face ID or your passcode before it opens a Vault item."
+            "value" : "Mexerica asks for Face ID or your passcode before it opens a Vault item."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打开保险库项目前，Nuphos 会要求使用 Face ID 或你的密码。"
+            "value" : "打开保险库项目前，Mexerica 会要求使用 Face ID 或你的密码。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟保險庫項目前，Nuphos 會要求使用 Face ID 或你的密碼。"
+            "value" : "開啟保險庫項目前，Mexerica 會要求使用 Face ID 或你的密碼。"
           }
         }
       }
