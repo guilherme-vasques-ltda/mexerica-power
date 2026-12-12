@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   renameSync,
@@ -11,9 +10,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { mock, test } from 'node:test'
+import { test } from 'node:test'
 
 import { probeAgentCli } from '../../local-runtime/agent-cli.ts'
 import { deleteAgentCredentials } from '../../local-runtime/agent-credentials.ts'
@@ -26,50 +24,7 @@ import {
 import { LOCAL_AGENT_PROVIDERS } from '../../local-runtime/providers.ts'
 
 import { enginePackage, engineProvider, engineVersion } from './inventory.ts'
-
-const fixture = Buffer.from('Offline identity check. Never launched.')
-
-mock.module('./inventory.ts', {
-  namedExports: {
-    enginePackage: { ...enginePackage, sha256: createHash('sha256').update(fixture).digest('hex') },
-    engineProvider,
-    engineVersion,
-  },
-})
-const { EngineHost } = await import('./host.ts')
-const { engineProfile, scopeOf } = await import('./profile.ts')
-const config = {
-  protocol: 'openai-chat' as const,
-  model: 'demo',
-  baseUrl: 'https://example.invalid',
-}
-
-function setup(t: test.TestContext) {
-  const root = mkdtempSync(path.join(tmpdir(), 'engine-'))
-  const identity = { owner: 'owner', device: 'device', server: 'https://example.invalid' }
-  const store = new Map<string, string>()
-  const keys = {
-    get: async (k: string) => store.get(k) ?? null,
-    set: async (k: string, v: string) => {
-      store.set(k, v)
-    },
-    delete: async (k: string) => store.delete(k),
-  }
-  const file = path.join(root, enginePackage.file)
-
-  writeFileSync(file, fixture)
-  const host = new EngineHost({ root, keys, identity: () => identity, file })
-  const ref = host.create()
-  const id = ref.instanceId
-  const profile = engineProfile(root, scopeOf(identity), id)
-
-  t.after(() => {
-    host.close()
-    rmSync(root, { recursive: true, force: true })
-  })
-
-  return { root, store, file, host, identity, ref, id, profile }
-}
+import { config, fixture, setup } from './test-host.ts'
 
 test('the previous catalog retains only external instances', (t) => {
   const { root, ref } = setup(t)
@@ -130,7 +85,6 @@ test('no operation repairs an unavailable local instance or uses another connect
     for (const action of [
       () => host.probe(id),
       () => host.restart(id),
-      () => host.signOut(id),
       () => host.remove(id),
       () => host.connect(id, config, 'other'),
       () => host.turn(id, { conversation: 'one', prompt: 'hello', text: () => assert.fail() }),
@@ -145,11 +99,37 @@ test('no operation repairs an unavailable local instance or uses another connect
   await unavailable()
   writeFileSync(file, fixture)
   rmSync(record)
+  await assert.rejects(host.signOut(id), /profile/)
   await unavailable()
   assert.equal(existsSync(record), false)
   writeFileSync(record, initial.toString().replace('embedded', 'external'))
+  await assert.rejects(host.signOut(id), /profile/)
   await unavailable()
 })
+
+for (const damage of ['missing', 'changed']) {
+  test(`sign-out only revokes the selected connection when the module is ${damage}`, async (t) => {
+    const { host, id, file, profile, store } = setup(t)
+    const other = host.create().instanceId
+    const record = path.join(profile.folder, 'origin.json')
+    const original = readFileSync(record)
+
+    await host.connect(id, config, 'demo')
+    await host.connect(other, { ...config, model: 'second' }, 'other')
+    if (damage === 'missing') rmSync(file)
+    else writeFileSync(file, 'changed')
+
+    await host.signOut(id)
+    assert.equal(store.size, 1)
+    assert.equal(store.has(profile.account), false)
+    assert.deepEqual(readFileSync(record), original)
+    assert.equal(existsSync(file), damage !== 'missing')
+    await assert.rejects(host.remove(id), /verified/)
+    writeFileSync(file, fixture)
+    await assert.rejects(host.probe(id), /Connect/)
+    assert.deepEqual((await host.probe(other)).models, ['second'])
+  })
+}
 
 test(
   'personal, external and embedded profiles remain separate',
@@ -174,7 +154,7 @@ test(
       writeFileSync(path.join(agent, 'auth.json'), marker)
       writeFileSync(path.join(folder, 'marker'), marker)
     }
-    writeFileSync(binary, `#!/bin/sh\necho "$0 $HOME $USERPROFILE $1" >> "${log}"\necho 1.9.0\n`, {
+    writeFileSync(binary, `#!/bin/sh\necho "$0|$HOME|$USERPROFILE|$1" >> "${log}"\necho 1.9.0\n`, {
       mode: 0o700,
     })
     const probe = () =>
@@ -198,10 +178,18 @@ test(
       'embedded',
     )
     assert.equal(existsSync(path.join(external, '.pi', 'agent', 'auth.json')), false)
-    assert.deepEqual(
-      readFileSync(log, 'utf8').trim().split('\n'),
-      Array(2).fill(`${binary} ${external} ${external} --version`),
-    )
+    const launches = readFileSync(log, 'utf8').trim().split('\n')
+
+    assert.equal(launches.length, 2)
+    for (const launch of launches) {
+      const [executable, home, userProfile, arg] = launch.split('|')
+
+      assert.equal(executable, binary)
+      assert.ok(home && home !== external && home !== personal && home !== profile.home)
+      assert.equal(userProfile, home)
+      assert.equal(arg, '--version')
+      assert.equal(existsSync(home), false)
+    }
     renameSync(profile.home, `${profile.home}-saved`)
     symlinkSync(personal, profile.home, 'dir')
     await assert.rejects(host.remove(id), /profile/)

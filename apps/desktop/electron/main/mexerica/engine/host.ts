@@ -15,6 +15,7 @@ import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-pro
 
 type Connection = { protocol: CompatibleProtocol; model: string; baseUrl: string }
 type Stored = Connection & { key: string; revision: string }
+type Session = { histories: Map<string, unknown[]>; tokens: number }
 type Options = {
   root: string
   file: string
@@ -46,8 +47,7 @@ const unavailable = () => new Error('Connect a compatible provider to use Mexeri
 export class EngineHost {
   private readonly options: Options
   private readonly active = new Map<string, AbortController>()
-  private readonly histories = new Map<string, Map<string, unknown[]>>()
-  private readonly usage = new Map<string, number>()
+  private readonly sessions = new Map<string, Session>()
   private readonly changing = new Set<string>()
   private epoch = 0
 
@@ -63,14 +63,23 @@ export class EngineHost {
     return { provider: engineProvider, instanceId: createProfile(this.options.root, scope) }
   }
 
-  private resolve(id: string) {
+  private profile(id: string) {
     const scope = scopeOf(this.options.identity())
     const profile = engineProfile(this.options.root, scope, id)
-    const bytes = verifiedProgram(this.options.file)
     const epoch = this.epoch
     const check = () => {
       if (epoch !== this.epoch || scopeOf(this.options.identity()) !== scope) throw unavailable()
       engineProfile(this.options.root, scope, id)
+    }
+
+    return { ...profile, check }
+  }
+
+  private resolve(id: string) {
+    const profile = this.profile(id)
+    const bytes = verifiedProgram(this.options.file)
+    const check = () => {
+      profile.check()
       verifiedProgram(this.options.file)
     }
 
@@ -93,35 +102,45 @@ export class EngineHost {
     const profile = this.resolve(id)
 
     if (this.changing.has(profile.account)) throw unavailable()
+    // Mark the session before the first await. A late store read must not undo a sign-out.
+    const session = this.sessions.get(profile.account) ?? {
+      histories: new Map<string, unknown[]>(),
+      tokens: 0,
+    }
+
+    this.sessions.set(profile.account, session)
     const connection = await this.connection(profile.account)
+    const check = () => {
+      profile.check()
+      if (this.sessions.get(profile.account) !== session) throw unavailable()
+    }
 
-    profile.check()
-    if (this.changing.has(profile.account)) throw unavailable()
+    check()
 
-    return { ...profile, connection }
+    return { ...profile, check, connection, session }
   }
 
   async probe(id: string) {
-    const { account, connection } = await this.ready(id)
+    const { session, connection } = await this.ready(id)
 
     return {
       provider: engineProvider,
       version: engineVersion,
       origin: 'embedded' as const,
       models: [connection.model],
-      tokens: this.usage.get(account) ?? 0,
+      tokens: session.tokens,
     }
   }
 
   private forget(account: string) {
     this.active.get(account)?.abort()
-    this.histories.delete(account)
-    this.usage.delete(account)
+    this.sessions.delete(account)
   }
 
-  private async change(id: string, operation: (account: string) => Promise<unknown>) {
-    const { account, check, folder } = this.resolve(id)
-
+  private async change(
+    { account, check, folder }: ReturnType<EngineHost['profile']>,
+    operation: (account: string) => Promise<unknown>,
+  ) {
     if (this.changing.has(account)) throw unavailable()
     this.changing.add(account)
     this.forget(account)
@@ -146,15 +165,20 @@ export class EngineHost {
     }
 
     if (!valid(stored)) throw unavailable()
-    await this.change(id, (account) => this.options.keys.set(account, JSON.stringify(stored)))
+    await this.change(this.resolve(id), (account) =>
+      this.options.keys.set(account, JSON.stringify(stored)),
+    )
   }
 
   async signOut(id: string) {
-    await this.change(id, (account) => this.options.keys.delete(account))
+    // Revoking this profile's credential requires no executable. Removal still does.
+    await this.change(this.profile(id), (account) => this.options.keys.delete(account))
   }
 
   async remove(id: string) {
-    const folder = await this.change(id, (account) => this.options.keys.delete(account))
+    const folder = await this.change(this.resolve(id), (account) =>
+      this.options.keys.delete(account),
+    )
 
     rmSync(folder, { recursive: true })
   }
@@ -168,7 +192,7 @@ export class EngineHost {
   }
 
   async turn(id: string, turn: Turn) {
-    const { account, home, bytes, connection, check } = await this.ready(id)
+    const { account, home, bytes, connection, check, session } = await this.ready(id)
 
     if (this.active.has(account)) throw new Error('Mexerica Engine is busy.')
     const controller = new AbortController()
@@ -187,7 +211,7 @@ export class EngineHost {
       return saved.revision === connection.revision ? saved.key : null
     }
     const historyId = JSON.stringify([connection.revision, turn.conversation])
-    const histories = this.histories.get(account) ?? new Map<string, unknown[]>()
+    const { histories } = session
 
     this.active.set(account, controller)
     try {
@@ -210,8 +234,7 @@ export class EngineHost {
 
       current()
       histories.set(historyId, reply.history)
-      this.histories.set(account, histories)
-      this.usage.set(account, (this.usage.get(account) ?? 0) + reply.tokens)
+      session.tokens += reply.tokens
     } finally {
       this.active.delete(account)
       controller.abort()
@@ -221,7 +244,6 @@ export class EngineHost {
   close() {
     this.epoch++
     for (const controller of this.active.values()) controller.abort()
-    this.histories.clear()
-    this.usage.clear()
+    this.sessions.clear()
   }
 }
