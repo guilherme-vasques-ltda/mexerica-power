@@ -31,7 +31,9 @@ import { agent } from '@/routes/agent'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
-import { entries } from './store'
+import { humanGrant } from './access'
+import { sweepOrphanNotebooks } from './cleanup'
+import { change, entries } from './store'
 import { notebookToolModule } from './tools'
 
 import type { Live } from './turn'
@@ -82,6 +84,7 @@ type Item = {
   text: string
   origin: string
   canManage: boolean
+  share?: { audience: string; readers: number }
   forgottenAt: string | null
 }
 const add = async (session: string, who = owner, text = record.text) =>
@@ -218,8 +221,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     await closeDb()
   })
   test('credential-bearing notes cannot be created or inserted by editing a shared entry', async () => {
-    const input = { ...record, text: 'Configuration: password="sample-secret-value-3492"' }
+    const input = { ...record, text: `Configuration: password="${crypto.randomUUID()}"` }
     const original = await add(room)
+
     expect((await request(owner, bot, 'POST', input)).status).toBe(400)
     expect(
       (await request(owner, `${room}/${original.id}`, 'PATCH', { ...input, version: 1 })).status,
@@ -298,6 +302,104 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     )
     expect(await list(room, colleague)).toEqual([])
   })
+  test('a human explicitly shares one active entry with newly invited people and bots', async () => {
+    const item = await add(room, colleague)
+    const path = `${room}/${item.id}`
+
+    expect(item.share).toBeUndefined()
+    await removeChannelAgent(room, bot)
+    await addChannelAgent(room, bot, owner)
+    await addConversationParticipants(room, [newcomer])
+    const edited = { ...record, text: 'Updated decision', version: 1 }
+
+    expect((await request(owner, path, 'PATCH', edited)).status).toBe(200)
+    expect(await list(room, newcomer)).toEqual([])
+    expect((await (await handlers(room)).notebook_search!({})).structuredContent).toMatchObject({
+      items: [],
+    })
+    const offered = (await list(room, colleague))[0]!
+
+    expect(offered.share?.readers).toBe(4)
+    const share = { action: 'share', audience: offered.share!.audience, version: 2 }
+
+    expect((await request(colleague, path, 'PATCH', { ...share, version: 1 })).status).toBe(409)
+    expect((await request(colleague, path, 'PATCH', { ...share, text: 'different' })).status).toBe(
+      400,
+    )
+    expect((await request(signNuphosToken(colleague, 60), path, 'PATCH', share)).status).toBe(403)
+    expect((await request(newcomer, path, 'PATCH', share)).status).toBe(404)
+    const attempts = await Promise.all([
+      request(colleague, path, 'PATCH', share),
+      request(colleague, path, 'PATCH', share),
+    ])
+
+    expect(attempts.map((r) => r.status).toSorted((a, b) => a - b)).toEqual([200, 409])
+    expect((await list(room, newcomer))[0]).toMatchObject({
+      text: edited.text,
+      version: 3,
+      authorId: colleague,
+      canManage: false,
+    })
+    expect((await list(room, owner))[0]?.share).toBeUndefined()
+    expect((await (await handlers(room)).notebook_search!({})).structuredContent).toMatchObject({
+      items: [{ text: edited.text }],
+    })
+  })
+  test('owner confirmation is bound to the exact roster, version and channel entry', async () => {
+    const item = await add(room, colleague)
+    const path = `${room}/${item.id}`
+
+    await setGeneralAccess(room, 'view')
+    const offered = (await list(room))[0]!
+    const share = { action: 'share', audience: offered.share!.audience, version: 1 }
+
+    await addConversationParticipants(room, [newcomer])
+    expect((await request(owner, path, 'PATCH', share)).status).toBe(409)
+    expect(await list(room, newcomer)).toEqual([])
+    const renewed = { ...share, audience: (await list(room))[0]!.share!.audience }
+
+    expect((await request(owner, path, 'PATCH', renewed)).status).toBe(200)
+    expect((await list(room, newcomer))[0]).toMatchObject({ text: record.text, version: 2 })
+    const another = await add(room, owner, 'Separate decision')
+    const privateItem = await add(bot)
+
+    expect((await request(owner, `${bot}/${privateItem.id}`, 'PATCH', renewed)).status).toBe(403)
+    expect((await request(colleague, `${room}/${another.id}`, 'PATCH', renewed)).status).toBe(403)
+    expect((await request(owner, `${room}/${another.id}`, 'PATCH', renewed)).status).toBe(409)
+  })
+  test('membership changes during a staged share roll back the entire operation', async () => {
+    const item = await add(room)
+
+    await addConversationParticipants(room, [newcomer])
+    const { audience } = (await list(room))[0]!.share!
+    let reads = 0
+    const resolve = async () => {
+      if (++reads === 2) await removeConversationParticipant(room, owner, colleague)
+
+      return humanGrant({ teamId, userId: owner }, room)
+    }
+
+    await expect(change(resolve, item.id, 1, { audience })).rejects.toThrow(
+      'Notebook or entry not found',
+    )
+    expect(await list(room, newcomer)).toEqual([])
+    expect((await list(room))[0]?.version).toBe(1)
+  })
+  test('expired or forgotten entries cannot be republished', async () => {
+    const item = await add(room)
+    const path = `${room}/${item.id}`
+
+    await addConversationParticipants(room, [newcomer])
+    const share = { action: 'share', audience: (await list(room))[0]!.share!.audience, version: 1 }
+
+    await entries().updateOne({ _id: item.id }, { $set: { expiresAt: new Date(1) } })
+    expect((await list(room + '?state=expired'))[0]?.share).toBeUndefined()
+    expect((await request(owner, path, 'PATCH', share)).status).toBe(409)
+    expect((await request(owner, path + '?version=1', 'DELETE')).status).toBe(200)
+    expect((await list(room + '?state=forgotten'))[0]?.share).toBeUndefined()
+    expect((await request(owner, path, 'PATCH', { ...share, version: 2 })).status).toBe(409)
+    expect(await list(room, newcomer)).toEqual([])
+  })
   test('a team-readable channel applies the historical audience and write level', async () => {
     await add(room)
     await setGeneralAccess(room, 'view')
@@ -317,6 +419,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     await addConversationParticipants(room, [owner])
     expect(await list(room, owner)).toEqual([])
     expect((await list(room, colleague))[0]?.canManage).toBe(true)
+  })
+  test('permanent deletion removes only the original room and bot entries, including purged ones', async () => {
+    const original = await add(room)
+    const tomb = await add(room, owner, 'tombstone')
+    const privateNote = await add(bot)
+    const path = `${room}/${tomb.id}`
+
+    expect((await request(owner, `${path}?version=1`, 'DELETE')).status).toBe(200)
+    expect((await request(owner, `${path}?version=2&purge=true`, 'DELETE')).status).toBe(200)
+    await agentConversations().updateMany({ teamId }, { $set: { archivedAt: new Date() } })
+    await sweepOrphanNotebooks()
+    expect(await entries().countDocuments({ teamId })).toBe(3)
+    await agentConversations().deleteOne({ teamId, sessionId: room })
+    await agentConversations().insertOne(
+      conversation(room, { kind: 'channel', group: true, participantIds: [colleague] }),
+    )
+    expect(await list(room)).toEqual([])
+    const replacement = await add(room)
+
+    await sweepOrphanNotebooks()
+    expect(await entries().countDocuments({ _id: { $in: [original.id, tomb.id] } })).toBe(0)
+    expect(await entries().countDocuments({ _id: privateNote.id })).toBe(1)
+    await agentConversations().deleteOne({ teamId, sessionId: bot })
+    await sweepOrphanNotebooks()
+    expect(await entries().distinct('_id', { teamId })).toEqual([replacement.id])
   })
   test('expiry, restoration, forgetting and purging enforce CAS and keep duplicate suppression', async () => {
     const item = await add(bot)
@@ -351,6 +478,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     expect(Object.keys(tomb!).toSorted((a, b) => a.localeCompare(b, 'en'))).toEqual([
       '_id',
       'authorId',
+      'conversationObjectId',
       'hashes',
       'purged',
       'target',

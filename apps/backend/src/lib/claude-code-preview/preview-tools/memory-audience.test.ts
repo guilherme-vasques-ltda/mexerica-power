@@ -2,7 +2,6 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import * as ownerChat from '@/lib/agent/decision-channel-reply'
 import * as nativeStore from '@/lib/agent/memory-native/store'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import * as activity from '@/lib/agent/memory-slots/preview-activity-store'
@@ -11,7 +10,7 @@ import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
 import * as triggerDb from '@/lib/agent/trigger-db'
 import * as identity from '@/lib/identity'
-import * as slack from '@/lib/slack/agent-bot'
+import * as links from '@/mexerica/internal-audience'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import * as rooms from '@/mexerica/drive/turn-audience'
@@ -116,8 +115,8 @@ beforeEach(() => {
       channelIds: channels!,
     })),
     spyOn(runStore, 'knownRunChannels').mockImplementation(async () => channels),
-    spyOn(ownerChat, 'ownerBotChat').mockResolvedValue('owner-dm'),
-    spyOn(slack, 'getSlackAgentThreadBySessionId').mockResolvedValue(null),
+    spyOn(rooms, 'internalBot').mockImplementation(async (_bot, chat) => chat === 'owner-dm'),
+    spyOn(links, 'externalLinks').mockResolvedValue(new Set<string>()),
     spyOn(bridge, 'publishPreviewFrame').mockImplementation(published),
     spyOn(activity, 'recordPreviewMemoryActivity').mockImplementation(recorded),
   )
@@ -331,9 +330,7 @@ test('private ordinary owner turns and legacy owner-only bot sessions remain usa
 })
 
 test('live Slack bindings, unavailable lookups, and missing run actor fail closed', async () => {
-  const binding = spyOn(slack, 'getSlackAgentThreadBySessionId').mockResolvedValue({
-    slackWorkspaceId: 'w',
-  } as never)
+  const binding = spyOn(links, 'externalLinks').mockResolvedValue(new Set(['bot']))
 
   spies.push(binding)
   expect(await (await tool())({ scope: 'personal', query: 'private' }, options)).toMatchObject({
@@ -343,7 +340,7 @@ test('live Slack bindings, unavailable lookups, and missing run actor fail close
   expect(await (await tool())({ scope: 'personal', query: 'private' }, options)).toMatchObject({
     ok: false,
   })
-  binding.mockResolvedValue(null)
+  binding.mockResolvedValue(new Set<string>())
   spies.push(spyOn(admission, 'activeRunForSession').mockResolvedValue(null))
   expect(await (await tool())({ query: 'private' }, options)).toMatchObject({ ok: false })
   expect(executed).not.toHaveBeenCalled()
@@ -535,11 +532,7 @@ test('external, Slack and unknown wakes cannot auto-publish team methods', async
     channels = []
     redis = false
   }
-  spies.push(
-    spyOn(slack, 'getSlackAgentThreadBySessionId').mockResolvedValue({
-      slackWorkspaceId: 'w',
-    } as never),
-  )
+  spies.push(spyOn(links, 'externalLinks').mockResolvedValue(new Set(['bot'])))
   expect(await execute({ scope: 'team', gene: { title: 'Method' } }, options)).toMatchObject({
     ok: false,
   })
@@ -551,4 +544,16 @@ test('pausing or making a task temporary suppresses access', async () => {
   spyOn(settings, 'memoryAllowed').mockResolvedValue(false)
   expect(await (await tool())({ query: 'private' }, options)).toMatchObject({ ok: false })
   expect(executed).not.toHaveBeenCalled()
+})
+
+test('only the private BERGA marker is allowed alongside app tasks', async () => {
+  delete conversation.avatar
+  conversation.metadata = { source: 'agent.berga' } as AgentConversation['metadata']
+  const execute = await tool()
+
+  expect(await execute({ scope: 'personal', query: 'private' }, options)).toEqual(output)
+  conversation.metadata = { source: 'other' } as AgentConversation['metadata']
+  expect(await execute({ scope: 'personal', query: 'private' }, options)).toMatchObject({
+    ok: false,
+  })
 })

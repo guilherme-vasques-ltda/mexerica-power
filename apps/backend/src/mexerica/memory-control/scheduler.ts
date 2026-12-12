@@ -3,6 +3,8 @@ import { resolveRecordsProvider } from '@/lib/agent/memory-slots/records-wire'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
 
+import { sweepPlaybookMethods } from '../memory-methods/cleanup'
+import { sweepOrphanNotebooks } from '../notebooks/cleanup'
 import { flushRevokedSkills } from '../memory-methods/revoke'
 
 import { settings } from './settings'
@@ -34,6 +36,26 @@ export async function reviewDue() {
   }
 }
 
+let cleaning = false
+
+async function cleanup() {
+  if (cleaning) return
+  cleaning = true
+  try {
+    await Promise.all([
+      sweepOrphanNotebooks().catch((err: unknown) => {
+        logError('memory.notebook_cleanup_failed', err)
+      }),
+      sweepPlaybookMethods().catch((err: unknown) => {
+        logError('memory.method_cleanup_failed', err)
+      }),
+    ])
+    await flushRevokedSkills()
+  } finally {
+    cleaning = false
+  }
+}
+
 export function startMemoryReview() {
   if (timer) return
   void Promise.all([
@@ -47,7 +69,7 @@ export function startMemoryReview() {
     logError('memory.review_index_failed', err)
   })
   timer = setInterval(() => {
-    void flushRevokedSkills().catch((err: unknown) => {
+    void cleanup().catch((err: unknown) => {
       logError('memory.skill_cleanup_failed', err)
     })
     void reviewDue().catch((err: unknown) => {

@@ -2,9 +2,8 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import * as admission from '@/lib/agent/run-admission'
-import * as links from '@/lib/agent/session-thread-resources'
 import * as identity from '@/lib/identity'
-import * as lark from '@/lib/lark/agent-bot'
+import * as links from '@/mexerica/internal-audience'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import * as settings from '@/mexerica/memory-control/settings'
@@ -82,8 +81,7 @@ beforeEach(() => {
   spies.push(
     spyOn(settings, 'memoryAllowed').mockResolvedValue(true),
     spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'EDITOR' } as never),
-    spyOn(lark, 'getLarkAgentThreadBySessionId').mockResolvedValue(null),
-    spyOn(links, 'sessionThreadResources').mockResolvedValue(new Map()),
+    spyOn(links, 'externalLinks').mockResolvedValue(new Set<string>()),
     spyOn(admission, 'activeRunForSession').mockResolvedValue({
       actorUserId: turn.userId,
       streamId: turn.streamId,
@@ -215,9 +213,9 @@ test('active run and channels are rechecked', async () => {
 test('lost membership and external mirrors disable retrieval even on a private app task', async () => {
   spyOn(identity, 'getTeamMembership').mockResolvedValueOnce(null)
   expect(await privateTaskForTurn(turn)).toBeUndefined()
-  spyOn(links, 'sessionThreadResources').mockResolvedValueOnce(new Map([[turn.sessionId, []]]))
+  spyOn(links, 'externalLinks').mockResolvedValueOnce(new Set([turn.sessionId]))
   expect(await privateTaskForTurn(turn)).toBeUndefined()
-  spyOn(lark, 'getLarkAgentThreadBySessionId').mockResolvedValueOnce({} as never)
+  spyOn(links, 'externalLinks').mockRejectedValueOnce(new Error('unavailable'))
   expect(await privateTaskForTurn(turn)).toBeUndefined()
 })
 

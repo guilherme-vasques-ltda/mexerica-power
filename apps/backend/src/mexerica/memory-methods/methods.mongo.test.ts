@@ -15,6 +15,7 @@ import { users } from '@/lib/identity/shared'
 import { updatePreferences } from '@/mexerica/memory-control/settings'
 import { METHOD_DATA } from '@/mexerica/team-data/method-data'
 
+import { sweepPlaybookMethods } from './cleanup'
 import { flushRevokedSkills, revokeMemoryMethods } from './revoke'
 import { createMethodRoutes } from './routes'
 import { listMethods } from './service'
@@ -509,6 +510,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         methods: [],
       })
     })
+
+    test('pausing, ignoring a case or temporary review does not revoke a Playbook Skill', async () => {
+      const item = await approve()
+
+      expect((await request({ ...select(item), kind: 'promote' })).status).toBe(200)
+      const active = await decisions().findOne(owner)
+
+      await updatePreferences(owner, { revision: 0, paused: true })
+      await sweepPlaybookMethods()
+      await updatePreferences(owner, {
+        revision: 1,
+        paused: false,
+        ignoreSource: { id: tasks[0]!.taskId, enabled: true },
+      })
+      await sweepPlaybookMethods()
+      await playbooks().updateOne({ _id: book }, { $set: { status: 'needs_review' } })
+      await sweepPlaybookMethods()
+      expect(await decisions().findOne(owner)).toEqual(active)
+      expect(await queue().countDocuments(owner)).toBe(0)
+      expect(files.size).toBe(1)
+    })
+
+    for (const action of ['rejected', 'superseded', 'removed', 'revised', 'updated'] as const)
+      test(`Playbook ${action} retires only its exact private Skill`, async () => {
+        const item = await approve()
+
+        expect((await request({ ...select(item), kind: 'promote' })).status).toBe(200)
+        if (action === 'removed') await playbooks().deleteOne({ _id: book })
+        else if (action === 'revised')
+          await playbooks().updateOne({ _id: book }, { $inc: { revision: 1 } })
+        else if (action === 'updated')
+          await playbooks().updateOne(
+            { _id: book },
+            { $set: { updatedAt: new Date(now.getTime() + 1000), 'gene.title': 'Amended' } },
+          )
+        else await playbooks().updateOne({ _id: book }, { $set: { status: action } })
+        const next = action === 'revised' ? await approve() : undefined
+
+        if (next) expect((await request({ ...select(next), kind: 'promote' })).status).toBe(200)
+        await Promise.all([sweepPlaybookMethods(), sweepPlaybookMethods()])
+        expect(await decisions().findOne({ ...owner, _id: item.id })).toBeNull()
+        expect(await queue().countDocuments(owner)).toBe(1)
+        expect(attempts).toBe(0)
+        await flushRevokedSkills()
+        expect(attempts).toBe(1)
+        expect(files.size).toBe(next ? 1 : 0)
+        if (next)
+          expect((await decisions().findOne({ ...owner, _id: next.id }))?.skill).toBeDefined()
+      })
 
     test('a pass cleans up to 20 absent files and account and team erasure drop outstanding receipts', async () => {
       const lifecycle = METHOD_DATA.find((entry) => entry.collection === queueName)!

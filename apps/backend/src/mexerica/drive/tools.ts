@@ -2,7 +2,6 @@
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
@@ -12,7 +11,7 @@ import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { normalizeLanguage } from '@/mexerica/error-copy'
 
 import { copy } from './tool-copy'
-import { internalChannel } from './turn-audience'
+import { internalBot, internalChannel } from './turn-audience'
 
 import type { DriveDoc, DriveEntry } from './contract'
 import type {
@@ -78,7 +77,7 @@ type Deps = {
   member: (userId: string, teamId: string) => Promise<boolean>
   channels: typeof turnChannels
   room: typeof internalChannel
-  ownerChat: typeof ownerBotChat
+  internalBot: typeof internalBot
   service?: DriveService
 }
 
@@ -87,7 +86,7 @@ const defaults: Deps = {
   member: async (userId: string, teamId: string) =>
     Boolean(await getTeamMembership(userId, teamId)),
   channels: turnChannels,
-  ownerChat: ownerBotChat,
+  internalBot,
   room: internalChannel,
 }
 
@@ -135,9 +134,9 @@ async function botInChat(ctx: PreviewToolContext, channels: string[], deps: Deps
   const bot = await botOfConversation(chat, teamId)
 
   if (bot?.userId !== userId || (sessionId !== bot.sessionId && sessionId !== chat)) return null
-  if (channels.length || chat !== bot.sessionId) {
-    if (chat !== (await deps.ownerChat(bot.sessionId, userId))) return null
-  }
+  const dm = channels.length || chat !== bot.sessionId ? chat : undefined
+
+  if (!(await deps.internalBot(bot, dm))) return null
 
   return (await deps.member(userId, teamId)) ? bot : null
 }

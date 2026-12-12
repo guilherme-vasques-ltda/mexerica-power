@@ -53,7 +53,7 @@ export async function liveMethods(
     memoryId: string,
     sourceRevision: number,
     text: string,
-    stamp: unknown,
+    stamp: string[] | [string, z.infer<typeof playbook>],
   ) {
     if (text.length > 16000) return
     const _id = digest(userId, teamId, source, memoryId, sourceRevision, text, stamp)
@@ -63,6 +63,7 @@ export async function liveMethods(
       source,
       memoryId,
       sourceRevision,
+      ...(source === 'playbook' ? { sourceUpdatedAt: stamp[0] } : {}),
       _id,
       revision: _id,
       proofs: [],

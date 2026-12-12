@@ -20,6 +20,7 @@ import {
   personalRecall,
   setPersonalRecall,
 } from '../memory-native/store/personal-recall'
+import { retiredPlaybooks } from '../memory-native/store/playbook-lifecycle'
 import { controls } from '../memory-native/store/reviews'
 import { createTeamMemoryTools } from '../memory-native/tools'
 
@@ -175,6 +176,7 @@ export const nativeMemoryProvider: MemoryProvider = {
     controls,
     hasPersonalRecall,
     personalRecall,
+    retiredPlaybooks,
     setPersonalRecall,
     importFacts: async ({ userId, teamId, conversationId, facts }) => {
       for (const text of facts) {

@@ -15,6 +15,7 @@ export type Decision = Owner & {
   source: 'playbook' | 'personal'
   memoryId: string
   sourceRevision: number
+  sourceUpdatedAt?: string
   revision: string
   proofs: Proof[]
   rejectedAt?: Date

@@ -1,12 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { activeRunForSession } from '@/lib/agent/run-admission'
-import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
 import { getTeamMembership } from '@/lib/identity'
-import { getLarkAgentThreadBySessionId } from '@/lib/lark/agent-bot'
+import { externalLinks, privateAppTask } from '@/mexerica/internal-audience'
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
 
 import type { TeamSession } from './team-openab-runtime'
@@ -67,27 +65,6 @@ export function isDirectTaskTurn(args: PreviewChatTurnArgs, carriedCount: number
   )
 }
 
-function privateTask(task: AgentConversation, turn: Turn) {
-  return (
-    task.sessionId === turn.sessionId &&
-    task.teamId === turn.teamId &&
-    task.userId === turn.userId &&
-    task.claudeCodePreviewContext?.activeTurnKey === turn.turnKey &&
-    task.claudeCodePreviewContext.activeTurnOrigin === 'user' &&
-    generalAccessOf(task) === 'none' &&
-    !task.participantIds?.length &&
-    !task.kind &&
-    !isBot(task) &&
-    !task.external &&
-    !task.archivedAt &&
-    !task.parentSessionId &&
-    !task.webhookId &&
-    !task.delegation &&
-    !task.originChannelIds?.length &&
-    task.metadata?.source === 'app'
-  )
-}
-
 /** Check the audience when releasing context. Unknown membership or routing fails closed. */
 export async function privateTaskForTurn(turn: Turn): Promise<AgentConversation | undefined> {
   const { userId, sessionId, streamId, teamId, turnKey } = turn
@@ -97,18 +74,22 @@ export async function privateTaskForTurn(turn: Turn): Promise<AgentConversation 
     const run = await activeRunForSession(userId, sessionId)
 
     if (!run || run.streamId !== streamId || run.actorUserId !== userId) return
-    const [channels, member, threads, lark, task, enabled] = await Promise.all([
+    const [channels, member, links, task, enabled] = await Promise.all([
       liveChannels(userId, run),
       getTeamMembership(userId, teamId),
-      sessionThreadResources([{ sessionId, firstMessage: '' }]),
-      getLarkAgentThreadBySessionId(sessionId),
+      externalLinks([sessionId]),
       getConversationBySessionId(sessionId),
       memoryAllowed(userId, teamId, sessionId),
     ])
 
-    if (!enabled || channels?.length !== 0 || !member || threads.has(sessionId) || lark) return
+    if (!enabled || channels?.length !== 0 || !member) return
 
-    return task && privateTask(task, turn) ? task : undefined
+    return task &&
+      privateAppTask(task, turn, links) &&
+      task.claudeCodePreviewContext?.activeTurnKey === turnKey &&
+      task.claudeCodePreviewContext.activeTurnOrigin === 'user'
+      ? task
+      : undefined
   } catch {
     return undefined
   }

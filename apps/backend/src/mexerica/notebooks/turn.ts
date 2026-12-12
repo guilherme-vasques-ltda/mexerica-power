@@ -5,9 +5,10 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
+import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
 
-import { externalLinks, humanGrant } from './access'
+import { humanGrant } from './access'
 
 import type { Grant } from './access'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -122,9 +123,8 @@ export async function turnGrant(
     if (
       room.userId !== userId ||
       room.generalAccess !== 'none' ||
-      (room.metadata?.source && room.metadata.source !== 'app') ||
+      !internal(room, teamId, await externalLinks([channelId])) ||
       (await ownerBotChat(sessionId, userId)) !== channelId ||
-      (await externalLinks([channelId])).size ||
       !(await memoryAllowed(userId, teamId, channelId))
     )
       return

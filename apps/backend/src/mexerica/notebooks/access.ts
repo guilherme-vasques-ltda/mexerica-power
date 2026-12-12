@@ -9,10 +9,9 @@ import {
 import { isBotChat } from '@/lib/agent/db/archive'
 import { conversationParticipantIds, notebookMemberKey } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { sessionThreadResources } from '@/lib/agent/session-thread-resources'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
-import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
+import { externalLinks, internal } from '@/mexerica/internal-audience'
 import { allows, digest, preferences } from '@/mexerica/memory-control/settings'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -20,6 +19,7 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 export type Identity = { userId: string; teamId: string }
 export type Scope = 'bot' | 'channel'
 export type Grant = Identity & {
+  conversationObjectId?: NonNullable<AgentConversation['_id']>
   target: string
   sessionId: string
   scope: Scope
@@ -45,31 +45,6 @@ export async function confirmed(resolve: Resolve, previous?: Grant) {
   return grant
 }
 
-// Session thread links live outside the conversation. Never assume a missing
-// external marker on the conversation proves the room is internal.
-export async function externalLinks(ids: string[]) {
-  const [threads, lark] = await Promise.all([
-    sessionThreadResources(ids.map((sessionId) => ({ sessionId, firstMessage: '' }))),
-    larkAgentThreads().distinct('sessionId', { sessionId: { $in: ids } }),
-  ])
-
-  return new Set([...threads.keys(), ...lark])
-}
-
-function internal(room: AgentConversation, teamId: string, links: Set<string>) {
-  return (
-    room.teamId === teamId &&
-    Boolean(room._id) &&
-    !room.archivedAt &&
-    !room.external &&
-    !room.public &&
-    !room.webhookId &&
-    !room.guestAgentIds?.length &&
-    !links.has(room.sessionId) &&
-    (!room.metadata?.source || room.metadata.source === 'app')
-  )
-}
-
 type Directory = {
   members: Map<string, string>
   bots: Map<string, AgentConversation>
@@ -82,7 +57,7 @@ function grantFor(
 ): Grant | undefined {
   const { userId, teamId } = identity
 
-  if (!members.has(userId) || !internal(room, teamId, links)) return
+  if (!room._id || !members.has(userId) || !internal(room, teamId, links)) return
   const scope = isBot(room)
     ? 'bot'
     : room.kind === 'channel' && !isBotChat(room)
@@ -111,7 +86,8 @@ function grantFor(
     for (const id of room.agentSessionIds ?? []) {
       const bot = bots.get(id)
 
-      if (!bot || !isBot(bot) || !internal(bot, teamId, links) || !invited.has(bot.userId)) return
+      if (!bot?._id || !isBot(bot) || !internal(bot, teamId, links) || !invited.has(bot.userId))
+        return
       const reader = digest(target, 'bot', bot._id, id, credential(bot.userId), epoch('bot', id))
 
       readers.push(reader)
@@ -120,6 +96,7 @@ function grantFor(
 
   return {
     ...identity,
+    conversationObjectId: room._id,
     scope,
     sessionId: room.sessionId,
     title: room.title,
@@ -209,4 +186,38 @@ export async function targets(identity: Identity) {
   return rooms
     .filter(({ sessionId }) => allows(prefs, sessionId))
     .map(({ scope, sessionId, title, canWrite }) => ({ scope, sessionId, title, canWrite }))
+}
+
+type PriorAudience = Pick<Grant, 'readers' | 'invited' | 'publicEpoch'> & {
+  _id: string
+  version: number
+  expiresAt: Date | null
+  forgottenAt: Date | null
+}
+
+// Bind consent to this visible revision and the full live roster. A changed
+// invitation or membership epoch invalidates the preview even at the same size.
+export function audienceOffer(grant: Grant, row: PriorAudience) {
+  if (
+    grant.source ||
+    grant.scope !== 'channel' ||
+    row.forgottenAt ||
+    (row.expiresAt && row.expiresAt <= new Date())
+  )
+    return
+  const known = new Set(row.publicEpoch === grant.publicEpoch ? row.readers : row.invited)
+
+  if (grant.readers.every((id) => known.has(id))) return
+  const audience = digest(
+    grant.target,
+    grant.actor,
+    grant.title,
+    grant.readers,
+    grant.invited,
+    grant.publicEpoch,
+    row._id,
+    row.version,
+  )
+
+  return { audience, readers: grant.readers.length }
 }

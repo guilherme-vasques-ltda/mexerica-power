@@ -110,8 +110,18 @@ export type MemoryControls = {
   scan(owner: Owner): Promise<void>
 }
 
+export type PlaybookStamp = {
+  methodId: string
+  teamId: string
+  memoryId: string
+  sourceRevision: number
+  sourceUpdatedAt?: string
+}
+
 export type RecordsSurface = {
   controls?: MemoryControls
+  /** Server maintenance only. Return method IDs whose source is definitively retired. */
+  retiredPlaybooks?(stamps: PlaybookStamp[]): Promise<string[]>
   /** Explicit account controls. Never exposed as agent tools. */
   setPersonalRecall?(input: {
     userId: string

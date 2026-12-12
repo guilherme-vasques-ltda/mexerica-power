@@ -26,7 +26,12 @@ const deletion = z
     purge: z.enum(['true', 'false']).optional(),
   })
   .strict()
-const patch = inputSchema.extend({ version })
+const patch = z.union([
+  inputSchema.extend({ version }),
+  z
+    .object({ version, action: z.literal('share'), audience: z.string().regex(/^[a-f0-9]{64}$/) })
+    .strict(),
+])
 
 type Env = { Variables: AuthVariables }
 function identity(c: Context<Env>) {
@@ -64,7 +69,9 @@ export function createNotebookRoutes() {
     const access = resolve(c)
     const { version, ...fields } = parsed(patch, await json(c))
 
-    return c.json(await change(access, c.req.param('id'), version, fields))
+    const action = 'action' in fields ? { audience: fields.audience } : fields
+
+    return c.json(await change(access, c.req.param('id'), version, action))
   })
   app.delete(entry, async (c) => {
     const access = resolve(c)

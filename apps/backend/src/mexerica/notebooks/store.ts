@@ -10,10 +10,10 @@ import { redactSecrets } from '@/lib/secrets/scan'
 import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
-import { confirmed, unavailable } from './access'
+import { audienceOffer, confirmed, unavailable } from './access'
 
 import type { Grant, Resolve } from './access'
-import type { ClientSession, Filter } from 'mongodb'
+import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
 export const inputSchema = z
   .object({
@@ -27,6 +27,7 @@ type State = 'active' | 'expired' | 'forgotten'
 
 type Entry = Pick<Grant, 'teamId' | 'target' | 'readers' | 'invited' | 'publicEpoch' | 'source'> & {
   _id: string
+  conversationObjectId?: NonNullable<Grant['conversationObjectId']>
   authorId: string
   editorId: string
   origin: 'bot' | 'human'
@@ -116,6 +117,8 @@ function hash(grant: Grant, input: Input) {
 }
 
 function summary(grant: Grant, row: Entry) {
+  const canManage = grant.canWrite && (grant.owner || row.authorId === grant.userId)
+
   return {
     id: row._id,
     kind: row.kind,
@@ -127,7 +130,8 @@ function summary(grant: Grant, row: Entry) {
     updatedAt: row.updatedAt.toISOString(),
     expiresAt: row.expiresAt?.toISOString() ?? null,
     forgottenAt: row.forgottenAt?.toISOString() ?? null,
-    canManage: grant.canWrite && (grant.owner || row.authorId === grant.userId),
+    canManage,
+    share: canManage ? audienceOffer(grant, row) : undefined,
   }
 }
 
@@ -212,6 +216,7 @@ export async function create(resolve: Resolve, input: Input) {
       _id: randomUUID(),
       teamId: grant.teamId,
       target: grant.target,
+      conversationObjectId: grant.conversationObjectId,
       authorId: grant.userId,
       ...(grant.source ? { source: grant.source } : {}),
       origin: grant.source ? 'bot' : 'human',
@@ -234,7 +239,7 @@ export async function change(
   resolve: Resolve,
   id: string,
   version: number,
-  action: Input | 'forget' | 'purge',
+  action: Input | 'forget' | 'purge' | { audience: string },
 ) {
   return commit(resolve, async (grant, session) => {
     if (grant.source) denied()
@@ -248,27 +253,11 @@ export async function change(
 
     if (action === 'purge') {
       if (!before.forgottenAt) conflict()
+      // Preserve only scope, lifecycle references and duplicate suppression.
+      const keep = { teamId: 1, target: 1, authorId: 1, hashes: 1, conversationObjectId: 1 }
       const changed = await entries().updateOne(
         cas,
-        {
-          $set: { purged: true },
-          $unset: {
-            text: '',
-            words: '',
-            source: '',
-            readers: '',
-            invited: '',
-            publicEpoch: '',
-            kind: '',
-            origin: '',
-            editorId: '',
-            createdAt: '',
-            updatedAt: '',
-            version: '',
-            forgottenAt: '',
-            expiresAt: '',
-          },
-        },
+        [{ $project: { ...keep, purged: { $literal: true } } }],
         { session },
       )
 
@@ -276,16 +265,23 @@ export async function change(
 
       return { ok: true }
     }
-    if (action === 'forget' && before.forgottenAt) conflict()
-    const now = new Date()
+    const meta = { updatedAt: new Date(), editorId: grant.userId }
+    let update: UpdateFilter<Entry>
+
+    if (action === 'forget') {
+      if (before.forgottenAt) conflict()
+      update = { $set: { forgottenAt: meta.updatedAt, ...meta } }
+    } else if ('audience' in action) {
+      if (grant.scope !== 'channel') denied()
+      if (audienceOffer(grant, before)?.audience !== action.audience) conflict()
+      const { readers, invited, publicEpoch } = grant
+
+      update = { $set: { ...meta, readers, invited, publicEpoch } }
+    } else
+      update = { $set: await fields(grant, action), $addToSet: { hashes: hash(grant, action) } }
     const row = await entries().findOneAndUpdate(
       cas,
-      {
-        $inc: { version: 1 },
-        ...(action === 'forget'
-          ? { $set: { forgottenAt: now, updatedAt: now, editorId: grant.userId } }
-          : { $set: await fields(grant, action), $addToSet: { hashes: hash(grant, action) } }),
-      },
+      { ...update, $inc: { version: 1 } },
       { session, returnDocument: 'after' },
     )
 

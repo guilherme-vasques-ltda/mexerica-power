@@ -4,8 +4,9 @@ import { db } from '@/lib/db'
 import { uninstall } from './skills'
 import { decisions } from './store'
 
+import type { Decision } from './store'
 import type { Owner } from '@/mexerica/memory-control/settings'
-import type { ClientSession } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 type Pending = Owner & { _id: string; name: string; etag: string; dueAt: Date }
 const pending = () => db().collection<Pending>('mexerica_memory_skill_cleanup')
@@ -18,14 +19,17 @@ export async function revokeMemoryMethods(
   memoryId: string,
   session: ClientSession,
 ) {
+  await revokeSelected({ userId, teamId, memoryId }, session)
+}
+
+export async function revokeSelected(filter: Filter<Decision>, session: ClientSession) {
   if (!session.inTransaction()) throw new Error('Memory revocation requires a transaction')
-  const filter = { userId, teamId, memoryId }
   const rows = await decisions()
-    .find(filter, { session, projection: { skill: 1 } })
+    .find(filter, { session, projection: { skill: 1, userId: 1, teamId: 1 } })
     .toArray()
   const receipts: Pending[] = []
 
-  for (const { skill } of rows) {
+  for (const { skill, userId, teamId } of rows) {
     if (!skill) continue
     const { mutationId, name, etag } = skill
 

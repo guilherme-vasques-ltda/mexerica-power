@@ -66,6 +66,7 @@ const change = { id: 'doc', expectedVersion: 3, anchor: '  Before  ', replacemen
 function fixture() {
   const state = {
     internal: false,
+    linked: false,
     enabled: true,
     member: true,
     channels: [] as string[] | null,
@@ -88,7 +89,8 @@ function fixture() {
         Promise.resolve(state.member && userId === 'owner' && teamId === 'team'),
       channels: () => Promise.resolve(state.channels),
       room: () => Promise.resolve(state.internal),
-      ownerChat: () => Promise.resolve('chat'),
+      internalBot: (_bot, dm) =>
+        Promise.resolve(!state.linked && (dm === undefined || dm === 'chat')),
       service,
     })
 
@@ -113,6 +115,9 @@ test('only the live team member in a private bot conversation gets tools', async
     expect(module.definitions).toEqual([])
     expect(module.handlers(context)).toEqual({})
   }
+  state.linked = true
+  expect((await open()).definitions).toEqual([])
+  state.linked = false
   state.enabled = false
   expect((await open()).definitions).toEqual([])
   state.enabled = true

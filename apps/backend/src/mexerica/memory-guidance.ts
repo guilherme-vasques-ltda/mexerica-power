@@ -48,6 +48,7 @@ export function skipAutomaticRecall(query: string) {
 // A bounded set of common workplace terms. Only complete words or phrases may expand.
 // Never expand partial tokens in code, domains or IDs.
 const concepts = [
+  ['sprint', 'iteration'],
   ['plantão', 'on call', 'oncall'],
   ['onboarding', 'integração de funcionários'],
   ['time zone', 'fuso horário'],
