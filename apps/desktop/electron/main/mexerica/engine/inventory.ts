@@ -6,9 +6,9 @@ export const enginePackage = {
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',
-  sha256: '8ebfc6ed314f6e15f2a77ff72e22832752a556852bea5f61507b558d47309697',
+  sha256: 'c1163e5f98e7ba724a7a842c61e696b17694129e3439a6cd90f6e55bfe35ae15',
   notices: 'THIRD-PARTY-NOTICES.txt',
-  noticesSha256: 'e5b5c7aa821772245220cb36bfa9aaa0adb6de9b7cdaf6e5bdee2988c8aab07d',
+  noticesSha256: 'aa803d96fddee2112c009b0a090f8585e4a29af3bf6268226b49ddcd4f840591',
   piLicenseSha256: '4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7',
   sources: {
     '@anthropic-ai/sdk': {

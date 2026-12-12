@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import { enginePackage, engineVersion } from '../../../electron/main/mexerica/engine/inventory.ts'
@@ -71,8 +72,12 @@ export async function collectSources(root) {
     `https://raw.githubusercontent.com/earendil-works/pi/v${engineVersion}/LICENSE`,
     enginePackage.piLicenseSha256,
   )
+  const vite = createRequire(import.meta.url).resolve('vite/package.json')
+  const roll = createRequire(vite).resolve('rolldown/package.json')
   const text = [
     'Mexerica Engine third-party notices',
+    'Rolldown module helpers',
+    await readFile(path.join(path.dirname(roll), 'LICENSE'), 'utf8'),
     'The Pi packages below share this license.',
     pi.toString(),
     'The bundled OpenAI and Anthropic SDKs use a query formatter modified by Guilherme Vasques Ltda for Mexerica.',

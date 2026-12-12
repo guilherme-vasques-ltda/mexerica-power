@@ -46,7 +46,10 @@ async function compile(root) {
   )
     throw new Error('Expected a standalone engine module')
 
-  return Buffer.from(chunk.code)
+  const notice =
+    '// OpenAI and Anthropic SDK query handling modified by Guilherme Vasques Ltda for Mexerica.'
+
+  return Buffer.from(notice + '\n' + chunk.code)
 }
 
 export async function prepareEngine(directory) {
