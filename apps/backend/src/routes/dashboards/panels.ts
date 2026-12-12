@@ -11,6 +11,7 @@ import {
 import { dashboardCadenceUpdate, setDashboardCadence } from '@/lib/dashboards/refresh-cadence'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { zv } from '@/lib/validate'
 import {
   nuphosDashboards,
@@ -91,6 +92,13 @@ const updatePanelSchema = z.object({
   credentialAccess: z.record(z.unknown()).nullable().optional(),
 })
 
+/** A script is stored with the panel and read by whoever edits it, so a key does not belong in it. */
+async function assertNoEmbeddedSecret(code: string | undefined) {
+  const hit = code === undefined ? null : await findEmbeddedSecret(code)
+
+  if (hit) throw new AppError(400, 'unsafe_content', `Panel script rejected: ${hit}`)
+}
+
 const snapshotListSchema = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) })
 
 export function registerDashboardPanelRoutes(
@@ -104,6 +112,8 @@ export function registerDashboardPanelRoutes(
       'edit',
     )
     const input = c.req.valid('json')
+
+    await assertNoEmbeddedSecret(input.code)
     const now = new Date()
     const version: DashboardPanelScriptVersion = {
       version: 1,
@@ -146,7 +156,7 @@ export function registerDashboardPanelRoutes(
     const snapshot = await executePanel({ teamId, dashboard, panel: doc })
 
     return c.json(
-      serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, c.get('userId')),
+      serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, c.get('userId'), true),
       201,
     )
   })
@@ -189,7 +199,9 @@ export function registerDashboardPanelRoutes(
           now,
         )
 
+        // Unchanged code passes, so a panel saved earlier stays editable by title or layout.
         if (bumped) {
+          await assertNoEmbeddedSecret(input.code)
           set.scriptVersion = bumped.scriptVersion
           set.versions = bumped.versions
         }
@@ -217,6 +229,7 @@ export function registerDashboardPanelRoutes(
           snapshots.get(panelId) ?? null,
           successfulSnapshots.get(panelId) ?? null,
           c.get('userId'),
+          true,
         ),
       )
     },
