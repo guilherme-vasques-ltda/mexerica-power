@@ -11,7 +11,6 @@ import {
 import { dashboardCadenceUpdate, setDashboardCadence } from '@/lib/dashboards/refresh-cadence'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { zv } from '@/lib/validate'
 import {
   nuphosDashboards,
@@ -23,7 +22,7 @@ import { intersectTriggerCredentialAccess } from '@/lib/agent/trigger-credential
 import { resolveAgentCredentialAccess } from '@/routes/agent/credential-resolve'
 import { getAgentCredentialAccess, normalizeCredentialAccess } from '@/routes/agent-sessions/shared'
 
-import { loadDashboard, loadPanel, viewerOf } from './access'
+import { assertNoEmbeddedSecret, loadDashboard, loadPanel, viewerOf } from './access'
 import { cadenceSchema } from './dashboards'
 import { appendScriptVersion, serializePanel, serializeSnapshot } from './serialize'
 
@@ -92,13 +91,6 @@ const updatePanelSchema = z.object({
   credentialAccess: z.record(z.unknown()).nullable().optional(),
 })
 
-/** A script is stored with the panel and read by whoever edits it, so a key does not belong in it. */
-async function assertNoEmbeddedSecret(code: string | undefined) {
-  const hit = code === undefined ? null : await findEmbeddedSecret(code)
-
-  if (hit) throw new AppError(400, 'unsafe_content', `Panel script rejected: ${hit}`)
-}
-
 const snapshotListSchema = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) })
 
 export function registerDashboardPanelRoutes(
@@ -112,9 +104,9 @@ export function registerDashboardPanelRoutes(
       'edit',
     )
     const input = c.req.valid('json')
+    const now = new Date()
 
     await assertNoEmbeddedSecret(input.code)
-    const now = new Date()
     const version: DashboardPanelScriptVersion = {
       version: 1,
       code: input.code,

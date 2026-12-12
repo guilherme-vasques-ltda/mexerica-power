@@ -329,7 +329,7 @@ describe('editing and visibility', () => {
 
 describe('panel scripts', () => {
   const script = 'return 42'
-  const keyText = `const key = '${'AKIA'}${'QWERTYUIOPASDFGH'}'`
+  const keyText = `const key = '${['AKIA', 'QWERTYUIOPASDFGH'].join('')}'`
 
   function withScript(dash: ReturnType<typeof dashboard>, code = script) {
     const id = new ObjectId()
