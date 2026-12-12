@@ -36,6 +36,7 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
 } from './mexerica/opencode-model-choice.mjs'
+import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -123,7 +124,8 @@ export const PROVIDERS = {
     command: ['opencode', 'acp'],
     home: (_, __, env, session) => ({
       OPENCODE_DISABLE_AUTOUPDATE: '1',
-      ...openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS),
+      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+      ...openCodeShellPolicy(openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS), env),
     }),
     // The hidden skills are read when OpenCode starts: another list needs another process.
     boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',

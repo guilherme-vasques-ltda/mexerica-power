@@ -45,6 +45,7 @@ export const RUNTIME_SOURCES = [
   'mexerica/connect-ai-login.mjs',
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
+  'mexerica/opencode-shell.mjs',
   'mexerica/mexerica-ai.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',
