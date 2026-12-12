@@ -171,5 +171,20 @@ else
   erro "rotulo do volume dos bots"
 fi
 
+# 4. Um link no volume dos bots faria a restauracao recusar o pacote inteiro:
+# o backup tem de falhar ja no dia dele, sem enviar nada.
+dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
+docker run --rm -v "${ID}_bot-storage:/d" "$IMAGEM_PARADA" ln -s /etc/passwd /d/mexerica/v1/time/bot/espaco/pasta/link
+antes=$(curl -sf -u "$CHAVE_S3:$SEGREDO_S3" --aws-sigv4 aws:amz:us-east-1:s3 "http://127.0.0.1:$PORTA/backups?list-type=2" | grep -o '<Key>' | wc -l)
+codigo=0
+rodar "$AQUI/backup.sh" >"$T/backup-link.log" 2>&1 || codigo=$?
+depois=$(curl -sf -u "$CHAVE_S3:$SEGREDO_S3" --aws-sigv4 aws:amz:us-east-1:s3 "http://127.0.0.1:$PORTA/backups?list-type=2" | grep -o '<Key>' | wc -l)
+if [ "$codigo" = 4 ] && grep -q 'arquivos dos bots.*tem link ou arquivo especial' "$T/backup-link.log" && [ "$antes" = "$depois" ]; then
+  ok "backup com link no volume dos bots falha no dia (codigo 4) e nao envia nada"
+else
+  erro "backup com link no volume dos bots (codigo $codigo, objetos $antes -> $depois)"
+  sed 's/^/       /' "$T/backup-link.log"
+fi
+
 [ "$falhas" = 0 ] || { echo "$falhas falha(s)"; exit 1; }
 echo "tudo ok"

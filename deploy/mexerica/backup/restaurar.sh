@@ -137,19 +137,6 @@ passo() {
   log "passo $PASSO"
 }
 
-# conferir_tar DESCRICAO OPCOES_DO_TAR...: recusa o pacote se ele tiver link,
-# arquivo especial, caminho absoluto ou "..". So le a lista; nao extrai nada.
-conferir_tar() {
-  local descricao=$1 tipos nomes
-  shift
-  tipos=$(tar -tv --quoting-style=escape "$@" | cut -c1 | sort -u | tr -d '\n') ||
-    falha 4 "nao consegui ler $descricao; nada foi alterado"
-  case $tipos in *[!d-]*) falha 4 "$descricao tem link ou arquivo especial; recusado, nada foi alterado" ;; esac
-  nomes=$(tar -t --quoting-style=escape "$@") || falha 4 "nao consegui ler $descricao; nada foi alterado"
-  ! grep -Eq '^/|(^|/)\.\.(/|$)' <<<"$nomes" ||
-    falha 4 "$descricao tem caminho absoluto ou com '..'; recusado, nada foi alterado"
-}
-
 # --- Conferencias. Nada fora da pasta de trabalho muda ate o APAGAR. ---
 
 ARQUIVO=$PASTA/backup.tar.age
