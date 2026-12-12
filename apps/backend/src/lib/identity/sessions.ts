@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { recheckTunnels } from '@/lib/agent/devices/local-runtime/recheck'
 import { db } from '@/lib/db'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
@@ -8,7 +9,8 @@ import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 /**
  * Sign-in sessions. Each sign-in stores one row and hands the client an opaque
  * secret; only its SHA-256 is kept. Signing out deletes the row, so a session
- * ends on the server the moment it is revoked, not when a token expires.
+ * ends on the server the moment it is revoked, not when a token expires, and
+ * a computer's runtime tunnel it opened closes with it (`recheckTunnels`).
  *
  * A session lapses after IDLE_MS without use and, regardless of use,
  * ABSOLUTE_MS after sign-in. `expiresAt` holds whichever comes first, so one
@@ -82,8 +84,8 @@ export async function createUserSession(userId: string, client: SessionClient = 
   return token
 }
 
-/** The live session behind `token`, extending its idle window as a side effect. */
-export async function findLiveSession(token: string): Promise<UserSessionDoc | null> {
+/** The live session behind `token`, extending its idle window as a side effect unless `touch` is false. */
+export async function findLiveSession(token: string, touch = true): Promise<UserSessionDoc | null> {
   const now = new Date()
   const doc = await userSessions().findOne({
     secretHash: hashToken(token),
@@ -91,7 +93,7 @@ export async function findLiveSession(token: string): Promise<UserSessionDoc | n
   })
 
   if (!doc) return null
-  if (now.getTime() - doc.lastUsedAt.getTime() >= TOUCH_RESOLUTION_MS) {
+  if (touch && now.getTime() - doc.lastUsedAt.getTime() >= TOUCH_RESOLUTION_MS) {
     const expiresAt = new Date(
       Math.min(doc.createdAt.getTime() + ABSOLUTE_MS, now.getTime() + IDLE_MS),
     )
@@ -132,6 +134,7 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
 
   if (deletedCount !== 1) return false
   await closeSessionTunnels(userId, [id])
+  await recheckTunnels(userId)
 
   return true
 }
@@ -166,9 +169,14 @@ async function revokeSessions(userId: string, filter: Record<string, unknown>): 
 export async function revokeOtherUserSessions(userId: string, keepId: string): Promise<number> {
   if (!ObjectId.isValid(keepId)) return 0
 
-  return await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
+  const ended = await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
+
+  if (ended) await recheckTunnels(userId)
+
+  return ended
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
   await revokeSessions(userId, {})
+  await recheckTunnels(userId)
 }

@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { t } from '../../i18n'
+import { mcpServersQuery } from '../../lib/query/mcp-servers'
 import { ConnectorHeaderContext } from '../../views/cloud/connector-header'
 import { TeamHomeView } from '../../views/CloudViews'
 import { ConnectorInfoView } from '../../views/ConnectorInfoView'
@@ -203,6 +205,8 @@ function ConnectorsList({
   onOpenConnectorInfo: (detail: ConnectorDetailRef) => void
 }) {
   const { accounts } = info
+  const isAdmin = ws.currentTeam?.role === 'ADMINISTRATOR'
+  const mcpServers = useQuery({ ...mcpServersQuery(info.scope.teamId), enabled: isAdmin }).data
 
   return (
     <TeamHomeView
@@ -244,6 +248,7 @@ function ConnectorsList({
       sentryAccounts={accounts?.sentry ?? []}
       posthogIntegrations={accounts?.posthog ?? []}
       plaudAccounts={accounts?.plaud ?? []}
+      mcpServers={mcpServers}
       discordConnection={accounts?.discordConnection ?? null}
       slackInstallation={accounts?.slackInstallation ?? null}
       slackLinkedChannels={accounts?.slackLinkedChannels ?? null}

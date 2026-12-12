@@ -7,6 +7,7 @@ import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { ANTIGRAVITY_GOOGLE_CLOUD_ENABLED } from '../../mexerica/availability'
 import { MARITACA_PRESET } from '../../mexerica/maritaca'
 
 import {
@@ -120,6 +121,9 @@ export function CustomProviderFields({
         ]
       : []),
     ...(offersAzure ? [{ value: 'azure', label: t('Azure OpenAI') }] : []),
+    ...(gemini && ANTIGRAVITY_GOOGLE_CLOUD_ENABLED
+      ? [{ value: 'google-cloud', label: t('Google Cloud') }]
+      : []),
   ]
   const select = kinds.length > 1 && (
     <Row
@@ -164,6 +168,47 @@ export function CustomProviderFields({
     )
   const inputClass = (invalid?: string) =>
     clsx(inputClasses, 'font-mono', invalid && '!border-error')
+
+  if (draft.kind === 'google-cloud')
+    return (
+      <>
+        {select}
+        <Row
+          modal={modal}
+          label={t('Project ID')}
+          hint={t('The Google Cloud project with the Vertex AI API enabled.')}
+        >
+          <input
+            required
+            spellCheck={false}
+            autoFocus={!modal}
+            value={draft.project}
+            placeholder="my-project"
+            onChange={(event) => update({ project: event.target.value })}
+            className={inputClass()}
+          />
+        </Row>
+        <Row
+          modal={modal}
+          label={t('Location')}
+          hint={t('global, or a region such as us-central1.')}
+        >
+          <input
+            spellCheck={false}
+            value={draft.location}
+            placeholder="global"
+            onChange={(event) => update({ location: event.target.value })}
+            className={inputClass()}
+          />
+        </Row>
+        {error && <Alert>{error}</Alert>}
+        <p className="text-xs leading-5 text-tertiary">
+          {t(
+            'Antigravity uses this computer’s Google Cloud sign-in, so run gcloud auth application-default login first. Usage and quota show as unknown.',
+          )}
+        </p>
+      </>
+    )
 
   return (
     <>

@@ -3,7 +3,7 @@ import { join, relative } from 'node:path'
 
 import { expect, test } from 'bun:test'
 
-import { ORIGIN_CATALOG, fateOf, pendingCollections } from './catalog'
+import { ORIGIN_CATALOG, RETIRED_COLLECTIONS, fateOf, pendingCollections } from './catalog'
 import { ORIGIN_DOMAINS } from './run'
 
 const SRC = join(import.meta.dir, '../../..')
@@ -72,7 +72,13 @@ test('every inherited collection, GridFS buckets included, has a fate on erasure
 test('the catalog names only collections the code uses', () => {
   const inCode = collectionsInCode()
 
-  expect(Object.keys(ORIGIN_CATALOG).filter((name) => !inCode.has(name))).toEqual([])
+  expect(
+    Object.keys(ORIGIN_CATALOG).filter(
+      (name) => !inCode.has(name) && !RETIRED_COLLECTIONS.has(name),
+    ),
+  ).toEqual([])
+  // A retired collection that the code opens again is not retired.
+  expect([...RETIRED_COLLECTIONS].filter((name) => inCode.has(name))).toEqual([])
 })
 
 test("a collection of the customer's own database is never this server's to erase", () => {

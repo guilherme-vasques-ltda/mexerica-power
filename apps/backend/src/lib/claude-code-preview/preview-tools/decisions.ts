@@ -44,6 +44,7 @@ import {
   checkedCall,
   followUpHandler,
   isRequestFollowUp,
+  questionFiles,
   requestOwner,
 } from './decision-requests'
 import { awaitDecisionOnce } from './decision-wait'
@@ -172,6 +173,9 @@ function requestHandler(
     const about = await aboutRefs(ctx, args.about)
 
     if (typeof about === 'string') return toolError(about)
+    const files = await questionFiles(ctx, args.files)
+
+    if (typeof files === 'string') return toolError(files)
     const device = typeof args.device === 'string' ? args.device : undefined
     const desktop =
       args.category === 'computer'
@@ -212,7 +216,9 @@ function requestHandler(
         ...chatConnectOf(args),
         ...chatSettingsOf(args),
         ...(about.length ? { about } : {}),
+        ...(files.length ? { files } : {}),
         ...(desktop ? { desktop } : {}),
+        ...(typeof args.expiresAt === 'string' ? { expiresAt: new Date(args.expiresAt) } : {}),
         askedAt: new Date(),
       }).catch((err: unknown) => {
         // The card is already in the transcript; only the Inbox misses it.

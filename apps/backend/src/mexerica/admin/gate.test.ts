@@ -17,6 +17,9 @@ useIdentity({
       'person-session-token': { user, sessionId: 'session-1' },
       'agent-run-token-value': { user, agentRun: true },
     })[token] as never,
+  // Cookie sign-in takes sign-in sessions only (#6777): a run token is never one.
+  authenticateSession: async (token: string) =>
+    (token === 'person-session-token' ? { user, sessionId: 'session-1' } : null) as never,
   getTeamMembership: async (userId: string, teamId: string) =>
     (userId === ADMIN && teamId === ADMIN_TEAM ? { role: 'ADMINISTRATOR' } : null) as never,
 })

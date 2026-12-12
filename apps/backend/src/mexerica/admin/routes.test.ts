@@ -28,6 +28,10 @@ useIdentity({
     token === 'outsider-session-token'
       ? ({ user: { id: OUTSIDER, email: 'outsider@example.com', name: 'Outsider' } } as never)
       : null,
+  authenticateSession: async (token: string) =>
+    token === 'outsider-session-token'
+      ? ({ user: { id: OUTSIDER, email: 'outsider@example.com', name: 'Outsider' } } as never)
+      : null,
   getTeamMembership: async () => null,
 })
 

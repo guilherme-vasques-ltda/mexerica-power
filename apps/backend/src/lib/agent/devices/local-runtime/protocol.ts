@@ -141,6 +141,7 @@ export const localRuntimeStatusSchema = z.object({
   privateRoomHost: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),
   whatsappBridge: z.boolean().optional(),
+  secureFileWrite: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
@@ -270,6 +271,8 @@ export type HolderMessage =
   | { t: 'close'; s: string }
   | { t: 'supersede'; conn: string; previous?: string }
   | { t: 'revoke' }
+  /** A session or token of the owner ended: check this tunnel's sign-in again. */
+  | { t: 'recheck' }
   /** Close what one person opened, of every team or only `teamId`'s; the tunnel and everyone else's streams stay. */
   | { t: 'revoke-actor'; actorId: string; teamId?: string; ackId?: string }
   /** Close every stream this team has open on the computer; the holder confirms what remains. */
