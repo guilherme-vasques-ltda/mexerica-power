@@ -38,6 +38,8 @@ export type AgentChatBody = {
   initialSessionConfig?: RuntimeDefaults
   /** The folder a new task works in, on the runtime it starts on. Honoured only on the owner's first turn. */
   workspace?: { kind: 'folder'; path: string }
+  /** The Mexerica project a new task opens in (MEP-500). Honoured only on the owner's first turn. */
+  mexericaProjectId?: string
   /** The open question this message answers; it is resolved when the turn is admitted. */
   decisionReplyTo?: string
   clientCapabilities?: {

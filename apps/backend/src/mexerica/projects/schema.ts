@@ -1,0 +1,123 @@
+// The shape of a Mexerica project (MEP-500): a name, the GitHub repositories its tasks and Bots
+// work on, each on one branch, the team's instructions for it, and who may see it.
+import { z } from 'zod'
+
+export const PROJECT_LIMITS = {
+  name: 80,
+  repos: 20,
+  instructions: 8_000,
+  members: 100,
+  folder: 48,
+} as const
+
+export type ProjectVisibility = 'team' | 'private' | 'members'
+
+export type ProjectRepo = { fullName: string; branch: string }
+
+/** One project of one team. `folder` is fixed when it is made, so a rename never moves a clone. */
+export type ProjectDoc = {
+  _id: string
+  teamId: string
+  name: string
+  folder: string
+  repos: ProjectRepo[]
+  instructions: string
+  visibility: ProjectVisibility
+  memberIds: string[]
+  createdBy: string
+  revision: number
+  createdAt: Date
+  updatedAt: Date
+}
+
+export const PROJECT_ID = /^[a-f0-9-]{36}$/u
+
+const ID = /^[A-Za-z0-9_-]{1,64}$/u
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/u
+
+/** A branch name git accepts and a shell cannot misread: no spaces, `..`, `@{`, or leading `-`. */
+export function isBranchName(value: string): boolean {
+  return (
+    value.length > 0 &&
+    value.length <= 200 &&
+    /^[A-Za-z0-9._/-]+$/u.test(value) &&
+    !value.startsWith('-') &&
+    !value.startsWith('/') &&
+    !value.endsWith('/') &&
+    !value.endsWith('.') &&
+    !value.endsWith('.lock') &&
+    !value.includes('..') &&
+    !value.includes('//')
+  )
+}
+
+const repo = z
+  .object({
+    fullName: z.string().regex(REPO),
+    branch: z.string().refine(isBranchName, 'Invalid branch name'),
+  })
+  .strict()
+
+const repos = z
+  .array(repo)
+  .max(PROJECT_LIMITS.repos)
+  .refine(
+    (list) => new Set(list.map((item) => item.fullName.toLowerCase())).size === list.length,
+    'Each repository is listed once',
+  )
+
+const name = z.string().trim().min(1).max(PROJECT_LIMITS.name)
+const visibility = z.enum(['team', 'private', 'members'])
+const memberIds = z.array(z.string().regex(ID)).max(PROJECT_LIMITS.members)
+const instructions = z.string().max(PROJECT_LIMITS.instructions)
+
+export const createProjectSchema = z
+  .object({
+    name,
+    repos: repos.default([]),
+    instructions: instructions.default(''),
+    visibility: visibility.default('team'),
+    memberIds: memberIds.default([]),
+  })
+  .strict()
+
+export const updateProjectSchema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    name: name.optional(),
+    repos: repos.optional(),
+    instructions: instructions.optional(),
+    visibility: visibility.optional(),
+    memberIds: memberIds.optional(),
+  })
+  .strict()
+
+export const linkBotSchema = z
+  .object({ projectId: z.string().regex(PROJECT_ID).nullable() })
+  .strict()
+
+export type CreateProject = z.infer<typeof createProjectSchema>
+export type UpdateProject = z.infer<typeof updateProjectSchema>
+
+/** The folder a name gives: plain lowercase letters, digits and dashes, never empty. */
+export function folderFor(projectName: string): string {
+  const slug = projectName
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]/u)
+    .filter(Boolean)
+    .join('-')
+    .slice(0, PROJECT_LIMITS.folder)
+    .split('-')
+    .filter(Boolean)
+    .join('-')
+
+  return slug || 'projeto'
+}
+
+/** Where a project's repositories live on a computer, under its home folder. */
+export const homeFolder = (folder: string) => `Mexerica/${folder}`
+
+/** The folder one repository is cloned into inside its project's folder. */
+export const repoFolder = (fullName: string) => fullName.split('/')[1] ?? fullName
