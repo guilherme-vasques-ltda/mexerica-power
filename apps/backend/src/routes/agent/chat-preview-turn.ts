@@ -10,7 +10,6 @@ import {
   runClaudeCodePreviewPrompt,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/codex-turn-failure'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { consumeTurnUsage } from '@/lib/claude-code-preview/preview-agent-update'
 import {
   createPreviewAssistantPartAccumulator,
@@ -39,6 +38,7 @@ import {
   handedOff,
   lostToReattach,
 } from './chat-preview-handoff'
+import { turnPermissions } from './chat-preview-permission'
 import { carriedUserMessages, preparePreviewTurn } from './chat-preview-prepare'
 import { createPreviewRunState, createPreviewToolLog, queuedHandOff } from './chat-preview-run'
 import { handlePreviewToolUpdate, trackSteerCutOff } from './chat-preview-tool-update'
@@ -47,7 +47,6 @@ import { turnSnapshots } from './turn-snapshots'
 
 import type { PreviewChatTurnArgs, TurnEnd } from './chat-preview-run'
 import type { PreviewDecision } from '@/lib/claude-code-preview/decision-waiter'
-import type { OpenAbPermissionHandler } from '@/lib/claude-code-preview/openab-acp-session'
 import type { UIMessage } from 'ai'
 
 export type { PreviewChatTurnArgs } from './chat-preview-run'
@@ -118,19 +117,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       orderedParts.appendTool(update.toolCallId)
     }
   }
-  const permissionRequest: OpenAbPermissionHandler = (request) =>
-    handleOpenAbPermissionRequest({
-      userId: actorUserId,
-      conversationOwnerUserId: userId,
-      conversationId: sessionId,
-      request,
-      knownTool: toolLog.states.get(request.toolCall.toolCallId),
-      emit: state.emit,
-      handleTool,
-      signal: state.signal,
-      onDecision: adopt,
-      run,
-    })
   const systemPrompt = appendMcpServerNotices(
     brandSystemPrompt(prepared.systemPrompt),
     access.notices,
@@ -196,7 +182,10 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         }
         handleTool(update)
       },
-      onPermissionRequest: permissionRequest,
+      onPermissionRequest: turnPermissions(args, state, access.mcpServers, toolLog, {
+        handleTool,
+        onDecision: adopt,
+      }),
     })
 
   const persistInterrupted = async (error: unknown) =>

@@ -157,3 +157,72 @@ test('brief and route views parse defensively', () => {
   assert.equal(view.usage.runs, 3)
   assert.equal(view.runtimes[0].ready, true)
 })
+
+test('autonomy accepts only a rule digest, a safe revision and an explicit decision', () => {
+  const id = 'ab'.repeat(32)
+  const op = { kind: 'autonomy', id, revision: 3, decision: 'enable', prompt: 'private' } as const
+
+  assert.deepEqual(bergaRequest(team, op), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autonomy/${id}/answer`,
+    body: { revision: 3, decision: 'enable' },
+  })
+  for (const change of [
+    { id: '../tower' },
+    { id: 'z'.repeat(64) },
+    { id: id.slice(1) },
+    { decision: true },
+    { decision: 'allow' },
+    { revision: -1 },
+    { revision: 0.1 },
+    { revision: Number.MAX_SAFE_INTEGER + 1 },
+  ])
+    assert.throws(() => bergaRequest(team, { ...op, ...change } as BergaOperation))
+})
+
+test('tower drops unreviewable suggestions and unknown reads, preserving exact handoff text', () => {
+  const base = {
+    id: 'b'.repeat(64),
+    revision: 2,
+    status: 'suggested',
+    kind: 'handoff',
+    origin: 'Agenda',
+    originSessionId: 'private',
+    target: 'Inbox',
+    title: '  Title  ',
+    prompt: '  Details\n  with spacing  ',
+    uses: 0,
+    approvedAt: [1, 2, 3, 4, 5].map((day) => new Date(2026, 1, day).toISOString()),
+  }
+  const rules = [
+    { ...base, approvedAt: [] },
+    { ...base, secret: 'private' },
+    { ...base, prompt: undefined },
+    { ...base, revision: -1 },
+    { ...base, status: 'yes' },
+    { ...base, kind: 'read', tool: 'unknown' },
+  ]
+  const page = parseTower({ items: [], autonomy: { days: 30, maxUses: 10, rules } })
+
+  assert.deepEqual(page.autonomy?.rules, [base])
+  assert.equal(
+    parseTower({ items: [], autonomy: { days: 31, maxUses: 10, rules } }).autonomy,
+    undefined,
+  )
+  assert.equal(parseTower({ items: [] }).autonomy, undefined)
+})
+
+test('the brief suggestion flag is read-only and never counts as an interruption', () => {
+  const brief = parseBrief({ items: [], autonomySuggested: true })
+
+  assert.equal(brief.autonomySuggested, true)
+  assert.equal(brief.interrupt, false)
+  assert.equal('autonomySuggested' in brief.preferences, false)
+  assert.equal(parseBrief({ items: [], autonomySuggested: 'true' }).autonomySuggested, undefined)
+  assert.throws(() =>
+    bergaRequest(team, {
+      kind: 'preferences',
+      preferences: { autonomySuggested: true },
+    } as unknown as BergaOperation),
+  )
+})

@@ -41,6 +41,12 @@ export type ConnectionPolicyStore = {
 const collection = (): Collection<StoredConnectionPolicy> =>
   db().collection<StoredConnectionPolicy>('mexerica_connection_policies')
 
+export const connectionPolicyRevisions = (teamId: string, ids: string[]) =>
+  collection()
+    .find({ teamId, botId: { $in: ids } }, { projection: { botId: 1, connection: 1, revision: 1 } })
+    .sort({ botId: 1, connection: 1 })
+    .toArray()
+
 let indexes: Promise<unknown> | undefined
 
 function ensureIndexes() {

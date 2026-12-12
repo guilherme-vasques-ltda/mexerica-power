@@ -4,6 +4,7 @@ import { isBot } from '@/lib/agent/db/access'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
+import { authorizeHandoff, freshHandoff, noteHandoff } from './autonomy-handoff'
 import { berga } from './hooks'
 import { emptyBergaCredentials } from './permissions'
 import { proposals } from './proposal-store'
@@ -43,25 +44,29 @@ async function target(scope: Scope, sessionId: string) {
 }
 
 export async function proposeBerga(
-  actor: ThreadActor & { originChannelId?: string },
+  actor: ThreadActor & { originChannelId?: string; ownerRequestId?: string },
   turnKey: string,
   action: Action,
 ) {
   const { userId, teamId, sessionId, locale } = actor
   const filter = { teamId, userId, originSessionId: sessionId }
-  const _id = createHash('sha256')
-    .update(JSON.stringify([teamId, userId, sessionId, turnKey, action.kind]))
-    .digest('hex')
 
   if (action.kind === 'handoff' && sessionId === action.botId) {
     throw new AppError(409, 'berga_self', 'Choose another bot.')
   }
   const name = action.kind === 'bot' ? action.name : await target(actor, action.botId)
+  const ownerEvent =
+    action.kind === 'handoff' ? await freshHandoff(actor, turnKey).catch(() => null) : null
+  const key = actor.originChannelId && ownerEvent ? ['post', ownerEvent] : turnKey
+  const _id = createHash('sha256')
+    .update(JSON.stringify([teamId, userId, sessionId, key, action.kind]))
+    .digest('hex')
   const proposal = await proposals().findOneAndUpdate(
     { _id, ...filter },
     {
       $setOnInsert: {
         ...filter,
+        ...(ownerEvent ? { ownerEvent } : {}),
         ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
         locale,
         action,
@@ -76,13 +81,35 @@ export async function proposeBerga(
 
   if (
     !proposal ||
+    proposal.originChannelId !== actor.originChannelId ||
     JSON.stringify(proposal.action) !== JSON.stringify(action) ||
     proposal.expiresAt <= new Date()
   ) {
     throw new AppError(409, 'berga_proposal_conflict', 'Start a new turn for a different proposal.')
   }
 
-  return { ...card(proposal), decision: proposal.decision ?? 'pending' }
+  return resolveProposal(proposal, ownerEvent)
+}
+
+async function resolveProposal(proposal: Proposal, ownerEvent: string | null | undefined) {
+  const { userId, teamId, _id } = proposal
+
+  if (
+    ownerEvent &&
+    ownerEvent === proposal.ownerEvent &&
+    (await authorizeHandoff(proposal).catch(() => false))
+  ) {
+    // The usual proposal lease, owner checks, route and native dispatch are still mandatory.
+    const receipt = await answer({ userId, teamId }, _id, true, true)
+
+    return { ...card(proposal), decision: 'accept' as const, requestId: receipt.requestId }
+  }
+
+  return {
+    ...card(proposal),
+    decision: proposal.decision ?? 'pending',
+    ...(proposal.result?.requestId ? { requestId: proposal.result.requestId } : {}),
+  }
 }
 
 export async function listBergaProposals(scope: Scope) {
@@ -146,7 +173,16 @@ async function fulfill({
   return { sessionId: newBotId }
 }
 
-export async function answerBergaProposal(scope: Scope, id: string, accept: boolean) {
+export function answerBergaProposal(scope: Scope, id: string, accept: boolean) {
+  return answer(scope, id, accept, false)
+}
+
+async function answer(
+  scope: Scope,
+  id: string,
+  accept: boolean,
+  automatic: boolean,
+): Promise<Receipt> {
   const now = new Date()
   const key = { ...scope, _id: id, expiresAt: { $gt: now } }
   const leaseUntil = new Date(now.getTime() + 120_000)
@@ -157,10 +193,10 @@ export async function answerBergaProposal(scope: Scope, id: string, accept: bool
       result: { $exists: false },
       $or: [
         { decision: { $exists: false } },
-        ...(accept ? [{ decision, leaseUntil: { $lt: now } }] : []),
+        ...(accept && !automatic ? [{ decision, leaseUntil: { $lt: now } }] : []),
       ],
     },
-    { $set: accept ? { decision, leaseUntil } : { decision, result: {} } },
+    { $set: accept ? { decision, leaseUntil, automatic } : { decision, result: {} } },
     { returnDocument: 'after' },
   )
 
@@ -171,17 +207,23 @@ export async function answerBergaProposal(scope: Scope, id: string, accept: bool
     if (previous.result && previous.decision === decision) return previous.result
     throw new AppError(409, 'berga_proposal_answered', 'This proposal already has an answer.')
   }
-  if (!accept) return {}
+  if (!accept) {
+    await noteHandoff(claimed, false)
+
+    return {}
+  }
   try {
     const result = await fulfill(claimed)
 
     await proposals().updateOne({ ...scope, _id: id, leaseUntil }, { $set: { result } })
 
+    await noteHandoff(claimed, true, result.requestId)
+
     return result
   } catch (error) {
     await proposals().updateOne(
       { ...scope, _id: id, leaseUntil },
-      { $unset: { decision: '', leaseUntil: '' } },
+      { $unset: { decision: '', leaseUntil: '', automatic: '' } },
     )
     throw error
   }
