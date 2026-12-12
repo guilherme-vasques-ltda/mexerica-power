@@ -282,14 +282,15 @@ export class RuntimeTunnelClient {
 
       return
     }
-    const send =
+    const transport =
       purpose === 'transport'
         ? projectTransport(
             runtime,
             () => this.streams.get(s)?.runtime === runtime,
             this.deps.projectMemory,
           )
-        : (data: string) => runtime.send(data)
+        : undefined
+    const send = transport ?? ((data: string) => runtime.send(data))
     const stream = { runtime, pending: [] as string[], send }
 
     this.streams.set(s, stream)
@@ -302,6 +303,7 @@ export class RuntimeTunnelClient {
     runtime.addEventListener('message', (event) => {
       if (this.streams.get(s) !== stream) return
       if (typeof event.data === 'string') {
+        transport?.acknowledge(event.data)
         if (purpose === 'transport' && this.deps.projectMemory && promptEcho(event.data)) return
         this.send({ t: 'data', s, d: event.data })
       }

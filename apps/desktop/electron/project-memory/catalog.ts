@@ -38,7 +38,7 @@ async function identity(folder: string) {
   return digest([await realpath(folder), stat.dev, stat.ino, stat.birthtimeNs].join('\0'))
 }
 
-type Change = Exclude<ProjectCommand, { kind: 'list' } | { kind: 'pick' }>
+type Change = Exclude<ProjectCommand, { kind: 'list' | 'pick' | 'sync' }>
 type Inspect = NonNullable<ProjectResult['sources']>[number]
 
 /** Only the main process can mint grants, directly from a native folder picker.

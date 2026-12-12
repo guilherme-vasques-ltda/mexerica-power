@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
+
 import type { SocketLike } from './tunnel-streams.ts'
 
 const META = 'ai.mexerica/projectMemory'
@@ -130,11 +132,39 @@ export function projectTransport(
   runtime: SocketLike,
   current: () => boolean,
   reader?: ProjectMemoryReader,
-): (data: string) => void {
+) {
+  // Multiplexed transport. Never retain project content or paths. Wait for a
+  // completed prompt before suppressing the next copy, so errors can retry.
+  const receipts = new Map<number, { key: string; digest: string }>()
+  const sent = new Map<string, { digest: string; at: number }>()
+  const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
+  const acknowledge = (data: string) => {
+    if (!receipts.size || !data.includes('"id"')) return
+    try {
+      const response = JSON.parse(data) as {
+        id?: unknown
+        jsonrpc?: unknown
+        method?: unknown
+        error?: unknown
+        result?: { stopReason?: unknown }
+      } | null
+
+      if (typeof response?.id !== 'number') return
+      const entry = receipts.get(response.id)
+
+      if (!entry || response.jsonrpc !== '2.0' || response.method) return
+      receipts.delete(response.id)
+      if (response.error || response.result?.stopReason !== 'end_turn') return
+      if (sent.size >= 128) sent.delete(sent.keys().next().value ?? '')
+      sent.set(entry.key, { digest: entry.digest, at: Date.now() })
+    } catch {
+      /* Invalid frames remain the transport's responsibility. */
+    }
+  }
   let pending: ((text?: string) => void) | undefined
   const live = () => current() && runtime.readyState === 1
 
-  return (data) => {
+  const send = (data: string) => {
     pending?.()
     if (!live()) return
     const request = extract(data)
@@ -169,6 +199,14 @@ export function projectTransport(
           Date.now() < expiresAt &&
           reader.userId() === userId
         ) {
+          const key = hash([userId, teamId, sessionId, frame.params?.sessionId, path])
+          const digest = hash(text)
+          const previous = sent.get(key)
+
+          if (previous?.digest === digest && Date.now() - previous.at < 300_000)
+            return runtime.send(plain)
+          if (receipts.size >= 128) receipts.delete(receipts.keys().next().value ?? 0)
+          if (typeof frame.id === 'number') receipts.set(frame.id, { key, digest })
           prompt.unshift({ type: 'text', text })
           runtime.send(JSON.stringify(frame))
         } else runtime.send(plain)
@@ -181,4 +219,6 @@ export function projectTransport(
     pending = finish
     void lookup(reader, { userId, teamId, path, sessionId, query }).then(finish)
   }
+
+  return Object.assign(send, { acknowledge })
 }

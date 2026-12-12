@@ -5,6 +5,7 @@ import { withTransaction } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 import { revokeDriveMembership } from '@/mexerica/drive/departure'
+import { revokeProjectMembership } from '@/mexerica/shared-projects/store'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -77,7 +78,10 @@ export async function removeUserFromTeam(
     )
 
     removed = result.modifiedCount > 0
-    if (removed) await revokeDriveMembership(teamId, userId, session)
+    if (removed) {
+      await revokeDriveMembership(teamId, userId, session)
+      await revokeProjectMembership(teamId, userId, session)
+    }
   })
 
   return removed ? 'removed' : 'member_not_found'
@@ -203,7 +207,10 @@ export async function leaveTeam(teamId: string, actorUserId: string): Promise<Le
     )
 
     removed = result.modifiedCount > 0
-    if (removed) await revokeDriveMembership(teamId, actorUserId, session)
+    if (removed) {
+      await revokeDriveMembership(teamId, actorUserId, session)
+      await revokeProjectMembership(teamId, actorUserId, session)
+    }
   })
 
   if (removed) return 'left'

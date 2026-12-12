@@ -11,7 +11,7 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { projectName } from '../../lib/taskProjects'
 
-import { LinkedDocument } from './LinkedDocuments'
+import { LinkedDocument, LinkedSharedProject } from './LinkedDocuments'
 import { useMemoryProjects } from './projects'
 
 import type { MemoryProject, ProjectCommand, ProjectResult } from './contract'
@@ -227,6 +227,11 @@ export function ProjectEditor({
             onChange={(wikiId) => change({ wikiId })}
           />
         </div>
+        <LinkedSharedProject
+          teamId={teamId}
+          value={draft.sharedId}
+          onChange={(sharedId) => change({ sharedId })}
+        />
         {project?.enabled && enabled && project.folders.join('\0') === folders.join('\0') && (
           <>
             <Button

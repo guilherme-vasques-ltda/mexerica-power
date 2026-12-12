@@ -87,7 +87,8 @@ function matches(query: string, evidence: Evidence[], drive: ProjectSource[]) {
       const normalized = normalize(section)
       const title = normalized.split('\n', 1)[0]
       let offset = -1
-      let score = rule || file.path.startsWith('Decision-') ? 1 : 0
+      let score =
+        rule || file.path.startsWith('Decision-') || file.path.startsWith('Shared-note-') ? 1 : 0
 
       for (const term of terms) {
         const pos = normalized.indexOf(term)
@@ -117,8 +118,11 @@ function matches(query: string, evidence: Evidence[], drive: ProjectSource[]) {
     for (const file of repo.files) add(file, path.basename(repo.folder), i === 0)
   }
   for (const file of drive)
-    if (!sensitive(file.text))
-      add(file, file.path.startsWith('Decision-') ? 'Mexerica' : 'Drive', false)
+    if (!sensitive(file.text)) {
+      const shared = file.path.startsWith('Shared-')
+
+      add(file, shared || file.path.startsWith('Decision-') ? 'Mexerica' : 'Drive', false)
+    }
 
   return hits.sort((a, b) => b.score - a.score)
 }

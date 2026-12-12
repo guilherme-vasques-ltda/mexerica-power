@@ -279,3 +279,40 @@ test('hidden model context cannot change the local search or trigger it on an em
   await setImmediate()
   assert.deepEqual(seen, ['Where are the tests?'])
 })
+
+test('repeat prompts still check access and suppress only an acknowledged, unchanged project in this session', async (t) => {
+  let value: string | undefined = 'First note'
+  let reads = 0
+  const { runtime, send } = setup(t, {
+    userId: () => grant.userId,
+    read: async () => {
+      reads++
+
+      return value
+    },
+  })
+
+  runtime.open()
+  const turn = async (inner = 'inner') => {
+    const frame = request()
+
+    frame.params.sessionId = inner
+    send(JSON.stringify(frame))
+    await setImmediate()
+    const parts = JSON.parse(runtime.sent.at(-1)!).params.prompt
+
+    return parts.length === prompt.length ? undefined : parts[0].text
+  }
+
+  assert.equal(await turn(), 'First note')
+  runtime.message(JSON.stringify({ id: 8, jsonrpc: '2.0', error: { code: 1 } }))
+  assert.equal(await turn(), 'First note')
+  runtime.message(JSON.stringify({ id: 8, jsonrpc: '2.0', result: { stopReason: 'end_turn' } }))
+  assert.equal(await turn(), undefined)
+  assert.equal(await turn('different'), 'First note')
+  value = 'Corrected note'
+  assert.equal(await turn(), 'Corrected note')
+  value = undefined
+  assert.equal(await turn(), undefined)
+  assert.equal(reads, 6)
+})

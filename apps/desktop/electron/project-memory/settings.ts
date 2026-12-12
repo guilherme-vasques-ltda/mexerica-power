@@ -19,6 +19,8 @@ export function projectSettings(draft: MemoryProject, previous?: MemoryProject):
     /[\p{Cc}\p{Cf}]/u.test(name) ||
     /\p{Cf}/u.test(note) ||
     typeof enabled !== 'boolean' ||
+    (draft.sharedId !== undefined &&
+      (typeof draft.sharedId !== 'string' || !/^[a-f0-9]{24}$/.test(draft.sharedId))) ||
     ![wikiId, personalId].every((id) => typeof id === 'string' && /^[\w-]{0,128}$/.test(id)) ||
     !Array.isArray(folders) ||
     !folders.length ||
@@ -48,6 +50,7 @@ export function projectSettings(draft: MemoryProject, previous?: MemoryProject):
     enabled,
     wikiId,
     personalId,
+    ...(draft.sharedId ? { sharedId: draft.sharedId } : {}),
     folders,
   }
 }

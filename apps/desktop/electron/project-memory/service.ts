@@ -11,6 +11,7 @@ import { pickPaths } from '../main/dialogs.ts'
 import { ProjectCatalog } from './catalog.ts'
 import { digest } from './sources-git.ts'
 import { sensitive } from './sources.ts'
+import { sync, sharedSources } from './sync.ts'
 
 import type { Scope } from './catalog.ts'
 import type { DriveDoc } from '../../src/mexerica/drive/contract.ts'
@@ -49,6 +50,12 @@ async function projectMemory(
   const store = catalog()
 
   switch (cmd.kind) {
+    case 'sync': {
+      const writing = cmd.request.action === 'create' || cmd.request.action === 'edit'
+      const folders = writing ? store.list(scope).flatMap((project) => project.folders) : []
+
+      return sync(account, teamId, cmd.request, undefined, folders)
+    }
     case 'list':
       return { projects: store.list(scope) }
     case 'pick': {
@@ -70,6 +77,16 @@ async function projectMemory(
           cmd.project.decisions?.some((d) => sensitive(d.text)))
       )
         return { projects: store.list(scope), sensitive: true }
+
+      if (cmd.kind === 'save' && cmd.project.sharedId) {
+        const previous = store.list(scope).find((p) => p.id === cmd.project.id)
+
+        if (previous?.sharedId !== cmd.project.sharedId) {
+          const linked = await sync(account, teamId, { action: 'read', id: cmd.project.sharedId })
+
+          if (linked.shared?.id !== cmd.project.sharedId) throw new Error('Unavailable project')
+        }
+      }
 
       return store.change(scope, cmd)
     }
@@ -106,7 +123,17 @@ async function references(account: SignedIn, teamId: string, project: MemoryProj
     ]
   }
 
-  return (await Promise.all([load(project.wikiId, true), load(project.personalId, false)])).flat()
+  const files = (
+    await Promise.all([load(project.wikiId, true), load(project.personalId, false)])
+  ).flat()
+
+  if (project.sharedId) {
+    const shared = await sharedSources(account, teamId, project.sharedId).catch(() => [])
+
+    files.push(...shared)
+  }
+
+  return files
 }
 
 export async function projectPromptMemory(input: {
