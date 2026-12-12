@@ -1,9 +1,12 @@
+import { accountsPath, parseAccounts } from './accounts-contract.ts'
 import { parseMetering } from './metering-contract.ts'
 import { list, MONTH, num, record, str } from './parse.ts'
 
+import type { AccountsPage, AccountsQuery } from './accounts-contract.ts'
 import type { MeteringReport } from './metering-contract.ts'
 
 export type { CostRow, KeySource, MeteringReport } from './metering-contract.ts'
+export * from './accounts-contract.ts'
 
 /**
  * What the management panel reads from the server's admin routes, and the one way the renderer
@@ -23,6 +26,7 @@ export type AdminOp =
   | { kind: 'finops'; range: FinopsRange }
   | { kind: 'audit'; before?: string }
   | { kind: 'person'; userId: string }
+  | ({ kind: 'accounts' } & AccountsQuery)
 
 export type Windows = { today: number; last7d: number; last30d: number }
 
@@ -97,6 +101,7 @@ export type AdminResults = {
   finops: FinopsSummary
   audit: AuditEntry[]
   person: PersonRecord
+  accounts: AccountsPage
 }
 
 const ID = /^[a-f0-9]{24}$/
@@ -132,6 +137,8 @@ export function adminPath(op: AdminOp): string {
       if (!ID.test(op.userId)) throw new Error('Invalid person')
 
       return `/admin/directory/users/${op.userId}`
+    case 'accounts':
+      return accountsPath(op)
     default:
       throw new Error('Unknown admin read')
   }
@@ -289,4 +296,5 @@ export const ADMIN_PARSERS: {
   finops: parseFinops,
   audit: parseAudit,
   person: parsePerson,
+  accounts: parseAccounts,
 }

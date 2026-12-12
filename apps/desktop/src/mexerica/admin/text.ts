@@ -1,7 +1,12 @@
 import { locale } from '../../i18n/index.ts'
 
+import { ES } from './text-es.ts'
+import { PT_BR } from './text-pt.ts'
+
+import type { SignInMethod } from './contract.ts'
+
 /**
- * The management panel is an internal tool: its words exist in English and Portuguese only, kept
+ * The management panel is an internal tool: its words exist in English, Portuguese and Spanish only, kept
  * here instead of the app's nine locale files. Any other language reads the English.
  */
 const EN = {
@@ -114,128 +119,46 @@ const EN = {
   serviceWebSearch: 'Web search',
   serviceJev: 'Jev',
   serviceImage: 'Image generation',
+  tabAccounts: 'Sign-ups',
+  accountsTitle: 'Who signed up',
+  accountsHint:
+    'Every account on this server. Only account details: no conversation content. Countries are the two-letter code Cloudflare reports; the IP address is never kept.',
+  searchAccounts: 'Search by e-mail or name',
+  sortBy: 'Sort by',
+  sortCreated: 'Sign-up date',
+  sortLastUse: 'Last use',
+  sortEmail: 'E-mail',
+  sortName: 'Name',
+  orderDesc: 'Newest first',
+  orderAsc: 'Oldest first',
+  colJoined: 'Signed up',
+  colSignIn: 'Signs in with',
+  colLastUse: 'Last use',
+  colSignupCountry: 'Country at sign-up',
+  colLastCountry: 'Country at last sign-in',
+  methodEmail: 'E-mail',
+  methodGoogle: 'Google',
+  methodApple: 'Apple',
+  methodOidc: 'Company sign-in',
+  noAccounts: 'No account matches.',
+  accountsShown: 'accounts',
 }
 
 export type AdminTextKey = keyof typeof EN
 
-const PT_BR: Record<AdminTextKey, string> = {
-  nav: 'Gestão',
-  title: 'Gestão',
-  description:
-    'Números deste servidor, visíveis só para os admins dele. Só contagens e somas: nenhum conteúdo de conversa.',
-  timezone: 'As janelas são contadas em UTC; os horários aparecem em America/Sao_Paulo.',
-  tabOverview: 'Visão geral',
-  tabUsage: 'Consumo',
-  tabPeople: 'Pessoas',
-  tabAudit: 'Auditoria',
-  loadFailed: 'Não foi possível carregar estes números',
-  retry: 'Tentar de novo',
-  notOnServer: 'Este servidor ainda não oferece estes números.',
-  activePeople: 'Pessoas ativas',
-  activeHint: 'Pessoas cuja mensagem rodou um turno de bot',
-  day: 'Hoje (24h)',
-  week: '7 dias',
-  month: '30 dias',
-  stickiness: 'DAU / MAU',
-  signups: 'Cadastros',
-  total: 'Total',
-  newToday: 'Novos hoje',
-  new7d: 'Novos em 7 dias',
-  new30d: 'Novos em 30 dias',
-  activation: 'Primeiro uso de bot (30 dias)',
-  teams: 'Equipes',
-  activeTeams24h: 'Ativas em 24h',
-  activeTeams7d: 'Ativas em 7 dias',
-  activeTeams30d: 'Ativas em 30 dias',
-  bots: 'Bots',
-  botsTotal: 'Bots',
-  botsPublic: 'Compartilhados com a equipe',
-  botsActive7d: 'Ativos em 7 dias',
-  botsActive30d: 'Ativos em 30 dias',
-  botsCreated30d: 'Criados em 30 dias',
-  month_: 'Mês',
-  mexericaAi: 'Mexerica AI',
-  requests: 'Pedidos',
-  failed: 'Com falha',
-  tokensIn: 'Tokens de entrada',
-  tokensOut: 'Tokens de saída',
-  estimatedCost: 'Custo estimado',
-  people: 'Pessoas',
-  byPlan: 'Por plano',
-  plan: 'Plano',
-  planNone: 'nenhum',
-  transcription: 'Transcrição e tradução',
-  minutes: 'Minutos',
-  chars: 'Caracteres traduzidos',
-  models: 'Modelos dos bots (Claude Code, Codex e outros)',
-  range: 'Período',
-  range7d: 'Últimos 7 dias',
-  range30d: 'Últimos 30 dias',
-  rangeLastMonth: 'Mês passado',
-  tokens: 'Tokens',
-  provider: 'Provedor',
-  team: 'Equipe',
-  unpriced: 'Alguns modelos não têm preço neste servidor; o custo é um piso.',
-  costNote: 'Estimado pelo preço de tabela; nada aqui é cobrado.',
-  topPeople: 'Quem mais usou neste mês',
-  topHint: 'Pelo id interno. O e-mail só aparece ao abrir a ficha.',
-  noTeam: 'Sem equipe',
-  noUse: 'Nenhum uso registrado neste mês.',
-  openRecord: 'Abrir ficha',
-  closeRecord: 'Fechar',
-  record: 'Ficha',
-  name: 'Nome',
-  email: 'E-mail',
-  since: 'Conta desde',
-  aiThisMonth: 'Mexerica AI neste mês',
-  auditTitle: 'Quem viu o quê',
-  auditHint: 'Cada rota de admin aberta, guardada por 13 meses. Buscas não são guardadas.',
-  when: 'Quando',
-  admin: 'Admin',
-  route: 'Rota',
-  status: 'Status',
-  loadMore: 'Carregar mais',
-  noAudit: 'Nada registrado ainda.',
-  tabMetering: 'Medição',
-  tabCost: 'Custo',
-  meteringHint:
-    'Cada uso de um serviço medido, contado uma vez. O uso com a chave da própria pessoa mostra a procura e não custa nada a este servidor. Guardado por 13 meses.',
-  costHint:
-    'Estimado pela tabela de custo definida neste servidor; nada aqui é cobrado. Uso com chave própria não custa nada.',
-  uses: 'Usos',
-  service: 'Serviço',
-  key: 'Chave',
-  keyOurs: 'Chave do servidor',
-  keyOwn: 'Chave própria',
-  units: 'Unidades',
-  ownKeyUses: 'Usos com chave própria',
-  unpricedUses: 'Alguns usos com a chave do servidor ainda não têm preço; o custo é um piso.',
-  noMetering: 'Nada medido neste mês.',
-  costByService: 'Custo por serviço',
-  costByDay: 'Custo por dia',
-  day_: 'Dia (UTC)',
-  topPayers: 'Maior custo por pessoa',
-  topTeams: 'Maior custo por equipe',
-  topBots: 'Maior custo por Bot',
-  person: 'Pessoa',
-  bot: 'Bot',
-  unitSeconds: 'Minutos',
-  unitChars: 'Caracteres',
-  serviceMexericaAi: 'Mexerica AI',
-  serviceVoiceLive: 'Voz ao vivo',
-  serviceTranscription: 'Transcrição',
-  serviceTranslation: 'Tradução',
-  serviceWebSearch: 'Busca na web',
-  serviceJev: 'Jev',
-  serviceImage: 'Geração de imagem',
+const TEXTS: Record<'en' | 'pt-BR' | 'es', Record<AdminTextKey, string>> = {
+  en: EN,
+  'pt-BR': PT_BR,
+  es: ES,
 }
 
 export function adminText(key: AdminTextKey, language: string = locale): string {
-  return (language === 'pt-BR' ? PT_BR : EN)[key]
+  return TEXTS[language === 'pt-BR' || language === 'es' ? language : 'en'][key]
 }
 
 export const ADMIN_TEXT_KEYS = Object.keys(EN) as AdminTextKey[]
 export const ADMIN_TEXT_PT_BR = PT_BR
+export const ADMIN_TEXT_ES = ES
 
 /** Numbers and money in the app's language. */
 export function adminNumber(value: number, language: string = locale): string {
@@ -267,3 +190,27 @@ export const shortId = (id: string) => (id.length > 6 ? `…${id.slice(-6)}` : i
 
 /** The plan a request ran under; "none" until plans exist on this server. */
 export const planLabel = (plan: string) => (plan === 'none' ? adminText('planNone') : plan)
+
+const METHOD_KEY = {
+  email: 'methodEmail',
+  google: 'methodGoogle',
+  apple: 'methodApple',
+  oidc: 'methodOidc',
+} as const satisfies Record<SignInMethod, AdminTextKey>
+
+export const signInLabel = (method: SignInMethod, language: string = locale) =>
+  adminText(METHOD_KEY[method], language)
+
+/** A two-letter country as its name in the app's language, with the code beside it; "—" when unknown. */
+export function accountCountry(code: string | null, language: string = locale): string {
+  if (!code) return '—'
+  let name: string | undefined
+
+  try {
+    name = new Intl.DisplayNames([language], { type: 'region' }).of(code)
+  } catch {
+    name = undefined
+  }
+
+  return name && name !== code ? `${name} (${code})` : code
+}
