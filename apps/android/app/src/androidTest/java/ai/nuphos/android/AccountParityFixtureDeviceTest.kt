@@ -323,8 +323,8 @@ class AccountParityFixtureDeviceTest {
         draftTeam = true
         awaitText(app.getString(R.string.profile_consent_title))
         tap(app.getString(R.string.profile_consent_agree))
-        compose.waitUntil(8_000) { compose.onAllNodesWithTag("new-task-open").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-        compose.onNodeWithTag("new-task-open").performClick()
+        compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+        compose.onNodeWithTag("home-create").performClick()
         val text = "  activity draft\n  "
         compose.onNodeWithContentDescription(app.getString(R.string.composer_ask_nuphos)).performTextReplacement(text)
         val auth = app.authSession
@@ -369,7 +369,12 @@ class AccountParityFixtureDeviceTest {
         awaitText("Draft chat one")
         // The new-chat composer stays composed at zero size behind an open chat.
         val laidOut = SemanticsMatcher("has a size") { it.size.width > 0 && it.size.height > 0 }
-        fun input() = compose.onNode(hasContentDescription(app.getString(R.string.composer_ask_nuphos)) and laidOut)
+        // A chat's composer stays disabled until that chat has loaded.
+        val ready = hasContentDescription(app.getString(R.string.composer_ask_nuphos)) and laidOut and isEnabled()
+        fun input(): SemanticsNodeInteraction {
+            compose.waitUntil(8_000) { compose.onAllNodes(ready).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            return compose.onNode(ready)
+        }
         fun backToHistory() {
             compose.onNodeWithContentDescription(app.getString(R.string.chat_back)).performClick()
             compose.waitUntil(8_000) { compose.onAllNodesWithText("Draft chat one", useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
@@ -384,16 +389,16 @@ class AccountParityFixtureDeviceTest {
             compose.waitUntil(8_000) { compose.onAllNodesWithContentDescription(app.getString(R.string.chat_back)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
         }
         try {
-            compose.onNodeWithTag("new-task-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            compose.onNodeWithTag("home-create").performClick()
             input().performTextReplacement(" new first team ")
             openChat("Draft chat one")
-            compose.waitUntil(8_000) { count("GET", "/agent/conversations/draft-one") > 0 }
             input().performTextReplacement("  A\n ")
             backToHistory()
-            compose.onNodeWithTag("new-task-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            compose.onNodeWithTag("home-create").performClick()
             input().assertTextEquals(" new first team ")
             openChat("Draft chat two")
-            compose.waitUntil(8_000) { count("GET", "/agent/conversations/draft-two") > 0 }
             input().assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
             input().performTextReplacement(" B ")
             backToHistory()
@@ -407,16 +412,19 @@ class AccountParityFixtureDeviceTest {
             // selection hook with an authorized fixture team, then verify real composer UI.
             compose.runOnIdle { agent.select(agent.teams.single { it.id == "bbbbbbbbbbbbbbbbbbbbbbbb" }) }
             compose.waitUntil(8_000) { agent.selectedTeam?.id == "bbbbbbbbbbbbbbbbbbbbbbbb" && agent.phase == ai.nuphos.android.session.AgentStore.Phase.Loaded }
-            compose.onNodeWithTag("new-task-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            compose.onNodeWithTag("home-create").performClick()
             input().assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
             input().performTextReplacement(" other team ")
             compose.runOnIdle { agent.select(agent.teams.single { it.id == "aaaaaaaaaaaaaaaaaaaaaaaa" }) }
             awaitText("Draft chat one")
-            compose.onNodeWithTag("new-task-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            compose.onNodeWithTag("home-create").performClick()
             input().assertTextEquals(" new first team ")
             compose.runOnIdle { agent.select(agent.teams.single { it.id == "bbbbbbbbbbbbbbbbbbbbbbbb" }) }
             compose.waitUntil(8_000) { agent.selectedTeam?.id == "bbbbbbbbbbbbbbbbbbbbbbbb" && agent.phase == ai.nuphos.android.session.AgentStore.Phase.Loaded }
-            compose.onNodeWithTag("new-task-open").performClick()
+            compose.waitUntil(8_000) { compose.onAllNodes(hasTestTag("home-create") and isEnabled()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            compose.onNodeWithTag("home-create").performClick()
             input().assertTextEquals(" other team ")
         } finally {
             // Restore only the preference this fixture's explicit selection wrote.

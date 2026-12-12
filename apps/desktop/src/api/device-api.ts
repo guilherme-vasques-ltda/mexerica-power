@@ -46,6 +46,7 @@ export const deviceApi = {
   onLocalRuntimeState: (cb: (state: LocalRuntimeState) => void) =>
     window.api.onLocalRuntimeState(cb),
   localRuntimeRefresh: () => window.api.localRuntimeRefresh(),
+  localRuntimeAdopt: (provider: LocalAgentProvider) => window.api.localRuntimeAdopt(provider),
   localRuntimeFindInstalled: () => window.api.localRuntimeFindInstalled(),
   localRuntimeRefreshModels: (pickerOpened?: boolean) =>
     window.api.localRuntimeRefreshModels(pickerOpened),
@@ -85,6 +86,11 @@ export const deviceApi = {
     teamId: string,
     access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
   ) => window.api.deviceSetComputerAccess(deviceId, teamId, access),
+  deviceSetMemoryProtection: (
+    deviceId: string,
+    teamId: string,
+    prefs: { enabled: boolean; stopDocker: boolean },
+  ) => window.api.deviceSetMemoryProtection(deviceId, teamId, prefs),
   boxJoinToken: () => window.api.boxJoinToken(),
   sshHosts: () => window.api.sshHosts(),
   sshJoin: (id: string, target: string) => window.api.sshJoin(id, target),

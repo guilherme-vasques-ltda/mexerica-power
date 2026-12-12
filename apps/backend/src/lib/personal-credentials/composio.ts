@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Gmail, Google Drive and Google Calendar through Composio-managed auth, for
-// teams that have not added their own Google OAuth client. Composio holds the Google grant;
+// teams that have not added their own Google OAuth client, and Outlook, OneDrive and
+// Microsoft Teams, which only connect this way. Composio holds the Google grant;
 // Nuphos keeps only the connected account id and runs tools through it with
 // its own server-side API key. https://docs.composio.dev/docs/authenticating-users
 import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
@@ -8,13 +9,16 @@ import { AppError } from '@/lib/errors'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { personalCredentialPendingOAuth } from '@/models'
 
+import { MICROSOFT_PROFILE, isMicrosoftProvider, microsoftToolProvider } from './microsoft'
+
 import type { GoogleProvider } from './google'
+import type { MicrosoftProvider, ProfileTool } from './microsoft'
 import type { PersonalCredentialPendingOAuth } from '@/models'
 
-const PROFILE: Record<
-  GoogleProvider,
-  { toolkit: string; tool: string; email: (data: unknown) => unknown }
-> = {
+/** A provider whose account runs through Composio: Google without a team client, and Microsoft. */
+export type ComposioProvider = GoogleProvider | MicrosoftProvider
+
+const PROFILE: Record<ComposioProvider, ProfileTool> = {
   gmail: {
     toolkit: 'gmail',
     tool: 'GMAIL_GET_PROFILE',
@@ -30,6 +34,7 @@ const PROFILE: Record<
     tool: 'GOOGLECALENDAR_GET_CURRENT_USER',
     email: (d) => (d as { email?: unknown }).email,
   },
+  ...MICROSOFT_PROFILE,
 }
 
 // The managed Gmail config uses Composio's default scopes, which include full
@@ -66,8 +71,9 @@ const CALENDAR_TOOLS = new Set([
 ])
 
 /** The toolkit an agent's tool belongs to, so it can only use the member's own connection for it. */
-export function composioToolProvider(tool: string): GoogleProvider | null {
+export function composioToolProvider(tool: string): ComposioProvider | null {
   if (BLOCKED.has(tool)) return null
+  if (/^(OUTLOOK|ONE_DRIVE|MICROSOFT_TEAMS)_/u.test(tool)) return microsoftToolProvider(tool)
   if (/^GMAIL_[A-Z0-9_]+$/u.test(tool)) return 'gmail'
   if (/^GOOGLEDRIVE_[A-Z0-9_]+$/u.test(tool)) return 'google-drive'
   if (CALENDAR_TOOLS.has(tool)) return 'google-calendar'
@@ -80,7 +86,7 @@ export const composioUserId = (teamId: string, userId: string) => `${teamId}:${u
 
 /** A Connect Link for the member; Composio returns to callbackUrl when they finish. */
 export async function createComposioLink(args: {
-  provider: GoogleProvider
+  provider: ComposioProvider
   composioUserId: string
   callbackUrl: string
 }): Promise<{ redirectUrl: string; connectedAccountId: string }> {
@@ -166,7 +172,7 @@ export const UNVERIFIED_COMPOSIO_LOGIN = 'Google account'
 
 /** Whether the member finished connecting, and the Google account they connected. */
 export async function composioConnection(
-  provider: GoogleProvider,
+  provider: ComposioProvider,
   connectedAccountId: string,
   composioUserId: string,
 ): Promise<{ login: string } | null> {
@@ -184,7 +190,14 @@ export async function composioConnection(
   }).catch(() => null)
   const email = profile?.successful ? PROFILE[provider].email(profile.data) : null
 
-  return { login: typeof email === 'string' && email ? email : UNVERIFIED_COMPOSIO_LOGIN }
+  return {
+    login:
+      typeof email === 'string' && email
+        ? email
+        : isMicrosoftProvider(provider)
+          ? 'Microsoft account'
+          : UNVERIFIED_COMPOSIO_LOGIN,
+  }
 }
 
 /**
@@ -207,7 +220,7 @@ export async function deleteComposioAccount(connectedAccountId: string): Promise
 
 /** Starts connecting through a Connect Link, remembering the account it creates. */
 export async function startComposioConnection(args: {
-  provider: GoogleProvider
+  provider: ComposioProvider
   userId: string
   teamId: string
   state: string
@@ -237,7 +250,7 @@ export async function startComposioConnection(args: {
  * the flow's start, never the callback URL, and Composio must report it active.
  */
 export async function stagedComposioConnection(
-  provider: GoogleProvider,
+  provider: ComposioProvider,
   accountId: string,
   pending: { userId: string; teamId: string },
   teamName: string,
@@ -250,7 +263,7 @@ export async function stagedComposioConnection(
   )
 
   if (!connection) {
-    throw new AppError(400, 'composio_not_connected', 'The Google account was not connected')
+    throw new AppError(400, 'composio_not_connected', 'The account was not connected')
   }
   if (
     provider === 'gmail' &&

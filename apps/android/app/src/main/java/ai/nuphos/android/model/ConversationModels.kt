@@ -31,6 +31,16 @@ object InstantAsStringSerializerNullable : KSerializer<Instant?> {
         Instants.parse(delegate.deserialize(decoder))
 }
 
+private val GroupPhotoShape = Regex("^[A-Za-z0-9+/]+={0,2}$")
+
+/**
+ * A group chat's photo as the backend sends it, the base64 of a small WebP (`groupPhotoSrc` on
+ * Desktop): its bytes, or null for anything that is not such a photo.
+ */
+fun groupPhotoBytes(photo: String?): ByteArray? =
+    photo?.takeIf { it.length <= 64_000 && GroupPhotoShape.matches(it) }
+        ?.let { runCatching { java.util.Base64.getDecoder().decode(it) }.getOrNull() }
+
 @Serializable
 data class ConversationWorkspace(val path: String? = null)
 
@@ -71,6 +81,8 @@ data class AgentConversation(
     val group: Boolean? = null,
     /** A chat's icon: up to two members other than the viewer, whoever spoke last first. */
     val faces: List<ChatFace>? = null,
+    /** A group chat's own photo, base64 WebP, which its icon shows in place of the faces. */
+    val groupPhoto: String? = null,
     /** A Bot's: whether it can reply now, as a chat's member list shows it. */
     val presence: BotPresence? = null,
     /** A Bot's face, e.g. `05-rembrandt`; null for a Task. */
@@ -114,7 +126,10 @@ data class AgentConversation(
     /** The Bot of this 1:1 chat is in a turn that answers it: the chat's dots, which its row shows in place of [previewLine]. */
     fun botTyping(typingIn: (botId: String, chatId: String) -> Boolean): Boolean = botId?.let { typingIn(it, sessionId) } == true
 
-    val lastPost: LastPost? get() = lastMessage?.get("text")?.stringValue?.let { LastPost(it, lastMessage["from"]?.stringValue) }
+    val lastPost: LastPost?
+        get() = lastMessage?.get("text")?.stringValue?.let {
+            LastPost(it, lastMessage["from"]?.stringValue, lastMessage["mine"]?.boolValue)
+        }
 
     /**
      * The list's preview line; a post with only files says so. Only a chat with more than one other
@@ -125,7 +140,7 @@ data class AgentConversation(
         if (post.from != null && (faces?.size ?: 0) > 1) "${post.from}: $text" else text
     }
 
-    data class LastPost(val text: String, val from: String?)
+    data class LastPost(val text: String, val from: String?, val mine: Boolean? = null)
 
     @Serializable
     data class Owner(
@@ -267,6 +282,8 @@ data class AgentConversationDetail(
     val messageCount: Int? = null,
     /** A chat's icon, as the list row carries it. */
     val faces: List<ChatFace> = emptyList(),
+    /** A group chat's own photo, as the list row carries it. */
+    val groupPhoto: String? = null,
     /** Started as a group chat: never a Bot's 1:1 chat, even with one Bot in it. */
     val group: Boolean? = null,
     val avatar: String? = null,

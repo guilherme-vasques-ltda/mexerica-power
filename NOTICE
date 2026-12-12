@@ -1474,6 +1474,11 @@ computer skipped while that stays off):
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chat/SettingsChangeCardView.kt
 - apps/android/app/src/androidTest/java/ai/nuphos/android/BotWakeFixtureDeviceTest.kt
 
+Inherited file modified in the import of the work's releases up to v0.163.0
+that cannot carry a notice:
+
+- apps/ios/whats-new.txt
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

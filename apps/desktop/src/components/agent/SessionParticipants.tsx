@@ -8,9 +8,9 @@ import { api } from '../../api'
 import { t } from '../../i18n'
 import { toast } from '../ui/toast'
 
-import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
-import { addableAgents, agentPeople, leaveSession } from './channelPeople'
+import { agentPeople, leaveSession } from './channelPeople'
 import { InviteSection } from './InviteSection'
+import { TIMELINE_CHANGED_EVENT, announceTimelineChange } from './panel/timelineEvents'
 import { agentSessionUrl } from './sessionUrl'
 import { GeneralAccessRow } from './ShareAccess'
 import {
@@ -21,6 +21,7 @@ import {
   TitlebarDragSuspender,
 } from './ShareCard'
 import { useComputerSharing } from './useComputerSharing'
+import { useJoinableBots } from './useJoinableBots'
 
 import type { Pickable } from './PersonFace'
 import type {
@@ -65,6 +66,8 @@ export function SessionParticipants({
   // Removal leaves their use of the computer as it is; a notice names whoever keeps it.
   const sharing = useComputerSharing({ sessionId, teamId, apply, onOpenComputers }, channel)
   const [members, setMembers] = useState<TeamMember[] | null>(null)
+  // Teammates' public Bots may join a chat too, like the viewer's own.
+  const addable = useJoinableBots(teamId, currentUserId, channel?.agents ?? [], Boolean(channel))
   const [picked, setPicked] = useState<Pickable[]>([])
   // Set once an invite lands: the card shows its receipt instead of the picker.
   const [added, setAdded] = useState<Pickable[] | null>(null)
@@ -200,7 +203,6 @@ export function SessionParticipants({
   // A channel's agents count as people here, and so do the viewer's own that could join.
   const agents = channel?.agents ?? []
   const everyone = [...participants, ...agentPeople(agents, currentUserId, channel?.ownerId ?? '')]
-  const addable = channel ? addableAgents(teamId, currentUserId, agents) : []
   // Anyone may add their own agent; only the owner invites people.
   const invitable: Pickable[] = [
     ...(canManage ? (members ?? []).filter((m) => !participants.some((p) => p.id === m.id)) : []),

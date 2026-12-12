@@ -94,6 +94,7 @@ async function admit(email: string, ip: string | undefined) {
   }
 }
 
+/** The HTTP entry point: take the body and the client IP straight off the request. */
 export async function signInFromRequest(c: Context) {
   const input: unknown = await c.req.json().catch(() => null)
 

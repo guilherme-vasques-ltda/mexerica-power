@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="phone_runtime_channel">Runtime deste celular</string>
+    <string name="phone_runtime_notification_title">O Mexerica está rodando neste celular</string>
+    <string name="phone_runtime_notification_text">Os agentes podem continuar trabalhando com o Mexerica em segundo plano.</string>
+    <string name="phone_runtime_this_phone">Este celular</string>
+    <string name="phone_runtime_off">Desligado</string>
+    <string name="phone_runtime_starting">Iniciando</string>
+    <string name="phone_runtime_connecting">Conectando</string>
+    <string name="phone_runtime_online">On-line</string>
+    <string name="phone_runtime_online_sign_in">On-line · entre no Codex abaixo</string>
+    <string name="phone_runtime_paused">Pausado até o Mexerica abrir</string>
+    <string name="phone_runtime_unavailable">Indisponível</string>
+    <string name="phone_runtime_unavailable_body">Esta versão do Mexerica não inclui o runtime no celular.</string>
+    <string name="phone_runtime_failed">Não foi possível iniciar</string>
+    <string name="phone_runtime_failed_body">O runtime do celular parou logo depois de iniciar. Tente de novo e avise se isso continuar acontecendo.</string>
+    <string name="phone_runtime_use">Usar este celular</string>
+    <string name="phone_runtime_use_body">Rode agentes neste celular. Ele entra na lista dos seus computadores até você parar.</string>
+    <string name="phone_runtime_stop">Parar</string>
+</resources>

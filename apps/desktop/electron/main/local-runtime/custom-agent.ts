@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The one custom agent of this computer: a program the owner chose that speaks ACP. Nuphos runs
 // it as given and signs nothing in for it. It is saved in a file only the owner can read, beside
 // custom-providers.json and never in the agent's own home; nothing of it comes from the team.

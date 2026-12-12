@@ -6,8 +6,15 @@ import {
 
 export { mexericaCloudFederation } from '../../../backend/src/mexerica/cloud-federation.ts'
 
+/** The origin's WhatsApp connector stays off: our own WhatsApp bridge is the one offered. */
+const HIDDEN_CONNECTORS: readonly string[] = ['whatsapp']
+
 export function isMexericaConnectorAvailable(provider: string): boolean {
-  return isConnectorOn(provider) && isCloudFederationConnectorAvailable(provider)
+  return (
+    !HIDDEN_CONNECTORS.includes(provider) &&
+    isConnectorOn(provider) &&
+    isCloudFederationConnectorAvailable(provider)
+  )
 }
 
 /** Whether the toolbar offers to bind another identity: AWS binds only by OIDC role. */

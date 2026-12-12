@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // MUST be the first import: bootstrap.ts awaits telemetry setup at module
 // evaluation, before AWS / GCP / AI SDK imports can capture an unpatched fetch
 // and before any module caches a metric instrument from the no-op meter. It is
@@ -51,19 +52,18 @@ import { startEventLoopStallLog } from '@/lib/event-loop-stall'
 import { backfillPersonalTokenExpiry } from '@/lib/identity/cli-tokens'
 import { initInternalTokens } from '@/lib/internal-token'
 import { initJournalSealer, shutdownJournalSealer } from '@/lib/journal/seal-scheduler'
+import { runLegacyBindingMigrations } from '@/lib/legacy-binding-migrations'
 import { markShuttingDown } from '@/lib/lifecycle'
 import { setupMcpOAuthIndexes } from '@/lib/oauth/store'
 import { logError, logEvent } from '@/lib/observability'
 import { shutdownPostHog } from '@/lib/posthog'
+import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
-import {
-  setupIndexes,
-  tolerateIndexConflict,
-  migrateLegacyAliyunBindings,
-  migrateLegacyTencentBindings,
-} from '@/models'
+import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
+import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
+import { setupIndexes, tolerateIndexConflict } from '@/models'
 import { shutdownTelemetry } from '@/otel/bootstrap'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
@@ -96,20 +96,7 @@ await tolerateIndexConflict(setupMcpOAuthIndexes, 'mcp-oauth')
 logEvent('info', 'backend.mongodb.indexes_ready')
 await recoverDashboardPanelExecutions()
 
-// One-time backfill: drop pre-OIDC Aliyun bindings (no roleArn) so they don't
-// surface as permanently-broken accounts after the AccessKey → RAM-role
-// migration. Idempotent — a no-op once none remain.
-const removedAliyun = await migrateLegacyAliyunBindings()
-
-if (removedAliyun > 0) {
-  logEvent('info', 'backend.migration.aliyun_legacy_bindings_removed', { teams: removedAliyun })
-}
-// Same for the Tencent SecretId/SecretKey -> CAM-role-OIDC migration.
-const removedTencent = await migrateLegacyTencentBindings()
-
-if (removedTencent > 0) {
-  logEvent('info', 'backend.migration.tencent_legacy_bindings_removed', { teams: removedTencent })
-}
+await runLegacyBindingMigrations()
 // Plans gave way to approval decisions (#2316). Idempotent.
 const cancelledPlans = await cancelOpenAgentPlans()
 
@@ -145,10 +132,12 @@ logEvent('info', 'backend.stuck_turn_probe.ready')
 initRuntimeMetricsSampler()
 startAgentRunStallSweeper()
 const stopBotImportCleanup = startBotImportCleanup()
+const stopLiveActivityIdleSweep = startLiveActivityIdleSweep()
 const stopFreeBoxSweep = startFreeBoxSweep()
 const stopBoxUpdateSweep = startBoxUpdateSweep()
 const stopWebhookDelivery = startWebhookDelivery()
 const stopRuntimeHandoffAdoption = startRuntimeHandoffAdoption()
+const stopWhatsAppPoller = UPSTREAM_WHATSAPP_ENABLED ? startWhatsAppPoller() : () => undefined
 
 if (await initDiscordGateway()) logEvent('info', 'backend.discord_gateway.ready')
 startHealthTelemetry()
@@ -226,10 +215,12 @@ async function shutdown(sig: string) {
   dashboardRefreshScheduler.shutdown()
   shutdownRuntimeMetricsSampler()
   shutdownDiscordGateway()
+  stopWhatsAppPoller()
   shutdownMemoryRetentionRollup()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
   stopBotImportCleanup()
+  stopLiveActivityIdleSweep()
   stopFreeBoxSweep()
   stopBoxUpdateSweep()
   stopWebhookDelivery()

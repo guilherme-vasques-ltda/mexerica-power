@@ -18,7 +18,7 @@ sealed interface ConnectorReturn {
     data class Invalid(val message: String) : ConnectorReturn
 }
 object ConnectorCallback {
-    val hosts = setOf("linear-callback", "jira-callback", "asana-callback", "trello-callback", "figma-callback", "supabase-callback", "vercel-callback", "plaud-callback", "sentry-callback", "github-callback")
+    val hosts = setOf("linear-callback", "jira-callback", "asana-callback", "trello-callback", "figma-callback", "supabase-callback", "vercel-callback", "canva-callback", "plaud-callback", "sentry-callback", "github-callback")
     fun isConnectorUri(value: String): Boolean = runCatching { URI(value).let { it.scheme == BuildConfig.PUBLIC_SCHEME && it.host in hosts } }.getOrDefault(false)
     fun state(value: String): String? = runCatching {
         URI(value).rawQuery.orEmpty().split('&').map { it.split('=', limit = 2) }

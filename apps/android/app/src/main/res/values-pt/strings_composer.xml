@@ -125,4 +125,10 @@
     <string name="composer_attachments_expired">Anexos expirados ou indisponíveis</string>
     <string name="composer_save_failed">Não foi possível salvar o arquivo. Tente de novo.</string>
     <string name="composer_retry_attachments">Tentar de novo os anexos</string>
+    <string name="composer_send_a_message">Enviar uma mensagem</string>
+    <string name="composer_send_a_message_hint">Envie uma mensagem…</string>
+    <string name="composer_send_to_current_reply">Enviar para a resposta atual</string>
+    <string name="composer_queued_message_row">Mensagem na fila %1$d: %2$s</string>
+    <string name="composer_edit_in_composer">Editar no campo de mensagem</string>
+    <string name="composer_take_back">Retirar</string>
 </resources>

@@ -124,10 +124,12 @@ class PrivateRoomApi(
                 name = row["name"]?.stringValue.orEmpty(),
                 publicKey = row["publicKey"]?.stringValue.orEmpty(),
                 state = row["state"]?.stringValue.orEmpty(),
-                computerDeviceId = row["computer"]?.get("deviceId")?.stringValue
+                computerDeviceId = row["computerLink"]?.get("deviceId")?.stringValue
+                    ?: row["computer"]?.get("deviceId")?.stringValue
                     ?: row["computer"]?.stringValue
                     ?: row["computerDeviceId"]?.stringValue,
-                computerUserId = row["computer"]?.get("userId")?.stringValue
+                computerUserId = row["computerLink"]?.get("userId")?.stringValue
+                    ?: row["computer"]?.get("userId")?.stringValue
                     ?: row["computerUserId"]?.stringValue,
             )
         }

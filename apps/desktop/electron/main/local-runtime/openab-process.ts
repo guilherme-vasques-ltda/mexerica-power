@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
@@ -9,18 +10,10 @@ import { deriveControlKey, openabConfigToml, openabEnv, sessionHomesRoot } from 
 import { writeZshenv } from './shell-guard.ts'
 
 import type { LocalRuntimeLaunch } from './config.ts'
+import type { OpenabProcessOptions, RunningRuntime } from './controller-types.ts'
 import type { ChildProcess } from 'node:child_process'
 
-export type RunningRuntime = {
-  port: number
-  authKey: string
-  controlKey: string
-  sessionHomesRoot?: string
-}
-
-export type OpenabProcessOptions = Omit<LocalRuntimeLaunch, 'port' | 'authKey'> & {
-  logDir: string
-}
+export type { OpenabProcessOptions, RunningRuntime } from './controller-types.ts'
 
 const READY_TIMEOUT_MS = 20_000
 const STOP_GRACE_MS = 5_000
@@ -266,7 +259,17 @@ export class OpenabProcess {
       throw error
     }
 
-    return { port, authKey, controlKey: deriveControlKey(authKey), sessionHomesRoot: homes }
+    const scope = capped ? `${agentScope(configPath)}.scope` : undefined
+
+    return {
+      port,
+      authKey,
+      controlKey: deriveControlKey(authKey),
+      pid: child.pid,
+      scope,
+      provider: options.provider,
+      sessionHomesRoot: homes,
+    }
   }
 
   running(): boolean {

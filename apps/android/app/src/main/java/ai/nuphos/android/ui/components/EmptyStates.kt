@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import ai.nuphos.android.R
@@ -40,10 +41,18 @@ private val EmptyMessage = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, textA
  * the heading colour and a callout message in the body colour, 16dp apart, at most 400dp wide.
  */
 @Composable
-fun PageEmptyState(@DrawableRes icon: Int, title: String, message: String, modifier: Modifier = Modifier, tag: String = "page.empty") {
+fun PageEmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    tag: String = "page.empty",
+    actions: (@Composable () -> Unit)? = null,
+) {
     EmptyColumn(modifier.testTag(tag)) {
-        Icon(painterResource(icon), null, Modifier.size(32.dp), tint = LocalMuted.current)
+        Icon(painterResource(icon), null, Modifier.size(32.dp), tint = if (icon == R.drawable.home_tab_bots) androidx.compose.ui.graphics.Color.Unspecified else LocalMuted.current)
         EmptyLines(title, message)
+        actions?.invoke()
     }
 }
 

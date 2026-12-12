@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { useConnectorCatalog } from '../../mexerica/use-connector-catalog'
 import * as Plugins from '../../mexerica/composio/catalog-grid'
-import { credentialsFor } from '../settings/personalAccounts'
+import { PERSONAL_CATEGORY, credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
 import { CatalogConnector } from './CatalogConnector'
@@ -173,12 +173,7 @@ export function IntegrationCatalog({
             filter={filter}
             onFilterChange={onFilterChange}
             installed={installedKeys}
-            personal={personal.filter(
-              (item) =>
-                item.provider === 'gmail' ||
-                item.provider === 'google-drive' ||
-                item.provider === 'google-calendar',
-            )}
+            personal={personal.filter((item) => item.provider in PERSONAL_CATEGORY)}
             {...plugins.searchProps(openPersonalCredentials)}
             onPick={(item) => {
               const installed = rows.filter((row) => row.provider === item.key)

@@ -185,6 +185,10 @@ export const supabasePendingOAuth = (): Collection<SupabasePendingOAuth> =>
 export const vercelPendingOAuth = (): Collection<TrelloPendingOAuth> =>
   db().collection<TrelloPendingOAuth>('vercel_oauth_pending')
 
+// Canva's Composio Connect Link stages the same fields as Trello's.
+export const canvaPendingOAuth = (): Collection<TrelloPendingOAuth> =>
+  db().collection<TrelloPendingOAuth>('canva_oauth_pending')
+
 export type ConnectorOAuthReady = {
   _id: string
   /** sha256 of the one-time code delivered only to the approving client. */

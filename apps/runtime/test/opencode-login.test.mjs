@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -8,11 +9,11 @@ import {
   isOpenCodeV2,
   loopbackRedirect,
   pastedAddress,
-  providerOptions,
   runOpenCodeLogin,
   runOpenCodeLoginV2,
   writeBedrockOptions,
 } from '../image/opencode-login.mjs'
+import { isConnectAiCard } from '../image/mexerica/connect-ai-login.mjs'
 
 const PROVIDERS = {
   all: [
@@ -94,15 +95,21 @@ async function login(
   return { frames, calls }
 }
 
-test('providers are offered featured first, with the ones already signed in marked', () => {
-  assert.deepEqual(providerOptions(PROVIDERS), [
-    FREE_MODELS,
-    { value: 'openai', label: 'OpenAI' },
-    { value: 'github-copilot', label: 'GitHub Copilot' },
-    { value: 'amazon-bedrock', label: 'Amazon Bedrock' },
-    { value: 'groq', label: 'Groq', hint: 'Connected' },
-    { value: 'zai', label: 'Z.AI' },
-  ])
+test('providers are offered featured first, each with how it signs in and the connected ones marked', async () => {
+  const { frames } = await login(['free'])
+  assert.deepEqual(
+    frames[0].options.filter(({ value }) => !isConnectAiCard(value)),
+    [
+      FREE_MODELS,
+      { value: 'openai', label: 'OpenAI', hint: 'API key or Account' },
+      { value: 'github-copilot', label: 'GitHub Copilot', hint: 'Account' },
+      // Bedrock takes a Bedrock API key or an AWS access key, both keys.
+      { value: 'amazon-bedrock', label: 'Amazon Bedrock', hint: 'API key' },
+      // No sign-in method listed: OpenCode takes an API key.
+      { value: 'groq', label: 'Groq', hint: 'API key · Connected' },
+      { value: 'zai', label: 'Z.AI', hint: 'API key' },
+    ],
+  )
 })
 
 test('the free models need no sign-in: choosing them finishes without saving anything', async () => {
@@ -466,7 +473,7 @@ test('OpenCode 2.x is told apart from 1.x by its integration list', async () => 
   )
 })
 
-test('2.x: integrations with a sign-in are offered, the connected ones marked', async () => {
+test('2.x: integrations with a sign-in are offered with how they sign in, the connected ones marked', async () => {
   const { frames } = await loginV2(['anthropic', 'sk-ant'])
 
   assert.deepEqual(frames[0], {
@@ -474,10 +481,11 @@ test('2.x: integrations with a sign-in are offered, the connected ones marked', 
     message: 'Choose a model provider',
     options: [
       FREE_MODELS,
-      { value: 'anthropic', label: 'Anthropic' },
-      { value: 'github-copilot', label: 'GitHub Copilot' },
-      { value: 'opencode', label: 'OpenCode Console' },
-      { value: 'groq', label: 'Groq', hint: 'Connected' },
+      // An environment variable is not a sign-in, so it does not count.
+      { value: 'anthropic', label: 'Anthropic', hint: 'API key' },
+      { value: 'github-copilot', label: 'GitHub Copilot', hint: 'Account' },
+      { value: 'opencode', label: 'OpenCode Console', hint: 'API key or Account' },
+      { value: 'groq', label: 'Groq', hint: 'API key · Connected' },
     ],
   })
 })

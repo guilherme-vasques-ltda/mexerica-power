@@ -8,7 +8,6 @@ import { useTextSwap } from '../hooks/useTextSwap'
 import { t } from '../i18n'
 
 import { Fenced, TrailingSlot } from './SidebarRowParts'
-import { CountBadge } from './ui/count-badge'
 import { StatusDot } from './ui/status-dot'
 
 import type { RowDot } from '../lib/subAgentState'
@@ -41,8 +40,6 @@ type SidebarNavItemProps = {
   /** Receives the event so callers can honour cmd/ctrl-click (open in a new tab). */
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
   disabled?: boolean
-  /** Optional count rendered as a small badge to the right of the label. */
-  badge?: number
   /** Quiet text right after the label, part of the row's name (a done count). */
   note?: ReactNode
   /** Optional trailing control (e.g. a hover-revealed action). Rendered after
@@ -103,7 +100,6 @@ export const SidebarNavItem = memo(function SidebarNavItem({
   sharedBackground = false,
   onClick,
   disabled = false,
-  badge,
   note,
   trailing,
   edge,
@@ -133,7 +129,6 @@ export const SidebarNavItem = memo(function SidebarNavItem({
     }
   }, [containerRef, start, stop])
   const id = useId()
-  const badgeShown = badge !== undefined && badge > 0
   // A chat-list row shows its state on the preview line instead, and its time here.
   const rest = twoLine
     ? time && <span className="text-[11px] font-normal tabular-nums text-tertiary">{time}</span>
@@ -175,7 +170,6 @@ export const SidebarNavItem = memo(function SidebarNavItem({
           {note}
         </span>
       )}
-      {badgeShown && <CountBadge id={`${id}-badge`} count={badge} />}
       {/* Presses here must not navigate the row: activation happens at
           pointerdown, so they are fenced off. */}
       <Fenced active={!twoLine || hoverActions != null}>
@@ -212,13 +206,7 @@ export const SidebarNavItem = memo(function SidebarNavItem({
       aria-labelledby={
         hoverActions == null
           ? undefined
-          : [
-              `${id}-label`,
-              dot && `${id}-dot`,
-              note != null && `${id}-note`,
-              badgeShown && `${id}-badge`,
-              `${id}-trailing`,
-            ]
+          : [`${id}-label`, dot && `${id}-dot`, note != null && `${id}-note`, `${id}-trailing`]
               .filter(Boolean)
               .join(' ')
       }
@@ -254,7 +242,7 @@ export const SidebarNavItem = memo(function SidebarNavItem({
       {dot && (
         <StatusDot
           id={`${id}-dot`}
-          tone={dot === 'waiting' ? 'attention' : 'unread'}
+          tone="unread"
           label={dot === 'waiting' ? t('Needs your input') : t('Unread reply')}
           className="absolute left-1 top-1/2 -translate-y-1/2"
         />

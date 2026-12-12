@@ -19,3 +19,16 @@ export function setDeviceComputerAccess(
 
   return call<ComputerAccessSwitches>('PUT', `${path}/computer-access`, access, { retry: false })
 }
+
+export type MemoryProtectionSetting = { enabled: boolean; stopDocker: boolean }
+
+/** Updates a computer's automatic memory protection settings; whoever manages it may. */
+export function setDeviceMemoryProtection(
+  deviceId: string,
+  teamId: string,
+  prefs: MemoryProtectionSetting,
+) {
+  const path = `/teams/${encodeURIComponent(teamId)}/computers/${encodeURIComponent(deviceId)}`
+
+  return call<MemoryProtectionSetting>('PUT', `${path}/memory-protection`, prefs, { retry: false })
+}

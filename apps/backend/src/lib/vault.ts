@@ -95,11 +95,13 @@ function deviceView(doc: VaultDeviceDoc) {
     name: doc.name,
     publicKey: doc.publicKey,
     state: doc.state,
+    // Desktop's link on its owner's own device is not a computer that reads on their behalf.
+    computer: !!doc.computer && !doc.desktop,
     createdAt: doc.createdAt.toISOString(),
     ...(doc.enrolledAt ? { enrolledAt: doc.enrolledAt.toISOString() } : {}),
     // The computer this device is linked to, when it is one: clients need the true
     // link to tell a bot's own computer from any other enrolled device (MEP-396).
-    ...(doc.computer ? { computer: doc.computer } : {}),
+    ...(doc.computer ? { computerLink: doc.computer } : {}),
   }
 }
 

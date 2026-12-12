@@ -64,6 +64,8 @@ export type WindowDeviceApi = {
   localRuntimeGetState(): Promise<LocalRuntimeState>
   onLocalRuntimeState(cb: (state: LocalRuntimeState) => void): () => void
   localRuntimeRefresh(): Promise<LocalRuntimeState>
+  /** Lists this computer's own agent of a provider again, with the sign-in its CLI has. */
+  localRuntimeAdopt(provider: LocalAgentProvider): Promise<LocalRuntimeState>
   /** Read-only: the runtimes whose tools are on this computer; never starts or registers one. */
   localRuntimeFindInstalled(): Promise<LocalAgentProvider[]>
   /** Reads this computer's running agents' models again. */
@@ -101,6 +103,11 @@ export type WindowDeviceApi = {
     teamId: string,
     access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
   ): Promise<{ screen: boolean; apps: boolean; terminal: boolean }>
+  deviceSetMemoryProtection(
+    deviceId: string,
+    teamId: string,
+    prefs: { enabled: boolean; stopDocker: boolean },
+  ): Promise<{ enabled: boolean; stopDocker: boolean }>
   boxCreateAgent(
     deviceId: string,
     teamId: string,

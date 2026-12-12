@@ -20,7 +20,7 @@ const missingEnvironments: Record<string, string>[] = [
 
 function run(provider: string, env: Record<string, string> = {}) {
   const args =
-    provider === 'google-workspace'
+    provider === 'google-workspace' || provider === 'microsoft-365'
       ? [team, 'GMAIL_FIXTURE', '{}']
       : [team, binding, `${provider.toUpperCase()}_FIXTURE`]
 
@@ -37,7 +37,7 @@ function run(provider: string, env: Record<string, string> = {}) {
   )
 }
 
-test.each(['figma', 'google-workspace', 'supabase', 'trello', 'vercel'])(
+test.each(['canva', 'figma', 'google-workspace', 'microsoft-365', 'supabase', 'trello', 'vercel'])(
   '%s requires an explicit server before using curl',
   (provider) => {
     for (const env of missingEnvironments) {
@@ -50,7 +50,9 @@ test.each(['figma', 'google-workspace', 'supabase', 'trello', 'vercel'])(
 
     const destination = 'https://backend.example.test'
     const route =
-      provider === 'google-workspace' ? 'composio' : `${provider}-integrations/${binding}`
+      provider === 'google-workspace' || provider === 'microsoft-365'
+        ? 'composio'
+        : `${provider}-integrations/${binding}`
 
     for (const addresses of [
       { NUPHOS_BACKEND_URL: `${destination}/`, NUPHOS_API_URL: 'https://ignored.example.test' },

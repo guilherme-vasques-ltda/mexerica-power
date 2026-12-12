@@ -26,7 +26,8 @@ data class ChatMessage(
     val turnOrigin: String? = null,
     val stoppedByUser: Boolean? = null,
     val feedback: String? = null,
-    val reactions: List<ai.nuphos.android.mexerica.reactions.MessageReaction>? = null,
+    /** The emoji people and agents reacted with. The server keeps them; they're never sent back with the transcript. */
+    val reactions: List<MessageReaction> = emptyList(),
     /** Holds the place of a message that couldn't be read. It's never shown or sent, and never comes from the wire. */
     val isUnreadable: Boolean = false,
 ) {
@@ -53,7 +54,7 @@ data class ChatMessage(
             }
         }
 
-    val forWire: ChatMessage get() = copy(parts = wireParts)
+    val forWire: ChatMessage get() = copy(parts = wireParts, reactions = emptyList())
 
     val hasRenderableContent: Boolean
         get() = parts.any { part ->
@@ -113,6 +114,7 @@ object ChatMessageSerializer : KSerializer<ChatMessage> {
         value.turnOrigin?.let { o["turnOrigin"] = JsonValue.Str(it) }
         value.stoppedByUser?.let { o["stoppedByUser"] = JsonValue.Bool(it) }
         value.feedback?.let { o["feedback"] = JsonValue.Str(it) }
+        if (value.reactions.isNotEmpty()) o["reactions"] = JsonValue.Arr(value.reactions.map { it.json })
         encoder.encodeSerializableValue(JsonValue.serializer(), JsonValue.Obj(o))
     }
 
@@ -130,7 +132,7 @@ object ChatMessageSerializer : KSerializer<ChatMessage> {
             turnOrigin = json["turnOrigin"]?.stringValue,
             stoppedByUser = json["stoppedByUser"]?.boolValue,
             feedback = json["feedback"]?.stringValue,
-            reactions = ai.nuphos.android.mexerica.reactions.MessageReactions.decode(json["reactions"]),
+            reactions = MessageReaction.list(json["reactions"]),
         )
     }
 }

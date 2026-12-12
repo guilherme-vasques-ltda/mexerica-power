@@ -19,3 +19,9 @@ export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not availab
 export const PASSKEYS_ENABLED = false as boolean
 
 export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
+
+/**
+ * Public Bots: teammates finding a Bot and adding it to their chats. The server keeps them off
+ * (apps/backend/src/mexerica/public-bots.ts), so the app offers no switch for them either.
+ */
+export const PUBLIC_BOTS_ENABLED = false as boolean

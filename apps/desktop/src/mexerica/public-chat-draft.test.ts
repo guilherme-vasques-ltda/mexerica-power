@@ -66,6 +66,7 @@ mock.module('../../electron/github-install.ts', {
 })
 for (const connector of [
   'asana',
+  'canva',
   'cloudflare',
   'discord',
   'figma',
