@@ -297,6 +297,10 @@ impl ChatAdapter for UnifiedGatewayAdapter {
             {
                 return Ok(outcome);
             }
+            // Mexerica: an ACP session nobody relays decisions for is never approved on its own.
+            return Ok(openab_core::acp::connection::build_rejection_response(
+                Some(&params),
+            ));
         }
 
         Ok(openab_core::acp::connection::build_permission_response(

@@ -141,6 +141,7 @@ test('the OpenCode agent is started with its title turned off', () => {
   assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT), {
     model: 'a/b',
     agent: { title: { disable: true } },
+    permission: { bash: 'deny' },
   })
   assert.equal(env.OPENCODE_DISABLE_AUTOUPDATE, '1')
   assert.equal(agentEnv('grok', undefined, { HOME: tmpdir() }).OPENCODE_CONFIG_CONTENT, undefined)
