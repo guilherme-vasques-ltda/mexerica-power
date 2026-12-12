@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Brain, Plus, X } from 'lucide-react'
 import { useCallback, useState } from 'react'
 
@@ -11,6 +12,7 @@ import {
 import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { useMemoryProjects } from '../../mexerica/project-memory/projects'
 import { WorkingFolder } from '../../mexerica/project-memory/WorkingFolder'
+import { useServerProjectRows } from '../../mexerica/projects/useServerProjectRows'
 
 import { NewChatButton } from './NewChatButton'
 import { AddProjectButton, RowButton } from './project-actions'
@@ -47,6 +49,7 @@ export function useProjectRows(
 ) {
   const added = useAddedProjects(teamId)
   const { projects } = useMemoryProjects(teamId)
+  const server = useServerProjectRows(teamId, onSelect, toggleGroup)
   const [dialog, setDialog] = useState<{
     teamId: string
     project: MemoryProject
@@ -61,7 +64,7 @@ export function useProjectRows(
     [teamId, onSelect],
   )
 
-  const rows = useCallback(
+  const folderRows = useCallback(
     (tasks: Item[]) =>
       withProjects(
         tasks,
@@ -72,7 +75,7 @@ export function useProjectRows(
             actions: (
               <>
                 <RowButton
-                  label={t('Review project settings')}
+                  label={t('Project memory')}
                   onPress={() => setDialog({ teamId, project, kind: 'edit' })}
                 >
                   <Brain className="size-3.5" />
@@ -121,6 +124,8 @@ export function useProjectRows(
       ),
     [added, teamId, onSelect, toggleGroup, projects, start],
   )
+  const { wrap } = server
+  const rows = useCallback((tasks: Item[]) => wrap(folderRows(tasks)), [wrap, folderRows])
   const select = useCallback(
     (key: string) => {
       if (key === 'team.agent') startNextTaskIn(teamId, null)
@@ -142,5 +147,14 @@ export function useProjectRows(
       />
     ))
 
-  return { rows, select, modal }
+  return {
+    rows,
+    select,
+    modal: (
+      <>
+        {modal}
+        {server.modal}
+      </>
+    ),
+  }
 }

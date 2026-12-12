@@ -9,7 +9,6 @@ import { Switch } from '../../components/ui/Switch'
 import { toast } from '../../components/ui/toast'
 import { useUpdaterState } from '../../components/useReadyUpdate'
 import { t } from '../../i18n'
-import { EngineUpdatesCard } from '../../mexerica/engine-updates/EngineUpdatesCard'
 import { UpdateErrorDetails } from '../../mexerica/UpdateErrorDetails'
 import { updateErrorText } from '../../mexerica/updateErrorText'
 
@@ -159,7 +158,6 @@ export function UpdatesSection() {
           />
         </label>
       )}
-      <EngineUpdatesCard />
       {state.kind === 'ready' && (
         <ConfirmDialog
           open={asking}

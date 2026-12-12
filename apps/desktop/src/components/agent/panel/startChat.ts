@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
-import { takeNextTaskWorkspace } from '../../../lib/taskProjects.ts'
+import { nextTaskProjectId, takeNextTaskWorkspace } from '../../../lib/taskProjects.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
@@ -82,6 +83,7 @@ export function runStartChatWith(
   }
   const id = uid()
   const sessionId = uid()
+  const mexericaProjectId = nextTaskProjectId(teamId)
   const workspace = takeNextTaskWorkspace(teamId, newConversationRuntime)
 
   // Preserve the selected mode immediately. Transcript sync can create the
@@ -165,6 +167,7 @@ export function runStartChatWith(
         agentRuntime: newConversationRuntime.provider,
         runtimeId: newConversationRuntime.id,
         workspace,
+        mexericaProjectId,
         ...(Object.keys(newConversationSessionConfig).length
           ? { initialSessionConfig: newConversationSessionConfig }
           : {}),

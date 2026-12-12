@@ -90,6 +90,14 @@ export function LazyWorkspaceSettings({
           ws.stableOpenAgentChatWithPrompt(prompt, options)
         }}
         onOpenAuditConversation={ws.openAuditConversation}
+        onOpenConnectors={() => {
+          ws.setSettingsOpen(false)
+          ws.openConnectors()
+        }}
+        onOpenShortcutsHelp={() => {
+          ws.setSettingsOpen(false)
+          ws.setShortcutsHelpOpen(true)
+        }}
       />
     </Suspense>
   )

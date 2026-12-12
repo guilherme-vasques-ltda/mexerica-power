@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useSyncExternalStore } from 'react'
 
 import { readAccountStorage, writeAccountStorage } from '../app/accountStorage.ts'
@@ -10,7 +11,7 @@ import { readAccountStorage, writeAccountStorage } from '../app/accountStorage.t
 const storageKey = (teamId: string) => `nuphos.taskProjects.${teamId}`
 const added = new Map<string, string[]>()
 const listeners = new Set<() => void>()
-let next: { teamId: string; path: string; label?: string } | null = null
+let next: { teamId: string; path: string | null; label?: string; projectId?: string } | null = null
 
 function emit() {
   for (const listener of listeners) listener()
@@ -63,9 +64,19 @@ export function removeProject(teamId: string, path: string) {
 }
 
 /** The project the next new task starts in: set by a project's "+", cleared by plain New task. */
-export function startNextTaskIn(teamId: string, path: string | null, label?: string) {
-  next = path ? { teamId, path, label } : null
+export function startNextTaskIn(
+  teamId: string,
+  path: string | null,
+  label?: string,
+  projectId?: string,
+) {
+  next = path || projectId ? { teamId, path, label, projectId } : null
   emit()
+}
+
+/** The team project (MEP-500) the next new task opens in, kept whichever computer runs it. */
+export function nextTaskProjectId(teamId: string | undefined): string | undefined {
+  return next && next.teamId === teamId ? next.projectId : undefined
 }
 
 export function nextTaskProject(teamId: string | undefined): string | null {
@@ -74,14 +85,15 @@ export function nextTaskProject(teamId: string | undefined): string | null {
 
 /** A project's folder is on this computer, so picking an agent elsewhere starts a plain task. */
 export function pickNextTaskAgent(teamId: string | undefined, onThisComputer: boolean) {
-  if (teamId && !onThisComputer && nextTaskProject(teamId)) startNextTaskIn(teamId, null)
+  if (teamId && !onThisComputer && nextTaskProject(teamId))
+    startNextTaskIn(teamId, null, next?.label, next?.projectId)
 }
 
 /** Takes the folder the task being started works in; only an agent on a computer has folders. */
 export function takeNextTaskWorkspace(teamId: string | undefined, runtime: { kind: string }) {
   const path = nextTaskProject(teamId)
 
-  if (path) startNextTaskIn(teamId!, null)
+  if (path || nextTaskProjectId(teamId)) startNextTaskIn(teamId!, null)
 
   return path && runtime.kind === 'local' ? { kind: 'folder' as const, path } : undefined
 }

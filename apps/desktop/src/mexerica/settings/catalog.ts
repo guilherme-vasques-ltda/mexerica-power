@@ -1,0 +1,180 @@
+import { Bell, Bot, FolderOpen, LifeBuoy, Plug, ShieldCheck, Wrench } from 'lucide-react'
+
+import { t } from '../../i18n/index.ts'
+
+import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
+
+export const NOTICES_SECTION = 'you.notices'
+export const FILES_SECTION = 'you.files'
+export const BOTS_SECTION = 'bots.list'
+export const APPROVALS_SECTION = 'bots.approvals'
+export const ENGINES_SECTION = 'ai.engines'
+export const CONNECTORS_SECTION = 'connections.connectors'
+export const HELP_SECTION = 'help.main'
+
+export type SettingsOffers = {
+  /** The server offers BERGA: its notices and automatic approvals. */
+  berga: boolean
+  /** The server keeps the Bots' files: their space and where new ones go. */
+  files: boolean
+}
+
+/** The one Settings screen (MEP-494): every section in plain words, in this order. */
+const LAYOUT: { title: string; keys: string[] }[] = [
+  {
+    title: t('You'),
+    keys: [
+      'account.profile',
+      'device.appearance',
+      NOTICES_SECTION,
+      'preferences.instructions',
+      'preferences.botReactions',
+      'preferences.localSetup',
+      FILES_SECTION,
+    ],
+  },
+  {
+    title: t('Team'),
+    keys: [
+      'workspace.general',
+      'workspace.members',
+      'workspace.billing',
+      'workspace.instructions',
+      'workspace.skills',
+      'workspace.memories',
+      'workspace.archived',
+      'workspace.audit',
+    ],
+  },
+  { title: t('Bots'), keys: [BOTS_SECTION, APPROVALS_SECTION] },
+  { title: t('AI and engines'), keys: ['device.connectAi', ENGINES_SECTION, 'account.voice'] },
+  { title: t('Computers'), keys: ['device.localExec', 'device.deviceApps', 'workspace.computers'] },
+  {
+    title: t('Connections'),
+    keys: [CONNECTORS_SECTION, 'workspace.mcpServers', 'workspace.webhooks'],
+  },
+  {
+    title: t('Privacy and security'),
+    keys: ['account.authentication', 'account.devices', 'account.vault', 'device.privacy'],
+  },
+  { title: t('Updates'), keys: ['device.updates'] },
+  { title: t('Help'), keys: [HELP_SECTION] },
+  { title: t('Server administration'), keys: ['account.management'] },
+]
+
+const LABELS: Partial<Record<string, string>> = {
+  'device.localExec': t('This computer'),
+  'workspace.computers': t('Computers & runtimes'),
+}
+
+/** What the search also finds a section by: the options inside it and where it used to be. */
+const KEYWORDS: Partial<Record<string, string[]>> = {
+  'account.profile': [t('Name'), t('Username'), t('Email'), t('Log out'), t('User settings')],
+  'device.appearance': [t('Theme'), t('Language'), t('Light'), t('Dark')],
+  [NOTICES_SECTION]: [
+    t('Focus'),
+    t('Quiet hours'),
+    t('Daily summary'),
+    t('Time zone'),
+    t('Sources BERGA may read for notices'),
+    t('Notice settings'),
+    'BERGA',
+  ],
+  'preferences.instructions': [t('My preferences')],
+  'preferences.botReactions': [t('My preferences')],
+  'preferences.localSetup': [t('My preferences')],
+  [FILES_SECTION]: [t('Mexerica storage'), t('Where new files go'), t('Space used'), t('Storage')],
+  'workspace.general': [t('Team settings'), t('Team ID'), t('Name')],
+  'workspace.members': [t('Team settings')],
+  'workspace.billing': [t('Team settings')],
+  'workspace.archived': [t('Archive')],
+  [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
+  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), 'BERGA'],
+  'device.connectAi': ['Mexerica AI'],
+  [ENGINES_SECTION]: [t('Update engines automatically'), 'Claude Code', 'Codex'],
+  'account.voice': [t('Audio and video transcription'), t('Live voice')],
+  'device.localExec': [t('Local exec'), t('Computer name')],
+  'workspace.computers': [
+    t('Computer settings'),
+    t('See the screen'),
+    t('Open and use apps'),
+    t('Use the terminal'),
+    t('Workspace folder'),
+    t('Prevent Mac auto-sleep'),
+    t('Protect against low memory'),
+    'vCPU',
+  ],
+  [CONNECTORS_SECTION]: [t('Connectors'), t('Mexerica Plugins'), 'Gmail', 'Slack', 'GitHub'],
+  'device.updates': [
+    t('Install updates automatically'),
+    t('Check for updates'),
+    t('Download installer'),
+  ],
+  [HELP_SECTION]: [t('Keyboard shortcuts'), t("What's new"), t('Full changelog')],
+}
+
+/** Each word as written and, when it has accents, without them: "preferencias" finds it too. */
+function withoutAccents(words: string[]): string[] {
+  const plain = words.map((word) => word.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+
+  return [...new Set([...words, ...plain].filter(Boolean))]
+}
+
+/** The sections only Mexerica has, each shown when there is something behind it. */
+function ownItems(offers: SettingsOffers): SettingsNavItem[] {
+  return [
+    ...(offers.berga
+      ? [
+          { key: NOTICES_SECTION, label: t('Notices and focus'), icon: Bell },
+          { key: APPROVALS_SECTION, label: t('Automatic approvals'), icon: ShieldCheck },
+        ]
+      : []),
+    ...(offers.files
+      ? [{ key: FILES_SECTION, label: t('Files and storage'), icon: FolderOpen }]
+      : []),
+    { key: BOTS_SECTION, label: t('Bot settings'), icon: Bot },
+    { key: ENGINES_SECTION, label: t('Engines'), icon: Wrench },
+    { key: CONNECTORS_SECTION, label: t('Connectors and Mexerica Plugins'), icon: Plug },
+    { key: HELP_SECTION, label: t('Help'), icon: LifeBuoy },
+  ]
+}
+
+/**
+ * Every section of the old User and Team settings, plus Mexerica's own, in the one layout.
+ * A section the layout does not place still shows, under More, so nothing goes missing.
+ */
+export function unifiedSettingsGroups(
+  base: SettingsNavGroup[],
+  offers: SettingsOffers,
+): SettingsNavGroup[] {
+  const items = new Map<string, SettingsNavItem>()
+
+  for (const item of [...base.flatMap((group) => group.items), ...ownItems(offers)])
+    items.set(item.key, item)
+  const placed = new Set(LAYOUT.flatMap((group) => group.keys))
+  const groups = LAYOUT.map(({ title, keys }) => ({
+    title,
+    items: keys.flatMap((key) => {
+      const item = items.get(key)
+
+      return item
+        ? [
+            {
+              ...item,
+              label: LABELS[key] ?? item.label,
+              keywords: withoutAccents([
+                ...(item.keywords ?? []),
+                ...(KEYWORDS[key] ?? []),
+                title,
+                LABELS[key] ? item.label : '',
+                LABELS[key] ?? item.label,
+              ]),
+            },
+          ]
+        : []
+    }),
+  }))
+  const rest = [...items.values()].filter((item) => !placed.has(item.key))
+
+  return [...groups, { title: t('More'), items: rest }].filter((group) => group.items.length > 0)
+}

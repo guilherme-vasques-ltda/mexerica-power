@@ -1,0 +1,31 @@
+import { settingsNavGroups } from '../../views/settings/settingsNav'
+import { withManagementSettings } from '../admin/settings-nav'
+import { useAdminAccess } from '../admin/use-admin'
+import { useBergaEnabled } from '../berga/queries'
+import { withConnectAiSettings } from '../connect-ai/settings-nav'
+import { withDeviceAppsSettings } from '../device-apps/settings-nav'
+import { useStorageCapabilities } from '../files/use-bot-files'
+import { withReactionSettings } from '../reactions/settings-nav'
+import { useReactionCapabilities } from '../reactions/state'
+import { useVoiceSettingsNav } from '../voice/use-voice'
+
+import { unifiedSettingsGroups } from './catalog'
+
+import type { SettingsNavGroup } from '../../views/settings/settingsNav'
+
+/** The one Settings list: the old User and Team settings, Mexerica's sections, what this server offers. */
+export function useSettingsGroups(userId: string, teamId: string | undefined): SettingsNavGroup[] {
+  const base = [...settingsNavGroups('user'), ...settingsNavGroups('team')]
+  const offered = withManagementSettings(
+    withDeviceAppsSettings(
+      withConnectAiSettings(
+        withReactionSettings(useVoiceSettingsNav(base, userId), useReactionCapabilities()),
+      ),
+    ),
+    useAdminAccess(),
+  )
+  const berga = useBergaEnabled(teamId)
+  const files = useStorageCapabilities()
+
+  return unifiedSettingsGroups(offered, { berga, files: files.quota || Boolean(files.move) })
+}

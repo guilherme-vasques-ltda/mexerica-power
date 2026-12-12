@@ -118,7 +118,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         newChatRequest={c.newChatRequest}
         shown={c.homeShown}
         userName={c.userName}
-        project={project}
+        project={project ?? projectLabel ?? null}
         projectLabel={projectLabel}
         onSend={(text, filePaths, mentions, options) =>
           sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)

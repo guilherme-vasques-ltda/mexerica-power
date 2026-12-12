@@ -36,7 +36,7 @@ const ACTIONS: { id: PaletteAction; label: string; icon: LucideIcon }[] = [
   { id: 'new-chat', label: `${t('New Bot')} / ${t('New task')}`, icon: SquarePen },
   { id: 'new-tab', label: t('New tab'), icon: Plus },
   { id: 'toggle-sidebar', label: t('Toggle sidebar'), icon: PanelLeft },
-  { id: 'open-settings', label: t('User settings'), icon: Settings },
+  { id: 'open-settings', label: t('Settings'), icon: Settings },
   { id: 'open-team-settings', label: t('Team settings'), icon: Users },
   { id: 'shortcuts-help', label: t('Keyboard shortcuts'), icon: Keyboard },
 ]

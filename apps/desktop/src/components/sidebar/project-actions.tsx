@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { FolderPlus } from 'lucide-react'
@@ -6,6 +7,7 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { addProject } from '../../lib/taskProjects'
+import { NewProjectButton } from '../../mexerica/projects/NewProjectButton'
 import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { Button } from '../ui/button'
 import { toast } from '../ui/toast'
@@ -90,6 +92,7 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
                 )}
               </Popover.Description>
               <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <NewProjectButton teamId={teamId} onOpen={() => setOpen(false)} />
                 <Button
                   size="sm"
                   variant="secondary"
@@ -98,7 +101,7 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
                     setEditing(teamId)
                   }}
                 >
-                  {t('Group folders')}
+                  {t('Project memory')}
                 </Button>
                 <Button
                   size="sm"

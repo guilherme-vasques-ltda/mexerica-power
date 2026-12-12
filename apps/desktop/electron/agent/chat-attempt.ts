@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
@@ -91,6 +92,7 @@ export async function postChatAttempt(
         runtimeId: args.runtimeId,
         initialSessionConfig: args.initialSessionConfig,
         workspace: args.workspace,
+        mexericaProjectId: args.mexericaProjectId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
         // A busy session queues the message on the server (202); a refusal

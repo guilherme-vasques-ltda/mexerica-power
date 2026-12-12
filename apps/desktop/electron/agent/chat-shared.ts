@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from '../../src/types/runtime.ts'
 import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
 import { captureMain } from '../analytics.ts'
@@ -88,6 +89,7 @@ export type StartChatArgs = {
   runtimeId?: string
   initialSessionConfig?: SessionConfigPick
   workspace?: { kind: 'folder'; path: string }
+  mexericaProjectId?: string
 }
 
 export type ChatStreamState = {

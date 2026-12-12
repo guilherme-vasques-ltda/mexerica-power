@@ -12,7 +12,7 @@ import { useBergaSession } from '../berga/shell'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 
 import { AppRail } from './AppRail'
-import { archiveOpener, railTabPicker } from './railActions'
+import { railTabPicker } from './railActions'
 import { useSidebarArchive } from './useSidebarArchive'
 import { useSidebarCounts } from './useSidebarCounts'
 
@@ -62,7 +62,7 @@ export type RailSidebarProps = Pick<
 /**
  * Everything the icon rail shares with the list: the tabs' counts and the Dock
  * badge, the page navigation a tab press and a swipe both use, and the archived
- * list the Settings menu opens. Returns the rail to draw and what the pages need.
+ * list. Returns the rail to draw and what the pages need.
  */
 export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const { scope, active, onSelect } = props
@@ -87,13 +87,6 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
-  const showArchive = archiveOpener({
-    teamView,
-    listHidden: context.listHidden,
-    show: archive.show,
-    onSelect,
-  })
-  const openArchive = archive.available ? showArchive : undefined
   const rail = (
     <AppRail
       berga={
@@ -125,11 +118,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         open: props.connectorsOpen ?? false,
         onOpen: () => onSelect('team.integrations'),
       }}
-      onOpenMyPreferences={props.onOpenMyPreferences}
       onOpenSettings={props.onOpenSettings}
-      onOpenComputers={props.onOpenComputers}
-      onOpenArchive={openArchive}
-      onOpenShortcutsHelp={props.onOpenShortcutsHelp}
       user={props.user}
       onOpenUserSettings={props.onOpenUserSettings}
       onLogout={props.onLogout}

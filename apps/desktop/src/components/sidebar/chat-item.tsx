@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { waitingInputRequests } from '../../lib/agentInputRequests'
@@ -9,6 +10,7 @@ import {
 } from '../../lib/runtimeExecution'
 import { sidebarTaskState } from '../../lib/sidebarTaskState'
 import { awaitsToolApproval, rowDot } from '../../lib/subAgentState'
+import { conversationProjectId } from '../../mexerica/projects/sidebar'
 import { botOfChannel } from '../channels/botChannel'
 import { ChatIcon } from '../channels/channelParts'
 
@@ -135,5 +137,6 @@ export function chatSidebarItem({
             unread,
           }),
     ...(conversation.workspace && { projectPath: conversation.workspace.path }),
+    mexericaProjectId: conversationProjectId(conversation),
   }
 }

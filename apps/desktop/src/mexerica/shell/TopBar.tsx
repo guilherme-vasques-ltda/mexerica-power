@@ -141,7 +141,8 @@ export function TopBar({
                 teamSegment && { ...teamSegment, icon: teamSegment.barIcon ?? teamSegment.icon }
               }
               loading={teamLoading}
-              {...teamActions}
+              onOpenSettings={teamActions.onOpenSettings}
+              onCreateTeam={teamActions.onCreateTeam}
             />
           ) : (
             showCreateTeam &&
