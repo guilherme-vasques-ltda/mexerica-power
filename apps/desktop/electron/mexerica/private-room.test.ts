@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { fingerprint, generateDeviceKey, publicKeyFromPrivate } from '../vault/crypto.ts'
 
+import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
 import {
   MAX_FRAME,
   createPrivateRoom,
@@ -20,7 +21,6 @@ import {
   sendPacket,
   wrapRoomKey,
 } from './private-room.ts'
-import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
 
 import type { PrivateDevice, PrivateRequest } from './private-room.ts'
 
@@ -241,6 +241,7 @@ test('the Bot computer comes from its runtime id, and the link is used when pres
       },
     ],
   })
+
   assert.equal(resolveHostDevice(flagged, 'me', botComputer)?.deviceId, 'bot')
   assert.equal(resolveHostDevice(flagged, 'me', botComputer)?.via, 'computer-link')
 })

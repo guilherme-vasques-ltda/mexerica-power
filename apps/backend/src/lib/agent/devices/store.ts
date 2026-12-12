@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the Mexerica computer access field (MEP-393) adds one line */
 import { db } from '@/lib/db'
 
 import * as forgotten from './forgotten-devices'
