@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import { deviceAppsPreloadApi } from './device-apps-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
@@ -23,14 +24,6 @@ import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
-/** The calendars and lists on this Mac Bots may write to, for the Device apps screen. */
-const destinationsApi = {
-  mexericaDeviceAppsDestinations: (app: string) =>
-    ipcRenderer.invoke('agent:mexericaDeviceAppsDestinations', app),
-  mexericaDeviceAppsRelease: (app: string, targets: string[], on: boolean) =>
-    ipcRenderer.invoke('agent:mexericaDeviceAppsRelease', app, targets, on),
-}
-
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
@@ -269,7 +262,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsRequestAccess', app),
     mexericaDeviceAppsOpenSettings: (app: string) =>
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
-    ...destinationsApi,
+    ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
     ...privateRoomPreloadApi,
     ...engineUpdatesPreloadApi,

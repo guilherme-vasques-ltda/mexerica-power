@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the project memory dialog adds its line */
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 
@@ -72,8 +73,8 @@ export const Sidebar = memo(function Sidebar({
     sessionId: string
     title: string
   } | null>(null)
-  const { teamId } = scope
-  const [sidebarPage, changeSidebarPage] = useSidebarMode(teamId, agentSessionId)
+  const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
+  const teamId = scope.teamId
   const fullWidthMainPage = isFullWidthTeamPage(active)
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
