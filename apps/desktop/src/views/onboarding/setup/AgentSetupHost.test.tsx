@@ -30,6 +30,20 @@ mock.module('../../../components/Modal', () => ({
   Modal: ({ children }: { children: ReactNode }) => createElement('div', null, children),
 }))
 mock.module('../../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
+mock.module('../../../hooks/useRuntimeInstances', () => ({
+  useRuntimeInstances: () => ({ instances: [], loading: false, error: null }),
+}))
+mock.module('../../../mexerica/connect-ai/state', () => ({
+  useConnectAiLinks: () => [],
+  useConnectAiCard: () => undefined,
+  setConnectAiLinks: () => {},
+}))
+mock.module('../../../mexerica/connect-ai/mexerica-ai-offer', () => ({
+  useMexericaAiOffered: () => false,
+}))
+mock.module('../../../mexerica/connect-ai/ConnectAiSection', () => ({
+  ConnectAiSection: () => null,
+}))
 mock.module('../../settings/useAgentDevices', () => ({
   useAgentDevices: () => ({ list: devices, error: false, reload: () => {} }),
 }))

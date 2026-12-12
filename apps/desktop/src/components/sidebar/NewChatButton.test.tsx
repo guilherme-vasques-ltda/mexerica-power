@@ -68,9 +68,15 @@ mock.module('../Modal', () => ({
   Modal: ({ children, title }: { children: ReactNode; title: string }) =>
     createElement('div', { 'data-modal': title }, children),
 }))
-mock.module('../../views/onboarding/setup/LocalAgentsStep', () => ({
-  LocalAgentSetupCards: () => createElement('div', null, 'Connect an agent here'),
+mock.module('../../mexerica/first-use/ConnectAiStep', () => ({
+  ConnectAiStep: ({ onReady }: { onReady: () => void }) =>
+    createElement(
+      'button',
+      { type: 'button', 'data-ai-ready': true, onClick: onReady },
+      'Connect an agent here',
+    ),
 }))
+mock.module('../../mexerica/first-use/FirstUseGuide', () => ({ FirstUseGuide: () => null }))
 mock.module('../../mexerica/MexeriquinhaImage', () => ({
   MexeriquinhaImage: () => createElement('img'),
 }))
@@ -159,7 +165,7 @@ test('connect before creating, preserving the name and avatar when returning to 
     await click('[data-pick-avatar]')
     await submit()
     assert.equal(created.length, 0, 'no Bot shell is created before an agent exists')
-    assert.ok(container.querySelector('[data-modal="Connect a runtime"]'))
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'))
     assert.ok(form.closest('[hidden]'))
     const back = [...container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Back',
@@ -202,6 +208,90 @@ test('connect before creating, preserving the name and avatar when returning to 
     assert.deepEqual(opened, ['made-chat'])
     assert.deepEqual(introductions, ['made-bot'])
   } finally {
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})
+
+test('an AI connected from the form goes on to make the Bot, without pressing Create again', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const opened: string[] = []
+  const render = () =>
+    act(() =>
+      root.render(
+        createElement(NewChatButton, { teamId: 'team', onCreated: (id) => opened.push(id) }),
+      ),
+    )
+
+  runtime = null
+  created.length = 0
+  try {
+    await render()
+    const item = [...container.querySelectorAll('[role="menuitem"]')].find((one) =>
+      one.textContent?.includes('New Bot'),
+    ) as unknown as HTMLElement
+
+    await act(() => item.click())
+    const input = container.querySelector('input')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Helper',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+    })
+    assert.equal(created.length, 0)
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'))
+    // The AI connects and its runtime lists: the form carries on with the name it held.
+    runtime = {
+      id: 'new-runtime',
+      provider: 'claude-code',
+      label: 'Claude Code',
+      kind: 'managed',
+      status: 'active',
+      createdAt: '',
+    }
+    await act(() => (container.querySelector('[data-ai-ready]') as unknown as HTMLElement).click())
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
+    assert.deepEqual(created[0] && (created[0] as { title: string }).title, 'Helper')
+    assert.deepEqual(opened, ['made-chat'])
+  } finally {
+    runtime = null
     await act(() => root.unmount())
     await dom.happyDOM.close()
     for (const [key, descriptor] of originals) {

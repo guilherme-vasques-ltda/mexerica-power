@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
+import { rememberFirstBotDraft } from '../../../mexerica/first-use/firstBotDraft'
 
 import { resolveOwnTeam, starterRuntime } from './claimComputer'
 import { FacePicker } from './ClaimParts'
@@ -71,6 +72,8 @@ export function FirstBotPage({
       )
 
       if (!startsBot) {
+        // No AI yet: the face and name wait for the New Bot form, which opens with them.
+        rememberFirstBotDraft({ name: name.trim() || suggested, avatar: face })
         if (!cancelled.current) onFinish(team.current)
 
         return
