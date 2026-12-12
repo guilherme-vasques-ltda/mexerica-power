@@ -1,4 +1,5 @@
 import { getConversationBySessionId } from '@/lib/agent/db'
+import { agentConversations } from '@/lib/agent/db/shared'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
@@ -195,6 +196,8 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
 
   if (!claimed.modifiedCount) return false
   try {
+    // The Bot may have been archived, shared out or marked since the step began.
+    await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
       targetSessionId: step.sessionId,
@@ -213,7 +216,36 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
   return true
 }
 
-/** Whether a step's Task has gone quiet: no run, question or queued message, and nothing new for the stall limit. */
+const DESCENDANT_DEPTH = 3
+const DESCENDANTS_PER_LEVEL = 50
+
+/** Whether a thread the Task started, or one of theirs, has a run now: the Task is waiting on it, not stopped. */
+async function descendantRunning(doc: BergaRequestDoc, step: StoredStep) {
+  const { getActiveAgentRunsForSessions } = await import('@/lib/agent/run-store')
+  let parents = [step.sessionId]
+
+  for (let depth = 0; depth < DESCENDANT_DEPTH; depth++) {
+    const children = await agentConversations()
+      .find(
+        { userId: doc.userId, teamId: doc.teamId, parentSessionId: { $in: parents } },
+        { projection: { sessionId: 1 } },
+      )
+      .limit(DESCENDANTS_PER_LEVEL)
+      .toArray()
+
+    if (!children.length) return false
+    const runs = await getActiveAgentRunsForSessions(
+      children.map((child) => ({ userId: doc.userId, sessionId: child.sessionId })),
+    )
+
+    if (runs.some(Boolean)) return true
+    parents = children.map((child) => child.sessionId)
+  }
+
+  return false
+}
+
+/** Whether a step's Task has gone quiet: no run of its own or of a thread under it, no question or queued message, and nothing new for the stall limit. */
 async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
   const since = Math.max(
     task.lastActiveAt.getTime(),
@@ -230,7 +262,9 @@ async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentCon
   if (await hasPendingUserMessages(doc.userId, step.sessionId)) return false
   const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
 
-  return !(await getActiveAgentRunForSession(doc.userId, step.sessionId))
+  if (await getActiveAgentRunForSession(doc.userId, step.sessionId)) return false
+
+  return !(await descendantRunning(doc, step))
 }
 
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
