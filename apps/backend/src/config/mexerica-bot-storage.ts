@@ -44,6 +44,13 @@ export type MexericaBotStorageSettings = {
    * operator's bucket nor one of the person's own takes them.
    */
   device?: boolean
+  /**
+   * Drive documents may sit in the operator's bucket: only where the people using this server
+   * contracted that bucket (MEP-427). Off, a document goes only to its payer's own bucket or host.
+   */
+  driveManaged?: boolean
+  /** Drive documents may sit on this server's own disk: only for a self-hosted server that asks. */
+  driveServerDisk?: boolean
 }
 
 export type ManagedBucket = {
@@ -91,6 +98,8 @@ const OFF: MexericaBotStorageSettings = {
   freeBytes: null,
   alertBytes: null,
   device: false,
+  driveManaged: false,
+  driveServerDisk: false,
 }
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
@@ -122,5 +131,7 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       ? boundedInt('MEXERICA_BOT_STORAGE_ALERT_GB', 1, { min: 1, max: 1_048_576 }) * GiB
       : null,
     device: bool('MEXERICA_BOT_STORAGE_DEVICE', false),
+    driveManaged: bool('MEXERICA_DRIVE_MANAGED', false),
+    driveServerDisk: bool('MEXERICA_DRIVE_SERVER_DISK', false),
   }
 }

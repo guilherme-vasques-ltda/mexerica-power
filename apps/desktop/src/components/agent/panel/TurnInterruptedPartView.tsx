@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CircleAlert, RotateCcw } from 'lucide-react'
 import { useContext } from 'react'
 
 import { t } from '../../../i18n'
-
+import { failureReason, failureText } from '../../../mexerica/turn-failure/reason'
 import { InstallButton } from '../../../views/settings/InstallAgentButton'
 
 import { FailureRow } from './FailureRow'
@@ -20,7 +21,9 @@ const HEADLINE: Record<TurnInterruptedPart['reason'], string> = {
 }
 
 export function TurnInterruptedPartView({ part }: { part: TurnInterruptedPart }) {
-  const detail = normalizeAgentError(part.message)
+  // Mexerica: a known reason is said in the person's language; the server's own line is the fallback.
+  const known = part.reason === 'cancelled' ? 'unknown' : failureReason(part.message, part)
+  const detail = known === 'unknown' ? normalizeAgentError(part.message) : failureText(known)
   // Offered only on the conversation's latest failure line, which the provider names.
   const turnRetry = useContext(TurnRetryContext)
   const retry = turnRetry?.partId === part.id ? turnRetry.retry : undefined

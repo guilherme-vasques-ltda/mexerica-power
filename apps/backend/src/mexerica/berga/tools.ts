@@ -65,6 +65,7 @@ type Input = {
     sessionId: string
     locale: string
     originChannelId?: string
+    ownerRequestId?: string
   }
   turnKey: string
 }
@@ -100,7 +101,17 @@ function tool<T extends z.ZodType>(
           if (ctx.turnOrigin === 'trigger' && !originChannelId)
             return toolError('The private chat changed.')
           const result = await run(
-            { scope, actor: { ...scope, sessionId, locale, originChannelId }, turnKey },
+            {
+              scope,
+              actor: {
+                ...scope,
+                sessionId,
+                locale,
+                originChannelId,
+                ...(ctx.ownerRequestId ? { ownerRequestId: ctx.ownerRequestId } : {}),
+              },
+              turnKey,
+            },
             data.data as z.output<T>,
           )
 
@@ -167,7 +178,7 @@ export function specialistTools() {
     ),
     tool(
       'berga_consult',
-      'Propose one private handoff. The owner must review the exact text and approve it in the control tower. The result returns here. No work starts yet.',
+      'Propose one private handoff. If the owner has enabled this exact rule, the server can start it and return a requestId. Otherwise wait for the owner in the control tower. The result returns here.',
       consult,
       async ({ actor, turnKey }, { botId, title, prompt }) => {
         const { proposeBerga } = berga()

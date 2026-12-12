@@ -105,6 +105,8 @@ export type LocalRuntimeTunnelStatus = {
   ownScreen?: boolean
   /** This computer keeps bots' files under ~/.mexerica/storage (`mexerica/bot-storage-device.ts`). */
   botStorageDevice?: boolean
+  /** It also keeps Drive documents there (MEP-427). */
+  botStorageDocuments?: boolean
   /** This computer opens sealed private-room packets for its owner's bot (MEP-396). */
   privateRoomHost?: boolean
   /** This computer runs the WhatsApp bridge as its own program (`mexerica/whatsapp-bridge-stream.ts`, MEP-397). */

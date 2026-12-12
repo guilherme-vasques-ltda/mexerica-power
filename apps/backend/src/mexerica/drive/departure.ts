@@ -18,7 +18,7 @@ export async function revokeDriveMembership(
   await rows.updateMany(
     { ...personal, ownerId },
     {
-      $unset: { published: '', publicationId: '', publishedTerms: '' },
+      $unset: { published: '', publicationId: '' },
       $set: { grants: [] },
       $inc: { sequence: 1 },
     },

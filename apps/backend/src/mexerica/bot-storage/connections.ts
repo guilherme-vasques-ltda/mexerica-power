@@ -238,27 +238,13 @@ export async function connectionProvider(
   return provider
 }
 
-/**
- * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
- * there is one, else a bot's own computer when the operator allows it, else the space's own place.
- */
-export async function placeFile(
+/** The payer's own bucket in the space's team, when one is connected and working. */
+export async function payerBucket(
   settings: Settings,
   space: StorageSpace,
   session?: ClientSession,
-  device: DeviceDeps = {},
-): Promise<StorageLocation> {
-  const fallback = async (): Promise<StorageLocation> =>
-    settings.managed
-      ? {
-          provider: 'managed',
-          bucket: settings.managed.bucket,
-          region: settings.managed.region,
-          endpoint: settings.managed.endpoint,
-        }
-      : (settings.device && (await devicePlace(space, device))) || space.location
-
-  if (!settings.s3) return fallback()
+): Promise<StorageLocation | null> {
+  if (!settings.s3) return null
   const head = await storageConnectionHeads().findOne(
     { _id: headId(space.teamId, space.payerUserId) },
     { session },
@@ -273,7 +259,7 @@ export async function placeFile(
       { returnDocument: 'after', session },
     ))
 
-  if (!connection) return fallback()
+  if (!connection) return null
 
   return {
     provider: 's3',
@@ -281,4 +267,30 @@ export async function placeFile(
     bucket: connection.bucket,
     region: connection.region,
   }
+}
+
+/** The operator's bucket as a place. */
+export const managedPlace = (bucket: NonNullable<Settings['managed']>): StorageLocation => ({
+  provider: 'managed',
+  bucket: bucket.bucket,
+  region: bucket.region,
+  endpoint: bucket.endpoint,
+})
+
+/**
+ * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
+ * there is one, else a bot's own computer when the operator allows it, else the space's own place.
+ */
+export async function placeFile(
+  settings: Settings,
+  space: StorageSpace,
+  session?: ClientSession,
+  device: DeviceDeps = {},
+): Promise<StorageLocation> {
+  return (
+    (await payerBucket(settings, space, session)) ??
+    (settings.managed
+      ? managedPlace(settings.managed)
+      : (settings.device && (await devicePlace(space, device))) || space.location)
+  )
 }

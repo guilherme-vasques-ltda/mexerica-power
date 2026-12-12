@@ -53,7 +53,8 @@ export type StorageSpace = {
 }
 
 export type StorageFileOrigin =
-  | { kind: 'document'; staged?: true }
+  /** A Drive revision, or the text of one comment on it (MEP-427). */
+  | { kind: 'document'; staged?: true; comment?: true }
   | { kind: 'upload' }
   | { kind: 'agent' }
   | { kind: 'transfer'; transferGroupId: string; transferItemId: string }

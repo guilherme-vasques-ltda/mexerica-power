@@ -85,7 +85,39 @@ export type BergaProposal = {
   originSessionId?: string
 }
 
+export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu
+export const AUTONOMY_STATUSES = [
+  'suggested',
+  'active',
+  'expired',
+  'exhausted',
+  'revoked',
+  'paused',
+] as const
+export const AUTONOMY_READS = ['berga_overview', 'berga_directory', 'list_agent_runtimes'] as const
+export type AutonomyDecision = 'enable' | 'dismiss' | 'revoke'
+
+export type AutonomyRule = {
+  id: string
+  revision: number
+  status: (typeof AUTONOMY_STATUSES)[number]
+  origin: string
+  originSessionId: string
+  approvedAt: string[]
+  activatedAt?: string
+  expiresAt?: string
+  uses: number
+  lastUsedAt?: string
+  lastRequestId?: string
+} & (
+  | { kind: 'handoff'; target: string; title?: string; prompt?: string }
+  | { kind: 'read'; tool: (typeof AUTONOMY_READS)[number] }
+)
+
+export type Autonomy = { rules: AutonomyRule[]; maxUses: 10; days: 30 }
+
 export type TowerPage = {
+  autonomy?: Autonomy
   items: TowerItem[]
   nextCursor: string | null
   requests: BergaRequest[]
@@ -131,6 +163,7 @@ export type BriefPreferences = {
 }
 
 export type Brief = {
+  autonomySuggested?: boolean
   items: BriefItem[]
   preferences: BriefPreferences
   /** False until the person saved any preference. */
@@ -184,6 +217,7 @@ export type BergaOperation =
   | { kind: 'tower'; cursor?: string }
   | { kind: 'stop'; id: string }
   | { kind: 'answer'; id: string; accept: boolean }
+  | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }
   | { kind: 'dismiss'; id: string }
   | { kind: 'opened'; id: string }

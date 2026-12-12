@@ -11,6 +11,8 @@ export type DriveEntry = DriveTarget & {
   template: boolean
   publishedVersion?: number
   archived: boolean
+  /** The group's owner left the team: read-only until its documents move to the team owner. */
+  payerLeft?: boolean
   canEdit: boolean
   canManage: boolean
   canPublish: boolean
@@ -23,6 +25,8 @@ export type DriveComment = {
   text: string
   quote?: string
   createdAt: string
+  /** Its text is on a computer that is off, or could not be read now (MEP-427). */
+  unavailable?: boolean
 }
 export type DriveDoc = DriveEntry & {
   sequence?: number

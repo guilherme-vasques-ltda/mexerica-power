@@ -31,5 +31,6 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
     'Sources, quiet hours, focus and digest preferences',
   ),
   personal('mexerica_berga_brief_signals', 'Brief source references, timing and dismissals'),
+  personal('mexerica_berga_autonomy', 'Private suggestions, bounded grants and approval receipts'),
   ...BERGA_ROUTING_TEAM_DATA,
 ]

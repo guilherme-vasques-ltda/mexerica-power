@@ -12,6 +12,8 @@ export type Proposal = Scope & {
   locale: string
   originSessionId: string
   originChannelId?: string
+  ownerEvent?: string
+  automatic?: boolean
   action: Action
   name: string
   newBotId: string

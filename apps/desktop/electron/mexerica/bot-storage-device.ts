@@ -12,7 +12,7 @@ import type { LocalRuntimeTunnelStatus } from '../main/local-runtime/tunnel-prot
 import type { FileHandle } from 'node:fs/promises'
 
 const ID = '[A-Za-z0-9_-]{1,128}'
-const KEY = new RegExp(`^mexerica/v1/${ID}/bot/(${ID})/(${ID})$`, 'u')
+const KEY = new RegExp(`^mexerica/v1/${ID}/(?:bot|document)/(${ID})/(${ID})$`, 'u')
 /** Raw bytes per message, as the server sends them. */
 const PIECE = 192 * 1024
 /** A message larger than one base64 piece and its envelope is not one of ours. */
@@ -27,6 +27,7 @@ export const withBotStorage =
   (status: () => LocalRuntimeTunnelStatus) => (): LocalRuntimeTunnelStatus => ({
     ...status(),
     botStorageDevice: true,
+    botStorageDocuments: true,
   })
 
 type Request = { op?: unknown; key?: unknown; size?: unknown; max?: unknown; data?: unknown }

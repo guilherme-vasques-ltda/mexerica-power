@@ -45,7 +45,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     const route = anthropic ? '/messages' : '/chat/completions'
     const key = 'synthetic-fixture-key'
     let currentKey: string | null = key
-    let mode: 'stream' | 'redirect' | 'error' | 'echo' = 'stream'
+    let mode: 'stream' | 'redirect' | 'error' | 'echo' | 'reason' | 'leak' | 'escaped' = 'stream'
     let echo = ''
     let echoType = 'text/event-stream'
     let seen: {
@@ -62,6 +62,18 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
       request.resume()
       if (mode === 'redirect') return response.writeHead(307, { location: other }).end()
       if (mode === 'error') return response.writeHead(401).end(key)
+      if (mode === 'escaped') {
+        return response
+          .writeHead(404, { 'content-type': 'application/json' })
+          .end(`{"error":{"message":"bad key ${leaked}"}}`)
+      }
+      if (mode === 'reason' || mode === 'leak') {
+        const message = mode === 'reason' ? 'no tool use for this model' : `bad key ${key}`
+
+        return response
+          .writeHead(404, { 'content-type': 'application/json' })
+          .end(JSON.stringify({ error: { message } }))
+      }
       if (mode === 'echo') {
         response.writeHead(200, { 'content-type': echoType })
         response.write(echo.slice(0, 17))
@@ -145,6 +157,37 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
 
     assert.equal(error.status, 401)
     assert(!(await error.text()).includes(key))
+
+    const hex = (char: string) => char.charCodeAt(0).toString(16).padStart(4, '0')
+    const escape = (text: string, upper = false) =>
+      Array.from(text, (c) => `\\u${upper ? hex(c).toUpperCase() : hex(c)}`).join('')
+    const partialEscape = key.slice(0, 3) + escape(key.slice(3))
+    const upperEscape = escape(key, true)
+    let leaked = ''
+
+    mode = 'reason'
+    const logged: string[] = []
+    const warn = console.warn
+
+    console.warn = (line: string) => logged.push(line)
+    try {
+      assert.equal((await request(session)).status, 404)
+      mode = 'leak'
+      assert.equal((await request(session)).status, 404)
+      for (const written of [partialEscape, upperEscape]) {
+        leaked = written
+        mode = 'escaped'
+        assert.equal((await request(session)).status, 404)
+      }
+    } finally {
+      console.warn = warn
+    }
+    assert.deepEqual(logged, [
+      'Compatible provider answered 404: no tool use for this model',
+      'Compatible provider answered 404.',
+      'Compatible provider answered 404.',
+      'Compatible provider answered 404.',
+    ])
 
     mode = 'echo'
     const escaped = Array.from(

@@ -51,13 +51,13 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     return c.json(await choices(actor))
   })
   app.get(`${base}/documents`, async (c) => {
-    const { actor } = await enter(c)
+    const { ctx, actor } = await enter(c)
 
     const query = c.req.query('q') ?? ''
 
     if (query.length > 256) throw new AppError(400, 'invalid_request', 'Query too long')
 
-    return c.json(await listFor(actor, c.req.query('wiki') === 'true', query))
+    return c.json(await listFor(ctx, actor, c.req.query('wiki') === 'true', query))
   })
   app.post(`${base}/documents`, async (c) => {
     const { ctx, actor } = await enter(c)

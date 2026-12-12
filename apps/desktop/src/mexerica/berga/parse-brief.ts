@@ -60,6 +60,9 @@ export function parseBrief(value: unknown): Brief {
 
   return {
     items,
+    ...(typeof value.autonomySuggested === 'boolean' && {
+      autonomySuggested: value.autonomySuggested,
+    }),
     preferences: {
       calendar: prefs.calendar === true,
       email: prefs.email === true,
