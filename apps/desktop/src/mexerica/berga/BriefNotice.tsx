@@ -37,7 +37,7 @@ export function BriefNotice({
         item.urgent && 'bg-status-attention/10',
       )}
     >
-      {item.urgent && <StatusDot tone="attention" label={t('Urgent')} className="mt-1.5" />}
+      {item.urgent && <StatusDot tone="warning" label={t('Urgent')} className="mt-1.5" />}
       <div className="min-w-0 flex-1 text-[12.5px]">
         <p className="font-medium text-primary">{item.title}</p>
         {item.detail && <p className="text-secondary">{item.detail}</p>}

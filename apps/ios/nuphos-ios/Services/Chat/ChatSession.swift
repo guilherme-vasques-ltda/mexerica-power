@@ -1168,7 +1168,7 @@ final class ChatSession {
         guard let detail = try? await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: sessionId) else { return }
         guard !transportStreaming, !submitting, signature() == previousSignature else { return }
         receiveRuntime(detail.runtimeState, observedAt: observedAt)
-        adoptTranscript(from: detail, started: started)
+        adoptTranscript(from: detail)
     }
 
     /// Replaces the transcript with the server's, even when it holds fewer
@@ -1179,7 +1179,7 @@ final class ChatSession {
         baseIndex = detail.messagesFirstIndex ?? 0
     }
 
-    private func adoptTranscript(from detail: AgentConversationDetail, started: Int) {
+    private func adoptTranscript(from detail: AgentConversationDetail) {
         serverTail = ServerTail(detail)
         fromDevice = false
         let serverTotal = (detail.messagesFirstIndex ?? 0) + detail.messages.count
@@ -1197,7 +1197,6 @@ final class ChatSession {
                 m.id = server.id
                 m.createdAt = server.createdAt ?? local.createdAt
                 m.feedback = server.feedback ?? local.feedback
-                m.reactions = server.reactions
                 m.metadata = server.metadata
                 m.reactions = server.reactions
                 return m
@@ -1270,7 +1269,7 @@ final class ChatSession {
             // The runtime state above and the messages it goes with land in
             // one update: a turn that starts never shows the last reply as
             // live (and unfolded) before the message that started it.
-            adoptTranscript(from: detail, started: started)
+            adoptTranscript(from: detail)
             await refreshResourcesAndDownloads()
         }
     }

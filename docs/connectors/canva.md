@@ -1,4 +1,5 @@
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Canva
 
 Canva connections use Canva OAuth through Composio's managed app, with the grant

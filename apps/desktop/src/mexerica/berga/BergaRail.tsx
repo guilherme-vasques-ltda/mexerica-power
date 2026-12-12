@@ -139,7 +139,7 @@ export function BergaRail({
         badge={
           urgent ? (
             <StatusDot
-              tone="attention"
+              tone="warning"
               label={t('Urgent notice')}
               className="absolute right-1.5 top-1.5"
             />
