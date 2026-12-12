@@ -1024,6 +1024,45 @@ test('a status report records the signed-in agents once, not on every repeat', a
   ])
 })
 
+test('a status report with the same agents still lets pending removals and resets run', async () => {
+  const records: string[] = []
+  const settled: string[] = []
+  const tunnel = await attachRuntimeTunnel(
+    'u1',
+    'd1',
+    { send() {}, close() {} },
+    {
+      bus: createLocalTunnelBus(),
+      presence: createMemoryPresenceStore(),
+      isMember: async () => true,
+      recordAgents: async () => {
+        records.push('record')
+      },
+      settlePending: (userId, deviceId) => {
+        settled.push(`${userId}:${deviceId}`)
+      },
+    },
+  )
+
+  tunnels.push(tunnel)
+  const report = (loggedIn: boolean) =>
+    tunnel.receive(
+      JSON.stringify({
+        t: 'status',
+        status: { agents: { 'claude-code': { cli: { installed: true, loggedIn } } } },
+      }),
+    )
+
+  report(true)
+  await eventually(() => records.length === 1)
+  // Recording a new list settles through the recorder, so it is not asked twice.
+  expect(settled).toEqual([])
+  report(true)
+  report(true)
+  expect(settled).toEqual(['u1:d1', 'u1:d1'])
+  expect(records).toEqual(['record'])
+})
+
 test('every usage report is handed to the recorder with its device', async () => {
   const records: [string, string, number][] = []
   const tunnel = await attachRuntimeTunnel(

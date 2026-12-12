@@ -33,6 +33,8 @@ export type TunnelHolderDeps = {
     status: LocalRuntimeStatus,
     from?: RequestOrigin,
   ) => Promise<void>
+  /** A report whose agents did not change: removals and resets still pending may run now. May not throw. */
+  settlePending?: (userId: string, deviceId: string, status: LocalRuntimeStatus) => void
   /** Told when the tunnel opens and when it ends, however it ends; it may not throw. */
   connectionChanged?: (userId: string, deviceId: string, online: boolean) => void
   /** Told once a tunnel has stayed up and answering for a few heartbeats; it may not throw. */
