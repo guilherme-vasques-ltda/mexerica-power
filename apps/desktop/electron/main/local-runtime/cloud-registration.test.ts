@@ -25,6 +25,9 @@ mock.module('electron', {
   },
 })
 mock.module('../env.ts', { namedExports: { isDev: true } })
+mock.module('../../project-memory/service.ts', {
+  namedExports: { projectPromptMemory: () => undefined },
+})
 mock.module('../app-paths.ts', { namedExports: { leftAloneDir: null } })
 mock.module('../device-identity.ts', {
   namedExports: {
@@ -53,7 +56,10 @@ mock.module('./cua-stream.ts', {
 })
 mock.module('./browser-streams.ts', { namedExports: { browserStreams: {} } })
 mock.module('./mac-screen-app.ts', {
-  namedExports: { askAccessibility: () => {}, macScreenApp: () => ({ deps: () => ({}) }) },
+  namedExports: {
+    askAccessibility: () => {},
+    macScreenApp: () => ({ deps: () => ({}), accessDeps: (tunnel: object) => ({ ...tunnel }) }),
+  },
 })
 mock.module('./sleep-prevention-electron.ts', {
   namedExports: {

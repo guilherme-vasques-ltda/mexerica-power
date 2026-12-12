@@ -75,6 +75,17 @@ export async function recordStatusReport(
   deps = reportDeps,
 ): Promise<void> {
   await deps.record(userId, deviceId, status, from)
+  settleReported(userId, deviceId, status, deps)
+}
+
+/** What a report lets the computer finish. It also runs when the report brings no new agents,
+ *  so a removal or reset that kept failing is tried again instead of waiting for a reconnect. */
+export function settleReported(
+  userId: string,
+  deviceId: string,
+  status: LocalRuntimeStatus,
+  deps = reportDeps,
+): void {
   void deps.settleRemovals(userId, deviceId, status).catch(() => undefined)
   void deps.settleResets(userId, deviceId, status).catch(() => undefined)
 }
@@ -92,6 +103,7 @@ export function defaultDependencies(): DeviceRuntimeRouteDependencies {
       idleTimeoutMs: config.agent.tunnelIdleTimeoutMs,
       recordAgents: (userId, deviceId, status, from) =>
         recordStatusReport(userId, deviceId, status, from),
+      settlePending: (userId, deviceId, status) => settleReported(userId, deviceId, status),
       connectionChanged: (userId, deviceId, online) => {
         void noteBoxPresence(userId, deviceId, getAgentDevice)
         void presenceChanged(userId, deviceId, online).catch(() => undefined)

@@ -121,6 +121,7 @@ fun PrivateRoomSheet(
                 onOpenedRoom(created.roomId)
                 phase = "warn"
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 fail(e.message ?: context.getString(R.string.mexerica_private_failed))
             }
         }
@@ -162,6 +163,7 @@ fun PrivateRoomSheet(
                     }
                 }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 fail(e.message ?: context.getString(R.string.mexerica_private_failed))
             }
         }
@@ -201,6 +203,7 @@ fun PrivateRoomSheet(
                 draft = ""
                 pullPackets()
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 error = e.message ?: context.getString(R.string.mexerica_private_failed)
             }
         }

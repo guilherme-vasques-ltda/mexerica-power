@@ -54,36 +54,36 @@ swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
 # The settings card's logic, apart from its SwiftUI view (MEP-141).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/MexericaChatSettings.swift nuphos-ios/Mexerica/MexericaToolLabels.swift tests/support/LinuxLocalized.swift tests/MexericaChatSettingsTests.swift -o "$test_dir/mexerica-chat-settings-tests"
 "$test_dir/mexerica-chat-settings-tests"
 # The Connectors page's catalog: connections with their names, the services to add, the sign-in (MEP-79).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogTests.swift -o "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-catalog-tests"
 "$test_dir/mexerica-chat-connect-tests"
 # The catalog inside the Connectors list: places, one card per service, our words, one search (MEP-280).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
   nuphos-ios/Mexerica/MexericaCatalogGrid.swift tests/support/LinuxLocalized.swift tests/MexericaCatalogGridTests.swift -o "$test_dir/mexerica-catalog-grid-tests"
 "$test_dir/mexerica-catalog-grid-tests" nuphos-ios/Mexerica/MexericaCatalogGrid.swift Shared/Localizable.xcstrings
 # Every catalog connection row shows its card's logo: by slug, one query per service, the native logo first.
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Models/Connector.swift nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift \
   nuphos-ios/Mexerica/MexericaCatalogGrid.swift nuphos-ios/Mexerica/MexericaCatalogLogos.swift tests/support/LinuxLocalized.swift \
   tests/MexericaCatalogLogosTests.swift -o "$test_dir/mexerica-catalog-logos-tests"
 "$test_dir/mexerica-catalog-logos-tests"
 # Team connections and requests to share, against servers with and without each announcement (MEP-96).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift nuphos-ios/Mexerica/MexericaCatalog.swift nuphos-ios/Mexerica/MexericaTeam.swift \
   tests/support/LinuxLocalized.swift tests/MexericaTeamTests.swift -o "$test_dir/mexerica-team-tests"
 "$test_dir/mexerica-team-tests"
 # Account → Authentication: the sign-in methods list against servers with and without account links and removal (MEP-398).
-swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Mexerica/Authentication/MexericaSignInMethods.swift tests/support/LinuxLocalized.swift \
   tests/MexericaSignInMethodsTests.swift -o "$test_dir/mexerica-sign-in-methods-tests"
 "$test_dir/mexerica-sign-in-methods-tests"
@@ -133,9 +133,11 @@ chat_sources=(
   nuphos-ios/Mexerica/MexericaToolLabels.swift \
   nuphos-ios/Services/Chat/MessageReactions.swift \
   nuphos-ios/Services/NuphosAPIBase.swift \
+  nuphos-ios/Views/OnboardingLanguage.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
   Shared/SessionLink.swift \
   nuphos-ios/Models/Channel.swift \
+  nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift \
   nuphos-ios/Views/Home/ChatTime.swift \
   nuphos-ios/Services/Chat/TransferDownloads.swift \
   nuphos-ios/Services/Chat/MarkdownImages.swift \

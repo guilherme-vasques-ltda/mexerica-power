@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 import { startRecording, stopRecording } from './browser-recording.ts'
 import { LocalBrowserStream } from './browser-stream.ts'
-import { Cdp, helperPage, launchChromium, recorder } from './cli-chromium.ts'
+import { Cdp, helperPage, launchChromium, NO_SCREEN, recorder } from './cli-chromium.ts'
 import { failed } from './cua-host.ts'
 import { HELD, humanHolds } from './desktop-pool.ts'
 
@@ -37,8 +37,6 @@ const TAB_ACTIONS = new Set([
   'record_start',
   'record_stop',
 ])
-const NO_SCREEN =
-  'This computer runs Nuphos without a screen, so its tabs cannot be shown; take a screenshot instead.'
 
 const isHttp = (url: string | undefined): url is string =>
   url !== undefined && /^https?:\/\//i.test(url)

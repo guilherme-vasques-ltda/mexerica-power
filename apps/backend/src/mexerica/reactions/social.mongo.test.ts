@@ -234,7 +234,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
 
     await agentConversations().updateOne(
       { sessionId: CHAT },
-      { $set: { [`agentReadIndex.${BOT}`]: before, [`agentRemindedIndex.${BOT}`]: before } },
+      {
+        $set: {
+          [`agentReadIndex.${BOT}`]: before,
+          [`agentReminders.${BOT}`]: { index: before, count: 1 },
+        },
+      },
     )
     await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
     const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
@@ -281,7 +286,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     await store(CHAT, 'f1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
     await agentConversations().updateOne(
       { sessionId: CHAT },
-      { $set: { [`agentReadIndex.${BOT}`]: index - 1, [`agentRemindedIndex.${BOT}`]: index - 1 } },
+      {
+        $set: {
+          [`agentReadIndex.${BOT}`]: index - 1,
+          [`agentReminders.${BOT}`]: { index: index - 1, count: 1 },
+        },
+      },
     )
     await store(CHAT, 'f2', 'user', 'valeu', sender('user', OWNER))
     const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }

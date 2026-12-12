@@ -11,6 +11,7 @@ import { errorHandler } from '@/lib/errors'
 import {
   createDeviceRuntimeRoutes,
   recordStatusReport,
+  settleReported,
   runtimeTunnelEvents,
 } from '@/routes/agent/routes-device-runtime'
 
@@ -515,4 +516,25 @@ test('a status report, once recorded, replays pending removals and resets', asyn
   })
 
   expect(calls).toEqual(['record', 'removals', 'resets'])
+})
+
+test('settling a report that brings no new agents replays removals and resets without recording', async () => {
+  const calls: string[] = []
+  const status = { agents: {}, agentInstances: true, agentReset: true }
+
+  settleReported('owner', 'd1', status, {
+    record: async () => {
+      calls.push('record')
+    },
+    settleRemovals: async () => {
+      calls.push('removals')
+    },
+    settleResets: async () => {
+      calls.push('resets')
+      throw new Error('temporary')
+    },
+  })
+  await Promise.resolve()
+
+  expect(calls).toEqual(['removals', 'resets'])
 })
