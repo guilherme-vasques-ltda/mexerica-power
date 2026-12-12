@@ -69,6 +69,15 @@ class PrivateRoomApiTest {
         assertEquals(listOf("after" to "0"), fake.query)
     }
 
+    @Test fun vaultDevicesReadTheLinkFromEitherServerShape() = runBlocking {
+        val fake = FakeHttp(
+            """{"devices":[{"id":"new","name":"n","publicKey":"p","state":"enrolled","computer":true,"computerLink":{"userId":"me","deviceId":"computer-9"}},{"id":"old","name":"o","publicKey":"p","state":"enrolled","computer":{"userId":"me","deviceId":"computer-8"}},{"id":"plain","name":"x","publicKey":"p","state":"enrolled","computer":false}]}""",
+        )
+        val rows = PrivateRoomApi(fake.send).vaultDevices()
+        assertEquals(listOf("computer-9", "computer-8", null), rows.map { it.computerDeviceId })
+        assertEquals(listOf("me", "me", null), rows.map { it.computerUserId })
+    }
+
     @Test fun hostSelectionUsesTrueLinkOnlyWhenVisible() {
         fun device(id: String, state: String = "enrolled", computer: String? = null, user: String? = null) =
             VaultDeviceRow(id, id, "pub-$id", state, computer, user)
