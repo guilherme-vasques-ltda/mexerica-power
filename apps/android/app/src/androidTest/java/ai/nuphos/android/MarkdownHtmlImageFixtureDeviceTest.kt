@@ -5,6 +5,7 @@ import android.graphics.Color
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.ui.components.MarkdownText
 import ai.nuphos.android.ui.theme.NuphosTheme
 import coil3.ImageLoader
@@ -44,8 +45,8 @@ class MarkdownHtmlImageFixtureDeviceTest {
     private val compose = createComposeRule()
     @get:Rule val rules: RuleChain = RuleChain.outerRule(images).around(compose)
 
-    private val a = "https://example.com/assets/a.png"
-    private val b = "https://example.com/assets/b.png"
+    private val a = "${BackendOrigin.current}/assets/a.png"
+    private val b = "${BackendOrigin.current}/assets/b.png"
 
     /** Renders [text], waits until [control] loads, and returns every image URL it asked for. */
     private fun render(text: String, control: String): List<String> {
@@ -77,6 +78,26 @@ class MarkdownHtmlImageFixtureDeviceTest {
         val requested = render("Use `<img src=\"$b\">` here.\n\n```html\n<img src=\"$b\">\n```\n\n![]($a)", control = a)
         assertEquals(listOf(a), requested.distinct())
         compose.onAllNodesWithText("<img src=\"$b\">", substring = true, useUnmergedTree = true).onFirst().assertExists()
+    }
+
+    @Test fun anImageFromAnotherSiteWaitsForATap() {
+        val other = "https://tracker-tap.example.com/pixel.png"
+        val requested = render("![]($a)\n\n![]($other)\n\n<img src=\"$other\">", control = a)
+        assertEquals(listOf(a), requested.distinct())
+        compose.onAllNodesWithTag("markdown-image-external").assertCountEquals(2)
+        compose.onAllNodesWithText("tracker-tap.example.com", substring = true).assertCountEquals(2)
+        compose.onAllNodesWithTag("markdown-image-external")[0].performClick()
+        compose.waitUntil(5_000) { other in loaded }
+        assertEquals(1, loaded.count { it == other })
+    }
+
+    @Test fun anImageFromAnotherSiteInAListWaitsForATapToo() {
+        val other = "https://tracker-list.example.com/pixel.png"
+        val requested = render("- item\n\n  - ![]($other) nested\n\n![]($a)", control = a)
+        assertEquals(listOf(a), requested.distinct())
+        compose.onAllNodesWithTag("markdown-image-external").assertCountEquals(1)
+        compose.onNodeWithTag("markdown-image-external").performClick()
+        compose.waitUntil(5_000) { other in loaded }
     }
 
     @Test fun aMarkdownImageStillShows() {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Card shown instead of an image from another site until the person taps it (MEP-479). -->
+<resources>
+    <string name="mexerica_external_image_tap">Toque para carregar imagem de %1$s</string>
+</resources>
