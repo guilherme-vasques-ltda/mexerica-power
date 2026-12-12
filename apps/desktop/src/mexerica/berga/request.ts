@@ -1,4 +1,4 @@
-import { isMinute } from './types.ts'
+import { AUTONOMY_ID, isMinute } from './types.ts'
 
 import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
 
@@ -54,6 +54,18 @@ function answerRequest(base: string, op: Op<'answer'>): BergaHttpRequest {
   return { method: 'POST', path: `${base}/proposals/${segment(op.id)}/answer`, body: { accept } }
 }
 
+function autonomyRequest(base: string, op: Op<'autonomy'>): BergaHttpRequest {
+  const id = checked(op.id, AUTONOMY_ID)
+  const { revision } = op
+  const decision: unknown = op.decision
+
+  if (!Number.isSafeInteger(revision) || revision < 0) throw new Error('Invalid revision')
+  if (decision !== 'enable' && decision !== 'dismiss' && decision !== 'revoke')
+    throw new Error('Invalid decision')
+
+  return { method: 'POST', path: `${base}/autonomy/${id}/answer`, body: { revision, decision } }
+}
+
 function routeWrite(base: string, op: Op<'setRoute'>): BergaHttpRequest {
   if (!Number.isSafeInteger(op.revision) || op.revision < 0) throw new Error('Invalid revision')
   const policy: unknown = op.policy
@@ -104,6 +116,8 @@ export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpReque
       return { method: 'POST', path: `${base}/requests/${segment(unchecked.id)}/stop`, body: {} }
     case 'answer':
       return answerRequest(base, unchecked)
+    case 'autonomy':
+      return autonomyRequest(base, unchecked)
     case 'dismiss':
     case 'opened':
     case 'preferences':

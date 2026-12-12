@@ -4,9 +4,11 @@ import { withOutdatedHint } from '@/lib/claude-code-preview/host-minimum-version
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
+import { AppError } from '@/lib/errors'
 import { notifyNudge } from '@/lib/push/notify-entry'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { accountLanguage, fillTemplate, pushTemplate } from '@/mexerica/push-copy'
+import { replyFailureReason } from '@/mexerica/reply-failure/reason'
 
 import { getConversationBySessionId } from './db'
 import { clearReplyFailed, pushTimelineEvent } from './db/participants'
@@ -95,6 +97,7 @@ export async function noteReplyFailed(
           actorId: 'system',
           agentId,
           ...(userSetupFailure(error) === 'context_too_long' && { cause: 'context_too_long' }),
+          reason: replyFailureReason(error),
         }),
       },
     )
@@ -107,4 +110,23 @@ export async function noteReplyFailed(
   const agent = await getConversationBySessionId(agentId).catch(() => null)
 
   if (agent) await tellOwnerSignedOut(agent, error, notify).catch(() => undefined)
+}
+
+/**
+ * Mexerica (MEP-430): the agent's computer dropped mid-turn and the turn is not sent again, so
+ * each channel that woke it keeps the record, as for any other reply that failed.
+ */
+export async function noteIfComputerDropped(
+  finishReason: string | undefined,
+  channelIds: readonly (string | undefined)[],
+  agentId: string,
+) {
+  if (finishReason !== 'local-connection-lost') return
+  for (const channelId of new Set(channelIds))
+    if (channelId)
+      await noteReplyFailed(
+        channelId,
+        agentId,
+        new AppError(503, 'runtime_offline', 'The computer is offline.'),
+      )
 }

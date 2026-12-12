@@ -1,7 +1,7 @@
 import { locale, t } from '../../i18n/index.ts'
 
 import type { TowerTab } from './tower-model.ts'
-import type { ReportDelivery, TowerStatus } from './types.ts'
+import type { AutonomyDecision, AutonomyRule, ReportDelivery, TowerStatus } from './types.ts'
 
 export function statusLabel(status: TowerStatus): string {
   switch (status) {
@@ -101,4 +101,53 @@ export function shortTime(iso: string | undefined, now = new Date()): string {
         hour: '2-digit',
         minute: '2-digit',
       })
+}
+
+export function readLabel(rule: Extract<AutonomyRule, { kind: 'read' }>) {
+  switch (rule.tool) {
+    case 'berga_overview':
+      return t('View work and specialists in the Control tower')
+    case 'berga_directory':
+      return t('List Bots available for handoffs')
+    case 'list_agent_runtimes':
+      return t('View available computers, models and quotas')
+  }
+}
+
+export function ruleStatus(status: AutonomyRule['status']) {
+  switch (status) {
+    case 'active':
+      return t('Active|approval')
+    case 'expired':
+      return t('Expired|approval')
+    case 'exhausted':
+      return t('Use limit reached')
+    case 'revoked':
+      return t('Revoked|approval')
+    case 'paused':
+      return t('Paused|approval')
+    case 'suggested':
+      return t('Suggested|approval')
+  }
+}
+
+export function suggestion(rule: AutonomyRule) {
+  if (rule.approvedAt.length !== 5) return t('Allow automatic approval?')
+
+  return rule.kind === 'handoff'
+    ? t(
+        'You approved 5 out of 5 identical handoffs. May I approve the next ones using the same criteria?',
+      )
+    : t('You approved the same lookup 5 times in a row. May I approve future identical lookups?')
+}
+
+export function decisionTitle(decision: AutonomyDecision) {
+  switch (decision) {
+    case 'enable':
+      return t('Allow automatic approval?')
+    case 'dismiss':
+      return t('Dismiss suggestion?')
+    case 'revoke':
+      return t('Revoke automatic approval?')
+  }
 }

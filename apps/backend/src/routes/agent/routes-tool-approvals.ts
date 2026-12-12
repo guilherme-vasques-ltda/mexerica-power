@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { getReadableConversation } from '@/lib/agent/db'
 import { decideToolApproval } from '@/lib/claude-code-preview/tool-approval-decide'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { appClick } from '@/mexerica/berga/autonomy-read-click'
 
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
@@ -30,6 +32,7 @@ agent.post('/conversations/:sessionId/tool-approvals/:toolCallId', async (c) => 
     sessionId,
     toolCallId,
     decision: parsed.data.decision,
+    appClick: appClick(c.var, conversation),
   })
 
   if (result === 'forbidden')

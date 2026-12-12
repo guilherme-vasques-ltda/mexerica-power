@@ -21,8 +21,10 @@ import type {
   OpenAbPermissionOutcome,
   OpenAbPermissionRequest,
 } from './openab-acp-session'
+import type { wokenInOwnerBotChat } from './owner-bot-chat'
 import type { PreviewAgentUpdate } from './preview-agent-update'
 import type { KnownTool, UnattendedRun } from './unattended-permission'
+import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 
 // OpenAB's ACP gateway currently gives a prompt roughly three minutes to
 // finish. Keep the human decision inside that envelope so a missed approval
@@ -45,27 +47,12 @@ type PermissionBridgeDeps = {
     ref: string
     toolCall: PreviewToolCall
   }) => Promise<PreviewWait>
-  awaitDecision: (args: {
-    userId: string
-    sessionId: string
-    waitId: string
-    timeoutMs: number
-    signal?: AbortSignal
-  }) => Promise<
-    { timedOut: true; reason?: string } | { timedOut: false; decision: PreviewDecision }
-  >
-  hasPendingMessages?: (userId: string, sessionId: string, actorUserId: string) => Promise<boolean>
-  supersedePermissions?: (args: {
-    userId: string
-    sessionId: string
-    supersededByUserId?: string
-  }) => Promise<number>
-  /** Whether a woken turn's channel is its owner's own Bot chat, where the owner can be asked. */
-  inOwnerBotChat?: (args: {
-    channelIds: readonly string[]
-    agentSessionId: string
-    ownerUserId: string
-  }) => Promise<boolean>
+  awaitDecision: (
+    args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
+  ) => Promise<{ timedOut: true; reason?: string } | { timedOut: false; decision: PreviewDecision }>
+  hasPendingMessages?: typeof hasWaitingMessageFrom
+  supersedePermissions?: typeof supersedePendingAgentPermissions
+  inOwnerBotChat?: typeof wokenInOwnerBotChat
 }
 
 const defaultDeps: PermissionBridgeDeps = {
@@ -73,8 +60,6 @@ const defaultDeps: PermissionBridgeDeps = {
   refuseExecution,
   registerWait: registerPreviewWait,
   awaitDecision: awaitPreviewDecision,
-  hasPendingMessages: hasWaitingMessageFrom,
-  supersedePermissions: supersedePendingAgentPermissions,
 }
 
 const cancelled = (): OpenAbPermissionOutcome => ({ outcome: { outcome: 'cancelled' } })
@@ -111,6 +96,7 @@ export async function handleOpenAbPermissionRequest(
     request: OpenAbPermissionRequest
     /** What the call itself already said: codex-acp asks about an MCP call by its id alone. */
     knownTool?: KnownTool
+    reads?: ReadPermissions
     emit: (frame: Record<string, unknown>) => void
     handleTool: (update: Extract<PreviewAgentUpdate, { kind: 'tool' }>) => void
     /** Stops waiting when the turn is stopped; the agent is then answered with a cancel. */
@@ -206,7 +192,15 @@ export async function handleOpenAbPermissionRequest(
   if (unattended.failFast && !(await askableInOwnerBotChat(args, deps.inOwnerBotChat)))
     return settleDenied(unattendedDeniedText(request.toolCall.title), 'reject')
 
+  const hasPendingMessages = deps.hasPendingMessages ?? hasWaitingMessageFrom
+  const pending = () => hasPendingMessages(args.userId, args.conversationId, args.userId)
+  const read = await args.reads?.(args, pending).catch(() => null)
+
+  if (read && args.signal?.aborted) return cancelled()
+  if (read?.allowed === true)
+    return allow('berga_autonomy', 'The owner authorized this internal read.')
   const wait = await deps.registerWait({
+    ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
     sessionId: args.conversationId,
     kind: 'agent-permission',
@@ -217,8 +211,7 @@ export async function handleOpenAbPermissionRequest(
   rememberPermissionCard(wait.waitId, request.toolCall)
   // Close both sides of the race. Earlier messages resolve this wait here, later ones on enqueue.
   const conversationOwnerUserId = args.conversationOwnerUserId ?? args.userId
-  const hasPendingMessages = deps.hasPendingMessages ?? defaultDeps.hasPendingMessages!
-  const supersedePermissions = deps.supersedePermissions ?? defaultDeps.supersedePermissions!
+  const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
   // Only the person whose turn this is supersedes it; an agent's message waits its turn.
   if (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId)) {
@@ -277,6 +270,11 @@ export async function handleOpenAbPermissionRequest(
   args.onDecision?.(resolved.decision)
   const { payload } = resolved.decision
 
+  if (read?.waitId === wait.waitId)
+    await read
+      .observe(payload, () => deps.getSessionBypass(args.conversationId, args.userId))
+      .catch(() => null)
+  if (read && args.signal?.aborted) return settleDenied(PERMISSION_CANCELLED_TEXT)
   if (payload.decision !== 'approved') {
     if (payload.reason === 'superseded_by_user_message')
       return settleDenied(PERMISSION_SUPERSEDED_TEXT)

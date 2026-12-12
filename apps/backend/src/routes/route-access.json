@@ -972,6 +972,7 @@
   "POST /teams/:teamId/aws-accounts/:accountId/lightsail-instances/:name/reboot": "admin",
   "POST /teams/:teamId/aws-accounts/:accountId/lightsail-instances/:name/ssh-access": "admin",
   "POST /teams/:teamId/azure-accounts": "admin",
+  "POST /teams/:teamId/berga/autonomy/:id/answer": "member",
   "POST /teams/:teamId/berga/chat": "member",
   "POST /teams/:teamId/berga/proposals/:id/answer": "member",
   "POST /teams/:teamId/berga/requests/:id/stop": "member",

@@ -193,6 +193,7 @@ function Tower({ teamId, userId, onOpenConversation, onOpenInbox }: TowerViewPro
             <TowerOverview
               teamId={teamId}
               userId={userId}
+              autonomy={page.autonomy}
               bots={page.bots}
               proposals={page.proposals}
               refresh={refresh}

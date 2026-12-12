@@ -125,3 +125,40 @@ test('a reply that arrives after the team changed opens nothing', async () => {
   assert.deepEqual(rail.events, [])
   await rail.unmount()
 })
+
+test('the existing brief marks only this team’s tower, respecting quiet hours and focus without extra reads', async () => {
+  const { queryClient } = await import('../../lib/query/client')
+  const { bergaKeys } = await import('./queries')
+  const { parseBrief } = await import('./contract')
+  const update = (quiet: boolean, focus: boolean) =>
+    queryClient.setQueryData(
+      bergaKeys.brief('team1', 'u1'),
+      parseBrief({ items: [], autonomySuggested: true, quiet, preferences: { focus } }),
+    )
+
+  update(false, false)
+  const rail = await render()
+
+  await rail.press('Control tower: automatic approval suggested')
+  assert.deepEqual(rail.events, ['tower'])
+  await act(async () => {
+    update(true, false)
+  })
+  await settle()
+  assert.ok(rail.button('Control tower'))
+  await act(async () => {
+    update(false, true)
+  })
+  await settle()
+  assert.ok(rail.button('Control tower'))
+  await act(async () => {
+    update(false, false)
+  })
+  await settle()
+  assert.ok(rail.button('Control tower: automatic approval suggested'))
+  await rail.rerender('team2')
+  assert.ok(rail.button('Control tower'))
+  assert.deepEqual(asked, [])
+  await rail.unmount()
+  queryClient.clear()
+})

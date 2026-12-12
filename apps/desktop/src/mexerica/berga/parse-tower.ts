@@ -1,8 +1,16 @@
 import { isRaw, list, optional, present, strings, text } from './parse-raw.ts'
-import { TOWER_STATUSES } from './types.ts'
+import { AUTONOMY_ID, AUTONOMY_READS, AUTONOMY_STATUSES, TOWER_STATUSES } from './types.ts'
 
 import type { Raw } from './parse-raw.ts'
-import type { BergaBot, BergaProposal, BergaRequest, TowerItem, TowerPage } from './types.ts'
+import type {
+  Autonomy,
+  AutonomyRule,
+  BergaBot,
+  BergaProposal,
+  BergaRequest,
+  TowerItem,
+  TowerPage,
+} from './types.ts'
 
 export function parseTowerItem(raw: Raw): TowerItem | null {
   const sessionId = text(raw.sessionId)
@@ -116,10 +124,80 @@ function parseProposal(raw: Raw): BergaProposal | null {
   return optional(proposal, raw, ['botId', 'originSessionId'])
 }
 
+function parseCriterion(raw: Raw, status: AutonomyRule['status']) {
+  if (raw.kind === 'read') {
+    const tool = AUTONOMY_READS.find((entry) => entry === raw.tool)
+
+    return tool ? ({ kind: 'read', tool } as const) : null
+  }
+  const target = text(raw.target)
+
+  if (raw.kind !== 'handoff' || !target?.trim()) return null
+  const handoff = { kind: 'handoff', target } as const
+
+  // History omits private text. Never enable an incomplete suggestion, but keep revocation available.
+  if (status !== 'suggested' && status !== 'active') return handoff
+  const title = text(raw.title)
+  const prompt = text(raw.prompt)
+
+  if (!title?.trim() || !prompt?.trim()) return status === 'active' ? handoff : null
+
+  return { ...handoff, title, prompt }
+}
+
+function approvalDates(value: unknown) {
+  return strings(value)
+    .filter((at) => Number.isFinite(Date.parse(at)))
+    .slice(-5)
+}
+
+function count(value: unknown, max = Number.MAX_SAFE_INTEGER): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= max
+}
+
+function parseRule(raw: Raw): AutonomyRule | null {
+  const id = text(raw.id)
+  const status = AUTONOMY_STATUSES.find((entry) => entry === raw.status)
+  const origin = text(raw.origin)
+  const originSessionId = text(raw.originSessionId)
+  const { revision, uses } = raw
+
+  if (!id || !AUTONOMY_ID.test(id) || !status) return null
+  if (!origin?.trim() || !originSessionId?.trim()) return null
+  if (!count(revision) || !count(uses, 10)) return null
+
+  const approvedAt = approvalDates(raw.approvedAt)
+
+  if (status === 'suggested' && approvedAt.length !== 5) return null
+  const common = optional(
+    { id, revision, status, origin, originSessionId, uses, approvedAt },
+    raw,
+    ['activatedAt', 'expiresAt', 'lastUsedAt', 'lastRequestId'],
+  )
+
+  const criterion = parseCriterion(raw, status)
+
+  return criterion ? { ...common, ...criterion } : null
+}
+
+function parseAutonomy(raw: unknown): Autonomy | undefined {
+  if (!isRaw(raw) || !Array.isArray(raw.rules) || raw.maxUses !== 10 || raw.days !== 30)
+    return undefined
+
+  return {
+    rules: list(raw.rules).map(parseRule).filter(present),
+    maxUses: raw.maxUses,
+    days: raw.days,
+  }
+}
+
 export function parseTower(value: unknown): TowerPage {
   if (!isRaw(value) || !Array.isArray(value.items)) throw new Error('Invalid tower')
 
+  const autonomy = parseAutonomy(value.autonomy)
+
   return {
+    ...(autonomy && { autonomy }),
     items: list(value.items).map(parseTowerItem).filter(present),
     nextCursor: text(value.nextCursor) ?? null,
     requests: list(value.requests).map(parseRequest).filter(present),

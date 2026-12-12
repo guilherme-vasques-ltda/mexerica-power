@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -39,6 +40,12 @@ const cursor = z
   .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z_[a-f0-9]{24}$/u)
   .refine((value) => Number.isFinite(Date.parse(value.slice(0, 24))))
 const page = z.object({ cursor: cursor.optional() }).strict()
+const ruleAnswer = z
+  .object({
+    revision: z.number().int().positive(),
+    decision: z.enum(['enable', 'dismiss', 'revoke']),
+  })
+  .strict()
 const answer = z.object({ accept: z.boolean() }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
@@ -84,14 +91,15 @@ export function createBergaRoutes() {
   )
   app.get('/tower', zv('query', page), async (c) => {
     const owner = scope(c)
-    const [work, requests, bots, proposals] = await Promise.all([
+    const [work, requests, bots, proposals, autonomy] = await Promise.all([
       towerPage(owner, c.req.valid('query').cursor),
       listBergaRequests(owner),
       catalogBerga(owner),
       listBergaProposals(owner),
+      listAutonomy(owner),
     ])
 
-    return c.json({ ...work, requests, bots, proposals, asOf: new Date().toISOString() })
+    return c.json({ ...work, requests, bots, proposals, autonomy, asOf: new Date().toISOString() })
   })
   app.post('/requests/:id/stop', resource, zv('json', z.object({}).strict()), async (c) =>
     c.json(await stopBerga(scope(c), c.req.valid('param').id)),
@@ -101,7 +109,17 @@ export function createBergaRoutes() {
       await answerBergaProposal(scope(c), c.req.valid('param').id, c.req.valid('json').accept),
     ),
   )
-  app.get('/brief', async (c) => c.json(await bergaBrief(scope(c))))
+  app.post('/autonomy/:id/answer', resource, zv('json', ruleAnswer), async (c) =>
+    c.json(await answerAutonomy(scope(c), c.req.valid('param').id, c.req.valid('json'))),
+  )
+  app.get('/brief', async (c) => {
+    const member = scope(c)
+    const brief = await bergaBrief(member)
+    const autonomySuggested =
+      !brief.quiet && !brief.preferences.focus && (await hasSuggestion(member).catch(() => false))
+
+    return c.json({ ...brief, autonomySuggested })
+  })
   app.put('/brief', zv('json', record), async (c) =>
     c.json(await updateBergaBrief(scope(c), c.req.valid('json'))),
   )

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // POST /agent/chat arriving while a Claude Code turn is parked on a human
 // decision: the body IS the decision (the desktop stamps approval/tool output
 // onto the tool part, or the user simply answered), so resolve the wait and
@@ -10,6 +11,7 @@ import {
 import type { AgentChatBody, AgentRun } from './types'
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
+import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 import type { UIMessage } from 'ai'
 
 type ToolPartLike = {
@@ -60,17 +62,42 @@ function lastUserText(messages: UIMessage[]): string {
   )
 }
 
+function approvalClick(
+  body: AgentChatBody,
+  part: ToolPartLike | undefined,
+  wait: PreviewWait,
+  click?: AppClick,
+) {
+  const last = body.messages.at(-1)
+
+  if (
+    body.resumeReason !== 'approval-decision' ||
+    body.continueAfterInterruption !== true ||
+    body.resume ||
+    body.permissionMode === 'bypass' ||
+    last?.role !== 'assistant' ||
+    part?.state !== 'approval-responded' ||
+    part.output !== undefined ||
+    !last.parts.some((candidate) => candidate === part) ||
+    part.approval?.source !== 'openab' ||
+    typeof part.approval.approved !== 'boolean'
+  )
+    return
+
+  return click?.(wait, part.approval.approved)
+}
+
 function decisionPayload(
   wait: PreviewWait,
   body: AgentChatBody,
   part: ToolPartLike | undefined,
 ): Record<string, unknown> {
   const approved = part?.approval?.approved
-  const decided = approved === undefined ? undefined : approved ? 'approved' : 'rejected'
+  const decision = approved ? 'approved' : 'rejected'
 
   return {
     ...(body.resumeReason ? { resumeReason: body.resumeReason } : {}),
-    ...(decided ? { decision: decided } : {}),
+    ...(approved === undefined ? {} : { decision }),
     ...(part?.output === undefined ? {} : { output: part.output }),
     ...(part ? {} : { userMessage: lastUserText(body.messages) }),
   }
@@ -86,9 +113,11 @@ export async function resolvePreviewWaitFromChat(args: {
   sessionId: string
   streamId: string
   body: AgentChatBody
+  appClick?: AppClick
   /** The runtime's snapshot lists every undecided wait; with none, there is nothing to answer. */
   snapshot?: SessionExecutionState
 }): Promise<PreviewWait | null> {
+  if (args.snapshot?.state === 'disconnected' && !args.body.resumeReason) return null
   if (args.snapshot?.schemaVersion === 2 && !args.snapshot.requests?.length) return null
   const pending = await listPendingPreviewWaits(args.userId, args.sessionId)
 
@@ -97,11 +126,13 @@ export async function resolvePreviewWaitFromChat(args: {
   const wait = answered ?? pending[pending.length - 1]
 
   if (!wait) return null
+  const part = toolPartFor(args.body.messages, wait)
+  const clicked = approvalClick(args.body, part, wait, args.appClick)
   const resolved = await resolvePreviewDecision({
     userId: args.userId,
     sessionId: args.sessionId,
     waitId: wait.waitId,
-    payload: decisionPayload(wait, args.body, toolPartFor(args.body.messages, wait)),
+    payload: { ...decisionPayload(wait, args.body, part), ...clicked },
     streamId: args.streamId,
   })
 
