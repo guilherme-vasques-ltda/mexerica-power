@@ -31,7 +31,7 @@ type Entry = Pick<Grant, 'teamId' | 'target' | 'readers' | 'invited' | 'publicEp
   _id: string
   conversationObjectId?: NonNullable<Grant['conversationObjectId']>
   authorId: string
-  editorId: string
+  editorId?: string
   origin: 'bot' | 'human'
   hashes: string[]
   words: string[]

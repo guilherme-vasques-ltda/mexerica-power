@@ -815,4 +815,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     await NOTEBOOK_DATA[0]!.eraseTeam!(teamId)
     expect(await entries().countDocuments({ teamId })).toBe(0)
   })
+  test("erasing the channel owner's account keeps the notes other members wrote", async () => {
+    const theirs = await add(room, colleague, 'colleague note')
+    const path = `${room}/${theirs.id}`
+
+    expect(
+      (await request(owner, path, 'PATCH', { ...record, text: 'edited', version: 1 })).status,
+    ).toBe(200)
+    expect(await entries().findOne({ _id: theirs.id })).toMatchObject({ editorId: owner })
+    await add(room)
+    await NOTEBOOK_DATA[0]!.eraseAccount!(owner)
+    const left = await entries().find({ teamId }).toArray()
+
+    expect(left.map((entry) => entry.authorId)).toEqual([colleague])
+    expect(left[0]).not.toHaveProperty('editorId')
+    await NOTEBOOK_DATA[0]!.eraseTeam!(teamId.toUpperCase())
+    expect(await entries().countDocuments({ teamId })).toBe(0)
+  })
 })

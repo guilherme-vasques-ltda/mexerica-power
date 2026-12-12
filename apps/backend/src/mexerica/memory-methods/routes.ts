@@ -22,7 +22,7 @@ async function person(c: Context<{ Variables: AuthVariables }>) {
   if (!teamId) throw new AppError(403, 'forbidden', 'Team membership required')
   c.header('Cache-Control', 'private, no-store')
 
-  return { userId: c.get('userId'), teamId }
+  return { userId: c.get('userId'), teamId: teamId.toLowerCase() }
 }
 
 export function createMethodRoutes() {

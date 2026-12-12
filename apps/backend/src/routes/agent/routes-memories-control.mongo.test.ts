@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -25,6 +27,8 @@ import { signNuphosToken } from '@/lib/identity/token'
 import { listMethodCandidates } from '@/mexerica/memory-control/candidates'
 import { reviewDue } from '@/mexerica/memory-control/scheduler'
 import { memoryAllowed, settings } from '@/mexerica/memory-control/settings'
+import { MEMORY_CONTROL_DATA } from '@/mexerica/team-data/memory-control-data'
+import { METHOD_DATA } from '@/mexerica/team-data/method-data'
 import { agent } from '@/routes/agent'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
@@ -515,6 +519,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await call(`memories/${key}`)).status).toBe(200)
     expect((await update(3, { paused: false })).status).toBe(200)
     expect(await recall()).toHaveLength(1)
+  })
+  test('an upper-case team id is saved in lower case and team erasure ignores case', async () => {
+    const upper = await app.request(`/agent/memory-settings?teamId=${teamId.toUpperCase()}`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ revision: 0, paused: true }),
+    })
+
+    expect(upper.status).toBe(200)
+    expect(await settings().countDocuments({ userId, teamId })).toBe(1)
+    expect(await memoryAllowed(userId, teamId, sessionId)).toBe(false)
+    const lifecycle = [...MEMORY_CONTROL_DATA, ...METHOD_DATA]
+
+    for (const { collection } of lifecycle)
+      await db()
+        .collection(collection)
+        .insertOne({ _id: randomUUID() as never, userId, teamId: teamId.toUpperCase() })
+    for (const entry of lifecycle) await entry.eraseTeam!(teamId)
+    for (const { collection } of lifecycle)
+      expect(await db().collection(collection).countDocuments({ userId })).toBe(0)
   })
   test('only verified owner speech creates review evidence, durable dismissals and human methods', async () => {
     const text = 'Run tests before every deploy'

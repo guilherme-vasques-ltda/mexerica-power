@@ -53,7 +53,7 @@ async function owner(c: Request) {
 
   if (!teamId) throw new AppError(403, 'forbidden', 'Select a team you belong to')
 
-  return { userId: c.get('userId'), teamId }
+  return { userId: c.get('userId'), teamId: teamId.toLowerCase() }
 }
 async function viewer(c: Request): Promise<ControlViewer> {
   const scope = c.req.query('scope')
