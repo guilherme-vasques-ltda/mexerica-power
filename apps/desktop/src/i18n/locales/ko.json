@@ -999,6 +999,7 @@
   "Click the screen to follow its links, {left} {right} to move, {esc} to leave": "화면을 클릭하면 링크로 이동, {left} {right} 로 넘기기, {esc} 로 나가기",
   "Click to deselect all; hover for individual roles": "클릭하면 모두 선택 해제됩니다. 개별 역할은 마우스를 올려 확인하세요",
   "Click to enlarge": "클릭하여 확대",
+  "Click to load image from {domain}": "클릭하여 {domain}의 이미지 불러오기",
   "Click to select all; hover for individual roles": "클릭하면 모두 선택됩니다. 개별 역할은 마우스를 올려 확인하세요",
   "Click {action}.": "{action}을(를) 클릭하세요.",
   "Click {button}": "{button} 클릭",

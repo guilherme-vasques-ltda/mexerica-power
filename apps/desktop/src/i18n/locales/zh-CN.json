@@ -999,6 +999,7 @@
   "Click the screen to follow its links, {left} {right} to move, {esc} to leave": "点击屏幕即可跟随链接，{left} {right} 切换，{esc} 退出",
   "Click to deselect all; hover for individual roles": "点击取消全选；悬停可选择单个角色",
   "Click to enlarge": "点击放大",
+  "Click to load image from {domain}": "点击加载来自 {domain} 的图片",
   "Click to select all; hover for individual roles": "点击全选；悬停可选择单个角色",
   "Click {action}.": "点击 {action}。",
   "Click {button}": "点击 {button}",
