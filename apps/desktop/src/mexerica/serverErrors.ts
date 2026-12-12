@@ -1,6 +1,7 @@
 import { parseAtlasError } from '../api/errors.ts'
 import { t } from '../i18n/index.ts'
 
+import { drivePlaceError } from './drive/place.ts'
 import { isNotConfiguredCode } from './native-readiness.ts'
 import { voiceErrorText } from './voice/live-call-errors.ts'
 import { transcriptionErrorText } from './voice/transcription-text.ts'
@@ -82,7 +83,12 @@ export function localizedServerError(code: string | undefined, message: string):
       break
   }
 
-  return transcriptionErrorText(code) ?? voiceErrorText(code, message) ?? message
+  return (
+    drivePlaceError(code) ??
+    transcriptionErrorText(code) ??
+    voiceErrorText(code, message) ??
+    message
+  )
 }
 
 /** The line a failed request shows inside a form or dialog, never the raw text the IPC layer wraps. */

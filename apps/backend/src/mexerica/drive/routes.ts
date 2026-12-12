@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import { documentHosts } from '../bot-storage/device'
 import { ensureSpace } from '../bot-storage/files'
 import { failed, json, personOnly } from '../bot-storage/http'
 import { sharedFolder } from '../bot-storage/names'
@@ -49,6 +50,11 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     const { actor } = await enter(c)
 
     return c.json(await choices(actor))
+  })
+  app.get(`${base}/hosts`, async (c) => {
+    const { actor } = await enter(c)
+
+    return c.json({ hosts: await documentHosts(actor.userId) })
   })
   app.get(`${base}/documents`, async (c) => {
     const { ctx, actor } = await enter(c)

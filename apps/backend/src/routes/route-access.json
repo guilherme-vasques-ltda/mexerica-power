@@ -229,6 +229,7 @@
   "GET /agent/teams/:teamId/drive/choices": "user",
   "GET /agent/teams/:teamId/drive/documents": "user",
   "GET /agent/teams/:teamId/drive/documents/:id": "user",
+  "GET /agent/teams/:teamId/drive/hosts": "user",
   "GET /agent/teams/:teamId/personal/mexerica-storage/files": "user",
   "GET /agent/teams/:teamId/personal/mexerica-storage/files/:fileId/download": "user",
   "GET /agent/teams/:teamId/personal/mexerica-storage/usage": "user",
