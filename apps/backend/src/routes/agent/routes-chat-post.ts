@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
+import { isBerga } from '@/mexerica/berga/marker'
 
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -68,7 +69,9 @@ agent.post('/chat', async (c) => {
 
   const kubeContext = sanitizeKubeContextHeader(c.req.header('X-Atlas-Kube-Context'))
   const requestedCredentialAccess =
-    body.credentialAccess !== undefined && !readOnlyResume && runOwnerUserId === userId
+    body.credentialAccess !== undefined &&
+    runOwnerUserId === userId &&
+    !isBerga(conversationForResume)
       ? await resolveAgentCredentialAccess({
           teamId,
           userId,
@@ -184,10 +187,7 @@ agent.post('/chat', async (c) => {
       chatRuntime,
     }
 
-    // A conversation the server does not have yet is stored before the run is
-    // accepted: the app takes the run's first frame to mean the chat exists, and
-    // reads it (participants, model config) from then on. A failure here is the
-    // request's own error, before any run or frame exists.
+    // Persist before the first frame. The app reads participants and model config on acceptance.
     if (!conversationForResume && !teamId) {
       throw new AppError(400, 'invalid_request', 'An agent conversation is missing its Team scope.')
     }

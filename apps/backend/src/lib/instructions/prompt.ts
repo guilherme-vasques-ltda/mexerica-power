@@ -6,6 +6,13 @@ import { ObjectId } from 'mongodb'
 import { getConversationBySessionId, setConversationInstructionsDigest } from '@/lib/agent/db'
 import { findScopeInstructions } from '@/lib/instructions/service'
 import { logEvent } from '@/lib/observability'
+import { isBerga } from '@/mexerica/berga/marker'
+import {
+  bergaInstructions,
+  bergaTurnReminder,
+  privateBotConsultNote,
+} from '@/mexerica/berga/prompt'
+import { coordinatorRole } from '@/mexerica/berga/role'
 import { brandForModel } from '@/mexerica/model-brand'
 
 import type { AgentInstruction } from '@/models'
@@ -109,7 +116,26 @@ async function renderFor(
     ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification.\n</nuphos_task_reporting>'
     : ''
 
-  return block || worker ? (block ?? '') + worker : null
+  const extra = worker + mexericaRole(conversation, teamOid.toHexString(), userId)
+
+  return block || extra ? (block ?? '') + extra : null
+}
+
+/** BERGA's fixed role, or the hand-off note of a private Bot; read from code, never stored. */
+function mexericaRole(
+  conversation: Conversation,
+  teamId: string,
+  userId: string | null | undefined,
+): string {
+  if (isBerga(conversation)) return `\n\n${bergaInstructions()}`
+  if (
+    userId &&
+    !conversation?.public &&
+    coordinatorRole(conversation, { teamId, userId }) === 'specialist'
+  )
+    return `\n\n${privateBotConsultNote()}`
+
+  return ''
 }
 
 /**
@@ -167,11 +193,14 @@ export async function instructionsUpdate(
       .update(block ?? '')
       .digest('hex')
     const known = conversation?.instructionsDigest
+    // BERGA hears its role on every turn, not only when its instructions change.
+    const reminder = isBerga(conversation) ? bergaTurnReminder() : ''
 
-    if (known === digest) return UNCHANGED
+    if (known === digest) return reminder ? { ...UNCHANGED, text: reminder } : UNCHANGED
+    const changed = fresh || known === undefined ? '' : brandForModel(render(block))
 
     return {
-      text: fresh || known === undefined ? '' : brandForModel(render(block)),
+      text: [changed, reminder].filter(Boolean).join('\n\n'),
       given: () =>
         setConversationInstructionsDigest(sessionId, teamId, digest).catch((error: unknown) => {
           logEvent('warn', 'agent.instructions.record_failed', {

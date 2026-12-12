@@ -6,6 +6,7 @@ import { privateRoomPreloadApi } from './private-room-preload'
 import { storagePreloadApi } from './storage-preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
+import type { BergaOperation } from '../../src/mexerica/berga/contract'
 import type { BotTools } from '../../src/mexerica/bot-tools/client'
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
@@ -202,6 +203,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       }
     },
     ...storagePreloadApi,
+    mexericaBerga: (teamId: string, op: BergaOperation) =>
+      ipcRenderer.invoke('mexerica:berga', teamId, op),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),

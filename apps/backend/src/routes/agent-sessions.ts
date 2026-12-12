@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
@@ -73,7 +74,7 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: AuthVariables }> =
   const bearer = bearerOf(c.req.header('Authorization'))
 
   if (bearer && verifyDashboardPanelToken(bearer)) return next()
-  const claims = bearer ? verifyPreviewMcpToken(bearer) : null
+  const claims = bearer ? verifyPreviewMcpToken(bearer, c.req.path) : null
 
   if (!claims) return requireAuth(c, next)
   if (await isTokenRevoked(claims)) {
@@ -179,7 +180,7 @@ teamScoped.post('/mcp-tools', (c) =>
 
     return usesTools(payload)
       ? nuphosToolsMcp(ctx)
-      : { surface: nuphosToolsSurface([], ctx.agentRuntime), tools: {} }
+      : { surface: nuphosToolsSurface([], ctx.agentRuntime, ctx.bergaRole), tools: {} }
   }),
 )
 

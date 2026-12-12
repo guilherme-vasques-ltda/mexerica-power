@@ -1,0 +1,289 @@
+import { randomUUID } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { getSessionBypass } from '@/lib/agent/auto-mode/store'
+import { agentConversations } from '@/lib/agent/db/shared'
+import * as admission from '@/lib/agent/run-admission'
+import * as runStore from '@/lib/agent/run-store'
+import { taskReports } from '@/lib/agent/task-reports'
+import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
+import { runtimes } from '@/lib/claude-code-preview/runtime-registry'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
+
+import { BERGA_TEAM_DATA } from '../team-data/berga-data'
+
+import { refuseExecution } from './permission'
+import { listBergaProposals, proposeBerga } from './proposals'
+import { createBergaRoutes } from './routes'
+import { setupBergaIndexes } from './setup'
+import { towerPage } from './tower'
+
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const team = new ObjectId()
+const owner = new ObjectId()
+const scope = { teamId: team.toHexString(), userId: owner.toHexString() }
+const actor = { ...scope, sessionId: randomUUID(), locale: 'pt-BR' }
+const other = { ...scope, userId: new ObjectId().toHexString() }
+const now = new Date()
+const row = (title: string) => ({
+  ...scope,
+  sessionId: randomUUID(),
+  title,
+  createdAt: now,
+  lastActiveAt: now,
+  firstMessage: 'secret',
+  messageCount: 1,
+})
+
+function appFor(auth: Partial<TeamAuthVariables> = {}) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('sessionId', 'human')
+    c.set('userId', scope.userId)
+    c.set('teamId', scope.teamId)
+    for (const [k, v] of Object.entries(auth)) c.set(k as keyof TeamAuthVariables, v)
+    await next()
+  })
+  app.route('/berga', createBergaRoutes())
+
+  return app
+}
+const app = appFor()
+const post = (body: unknown) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native stores', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupBergaIndexes()
+    await db()
+      .collection('teams')
+      .insertOne({
+        _id: team,
+        ownerID: owner,
+        createdAt: now,
+        name: 'Test',
+        agentRuntime: 'codex',
+        members: [{ userId: owner, role: 'ADMINISTRATOR' }],
+      })
+    await runtimes().insertOne({
+      _id: randomUUID(),
+      teamId: scope.teamId,
+      url: 'wss://runtime.invalid',
+      status: 'active',
+      provider: 'codex',
+      createdByUserId: scope.userId,
+      createdAt: now,
+      updatedAt: now,
+    })
+  })
+
+  afterAll(async () => {
+    await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
+    await db().collection('teams').deleteOne({ _id: team })
+    await runtimes().deleteMany({ teamId: scope.teamId })
+    await taskReports().deleteMany(scope)
+    await agentConversations().deleteMany({ teamId: scope.teamId })
+    await db().collection('auto_mode_authorizations').deleteMany({ userId: scope.userId })
+    await closeDb()
+  })
+
+  test('signed-in members only, no overrides or malformed cursors', async () => {
+    for (const auth of [
+      { sessionId: undefined },
+      { agentRun: true as const },
+      { previewConversationOwnerUserId: scope.userId },
+    ]) {
+      expect((await appFor(auth).request('/berga/capabilities')).status).toBe(403)
+    }
+    const ready = await app.request('/berga/capabilities')
+
+    expect(ready.headers.get('cache-control')).toBe('private, no-store')
+    expect(await ready.json()).toEqual({ berga: 1 })
+    expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
+    expect((await app.request('/berga/chat', post(other))).status).toBe(400)
+  })
+
+  test('the native personal conversation opens without a bot and is not a task', async () => {
+    const open = async () => {
+      const response = await app.request('/berga/chat', post({ locale: 'pt-BR' }))
+
+      expect(response.status, await response.clone().text()).toBe(200)
+
+      return response.json() as Promise<{ sessionId: string }>
+    }
+    const [one, two] = await Promise.all([open(), open()])
+
+    expect(one.sessionId).toBeTruthy()
+    expect(one).toEqual(two)
+    const call = { toolCallId: 'tool', title: 'Bash' }
+
+    expect(await refuseExecution(one.sessionId, call)).toBe(true)
+    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'berga_overview' })).toBe(
+      false,
+    )
+    expect(await refuseExecution(one.sessionId, call, { mcpToolName: 'create_thread' })).toBe(true)
+    expect(await refuseExecution(randomUUID(), call)).toBe(false)
+    const result = await app.request('/berga/tower')
+
+    expect(await result.json()).toMatchObject({ items: [], requests: [], bots: [], proposals: [] })
+  })
+
+  test('the native tool context allows a private owner request but rejects resumed mutations and shared turns', async () => {
+    const { sessionId } = (await (
+      await app.request('/berga/chat', post({ locale: 'pt-BR' }))
+    ).json()) as { sessionId: string }
+    const run = {
+      streamId: 'stream',
+      actorUserId: scope.userId,
+      startedAt: '',
+      channelIds: [] as string[],
+    }
+    const active = spyOn(admission, 'activeRunForSession').mockResolvedValue(run)
+    const channels = spyOn(runStore, 'knownRunChannels').mockResolvedValue(run.channelIds)
+    const action = { role: 'Test role', name: 'Test' }
+
+    try {
+      await agentConversations().updateOne(
+        { sessionId },
+        {
+          $set: {
+            'claudeCodePreviewContext.activeTurnOrigin': 'user',
+            'claudeCodePreviewContext.activeTurnKey': 'turn',
+            'claudeCodePreviewContext.ownerRequestId': 'owner-message',
+          },
+        },
+      )
+      const context = await resolvePreviewToolContext({ ...scope, sessionId })
+
+      expect(context.bergaRole).toBe('leader')
+      const { tools } = await nuphosToolsMcp(context)
+      const overview = await tools.berga_overview!({})
+
+      expect(overview.isError, JSON.stringify(overview.content)).not.toBe(true)
+      const resumed = await nuphosToolsMcp({ ...context, ownerRequestId: undefined })
+
+      expect((await resumed.tools.berga_propose_bot!(action)).isError).toBe(true)
+      expect((await tools.berga_propose_bot!(action)).isError).not.toBe(true)
+      const [proposal] = await listBergaProposals(scope)
+
+      expect(proposal?.name).toBe('Test')
+      await app.request(`/berga/proposals/${proposal!.id}/answer`, post({ accept: false }))
+      run.channelIds.push('group')
+      expect((await tools.berga_overview!({})).isError).toBe(true)
+    } finally {
+      active.mockRestore()
+      channels.mockRestore()
+    }
+  })
+
+  test('confirming the exact role creates one private bot, even on retry, with no inherited permissions', async () => {
+    const action = { kind: 'bot' as const, role: 'Classify requests', name: 'Inbox' }
+    const proposal = await proposeBerga(actor, 'turn', action)
+    const path = `/berga/proposals/${proposal.id}/answer`
+
+    expect(await proposeBerga(actor, 'turn', action)).toEqual(proposal)
+    expect(await listBergaProposals(other)).toHaveLength(0)
+    expect((await appFor(other).request(path, post({ accept: true }))).status).toBe(404)
+    expect((await app.request(path, post({ accept: true, role: 'change' }))).status).toBe(400)
+    expect(await agentConversations().countDocuments({ ...scope, avatar: { $exists: true } })).toBe(
+      0,
+    )
+    const accept = () => app.request(path, post({ accept: true }))
+    const replies = await Promise.all([accept(), accept()])
+
+    expect(
+      replies.some((r) => r.status === 200),
+      JSON.stringify(await Promise.all(replies.map((r) => r.text()))),
+    ).toBe(true)
+    const { sessionId } = (await (await accept()).json()) as { sessionId: string }
+    const bot = await agentConversations().findOne({ ...scope, sessionId })
+
+    expect(await agentConversations().countDocuments({ ...scope, avatar: { $exists: true } })).toBe(
+      1,
+    )
+    expect(bot).toMatchObject({
+      title: action.name,
+      instructions: action.role,
+      generalAccess: 'none',
+    })
+    expect(bot?.credentialAccess?.githubInstallationIds).toEqual([])
+    expect(isEmptyCredentialAccess(bot?.credentialAccess)).toBe(true)
+    expect(await getSessionBypass(sessionId, scope.userId)).toBe(false)
+    expect(await listBergaProposals(scope)).toHaveLength(0)
+    expect((await app.request(path, post({ accept: false }))).status).toBe(409)
+  })
+
+  test('handoff preview is exact, private and a declined proposal cannot run', async () => {
+    const target = row('Email')
+
+    await agentConversations().insertOne({ ...target, avatar: '02' })
+    const action = {
+      kind: 'handoff' as const,
+      title: 'Review',
+      prompt: 'Check the draft.',
+      botId: target.sessionId,
+    }
+    const suggestion = await proposeBerga(actor, 'forward', action)
+    const path = `/berga/proposals/${suggestion.id}/answer`
+
+    expect(suggestion.role).toBe('Review\n\nCheck the draft.')
+    expect((await appFor({ agentRun: true }).request(path, post({ accept: true }))).status).toBe(
+      403,
+    )
+    expect((await app.request(path, post({ accept: false }))).status).toBe(200)
+    expect((await app.request(path, post({ accept: true }))).status).toBe(409)
+    expect(await db().collection('mexerica_berga_requests').countDocuments(scope)).toBe(0)
+  })
+
+  test('pages native tasks, keeps bot ancestry and report receipts, never exposes private or archived work', async () => {
+    const bot = { ...row('Specialist'), avatar: '01' }
+    const task = { ...row('Result'), parentSessionId: bot.sessionId }
+    const id = randomUUID()
+
+    await agentConversations().insertMany([
+      bot,
+      { ...task, taskReport: { id, status: 'ready', at: now, summary: 'OK' } },
+      { ...row('private'), ...other, generalAccess: 'none' },
+      { ...row('archived'), archivedAt: now },
+      ...Array.from({ length: 85 }, (_, i) => row(String(i))),
+    ])
+    await taskReports().insertOne({
+      ...scope,
+      _id: id,
+      sessionId: task.sessionId,
+      parentSessionId: bot.sessionId,
+      reportId: id,
+      createdAt: now,
+      deliveredAt: now,
+      status: 'ready',
+      summary: 'OK',
+    })
+    const first = await towerPage(scope)
+    const last = await towerPage(scope, first.nextCursor!)
+    const items = [...first.items, ...last.items]
+
+    expect(first.nextCursor).toBeTruthy()
+    expect(new Set(items.map((item) => item.sessionId)).size).toBe(86)
+    expect(items.find((item) => item.sessionId === task.sessionId)).toMatchObject({
+      source: 'bot',
+      botId: bot.sessionId,
+      status: 'ready',
+      reportDelivery: 'delivered',
+    })
+    expect(JSON.stringify(items)).not.toContain('secret')
+    expect(last.nextCursor).toBeNull()
+  })
+})

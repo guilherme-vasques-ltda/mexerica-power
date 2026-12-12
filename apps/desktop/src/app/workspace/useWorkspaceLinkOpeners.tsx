@@ -20,6 +20,7 @@ import { requestArtifactOpen } from '../../lib/sessionArtifacts'
 import { isTeamId } from '../../lib/teamId'
 import { isDrivePage } from '../../lib/teamOverviewNav'
 import { ATLAS_WEB_BASE_URL, toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { openDrivePage } from '../../mexerica/drive/open'
 import { settingsLinkTarget, settingsSectionForPage } from '../../views/settings/settingsNav'
 
@@ -168,7 +169,7 @@ export function useWorkspaceLinkOpeners(a: Args) {
       }
 
       workspaceActions.enterTeam(navigation.scope.teamId)
-      if (isDrivePage(navigation.active)) {
+      if (isDrivePage(navigation.active) || navigation.active === BERGA_TOWER_PAGE) {
         openDrivePage(workspaceActions, navigation)
 
         return true

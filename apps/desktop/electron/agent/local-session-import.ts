@@ -1,17 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // "Continue this local session on a team agent": one PUT that creates the
 // conversation with the local log's turns already in it. The transcript endpoint
 // only accepts a client-authored body while no conversation exists yet, so this
 // is a one-shot import — every later turn belongs to the runtime.
-import { randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
+import path from 'node:path'
 
 import { readLocalSessionTranscript } from '../main/local-session-transcript.ts'
 import { listLocalAgentSessions, validateLocalSessionSource } from '../main/local-sessions.ts'
 
-import { callJson, teamQuery } from './http.ts'
+import { agentAccount, callJson, teamQuery } from './http.ts'
 
+import type { AgentProvider } from '../../src/types/runtime.ts'
 import type { ImportedTranscript } from '../main/local-session-transcript.ts'
 import type { LocalAgentSessionInfo } from '../main/local-sessions.ts'
-import type { AgentProvider } from '../../src/types/runtime.ts'
 
 export type LocalSessionImportResult = {
   sessionId: string
@@ -23,6 +25,33 @@ export type LocalSessionImportResult = {
   children: number
   /** Side sessions that could not be imported; what they started nests one level up. */
   failed: number
+  /** Mexerica: it was imported before, so that conversation is reopened, never duplicated. */
+  alreadyImported?: boolean
+}
+
+/**
+ * Mexerica: the same local session always lands in the same conversation for one
+ * account and team, so a second or interrupted import never duplicates the history.
+ * The log's file name is its session's own id; a conversation of another
+ * account or team gets another id, so nothing is merged across them.
+ */
+export function importedSessionId(
+  userId: string,
+  teamId: string,
+  source: string,
+  logPath: string,
+): string {
+  const hex = createHash('sha256')
+    .update(['mexerica-local-import', userId, teamId, source, path.basename(logPath)].join('\0'))
+    .digest('hex')
+
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    `8${hex.slice(13, 16)}`,
+    `${((parseInt(hex[16] ?? '0', 16) & 3) | 8).toString(16)}${hex.slice(17, 20)}`,
+    hex.slice(20, 32),
+  ].join('-')
 }
 
 export async function importLocalSession(args: {
@@ -105,9 +134,15 @@ async function importOne(
   if (transcript.messages.length === 0) {
     throw new Error('This session has no messages to import.')
   }
-  const sessionId = randomUUID()
-
-  await callJson<{ ok: boolean }>(
+  const account = await agentAccount()
+  const sessionId = importedSessionId(
+    account.userId ?? '',
+    args.teamId,
+    session.source,
+    session.path,
+  )
+  // A skip means the conversation already exists and the server keeps its history.
+  const stored = await callJson<{ ok: boolean; skipped?: string; messageCount?: number }>(
     'PUT',
     `/agent/conversations/${encodeURIComponent(sessionId)}/transcript${teamQuery(args.teamId)}`,
     {
@@ -118,6 +153,15 @@ async function importOne(
       import: true,
     },
   )
+
+  if (stored?.skipped)
+    return {
+      sessionId,
+      title: transcript.title,
+      messageCount: stored.messageCount ?? transcript.messages.length,
+      dropped: 0,
+      alreadyImported: true,
+    }
 
   return {
     sessionId,

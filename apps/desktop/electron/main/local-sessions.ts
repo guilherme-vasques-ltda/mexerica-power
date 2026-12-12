@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import fsSync from 'node:fs'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -20,6 +21,12 @@ export type LocalAgentSessionInfo = {
 
 export function validateLocalSessionSource(source: string): LocalSessionSource {
   if (source === 'claude-code' || source === 'codex') return source
+  // Mexerica: no documented, stable Antigravity history format to read, so nothing is
+  // guessed. Its conversations held in Mexerica are kept as they are.
+  if (source === 'antigravity')
+    throw new Error(
+      'Antigravity conversations on this computer cannot be imported yet: there is no supported history format. Conversations already in Mexerica are kept.',
+    )
   throw new Error(`Invalid local session source: ${source}`)
 }
 

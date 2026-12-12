@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { bergaRequest, parseBrief, parseRouteView, parseTower } from './contract.ts'
+
+import type { BergaOperation } from './contract.ts'
+
+const team = '64b7f0c2a1b2c3d4e5f60718'
+
+test('every operation maps to its route under /teams/:teamId/berga', () => {
+  const base = `/teams/${team}/berga`
+
+  assert.deepEqual(bergaRequest(team, { kind: 'capabilities' }), {
+    method: 'GET',
+    path: `${base}/capabilities`,
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'chat', locale: 'pt-BR' }), {
+    method: 'POST',
+    path: `${base}/chat`,
+    body: { locale: 'pt-BR' },
+  })
+  assert.equal(bergaRequest(team, { kind: 'tower' }).path, `${base}/tower`)
+  assert.equal(
+    bergaRequest(team, { kind: 'tower', cursor: 'a/b?c=d&e' }).path,
+    `${base}/tower?cursor=a%2Fb%3Fc%3Dd%26e`,
+  )
+  assert.deepEqual(bergaRequest(team, { kind: 'stop', id: 'req-1' }), {
+    method: 'POST',
+    path: `${base}/requests/req-1/stop`,
+    body: {},
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'answer', id: 'p1', accept: true }), {
+    method: 'POST',
+    path: `${base}/proposals/p1/answer`,
+    body: { accept: true },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'dismiss', id: 'n1' }), {
+    method: 'PUT',
+    path: `${base}/brief`,
+    body: { dismissId: 'n1' },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'opened', id: 's.sig-1.soon' }), {
+    method: 'PUT',
+    path: `${base}/brief`,
+    body: { openedId: 's.sig-1.soon' },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'route', botId: 'bot1' }), {
+    method: 'GET',
+    path: `${base}/bots/bot1/route`,
+  })
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'setRoute', botId: 'bot1', revision: 3, policy: null }),
+    { method: 'PUT', path: `${base}/bots/bot1/route`, body: { revision: 3, policy: null } },
+  )
+})
+
+test('no free path crosses: bad ids, kinds and values are refused', () => {
+  const bad: unknown[] = [
+    ['../admin', { kind: 'brief' }],
+    [team, { kind: 'stop', id: '../../x' }],
+    [team, { kind: 'route', botId: 'a/b' }],
+    [team, { kind: 'answer', id: 'p1', accept: 'yes' }],
+    [team, { kind: 'setRoute', botId: 'b', revision: -1, policy: null }],
+    [team, { kind: 'setRoute', botId: 'b', revision: 1, policy: [] }],
+    [team, { kind: 'preferences', preferences: { quietStart: 1440 } }],
+    [team, { kind: 'preferences', preferences: { quietEnd: 7.5 } }],
+    [team, { kind: 'opened', id: 'x'.repeat(201) }],
+    [team, { kind: 'raw', path: '/admin' }],
+    [team, null],
+  ]
+
+  for (const [teamId, op] of bad as [string, BergaOperation][])
+    assert.throws(() => bergaRequest(teamId, op), JSON.stringify(op))
+})
+
+test('preferences keep only the known fields', () => {
+  const op = {
+    kind: 'preferences',
+    preferences: {
+      focus: true,
+      digest: false,
+      quietStart: 1320,
+      admin: true,
+      timeZone: 'America/Sao_Paulo',
+    },
+  } as unknown as BergaOperation
+
+  assert.deepEqual(bergaRequest(team, op).body, {
+    preferences: { focus: true, digest: false, quietStart: 1320, timeZone: 'America/Sao_Paulo' },
+  })
+})
+
+test('the tower keeps contract fields only and hides a teammate’s computer', () => {
+  const page = parseTower({
+    items: [
+      {
+        sessionId: 's1',
+        title: 'Check',
+        source: 'task',
+        status: 'weird',
+        updatedAt: 'x',
+        owned: 1,
+      },
+      { title: 'no id' },
+    ],
+    nextCursor: null,
+    requests: [{ id: 'r1', title: 'R', steps: [{ botId: 'b', title: 'S', status: 'done' }] }],
+    bots: [
+      { botId: 'mine', name: 'Inbox', access: 'delegate', runtime: 'Mac', rule: 'Only Mac' },
+      { botId: 'theirs', name: 'Agenda', access: 'group', runtime: 'Their Mac', rule: 'secret' },
+    ],
+    proposals: [{ id: 'p', name: 'Inbox', role: 'Read mail', kind: 'handoff', botId: 'b' }],
+    asOf: '2026-12-11T10:00:00Z',
+  })
+
+  assert.equal(page.items.length, 1)
+  assert.equal(page.items[0].status, 'unknown')
+  assert.equal(page.items[0].owned, false)
+  assert.equal(page.bots[0].runtime, 'Mac')
+  assert.equal(page.bots[1].runtime, undefined)
+  assert.equal(page.bots[1].rule, undefined)
+  assert.equal(page.proposals[0].kind, 'handoff')
+  assert.throws(() => parseTower({ nope: true }))
+})
+
+test('brief and route views parse defensively', () => {
+  const brief = parseBrief({
+    items: [{ id: 'n', title: 'T', urgent: true, verified: ['x', 1], source: 'mail?' }],
+    preferences: { quietStart: 23, quietEnd: 2000 },
+    sources: { calendar: 'watching', email: 'bogus' },
+  })
+
+  assert.equal(brief.items[0].urgent, true)
+  assert.equal(brief.items[0].held, false)
+  assert.deepEqual(brief.items[0].verified, ['x'])
+  assert.equal(brief.items[0].source, undefined)
+  // Minutes after midnight: 23 is 00:23; out of range falls back to 08:00.
+  assert.equal(brief.preferences.quietStart, 23)
+  assert.equal(brief.preferences.quietEnd, 480)
+  assert.equal(brief.preferences.calendar, false)
+  assert.equal(brief.preferences.digest, true)
+  assert.deepEqual(brief.sources, { calendar: 'watching', email: 'off', git: 'off' })
+  assert.equal(brief.interrupt, true)
+
+  const view = parseRouteView({
+    botId: 'b',
+    revision: 2,
+    rule: 'Only Mac',
+    policy: { runtimeIds: ['r1'], maxRunsPerMonth: 20 },
+    runtimes: [{ runtimeId: 'r1', label: 'Mac', ready: true, allowed: true }],
+    usage: { month: '2026-12', runs: 3, unmeasuredTurns: 1 },
+    receipts: [{ at: 'x', reason: 'Chosen' }],
+  })
+
+  assert.deepEqual(view.policy?.runtimeIds, ['r1'])
+  assert.equal(view.policy?.maxRunsPerMonth, 20)
+  assert.equal(view.usage.runs, 3)
+  assert.equal(view.runtimes[0].ready, true)
+})

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
@@ -159,6 +160,18 @@ test('without a fallback list nothing is checked or moved', async () => {
 
   expect(await fallBackBeforeTurn(conversation, 'owner')).toBe(conversation)
   expect(moves).toEqual([])
+})
+
+test('a routed BERGA Task never changes machines via the team fallback list', async () => {
+  conversation.delegation = {
+    requestId: 'berga:0123456789abcdef:0123456789abcdef01234567:0',
+    promptHash: 'hash',
+  }
+  offline = true
+  expect(await fallBackBeforeTurn(conversation, 'owner')).toBe(conversation)
+  await fallBackAfterFailure('session', new AppError(503, 'runtime_offline', ''), 'owner')
+  expect(moves).toEqual([])
+  expect(continued).toEqual([])
 })
 
 test('a healthy agent with usage left keeps the conversation', async () => {

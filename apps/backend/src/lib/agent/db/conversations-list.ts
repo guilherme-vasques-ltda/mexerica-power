@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { NOT_BERGA } from '@/mexerica/berga/marker'
+
 import { readableByFilter } from './access'
 import { withoutBotWork } from './bot-work'
 import { after, decodeCursor, encodeCursor } from './conversations-cursor'
@@ -21,13 +24,7 @@ const CONVERSATION_SORT_FIELDS = {
   archived: 'archivedAt',
 } as const satisfies Record<ConversationsSort, keyof AgentConversation>
 
-/**
- * teamId is required, and deliberately so: every listing is a question about
- * one team. It used to be optional, and a caller that failed to supply one got
- * the viewer's chats from every team they belong to — a plausible-looking list
- * that silently crossed the team boundary the caller thought it was inside.
- * There is no "all my teams" feed; ask per team.
- */
+// A listing belongs to one team. An absent teamId used to silently mix every team's chats.
 export async function getConversations(
   viewerUserId: string,
   options: {
@@ -109,6 +106,8 @@ export async function getConversations(
   if (scope === 'team' && options.ownerId) query.userId = options.ownerId
   if (options.parentSessionId) query.parentSessionId = options.parentSessionId
   if (options.bots) query.avatar = { $exists: true }
+  // BERGA has its own entry; its open questions still reach the Inbox.
+  if (!options.pendingDecision) Object.assign(query, NOT_BERGA)
   if (!options.pendingDecision)
     query['metadata.trigger.id'] = options.triggerIds
       ? { $in: options.triggerIds }

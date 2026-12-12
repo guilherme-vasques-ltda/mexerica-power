@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Tab } from './model.ts'
 
 type StoredTab = Partial<Pick<Tab, 'connected' | 'messages' | 'unsaved' | 'openedAt' | 'stored'>>
@@ -6,7 +7,14 @@ type GateTab = StoredTab &
   Partial<
     Pick<
       Tab,
-      'sessionId' | 'readOnly' | 'foreign' | 'canManage' | 'canArchive' | 'archived' | 'watching'
+      | 'sessionId'
+      | 'readOnly'
+      | 'foreign'
+      | 'canManage'
+      | 'canArchive'
+      | 'berga'
+      | 'archived'
+      | 'watching'
     >
   >
 
@@ -15,7 +23,7 @@ type GateTab = StoredTab &
  *  new chat or an unsaved fork gets none of them until the server has it. */
 export function sessionActionGates(tab: GateTab | null | undefined) {
   const saved = Boolean(tab?.sessionId && serverHasConversation(tab))
-  const writable = saved && !tab?.readOnly
+  const writable = saved && !tab?.readOnly && !tab?.berga
 
   return {
     saved,

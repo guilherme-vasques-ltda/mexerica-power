@@ -1,0 +1,118 @@
+import { isMinute } from './types.ts'
+
+import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
+
+const ID = /^[\w.:-]{1,128}$/u
+const NOTICE_ID = /^[\w.:-]{1,200}$/u
+const PREFERENCE_KEYS = ['calendar', 'email', 'git', 'focus', 'digest'] as const
+
+function checked(value: unknown, pattern: RegExp): string {
+  if (typeof value !== 'string' || !pattern.test(value)) throw new Error('Invalid id')
+
+  return value
+}
+
+const segment = (value: unknown) => encodeURIComponent(checked(value, ID))
+
+function preferencesBody(input: unknown): Partial<BriefPreferences> {
+  if (!input || typeof input !== 'object') throw new Error('Invalid preferences')
+  const raw = input as Record<string, unknown>
+  const out: Partial<BriefPreferences> = {}
+
+  for (const key of PREFERENCE_KEYS) {
+    const value = raw[key]
+
+    if (typeof value === 'boolean') out[key] = value
+  }
+  for (const key of ['quietStart', 'quietEnd'] as const) {
+    const minute = raw[key]
+
+    if (isMinute(minute)) out[key] = minute
+  }
+  if (typeof raw.timeZone === 'string' && raw.timeZone.length <= 64) out.timeZone = raw.timeZone
+  if (!Object.keys(out).length) throw new Error('Invalid preferences')
+
+  return out
+}
+
+type Op<K extends BergaOperation['kind']> = Extract<BergaOperation, { kind: K }>
+
+function towerRequest(base: string, op: Op<'tower'>): BergaHttpRequest {
+  const cursor: unknown = op.cursor
+
+  if (cursor === undefined) return { method: 'GET', path: `${base}/tower` }
+  if (typeof cursor !== 'string' || cursor.length > 512) throw new Error('Invalid cursor')
+
+  return { method: 'GET', path: `${base}/tower?${new URLSearchParams({ cursor })}` }
+}
+
+function answerRequest(base: string, op: Op<'answer'>): BergaHttpRequest {
+  const accept: unknown = op.accept
+
+  if (typeof accept !== 'boolean') throw new Error('Invalid answer')
+
+  return { method: 'POST', path: `${base}/proposals/${segment(op.id)}/answer`, body: { accept } }
+}
+
+function routeWrite(base: string, op: Op<'setRoute'>): BergaHttpRequest {
+  if (!Number.isSafeInteger(op.revision) || op.revision < 0) throw new Error('Invalid revision')
+  const policy: unknown = op.policy
+
+  if (policy !== null && (typeof policy !== 'object' || Array.isArray(policy)))
+    throw new Error('Invalid policy')
+
+  return {
+    method: 'PUT',
+    path: `${base}/bots/${segment(op.botId)}/route`,
+    body: { revision: op.revision, policy: op.policy },
+  }
+}
+
+/** The brief's writes: exactly one of a dismissal, an opening or preferences. */
+function briefWrite(base: string, op: Op<'dismiss' | 'opened' | 'preferences'>): BergaHttpRequest {
+  const path = `${base}/brief`
+
+  if (op.kind === 'preferences')
+    return { method: 'PUT', path, body: { preferences: preferencesBody(op.preferences) } }
+  const id = checked(op.id, NOTICE_ID)
+
+  return { method: 'PUT', path, body: op.kind === 'dismiss' ? { dismissId: id } : { openedId: id } }
+}
+
+function chatRequest(base: string, op: Op<'chat'>): BergaHttpRequest {
+  const body = typeof op.locale === 'string' ? { locale: op.locale.slice(0, 35) } : {}
+
+  return { method: 'POST', path: `${base}/chat`, body }
+}
+
+/** Main's only way from an operation to an authenticated route; anything else throws. */
+export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpRequest {
+  const base = `/teams/${segment(teamId)}/berga`
+  // The renderer's value crosses IPC: it is checked, not trusted to match the type.
+  const unchecked = op as BergaOperation | null | undefined
+
+  if (!unchecked) throw new Error('Invalid BERGA request')
+  switch (unchecked.kind) {
+    case 'capabilities':
+    case 'brief':
+      return { method: 'GET', path: `${base}/${unchecked.kind}` }
+    case 'chat':
+      return chatRequest(base, unchecked)
+    case 'tower':
+      return towerRequest(base, unchecked)
+    case 'stop':
+      return { method: 'POST', path: `${base}/requests/${segment(unchecked.id)}/stop`, body: {} }
+    case 'answer':
+      return answerRequest(base, unchecked)
+    case 'dismiss':
+    case 'opened':
+    case 'preferences':
+      return briefWrite(base, unchecked)
+    case 'route':
+      return { method: 'GET', path: `${base}/bots/${segment(unchecked.botId)}/route` }
+    case 'setRoute':
+      return routeWrite(base, unchecked)
+    default:
+      throw new Error('Invalid BERGA request')
+  }
+}

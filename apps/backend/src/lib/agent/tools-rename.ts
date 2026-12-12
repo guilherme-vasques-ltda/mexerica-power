@@ -2,6 +2,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { bergaProtected, isBergaSession } from '@/mexerica/berga/marker'
 import { renameUnderCard } from '@/mexerica/chat-settings/self-edit'
 
 import { getConversationBySessionId, renameConversation, updateConversationTitle } from './db'
@@ -36,6 +37,9 @@ export function renameConversationTool(userId: string, conversationId: string, t
       description: RENAME_DESCRIPTION,
       inputSchema: z.object(renameShape),
       execute: async ({ title, session_id, only_if_unnamed }) => {
+        const target = only_if_unnamed ? conversationId : (session_id ?? conversationId)
+
+        if (await isBergaSession(target)) return { error: bergaProtected('rename').message }
         const underCard = await renameUnderCard({
           sessionId: only_if_unnamed ? conversationId : (session_id ?? conversationId),
           userId,

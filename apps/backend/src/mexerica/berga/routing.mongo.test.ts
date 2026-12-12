@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto'
+
+import { describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentTokenUsage } from '@/lib/agent/token-usage'
+
+import {
+  pickBergaRoute,
+  readBergaRoutePolicy,
+  releaseBergaRoute,
+  updateBergaRoutePolicy,
+} from './routing'
+import { routePolicies, routeReceipts } from './routing-policy'
+import { machine, now, refusalOf, routingTeam, step, useMachines } from './routing-test-support'
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA routing in MongoDB', () => {
+  const { teamId, userId, mateId, scope, bot } = routingTeam()
+
+  test("routes to the owner's rule machine with a readable, persisted receipt", async () => {
+    useMachines([machine('cloud', 'Nuvem do time'), machine('mac', 'Mac do Gui', 'local')])
+    const b = await bot()
+    const view = await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { runtimeIds: ['mac'], model: 'sonnet', maxRunsPerMonth: 5 },
+    })
+
+    expect(view.rule).toBe('Só em Mac do Gui · modelo padrão sonnet · até 5 execuções/mês.')
+    const route = await pickBergaRoute(scope, b, step, { key: 'r1:0', now })
+
+    expect(route).toMatchObject({ runtimeId: 'mac', model: 'sonnet', policyRevision: 1 })
+    expect(route.reason).toContain('Contratos roda em Mac do Gui (regra do bot)')
+    expect(route.reason).toContain('execução 1 de 5 no mês')
+    const receipt = await routeReceipts().findOne({ botId: b.sessionId, key: 'r1:0' })
+
+    expect(receipt).toMatchObject({ runtimeId: 'mac', model: 'sonnet', month: '2026-12' })
+    expect(JSON.stringify(receipt)).not.toContain('contrato anexo')
+    expect((await readBergaRoutePolicy(scope, b.sessionId, { now })).receipts[0]?.reason).toBe(
+      route.reason,
+    )
+  })
+
+  test('the run ceiling holds under concurrent picks, and a retried key does not count twice', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const b = await bot()
+
+    await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { maxRunsPerMonth: 2 },
+    })
+    const results = await Promise.allSettled(
+      ['a', 'b', 'c', 'd', 'e'].map((key) => pickBergaRoute(scope, b, step, { key, now })),
+    )
+    const won = results.filter((r) => r.status === 'fulfilled')
+
+    expect(won).toHaveLength(2)
+    expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(2)
+    const kept = (await routeReceipts().findOne({ botId: b.sessionId }))?.key ?? ''
+
+    await pickBergaRoute(scope, b, step, { key: kept, now })
+    expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(2)
+    const refused = await refusalOf(pickBergaRoute(scope, b, step, { key: 'late', now }))
+
+    expect(refused.details.reason).toBe('run_ceiling')
+    await releaseBergaRoute(scope, b.sessionId, kept)
+    await pickBergaRoute(scope, b, step, { key: 'late', now })
+  })
+
+  test('a used-up machine fails explicitly and the reservation is given back', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')], ['cloud'])
+    const b = await bot()
+    const error = await refusalOf(pickBergaRoute(scope, b, step, { key: 'x', now }))
+
+    expect(error.details.reason).toBe('usage_limit')
+    expect(error.message).toContain('2026-12-11T17:00')
+    expect(await routeReceipts().countDocuments({ botId: b.sessionId })).toBe(0)
+  })
+
+  test('a spend ceiling counts only measured cost and refuses what it cannot measure', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const b = await bot()
+    const task = await bot({ avatar: undefined, parentSessionId: b.sessionId })
+    const usage = (sessionId: string, cost?: number) => ({
+      recordId: randomUUID(),
+      sessionId,
+      userId,
+      teamId,
+      operation: 'agent.turn',
+      source: 'agent-runtime' as const,
+      kind: 'step_total' as const,
+      accounting: 'upstream_reported' as const,
+      provider: 'anthropic',
+      modelId: 'm',
+      tokens: {},
+      createdAt: now,
+      ...(cost === undefined ? {} : { providerCostUsd: cost }),
+    })
+
+    await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { maxCostUsdPerMonth: 1 },
+    })
+    await agentTokenUsage().insertOne(usage(task.sessionId, 0.4))
+    expect((await pickBergaRoute(scope, b, step, { now })).reason).toContain(
+      'gasto medido US$ 0.40 de US$ 1.00',
+    )
+    await agentTokenUsage().insertOne(usage(b.sessionId, 0.7))
+    expect((await refusalOf(pickBergaRoute(scope, b, step, { now }))).details.reason).toBe(
+      'spend_ceiling',
+    )
+    await agentTokenUsage().deleteMany({ teamId })
+    await agentTokenUsage().insertOne(usage(task.sessionId))
+    const unmeasured = await refusalOf(pickBergaRoute(scope, b, step, { now }))
+
+    expect(unmeasured.details.reason).toBe('spend_unmeasured')
+    expect((await readBergaRoutePolicy(scope, b.sessionId, { now })).usage).toEqual({
+      month: '2026-12',
+      runs: 1,
+      unmeasuredTurns: 1,
+    })
+    await agentTokenUsage().deleteMany({ teamId })
+  })
+
+  test("someone else's Bot, BERGA itself, an archived Bot and a plain chat are refused", async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const mates = await bot({ userId: mateId, public: true })
+    const berga = await bot({ avatar: undefined, metadata: { source: 'agent.berga' } })
+    const archived = await bot({ archivedAt: now })
+    const chat = await bot({ avatar: undefined })
+    const forged = { ...(await bot()), userId: mateId }
+
+    expect((await refusalOf(pickBergaRoute(scope, mates, step))).details.reason).toBe('not_own_bot')
+    expect((await refusalOf(pickBergaRoute(scope, berga, step))).details.reason).toBe('not_a_bot')
+    expect((await refusalOf(pickBergaRoute(scope, archived, step))).details.reason).toBe(
+      'bot_archived',
+    )
+    expect((await refusalOf(pickBergaRoute(scope, chat, step))).details.reason).toBe('not_a_bot')
+    expect(await pickBergaRoute(scope, forged, step)).toMatchObject({ runtimeId: 'cloud' })
+    expect(
+      (
+        await refusalOf(
+          pickBergaRoute({ teamId: new ObjectId().toHexString(), userId }, forged, step),
+        )
+      ).details.reason,
+    ).toBe('not_own_bot')
+  })
+
+  test('only the owner edits a rule, only with their own machines, over the latest revision', async () => {
+    useMachines([machine('cloud', 'Nuvem do time')])
+    const b = await bot()
+    const mate = { teamId, userId: mateId }
+
+    expect((await refusalOf(readBergaRoutePolicy(mate, b.sessionId))).code).toBe('bot_not_found')
+    expect(
+      (
+        await refusalOf(
+          updateBergaRoutePolicy(scope, b.sessionId, {
+            revision: 0,
+            policy: { runtimeIds: ['teammate-mac'] },
+          }),
+        )
+      ).code,
+    ).toBe('berga_route_invalid')
+    expect(
+      (
+        await refusalOf(
+          updateBergaRoutePolicy(scope, b.sessionId, {
+            revision: 0,
+            policy: { models: ['a'], model: 'b' },
+          }),
+        )
+      ).code,
+    ).toBe('berga_route_invalid')
+    await updateBergaRoutePolicy(scope, b.sessionId, {
+      revision: 0,
+      policy: { summary: 'Revisa contratos' },
+    })
+    expect(
+      (
+        await refusalOf(
+          updateBergaRoutePolicy(scope, b.sessionId, { revision: 0, policy: { summary: 'x' } }),
+        )
+      ).code,
+    ).toBe('berga_route_conflict')
+    const cleared = await updateBergaRoutePolicy(scope, b.sessionId, { revision: 1, policy: null })
+
+    expect(cleared).toMatchObject({ revision: 0, policy: null })
+    expect(await routePolicies().countDocuments({ botId: b.sessionId })).toBe(0)
+  })
+})

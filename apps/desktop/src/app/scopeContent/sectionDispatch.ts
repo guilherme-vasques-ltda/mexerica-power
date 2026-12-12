@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 
 import type { ScopeRenderContext } from './context'
 
@@ -23,6 +24,7 @@ export type ScopeSectionKey =
 const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.home',
   'team.schedule',
+  BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',
   'team.artifact',
