@@ -98,6 +98,8 @@ final class ChatSession {
     private(set) var initialModelTitle: String?
     /// Settings picked before this conversation existed; the first message carries them.
     private var initialSessionConfig: [String: String]?
+    /// The project a new task opens in (MEP-500); only its first message carries it.
+    var mexericaProjectId: String?
     func presetSessionConfig(_ config: SessionConfigState?, pick: [String: String]) {
         initialModelTitle = config?.modelTitle
         initialSessionConfig = pick.isEmpty ? nil : pick
@@ -892,7 +894,8 @@ final class ChatSession {
             permissionMode: wasEmpty ? permissionMode.rawValue : nil,
             agentRuntime: wasEmpty ? runtime?.provider.rawValue : nil,
             runtimeId: wasEmpty ? runtime?.id : nil,
-            initialSessionConfig: wasEmpty ? initialSessionConfig : nil
+            initialSessionConfig: wasEmpty ? initialSessionConfig : nil,
+            mexericaProjectId: wasEmpty ? mexericaProjectId : nil
         ))
     }
 
@@ -1028,6 +1031,7 @@ final class ChatSession {
         var agentRuntime: String?
         var runtimeId: String?
         var initialSessionConfig: [String: String]?
+        var mexericaProjectId: String?
     }
 
     private enum TurnResult {
@@ -1323,7 +1327,8 @@ final class ChatSession {
                 agentRuntime: firstPost ? options.agentRuntime : nil,
                 runtimeId: firstPost ? options.runtimeId : nil,
                 initialSessionConfig: firstPost ? options.initialSessionConfig : nil,
-                clientCapabilities: ["localTools": false, "serverQueue": true, "secretCard": true]
+                clientCapabilities: ["localTools": false, "serverQueue": true, "secretCard": true],
+                mexericaProjectId: firstPost ? options.mexericaProjectId : nil
             )
 
             var needsFreshRetry = false

@@ -620,7 +620,7 @@ struct HomeView: View {
                   titleCollapsed: $titleCollapsed, openChat: $openChat, showNewBot: tab == .chats ? $showNewBot : .constant(false),
                   insetSelection: usesCompactWorkspaceSwitcher)
         if tab == .agent {
-            MexericaTasksPage(openConversation: openListed) { list }
+            MexericaTasksPage(openConversation: openListed, openChat: { openChat = $0 }) { list }
         } else {
             list
         }

@@ -1,12 +1,27 @@
 import SwiftUI
 
 /// Tasks with "List | Agenda" over it when the server has the Agenda (MEP-413); without it, the list alone.
+/// "Projects" sits over the list when the server keeps projects (MEP-500).
 struct MexericaTasksPage<Content: View>: View {
     let openConversation: (String) -> Bool
+    let openChat: (AgentPage.OpenChat) -> Void
     @ViewBuilder let list: Content
     @Environment(MexericaHome.self) private var home
+    @Environment(AgentStore.self) private var store
+    @State private var showProjects = false
+    @State private var exit: MexericaProjectsExit?
 
     var body: some View {
+        page
+            .sheet(isPresented: $showProjects, onDismiss: leaveProjects) {
+                MexericaProjectsSheet { exit = $0 }
+                    .environment(home)
+                    .environment(store)
+            }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         if home.showsAgenda {
             VStack(spacing: 0) {
                 MexericaSegments(selection: Binding(get: { home.tasksView }, set: { home.tasksView = $0 }),
@@ -17,12 +32,38 @@ struct MexericaTasksPage<Content: View>: View {
                 if home.tasksView == .agenda {
                     MexericaAgendaView(openConversation: openConversation)
                 } else {
+                    projectsEntry
                     list
                 }
             }
             .background(home.tasksView == .agenda ? Theme.canvas : Theme.surface)
+        } else if home.projects.available {
+            VStack(spacing: 0) {
+                projectsEntry
+                list
+            }
+            .background(Theme.surface)
         } else {
             list
+        }
+    }
+
+    @ViewBuilder
+    private var projectsEntry: some View {
+        if home.projects.available {
+            MexericaProjectsEntry(count: home.projects.projects.count) { showProjects = true }
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
+        }
+    }
+
+    private func leaveProjects() {
+        guard let exit else { return }
+        self.exit = nil
+        switch exit {
+        case .conversation(let id): _ = openConversation(id)
+        case .newTask(let chat): openChat(chat)
         }
     }
 }

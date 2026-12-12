@@ -22,6 +22,8 @@ enum AgentChatAPI {
         var runtimeId: String?
         var initialSessionConfig: [String: String]?
         var clientCapabilities: [String: Bool]?
+        /// The project a new task opens in (MEP-500), on its first message only.
+        var mexericaProjectId: String?
     }
 
     /// The `POST /agent/chat` request. `accept-encoding: identity` is
