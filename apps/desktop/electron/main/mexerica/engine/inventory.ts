@@ -8,7 +8,11 @@ export const enginePackage = {
   file: 'core.mjs',
   sha256: '1d6f340dadfb8cf1e99b8b2ec185b8aded8e6504a91f26c66062308881233ac1',
   notices: 'THIRD-PARTY-NOTICES.txt',
-  noticesSha256: '6224736edf6a9cd962c807e92fa2528514e7cbae14aa913b75fa857bc8c23efc',
+  rolldown: {
+    version: '1.1.5',
+    creditsSha256: 'a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c',
+  },
+  noticesSha256: '31abe7b368ea3e493c99d6a99dd5599c43b638c48e9fc423f9d2ae7286e8d508',
   piLicenseSha256: '4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7',
   sources: {
     '@anthropic-ai/sdk': {

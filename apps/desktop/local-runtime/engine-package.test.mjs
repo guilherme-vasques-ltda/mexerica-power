@@ -195,7 +195,7 @@ test('Desktop reuses only a verified Mac module across architectures', async (t)
   writeFileSync(path.join(dir, enginePackage.file), 'changed', { mode: 0o400 })
   await assert.rejects(stage(Arch.x64), /SHA-256/)
   rmSync(dir, { recursive: true })
-  await assert.rejects(stage(Arch.arm64), /--desktop-engine/)
+  await assert.rejects(stage(Arch.arm64), /mexerica-engine\.stamp.*--desktop-engine/)
 })
 
 test(

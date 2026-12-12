@@ -87,10 +87,19 @@ export async function collectSources(root) {
     enginePackage.piLicenseSha256,
   )
   const roll = buildTools.resolve('rolldown/package.json')
+  const { version, creditsSha256 } = enginePackage.rolldown
+
+  if (buildTools('rolldown/package.json').version !== version)
+    throw new Error('Review the engine helper licenses before changing Rolldown versions')
+  const credits = await download(
+    `https://raw.githubusercontent.com/rolldown/rolldown/v${version}/THIRD-PARTY-LICENSE`,
+    creditsSha256,
+  )
   const text = [
     'Mexerica Engine third-party notices',
     'Rolldown module helpers',
     await readFile(path.join(path.dirname(roll), 'LICENSE'), 'utf8'),
+    credits.toString(),
     'The Pi packages below share this license.',
     pi.toString(),
     'The bundled OpenAI and Anthropic SDKs use a query formatter modified by Guilherme Vasques Ltda for Mexerica.',

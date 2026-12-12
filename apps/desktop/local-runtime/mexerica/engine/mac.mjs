@@ -42,7 +42,7 @@ export function checkMacEngine(resources) {
 
   if (!lstatSync(dir, { throwIfNoEntry: false })?.isDirectory() || readdirSync(dir).length !== 2)
     throw new Error(
-      'Invalid Mac engine directory. Clear the engine cache and prepare with --desktop-engine.',
+      'Invalid Mac engine directory. Clear mexerica-engine and mexerica-engine.stamp in build/local-runtime/.cache, then prepare with --desktop-engine.',
     )
   for (const [file, hash] of [
     [enginePackage.file, enginePackage.sha256],

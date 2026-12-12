@@ -80,8 +80,9 @@ for (const [kind, protocol] of [
           {
             name: 'list_projects',
             description: 'List local projects',
-            parameters: { type: 'object', properties: {} },
-            run: async (_args, signal) => {
+            parameters: { type: 'object', properties: { filter: { type: 'string' } } },
+            run: async (args, signal) => {
+              assert.deepEqual(args, anth ? { filter: 'shared' } : {})
               calls++
               route.refresh()
               const projects = catalog.list({

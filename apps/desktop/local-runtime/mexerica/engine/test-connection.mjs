@@ -155,8 +155,10 @@ export const speak = async (res, anth, tool, wait) => {
     })
   } else chat({ role: 'assistant' })
   if (tool) {
-    if (anth) block({ type: 'input_json_delta', partial_json: '{}' })
-    else
+    if (anth) {
+      for (const part of ['{"fil', 'ter":"shar', 'ed"}'])
+        block({ type: 'input_json_delta', partial_json: part })
+    } else
       chat({
         tool_calls: [
           {
