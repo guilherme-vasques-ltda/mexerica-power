@@ -29,3 +29,7 @@ Os widgets da tela inicial mostram e leem (TalkBack) só o nome e o estado de ca
 ## Ferramentas do Bot
 
 `app/src/main/java/ai/nuphos/android/mexerica/bottools/` desenha o cartão "Ferramentas do bot" nos detalhes do Bot (MEP-191), só para o dono e independente do WhatsApp: duas chaves, transcrição e tradução, que começam desligadas e valem em qualquer conversa com o Bot. Só aparece quando `GET /agent/mexerica-transcription/capabilities` traz `transcription.botTools` 1 e `GET .../bots/:botId/tools` responde; 404 ou 403 escondem o cartão. A chave de tradução só aparece quando o anúncio traz `translation`. O `PUT` manda sempre os dois valores, e um erro devolve a chave ao valor anterior. Textos em `res/values*/mexerica_bot_tools_strings.xml`. Ponto de ligação no código da origem: uma linha em `ui/chats/ChannelScreen.kt`.
+
+## Imagens externas no chat
+
+`ExternalImagePolicy.kt` e `ui/components/ExternalImage.kt` (MEP-479) decidem quais imagens do Markdown e do HTML das mensagens o app busca sozinho: só as do servidor configurado e as de anexo assinado (R2). Qualquer outra imagem https aparece como um cartão "Toque para carregar imagem de <domínio>" e só carrega depois do toque (a escolha vale até o app fechar); http, file, content e data nunca carregam. Pontos de ligação no código da origem: `ui/components/MarkdownText.kt` (o `imageTransformer` e `NuphosMarkdownImage`).
