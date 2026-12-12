@@ -19,7 +19,7 @@ export type KeyStore = {
   delete: (account: string) => Promise<unknown>
 }
 
-export type CustomProviderAgent = 'claude-code' | 'codex' | 'opencode'
+export type CustomProviderAgent = 'claude-code' | 'codex' | 'opencode' | 'antigravity'
 export type CustomProviderLaunch = {
   models: string[]
   env: Record<string, string>

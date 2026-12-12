@@ -7,6 +7,7 @@ import type {
   DriveChoices,
   DriveDoc,
   DriveEntry,
+  DriveHost,
   DriveInput,
   DriveOperation,
   DriveRecovery,
@@ -22,14 +23,30 @@ async function request<T>(teamId: string, op: DriveOperation): Promise<T> {
   return response.value as T
 }
 
-export async function driveEnabled() {
+async function driveFlag(name: 'botStorageDocuments' | 'driveMove' | 'driveOwnPlace') {
   try {
-    const flags = await request<{ botStorageDocuments?: boolean }>('', { kind: 'capabilities' })
+    const flags = await request<Record<string, unknown>>('', { kind: 'capabilities' })
 
-    return flags.botStorageDocuments === true
+    return flags[name] === true
   } catch {
     return false
   }
+}
+
+export function driveEnabled() {
+  return driveFlag('botStorageDocuments')
+}
+export function driveMoveEnabled() {
+  return driveFlag('driveMove')
+}
+
+/** Whether the server keeps documents only in their payer's own place and says where (MEP-427). */
+export function driveOwnPlace() {
+  return driveFlag('driveOwnPlace')
+}
+
+export async function driveHosts(teamId: string) {
+  return (await request<{ hosts: DriveHost[] }>(teamId, { kind: 'hosts' })).hosts
 }
 
 export function driveChoices(teamId: string) {
@@ -49,6 +66,18 @@ export function createDocument(teamId: string, input: DriveInput) {
 }
 export function withdrawDocument(teamId: string, id: string, withdrawKey: string) {
   return request<{ ok: true }>(teamId, { kind: 'withdraw', id, withdrawKey })
+}
+export function moveDocument(
+  teamId: string,
+  id: string,
+  expectedSequence: number,
+  confirm = false,
+) {
+  return request<{ sequence: number; leftovers: number }>(teamId, {
+    kind: confirm ? 'confirmMove' : 'move',
+    id,
+    expectedSequence,
+  })
 }
 export function changeDocument(teamId: string, id: string, version: number, change: DriveAction) {
   return request<DriveDoc | Omit<DriveDoc, 'content'>>(teamId, {

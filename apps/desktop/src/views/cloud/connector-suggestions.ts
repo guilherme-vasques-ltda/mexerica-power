@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AVAILABLE_CATALOG } from '../addIntegrationCatalog.ts'
+import { PERSONAL_CATEGORY } from '../settings/personalAccounts.ts'
 
 import type { AddIntegrationKey, CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
@@ -34,12 +35,7 @@ export function withVisibleConnectors(
   return matchingConnectorCategories(terms, catalog)
     .map((category) => ({
       ...category,
-      personalItems: personal.filter(
-        ({ provider }) =>
-          (category.id === 'messaging' && provider === 'gmail') ||
-          (category.id === 'document' && provider === 'google-drive') ||
-          (category.id === 'project-management' && provider === 'google-calendar'),
-      ),
+      personalItems: personal.filter(({ provider }) => PERSONAL_CATEGORY[provider] === category.id),
     }))
     .filter((category) => category.items.length > 0 || category.personalItems.length > 0)
 }

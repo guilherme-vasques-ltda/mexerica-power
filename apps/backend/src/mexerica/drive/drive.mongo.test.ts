@@ -135,6 +135,10 @@ async function conversation(sessionId: string, options: Partial<AgentConversatio
   })
 }
 
+/** A comment's text is a file next to the revisions (MEP-427), so it takes room like one. */
+const commentBytes = (text: string, quote?: string) =>
+  Buffer.byteLength(JSON.stringify({ text, ...(quote ? { quote } : {}) }))
+
 async function usage(user: string, bytes: number, reserved = 0) {
   expect(await storageUsage().findOne({ _id: user })).toMatchObject({ bytes, reserved })
 }
@@ -195,6 +199,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       device: false,
       managed: null,
       s3: false,
+      // This suite keeps revisions on the server's disk, as a self-hosted server may ask to.
+      driveServerDisk: true,
     }
     ctx = storageContext()
   })
@@ -376,7 +382,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     for (const action of ['publish', 'unpublish', 'archive', 'restore'] as const)
       await rejects(patch(viewer, key, 2, { action }), 403, 'drive_forbidden')
     await rejects(patch(viewer, key, 2, { action: 'share', grants: [] }), 403, 'drive_forbidden')
-    await usage(editor, Buffer.byteLength(fields.content) + 5)
+    await usage(editor, Buffer.byteLength(fields.content) + 5 + commentBytes('done'))
     expect(await storageUsage().findOne({ _id: viewer })).toBeNull()
     await change(editor, key, 2, { action: 'archive' })
     expect(await list(viewer)).toEqual([])
@@ -420,6 +426,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
 
     expect(personalDoc.canPublish).toBe(false)
     await rejects(patch(viewer, personalDoc.id, 1, { action: 'publish' }), 403, 'drive_forbidden')
+  })
+
+  test('only the payer picks a computer for a document they create, and readers see its place', async () => {
+    expect(await create(editor)).toMatchObject({ place: 'server' })
+    // The team owner pays for a team document, so nobody else picks where it goes.
+    await rejects(
+      call(editor, docs, 'POST', { scope: 'team', ...fields, host: 'mac' }),
+      403,
+      'drive_forbidden',
+    )
+    await rejects(
+      call(editor, docs, 'POST', { scope: 'bot', ref: bot.sessionId, ...fields, host: 'mac' }),
+      400,
+      'invalid_request',
+    )
+    // A server that keeps documents on its own disk has no computer to pick.
+    expect(await create(owner, { scope: 'team', host: 'mac' })).toMatchObject({ place: 'server' })
+    const res = await call(owner, `${base}/drive/hosts`)
+
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(await res.json()).toEqual({ hosts: [] })
+    await rejects(call(outsider, `${base}/drive/hosts`), 404, 'not_found')
   })
 
   test('Wiki exposes only the published snapshot, even to its author, and never indexes private metadata', async () => {
@@ -568,6 +596,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await agentConversations().updateOne({ sessionId: ref }, { $set: { archivedAt: new Date() } })
     expect(await read(editor, key)).toMatchObject({ archived: true, ...readOnly })
     expect(await list(viewer)).toEqual([])
+  })
+
+  test('a group whose owner left the team stays readable, takes no new text and is paid by the team owner', async () => {
+    const ref = crypto.randomUUID()
+
+    await conversation(ref, {
+      kind: 'channel',
+      group: true,
+      generalAccess: 'reply',
+      participantIds: [viewer],
+    })
+    const { id: key } = await create(editor, { scope: 'group', ref })
+    const before = await storageFiles().countDocuments({ teamId: team, folder: key })
+
+    try {
+      expect(await removeUserFromTeam(team, editor, owner)).toBe('removed')
+      // The person who left never receives what the others write next.
+      await rejects(patch(viewer, key, 1, edit('after leaving')), 403, 'drive_forbidden')
+      await rejects(
+        patch(viewer, key, 1, { action: 'comment', text: 'after leaving' }),
+        403,
+        'drive_forbidden',
+      )
+      await rejects(
+        call(viewer, docs, 'POST', { ...fields, scope: 'group', ref }),
+        403,
+        'drive_forbidden',
+      )
+      expect(await storageFiles().countDocuments({ teamId: team, folder: key })).toBe(before)
+      expect(await read(viewer, key)).toMatchObject({
+        ...readOnly,
+        content: fields.content,
+        payerLeft: true,
+      })
+    } finally {
+      await teams().updateOne(
+        { _id: new ObjectId(team), 'members.userId': new ObjectId(editor) },
+        { $unset: { 'members.$.deletedAt': '' } },
+      )
+    }
   })
 
   test('choices and validation exclude foreign, archived, external and one-on-one conversations', async () => {
@@ -938,6 +1006,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     }
   })
 
+  test('the database keeps no words of a document, its Wiki page or its comments', async () => {
+    const { id: key } = await create(editor, { scope: 'team', content: 'Palavra secreta abacaxi' })
+
+    await change(editor, key, 1, { action: 'comment', text: 'Nota jabuticaba', quote: 'abacaxi' })
+    await change(editor, key, 1, { action: 'publish' })
+    const row = JSON.stringify(await documents().findOne({ _id: key }))
+
+    for (const word of ['abacaxi', 'jabuticaba', 'secreta']) expect(row).not.toContain(word)
+    expect(row).not.toContain('publishedTerms')
+    // Still found and shown, read from where the document lives.
+    expect(
+      (await json<DriveEntry[]>(call(viewer, `${docs}?wiki=true&q=abacaxi`))).map(
+        (page) => page.id,
+      ),
+    ).toEqual([key])
+    expect((await read(viewer, key)).comments).toMatchObject([
+      { author: editor, text: 'Nota jabuticaba', quote: 'abacaxi' },
+    ])
+  })
+
+  test('only the newest comments are read with their text', async () => {
+    const { id: key } = await create(editor, { content: 'texto' })
+    const row = await documents().findOne({ _id: key })
+    const old = Array.from({ length: 100 }, (_, i) => ({
+      id: `old-${String(i)}`,
+      author: editor,
+      version: 1,
+      createdAt: new Date(0).toISOString(),
+      fileId: `missing-${String(i)}`,
+    }))
+
+    await documents().updateOne({ _id: key }, { $set: { comments: [...old, ...row!.comments] } })
+    await change(editor, key, 1, { action: 'comment', text: 'recente' })
+    const { comments } = await read(editor, key)
+
+    expect(comments).toHaveLength(101)
+    expect(comments[0]).toMatchObject({ id: 'old-0', text: '', unavailable: true })
+    expect(comments.at(-1)).toMatchObject({ text: 'recente' })
+  })
+
   test('only an internal channel with a verified roster can read team knowledge', async () => {
     const room = crypto.randomUUID()
 
@@ -1235,7 +1343,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
 
     expect(saved.versions.map((v) => v.version)).toEqual([1, 3, 4, 5, 6, 7])
     expect((await read(viewer, `${key}?version=wiki`)).content).toBe('3')
-    await usage(editor, 6)
+    await usage(editor, 6 + commentBytes('Check', '4'))
     await rejects(call(editor, `${docs}/${key}?version=2`), 404, 'not_found')
   })
 
@@ -1323,17 +1431,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       origin: { kind: 'document', staged: true },
       trashedAt: expect.any(Date),
     })
-    await usage(editor, 7)
+    await usage(editor, 7 + commentBytes('kept'))
     await purgeExpiredTrash(ctx)
     await purgeExpiredTrash(ctx)
     expect(await ctx.provider.read(lost())).toBeNull()
-    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    // The revision and the comment's text.
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
     expect(await read(editor, key)).toMatchObject({
       content: 'one',
       version: 1,
       comments: [{ text: 'kept' }],
     })
-    await usage(editor, 3)
+    await usage(editor, 3 + commentBytes('kept'))
   })
 
   test('a crash after upload leaves a staged object, swept only after the grace period', async () => {
@@ -1411,6 +1520,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
           ...config.mexericaBotStorage,
           s3Endpoints: [new URL(endpoint).origin],
           managed: { bucket, region, endpoint, ...credentials },
+          driveManaged: true,
         }
         ctx = storageContext()
         await change(editor, key, 1, edit('new draft'))

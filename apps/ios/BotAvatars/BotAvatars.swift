@@ -130,6 +130,7 @@ enum BotAvatars {
         case "codebuddy": "logo-codebuddy"
         case "maritaca": "logo-maritaca"
         case "openrouter": "logo-openrouter"
+        case "minimax": "logo-minimax"
         default: nil
         }
     }

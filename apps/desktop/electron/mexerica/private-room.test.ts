@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import { fingerprint, generateDeviceKey, publicKeyFromPrivate } from '../vault/crypto.ts'
 
+import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
 import {
   MAX_FRAME,
   createPrivateRoom,
@@ -20,7 +21,6 @@ import {
   sendPacket,
   wrapRoomKey,
 } from './private-room.ts'
-import { PrivateRoomDeviceStream, withPrivateRoom } from './private-room-device.ts'
 
 import type { PrivateDevice, PrivateRequest } from './private-room.ts'
 
@@ -225,6 +225,25 @@ test('the Bot computer comes from its runtime id, and the link is used when pres
   assert.equal(resolveHostDevice(linked, 'me', botComputer)?.via, 'computer-link')
   // Without it, two others stay blocked (CLI rule).
   assert.equal(resolveHostDevice(linked, 'me'), null)
+
+  // A newer server sends `computer` as a flag and the link as `computerLink`.
+  const flagged = parseVaultDevices({
+    devices: [
+      { id: 'me', name: 'This desktop', publicKey: CLI_PUBLIC, state: 'enrolled' },
+      { id: 'phone', name: 'Phone', publicKey: CLI_PUBLIC, state: 'enrolled', computer: false },
+      {
+        id: 'bot',
+        name: 'Bot box',
+        publicKey: CLI_PUBLIC,
+        state: 'enrolled',
+        computer: true,
+        computerLink: { userId: 'owner-1', deviceId: 'runtime-9' },
+      },
+    ],
+  })
+
+  assert.equal(resolveHostDevice(flagged, 'me', botComputer)?.deviceId, 'bot')
+  assert.equal(resolveHostDevice(flagged, 'me', botComputer)?.via, 'computer-link')
 })
 
 test('pins record their rooms, but a different host deviceId blocks in any room', () => {

@@ -1,4 +1,5 @@
 import { Popover } from '@base-ui/react/popover'
+import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { TowerControl } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -6,14 +7,17 @@ import { useRef, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { RailButton } from '../shell/RailButton'
 
+import { briefQuery } from './queries'
 import { useComputersOpener, useOpenBergaChat } from './shell'
 
-function towerLabel(urgent: boolean, focus: boolean) {
+function towerLabel(urgent: boolean, focus: boolean, suggestion: boolean) {
   if (urgent) return t('Control tower: an urgent notice')
   if (focus) return t('Control tower: focus on')
+  if (suggestion) return t('Control tower: automatic approval suggested')
 
   return t('Control tower')
 }
@@ -51,6 +55,16 @@ export function BergaRail({
 }: BergaRailProps) {
   const [offer, setOffer] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
+  // useBergaAttention already polls this brief. Observe just its quiet suggestion flag.
+  const brief = useQuery(
+    {
+      ...briefQuery(teamId, userId),
+      enabled: false,
+      select: (data) => data.autonomySuggested === true && !data.quiet && !data.preferences.focus,
+    },
+    queryClient,
+  )
+  const suggestion = brief.data === true && !brief.isError && !towerActive && !focus
   const chat = useOpenBergaChat(teamId, userId, onOpenSession)
 
   useComputersOpener(onOpenComputers)
@@ -134,13 +148,13 @@ export function BergaRail({
         </Popover.Portal>
       </Popover.Root>
       <RailButton
-        label={towerLabel(urgent, focus)}
+        label={towerLabel(urgent, focus, suggestion)}
         icon={<TowerControl strokeWidth={1.8} aria-hidden />}
         badge={
-          urgent ? (
+          urgent || suggestion ? (
             <StatusDot
-              tone="attention"
-              label={t('Urgent notice')}
+              tone={urgent ? 'warning' : 'unread'}
+              label={urgent ? t('Urgent notice') : t('Control tower: automatic approval suggested')}
               className="absolute right-1.5 top-1.5"
             />
           ) : undefined

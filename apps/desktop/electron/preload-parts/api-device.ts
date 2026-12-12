@@ -55,6 +55,7 @@ export const deviceApi = {
     return () => ipcRenderer.off('localRuntime:state', handler)
   },
   localRuntimeRefresh: () => ipcRenderer.invoke('localRuntime:refresh'),
+  localRuntimeAdopt: (provider: string) => ipcRenderer.invoke('localRuntime:adopt', provider),
   localRuntimeFindInstalled: () => ipcRenderer.invoke('localRuntime:findInstalled'),
   localRuntimeRefreshModels: (pickerOpened?: boolean) =>
     ipcRenderer.invoke('localRuntime:refreshModels', pickerOpened),
@@ -100,6 +101,11 @@ export const deviceApi = {
     teamId: string,
     access: Partial<{ screen: boolean; apps: boolean; terminal: boolean }>,
   ) => ipcRenderer.invoke('box:computerAccess', deviceId, teamId, access),
+  deviceSetMemoryProtection: (
+    deviceId: string,
+    teamId: string,
+    prefs: { enabled: boolean; stopDocker: boolean },
+  ) => ipcRenderer.invoke('box:memoryProtection', deviceId, teamId, prefs),
   boxJoinToken: () => ipcRenderer.invoke('box:join-token'),
   sshHosts: () => ipcRenderer.invoke('ssh:hosts'),
   sshJoin: (id: string, target: string) => ipcRenderer.invoke('ssh:join', id, target),

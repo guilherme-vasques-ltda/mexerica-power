@@ -108,4 +108,7 @@
     <string name="chats_wake_starting">Iniciando o computador…</string>
     <string name="chats_wake_paused">Pausado</string>
     <string name="chats_wake_failed">Não foi possível acordar o computador.</string>
+    <string name="chats_loading">Carregando conversas…</string>
+    <string name="chats_load_failed_title">Não foi possível carregar esta conversa</string>
+    <string name="chats_empty_history">Ver mensagens anteriores com %1$s</string>
 </resources>

@@ -1,19 +1,22 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Keep this bare import first. Telemetry must initialize before SDKs cache
-// fetch or a no-op meter. Import sorting previously moved the named import.
+// MUST be the first import: bootstrap.ts awaits telemetry setup at module
+// evaluation, before AWS / GCP / AI SDK imports can capture an unpatched fetch
+// and before any module caches a metric instrument from the no-op meter. It is
+// a bare import because import sorting moves named imports, and did: metrics
+// were never exported while this sat below '@/index-app'.
 import '@/otel/bootstrap'
 
 import { config } from '@/config'
 import { app, startMexericaJobs, websocket } from '@/index-app'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
+import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
+import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
+import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import {
   conversationAutoArchive,
   restoreStrandedBotChats,
 } from '@/lib/agent/conversation-auto-archive'
-import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
-import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
-import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import { assertRegistryInvariants } from '@/lib/agent/memory-slots'
 import {
   initMemoryRetentionRollup,
@@ -22,10 +25,10 @@ import {
 import { cancelOpenAgentPlans } from '@/lib/agent/plans'
 import { drainAgentProducers, stopHttpWithDeadline } from '@/lib/agent/producer-drain'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
-import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushGuardWrites } from '@/lib/agent/run-store'
 import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { initStuckTurnProbe, shutdownStuckTurnProbe } from '@/lib/agent/stuck-turn-probe'
+import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushTraceWrites, setupTraceIndexes } from '@/lib/agent/trace-store/store'
 import { initTriggerScheduler } from '@/lib/agent/trigger-scheduler'
 import { quiesceAgentWorkers, closeAgentWorkerQueues } from '@/lib/agent/worker-shutdown'
@@ -49,26 +52,26 @@ import { startEventLoopStallLog } from '@/lib/event-loop-stall'
 import { backfillPersonalTokenExpiry } from '@/lib/identity/cli-tokens'
 import { initInternalTokens } from '@/lib/internal-token'
 import { initJournalSealer, shutdownJournalSealer } from '@/lib/journal/seal-scheduler'
+import { runLegacyBindingMigrations } from '@/lib/legacy-binding-migrations'
 import { markShuttingDown } from '@/lib/lifecycle'
 import { setupMcpOAuthIndexes } from '@/lib/oauth/store'
 import { logError, logEvent } from '@/lib/observability'
 import { shutdownPostHog } from '@/lib/posthog'
+import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
 import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
 import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
-import {
-  setupIndexes,
-  tolerateIndexConflict,
-  migrateLegacyAliyunBindings,
-  migrateLegacyTencentBindings,
-} from '@/models'
+import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
+import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
+import { setupIndexes, tolerateIndexConflict } from '@/models'
 import { shutdownTelemetry } from '@/otel/bootstrap'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
-// If the launcher dies, SIGTERM exits during startup or stops reconciliation
-// immediately before the normal shutdown drain.
+// A killed terminal/launcher cannot run its normal process-group teardown.
+// Before startup completes SIGTERM exits directly; afterward it drains below
+// and stops reconciliation immediately, before the potentially long drain.
 watchDevLauncher(config.devLauncherPid, () => {
   logEvent('warn', 'backend.dev_launcher.exited')
   process.kill(process.pid, 'SIGTERM')
@@ -82,7 +85,9 @@ await setupTraceIndexes().catch((error: unknown) => {
   logError('agent.trace.indexes_failed', error)
 })
 logEvent('info', 'backend.mongodb.connected')
-// Reject malformed or external default memory providers before accepting traffic.
+// Memory provider registry boot gate: a malformed provider bundle or a
+// MEMORY_PROVIDER default naming an unregistered/external provider fails the
+// deploy here, never a turn (SPI spec §a; A1 external-as-default rejection).
 assertRegistryInvariants()
 // Build indexes before listening (groups run in parallel). Several carry UNIQUE indexes
 // (identity, email-otp, invitations, slack/lark, …), and serving before they exist would let
@@ -93,20 +98,7 @@ await tolerateIndexConflict(setupMcpOAuthIndexes, 'mcp-oauth')
 logEvent('info', 'backend.mongodb.indexes_ready')
 await recoverDashboardPanelExecutions()
 
-// One-time backfill: drop pre-OIDC Aliyun bindings (no roleArn) so they don't
-// surface as permanently-broken accounts after the AccessKey → RAM-role
-// migration. Idempotent — a no-op once none remain.
-const removedAliyun = await migrateLegacyAliyunBindings()
-
-if (removedAliyun > 0) {
-  logEvent('info', 'backend.migration.aliyun_legacy_bindings_removed', { teams: removedAliyun })
-}
-// Same for the Tencent SecretId/SecretKey -> CAM-role-OIDC migration.
-const removedTencent = await migrateLegacyTencentBindings()
-
-if (removedTencent > 0) {
-  logEvent('info', 'backend.migration.tencent_legacy_bindings_removed', { teams: removedTencent })
-}
+await runLegacyBindingMigrations()
 // Plans gave way to approval decisions (#2316). Idempotent.
 const cancelledPlans = await cancelOpenAgentPlans()
 
@@ -129,6 +121,7 @@ if (await initJournalSealer()) {
 }
 
 conversationAutoArchive.init()
+// Track A 2.2: hourly retention-score recompute (idempotent full upsert).
 initMemoryRetentionRollup()
 localEncoder(config.memoryEncoderDir)
 startMemoryReview()
@@ -143,10 +136,12 @@ logEvent('info', 'backend.stuck_turn_probe.ready')
 initRuntimeMetricsSampler()
 startAgentRunStallSweeper()
 const stopBotImportCleanup = startBotImportCleanup()
+const stopLiveActivityIdleSweep = startLiveActivityIdleSweep()
 const stopFreeBoxSweep = startFreeBoxSweep()
 const stopBoxUpdateSweep = startBoxUpdateSweep()
 const stopWebhookDelivery = startWebhookDelivery()
 const stopRuntimeHandoffAdoption = startRuntimeHandoffAdoption()
+const stopWhatsAppPoller = UPSTREAM_WHATSAPP_ENABLED ? startWhatsAppPoller() : () => undefined
 
 if (await initDiscordGateway()) logEvent('info', 'backend.discord_gateway.ready')
 startHealthTelemetry()
@@ -224,12 +219,14 @@ async function shutdown(sig: string) {
   dashboardRefreshScheduler.shutdown()
   shutdownRuntimeMetricsSampler()
   shutdownDiscordGateway()
+  stopWhatsAppPoller()
   shutdownMemoryRetentionRollup()
   stopMemoryReview()
   closeLocalEncoder()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
   stopBotImportCleanup()
+  stopLiveActivityIdleSweep()
   stopFreeBoxSweep()
   stopBoxUpdateSweep()
   stopWebhookDelivery()

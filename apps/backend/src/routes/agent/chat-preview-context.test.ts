@@ -132,3 +132,22 @@ test('a turn that is not a person speaking resolves nothing, even naming a quest
 
   expect(resolved).toEqual([])
 })
+
+test('only an authenticated owner post grants a direct request id', async () => {
+  const args: PreviewChatTurnArgs = {
+    ...turn(false, true),
+    actorUserId: 'u1',
+    messages: [{ role: 'user', id: 'my-post', parts: [] }],
+  }
+
+  await persistPreviewTurnContext(args, 'cli')
+  await persistPreviewTurnContext({ ...args, signedIn: false }, 'bot')
+  await persistPreviewTurnContext({ ...args, signedIn: true, actorUserId: 'other' }, 'other')
+  await persistPreviewTurnContext({ ...args, signedIn: true }, 'owner')
+  expect(written.map((context) => context.ownerRequestId)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    'my-post',
+  ])
+})

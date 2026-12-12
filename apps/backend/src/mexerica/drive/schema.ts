@@ -23,9 +23,11 @@ export const createSchema = z
     ...fields,
     scope: z.enum(['personal', 'team', 'bot', 'group']),
     ref: id.optional(),
+    host: id.optional(),
   })
   .strict()
   .refine(({ scope, ref }) => Boolean(ref) === (scope === 'bot' || scope === 'group'))
+  .refine(({ scope, host }) => !host || scope !== 'bot')
 
 const grant = z
   .object({
@@ -37,6 +39,8 @@ const grant = z
 
 export const withdrawalSchema = z.object({ withdrawKey: z.string().uuid() }).strict()
 const expectedSequence = z.number().int().positive().safe()
+
+export const moveSchema = z.object({ expectedSequence }).strict()
 
 export const changeSchema = z
   .object({

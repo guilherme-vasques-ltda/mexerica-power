@@ -37,7 +37,7 @@ export function parseVaultDevices(raw: unknown): VaultDeviceInfo[] {
     const device = record(item)
     const deviceId = device.deviceId ?? device.id
     const publicKey = device.publicKey
-    const computer = record(device.computer)
+    const computer = record(device.computerLink ?? device.computer)
 
     if (
       typeof deviceId === 'string' &&

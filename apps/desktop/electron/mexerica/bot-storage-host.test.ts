@@ -42,7 +42,12 @@ async function run(stream: SocketLike, messages: object[]) {
 test('announces the storage stream and keeps the rest of the status', () => {
   const host = botStorageHost(() => ({ ...base, autoInstall: true }) as LocalRuntimeTunnelStatus)
 
-  assert.deepEqual(host.status(), { ...base, autoInstall: true, botStorageDevice: true })
+  assert.deepEqual(host.status(), {
+    ...base,
+    autoInstall: true,
+    botStorageDevice: true,
+    botStorageDocuments: true,
+  })
 })
 
 test('the tunnel serves the storage stream from the host under its root', posix, async () => {

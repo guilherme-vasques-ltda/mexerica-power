@@ -154,10 +154,11 @@ export async function persistPreviewTurnContext(
   await resolveTurnReply(args)
   try {
     const ownerRequestId =
+      args.signedIn === true &&
       args.humanTurn &&
       !args.resume &&
       args.origin === 'user' &&
-      (!args.actorUserId || args.actorUserId === args.userId)
+      args.actorUserId === args.userId
         ? args.messages.at(-1)?.role === 'user' && args.messages.at(-1)?.id
         : undefined
 

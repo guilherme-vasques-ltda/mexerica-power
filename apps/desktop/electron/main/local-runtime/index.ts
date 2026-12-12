@@ -2,19 +2,16 @@
 /* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
-
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
-import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { authSession } from '../../auth-session.ts'
+import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
-import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
-import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
-import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
@@ -25,36 +22,35 @@ import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
-
-import { readAgentUsage } from './agent-cli-usage.ts'
 import { probeAgentCli } from './agent-cli.ts'
+import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
-import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
 import { browserStreams } from './browser-streams.ts'
-import { bundledModelProbe } from './bundled-model-probe.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
-import { stopAllComputerAccess } from './computer-access.ts'
 import { readBundle } from './config.ts'
-import { LocalRuntimeController } from './controller.ts'
 import { withCustomAgentLaunch, withCustomAgentStatus } from './custom-agent.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
+import { LocalRuntimeController } from './controller.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
 import { watchDevBundle } from './dev-bundle.ts'
 import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
+import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
 import { macScreenApp } from './mac-screen-app.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
+import { hostMemoryProtection } from './memory-protection.ts'
 import { OpenabProcess } from './openab-process.ts'
+import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
-
-import type { LocalRuntimeBundle } from './config.ts'
-import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
-import type { KeyStore } from './custom-provider.ts'
 import type { AccountContext } from '../../auth-session.ts'
-
+import type { LocalRuntimeBundle } from './config.ts'
+import type { KeyStore } from './custom-provider.ts'
+import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -71,8 +67,7 @@ function bundleRoot(): string {
   )
 }
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
-// A dev build keeps keys out of the OS credential store (token-store.ts): in memory only, until
-// it quits.
+// A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
 const providerKeys: KeyStore = secureStorageEnabled()
   ? keychainFor(PROVIDER_KEYCHAIN_SERVICE)
@@ -98,6 +93,7 @@ function broadcastState(): void {
 }
 // On a Mac, its owner can watch the Mac's own screen (mac-screen.ts).
 const macScreen = macScreenApp(dataDir(), bundleRoot, () => tunnel?.sendStatus())
+const memoryGuard = hostMemoryProtection(dataDir, () => tunnel?.sendStatus(), { log: logLocalTool })
 let tunnel: RuntimeTunnelClient | undefined
 
 const controller: LocalRuntimeController = new LocalRuntimeController({
@@ -132,8 +128,15 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       autoInstall: { read: readAutoInstall, write: writeAutoInstall },
       changed: () => tunnel?.sendStatus(),
     })
-    const { status, instances, ...access } = macScreen.accessDeps(appTunnel, () =>
-      tunnel?.sendStatus(),
+    const [guardedStatus, guardedInstances] = memoryGuard.wrap(
+      runtime,
+      runtimeStatus,
+      appTunnel.status,
+      appTunnel.instances,
+    )
+    const { status, instances, ...access } = macScreen.accessDeps(
+      { status: guardedStatus, instances: guardedInstances },
+      () => tunnel?.sendStatus(),
     )
 
     tunnel = new RuntimeTunnelClient({
@@ -159,8 +162,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      ...privateRoomStreams(runtime),
-      ...whatsappBridgeStreams(),
+      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 
@@ -192,9 +194,14 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
+
+export const adoptLocalAgent = (provider: unknown) =>
+  controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
+
 const logins = localLogins({
   changed: broadcastState,
   refresh: (provider) => controller.refresh(true, [provider]),
+  adopt: adoptLocalAgent,
   userId: () => controller.state().userId,
   userEnv,
   userDir: (userId) => path.join(dataDir(), 'users', userId),
@@ -250,13 +257,12 @@ export function initLocalRuntime(): void {
     broadcastState()
     controller.reconnect()
   })
-  powerMonitor.on('unlock-screen', () => {
-    controller.reconnect()
-  })
+  powerMonitor.on('unlock-screen', () => controller.reconnect())
 }
 
 export function stopLocalRuntime(): Promise<void> {
   mexericaAi.close()
+  memoryGuard.stop()
   sleep.stopSleepPrevention()
   stopEngineUpdates()
   cancelLocalClaudeLogin()

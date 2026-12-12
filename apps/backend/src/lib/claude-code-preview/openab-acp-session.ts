@@ -3,6 +3,7 @@
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { runsBehindAcpShim } from './runtime-provider'
 
+import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
 import type { ProjectMemoryGrant } from './private-task'
 import type { OpenAbProvider } from './runtime-provider'
@@ -85,16 +86,7 @@ export type OpenAbPermissionOption = {
   kind: string
 }
 
-export type OpenAbPermissionRequest = {
-  sessionId: string
-  toolCall: {
-    toolCallId: string
-    title: string
-    name?: string
-    rawInput?: unknown
-  }
-  options: OpenAbPermissionOption[]
-}
+export type { OpenAbPermissionRequest }
 
 export type OpenAbPermissionOutcome = {
   outcome: { outcome: 'selected'; optionId: string } | { outcome: 'cancelled' }

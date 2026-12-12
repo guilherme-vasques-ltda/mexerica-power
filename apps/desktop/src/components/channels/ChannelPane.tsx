@@ -6,6 +6,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
 import { ChatColumn } from '../agent/panel/ChatColumn'
@@ -194,6 +195,18 @@ export function ChannelPane({
     refresh()
   }
 
+  // Mexerica: a message the Bot could not answer says why, with Try again (mexerica/turn-failure).
+  const failure = useBotChatFailure(
+    botState,
+    messages,
+    user.id,
+    detail && !detail.readOnly ? (text) => void postDraft(text, []) : undefined,
+  )
+  const timelineRows = useMemo(
+    () => (failure.length === 0 ? extraRows : [...extraRows, ...failure]),
+    [extraRows, failure],
+  )
+
   return (
     <FileDropZone target={dropRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <ChannelTitlebar
@@ -245,7 +258,7 @@ export function ChannelPane({
                     onOpenBot={openBot}
                     onOpenNuphosLink={onOpenNuphosLink}
                     channelId={channelId}
-                    extraRows={extraRows}
+                    extraRows={timelineRows}
                     onReply={detail.readOnly ? undefined : handleReply}
                   />
                 </VisualizePromptContext.Provider>

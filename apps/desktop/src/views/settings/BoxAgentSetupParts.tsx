@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Loader2 } from 'lucide-react'
-
 import { t } from '../../i18n'
 
 /** Where the dialog is: choosing the agent, then installing and signing in. */
@@ -20,19 +18,5 @@ export function Stepper({ step }: { step: number }) {
         </li>
       ))}
     </ol>
-  )
-}
-
-/** The computer's own agent being installed, which has no name to choose first. */
-export function Starting({ name }: { name: string }) {
-  return (
-    <div
-      className="flex items-center gap-2 px-5 py-8 text-[13px] text-secondary"
-      role="status"
-      aria-live="polite"
-    >
-      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-      {t('Starting {name}…', { name })}
-    </div>
   )
 }

@@ -14,6 +14,12 @@ export type DriveEntry = DriveTarget & {
   canEdit: boolean
   canManage: boolean
   canPublish: boolean
+  /** The group's owner left the team: read-only until its documents move to the team owner. */
+  payerLeft?: boolean
+  /** The reader pays for the document and may move its files to their place. */
+  canMove?: boolean
+  /** How many old copies a move left, until the payer confirms their removal. */
+  leftovers?: number
 }
 export type DriveVersion = { version: number; title: string; author: string; createdAt: string }
 export type DriveComment = {
@@ -24,7 +30,15 @@ export type DriveComment = {
   quote?: string
   createdAt: string
 }
+/** Where the open revision is kept, from a server that announces `driveOwnPlace`. */
+export type DrivePlace = 'own' | 'computer' | 'operator' | 'server'
+export type DriveHost = { id: string; label: string; state: 'ready' | 'outdated' | 'off' }
 export type DriveDoc = DriveEntry & {
+  place?: DrivePlace
+  /** The computer's name, when `place` is a computer. */
+  placeLabel?: string
+  /** The computer is the reader's own. */
+  placeMine?: true
   /** Present only on the current human document view. */
   sequence?: number
   /** Wiki-only capability for a team admin to withdraw this snapshot. */
@@ -39,6 +53,8 @@ export type DriveInput = DriveTarget & {
   content: string
   folder: string
   template: boolean
+  /** The payer's computer for their first document there, after `drive_choose_host`. */
+  host?: string
 }
 export type DriveAction =
   | {
@@ -75,10 +91,12 @@ export type DriveOperation =
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
   | { kind: 'choices' }
+  | { kind: 'hosts' }
   | { kind: 'list'; wiki: boolean; query?: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }
   | { kind: 'withdraw'; id: string; withdrawKey: string }
+  | { kind: 'move' | 'confirmMove'; id: string; expectedSequence: number }
   | { kind: 'change'; id: string; version: number; change: DriveAction }
   | { kind: 'files'; target: DriveTarget; folder: string }
   | { kind: 'download'; target: DriveTarget; id: string; name: string }

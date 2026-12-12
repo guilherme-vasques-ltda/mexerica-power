@@ -57,6 +57,14 @@ test('a file is kept under ~/.mexerica/storage/<bot>/ and read back whole', posi
   assert.deepEqual(await run(root, [{ op: 'remove', key: KEY }]), [{ error: 'missing' }])
 })
 
+test('a Drive document revision is kept the same way, in its own space folder', posix, async () => {
+  const root = botStorageRoot(home())
+  const key = 'mexerica/v1/team-1/document/doc-space/rev-1'
+
+  assert.deepEqual(await write(root, '# nota', key), [{ ok: true, size: 6 }])
+  assert.equal(fs.readFileSync(path.join(root, 'doc-space', 'rev-1'), 'utf8'), '# nota')
+})
+
 test('only ids become a path: no "..", absolute path or other kind of space', posix, async () => {
   const dir = home()
   const root = botStorageRoot(dir)
@@ -160,7 +168,11 @@ test('one request per stream, and only known ones', posix, async () => {
 })
 
 test('the computer announces that it keeps bots files', () => {
-  assert.deepEqual(withBotStorage(() => ({ agents: {} }))(), { agents: {}, botStorageDevice: true })
+  assert.deepEqual(withBotStorage(() => ({ agents: {} }))(), {
+    agents: {},
+    botStorageDevice: true,
+    botStorageDocuments: true,
+  })
 })
 
 test('a file it may not look at is an error, never missing or removed', posix, async (t) => {

@@ -18,7 +18,7 @@
     <string name="stop">Detener</string>
     <string name="coming_soon">Próximamente en la app de Nuphos.</string>
     <string name="no_chats">Todavía no hay tareas</string>
-    <string name="no_chats_body">Empieza una tarea desde la barra de abajo.</string>
+    <string name="no_chats_body">Aquí aparecen las tareas que inicias. Toca + para iniciar una.</string>
     <string name="couldnt_load_chats">No se pudieron cargar las tareas</string>
     <string name="couldnt_load_plans">No se pudieron cargar los planes</string>
     <string name="couldnt_load_teams">No se pudieron cargar los equipos</string>
@@ -31,6 +31,13 @@
     <string name="approve_once">Aprobar una vez</string>
     <string name="deny">Denegar</string>
     <string name="auto_mode">Modo automático</string>
-    <string name="bypass_permissions">Omitir permisos</string>
+    <string name="bypass_permissions">Acceso total</string>
     <string name="shell_desktop_trackpad">Arrastra para mover el puntero. Toca para hacer clic y desliza con dos dedos para desplazarte.</string>
+    <string name="reply_failed_tools">Este modelo no acepta herramientas. Elige otro modelo.</string>
+    <string name="reply_failed_offline">El ordenador del bot está apagado o sin conexión.</string>
+    <string name="reply_failed_auth">Se rechazó la clave o el proveedor del bot.</string>
+    <string name="reply_failed_usage">Se alcanzó el límite de uso.</string>
+    <string name="reply_failed_timeout">El bot tardó demasiado en responder.</string>
+    <string name="reply_failed_opencode_config">Mexerica en este ordenador está desactualizado para este bot. Actualiza la app.</string>
+    <string name="reply_failed_unknown">El bot no pudo responder.</string>
 </resources>

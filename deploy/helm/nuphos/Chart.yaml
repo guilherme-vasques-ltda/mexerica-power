@@ -3,8 +3,8 @@ apiVersion: v2
 name: nuphos
 description: Self-hosted Mexerica backend with MongoDB, RustFS and an optional Claude Code runtime.
 type: application
-version: 0.3.107
-appVersion: '0.179.1'
+version: 0.3.111
+appVersion: '0.183.0'
 home: https://github.com/guilherme-vasques-ltda/mexerica-power
 sources:
   - https://github.com/guilherme-vasques-ltda/mexerica-power

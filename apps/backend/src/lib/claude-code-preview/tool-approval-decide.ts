@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { findPreviewWaitByRef, resolvePreviewDecision } from './decision-waiter'
+
+import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 
 export type ToolApprovalDecision = 'allow' | 'reject'
 
@@ -20,18 +23,22 @@ export async function decideToolApproval(
     sessionId: string
     toolCallId: string
     decision: ToolApprovalDecision
+    appClick?: AppClick
   },
   deps: Deps = defaultDeps,
 ): Promise<'decided' | 'expired' | 'forbidden'> {
   const wait = await deps.findWait('agent-permission', args.toolCallId)
 
-  if (!wait || wait.sessionId !== args.sessionId) return 'expired'
+  if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'
   const decided = await deps.resolve({
     userId: wait.userId,
     sessionId: wait.sessionId,
     waitId: wait.waitId,
-    payload: { decision: args.decision === 'allow' ? 'approved' : 'rejected' },
+    payload: {
+      decision: args.decision === 'allow' ? 'approved' : 'rejected',
+      ...(wait.ref === args.toolCallId ? args.appClick?.(wait, args.decision === 'allow') : {}),
+    },
   })
 
   return decided ? 'decided' : 'expired'

@@ -113,6 +113,18 @@ struct TurnCardMark: View {
     }
 }
 
+/// "2 running", or nothing: the rows below show their own status, so a check
+/// here would repeat a finished row's check right under it.
+struct TurnCardStatus: View {
+    let card: TurnActivityAttributes.ContentState
+
+    var body: some View {
+        if card.active > 0 {
+            Text("\(card.active) running").foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// The running count alone, for the Dynamic Island; orange while a
 /// conversation waits for the person, since the island never expands for it.
 struct TurnCardCount: View {

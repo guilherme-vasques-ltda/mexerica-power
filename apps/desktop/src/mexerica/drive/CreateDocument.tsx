@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
@@ -9,11 +10,13 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { createDocument, readDocument } from './client'
+import { createDocument, driveHosts, readDocument } from './client'
 import { validDraft } from './EditorDraft'
 import { scopeOptions, targetKey } from './library'
+import { CHOOSE_HOST, hostOption, placeErrorOf } from './place'
+import { useDriveOwnPlace } from './useDriveEnabled'
 
-import type { DriveChoices, DriveDoc, DriveEntry, DriveTarget } from './contract'
+import type { DriveChoices, DriveDoc, DriveEntry, DriveInput, DriveTarget } from './contract'
 
 export type Source =
   | { kind: 'blank' }
@@ -53,6 +56,11 @@ export function CreateDocument({
   const options = scopeOptions(choices)
   const selected = options.find((option) => option.value === destination)
   const inputId = useId()
+  const hostId = useId()
+  const ownPlace = useDriveOwnPlace()
+  const [host, setHost] = useState('')
+  // The server asks which computer keeps the first document; the form and its draft stay as they are.
+  const [chooseHost, setChooseHost] = useState(false)
   const draft = {
     title: title.trim(),
     folder: folder.normalize('NFC'),
@@ -63,7 +71,7 @@ export function CreateDocument({
     {
       mutationFn: async () => {
         if (!selected) throw new Error('Missing target')
-        const input = { ...selected.target, ...draft }
+        const input: DriveInput = { ...selected.target, ...draft }
 
         if (source.kind === 'import') input.content = source.content
         if (source.kind === 'template') {
@@ -73,12 +81,36 @@ export function CreateDocument({
           input.content = original.content
         }
 
-        return createDocument(teamId, input)
+        return createDocument(teamId, chooseHost && host ? { ...input, host } : input)
       },
     },
     queryClient,
   )
-  const valid = Boolean(selected) && validDraft(draft)
+  const hosts = useQuery(
+    {
+      queryKey: ['team', teamId, 'drive', 'hosts'],
+      queryFn: () => driveHosts(teamId),
+      enabled: chooseHost,
+      staleTime: 0,
+      gcTime: 0,
+    },
+    queryClient,
+  )
+  const hostOptions = (hosts.data ?? []).map(hostOption)
+  const valid = Boolean(selected) && validDraft(draft) && (!chooseHost || Boolean(host))
+  const failure = create.isError && !(chooseHost && !host) ? create.error : undefined
+
+  function submit() {
+    create.mutate(undefined, {
+      onSuccess: onCreated,
+      onError: (error) => {
+        if (ownPlace && parseAtlasError(error).code === CHOOSE_HOST) {
+          setChooseHost(true)
+          setHost('')
+        }
+      },
+    })
+  }
 
   return (
     <Modal
@@ -90,7 +122,7 @@ export function CreateDocument({
         className="space-y-4 p-5 text-[13px] text-main"
         onSubmit={(event) => {
           event.preventDefault()
-          if (valid && !create.isPending) create.mutate(undefined, { onSuccess: onCreated })
+          if (valid && !create.isPending) submit()
         }}
       >
         <label className="block">
@@ -128,9 +160,23 @@ export function CreateDocument({
             {t('Template · {name}', { name: source.entry.title })}
           </p>
         )}
-        {create.isError && (
+        {chooseHost && (
+          <div>
+            <label htmlFor={hostId}>{t('Computer that keeps your documents')}</label>
+            <AppSelect
+              className="mt-1.5"
+              id={hostId}
+              value={host}
+              options={hostOptions}
+              placeholder={hosts.isPending ? t('Loading…') : t('Choose a computer')}
+              onValueChange={setHost}
+            />
+          </div>
+        )}
+        {failure !== undefined && (
           <p role="alert" className="text-error">
-            {t('Could not create the document. Check the folder and your access.')}
+            {placeErrorOf(failure) ??
+              t('Could not create the document. Check the folder and your access.')}
           </p>
         )}
         <div className="flex justify-end gap-2">

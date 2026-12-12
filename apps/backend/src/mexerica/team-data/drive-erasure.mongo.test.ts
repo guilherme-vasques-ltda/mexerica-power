@@ -87,6 +87,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
       device: false,
       managed: null,
       s3: false,
+      // Revisions on the server's disk, as a self-hosted server may ask (MEP-427).
+      driveServerDisk: true,
     }
     ctx = storageContext()
   })
@@ -167,6 +169,31 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
       grants: [],
     })
     expect(await storageFiles().countDocuments({ teamId })).toBe(2)
+  })
+
+  test("an erased person's comment text goes, the others' comments and the document stay", async () => {
+    const doc = await create('team')
+
+    await changeFor(ctx, await actorFor(teamId, editorId), doc.id, {
+      version: 1,
+      change: { action: 'comment', text: 'from the editor' },
+    })
+    await changeFor(ctx, await actorFor(teamId, userId), doc.id, {
+      version: 1,
+      change: { action: 'comment', text: 'from the owner' },
+    })
+    const theirs = await storageFiles().findOne({
+      teamId,
+      'origin.comment': true,
+      'createdBy.userId': editorId,
+    })
+
+    await DRIVE_TEAM_DATA.eraseAccount!(editorId)
+    expect(await ctx.provider.read(theirs!.objectKey)).toBeNull()
+    expect(await storageFiles().countDocuments({ _id: theirs!._id })).toBe(0)
+    expect((await readFor(ctx, await actorFor(teamId, userId), doc.id)).comments).toMatchObject([
+      { author: userId, text: 'from the owner' },
+    ])
   })
 
   test('team and channel transfers move retained bytes on erasure without a new edit', async () => {

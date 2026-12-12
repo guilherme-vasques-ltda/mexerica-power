@@ -194,8 +194,11 @@ function handlers(
 
         return (await allowed()) ? result : toolError(t.denied)
       } catch (error) {
-        const status = (error as { status?: number } | null)?.status
+        const { status, code } = (error ?? {}) as { status?: number; code?: string }
 
+        if (code === 'drive_host_offline' || code === 'drive_host_outdated')
+          return toolError(t.offline)
+        if (code === 'drive_no_place' || code === 'drive_choose_host') return toolError(t.noPlace)
         if (status === 409) return toolError(t.conflict)
         if (status === 400) return toolError(t.invalid)
         if (status === 413) return toolError(t.size)

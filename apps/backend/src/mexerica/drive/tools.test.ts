@@ -303,3 +303,18 @@ test('conflicts and revoked grants at write time are reported without retry or p
   }
   expect(service.editBotDocument).toHaveBeenCalledTimes(2)
 })
+
+test('a page on a computer that is off, or with no place to keep it, is said so (MEP-427)', async () => {
+  const { open, service } = fixture()
+  const run = (await open()).handlers(ctx)
+  const failing = (status: number, code: string) =>
+    Object.assign(new Error('secret'), { status, code })
+
+  service.readBotDocument.mockRejectedValueOnce(failing(503, 'drive_host_offline'))
+  expect(JSON.stringify(await run.bot_documents_read!({ id: 'doc' }))).toContain('computer')
+  service.createBotDocument.mockRejectedValueOnce(failing(409, 'drive_no_place'))
+  const created = JSON.stringify(await run.bot_documents_create!({ title: 'T', content: 'C' }))
+
+  expect(created).toContain('nowhere to keep')
+  expect(created).not.toContain('secret')
+})

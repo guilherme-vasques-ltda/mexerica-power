@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 
+import { documentHosts } from '../bot-storage/device'
 import { ensureSpace } from '../bot-storage/files'
 import { failed, json, personOnly } from '../bot-storage/http'
 import { sharedFolder } from '../bot-storage/names'
@@ -7,6 +8,7 @@ import { registerSpaceRoutes } from '../bot-storage/space-routes'
 
 import { actorFor, choices } from './access'
 import { listFor, recoveryFor } from './catalog'
+import { confirmMoveFor, moveFor } from './move'
 import { changeFor, createFor, readFor, withdrawPublication } from './service'
 
 import type { BotStorageContext } from '../bot-storage/files'
@@ -50,14 +52,19 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
 
     return c.json(await choices(actor))
   })
-  app.get(`${base}/documents`, async (c) => {
+  app.get(`${base}/hosts`, async (c) => {
     const { actor } = await enter(c)
+
+    return c.json({ hosts: await documentHosts(actor.userId) })
+  })
+  app.get(`${base}/documents`, async (c) => {
+    const { ctx, actor } = await enter(c)
 
     const query = c.req.query('q') ?? ''
 
     if (query.length > 256) throw new AppError(400, 'invalid_request', 'Query too long')
 
-    return c.json(await listFor(actor, c.req.query('wiki') === 'true', query))
+    return c.json(await listFor(ctx, actor, c.req.query('wiki') === 'true', query))
   })
   app.post(`${base}/documents`, async (c) => {
     const { ctx, actor } = await enter(c)
@@ -86,6 +93,18 @@ export function registerDrive(app: Hono<Env>, ready: () => BotStorageContext) {
     await withdrawPublication(actor, c.req.param('id') ?? '', await json(c))
 
     return c.json({ ok: true })
+  })
+  app.post(`${base}/documents/:id/move`, async (c) => {
+    const { ctx, actor } = await enter(c)
+
+    return c.json(await moveFor(ctx, actor, c.req.param('id') ?? '', await json(c)).catch(failed))
+  })
+  app.post(`${base}/documents/:id/move/confirm`, async (c) => {
+    const { ctx, actor } = await enter(c)
+
+    return c.json(
+      await confirmMoveFor(ctx, actor, c.req.param('id') ?? '', await json(c)).catch(failed),
+    )
   })
   app.patch(`${base}/documents/:id`, async (c) => {
     const { ctx, actor } = await enter(c)

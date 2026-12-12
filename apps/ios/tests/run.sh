@@ -11,6 +11,9 @@ bash tests/auth-session.sh
 
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
+# A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
+swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
+"$test_dir/reply-failure-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 # Connect your AI: which sign-in option and which runtime is a card (MEP-271).
 swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/LinuxLocalized.swift tests/ConnectAiCardsTests.swift -o "$test_dir/connect-ai-cards-tests"
@@ -121,6 +124,7 @@ chat_sources=(
   nuphos-ios/Services/Chat/ChatModels.swift \
   nuphos-ios/Mexerica/MexericaChatSettings.swift \
   nuphos-ios/Mexerica/MexericaToolLabels.swift \
+  nuphos-ios/Services/Chat/MessageReactions.swift \
   nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Services/Chat/ToolRuns.swift \
   Shared/SessionLink.swift \
@@ -136,6 +140,7 @@ chat_sources=(
   nuphos-ios/Models/Connector.swift \
   nuphos-ios/Models/OnboardingConnectors.swift \
   nuphos-ios/Models/AgentRuntime.swift \
+  nuphos-ios/Models/SelectorBox.swift \
   nuphos-ios/Models/NuphosUser.swift \
   nuphos-ios/Models/Team.swift \
   nuphos-ios/Services/SignInSessions.swift \
@@ -158,16 +163,15 @@ chat_sources=(
   nuphos-ios/Services/Passkeys.swift \
   nuphos-ios/Mexerica/MexericaPasskeys.swift \
   nuphos-ios/Mexerica/MexericaQueueAPI.swift \
-  nuphos-ios/Mexerica/Reactions/MessageReactions.swift \
+  nuphos-ios/Mexerica/Reactions/MexericaReactionCapabilities.swift \
   nuphos-ios/Mexerica/Reactions/ReactionsAPI.swift \
-  nuphos-ios/Mexerica/Reactions/ReactionZWJ.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"
@@ -205,7 +209,6 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Services/Chat/AnsweredQuestion.swift \
   nuphos-ios/Services/Desktop/*.swift \
   nuphos-ios/Services/Terminal/TerminalSession.swift \
-  nuphos-ios/Models/SelectorBox.swift \
   nuphos-ios/Views/Chat/ChatRow.swift \
   nuphos-ios/Views/Chat/ShareSessionSheet.swift \
   nuphos-ios/Views/Components/AvatarView.swift \

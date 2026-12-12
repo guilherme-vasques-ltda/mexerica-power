@@ -1,17 +1,23 @@
-import { createHash } from 'node:crypto'
-
-import { singularPortuguese } from '../portuguese-terms'
-
 import { missing, permissions } from './access'
 import { documents, ensureIndexes } from './storage'
+import { wikiMatches, words } from './wiki-search'
 
 import type { Actor } from './access'
 import type { DriveEntry } from './contract'
+import type { BotStorageContext } from '../bot-storage/files'
 import type { DocumentRow, Revision } from './storage'
 
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
 
-type Rights = typeof readonly & { recovery?: boolean }
+/** A group whose owner left, seen by the team owner before moving it: title only (MEP-427). */
+export const titleOnly = (rights: object) => 'titleOnly' in rights && rights.titleOnly === true
+
+type Rights = typeof readonly & {
+  recovery?: boolean
+  payerLeft?: boolean
+  canMove?: boolean
+  titleOnly?: boolean
+}
 export function summary(
   row: DocumentRow,
   rev: Revision,
@@ -29,46 +35,31 @@ export function summary(
     ...(!wiki && row.ref ? { ref: row.ref } : {}),
     template: !wiki && rev.template,
     archived: row.archived || Boolean(rights.recovery),
+    ...(!wiki && rights.payerLeft ? { payerLeft: true } : {}),
+    ...(!wiki && rights.titleOnly ? { titleOnly: true } : {}),
     publishedVersion: row.published?.version,
     canEdit: rights.canEdit,
     canPublish: rights.canPublish,
     canManage: rights.canManage,
+    ...(!wiki && rights.canMove
+      ? { canMove: true, ...(row.leftovers?.length ? { leftovers: row.leftovers.length } : {}) }
+      : {}),
   }
 }
 
-// Only published words are searchable. Avoid copying Markdown or private folder names
-// into the search projection. Neither a draft nor its attachments feed this index.
-export function wikiTerms(text: string) {
-  const tokens =
-    text
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .match(/[\p{L}\p{N}]+/gu) ?? []
-
-  return [...new Set(tokens)].map((word) =>
-    createHash('sha256')
-      .update(singularPortuguese(word) ?? word)
-      .digest('base64url')
-      .slice(0, 16),
-  )
-}
-
-export async function listFor(actor: Actor, wiki: boolean, query = '') {
+export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolean, query = '') {
   await ensureIndexes()
   const check = permissions(actor)
-  const words = wiki && query.trim() ? wikiTerms(query) : []
 
-  if (wiki && query.trim() && !words.length) return []
-  const filter = listingFilter(actor, wiki, words)
-  const cursor = documents().find(
-    { teamId: actor.teamId, ...filter },
-    { projection: { history: 0, comments: 0, publishedTerms: 0 } },
-  )
+  if (wiki && query.trim() && !words(query).size) return []
+  const rows = await documents()
+    .find({ teamId: actor.teamId, ...listingFilter(actor, wiki) }, { projection: { history: 0 } })
+    .toArray()
+  const found = wiki && query.trim() ? await wikiMatches(ctx, actor, rows, query) : rows
   const entries: DriveEntry[] = []
   const terms = query.trim().toLowerCase().split(/\s+/u)
 
-  for await (const row of cursor) {
+  for (const row of found) {
     const rev = wiki ? row.published : row.head
 
     if (!rev) continue
@@ -83,13 +74,8 @@ export async function listFor(actor: Actor, wiki: boolean, query = '') {
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-function listingFilter(actor: Actor, wiki: boolean, words: string[]) {
-  if (wiki)
-    return {
-      archived: false,
-      published: { $exists: true },
-      ...(words.length ? { publishedTerms: { $all: words } } : {}),
-    }
+function listingFilter(actor: Actor, wiki: boolean) {
+  if (wiki) return { archived: false, published: { $exists: true } }
   if (actor.botId)
     return {
       $or: [

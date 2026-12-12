@@ -6,7 +6,7 @@ import { containsProviderKey } from '../mexerica/compatible-provider-response.ts
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 
-type Agent = 'claude-code' | 'codex' | 'opencode'
+type Agent = 'claude-code' | 'codex' | 'opencode' | 'antigravity'
 
 const trimmed = (baseUrl: string) => (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl)
 
@@ -37,6 +37,8 @@ function requestFor(
       route: '/models',
       headers: key ? { authorization: `Bearer ${key}` } : {},
     }
+  if (provider === 'antigravity')
+    return { method: 'GET', route: '/v1beta/models', headers: { 'x-goog-api-key': key } }
 
   return {
     method: 'GET',
@@ -117,7 +119,12 @@ export async function checkWithKey(
   if (!answer) return { host, reached: false }
   const { response, ms, request } = answer
 
-  if (response.status === 401 || response.status === 403) {
+  // The Gemini API turns down a key with 400 API_KEY_INVALID.
+  if (
+    response.status === 401 ||
+    response.status === 403 ||
+    (provider === 'antigravity' && response.status === 400)
+  ) {
     if (compatible) void response.body?.cancel().catch(() => {})
 
     return { host, reached: true, ms, failure: { reason: 'key', request } }

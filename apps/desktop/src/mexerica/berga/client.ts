@@ -1,6 +1,13 @@
 import { parseBrief, parseRouteView, parseTower } from './contract.ts'
 
-import type { BergaOperation, BriefPreferences, ProposalAnswer, RoutePolicy } from './contract.ts'
+import type {
+  AutonomyDecision,
+  AutonomyRule,
+  BergaOperation,
+  BriefPreferences,
+  ProposalAnswer,
+  RoutePolicy,
+} from './contract.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class BergaError extends Error {
@@ -64,6 +71,17 @@ export async function answerProposal(
   if (typeof value?.requestId === 'string' && value.requestId) out.requestId = value.requestId
 
   return out
+}
+
+export async function answerAutonomy(
+  teamId: string,
+  { id, revision }: AutonomyRule,
+  decision: AutonomyDecision,
+) {
+  const value = await request(teamId, { kind: 'autonomy', id, revision, decision })
+
+  if (!value || typeof value !== 'object' || !('ok' in value) || value.ok !== true)
+    throw new Error('Invalid autonomy answer')
 }
 
 export const readBrief = async (teamId: string) =>

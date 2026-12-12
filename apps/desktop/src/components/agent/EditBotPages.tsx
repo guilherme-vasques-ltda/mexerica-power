@@ -11,6 +11,7 @@ import { Field } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
+import { PublicBotField } from './PublicBotField'
 import { TriggerRow } from './summary/TriggerRow'
 import { useTriggers } from './summary/useTriggers'
 
@@ -41,6 +42,8 @@ export function GeneralPage({
   background,
   onBackgroundChange,
   photo,
+  isPublic,
+  onPublicChange,
 }: {
   name: string
   onNameChange: (name: string) => void
@@ -52,6 +55,9 @@ export function GeneralPage({
   background: BotAvatarBackground
   onBackgroundChange: (background: BotAvatarBackground) => void
   photo?: string
+  /** Whether teammates may add the Bot to their chats; unknown until the directory is read. */
+  isPublic?: boolean
+  onPublicChange?: (isPublic: boolean) => void
 }) {
   const [preview, setPreview] = useState<string | null>(null)
   const shown = preview ?? (avatar ? mexeriquinhaArt('', avatar) : defaultArt)
@@ -112,6 +118,9 @@ export function GeneralPage({
         <Group label={t('Background')}>
           <AvatarBackgroundPicker value={background} onChange={onBackgroundChange} start />
         </Group>
+      )}
+      {onPublicChange && isPublic !== undefined && (
+        <PublicBotField checked={isPublic} onChange={onPublicChange} />
       )}
     </>
   )

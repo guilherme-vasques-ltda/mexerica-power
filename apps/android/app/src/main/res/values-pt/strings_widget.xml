@@ -17,5 +17,4 @@
     <string name="widget_working">Trabalhando…</string>
     <string name="widget_new_post">Mensagem nova</string>
     <string name="widget_no_new_posts">Nenhuma mensagem nova</string>
-    <string name="widget_no_posts_yet">Nenhuma mensagem ainda</string>
 </resources>

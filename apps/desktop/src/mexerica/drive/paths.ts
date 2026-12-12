@@ -51,6 +51,8 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
     }
     case 'choices':
       return { method: 'GET', path: `${base}/choices` }
+    case 'hosts':
+      return { method: 'GET', path: `${base}/hosts` }
     case 'access':
       return {
         method: 'GET',
@@ -75,6 +77,16 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
         method: 'POST',
         path: `${docs}/${safeId(op.id)}/withdraw`,
         body: { withdrawKey: op.withdrawKey },
+      }
+    case 'move':
+    case 'confirmMove':
+      if (!Number.isSafeInteger(op.expectedSequence) || op.expectedSequence < 1)
+        throw new Error('Invalid sequence')
+
+      return {
+        method: 'POST',
+        path: `${docs}/${safeId(op.id)}/move${op.kind === 'confirmMove' ? '/confirm' : ''}`,
+        body: { expectedSequence: op.expectedSequence },
       }
     case 'change':
       return {

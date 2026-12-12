@@ -51,6 +51,7 @@ const CONNECTORS = [
   'figma-integrations',
   'supabase-integrations',
   'vercel-integrations',
+  'canva-integrations',
   'uptime-kuma-instances',
   'vanta-integrations',
   'volcengine-accounts',

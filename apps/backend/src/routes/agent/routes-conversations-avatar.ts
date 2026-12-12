@@ -30,6 +30,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
+import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
 
 import { agent } from './router'
@@ -182,7 +183,7 @@ const createBotBody = z
   })
   .strict()
 
-agent.get('/bots/capabilities', (c) => c.json({ roleAvatars: true }))
+agent.get('/bots/capabilities', (c) => c.json({ roleAvatars: true, ...replyFailureCapabilities() }))
 
 agent.post('/bots', async (c) => {
   const body = createBotBody.safeParse(await c.req.json().catch(() => ({})))

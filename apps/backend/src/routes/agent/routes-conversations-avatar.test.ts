@@ -208,7 +208,7 @@ test('advertises support for role avatars', async () => {
   })
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ roleAvatars: true })
+  expect(await response.json()).toEqual({ roleAvatars: true, channelReplyFailures: true })
 })
 
 test('a legacy editor echo preserves the stored role; a face without a tint is a choice', async () => {
@@ -533,6 +533,7 @@ test('ordinary onboarding learns purpose and persists it', async () => {
 
   expect(response.status).toBe(201)
   expect(shells[0]?.instructions).toContain('one focused question')
+  expect(shells[0]?.instructions).toContain('never as a question at the end of a chat post')
   expect(shells[0]?.instructions).toContain('update_self')
 })
 

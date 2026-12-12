@@ -9,18 +9,20 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
+import { AutonomyPanel } from './AutonomyPanel'
 import { botPresence, isTeammateBot } from './bot-presence'
 import { BriefPanel } from './BriefPanel'
 import { answerProposal } from './client'
 import { shortTime } from './labels'
 import { RouteEditor } from './RouteEditor'
 
-import type { BergaBot, BergaProposal } from './contract'
+import type { Autonomy, BergaBot, BergaProposal } from './contract'
 import type { ReactNode } from 'react'
 
 type Props = {
   teamId: string
   userId: string
+  autonomy?: Autonomy
   bots: BergaBot[]
   proposals: BergaProposal[]
   refresh: () => Promise<unknown>
@@ -234,6 +236,14 @@ function BotCard({
 export function TowerOverview(props: Props) {
   return (
     <div className="flex flex-col gap-6">
+      {props.autonomy && (
+        <AutonomyPanel
+          autonomy={props.autonomy}
+          teamId={props.teamId}
+          userId={props.userId}
+          onOpenSession={props.onOpenSession}
+        />
+      )}
       <BriefPanel teamId={props.teamId} userId={props.userId} onOpenSession={props.onOpenSession} />
       {props.proposals.length > 0 && (
         <Section title={t('Proposals')} count={props.proposals.length}>

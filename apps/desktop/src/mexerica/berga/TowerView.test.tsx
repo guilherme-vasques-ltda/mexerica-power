@@ -150,6 +150,7 @@ Object.assign(dom, {
 })
 
 const { TowerView } = await import('./TowerView')
+const { shortTime } = await import('./labels')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
 
@@ -313,5 +314,180 @@ test('an old server shows no tower and never asks for one', async () => {
     calls.some((op) => op.kind === 'tower'),
     false,
   )
+  await act(() => view.root.unmount())
+})
+
+const handoff = {
+  id: 'ac'.repeat(32),
+  revision: 4,
+  kind: 'handoff',
+  status: 'suggested',
+  origin: 'Recepção',
+  originSessionId: 'origin-chat',
+  target: 'Financeiro',
+  title: '  Conferir  dezembro  ',
+  prompt: `  Linha um\n  ${'x'.repeat(1024)}\n  Fim.  `,
+  uses: 0,
+  approvedAt: [1, 2, 3, 4, 5].map((day) => `2026-12-0${day}T08:00:00Z`),
+}
+
+function withRules(rules: unknown[]): BergaResponse {
+  return { ok: true, value: { ...tower, autonomy: { rules, days: 30, maxUses: 10 } } }
+}
+
+const decisions = () => calls.filter((op) => op.kind === 'autonomy')
+const dialog = () => dom.document.querySelector('[role="alertdialog"]')?.textContent ?? ''
+
+test('without autonomy the tower stays usable and offers no automatic approvals', async () => {
+  const view = await render()
+
+  assert.doesNotMatch(view.text(), /Automatic approvals/)
+  assert.match(view.text(), /Proposals/)
+  await act(() => view.root.unmount())
+})
+
+const briefs = () => calls.filter((op) => op.kind === 'brief').length
+
+test('reviewing shows the full handoff, consent is explicit, and enabling refreshes usage before revocation', async () => {
+  let status = 'suggested'
+
+  answer = (op) => {
+    if (op.kind === 'tower')
+      return withRules([
+        status === 'suggested'
+          ? handoff
+          : {
+              ...handoff,
+              status,
+              ...(status === 'revoked' && { title: undefined, prompt: undefined }),
+              revision: 5,
+              uses: 2,
+              lastUsedAt: '2026-12-09T14:00:00Z',
+              expiresAt: '2027-01-03T08:00:00Z',
+            },
+      ])
+    if (op.kind === 'autonomy') {
+      status = op.decision === 'enable' ? 'active' : 'revoked'
+
+      return { ok: true, value: { ok: true } }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /0 of 1 active/)
+  assert.match(view.text(), /5 out of 5 identical handoffs/)
+  await view.click('Open origin conversation')
+  assert.deepEqual(view.opened, ['origin-chat'])
+  await view.click('Review')
+  for (const value of [
+    handoff.origin,
+    handoff.target,
+    handoff.title,
+    handoff.prompt,
+    '10 uses or 30 days',
+    'revoke',
+    'external access',
+    'private conversation',
+  ])
+    assert.ok(dialog().includes(value), value.slice(0, 40))
+  await view.click('Cancel')
+  assert.deepEqual(decisions(), [])
+  await view.click('Review')
+  const before = briefs()
+
+  await view.click('Allow automatically')
+  await settle()
+  assert.deepEqual(decisions(), [
+    { kind: 'autonomy', id: handoff.id, revision: 4, decision: 'enable' },
+  ])
+  assert.ok(briefs() > before)
+  assert.match(view.text(), /1 of 1 active/)
+  assert.match(view.text(), /2 of 10 uses/)
+  assert.ok(view.text().includes(`Expires ${shortTime('2027-01-03T08:00:00Z')}`))
+  assert.ok(view.text().includes(`Last used · ${shortTime('2026-12-09T14:00:00Z')}`))
+  await view.click('Revoke')
+  assert.match(dialog(), /five new manual approvals/)
+  assert.equal(decisions().length, 1)
+  await view.click('Confirm')
+  await settle()
+  assert.deepEqual(decisions()[1], {
+    kind: 'autonomy',
+    id: handoff.id,
+    revision: 5,
+    decision: 'revoke',
+  })
+  assert.match(view.text(), /Revoked/)
+  assert.match(view.text(), /0 of 1 active/)
+  assert.doesNotMatch(view.text(), /Conferir {2}dezembro/)
+  assert.equal(view.button('Revoke'), undefined)
+  await act(() => view.root.unmount())
+})
+
+test('a read names the lookup and a stale dismissal refreshes without retrying', async () => {
+  const read = { ...handoff, kind: 'read', tool: 'berga_directory' }
+
+  answer = (op) => {
+    if (op.kind === 'tower') return withRules(decisions().length ? [] : [read])
+    if (op.kind === 'autonomy') return { ok: false, status: 409, message: 'Conflict' }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Review')
+  assert.match(dialog(), /List Bots available for handoffs/)
+  assert.match(dialog(), /without parameters/)
+  assert.doesNotMatch(dialog(), /berga_directory|Financeiro/)
+  await view.click('Cancel')
+  await view.click('Dismiss')
+  assert.deepEqual(decisions(), [])
+  await view.click('Confirm')
+  await settle()
+  assert.deepEqual(decisions(), [
+    { kind: 'autonomy', id: read.id, revision: 4, decision: 'dismiss' },
+  ])
+  assert.equal(view.button('Review'), undefined)
+  assert.match(view.text(), /I’ll ask before approving it for you/)
+  await act(() => view.root.unmount())
+})
+
+test('a changed revision cancels an open review instead of approving a replacement', async () => {
+  let revision = 4
+
+  answer = (op) => (op.kind === 'tower' ? withRules([{ ...handoff, revision }]) : serve(op))
+  const view = await render()
+
+  await view.click('Review')
+  revision += 1
+  await act(async () => {
+    await queryClient.refetchQueries({ type: 'active' })
+  })
+  await settle()
+  assert.equal(view.button('Allow automatically'), undefined)
+  assert.deepEqual(decisions(), [])
+  await act(() => view.root.unmount())
+})
+
+test('history and inactive rules disclose status but never offer authorization', async () => {
+  const rules = ['paused', 'expired', 'exhausted'].map((status, index) => ({
+    ...handoff,
+    id: String(index).repeat(64),
+    status,
+    uses: status === 'exhausted' ? 10 : 0,
+  }))
+
+  answer = (op) => (op.kind === 'tower' ? withRules(rules) : serve(op))
+  const view = await render()
+
+  assert.match(view.text(), /0 of 3 active/)
+  assert.match(view.text(), /Paused/)
+  assert.match(view.text(), /Expired/)
+  assert.match(view.text(), /Use limit reached/)
+  assert.doesNotMatch(view.text(), /Conferir {2}dezembro/)
+  assert.equal(view.button('Review'), undefined)
+  assert.equal(view.button('Revoke'), undefined)
+  assert.deepEqual(decisions(), [])
   await act(() => view.root.unmount())
 })

@@ -174,3 +174,14 @@ test('the computer option is announced only where the operator turned it on', ()
   ).toBe(false)
   expect(counts({ provider: 'local' })).toBe(true)
 })
+
+test('own places for documents are announced with shared spaces only (MEP-427)', () => {
+  expect(botStorageCapabilities({ enabled: true, shared: true })).toMatchObject({
+    botStorageDocuments: true,
+    driveOwnPlace: true,
+    driveMove: true,
+  })
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveOwnPlace')
+  expect(botStorageCapabilities({ enabled: true })).not.toHaveProperty('driveMove')
+  expect(botStorageCapabilities({ enabled: false, shared: true })).toEqual({})
+})
