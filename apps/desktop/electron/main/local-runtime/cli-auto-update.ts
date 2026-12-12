@@ -14,6 +14,7 @@ import path from 'node:path'
 import { DEFAULT_AUTO_INSTALL, parseAutoInstall, shouldAutoInstall } from '../auto-update.ts'
 
 import { RuntimeTaskActivity } from './sleep-prevention.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { AutoInstallPreferences } from '../auto-update.ts'
 
@@ -87,7 +88,7 @@ export async function checkCliUpdate(deps: CliAutoUpdateDeps): Promise<string | 
 /** A check on the timer: whatever goes wrong is logged, never thrown at the host. */
 export function tickCliUpdate(deps: CliAutoUpdateDeps): Promise<string | null> {
   return checkCliUpdate(deps).catch((error: unknown) => {
-    console.error(`Could not check for a Nuphos update: ${String(error)}`)
+    console.error(brandText(`Could not check for a Nuphos update: ${String(error)}`))
 
     return null
   })
