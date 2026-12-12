@@ -167,6 +167,8 @@ enum ChannelItem: Equatable, Sendable {
     case record(String)
     /// "Answered in Inbox", under the last answer of a question card.
     case answeredInInbox(ChannelPost)
+    /// A Bot that could not reply, under the post it left unanswered.
+    case replyFailed(MexericaReplyFailure.Reason)
     /// Agents in a turn right now.
     case typing([ChannelAgent])
     /// In a Bot's chat: a question the Bot or an agent under it waits on (#1848).
@@ -185,7 +187,7 @@ extension ChannelPost {
     /// Posts, the loop guard's lines and the typing bubble, as rows.
     static func items(posts: [ChannelPost], events: [AgentConversationDetail.TimelineEvent],
                       typing: [ChannelAgent], questions: [BotQuestion] = [],
-                      cards: [(at: Date, card: ToolCard)] = []) -> [(id: String, item: ChannelItem)] {
+                      cards: [(at: Date, card: ToolCard)] = [], replyFailures: Bool = false) -> [(id: String, item: ChannelItem)] {
         var rows: [(at: Date, id: String, item: ChannelItem)] = []
         var previous: Date?
         for (index, post) in posts.enumerated() {
@@ -207,6 +209,13 @@ extension ChannelPost {
         }
         for event in events where event.kind == "agents_paused" {
             rows.append((at: event.at, id: "paused.\(event.at.timeIntervalSince1970)", item: ChannelItem.paused(event.text)))
+        }
+        // Only a read that asked for them has them; a Bot that has posted since has answered.
+        for event in events where replyFailures && event.kind == MexericaReplyFailure.kind {
+            let answered = posts.contains { $0.isAgent && $0.senderId == event.agentId && ($0.sentAt ?? .distantPast) > event.at }
+            if !answered {
+                rows.append((at: event.at, id: "failed.\(event.agentId ?? "")", item: ChannelItem.replyFailed(.init(code: event.reason))))
+            }
         }
         // A question sits where it was asked, as on the desktop.
         for question in questions {

@@ -84,7 +84,7 @@ extension NuphosAPI {
     /// `GET /agent/conversations/:sessionId?teamId=&tail=` — the last `tail`
     /// messages of a conversation.
     static func conversationDetail(
-        token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true
+        token: String, teamId: String, sessionId: String, tail: Int = 100, displayed: Bool = true, replyFailures: Bool = false
     ) async throws -> AgentConversationDetail {
         let data = try await getData(
             "agent/conversations/\(sessionId)",
@@ -92,7 +92,8 @@ extension NuphosAPI {
             // live, and otherwise answers with the state it last recorded, like the
             // list. Probing on every read made a slow computer hold each one for 3 s.
             query: [URLQueryItem(name: "teamId", value: teamId), URLQueryItem(name: "tail", value: String(tail)),
-                    URLQueryItem(name: "runtimeState", value: "omit")],
+                    URLQueryItem(name: "runtimeState", value: "omit")]
+                + (replyFailures ? [MexericaReplyFailure.ask] : []),
             token: token,
             timeout: 20
         )
@@ -146,6 +147,11 @@ extension NuphosAPI {
     static func saveSidebarFavorites(token: String, teamId: String, entries: [SidebarFavorites.Entry], revision: Int) async throws {
         struct Body: Encodable { let expectedRevision: Int; let entries: [SidebarFavorites.Entry] }
         try await AgentChatAPI.send("PUT", "teams/\(teamId)/favorites", token: token, body: Body(expectedRevision: revision, entries: entries), timeout: 20)
+    }
+
+    /// `GET /agent/bots/capabilities`: what this server announces; an older one answers 404.
+    static func botCapabilities(token: String) async throws -> Data {
+        try await getData("agent/bots/capabilities", token: token, timeout: 10)
     }
 
     // MARK: - Transport
