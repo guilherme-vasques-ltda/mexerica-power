@@ -1,11 +1,14 @@
 import { spawn } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
 import { engineVersion } from './inventory.ts'
+import { expectedSettings } from './policy.ts'
 
+import type { ManagedGrant } from './managed.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
 export type EngineTool = {
@@ -20,6 +23,7 @@ export type Turn = {
   prompt: string
   text: (part: string) => void
   signal?: AbortSignal
+  grant?: ManagedGrant
 }
 
 type Launch = {
@@ -37,6 +41,7 @@ type Launch = {
 type Reply = { history: unknown[]; tokens: number }
 type WorkerEvent =
   | { kind: 'ready'; executable: string; version: string; home: string }
+  | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
   | { kind: 'tool'; name: string; args: unknown }
   | ({ kind: 'done' } & Reply)
@@ -44,14 +49,11 @@ type WorkerEvent =
 
 const failed = () => new Error('Mexerica Engine could not complete this request.')
 
-/** Pipe the exact verified bytes to the app's interpreter. Never reopen a path in the child. */
-function worker(launch: Launch, turn: Turn, origin: string, ticket: string): Promise<Reply> {
-  const { home, signal, tools, check } = launch
-
-  check()
-  const child = spawn(process.execPath, ['--input-type=module', '-'], {
+function startWorker({ home }: Launch) {
+  return spawn(process.execPath, ['--input-type=module', '-'], {
     cwd: home,
     env: {
+      ...(process.platform === 'win32' && { SystemRoot: process.env.SystemRoot }),
       ELECTRON_RUN_AS_NODE: '1',
       HOME: home,
       USERPROFILE: home,
@@ -66,11 +68,67 @@ function worker(launch: Launch, turn: Turn, origin: string, ticket: string): Pro
     stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
   })
+}
 
+type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
+
+/** Use the exact verified bytes. A probe stops after inspecting the initialized agent. */
+function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
+  const { home, signal, tools, check, model, protocol } = launch
+  const { origin } = bridge
+  const expected = expectedSettings(origin, protocol, model, tools)
+
+  check()
+  const child = startWorker(launch)
+  let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
   let abort: () => void
+  let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
-    const fail = () => reject(failed())
+    const fail = () => {
+      stage = 'closed'
+      reject(failed())
+    }
 
+    const receive = (message: WorkerEvent, request: Turn) => {
+      switch (message.kind) {
+        case 'text':
+          if (typeof message.text !== 'string') return fail()
+          request.text(message.text)
+          break
+        case 'tool': {
+          check()
+          const tool = tools.find(({ name }) => name === message.name)
+
+          if (!tool) return fail()
+          void tool
+            .run(message.args, signal)
+            .then((value) => {
+              check()
+              if (stage === 'active' && child.connected)
+                child.send({ name: tool.name, result: value })
+            })
+            .catch(fail)
+          break
+        }
+        case 'done':
+          check()
+          if (
+            !Array.isArray(message.history) ||
+            !Number.isSafeInteger(message.tokens) ||
+            message.tokens < 0
+          )
+            return fail()
+          stage = 'closed'
+          resolve(message)
+          break
+        case 'ready':
+        case 'settings':
+        case 'error':
+          fail()
+      }
+    }
+
+    timer = setTimeout(fail, 15000)
     abort = () => reject(new DOMException('Turn cancelled', 'AbortError'))
     signal.addEventListener('abort', abort, { once: true })
     child.once('error', fail)
@@ -80,54 +138,50 @@ function worker(launch: Launch, turn: Turn, origin: string, ticket: string): Pro
     child.on('message', (message: WorkerEvent) => {
       try {
         signal.throwIfAborted()
-        switch (message.kind) {
-          case 'ready': {
-            if (
-              message.version !== engineVersion ||
-              realpathSync(message.executable) !== realpathSync(process.execPath) ||
-              realpathSync(message.home) !== realpathSync(home)
-            )
-              return fail()
-            check()
-            child.send({
-              origin,
-              ticket,
-              protocol: launch.protocol,
-              model: launch.model,
-              prompt: turn.prompt,
-              history: launch.history,
-              tools: tools.map(({ name, description, parameters }) => ({
-                name,
-                description,
-                parameters,
-              })),
-            })
-            break
-          }
-          case 'text':
-            turn.text(message.text)
-            break
-          case 'tool': {
-            check()
-            const tool = tools.find(({ name }) => name === message.name)
+        if (stage === 'ready') {
+          if (
+            message.kind !== 'ready' ||
+            message.version !== engineVersion ||
+            realpathSync(message.executable) !== realpathSync(process.execPath) ||
+            realpathSync(message.home) !== realpathSync(home)
+          )
+            return fail()
+          check()
+          stage = 'settings'
+          child.send({
+            origin,
+            protocol,
+            model,
+            tools: tools.map(({ name, description, parameters }) => ({
+              name,
+              description,
+              parameters,
+            })),
+          })
 
-            if (!tool) return fail()
-            void tool
-              .run(message.args, signal)
-              .then((value) => {
-                check()
-                if (child.connected) child.send({ name: tool.name, result: value })
-              })
-              .catch(fail)
-            break
-          }
-          case 'done':
-            check()
-            resolve(message)
-            break
-          case 'error':
-            fail()
+          return
         }
+        if (stage === 'settings') {
+          if (message.kind !== 'settings' || !isDeepStrictEqual(message.settings, expected))
+            return fail()
+          check()
+          clearTimeout(timer)
+          if (!turn) {
+            stage = 'closed'
+
+            return resolve({ history: [], tokens: 0 })
+          }
+          stage = 'active'
+          child.send({
+            ticket: bridge.localSession(),
+            prompt: turn.prompt,
+            history: launch.history,
+          })
+
+          return
+        }
+        if (stage !== 'active' || !turn) return fail()
+        receive(message, turn)
       } catch {
         fail()
       }
@@ -136,12 +190,13 @@ function worker(launch: Launch, turn: Turn, origin: string, ticket: string): Pro
   })
 
   return result.finally(() => {
+    clearTimeout(timer)
     signal.removeEventListener('abort', abort)
     child.kill()
   })
 }
 
-export async function runTurn(launch: Launch, turn: Turn, baseUrl: string) {
+export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
   const bridge = await startCompatibleProviderBridge({
     protocol: launch.protocol,
     baseUrl,
@@ -150,10 +205,7 @@ export async function runTurn(launch: Launch, turn: Turn, baseUrl: string) {
   })
 
   try {
-    launch.check()
-    const ticket = bridge.localSession()
-
-    return await worker(launch, turn, bridge.origin, ticket)
+    return await worker(launch, bridge, turn)
   } finally {
     bridge.close()
   }

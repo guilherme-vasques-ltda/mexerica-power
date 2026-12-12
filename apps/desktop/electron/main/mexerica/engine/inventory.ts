@@ -5,7 +5,7 @@ export const enginePackage = {
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',
-  sha256: 'fd3a05e9e25fd33748faea7a6bff805113309e56cafb7231d20ba9eb57bbb574',
+  sha256: 'bb1ab2514b3003eb0b5f2514b6ade0ae0ea4030db07e3a8e66a94075ae49b248',
   sources: {
     '@anthropic-ai/sdk': {
       version: '0.129.0',

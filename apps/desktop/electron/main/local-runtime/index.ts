@@ -21,8 +21,10 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
+import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
+import { engineManaged } from '../mexerica/engine/managed.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -193,6 +195,10 @@ export const developmentEngine = !devBuild()
       root: dataDir(),
       file: reserveEngine(path.join(app.getAppPath(), 'node_modules', '.cache', 'mexerica-engine')),
       keys: providerKeys,
+      cards: engineCards(dataDir(), providerKeys, (owner) =>
+        authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+      ),
+      managed: engineManaged(() => authSession.context()),
       identity: () => {
         const { userId, token, api } = authSession.context()
 

@@ -1,95 +1,31 @@
 // Run explicitly after the development build. No PATH lookup or package installation.
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 
 import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
 import { enginePackage, engineVersion } from '../../../electron/main/mexerica/engine/inventory.ts'
 import { ProjectCatalog } from '../../../electron/project-memory/catalog.ts'
 
+import { connections, speak, watchProcess } from './test-connection.mjs'
+
 const file = fileURLToPath(
   new URL('../../../node_modules/.cache/mexerica-engine/core.mjs', import.meta.url),
 )
-const speak = async (res, anth, tool, wait) => {
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
-  const send = (type, obj) =>
-    res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...obj }) + '\n\n')
-  const chat = (delta, reason = null) =>
-    res.write(
-      'data: ' +
-        JSON.stringify({
-          id: 'chatcmpl-demo',
-          model: 'local-demo',
-          created: 1,
-          object: 'chat.completion.chunk',
-          choices: [{ index: 0, delta, finish_reason: reason }],
-          ...(reason && { usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }),
-        }) +
-        '\n\n',
-    )
-  const block = (d) => send('content_block_delta', { index: 0, delta: d })
-  if (anth) {
-    send('message_start', {
-      message: {
-        id: 'msg_demo',
-        type: 'message',
-        role: 'assistant',
-        content: [],
-        model: 'local-demo',
-        stop_reason: null,
-        stop_sequence: null,
-        usage: { input_tokens: 10, output_tokens: 1 },
-      },
-    })
-    send('content_block_start', {
-      index: 0,
-      content_block: tool
-        ? { type: 'tool_use', id: 'toolu_demo', name: tool, input: {} }
-        : { type: 'text', text: '' },
-    })
-  } else chat({ role: 'assistant' })
-  if (tool) {
-    if (anth) block({ type: 'input_json_delta', partial_json: '{}' })
-    else
-      chat({
-        tool_calls: [
-          {
-            index: 0,
-            id: 'call_demo',
-            type: 'function',
-            function: { name: tool, arguments: '{}' },
-          },
-        ],
-      })
-  } else {
-    const text = (v) => (anth ? block({ type: 'text_delta', text: v }) : chat({ content: v }))
-    text('alpha')
-    await delay(wait ? 850 : 35)
-    text('beta')
-  }
-  if (anth) {
-    send('content_block_stop', { index: 0 })
-    send('message_delta', {
-      delta: { stop_reason: tool ? 'tool_use' : 'end_turn', stop_sequence: null },
-      usage: { output_tokens: 5 },
-    })
-    send('message_stop', {})
-  } else {
-    chat({}, tool ? 'tool_calls' : 'stop')
-    res.write('data: [DONE]\n\n')
-  }
-  res.end()
-}
-for (const protocol of ['openai-chat', 'anthropic-messages']) {
+for (const [kind, protocol] of [
+  ['direct', 'openai-chat'],
+  ['direct', 'anthropic-messages'],
+  ['card', 'openai-chat'],
+  ['card', 'anthropic-messages'],
+  ['managed', 'openai-chat'],
+]) {
   test(
-    'verified Pi library through the local ' + protocol + ' bridge',
+    'verified Pi library through the local ' + kind + ' ' + protocol + ' bridge',
     { timeout: 30000 },
     async (t) => {
       const root = mkdtempSync(path.join(tmpdir(), 'engine-'))
@@ -101,8 +37,12 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
         set: async (k, v) => store.set(k, v),
         delete: async (k) => store.delete(k),
       }
+      const watch = watchProcess(t, root)
+      const route = connections(root, identity, keys, watch, kind)
       let calls = 0
       const host = new EngineHost({
+        ...route.options,
+        project: () => root,
         root,
         file,
         keys,
@@ -114,6 +54,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
             parameters: { type: 'object', properties: {} },
             run: async (_args, signal) => {
               calls++
+              route.refresh()
               const projects = catalog.list({
                 api: identity.server,
                 userId: identity.owner,
@@ -125,9 +66,8 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
           },
         ],
       })
-      const { instanceId: id } = host.create()
       const anth = protocol === 'anthropic-messages'
-      let key = randomBytes(25).toString('hex')
+      let requests = 0
       let mode,
         seen,
         echo,
@@ -135,6 +75,18 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
         missing,
         bad = false
       const srv = createServer(async (req, res) => {
+        if (route.managed && req.url === '/mexerica-ai/capabilities') {
+          if (req.method !== 'GET' || req.headers.authorization !== 'Bearer ' + route.session)
+            bad = true
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify({ mexericaAi: { version: 1, models: ['local-demo'] } }))
+          return
+        }
+        requests++
+        const key = route.key()
+        const routeName = anth ? '/v1/messages' : '/v1/chat/completions'
+        if (req.method !== 'POST' || req.url !== (route.managed ? '/mexerica-ai' : '') + routeName)
+          bad = true
         const parts = []
         for await (const part of req) parts.push(part)
         const raw = Buffer.concat(parts).toString()
@@ -143,7 +95,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
         if (
           body.model !== 'local-demo' ||
           !body.stream ||
-          raw.includes(key) ||
+          !watch.clean(raw) ||
           names.join() !== 'list_projects'
         )
           bad = true
@@ -152,6 +104,11 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
           (anth ? key : 'Bearer ' + key)
         )
           bad = true
+        if (mode === 'rejected') {
+          res.writeHead(401, { 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: { message: key } }))
+          return
+        }
         if (raw.includes('project-count=0')) echo = true
         if (mode === 'restore' && raw.includes('project-count=0')) prior = true
         if (mode === 'unknown' && raw.includes('unregistered_demo') && seen > 0) missing = true
@@ -173,34 +130,71 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
       })
       srv.listen(0, 'localhost')
       await once(srv, 'listening')
+      identity.server = 'http://localhost:' + srv.address().port
+      const { instanceId: id } = host.create()
       const config = {
         protocol,
         model: 'local-demo',
-        baseUrl: 'http://localhost:' + srv.address().port + '/v1',
+        baseUrl: identity.server + '/v1',
       }
 
       await assert.rejects(host.probe(id), /Connect/)
-      await host.connect(id, config, key)
+      await route.connect(host, id, config)
       assert.equal((await host.probe(id)).version, engineVersion)
+      const blocked = () =>
+        host.turn(id, {
+          conversation: 'demo',
+          prompt: 'test',
+          text: () => assert.fail(),
+          grant: route.grant(id),
+        })
+      if (route.managed) {
+        await assert.rejects(
+          host.turn(id, { conversation: 'demo', prompt: 'test', text: () => assert.fail() }),
+          /Connect/,
+        )
+      }
+      assert.equal(requests, 0)
       let tokens = 0
       for (mode of ['first', 'tool', 'cancel', 'restore', 'unknown', 'new-account']) {
         seen = 0
         echo = prior = missing = false
         const abort = new AbortController()
         const chunks = []
-        if (mode === 'restore') await host.restart(id)
+        if (mode === 'restore') {
+          const previous = requests
+          const file = path.join(root, 'opencode.json')
+          writeFileSync(
+            file,
+            JSON.stringify({
+              model: 'other',
+              provider: { test: {} },
+              permission: { '*': 'allow' },
+            }),
+          )
+          await assert.rejects(host.probe(id), /configuration/)
+          await assert.rejects(host.restart(id), /configuration/)
+          await assert.rejects(blocked(), /configuration/)
+          rmSync(file)
+          await host.restart(id)
+          assert.equal(requests, previous)
+        }
         if (mode === 'new-account') {
           tokens = 0
-          key = randomBytes(25).toString('hex')
-          await host.connect(id, config, key)
+          await route.connect(host, id, config)
         }
+        const grant = route.grant(id)
         const turn = host.turn(id, {
+          grant,
           conversation: 'demo',
           prompt: mode,
           signal: abort.signal,
           text: (part) => {
             chunks.push(part)
-            if (mode === 'cancel') abort.abort()
+            if (mode === 'cancel') {
+              if (grant) grant.revoke()
+              else abort.abort()
+            }
           },
         })
         if (mode === 'cancel') await assert.rejects(turn, { name: 'AbortError' })
@@ -216,14 +210,20 @@ for (const protocol of ['openai-chat', 'anthropic-messages']) {
         assert.equal(calls, mode === 'first' ? 0 : 1)
         assert.equal(seen, mode === 'tool' || mode === 'unknown' ? 2 : 1)
       }
-      for (const name of readdirSync(root, { recursive: true })) {
-        if (name.endsWith('origin.json'))
-          assert.equal(readFileSync(path.join(root, name), 'utf8').includes(key), false)
-      }
+      mode = 'rejected'
+      const previous = requests
+      await assert.rejects(
+        blocked(),
+        (error) => watch.clean(String(error)) && /complete/.test(error.message),
+      )
+      assert.equal(requests, previous + 1)
+      assert.equal((await host.probe(id)).tokens, tokens)
+      assert.equal(bad, false)
+      watch.verify()
       await host.signOut(id)
       await assert.rejects(host.restart(id), /Connect/)
       await host.remove(id)
-      assert.equal(store.size, 0)
+      assert.equal(store.size, kind === 'card' ? 1 : 0)
       t.diagnostic(
         'Pi ' +
           engineVersion +

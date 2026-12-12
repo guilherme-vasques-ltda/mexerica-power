@@ -14,7 +14,12 @@ function call(name, args) {
   })
 }
 
-async function turn({ model, protocol, origin, ticket, prompt, history, tools }) {
+async function turn({ model, protocol, origin, tools }) {
+  if (protocol !== 'openai-chat' && protocol !== 'anthropic-messages')
+    throw new Error('Invalid protocol')
+  if (tools.length > 1 || tools.some((tool) => tool.name !== 'list_projects'))
+    throw new Error('Invalid tools')
+  let ticket
   const anthropic = protocol === 'anthropic-messages'
   const transport = anthropic ? messages : chat
   const localFetch = (input, options) => {
@@ -61,7 +66,28 @@ async function turn({ model, protocol, origin, ticket, prompt, history, tools })
       }),
   })
 
+  const selected = agent.state.model
+  const request = await new Promise((resolve) => {
+    process.once('message', resolve)
+    send({
+      kind: 'settings',
+      settings: {
+        provider: selected.provider,
+        model: selected.id,
+        baseUrl: selected.baseUrl,
+        api: selected.api,
+        tools: agent.state.tools.map((tool) => tool.name),
+      },
+    })
+  })
+  ticket = request.ticket
+  if (!ticket) throw new Error('Missing local session')
+  const { prompt, history } = request
   if (history) agent.state.messages = history
+  process.on('message', ({ name, result }) => {
+    pending.get(name)?.(result)
+    pending.delete(name)
+  })
   let tokens = 0
   agent.subscribe((event) => {
     if (event.type === 'message_end' && event.message.role === 'assistant')
@@ -79,10 +105,6 @@ async function turn({ model, protocol, origin, ticket, prompt, history, tools })
 
 process.on('disconnect', () => process.exit(0))
 process.once('message', (request) => {
-  process.on('message', ({ name, result }) => {
-    pending.get(name)?.(result)
-    pending.delete(name)
-  })
   turn(request).catch(() => send({ kind: 'error' }))
 })
 send({ kind: 'ready', version: PI_AI_VERSION, executable: process.execPath, home: process.cwd() })

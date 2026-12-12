@@ -1,0 +1,58 @@
+import { lstatSync } from 'node:fs'
+import path from 'node:path'
+
+import { engineProvider } from './inventory.ts'
+
+import type { EngineTool } from './turn.ts'
+import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+
+const invalid = () => new Error('Mexerica Engine cannot use this project configuration.')
+
+// The host supplies a local directory, never a path from the model or the server.
+// Refuse overrides without opening them, including dangling links.
+export function checkDirectory(dir: string) {
+  try {
+    if (!path.isAbsolute(dir) || !lstatSync(dir).isDirectory()) throw invalid()
+    for (const entry of [
+      'opencode.json',
+      'opencode.jsonc',
+      '.opencode',
+      '.config/opencode',
+      '.pi/settings.json',
+      '.pi/models.json',
+      '.pi/extensions',
+      '.pi/skills',
+      '.pi/agent/settings.json',
+      '.mcp.json',
+    ])
+      if (lstatSync(path.join(dir, entry), { throwIfNoEntry: false })) throw invalid()
+  } catch {
+    throw invalid()
+  }
+}
+
+export function checkedTools(tools: readonly EngineTool[]) {
+  if (tools.length > 1 || tools.some(({ name }) => name !== 'list_projects')) throw invalid()
+
+  return tools.map(({ name, description, parameters, run }) => ({
+    name,
+    description,
+    parameters: structuredClone(parameters),
+    run,
+  }))
+}
+
+export function expectedSettings(
+  origin: string,
+  protocol: CompatibleProtocol,
+  model: string,
+  tools: readonly EngineTool[],
+) {
+  return {
+    provider: engineProvider,
+    baseUrl: origin,
+    api: protocol === 'anthropic-messages' ? 'anthropic-messages' : 'openai-completions',
+    model,
+    tools: tools.map(({ name }) => name),
+  }
+}

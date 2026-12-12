@@ -13,11 +13,20 @@ export const fixture = Buffer.from(`
   import { realpathSync } from 'node:fs'
   const home = process.cwd()
   if (realpathSync(process.env.HOME) !== realpathSync(home)) process.exit(1)
-  process.once('message', ({ prompt, history = [], ticket }) => {
-    if (!ticket) process.exit(1)
-    process.send({ kind: 'text', text: JSON.stringify(history) })
-    process.send({ kind: 'text', text: prompt })
-    process.send({ kind: 'done', history: [...history, prompt], tokens: 7 })
+  process.once('message', ({ origin, model, tools, protocol, ticket: early, prompt: text }) => {
+    if (early || text) process.exit(1)
+    const settings = { provider: 'mexerica-engine', baseUrl: origin, model, api: protocol === 'openai-chat' ? 'openai-completions' : 'anthropic-messages', tools: tools.map(t => t.name) }
+    if (model === 'altered') settings.tools.push('extra')
+    if (model === 'substitute') settings.model = 'other'
+    if (model === 'redirect') settings.baseUrl = 'https://example.invalid'
+    if (model === 'provider') settings.provider = 'other'
+    process.send({ kind: 'settings', settings })
+    process.once('message', ({ prompt, history = [], ticket }) => {
+      if (!ticket) process.exit(1)
+      process.send({ kind: 'text', text: JSON.stringify(history) })
+      process.send({ kind: 'text', text: prompt })
+      process.send({ kind: 'done', history: [...history, prompt], tokens: 7 })
+    })
   })
   process.send({ kind: 'ready', executable: process.execPath, home, version: '${engineVersion}' })
 `)
@@ -38,7 +47,10 @@ export const config = {
   baseUrl: 'https://example.invalid',
 }
 
-export function setup(t: TestContext) {
+export function setup(
+  t: TestContext,
+  options: Partial<ConstructorParameters<typeof EngineHost>[0]> = {},
+) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-'))
   const identity = { owner: 'owner', device: 'device', server: 'https://example.invalid' }
   const store = new Map<string, string>()
@@ -54,7 +66,7 @@ export function setup(t: TestContext) {
   const file = path.join(root, enginePackage.file)
 
   writeFileSync(file, fixture)
-  const host = new EngineHost({ root, keys, identity: () => identity, file })
+  const host = new EngineHost({ ...options, root, keys, identity: () => identity, file })
   const ref = host.create()
   const id = ref.instanceId
   const profile = engineProfile(root, scopeOf(identity), id)

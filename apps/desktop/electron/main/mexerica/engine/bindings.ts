@@ -1,0 +1,91 @@
+import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
+import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
+
+import type { CardBinding, EngineCards } from './card.ts'
+import type { EngineManaged, ManagedGrant } from './managed.ts'
+import type { Identity } from './profile.ts'
+import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import type { KeyStore } from '../compatible-connection.ts'
+
+export type Connection = { protocol: CompatibleProtocol; model: string; baseUrl: string }
+type Direct = Connection & { kind?: undefined; key: string }
+export type Binding = Direct | CardBinding | { kind: 'managed'; model: string }
+type Stored = Binding & { revision: string }
+export type Sources = { keys: KeyStore; cards?: EngineCards; managed?: EngineManaged }
+
+export const unavailable = () => new Error('Connect a compatible provider to use Mexerica Engine.')
+
+function validDirect(value: Partial<Direct>) {
+  const { protocol, baseUrl, key } = value
+
+  return (
+    typeof baseUrl === 'string' &&
+    (protocol === 'openai-chat' || protocol === 'anthropic-messages') &&
+    typeof key === 'string' &&
+    PROVIDER_KEY_PATTERN.test(key) &&
+    compatibleBaseUrl(baseUrl) === baseUrl
+  )
+}
+
+function valid(value: unknown): value is Stored {
+  if (!value || typeof value !== 'object') return false
+  const stored = value as Partial<Stored>
+  const { model, revision } = stored
+
+  if (typeof revision !== 'string' || !revision || typeof model !== 'string' || !model.trim())
+    return false
+  switch (stored.kind) {
+    case 'managed':
+      return true
+    case 'card':
+      return typeof stored.sourceInstanceId === 'string' && typeof stored.ref === 'string'
+    case undefined: {
+      return validDirect(stored as Partial<Direct>)
+    }
+    default:
+      return false
+  }
+}
+
+export function encode(value: unknown) {
+  if (!valid(value)) throw unavailable()
+
+  return JSON.stringify(value)
+}
+
+export async function readBinding(keys: KeyStore, account: string) {
+  try {
+    const raw = await keys.get(account)
+    const value: unknown = raw ? JSON.parse(raw) : null
+
+    if (valid(value)) return value
+  } catch {
+    // A locked or unreadable credential store has no fallback.
+  }
+  throw unavailable()
+}
+
+export async function resolveBinding(
+  sources: Sources,
+  identity: Identity,
+  stored: Binding,
+  grant?: ManagedGrant,
+) {
+  switch (stored.kind) {
+    case 'managed': {
+      if (!sources.managed) throw unavailable()
+      const connection = await sources.managed.resolve(identity, stored.model)
+
+      return {
+        ...connection,
+        key: () => (grant ? connection.key(grant) : Promise.resolve(null)),
+      }
+    }
+    case 'card':
+      if (!sources.cards) throw unavailable()
+
+      return sources.cards.resolve(identity.owner, stored)
+    case undefined:
+      return { ...stored, key: () => Promise.resolve(stored.key) }
+  }
+}
