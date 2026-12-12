@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A team's vCPU limit, applied where a Box starts: the vCPUs of its running Boxes,
 // as instabox reports them, must stay within it. The limit is the team document's
 // `boxVcpuLimit`, written by a separate billing service, else the deployment default.

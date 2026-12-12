@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the custom agent input adds its lines */
 import type { BoxStatus } from './box-types.ts'
 import type { CustomProviderAgent, CustomProviderSaved } from './custom-provider-types.ts'
