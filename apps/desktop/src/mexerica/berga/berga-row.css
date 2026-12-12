@@ -1,0 +1,89 @@
+/*
+ * BERGA's row at the top of the Bots list: always on a tint of the brand Orange (an "aura"), taller
+ * than a Bot's row. Pointing at it, or focusing it, sends a bright arc once round its edge, in
+ * a loop. Selected, the tint deepens, a 3px Orange bar sits on its left edge, as on a selected
+ * row of the list, and the ring is solid. With "reduce motion" the arc does not move: the edge
+ * simply lights up.
+ */
+@property --berga-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.berga-row {
+  --berga-tint: 0.16;
+  --berga-ring: 0.3;
+  position: relative;
+  border-radius: 14px;
+  background: rgba(var(--color-action-primary), var(--berga-tint));
+  box-shadow: inset 0 0 0 1px rgba(var(--color-action-primary), var(--berga-ring));
+  transition:
+    background-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+html.light .berga-row {
+  --berga-tint: 0.13;
+  --berga-ring: 0.34;
+}
+
+.berga-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--berga-angle),
+    transparent 0 55%,
+    rgba(var(--color-action-primary), 0.55) 75%,
+    rgb(var(--color-action-primary)) 92%,
+    transparent 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.berga-row:hover::before,
+.berga-row:focus-within::before {
+  opacity: 1;
+  animation: berga-orbit 2.6s linear infinite;
+}
+
+@keyframes berga-orbit {
+  to {
+    --berga-angle: 360deg;
+  }
+}
+
+.berga-row[data-selected] {
+  --berga-tint: 0.3;
+  --berga-ring: 0.7;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(var(--color-action-primary), var(--berga-ring)),
+    inset 4px 0 0 rgb(var(--color-line-brand));
+}
+
+html.light .berga-row[data-selected] {
+  --berga-tint: 0.24;
+  --berga-ring: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .berga-row,
+  .berga-row::before {
+    transition: none;
+  }
+
+  .berga-row:hover::before,
+  .berga-row:focus-within::before {
+    animation: none;
+    background: rgb(var(--color-action-primary));
+  }
+}

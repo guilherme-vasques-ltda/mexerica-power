@@ -54,7 +54,6 @@ async function render(teamId = 'team1') {
     teamId: team,
     userId: 'u1',
     towerActive: false,
-    onOpenSession: (id: string) => events.push(`session:${id}`),
     onOpenTower: () => events.push('tower'),
     onOpenComputers: () => events.push('computers'),
   })
@@ -83,46 +82,14 @@ async function render(teamId = 'team1') {
   }
 }
 
-test('BERGA opens the person’s own conversation', async () => {
+test('the Control tower button opens the tower and BERGA’s chat is not on the rail', async () => {
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   const rail = await render()
 
-  await rail.press('Chat with BERGA')
-  assert.equal(asked[0].op.kind, 'chat')
-  assert.deepEqual(rail.events, ['session:berga-1'])
+  assert.equal(rail.button('Chat with BERGA'), undefined)
   await rail.press('Control tower')
-  assert.deepEqual(rail.events, ['session:berga-1', 'tower'])
-  await rail.unmount()
-})
-
-test('with no computer, the press offers to connect one or open the tower', async () => {
-  reply = () => Promise.resolve({ ok: false, status: 409, message: 'No computer' })
-  const rail = await render()
-
-  await rail.press('Chat with BERGA')
-  assert.ok(rail.button('Connect a computer'))
-  await rail.press('Open Control tower')
   assert.deepEqual(rail.events, ['tower'])
-  await rail.press('Chat with BERGA')
-  await rail.press('Connect a computer')
-  assert.deepEqual(rail.events, ['tower', 'computers'])
-  await rail.unmount()
-})
-
-test('a reply that arrives after the team changed opens nothing', async () => {
-  let release: ((value: BergaResponse) => void) | undefined
-
-  reply = () =>
-    new Promise((resolve) => {
-      release = resolve
-    })
-  const rail = await render('team1')
-
-  await rail.press('Chat with BERGA')
-  await rail.rerender('team2')
-  await act(async () => release?.({ ok: true, value: { sessionId: 'old-team-chat' } }))
-  await settle()
-  assert.deepEqual(rail.events, [])
+  assert.deepEqual(asked, [])
   await rail.unmount()
 })
 

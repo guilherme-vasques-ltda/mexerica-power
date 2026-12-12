@@ -190,6 +190,7 @@ export const Sidebar = memo(function Sidebar({
     history,
     chatOf: (id: string) => agentSessions.find((chat) => chat.sessionId === id),
     onSearch,
+    berga: appRail.berga,
     teamSegment,
     ...teamMenu,
     onCreateTeam,

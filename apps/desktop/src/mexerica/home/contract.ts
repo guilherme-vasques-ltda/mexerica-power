@@ -1,0 +1,80 @@
+import { MAX_SECTIONS, MAX_SECTION_NAME, MAX_SESSION_ID } from './sections.ts'
+
+import type { BotSection } from './sections.ts'
+
+// The apps' home, mounted by the server at /teams/:teamId/mexerica-home. The renderer names an
+// operation; only main turns it into a path (`homeRequest`), so no free path crosses IPC.
+
+export type HomeOperation =
+  | { kind: 'capabilities' }
+  | { kind: 'sections' }
+  | { kind: 'saveSections'; expectedRevision: number; sections: BotSection[] }
+
+export type HomeResponse =
+  { ok: true; value: unknown } | { ok: false; status: number; message: string }
+
+export type HomeHttpRequest = { method: 'GET' | 'PUT'; path: string; body?: unknown }
+
+const SEGMENT = /^[\w.:-]{1,128}$/u
+const SECTION_ID = /^[\w-]{1,64}$/u
+
+function checkedSections(value: unknown): BotSection[] {
+  if (!Array.isArray(value) || value.length > MAX_SECTIONS) throw new Error('Invalid sections')
+
+  return value.map((entry: unknown) => {
+    const section = entry as Partial<BotSection> | null
+
+    if (
+      !section ||
+      typeof section.id !== 'string' ||
+      !SECTION_ID.test(section.id) ||
+      typeof section.name !== 'string' ||
+      section.name.length === 0 ||
+      section.name.length > MAX_SECTION_NAME ||
+      typeof section.collapsed !== 'boolean' ||
+      !Array.isArray(section.sessionIds) ||
+      section.sessionIds.length > 500 ||
+      section.sessionIds.some(
+        (id) => typeof id !== 'string' || id.length === 0 || id.length > MAX_SESSION_ID,
+      )
+    )
+      throw new Error('Invalid sections')
+
+    return {
+      id: section.id,
+      name: section.name,
+      collapsed: section.collapsed,
+      sessionIds: section.sessionIds,
+    }
+  })
+}
+
+/** Main's only way from an operation to an authenticated route; anything else throws. */
+export function homeRequest(teamId: string, op: HomeOperation): HomeHttpRequest {
+  if (typeof teamId !== 'string' || !SEGMENT.test(teamId)) throw new Error('Invalid id')
+  const base = `/teams/${encodeURIComponent(teamId)}/mexerica-home`
+  // The renderer's value crosses IPC: it is checked, not trusted to match the type.
+  const unchecked = op as HomeOperation | null | undefined
+
+  if (!unchecked) throw new Error('Invalid home request')
+  switch (unchecked.kind) {
+    case 'capabilities':
+      return { method: 'GET', path: `${base}/capabilities` }
+    case 'sections':
+      return { method: 'GET', path: `${base}/sections` }
+    case 'saveSections': {
+      const { expectedRevision } = unchecked
+
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+        throw new Error('Invalid revision')
+
+      return {
+        method: 'PUT',
+        path: `${base}/sections`,
+        body: { expectedRevision, sections: checkedSections(unchecked.sections) },
+      }
+    }
+    default:
+      throw new Error('Invalid home request')
+  }
+}

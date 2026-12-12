@@ -1,10 +1,16 @@
-import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { bergaSupported, readBrief, readRoute, readTower } from './client'
+import { mergePages, pendingDecisions } from './tower-model'
 
 /** Every BERGA read is the viewer's own: under the team and the person, never shared between them. */
 export const bergaKeys = {
@@ -58,6 +64,20 @@ export function useBergaAttention(teamId: string, userId: string, enabled: boole
     urgent: enabled && brief.data?.interrupt === true,
     focus: enabled && brief.data?.preferences.focus === true,
   }
+}
+
+/** How many requests wait on the person's decision, read from the tower's own cached pages. */
+export function useBergaPending(teamId: string, userId: string, enabled: boolean): number {
+  const tower = useInfiniteQuery(
+    {
+      ...towerQuery(teamId, userId),
+      enabled,
+      select: (data) => pendingDecisions(mergePages(data.pages)),
+    },
+    queryClient,
+  )
+
+  return enabled && !tower.isError ? (tower.data ?? 0) : 0
 }
 
 /**

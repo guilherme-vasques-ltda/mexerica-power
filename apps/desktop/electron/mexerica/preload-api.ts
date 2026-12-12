@@ -2,6 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
+import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -207,6 +208,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...storagePreloadApi,
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
+    ...homePreloadApi,
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
