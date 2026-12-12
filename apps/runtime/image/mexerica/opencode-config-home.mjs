@@ -1,0 +1,179 @@
+// Mexerica: the OpenCode a bot runs reads no code from configuration a session can write. A folder
+// or key in OpenCode's global configuration can make it run code: tools (tool/, tools/), plugins,
+// local MCP servers, formatters and language servers. Each start gets a private configuration
+// home instead: its opencode/ holds only the provider settings of the runtime's own global
+// configuration (a region, a base URL, the chosen model), and every other entry links to the
+// session's, so other programs keep their settings. The login stays shared (XDG_DATA_HOME/opencode).
+//
+// OpenCode also reads ~/.opencode as configuration, and a session can write there: it does not
+// start while that folder holds configuration, tools or plugins. Its bin/, where OpenCode's own
+// installer puts the CLI, is left alone.
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+// The settings a provider and model choice need; nothing here starts a program.
+const KEPT_KEYS = [
+  '$schema',
+  'provider',
+  'model',
+  'small_model',
+  'enabled_providers',
+  'disabled_providers',
+]
+// The order OpenCode merges its global files in.
+const CONFIG_FILES = ['config.json', 'opencode.json', 'opencode.jsonc']
+const CODE_ENTRIES = ['tool', 'tools', 'plugin', 'plugins', 'agent', 'agents', 'command', 'mode']
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+
+/** JSON with comments and trailing commas, as OpenCode reads it; undefined when unreadable. */
+export function parseJsonc(text) {
+  let out = ''
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (char === '"') {
+      let end = i + 1
+      while (end < text.length && text[end] !== '"') end += text[end] === '\\' ? 2 : 1
+      out += text.slice(i, end + 1)
+      i = end
+    } else if (char === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') i++
+      out += '\n'
+    } else if (char === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2)
+      if (end < 0) return undefined
+      i = end + 1
+    } else out += char
+  }
+  try {
+    return JSON.parse(out.replace(/,(\s*[}\]])/gu, '$1'))
+  } catch {
+    return undefined
+  }
+}
+
+function merge(base, next) {
+  const merged = { ...base }
+  for (const [key, value] of Object.entries(next))
+    merged[key] = isObject(value) && isObject(base[key]) ? merge(base[key], value) : value
+  return merged
+}
+
+/** The provider settings of OpenCode's global configuration in `dir`; an unreadable file adds none. */
+export function openCodeProviderSettings(dir) {
+  let settings = {}
+  for (const name of CONFIG_FILES) {
+    let text
+    try {
+      text = readFileSync(join(dir, name), 'utf8')
+    } catch {
+      continue
+    }
+    const config = parseJsonc(text)
+    if (!isObject(config)) continue
+    settings = merge(
+      settings,
+      Object.fromEntries(KEPT_KEYS.filter((key) => key in config).map((key) => [key, config[key]])),
+    )
+  }
+  return settings
+}
+
+/** Throws when ~/.opencode holds OpenCode configuration, tools or plugins. */
+export function assertNoHomeOpenCodeConfig(home) {
+  const dir = join(home, '.opencode')
+  let entries
+  try {
+    entries = readdirSync(dir)
+  } catch {
+    return
+  }
+  if (entries.some((name) => CODE_ENTRIES.includes(name) || CONFIG_FILES.includes(name)))
+    throw new Error(
+      "OpenCode cannot start for a Bot while ~/.opencode holds configuration, tools or plugins. Move them to OpenCode's configuration folder.",
+    )
+}
+
+function link(target, path) {
+  if (statSync(target).isDirectory()) return symlinkSync(target, path, 'junction')
+  if (process.platform === 'win32') return copyFileSync(target, path)
+  symlinkSync(target, path)
+}
+
+const PREFIX = 'mexerica-opencode-config-'
+
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return error.code === 'EPERM'
+  }
+}
+
+// A home outlives a runtime killed before its agent exits: those of processes gone are removed.
+function removeStaleHomes(root) {
+  let names = []
+  try {
+    names = readdirSync(root)
+  } catch {
+    return
+  }
+  for (const name of names) {
+    const pid = Number(/^mexerica-opencode-config-(\d+)-/u.exec(name)?.[1])
+    if (pid && !alive(pid)) rmSync(join(root, name), { recursive: true, force: true })
+  }
+}
+
+const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
+
+/**
+ * The env OpenCode starts with, under a private configuration home, and how to remove it. The
+ * provider settings come from `runtimeEnv`'s configuration, the other entries from `env`'s.
+ */
+export function openCodeConfigHome(env, runtimeEnv = env) {
+  if (env.HOME) assertNoHomeOpenCodeConfig(env.HOME)
+  const source = configHome(env)
+  removeStaleHomes(tmpdir())
+  const home = mkdtempSync(join(tmpdir(), `${PREFIX}${process.pid}-`))
+  try {
+    let entries = []
+    try {
+      entries = readdirSync(source)
+    } catch {}
+    for (const name of entries) {
+      if (name === 'opencode') continue
+      try {
+        link(join(source, name), join(home, name))
+      } catch {
+        // An entry that cannot be linked is left out; OpenCode itself never reads it.
+      }
+    }
+    mkdirSync(join(home, 'opencode'), { mode: 0o700 })
+    writeFileSync(
+      join(home, 'opencode', 'opencode.json'),
+      JSON.stringify(openCodeProviderSettings(join(configHome(runtimeEnv), 'opencode'))),
+      { mode: 0o600 },
+    )
+  } catch (error) {
+    rmSync(home, { recursive: true, force: true })
+    throw error
+  }
+  const { OPENCODE_CONFIG: _file, OPENCODE_CONFIG_DIR: _dir, ...rest } = env
+
+  return {
+    env: { ...rest, XDG_CONFIG_HOME: home },
+    close: () => rmSync(home, { recursive: true, force: true }),
+  }
+}

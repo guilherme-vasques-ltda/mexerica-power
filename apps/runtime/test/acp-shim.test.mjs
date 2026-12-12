@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
-import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, realpath, rm } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -59,6 +59,8 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     input,
     output,
     runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
+    // Mexerica: an OpenCode whose version cannot be read is taken as 2.x; these fakes are 1.x.
+    acceptsPure: async () => true,
     spawnAgent: (command, env, handoff, filterStderr) => {
       const child = spawn(process.execPath, ['-e', agentScript], {
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
@@ -351,12 +353,10 @@ test('opencode shares only its own data directory with the runtime home', async 
       await realpath(join(seen.env.XDG_DATA_HOME, 'opencode')),
       await realpath(join(home, '.local', 'share', 'opencode')),
     )
-    // Its provider settings too, such as Bedrock's region; not the rest of the config.
-    assert.equal(seen.env.XDG_CONFIG_HOME, join(seen.env.HOME, '.config'))
-    assert.equal(
-      await realpath(join(seen.env.XDG_CONFIG_HOME, 'opencode')),
-      await realpath(join(home, '.config', 'opencode')),
-    )
+    // Mexerica: its configuration is a private copy of the runtime's provider settings
+    // (mexerica/opencode-config-home.mjs).
+    assert.notEqual(seen.env.XDG_CONFIG_HOME, join(seen.env.HOME, '.config'))
+    assert.deepEqual(await readdir(join(seen.env.XDG_CONFIG_HOME, 'opencode')), ['opencode.json'])
     assert.equal(seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
     assert.equal(seen.params._meta.rules, undefined)
   })
@@ -544,7 +544,8 @@ test('a link the OS refuses never fails the turn, and Windows gets a junction', 
       ])
 
       assert.match(reply.result?.seen?.env.HOME ?? '', /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
-      // OpenCode's two links and Gradle's caches.
+      // OpenCode's data link, Gradle's caches, and (Mexerica) the session's own pnpm settings
+      // in OpenCode's private configuration home.
       assert.equal(links.length, 3)
       // Node makes a junction from this on Windows and ignores it elsewhere.
       for (const args of links) assert.equal(args[2], 'junction')
