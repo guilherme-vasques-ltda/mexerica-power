@@ -17,6 +17,7 @@ import {
   MEXERICA_AI_TURN_HEADER,
   mexericaAiConfigFile,
   mexericaAiOpenCodeConfig,
+  personalModel,
   offeredModels,
   personalEntry,
 } from './ai-gateway-config.ts'
@@ -33,7 +34,7 @@ export type MexericaAiGrant = { env: Record<string, string>; release: () => void
 
 type Launch = { provider: string; agentHome: string; openabHome: string }
 
-const NOTHING: MexericaAiGrant = { env: {}, release: () => undefined }
+const NOTHING: MexericaAiGrant = { env: {}, release: () => {} }
 
 type Holder = { userId: string; credentials: string; requests: Set<AbortController> }
 
@@ -84,7 +85,7 @@ export function createMexericaAi(deps: {
   }
   const revokeAll = () => {
     epoch += 1
-    for (const key of [...holders.keys()]) revoke(key)
+    for (const key of holders.keys()) revoke(key)
     live.clear()
     shut()
   }
@@ -212,7 +213,7 @@ export function createMexericaAi(deps: {
       mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
       writeFileSync(
         file,
-        `${JSON.stringify(mexericaAiOpenCodeConfig({ baseURL, models }), null, 2)}\n`,
+        `${JSON.stringify(mexericaAiOpenCodeConfig({ baseURL, models }, personalModel(agentHome)), null, 2)}\n`,
         {
           mode: 0o600,
         },

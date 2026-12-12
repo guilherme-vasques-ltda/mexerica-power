@@ -4,8 +4,8 @@ import Foundation
 // The languages Desktop ships; every string needs all of them unless it is marked not to be translated.
 let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "pt-BR", "fr"]
 let file = URL(filePath: CommandLine.arguments[1])
-// pt-BR is reviewed for the app's legal text only; the permission prompts in InfoPlist.xcstrings are not.
-let reviewedLegal: Set<String> = file.lastPathComponent == "Localizable.xcstrings" ? ["pt-BR", "zh-Hant", "zh-Hans"] : ["zh-Hant", "zh-Hans"]
+// pt-BR and es are reviewed for the app's legal text and permission prompts, as zh-Hant and zh-Hans are.
+let reviewedLegal: Set<String> = ["pt-BR", "es", "zh-Hant", "zh-Hans"]
 let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]
 let strings = catalog["strings"] as! [String: [String: Any]]
 var translated = 0

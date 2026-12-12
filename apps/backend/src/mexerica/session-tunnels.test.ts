@@ -313,6 +313,7 @@ test('a sign-in made while signing out everywhere is neither deleted nor closed'
   const heard: string[] = []
 
   afterFind = () => {
+    afterFind = () => {}
     rows.push({ _id: made, userId: 'owner', expiresAt: later() })
   }
   const guard = await guardSessionTunnel('owner', made.toHexString(), () => heard.push('made'), {

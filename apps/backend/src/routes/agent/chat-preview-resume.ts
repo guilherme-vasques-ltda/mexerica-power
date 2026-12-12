@@ -117,7 +117,6 @@ export async function resolvePreviewWaitFromChat(args: {
   /** The runtime's snapshot lists every undecided wait; with none, there is nothing to answer. */
   snapshot?: SessionExecutionState
 }): Promise<PreviewWait | null> {
-  if (args.snapshot?.state === 'disconnected' && !args.body.resumeReason) return null
   if (args.snapshot?.schemaVersion === 2 && !args.snapshot.requests?.length) return null
   const pending = await listPendingPreviewWaits(args.userId, args.sessionId)
 

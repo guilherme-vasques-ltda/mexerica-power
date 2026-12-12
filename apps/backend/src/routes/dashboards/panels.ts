@@ -22,7 +22,7 @@ import { intersectTriggerCredentialAccess } from '@/lib/agent/trigger-credential
 import { resolveAgentCredentialAccess } from '@/routes/agent/credential-resolve'
 import { getAgentCredentialAccess, normalizeCredentialAccess } from '@/routes/agent-sessions/shared'
 
-import { loadDashboard, loadPanel, viewerOf } from './access'
+import { assertNoEmbeddedSecret, loadDashboard, loadPanel, viewerOf } from './access'
 import { cadenceSchema } from './dashboards'
 import { appendScriptVersion, serializePanel, serializeSnapshot } from './serialize'
 
@@ -105,6 +105,8 @@ export function registerDashboardPanelRoutes(
     )
     const input = c.req.valid('json')
     const now = new Date()
+
+    await assertNoEmbeddedSecret(input.code)
     const version: DashboardPanelScriptVersion = {
       version: 1,
       code: input.code,
@@ -146,7 +148,7 @@ export function registerDashboardPanelRoutes(
     const snapshot = await executePanel({ teamId, dashboard, panel: doc })
 
     return c.json(
-      serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, c.get('userId')),
+      serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, c.get('userId'), true),
       201,
     )
   })
@@ -189,7 +191,9 @@ export function registerDashboardPanelRoutes(
           now,
         )
 
+        // Unchanged code passes, so a panel saved earlier stays editable by title or layout.
         if (bumped) {
+          await assertNoEmbeddedSecret(input.code)
           set.scriptVersion = bumped.scriptVersion
           set.versions = bumped.versions
         }
@@ -217,6 +221,7 @@ export function registerDashboardPanelRoutes(
           snapshots.get(panelId) ?? null,
           successfulSnapshots.get(panelId) ?? null,
           c.get('userId'),
+          true,
         ),
       )
     },

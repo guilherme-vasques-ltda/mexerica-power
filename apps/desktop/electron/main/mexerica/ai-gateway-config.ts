@@ -44,10 +44,17 @@ export async function offeredModels(
   }
 }
 
-/** Our own OpenCode config: only the IA do Mexerica provider, for OPENCODE_CONFIG. */
-export function mexericaAiOpenCodeConfig(offer: MexericaAiOffer) {
+/**
+ * Our own OpenCode config: the IA do Mexerica provider, for OPENCODE_CONFIG, and the first model
+ * it offers as the default, unless the person's own files already name one (`ownModel`): what a
+ * Bot starts on is ours, or what they chose or connected, never OpenCode's free third-party one.
+ */
+export function mexericaAiOpenCodeConfig(offer: MexericaAiOffer, ownModel = false) {
+  const first = offer.models[0]
+
   return {
     $schema: 'https://opencode.ai/config.json',
+    ...(ownModel || !first ? {} : { model: `${MEXERICA_AI_PROVIDER_ID}/${first}` }),
     provider: {
       [MEXERICA_AI_PROVIDER_ID]: {
         npm: '@ai-sdk/openai-compatible',
@@ -73,6 +80,38 @@ export function personalEntry(agentHome: string): boolean {
       return readFileSync(path.join(agentHome, '.config', 'opencode', name), 'utf8').includes(
         `"${MEXERICA_AI_PROVIDER_ID}"`,
       )
+    } catch {
+      return false
+    }
+  })
+}
+
+const CONFIG_TOKEN = /"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[{}[\]:,]/gu
+
+/** Whether the text of an OpenCode config (JSON with comments) names a model at its top level. */
+export function namesModel(text: string): boolean {
+  const tokens = (text.match(CONFIG_TOKEN) ?? []).filter((token) => !token.startsWith('/'))
+  let depth = 0
+
+  return tokens.some((token, i) => {
+    if ('{['.includes(token)) depth += 1
+    else if ('}]'.includes(token)) depth -= 1
+
+    return (
+      depth === 1 &&
+      token === '"model"' &&
+      tokens[i + 1] === ':' &&
+      /^"[^"]/u.test(tokens[i + 2] ?? '') &&
+      ['{', ','].includes(tokens[i - 1] ?? '')
+    )
+  })
+}
+
+/** Whether the person's own OpenCode config already names the model a Bot starts on. */
+export function personalModel(agentHome: string): boolean {
+  return ['opencode.json', 'opencode.jsonc'].some((name) => {
+    try {
+      return namesModel(readFileSync(path.join(agentHome, '.config', 'opencode', name), 'utf8'))
     } catch {
       return false
     }

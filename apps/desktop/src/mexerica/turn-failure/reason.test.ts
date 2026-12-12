@@ -24,6 +24,10 @@ test('each known error is told apart by what the provider or the runtime said', 
     ['404 No endpoints found that support tool use. Try disabling "bash".', 'tools'],
     ['400 this model does not support tools', 'tools'],
     ['Internal error: Could not validate the effective OpenCode configuration.', 'opencode_config'],
+    [
+      'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
+      'no_model',
+    ],
     ['401 Unauthorized', 'auth'],
     ['403 Forbidden: invalid api key', 'auth'],
     ['429 Too Many Requests', 'usage'],
@@ -67,6 +71,7 @@ test('every language says every reason, and none shows a raw error', () => {
     'usage',
     'timeout',
     'opencode_config',
+    'no_model',
     'unknown',
   ] as const
   const source = readFileSync(join(import.meta.dirname, 'reason.ts'), 'utf8')

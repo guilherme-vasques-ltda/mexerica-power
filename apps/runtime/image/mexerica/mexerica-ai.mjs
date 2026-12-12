@@ -76,8 +76,9 @@ function turnToken(dir) {
 }
 
 /**
- * OpenCode's env with the IA do Mexerica provider, and the relay's close; the env as it was when
- * the image does not ask for it (MEXERICA_AI_RELAY), the backend offers nothing, or the session
+ * OpenCode's env with the IA do Mexerica provider, and the relay's close; the model a Bot starts
+ * on is the session's own, else the first route offered, never OpenCode's free third-party one;
+ * the env as it was when the image does not ask for it (MEXERICA_AI_RELAY), the backend offers nothing, or the session
  * has no backend or credentials folder.
  */
 export async function openCodeMexericaAi(env, fetchImpl = fetch) {
@@ -160,6 +161,10 @@ export async function openCodeMexericaAi(env, fetchImpl = fetch) {
       ...env,
       OPENCODE_CONFIG_CONTENT: JSON.stringify({
         ...config,
+        model:
+          typeof config.model === 'string' && config.model
+            ? config.model
+            : `${MEXERICA_AI_PROVIDER_ID}/${models[0]}`,
         provider: {
           ...config.provider,
           [MEXERICA_AI_PROVIDER_ID]: {
