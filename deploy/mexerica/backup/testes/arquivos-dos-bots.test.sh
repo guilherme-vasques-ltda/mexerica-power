@@ -104,7 +104,16 @@ MANTER=14
 PAUSAR_ARQUIVOS=1
 CONF
 chmod 600 "$T/home/.config/mexerica-backup/backup.conf"
-rodar() { env -u ARQUIVOS_S3_ENDPOINT -u ARQUIVOS_S3_CHAVE_ID -u ARQUIVOS_S3_CHAVE_SECRETA -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="$T/home" "$@"; }
+# Toda chamada "docker run" dos scripts passa por este registro, para conferir
+# que nenhuma deixa a saida (banco e arquivos) ir para o registro do conteiner.
+mkdir -p "$T/bin"
+cat >"$T/bin/docker" <<SHIM
+#!/usr/bin/env bash
+[ "\${1:-}" != run ] || { printf '%s' "\$*" | tr '\\n' ' '; echo; } >>"$T/docker-run.txt"
+exec $(command -v docker) "\$@"
+SHIM
+chmod +x "$T/bin/docker"
+rodar() { env -u ARQUIVOS_S3_ENDPOINT -u ARQUIVOS_S3_CHAVE_ID -u ARQUIVOS_S3_CHAVE_SECRETA -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME PATH="$T/bin:$PATH" HOME="$T/home" "$@"; }
 dc() { (cd "$T/pilha" && docker compose --env-file .env "$@") </dev/null; }
 
 dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
@@ -184,6 +193,13 @@ if [ "$codigo" = 4 ] && grep -q 'arquivos dos bots.*tem link ou arquivo especial
 else
   erro "backup com link no volume dos bots (codigo $codigo, objetos $antes -> $depois)"
   sed 's/^/       /' "$T/backup-link.log"
+fi
+
+if [ -s "$T/docker-run.txt" ] && ! grep -v -- '--log-driver none' "$T/docker-run.txt" | grep -q .; then
+  ok "todo docker run dos scripts sai sem registro do conteiner ($(wc -l <"$T/docker-run.txt") chamadas)"
+else
+  erro "docker run sem --log-driver none"
+  grep -v -- '--log-driver none' "$T/docker-run.txt" 2>/dev/null | cut -c1-160 | sed 's/^/       /'
 fi
 
 [ "$falhas" = 0 ] || { echo "$falhas falha(s)"; exit 1; }
