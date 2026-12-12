@@ -11,7 +11,7 @@ import type { DocumentRow, Revision } from './storage'
 
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
 
-type Rights = typeof readonly & { recovery?: boolean }
+type Rights = typeof readonly & { recovery?: boolean; payerLeft?: boolean }
 export function summary(
   row: DocumentRow,
   rev: Revision,
@@ -29,6 +29,7 @@ export function summary(
     ...(!wiki && row.ref ? { ref: row.ref } : {}),
     template: !wiki && rev.template,
     archived: row.archived || Boolean(rights.recovery),
+    ...(!wiki && rights.payerLeft ? { payerLeft: true } : {}),
     publishedVersion: row.published?.version,
     canEdit: rights.canEdit,
     canPublish: rights.canPublish,

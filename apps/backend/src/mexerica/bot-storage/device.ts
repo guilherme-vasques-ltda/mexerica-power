@@ -7,6 +7,7 @@ import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { DeviceRuntimeSocket } from '@/lib/agent/devices/local-runtime/socket'
 import { listAgentDevicesForUser } from '@/lib/agent/devices/store'
+import { getTeamMembership } from '@/lib/identity'
 
 import { BotStorageError } from './errors'
 import { DeviceStorageProvider } from './providers/device'
@@ -30,6 +31,8 @@ export type DeviceDeps = {
   documents?: (userId: string, deviceId: string) => Promise<HostState>
   /** The computers a person signed in, by id. */
   devices?: (userId: string) => Promise<string[]>
+  /** Whether a person is still in the team. */
+  member?: (userId: string, teamId: string) => Promise<boolean>
 }
 
 export type HostState = 'ready' | 'outdated' | 'off'
@@ -50,6 +53,9 @@ const liveDocuments = async (userId: string, deviceId: string): Promise<HostStat
 
   return status?.botStorageDevice === true ? 'outdated' : 'off'
 }
+
+export const liveMember = async (userId: string, teamId: string) =>
+  Boolean(await getTeamMembership(userId, teamId))
 
 const liveDevices = async (userId: string) =>
   (await listAgentDevicesForUser(userId)).map((device) => device.deviceId)
@@ -107,6 +113,7 @@ async function stillTheirs(location: DeviceLocation, deps: DeviceDeps) {
   if (space?.teamId !== location.teamId || space.payerUserId !== location.userId) return false
   // A document's revisions stay reachable on its payer's computer; the payer is the person whose
   // computer it is, so a document that changes hands leaves them out of everyone's reach.
+  // Reads go on after the payer left: the group stays readable until its documents move.
   if (space.kind === 'document') return true
 
   return (await ownersComputer(space, deps))?.userId === location.userId

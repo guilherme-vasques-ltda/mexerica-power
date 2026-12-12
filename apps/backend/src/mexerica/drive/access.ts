@@ -124,7 +124,7 @@ export async function verifyGrants(actor: Actor, grants: DriveGrant[], current: 
 export function permissions(actor: Actor) {
   const cache = new Map<
     string,
-    Promise<{ write: boolean; payer: string; recovery?: boolean } | null>
+    Promise<{ write: boolean; payer: string; recovery?: boolean; payerLeft?: boolean } | null>
   >()
 
   async function resolve(target: DriveTarget) {
@@ -147,6 +147,11 @@ export function permissions(actor: Actor) {
         ? { write: false, payer: actor.userId, recovery: true }
         : null
     if (target.scope === 'bot') return { write: true, payer: actor.userId }
+
+    // A group whose owner left the team is paid by the team owner, and stays read-only until its
+    // documents are moved there: the person who left never receives new text (MEP-427).
+    if (!(await getTeamMembership(group.userId, actor.teamId)))
+      return { write: false, payer: actor.teamOwner, payerLeft: true }
 
     return { write: await canReplyIn(group, actor.userId), payer: group.userId }
   }
@@ -200,6 +205,7 @@ export function permissions(actor: Actor) {
       canPublish,
       canManage,
       payer: doc.scope === 'personal' ? doc.ownerId : space.payer,
+      ...(space.payerLeft ? { payerLeft: true } : {}),
     }
   }
 }

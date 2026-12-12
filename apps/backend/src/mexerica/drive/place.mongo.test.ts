@@ -28,6 +28,7 @@ const BOT = `bot-${crypto.randomUUID()}`
 const disk = new Map<string, Buffer>()
 let hosts: Record<string, HostState> = {}
 let online = true
+let member = true
 
 /** The payer's computer, answering as the Desktop does. */
 function open(_place: DevicePlace): DeviceStorageSocket {
@@ -76,6 +77,7 @@ const device: DeviceDeps = {
       : null,
   documents: async (userId, deviceId) => (userId === PAYER ? (hosts[deviceId] ?? 'off') : 'off'),
   devices: async (userId) => (userId === PAYER ? Object.keys(hosts) : []),
+  member: async (userId) => userId === PAYER && member,
   open,
 }
 const settings = (more: Partial<MexericaBotStorageSettings> = {}): MexericaBotStorageSettings => ({
@@ -139,6 +141,7 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
   beforeEach(async () => {
     hosts = {}
     online = true
+    member = true
     await storageFiles().deleteMany({ teamId: TEAM })
   })
 
@@ -160,6 +163,15 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
         place(target, { managed: { ...managed, accessKeyId: 'a', secretAccessKey: 'b' } }),
       ),
     ).toBe('drive_no_place')
+  })
+
+  test("a payer who left the team gets no place at all, not even the operator's", async () => {
+    const target = await space()
+
+    hosts = { mac: 'ready' }
+    member = false
+    expect(await code(place(target))).toBe('drive_no_place')
+    expect(await code(place(target, { driveServerDisk: true }))).toBe('drive_no_place')
   })
 
   test('the operator decides on its bucket and its disk; neither is a silent fallback', async () => {
