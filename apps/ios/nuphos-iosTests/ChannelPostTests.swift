@@ -195,8 +195,9 @@ enum ChannelPostTests {
     private static func placesPausedLinesAndTypingInOrder() {
         let paused = AgentConversationDetail.TimelineEvent(at: Date(timeIntervalSince1970: 2.5), text: "Agents paused", kind: "agents_paused")
         let joined = AgentConversationDetail.TimelineEvent(at: Date(timeIntervalSince1970: 1.5), text: "Clark joined")
-        // A kind this client does not show, such as an older server's agent_reply_failed, adds no row.
-        let unknown = AgentConversationDetail.TimelineEvent(at: Date(timeIntervalSince1970: 3.5), text: "Ops couldn’t reply.", kind: "agent_reply_failed")
+        // A kind this client does not show adds no row, and agent_reply_failed is drawn only when asked for.
+        let unknown = AgentConversationDetail.TimelineEvent(at: Date(timeIntervalSince1970: 3.5), text: "A Bot could not reply.", kind: "agent_reply_failed",
+                                                            agentId: "agent-1", reason: "offline")
         let typing = [ChannelAgent(sessionId: "agent-1", title: "Ops", ownerId: "me")]
         let items = ChannelPost.items(posts: [post("a", "x", at: 1), post("b", "x", at: 2), post("c", "x", at: 3)],
                                       events: [paused, joined, unknown], typing: typing)
@@ -205,6 +206,16 @@ enum ChannelPostTests {
         // The line between two posts does not split their sender's run.
         #expect(firsts(items) == ["a"])
         #expect(ChannelPost.items(posts: [], events: [], typing: []).isEmpty)
+
+        let asked = ChannelPost.items(posts: [post("a", "x", at: 1), post("b", "x", at: 2), post("c", "x", at: 3)],
+                                      events: [unknown], typing: [], replyFailures: true)
+        #expect(asked.map(\.id) == ["time.a", "post.a", "post.b", "post.c", "failed.agent-1"])
+        #expect(asked[4].item == .replyFailed(.offline))
+        // An unknown reason reads as unknown, and a Bot that has posted since has answered.
+        let odd = AgentConversationDetail.TimelineEvent(at: Date(timeIntervalSince1970: 3.5), text: "", kind: "agent_reply_failed", agentId: "agent-1", reason: "brand_new")
+        #expect(ChannelPost.items(posts: [post("a", "x", at: 1)], events: [odd], typing: [], replyFailures: true).last?.item == .replyFailed(.unknown))
+        let answered = ChannelPost(id: "r", senderId: "agent-1", isAgent: true, name: "Ops", text: "Done", sentAt: Date(timeIntervalSince1970: 9))
+        #expect(ChannelPost.items(posts: [post("a", "x", at: 1), answered], events: [odd], typing: [], replyFailures: true).map(\.id) == ["time.a", "post.a", "post.r"])
     }
 
     private static func placesQuestionsWhereTheyWereAsked() {

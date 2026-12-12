@@ -140,7 +140,7 @@ struct ChannelView: View {
 
     private var rows: [ChatRow] {
         ChannelPost.items(posts: channel.posts, events: channel.events, typing: typing,
-                          questions: channel.questions.list, cards: cards)
+                          questions: channel.questions.list, cards: cards, replyFailures: channel.showsReplyFailures)
             .map { ChatRow.channel(id: $0.id, item: $0.item) }
     }
 
@@ -548,6 +548,10 @@ struct ChannelView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .accessibilityIdentifier("channel.decisionRecord")
+            case .replyFailed(let reason):
+                HintRow(text: reason.text, isError: true, onRetry: channel.readOnly || channel.resendable == nil ? nil : { channel.retryReplyFailure() })
+                    .padding(.horizontal, 12)
+                    .accessibilityIdentifier("channel.replyFailed")
             case .typing(let agents):
                 TypingRow(agents: agents, teamId: channel.teamId)
             case .card(let card):

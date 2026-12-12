@@ -151,6 +151,20 @@ final class ChannelSession {
         }
     }
 
+    /// Whether this server sends a Bot's failed reply (`MexericaReplyFailure`); until it answers, not asked.
+    private(set) var showsReplyFailures = false
+    private var askedForReplyFailures = false
+
+    private func learnReplyFailures() async {
+        guard !askedForReplyFailures else { return }
+        do {
+            showsReplyFailures = MexericaReplyFailure.isOffered(try await NuphosAPI.botCapabilities(token: token))
+            askedForReplyFailures = true
+        } catch NuphosAPI.Failure.http(404, _, _) {
+            askedForReplyFailures = true
+        } catch {}
+    }
+
     private var readsStarted = 0
     private var lastApplied = 0
 
@@ -165,13 +179,14 @@ final class ChannelSession {
             async let listed = Self.listAgents(token: token, teamId: teamId, channelId: channelId)
             // The probe reads the newest post, so an open chat is read up to it: a
             // post's activity can land after the transcript change the probe compares.
+            await learnReplyFailures()
             var changed = force || !loaded
             if !changed, probe {
-                changed = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: 1).channelRevision != revision
+                changed = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: 1, replyFailures: showsReplyFailures).channelRevision != revision
             }
             if changed {
                 let started = ReactionReads.shared.begin(channelId)
-                let read = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: Self.tail)
+                let read = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: Self.tail, replyFailures: showsReplyFailures)
                 // A post this device sent replaces its sending row with its files read, so they
                 // never drop out and come back; the rest show first and read theirs after.
                 await resolveFiles(of: read.messages.compactMap(ChannelPost.init).filter { sendingUploads[$0.id] != nil })
@@ -320,6 +335,20 @@ final class ChannelSession {
         } else {
             submit(id: id, text: text, reply: reply, submission: submission)
         }
+    }
+
+    /// The words of the person's own last post, to send again after a Bot could not reply to it:
+    /// not a file, not a teammate's post.
+    var resendable: String? {
+        guard let post = stored.last(where: { !$0.isAgent && !$0.isRecord }), post.isMine(viewerId: viewerId),
+              post.uploads.isEmpty, post.downloads.isEmpty, !post.text.isEmpty else { return nil }
+        return post.text
+    }
+
+    func retryReplyFailure() {
+        guard let text = resendable else { return }
+        retry = nil
+        send(ComposerSubmission(text: text, attachments: []))
     }
 
     func retryBoxWake() {
