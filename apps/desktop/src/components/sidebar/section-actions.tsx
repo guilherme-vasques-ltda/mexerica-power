@@ -49,11 +49,7 @@ export function useProjectRows(
 ) {
   const added = useAddedProjects(teamId)
   const { projects } = useMemoryProjects(teamId)
-  const { wrap: serverRows, modal: serverModal } = useServerProjectRows(
-    teamId,
-    onSelect,
-    toggleGroup,
-  )
+  const server = useServerProjectRows(teamId, onSelect, toggleGroup)
   const [dialog, setDialog] = useState<{
     teamId: string
     project: MemoryProject
@@ -68,68 +64,68 @@ export function useProjectRows(
     [teamId, onSelect],
   )
 
-  const rows = useCallback(
+  const folderRows = useCallback(
     (tasks: Item[]) =>
-      serverRows(
-        withProjects(
-          tasks,
-          added,
-          (key, path, empty, project) => ({
-            onActivate: () => toggleGroup({ title: key }),
-            ...(project && {
+      withProjects(
+        tasks,
+        added,
+        (key, path, empty, project) => ({
+          onActivate: () => toggleGroup({ title: key }),
+          ...(project && {
+            actions: (
+              <>
+                <RowButton
+                  label={t('Project memory')}
+                  onPress={() => setDialog({ teamId, project, kind: 'edit' })}
+                >
+                  <Brain className="size-3.5" />
+                </RowButton>
+                <RowButton
+                  label={t('New task in {name}', { name: project.name })}
+                  onPress={() =>
+                    project.folders.length === 1
+                      ? start(project, project.folders[0])
+                      : setDialog({ teamId, project, kind: 'select' })
+                  }
+                >
+                  <Plus className="size-3.5" />
+                </RowButton>
+              </>
+            ),
+          }),
+          // Only a folder added on this computer can start a task here.
+          ...(!project &&
+            path &&
+            added.includes(path) && {
               actions: (
                 <>
                   <RowButton
-                    label={t('Project memory')}
-                    onPress={() => setDialog({ teamId, project, kind: 'edit' })}
+                    label={t('New task in {name}', { name: projectName(path) })}
+                    onPress={() => {
+                      startNextTaskIn(teamId, path)
+                      onSelect('team.agent')
+                    }}
                   >
-                    <Brain className="size-3.5" />
+                    <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                   </RowButton>
-                  <RowButton
-                    label={t('New task in {name}', { name: project.name })}
-                    onPress={() =>
-                      project.folders.length === 1
-                        ? start(project, project.folders[0])
-                        : setDialog({ teamId, project, kind: 'select' })
-                    }
-                  >
-                    <Plus className="size-3.5" />
-                  </RowButton>
+                  {empty && (
+                    <RowButton
+                      label={t('Remove project')}
+                      onPress={() => removeProject(teamId, path)}
+                    >
+                      <X className="h-3.5 w-3.5" strokeWidth={2} />
+                    </RowButton>
+                  )}
                 </>
               ),
             }),
-            // Only a folder added on this computer can start a task here.
-            ...(!project &&
-              path &&
-              added.includes(path) && {
-                actions: (
-                  <>
-                    <RowButton
-                      label={t('New task in {name}', { name: projectName(path) })}
-                      onPress={() => {
-                        startNextTaskIn(teamId, path)
-                        onSelect('team.agent')
-                      }}
-                    >
-                      <Plus className="h-3.5 w-3.5" strokeWidth={2} />
-                    </RowButton>
-                    {empty && (
-                      <RowButton
-                        label={t('Remove project')}
-                        onPress={() => removeProject(teamId, path)}
-                      >
-                        <X className="h-3.5 w-3.5" strokeWidth={2} />
-                      </RowButton>
-                    )}
-                  </>
-                ),
-              }),
-          }),
-          projects,
-        ),
+        }),
+        projects,
       ),
-    [added, teamId, onSelect, toggleGroup, projects, start, serverRows],
+    [added, teamId, onSelect, toggleGroup, projects, start],
   )
+  const { wrap } = server
+  const rows = useCallback((tasks: Item[]) => wrap(folderRows(tasks)), [wrap, folderRows])
   const select = useCallback(
     (key: string) => {
       if (key === 'team.agent') startNextTaskIn(teamId, null)
@@ -139,7 +135,7 @@ export function useProjectRows(
   )
 
   const close = () => setDialog(undefined)
-  const memoryModal =
+  const modal =
     dialog?.teamId === teamId &&
     (dialog.kind === 'edit' ? (
       <ProjectEditor teamId={teamId} project={dialog.project} onClose={close} />
@@ -151,12 +147,14 @@ export function useProjectRows(
       />
     ))
 
-  const modal = (
-    <>
-      {memoryModal}
-      {serverModal}
-    </>
-  )
-
-  return { rows, select, modal }
+  return {
+    rows,
+    select,
+    modal: (
+      <>
+        {modal}
+        {server.modal}
+      </>
+    ),
+  }
 }
