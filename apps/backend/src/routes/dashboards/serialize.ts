@@ -97,13 +97,15 @@ export function serializeSnapshot(doc: DashboardPanelSnapshot) {
 /** Panel serialization. `currentSnapshot` is the resolved live-latest (or
  *  frozen) execution state, while `lastSuccessfulSnapshot` preserves the last
  *  known-good output across running/failed refreshes. The full script bodies stay server-side; the client gets the head
- *  code + version metadata (it edits against the head). */
+ *  code + version metadata (it edits against the head). A viewer who cannot edit
+ *  gets the results but not the script text. */
 export function serializePanel(
   doc: DashboardPanel,
   dashboard: Pick<NuphosDashboard, 'cadence'>,
   currentSnapshot: DashboardPanelSnapshot | null,
   lastSuccessfulSnapshot: DashboardPanelSnapshot | null = null,
   viewerId?: string,
+  canEdit = false,
 ) {
   const head = doc.versions.find((v) => v.version === doc.scriptVersion) ?? doc.versions.at(-1)
 
@@ -113,7 +115,7 @@ export function serializePanel(
     title: doc.title,
     kind: doc.kind,
     scriptVersion: doc.scriptVersion,
-    code: head?.code ?? '',
+    code: canEdit ? (head?.code ?? '') : '',
     versions: doc.versions.map((v) => ({
       version: v.version,
       codeHash: v.codeHash,

@@ -3,8 +3,9 @@ import { expect, test } from 'bun:test'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
 
+import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
-import { leaderTools, specialistTools } from './tools'
+import { leaderTools, specialistTools, withoutRequestId } from './tools'
 
 const ctx = { teamId: 'team', userId: 'owner', sessionId: 'session', locale: 'pt-BR' }
 const row = {
@@ -87,4 +88,54 @@ test('a decision cannot request a secret or wake an unrelated session', async ()
 
     expect(JSON.stringify(result.content)).toContain('ordinary decision')
   }
+})
+
+test('the decision card’s own id never reaches the coordinator, and an error passes as it is', async () => {
+  const { toolError, toolResult } = await import('@/lib/mcp/protocol')
+  const asked = toolResult({
+    category: 'approval',
+    question: 'Send the offer?',
+    requestId: 'nuphos-0b8c1f4e-0000-4000-8000-000000000000',
+  })
+  const stripped = withoutRequestId(asked)
+
+  expect(stripped.structuredContent).toEqual({ category: 'approval', question: 'Send the offer?' })
+  expect(JSON.stringify(stripped)).not.toContain('nuphos-')
+  const failed = toolError('A private owner turn is required.')
+
+  expect(withoutRequestId(failed)).toBe(failed)
+})
+
+test('the coordinator is told to name things, never to show an id', () => {
+  expect(bergaInstructions()).toContain('Names, never ids.')
+})
+
+test('the notice that a question was answered reaches BERGA without the question’s internal id', async () => {
+  const { answerNotice } = await import('@/lib/agent/decision-answer')
+  const request = {
+    id: 'nuphos-0b8c1f4e-0000-4000-8000-000000000000',
+    category: 'approval',
+    question: 'Send the offer?',
+    askedAt: new Date(),
+    status: 'open',
+  } as Parameters<typeof answerNotice>[0]
+  const who = { displayName: 'Maria', owner: true }
+  const stored = answerNotice(request, { text: 'Yes' } as Parameters<typeof answerNotice>[1], who)
+  const asker = { sessionId: 'session-1', title: 'Sales' }
+  const about = answerNotice(
+    request,
+    { text: 'Yes' } as Parameters<typeof answerNotice>[1],
+    who,
+    asker,
+  )
+
+  expect(stored).toContain('requestId nuphos-0b8c1f4e')
+  for (const notice of [stored, about]) {
+    const read = withoutQuestionIds(notice)
+
+    expect(read).not.toContain('nuphos-')
+    expect(read).not.toContain('requestId')
+    expect(read).toContain('Question: Send the offer?')
+  }
+  expect(withoutQuestionIds(stored).split('\n')[0]).toBe('Your question was answered.')
 })

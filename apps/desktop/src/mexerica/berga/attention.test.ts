@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  attentionDetail,
+  attentionHeadline,
+  attentionOpenLabel,
+  dismissAttention,
+  readDismissed,
+  visibleAttention,
+} from './attention.ts'
+import { bergaRequest, parseAttention } from './contract.ts'
+
+import type { BergaAttentionItem } from './contract.ts'
+
+const team = '64b7f0c2a1b2c3d4e5f60718'
+const item = (key: string, extra: Partial<BergaAttentionItem> = {}): BergaAttentionItem => ({
+  key,
+  kind: 'task_failed',
+  title: 'Conferir contrato',
+  at: '2026-12-12T10:00:00Z',
+  ...extra,
+})
+
+test('the attention list is read from its own route', () => {
+  assert.deepEqual(bergaRequest(team, { kind: 'attention' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/attention`,
+  })
+})
+
+test('the attention list keeps contract fields only and drops what cannot be shown', () => {
+  const items = parseAttention({
+    items: [
+      {
+        key: 'step:r1:0',
+        kind: 'task_failed',
+        title: 'Etapa',
+        detail: 'Why',
+        reasonCode: 'stalled_after_retry',
+        sessionId: 's1',
+        at: 'x',
+        extra: 1,
+      },
+      { key: 'routine:t1:2', kind: 'routine_paused', title: 'Resumo', reasonCode: 'bogus' },
+      { key: 'no-kind', title: 'x' },
+      { kind: 'task_failed', title: 'no key' },
+      { key: 'no-title', kind: 'task_failed' },
+    ],
+  })
+
+  assert.deepEqual(items, [
+    {
+      key: 'step:r1:0',
+      kind: 'task_failed',
+      title: 'Etapa',
+      detail: 'Why',
+      reasonCode: 'stalled_after_retry',
+      sessionId: 's1',
+      at: 'x',
+    },
+    { key: 'routine:t1:2', kind: 'routine_paused', title: 'Resumo', at: '' },
+  ])
+  assert.throws(() => parseAttention(null))
+})
+
+test('an item names its case, its button and, when the app knows the reason, says it itself', () => {
+  assert.equal(attentionHeadline(item('a')), 'Task failed: Conferir contrato')
+  assert.equal(
+    attentionHeadline(item('b', { kind: 'routine_paused', title: 'Resumo' })),
+    'Automation paused: Resumo',
+  )
+  assert.equal(attentionOpenLabel('task_failed'), 'Open task')
+  assert.equal(attentionOpenLabel('routine_paused'), 'Open automation')
+  assert.equal(attentionDetail({ detail: 'Server text' }), 'Server text')
+  assert.equal(
+    attentionDetail({ detail: 'Server text', reasonCode: 'stalled_after_retry' }),
+    'The step stopped twice without a result, even after one automatic retry.',
+  )
+})
+
+test('what is set aside stays aside on this device, per person and team, and a new round shows again', () => {
+  const store = new Map<string, string>()
+
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: {} })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+    },
+  })
+  const items = [item('routine:t1:2', { kind: 'routine_paused' }), item('task:s1:r1')]
+
+  assert.deepEqual(readDismissed('me', team), [])
+  assert.deepEqual(dismissAttention('me', team, 'task:s1:r1'), ['task:s1:r1'])
+  assert.deepEqual(dismissAttention('me', team, 'task:s1:r1'), ['task:s1:r1'])
+  assert.deepEqual(readDismissed('me', team), ['task:s1:r1'])
+  assert.deepEqual(readDismissed('you', team), [])
+  assert.deepEqual(
+    visibleAttention(items, readDismissed('me', team)).map((entry) => entry.key),
+    ['routine:t1:2'],
+  )
+  // Paused again: the server's revision moved, so the key is new.
+  assert.equal(visibleAttention([item('routine:t1:3')], ['routine:t1:2']).length, 1)
+  store.set(`mexerica.attention.dismissed.me.${team}`, 'not json')
+  assert.deepEqual(readDismissed('me', team), [])
+  Reflect.deleteProperty(globalThis, 'localStorage')
+  Reflect.deleteProperty(globalThis, 'window')
+})

@@ -55,8 +55,10 @@ COPY grok-login.mjs antigravity-login.mjs antigravity-status.mjs antigravity-sta
      hermes-login.mjs hermes-providers.json dsh-login.mjs dsh-sign-in.mjs cmd-shell.mjs /opt/nuphos-runtime/
 # Mexerica: the Connect your AI cards opencode-login.mjs offers.
 COPY mexerica/connect-ai-login.mjs /opt/nuphos-runtime/mexerica/
-# Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode.
-COPY mexerica/mexerica-ai.mjs /opt/mexerica/
+# Mexerica: the IA do Mexerica relay acp-shim.mjs starts for OpenCode, and the OpenCode
+# modules acp-shim.mjs and opencode-session.mjs import.
+COPY mexerica/mexerica-ai.mjs mexerica/opencode-v2-config.mjs mexerica/opencode-model-choice.mjs \
+     mexerica/opencode-shell.mjs /opt/mexerica/
 # COPY --chmod also affects newly created destination directories.
 # Runtime helpers must be traversable by the non-root init and agent containers.
 RUN chmod 755 /opt/nuphos-runtime /opt/nuphos-runtime/mexerica \

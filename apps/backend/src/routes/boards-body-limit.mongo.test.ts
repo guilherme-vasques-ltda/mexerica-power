@@ -8,13 +8,10 @@ import { signNuphosToken } from '@/lib/identity/auth'
 import { teams, users } from '@/lib/identity/shared'
 import { boards, ensureBoardIndexes } from '@/models/boards'
 
-import { teamsRoutes } from './teams'
-
 const TEAM = new ObjectId()
 const EDITOR = new ObjectId()
 const app = new Hono()
 
-app.route('/teams', teamsRoutes)
 app.onError(errorHandler)
 
 /** A realistic board page, well past the small limits other routes use. */
@@ -33,6 +30,9 @@ function request(method: string, url: string, body: object) {
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Boards through the composed team routes', () => {
   beforeAll(async () => {
+    // Loaded here, not at the top: a skipped suite must not pull the real route graph into
+    // a `bun test` process whose other files double those modules.
+    app.route('/teams', (await import('./teams')).teamsRoutes)
     await connectDb()
     await ensureBoardIndexes()
     const now = new Date('2026-01-01T00:00:00Z')

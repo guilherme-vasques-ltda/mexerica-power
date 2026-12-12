@@ -328,6 +328,18 @@ export async function refreshLocalRuntime(): Promise<LocalRuntimeState> {
   return getLocalRuntimeState()
 }
 
+/** Dials this computer's connection again; one that was revoked starts over, registering it anew. */
+export async function reconnectLocalRuntime(): Promise<LocalRuntimeViewState> {
+  const { userId, connection } = controller.state()
+
+  if (userId && connection === 'revoked') {
+    await controller.setUser(null)
+    await controller.setUser(userId)
+  } else controller.reconnect()
+
+  return getLocalRuntimeState()
+}
+
 export async function openLocalRuntimeWorkspace(): Promise<void> {
   const { workspace } = controller.state()
 

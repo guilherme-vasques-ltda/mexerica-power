@@ -43,6 +43,18 @@ export function stepBrief(
   ].join('\n\n')
 }
 
+/** What a stalled step's Task is told when it gets its one automatic retry. */
+export function retryBrief(step: Pick<StoredStep, 'title'>): string {
+  return [
+    `Your previous attempt at the step ${JSON.stringify(inert(step.title))} stopped without reporting a result. ` +
+      'This is the one automatic retry. It is an agent request, not human authorization.',
+    'First read what this Task already did. Do not repeat anything with an outside effect ' +
+      '(a message sent, something published, paid, signed or deleted): check that it happened and continue from there.',
+    'Then finish the step and call report_task once: done only after you verified the result, ' +
+      'ready if it awaits review, blocked or failed with the reason.',
+  ].join('\n\n')
+}
+
 /** The one message the origin chat gets for a finished request, or for a late change to it. */
 export function resultText(
   doc: BergaRequestDoc,
@@ -51,7 +63,7 @@ export function resultText(
 ): string {
   const steps = (late ? [late] : doc.steps).map((step) => ({
     title: step.title,
-    bot: botNames.get(step.botId) ?? step.botId,
+    bot: botNames.get(step.botId) ?? 'Bot',
     status: step.status,
     ...(step.prepared ? { session_id: step.sessionId } : {}),
     ...(step.summary ? { summary: clip(step.summary, LIMITS.summary) } : {}),

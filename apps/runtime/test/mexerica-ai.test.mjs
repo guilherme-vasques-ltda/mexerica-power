@@ -78,6 +78,28 @@ test('adds nothing unless the image asks, the backend offers a model and the ses
   }
 })
 
+test('a new Bot starts on the first route offered, and a model the session names stays', async (t) => {
+  const dir = await credentials(t, 'turn-1')
+  const base = {
+    MEXERICA_AI_RELAY: '1',
+    MEXERICA_AI_MODELS: 'mexerica-model,mexerica-fast',
+    NUPHOS_BACKEND_URL: 'https://api.example.test',
+    OPENAB_CREDENTIALS_DIR: dir,
+  }
+  const model = async (config) => {
+    const ours = await openCodeMexericaAi({
+      ...base,
+      ...(config ? { OPENCODE_CONFIG_CONTENT: JSON.stringify(config) } : {}),
+    })
+    t.after(() => ours.close())
+    return JSON.parse(ours.env.OPENCODE_CONFIG_CONTENT).model
+  }
+
+  assert.equal(await model(), 'mexerica-ai/mexerica-model')
+  assert.equal(await model({ model: '' }), 'mexerica-ai/mexerica-model')
+  assert.equal(await model({ model: 'chosen/by-the-person' }), 'chosen/by-the-person')
+})
+
 test('OpenCode gets a relay key, never the turn token, and each request carries the current token', async (t) => {
   const api = await backend(t)
   const dir = await credentials(t, 'turn-1')

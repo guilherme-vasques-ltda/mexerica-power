@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 
-import { anyStatusLabel, shortTime, statusLabel } from './labels'
+import { anyStatusLabel, shortTime, statusLabel, stepReason } from './labels'
 import { StatusIcon } from './StatusIcon'
 import { stepProgress } from './tower-model'
 
@@ -160,8 +160,10 @@ function RequestRow({
                 <StatusIcon status={step.status} labelled />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-primary">{step.title || t('Untitled')}</span>
-                  {step.reason && (
-                    <span className="block truncate text-[12px] text-secondary">{step.reason}</span>
+                  {stepReason(step) && (
+                    <span className="block truncate text-[12px] text-secondary">
+                      {stepReason(step)}
+                    </span>
                   )}
                 </span>
                 <span className="shrink-0 truncate text-[12px] text-secondary">

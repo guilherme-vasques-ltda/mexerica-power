@@ -110,6 +110,7 @@ test("the OpenCode agent starts with the session's hidden skills denied", () => 
 
   assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
     skill: { aws: 'deny', jira: 'deny' },
+    bash: 'deny',
   })
   // The list itself stays out of the agent's environment.
   assert.equal(env.NUPHOS_HIDDEN_SKILLS, undefined)

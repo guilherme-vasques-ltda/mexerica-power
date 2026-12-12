@@ -31,6 +31,12 @@ import {
   readOpenCodeConfig,
   reportOpenCodeStderr,
 } from './opencode-session.mjs'
+import {
+  choosesModel,
+  needsModelChoice,
+  NO_MODEL_CHOSEN,
+} from './mexerica/opencode-model-choice.mjs'
+import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -118,7 +124,8 @@ export const PROVIDERS = {
     command: ['opencode', 'acp'],
     home: (_, __, env, session) => ({
       OPENCODE_DISABLE_AUTOUPDATE: '1',
-      ...openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS),
+      // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
+      ...openCodeShellPolicy(openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS), env),
     }),
     // The hidden skills are read when OpenCode starts: another list needs another process.
     boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',
@@ -400,6 +407,8 @@ export function runShim({
   if (!spec) throw new Error(`Unknown ACP provider: ${String(provider)}`)
   const write = (message) => output.write(`${JSON.stringify(message)}\n`)
   const pendingInstructions = new Map()
+  // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
+  const awaitingModel = new Set()
   // session/prompt ids in flight, by session, and the sessions running a turn the
   // agent started on its own.
   const prompts = new Map()
@@ -933,10 +942,17 @@ export function runShim({
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),
       }
-      return {
-        ...reply,
-        result: await nuphosApplyRuntimeDefaults(agentApi, { ...params, sessionId }, reply.result),
+      const result = await nuphosApplyRuntimeDefaults(
+        agentApi,
+        { ...params, sessionId },
+        reply.result,
+      )
+      // Mexerica: no Bot starts on a model nobody chose (opencode-model-choice.mjs).
+      if (provider === 'opencode' && sessionId) {
+        if (needsModelChoice(params, result)) awaitingModel.add(sessionId)
+        else awaitingModel.delete(sessionId)
       }
+      return { ...reply, result }
     })
     send({ ...message, params })
   }
@@ -1034,7 +1050,14 @@ export function runShim({
             result: { outcome: 'promptRequired', reason: 'noRunningTurn' },
           })
     }
+    if (provider === 'opencode' && choosesModel(message)) awaitingModel.delete(sessionId)
     if (message.method !== 'session/prompt') return send(message)
+    if (awaitingModel.has(sessionId))
+      return write({
+        jsonrpc: '2.0',
+        id: message.id,
+        error: { code: -32603, message: `Internal error: ${NO_MODEL_CHOSEN}` },
+      })
     if (mcpWaiting.has(sessionId)) return void mcpWaiting.get(sessionId).prompts.push(message)
     if (spec.serialPrompts && prompting(sessionId)) {
       if (!queued.has(sessionId)) queued.set(sessionId, [])

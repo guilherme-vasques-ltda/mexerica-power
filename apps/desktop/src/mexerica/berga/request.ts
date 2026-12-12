@@ -107,6 +107,7 @@ export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpReque
   switch (unchecked.kind) {
     case 'capabilities':
     case 'brief':
+    case 'attention':
       return { method: 'GET', path: `${base}/${unchecked.kind}` }
     case 'chat':
       return chatRequest(base, unchecked)

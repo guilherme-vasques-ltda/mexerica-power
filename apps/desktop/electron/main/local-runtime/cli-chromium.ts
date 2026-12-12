@@ -5,11 +5,18 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { delimiter, join } from 'node:path'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
+
 import { HELPER_URL } from './browser-video.ts'
 
 import type { RecordedTab } from './browser-recording.ts'
 import type { Helper } from './browser-video.ts'
 import type { Readable, Writable } from 'node:stream'
+
+/** What a browser tool says when this computer has no screen to show tabs on. */
+export const NO_SCREEN = brandText(
+  'This computer runs Nuphos without a screen, so its tabs cannot be shown; take a screenshot instead.',
+)
 
 /** The browser's ends of its debugging pipe, and its lifetime. */
 export type Browser = { read: Readable; write: Writable; exited: Promise<void> }

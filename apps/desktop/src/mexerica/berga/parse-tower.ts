@@ -5,6 +5,7 @@ import type { Raw } from './parse-raw.ts'
 import type {
   Autonomy,
   AutonomyRule,
+  BergaAttentionItem,
   BergaBot,
   BergaProposal,
   BergaRequest,
@@ -62,6 +63,7 @@ function parseRequest(raw: Raw): BergaRequest | null {
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }
             : {}),
+          ...(step.reasonCode === 'stalled_after_retry' ? { reasonCode: step.reasonCode } : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',
         },
@@ -205,4 +207,31 @@ export function parseTower(value: unknown): TowerPage {
     proposals: list(value.proposals).map(parseProposal).filter(present),
     asOf: text(value.asOf) ?? '',
   }
+}
+
+/** What waits on the person because it failed or was paused; an entry without its key, kind and title is dropped. */
+export function parseAttention(raw: unknown): BergaAttentionItem[] {
+  if (!isRaw(raw)) throw new Error('Invalid attention list')
+
+  return list(raw.items).flatMap((entry) => {
+    const key = text(entry.key)
+    const title = text(entry.title)
+
+    if (!key || !title || (entry.kind !== 'task_failed' && entry.kind !== 'routine_paused'))
+      return []
+
+    return [
+      optional(
+        {
+          key,
+          kind: entry.kind,
+          title,
+          at: text(entry.at) ?? '',
+          ...(entry.reasonCode === 'stalled_after_retry' ? { reasonCode: entry.reasonCode } : {}),
+        },
+        entry,
+        ['detail', 'sessionId'],
+      ),
+    ]
+  })
 }

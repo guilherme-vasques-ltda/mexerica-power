@@ -169,6 +169,13 @@ describe('a person reacts', () => {
     expect(stored('m-agent').reactions).toHaveLength(1)
   })
 
+  test('in person, not through a task acting for them', async () => {
+    agentRun = true
+    expect((await react('m-person', '👍')).status).toBe(403)
+    expect((await react('m-person', '👍', 'DELETE')).status).toBe(403)
+    expect(stored('m-person').reactions).toBeUndefined()
+  })
+
   test('only with one emoji', async () => {
     for (const emoji of ['ok', '👍👍', '<b>'])
       expect((await react('m-person', emoji)).status).toBe(400)

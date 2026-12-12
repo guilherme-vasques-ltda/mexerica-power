@@ -90,7 +90,7 @@ test('the script starts the agent in the background with the token from stdin', 
   assert.match(script, /test -x "\$cli"/)
   assert.match(
     script,
-    /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$cli" agent .*&\n/,
+    /MEXERICA_API_URL='https:\/\/api.dev' NUPHOS_API_URL='https:\/\/api.dev' MEXERICA_JOIN_TOKEN='nj_1' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$cli" agent .*&\n/,
   )
   assert.match(
     sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),

@@ -39,6 +39,8 @@ export type BergaStep = {
   title: string
   status: string
   reason?: string
+  /** A reason the app says in the person's language; `reason` is the server's text for any other. */
+  reasonCode?: 'stalled_after_retry'
   routingReason?: string
   summary?: string
 }
@@ -211,10 +213,22 @@ export type RouteView = {
 
 export type ProposalAnswer = { sessionId?: string; requestId?: string }
 
+/** A Task that failed or a routine the server paused: it waits on the person, and `sessionId` is where to open it. */
+export type BergaAttentionItem = {
+  key: string
+  kind: 'task_failed' | 'routine_paused'
+  title: string
+  detail?: string
+  reasonCode?: 'stalled_after_retry'
+  sessionId?: string
+  at: string
+}
+
 export type BergaOperation =
   | { kind: 'capabilities' }
   | { kind: 'chat'; locale?: string }
   | { kind: 'tower'; cursor?: string }
+  | { kind: 'attention' }
   | { kind: 'stop'; id: string }
   | { kind: 'answer'; id: string; accept: boolean }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }

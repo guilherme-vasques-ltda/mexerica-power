@@ -30,6 +30,20 @@ mock.module('../../../components/Modal', () => ({
   Modal: ({ children }: { children: ReactNode }) => createElement('div', null, children),
 }))
 mock.module('../../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
+mock.module('../../../hooks/useRuntimeInstances', () => ({
+  useRuntimeInstances: () => ({ instances: [], loading: false, error: null }),
+}))
+mock.module('../../../mexerica/connect-ai/state', () => ({
+  useConnectAiLinks: () => [],
+  useConnectAiCard: () => undefined,
+  setConnectAiLinks: () => {},
+}))
+mock.module('../../../mexerica/connect-ai/mexerica-ai-offer', () => ({
+  useMexericaAiOffered: () => false,
+}))
+mock.module('../../../mexerica/connect-ai/ConnectAiSection', () => ({
+  ConnectAiSection: () => null,
+}))
 mock.module('../../settings/useAgentDevices', () => ({
   useAgentDevices: () => ({ list: devices, error: false, reload: () => {} }),
 }))
@@ -59,7 +73,7 @@ async function render() {
 
 const cloudChoice = (container: { querySelectorAll: (s: string) => Iterable<unknown> }) =>
   [...container.querySelectorAll('button')].find((button) =>
-    (button as HTMLElement).textContent?.startsWith('Rent a computer from Nuphos'),
+    (button as HTMLElement).textContent?.startsWith('Rent a computer from Mexerica'),
   ) as HTMLElement | undefined
 
 test('a new user who may make a cloud computer is offered one, and once made it opens Computers', async () => {
@@ -78,7 +92,7 @@ test('a new user who may make a cloud computer is offered one, and once made it 
     })
     const choice = cloudChoice(container)
 
-    assert.ok(choice, 'the setup offers to rent a computer from Nuphos')
+    assert.ok(choice, 'the setup offers to rent a computer from Mexerica')
     assert.doesNotMatch(choice.textContent ?? '', /with Claude Code and Codex\./)
     await act(() => choice.click())
     assert.match(container.textContent ?? '', /Add computer for team-1/)

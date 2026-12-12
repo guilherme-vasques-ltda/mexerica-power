@@ -10,6 +10,7 @@ import { app } from 'electron'
 
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
 import { authSession } from '../auth-session.ts'
+import { reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
 import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
@@ -58,6 +59,8 @@ const isProtocol = (value: unknown): value is CompatibleProtocol =>
 /** The Connect your AI IPC channels, spread into the app's (main.ts). */
 export const connectAiChannels = {
   'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
+  /** "Connect this computer": dials it again, so the person never meets the tunnel. */
+  'agent:mexericaConnectComputer': () => reconnectLocalRuntime(),
   'agent:mexericaConnectAiLinks': () => readLinks(),
   'agent:mexericaConnectAiLink': (_e: unknown, value: unknown) => {
     const [link] = parseConnectAiLinks([value])
