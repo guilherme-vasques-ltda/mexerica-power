@@ -10,13 +10,13 @@ import type { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
-import { consumePairQuota } from '@/lib/download-handoff-rate-limit'
 import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { signInWithVerifiedEmail } from '@/lib/identity'
+import { quotaEmailKey } from '@/lib/email-quota-key'
+import { consumePairQuotaOrLocal } from '@/lib/local-quota'
 import { logError, logEvent } from '@/lib/observability'
 import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
-import { redisEnabled } from '@/lib/redis'
 import { BRAND_NAME } from '@/mexerica/brand'
 
 const CODE_TTL_MS = 10 * 60 * 1000
@@ -114,15 +114,15 @@ export async function requestEmailOtp(
 
   // Counted only once the cooldown let the request through, so rejected
   // retries never spend the daily quota. Without Redis (some self-hosted
-  // setups) the quota is unavailable; the cooldown and lockout still apply.
-  const quota = await consumePairQuota(
+  // setups), or while it is down, the same caps are counted in this process.
+  const quota = await consumePairQuotaOrLocal(
     {
       key: `email-otp:ip:${sha256(ip ?? 'unknown')}`,
       limit: IP_SENDS_PER_HOUR,
       windowSeconds: 3600,
     },
     {
-      key: `email-otp:email:${sha256(normalized)}`,
+      key: `email-otp:email:${sha256(quotaEmailKey(normalized))}`,
       limit: EMAIL_SENDS_PER_DAY,
       windowSeconds: 86_400,
     },
@@ -132,9 +132,6 @@ export async function requestEmailOtp(
     // The code was stored but will never be sent: drop it so it cannot be guessed.
     await otps().deleteOne({ email: key, codeHash })
     throw new AppError(429, 'otp_cooldown', 'Too many codes requested — try again later')
-  }
-  if (quota === 'unavailable' && redisEnabled()) {
-    logEvent('warn', 'auth.email_otp.quota_unavailable', {})
   }
 
   if (config.email.devLogOtp) {
