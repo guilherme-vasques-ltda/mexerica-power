@@ -46,10 +46,7 @@ enum ExternalImagePolicyTests {
             check(!loads(address), "only https loads: \(address)")
         }
 
-        check(loads("https://acct.r2.cloudflarestorage.com/bucket/o.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc"), "a signed R2 link loads")
-        check(!loads("https://acct.r2.cloudflarestorage.com/bucket/o.png"), "an unsigned R2 link waits for a tap")
-        check(!loads("https://r2.cloudflarestorage.com.evil.test/b/o.png?X-Amz-Signature=abc"), "a look-alike R2 host waits for a tap")
-        check(!loads("http://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"), "a signed R2 link over http never loads")
+        check(!loads("https://acct.r2.cloudflarestorage.com/bucket/o.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc"), "a signed R2 link is only another site, so it waits for a tap")
 
         check(!ExternalImagePolicy.autoLoads(URL(string: "https://nuphos.ai/a.png")!, serverOrigins: [URL(string: "https://nuphos.ai")!]), "the origin's host stays blocked")
         check(!ExternalImagePolicy.autoLoads(URL(string: "https://api.mexerica.app/_reply-images/0123456789abcdef01234567")!,
@@ -60,7 +57,7 @@ enum ExternalImagePolicyTests {
         check(ExternalImagePolicy.cardHost(URL(string: "https://user:pw@example.com/a.png")!) == nil, "an address with credentials gets no card")
         check(ExternalImagePolicy.cardHost(URL(string: "https://cdn.nuphos.ai/a.png")!) == nil, "the origin's host gets no card")
 
-        // A redirect leaves only for our own server or a signed link, or stays within the site that was chosen.
+        // A redirect leaves only for our own server, or stays within the site that was chosen.
         func follows(_ from: String, _ to: String) -> Bool {
             ExternalImagePolicy.followsRedirect(from: URL(string: from)!, to: URL(string: to)!, serverOrigins: server)
         }
@@ -72,7 +69,7 @@ enum ExternalImagePolicyTests {
         check(!follows("https://tracker.example.com/a", "http://tracker.example.com/b"), "a redirect never drops to http")
         check(!follows("https://tracker.example.com/a", "https://cdn.nuphos.ai/b"), "a redirect never reaches the origin's host")
         check(follows("https://tracker.example.com/a", "https://api.example-server.test/b"), "a chosen site may redirect to our own server")
-        check(follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"), "or to a signed attachment link")
+        check(!follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"), "but not to a signed link on R2")
 
         let a = URL(string: "https://tracker.example.test/a.png")!
         let b = URL(string: "https://tracker.example.test/b.png")!
