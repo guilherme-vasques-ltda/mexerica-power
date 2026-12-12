@@ -1,21 +1,27 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 
+import { toast } from '../../components/ui/toast'
+import { useTeamRole } from '../../hooks/useTeamRole'
+import { t } from '../../i18n'
 import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
 
 import { AddIntegrationModal } from '../AddIntegrationModal'
-import { BindFigmaDialog } from '../BindFigmaDialog'
-import { BindSupabaseDialog } from '../BindSupabaseDialog'
-import { BindVercelDialog } from '../BindVercelDialog'
 import { BindCanvaDialog } from '../BindCanvaDialog'
+import { BindFigmaDialog } from '../BindFigmaDialog'
 import { BindPlaudDialog } from '../BindPlaudDialog'
+import { BindSupabaseDialog } from '../BindSupabaseDialog'
 import { BindTrelloDialog } from '../BindTrelloDialog'
-import { useBoxAvailable } from '../settings/useAgentDevices'
+import { BindVercelDialog } from '../BindVercelDialog'
 import { BindWhatsAppDialog } from '../BindWhatsAppDialog'
+import { McpServerEditorDialog } from '../connector-info/McpServerEditorDialog'
+import { useBoxAvailable } from '../settings/useAgentDevices'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { isBindDialogKey } from './team-home-bind'
 import { TeamHomeBindDialogs } from './team-home-dialogs'
+import { useDialogsClosed } from './useDialogsClosed'
 
 import type { BindMode } from './connector-actions'
 import type { BindProvider } from './team-home-bind'
@@ -62,6 +68,7 @@ export const TeamHomeBindFlow = forwardRef<
 ) {
   const [bindProvider, setBindProvider] = useState<BindProvider | null>(null)
   const boxAvailable = useBoxAvailable()
+  const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const [bindGithubOpen, setBindGithubOpen] = useState(false)
   const [bindGitlabOpen, setBindGitlabOpen] = useState(false)
   const [bindLinearOpen, setBindLinearOpen] = useState(false)
@@ -83,7 +90,13 @@ export const TeamHomeBindFlow = forwardRef<
   const [bindDiscordOpen, setBindDiscordOpen] = useState(false)
   const [bindLarkOpen, setBindLarkOpen] = useState(false)
   const [bindWhatsAppOpen, setBindWhatsAppOpen] = useState(false)
+  const [mcpEditorOpen, setMcpEditorOpen] = useState(false)
   const [bindMode, setBindMode] = useState<BindMode>('install')
+
+  useDialogsClosed(
+    [bindTrelloOpen, bindFigmaOpen, bindSupabaseOpen, bindVercelOpen, bindCanvaOpen],
+    onDialogsClosed,
+  )
 
   // Deep entry points (the sidebar Slack promo) request the Slack bind dialog
   // via a consumable flag: open once, then ack so a later remount stays shut.
@@ -179,6 +192,10 @@ export const TeamHomeBindFlow = forwardRef<
         break
       case 'mongodb':
         setBindDatabaseOpen(true)
+        break
+      case 'mcp':
+        if (isAdmin) setMcpEditorOpen(true)
+        else toast.error(t('Only team administrators can change this'))
         break
     }
   }
@@ -294,6 +311,15 @@ export const TeamHomeBindFlow = forwardRef<
           onDialogsClosed?.()
         }}
         onBound={onChanged}
+      />
+      <McpServerEditorDialog
+        teamId={teamId}
+        target={mcpEditorOpen ? 'new' : null}
+        onClose={() => {
+          setMcpEditorOpen(false)
+          onDialogsClosed?.()
+        }}
+        onSaved={onChanged}
       />
     </>
   )

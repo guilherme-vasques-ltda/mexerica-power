@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { Pause } from 'lucide-react'
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
+import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
@@ -17,6 +19,9 @@ import { ChannelMessage } from './ChannelPost'
 import { endsInboxAnswer, replyTo, textOf } from './channelReply'
 import { Typing } from './ChannelTyping'
 import { sentSinceOpening, startsTimeGap, timeGapLabel } from './chatTime'
+import { entityRefOfHref } from './entityRefParts'
+import { EntityChip } from './EntityRefs'
+import { EntitySheet } from './EntitySheet'
 import { useOpenAtPost, usePostJump } from './postJump'
 import { postMenuItems } from './postMenu'
 
@@ -26,6 +31,7 @@ import type {
   AgentTimelineEvent,
   ChannelAgent,
 } from '../../api'
+import type { Entity } from './EntityRefs'
 import type { PostMenu } from './postMenu'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
@@ -141,14 +147,44 @@ export function ChannelMessages({
   const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
 
   useOpenAtPost(channelId)
+  // A to-do or Inbox card a post names opens over the chat.
+  const [sheet, setSheet] = useState<Entity | null>(null)
+  const openTask = useCallback(
+    (sessionId: string) => onOpenNuphosLink?.(`/teams/${teamId}/agent/${sessionId}`),
+    [teamId, onOpenNuphosLink],
+  )
+  // Schedules and conversations are places: they open where they live.
+  const openEntity = useCallback(
+    (entity: Entity) => {
+      const { sessionId } = entity.target
+
+      if (entity.kind === 'thread') openTask(entity.id)
+      else if (entity.kind !== 'trigger') setSheet(entity)
+      else if (sessionId) {
+        openTask(sessionId)
+        showBotTrigger(sessionId, entity.id)
+      }
+    },
+    [openTask],
+  )
   // One function across renders: a new one makes every post rebuild its text,
   // which drops a selection the reader is dragging.
   const renderLink = useCallback(
-    (href: string, children: ReactNode) =>
-      renderMemberMentionLink(href, children, teamId) ??
-      renderAtlasMentionLink(href, children, onOpenNuphosLink) ??
-      renderAgentLink(href, children),
-    [teamId, renderAgentLink, onOpenNuphosLink],
+    (href: string, children: ReactNode) => {
+      const entity = entityRefOfHref(href)
+
+      return (
+        (entity && (
+          <EntityChip teamId={teamId} entity={entity} onOpen={openEntity}>
+            {children}
+          </EntityChip>
+        )) ??
+        renderMemberMentionLink(href, children, teamId) ??
+        renderAtlasMentionLink(href, children, onOpenNuphosLink) ??
+        renderAgentLink(href, children)
+      )
+    },
+    [teamId, renderAgentLink, onOpenNuphosLink, openEntity],
   )
   const agentMentions = useMemo(
     () =>
@@ -161,10 +197,11 @@ export function ChannelMessages({
     () => ({
       channelId,
       renderLink,
+      onOpenEntity: openEntity,
       onLinkClick: onOpenNuphosLink,
       agentMentions,
     }),
-    [channelId, renderLink, onOpenNuphosLink, agentMentions],
+    [channelId, renderLink, openEntity, onOpenNuphosLink, agentMentions],
   )
   // What was here on opening stays put; only posts that arrive later spring in.
   const [openedAt] = useState(Date.now)
@@ -257,6 +294,14 @@ export function ChannelMessages({
         <Fragment key={row.key}>{row.node}</Fragment>
       ))}
       <Typing agents={agents} channelId={channelId} />
+      {sheet && (
+        <EntitySheet
+          teamId={teamId}
+          entity={sheet}
+          onClose={() => setSheet(null)}
+          onOpenTask={openTask}
+        />
+      )}
       {menuItems.length > 0 && menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={menuItems} />
       )}

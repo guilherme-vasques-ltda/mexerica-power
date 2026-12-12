@@ -1005,6 +1005,7 @@ fun NewTaskComposer(
             true
         },
         showControls = true,
+        taskComposer = true,
         agentQuota = selection?.selectedId?.let { quotas[it] },
         agent = selection,
         agentEnabled = setup != null && auth.aiAllowed,
