@@ -21,7 +21,7 @@ enum NuphosAPI {
     nonisolated(unsafe) static var sharedSessionBaseURL: URL?
     enum Failure: LocalizedError {
         case unauthorized
-        case http(Int, message: String?)
+        case http(Int, message: String?, serverCode: String?)
         case mfaRequired(token: String)
     }
 
@@ -35,6 +35,7 @@ enum AccountAPI {
     static let aiConsentVersion = "2026-11-23"
     struct Consent: Codable { let version: String; let accepted: Bool }
     struct SignIn: Decodable { let token: String; let user: NuphosUser }
+    struct Empty: Decodable {}
 
     /// The token the email sign-in hands out.
     nonisolated(unsafe) static var signInToken = ""

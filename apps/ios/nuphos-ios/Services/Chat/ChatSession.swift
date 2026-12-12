@@ -1139,7 +1139,7 @@ final class ChatSession {
             error = message
             scheduleTranscriptSync(after: .milliseconds(250))
         } else if !isNativeRuntime, !wasStopped, let last = messages.last, last.role == .assistant, !last.hasRenderableContent {
-            error = String(localized: "The agent returned an empty reply.")
+            error = String(localized: "The runtime returned an empty reply.")
             scheduleTranscriptSync(after: .milliseconds(250))
         }
 
@@ -1350,12 +1350,12 @@ final class ChatSession {
                         // The stream is gone, not failed: the server holds what the run did, so the turn ends
                         // quietly and the transcript is read, as for a run that completed.
                         if code == "stream_unresumable", sawTurnComplete || isNativeRuntime { continue }
-                        lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The agent hit an error.")
+                        lastErrorText = frame["errorText"]?.stringValue ?? String(localized: "The runtime hit an error.")
                         // A signed-out or out-of-usage agent runtime is not transient:
                         // every fresh retry re-hits the same refusal, so fail with the
                         // guidance the backend already wrote.
                         if code == "runtime_auth_required" || code == "runtime_usage_exhausted" {
-                            return .failed(lastErrorText ?? String(localized: "The agent hit an error."))
+                            return .failed(lastErrorText ?? String(localized: "The runtime hit an error."))
                         }
                         // Another turn took the runtime after admission; the server
                         // put the message back at the head of the session queue.
@@ -1476,10 +1476,10 @@ final class ChatSession {
 
             if needsFreshRetry {
                 if isNativeRuntime || options.explicitResume || toolExecutionMayHaveStarted {
-                    return .failed(lastErrorText ?? String(localized: "The agent hit an error."))
+                    return .failed(lastErrorText ?? String(localized: "The runtime hit an error."))
                 }
                 freshRetries += 1
-                if freshRetries > 3 { return .failed(lastErrorText ?? String(localized: "The agent hit an error.")) }
+                if freshRetries > 3 { return .failed(lastErrorText ?? String(localized: "The runtime hit an error.")) }
                 // Drop the partial reply and start the turn over.
                 if let i = streamAssistantIndex, messages.indices.contains(i) { messages.remove(at: i) }
                 streamAssistantIndex = nil
@@ -1774,7 +1774,7 @@ final class ChatSession {
         case "content-filter": String(localized: "The reply was blocked by a content filter.")
         case "shutdown": String(localized: "The server restarted mid-reply. Send a message to continue.")
         case "producer-stalled": String(localized: "The runtime went quiet and the reply was closed. Send a message to continue.")
-        case "stream-ended-without-result": String(localized: "The reply ended before the agent finished. Send a message to continue.")
+        case "stream-ended-without-result": String(localized: "The reply ended before the runtime finished. Send a message to continue.")
         default: String(localized: "The reply was interrupted.")
         }
     }

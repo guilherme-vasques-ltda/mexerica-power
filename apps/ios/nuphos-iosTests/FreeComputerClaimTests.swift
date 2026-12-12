@@ -8,7 +8,7 @@ private func check(_ condition: Bool, _ message: String) {
 
 private func box(_ deviceId: String, label: String, state: String?) -> AgentDevice {
     AgentDevice(deviceId: deviceId, label: label, access: nil, box: state.map { AgentDevice.Box(state: $0) },
-                metricsStatus: nil, metrics: nil)
+                computerAccess: nil, metricsStatus: nil, metrics: nil)
 }
 
 private func openCode(on deviceId: String, id: String? = nil, signedIn: Bool? = true,
