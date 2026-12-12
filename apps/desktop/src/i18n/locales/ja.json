@@ -2480,6 +2480,7 @@
   "Filter connectors": "コネクタを絞り込む",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "フィルターパターン（例：ERROR、\"timed out\"、{ $.level = \"error\" }）",
   "Filter repositories": "リポジトリを絞り込む",
+  "Filter results": "結果を絞り込む",
   "Filter sub-tasks by status": "ステータスでサブタスクを絞り込む",
   "Filters": "フィルター",
   "Filters hide {count} occurrences here": "フィルターでここの {count} 件が非表示です",

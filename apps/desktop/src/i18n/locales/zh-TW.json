@@ -2480,6 +2480,7 @@
   "Filter connectors": "篩選連接器",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "篩選模式，例如：ERROR、\"timed out\"、{ $.level = \"error\" }",
   "Filter repositories": "篩選儲存庫",
+  "Filter results": "篩選結果",
   "Filter sub-tasks by status": "依狀態篩選子任務",
   "Filters": "篩選",
   "Filters hide {count} occurrences here": "篩選隱藏了此處的 {count} 次執行",

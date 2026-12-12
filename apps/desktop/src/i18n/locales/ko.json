@@ -2480,6 +2480,7 @@
   "Filter connectors": "커넥터 필터링",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "필터 패턴 — 예: ERROR, \"timed out\", { $.level = \"error\" }",
   "Filter repositories": "저장소 필터",
+  "Filter results": "결과 필터",
   "Filter sub-tasks by status": "상태별로 하위 작업 필터링",
   "Filters": "필터",
   "Filters hide {count} occurrences here": "필터로 여기의 {count}건이 숨겨져 있습니다",

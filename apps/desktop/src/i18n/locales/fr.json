@@ -2480,6 +2480,7 @@
   "Filter connectors": "Filtrer les connecteurs",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "Motif de filtre, ex. ERROR, \"timed out\", { $.level = \"error\" }",
   "Filter repositories": "Filtrer les dépôts",
+  "Filter results": "Filtrer les résultats",
   "Filter sub-tasks by status": "Filtrer les sous-tâches par statut",
   "Filters": "Filtres",
   "Filters hide {count} occurrences here": "Les filtres masquent {count} occurrences ici",

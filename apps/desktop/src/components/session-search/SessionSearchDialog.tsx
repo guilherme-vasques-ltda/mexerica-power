@@ -9,6 +9,7 @@ import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { t } from '../../i18n'
 import { teamMembersQuery } from '../../lib/query/team'
 import { trackSearch } from '../../lib/searchAnalytics'
+import { SearchFilterChips } from '../../mexerica/search/SearchFilterChips'
 import { useDebouncedValue } from '../agent/panel/historyPageHooks'
 import { InputGroup, InputGroupInput } from '../ui/input-group'
 import { Kbd } from '../ui/kbd'
@@ -17,6 +18,7 @@ import { Tooltip } from '../ui/tooltip'
 import { SearchResults } from './SearchResults'
 import { takeSearchSource } from './searchSource'
 
+import type { SearchFilter } from '../../mexerica/search/searchFilter'
 import type { TeamMember } from '../../types'
 
 type Props = {
@@ -49,6 +51,7 @@ export function SessionSearchDialog({
   const [query, setQuery] = useState('')
   const [mode, setMode] = useState<'sessions' | 'people'>('sessions')
   const [owner, setOwner] = useState<TeamMember | null>(null)
+  const [filter, setFilter] = useState<SearchFilter>('all')
   const debouncedQuery = useDebouncedValue(query, 200)
   const searchQuery = query.trim() ? debouncedQuery : ''
   const inputRef = useRef<HTMLInputElement>(null)
@@ -206,6 +209,9 @@ export function SessionSearchDialog({
                 </Tooltip>
               )}
             </InputGroup>
+            {mode === 'sessions' && !owner && (
+              <SearchFilterChips filter={filter} onFilter={setFilter} />
+            )}
             <SearchResults
               key={JSON.stringify([teamId, mode, owner?.id, searchQuery])}
               teamId={teamId}
@@ -216,6 +222,7 @@ export function SessionSearchDialog({
               mode={mode}
               query={searchQuery}
               owner={owner}
+              filter={filter}
               inputRef={inputRef}
               pending={query.trim() !== searchQuery}
               onChoosePerson={choosePerson}

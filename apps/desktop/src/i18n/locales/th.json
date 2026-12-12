@@ -2480,6 +2480,7 @@
   "Filter connectors": "กรองตัวเชื่อมต่อ",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "รูปแบบตัวกรอง — เช่น ERROR, \"timed out\", { $.level = \"error\" }",
   "Filter repositories": "กรองรีโพสิทอรี",
+  "Filter results": "กรองผลลัพธ์",
   "Filter sub-tasks by status": "กรองงานย่อยตามสถานะ",
   "Filters": "ตัวกรอง",
   "Filters hide {count} occurrences here": "ตัวกรองซ่อน {count} รายการที่นี่",
