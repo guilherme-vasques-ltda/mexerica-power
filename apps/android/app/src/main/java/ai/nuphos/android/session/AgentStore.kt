@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,8 @@ class AgentStore(
         private set
     var workspaceRevision by mutableStateOf(0L)
         private set
+    /** The team project the next new task opens in (MEP-500); taken by [newSession]. */
+    var nextProject by mutableStateOf<ai.nuphos.android.mexerica.projects.NextProject?>(null)
     private var disposed = false
     private var membershipRequest = 0L
     var selectedTeam: Team? by mutableStateOf(null)
@@ -1435,6 +1438,7 @@ class AgentStore(
         val session = ChatSession.fresh(token, team.id, selection?.binding, launchChats)
         session.presetPermissionMode(permissionMode)
         session.presetModelSettings(model?.initialPick.orEmpty())
+        session.initialProjectId = nextProject?.takeIf { it.teamId == team.id }?.id.also { nextProject = null }
         session.credentialAccess = credentialSelection
         return retained(SessionKey(team.id, session.sessionId)) { session }
     }

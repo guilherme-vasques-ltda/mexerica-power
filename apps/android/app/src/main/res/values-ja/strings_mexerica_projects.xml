@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Team projects with GitHub repositories (MEP-500). -->
+<resources>
+    <string name="mexerica_projects_title">プロジェクト</string>
+    <string name="mexerica_projects_leave">プロジェクトから外す</string>
+    <string name="mexerica_projects_failed">保存できませんでした。もう一度お試しください。</string>
+    <string name="mexerica_projects_empty">まだプロジェクトはありません。プロジェクトはチームの GitHub リポジトリをそれぞれのブランチと指示とともにまとめます。</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d 個のリポジトリ</item>
+        <item quantity="other">%1$d 個のリポジトリ</item>
+    </plurals>
+    <string name="mexerica_projects_new">新しいプロジェクト</string>
+    <string name="mexerica_projects_who_team">チーム全員</string>
+    <string name="mexerica_projects_who_me">自分だけ</string>
+    <string name="mexerica_projects_who_members">選んだ人</string>
+    <string name="mexerica_projects_edit">プロジェクトを編集</string>
+    <string name="mexerica_projects_folder">各コンピューターのフォルダー: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub リポジトリ</string>
+    <string name="mexerica_projects_no_repos">まだリポジトリはありません。</string>
+    <string name="mexerica_projects_instructions">プロジェクトの指示</string>
+    <string name="mexerica_projects_inside">含まれるタスクと Bot</string>
+    <string name="mexerica_projects_inside_empty">このプロジェクトではまだ何も開かれていません。</string>
+    <string name="mexerica_projects_new_task">このプロジェクトで新しいタスク</string>
+    <string name="mexerica_projects_name">プロジェクト名</string>
+    <string name="mexerica_projects_branch">ブランチ</string>
+    <string name="mexerica_projects_remove_repo">%1$s を外す</string>
+    <string name="mexerica_projects_loading_repos">リポジトリを読み込み中…</string>
+    <string name="mexerica_projects_no_more_repos">他にリポジトリはありません。もっと表示するには設定で GitHub を接続してください。</string>
+    <string name="mexerica_projects_add_repo">GitHub リポジトリをリンク</string>
+    <string name="mexerica_projects_who">表示できる人</string>
+    <string name="mexerica_projects_shared_bots">他の人が話しかける Bot は、チーム全員が見られるプロジェクトにのみ参加できます。</string>
+    <string name="mexerica_projects_delete">プロジェクトを削除</string>
+    <string name="mexerica_projects_create">プロジェクトを作成</string>
+    <string name="mexerica_projects_save">保存</string>
+    <string name="mexerica_projects_delete_title">%1$s を削除しますか？</string>
+    <string name="mexerica_projects_delete_body">タスクと Bot はプロジェクトなしで残ります。コンピューター上の既存のクローンは削除されません。</string>
+    <string name="mexerica_projects_bot_menu">プロジェクト</string>
+    <string name="mexerica_projects_bot_title">%1$s のプロジェクト</string>
+    <string name="mexerica_projects_none">プロジェクトなし</string>
+</resources>

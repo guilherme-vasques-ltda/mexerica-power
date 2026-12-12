@@ -1479,6 +1479,16 @@ that cannot carry a notice:
 
 - apps/ios/whats-new.txt
 
+Modified paths for team projects with GitHub repositories on Android:
+
+- apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ConversationModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/AgentPage.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/NewTaskSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/ChatsPage.kt
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

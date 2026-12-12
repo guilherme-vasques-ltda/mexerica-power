@@ -92,7 +92,18 @@ private sealed interface AgendaLoad {
  * page exactly as it was.
  */
 @Composable
-fun MexericaTasks(home: MexericaHome, bots: List<AgentConversation>, openConversation: (String) -> Unit, list: @Composable () -> Unit) {
+fun MexericaTasks(home: MexericaHome, bots: List<AgentConversation>, openConversation: (String) -> Unit, content: @Composable () -> Unit) {
+    // The team's projects (MEP-500): an entry over the list, their sheets, and their rows inside it.
+    val list: @Composable () -> Unit = {
+        androidx.compose.runtime.CompositionLocalProvider(LocalMexericaHome provides home) {
+            Column(Modifier.fillMaxSize()) {
+                ai.nuphos.android.mexerica.projects.ProjectsEntry(home)
+                Box(Modifier.weight(1f)) { content() }
+            }
+        }
+        ai.nuphos.android.mexerica.projects.ProjectsOverlays(home, ai.nuphos.android.ui.LocalAgentStore.current,
+            ai.nuphos.android.ui.chat.LocalNewTaskRequest.current)
+    }
     if (!home.calendarAvailable) { list(); return }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(16.dp))

@@ -33,6 +33,7 @@ object AgentChatApi {
         val runtimeId: String? = null,
         val agentRuntime: String? = null,
         val initialSessionConfig: Map<String, String>? = null,
+        val mexericaProjectId: String? = null,
     )
 
     fun chatRequest(token: String, body: ChatRequest): Request {
@@ -79,6 +80,7 @@ object AgentChatApi {
         val runtimeId: String? = null,
         val agentRuntime: String? = null,
         val initialSessionConfig: Map<String, String>? = null,
+        val mexericaProjectId: String? = null,
     ) {
         companion object {
             fun from(body: ChatRequest) = ChatRequestBody(
@@ -97,6 +99,7 @@ object AgentChatApi {
                 runtimeId = body.runtimeId,
                 agentRuntime = body.agentRuntime,
                 initialSessionConfig = body.initialSessionConfig,
+                mexericaProjectId = body.mexericaProjectId,
             )
         }
     }
