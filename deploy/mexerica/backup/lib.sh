@@ -214,6 +214,15 @@ listar_backups() {
   done | { grep -E "^${DESTINO_PREFIXO//./\\.}backup-[0-9]{8}T[0-9]{6}Z\.tar\.age$" || true; } | sort
 }
 
+# imagem_normal IMAGEM: a mesma imagem escrita de um jeito so, para comparar a
+# do manifesto (docker inspect; o Podman devolve docker.io/library/mongo:8.0.32)
+# com a da receita (mongo:8.0.32).
+imagem_normal() {
+  local imagem=${1#index.docker.io/}
+  imagem=${imagem#docker.io/}
+  printf '%s' "${imagem#library/}"
+}
+
 # volume_em CONTEINER CAMINHO: nome do volume montado nesse caminho do conteiner.
 volume_em() {
   docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$2\"}}{{.Name}}{{end}}{{end}}" "$1"
