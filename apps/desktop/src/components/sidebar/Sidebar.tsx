@@ -180,7 +180,6 @@ export const Sidebar = memo(function Sidebar({
       listHidden: !showSidebar,
     },
   )
-  // The window's top bar takes the header and the team switcher when there is one.
   const header = useSidebarHeader({
     collapsed,
     onToggleCollapse: fullWidthMainPage ? undefined : onToggleCollapse,
@@ -191,6 +190,7 @@ export const Sidebar = memo(function Sidebar({
     history,
     chatOf: (id: string) => agentSessions.find((chat) => chat.sessionId === id),
     onSearch,
+    berga: appRail.berga,
     teamSegment,
     ...teamMenu,
     onCreateTeam,

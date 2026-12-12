@@ -169,3 +169,43 @@ test('under the top bar the list card starts with the search field', async () =>
     await view.unmount()
   }
 })
+
+test('BERGA’s row comes first in the list card, above the search field, and is left out without one', async () => {
+  function List({ berga }: { berga?: ReactNode }) {
+    const header = useSidebarHeader({ collapsed: false, onSearch: noop, berga })
+
+    return createElement('aside', null, header)
+  }
+
+  const row = createElement('div', { 'data-berga-row': '' }, 'BERGA')
+  const view = await render(
+    createElement(
+      WindowWithTopBar,
+      { topBar: createSidebarSlot() },
+      createElement(List, { berga: row }),
+    ),
+  )
+
+  try {
+    const aside = view.container.querySelector('aside')
+    const first = aside?.firstElementChild
+    const field = named(aside, 'Search')
+
+    assert.ok(first?.hasAttribute('data-berga-row'), 'BERGA is the first thing in the card')
+    assert.ok(field)
+    assert.ok(
+      first.compareDocumentPosition(field as unknown as Node) & 4,
+      'the search field follows BERGA',
+    )
+    await view.rerender(
+      createElement(
+        WindowWithTopBar,
+        { topBar: createSidebarSlot() },
+        createElement(List, { berga: undefined }),
+      ),
+    )
+    assert.equal(view.container.querySelector('[data-berga-row]'), null)
+  } finally {
+    await view.unmount()
+  }
+})

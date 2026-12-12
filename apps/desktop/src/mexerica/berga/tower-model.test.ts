@@ -8,6 +8,7 @@ import {
   grouped,
   liveStatus,
   mergePages,
+  pendingDecisions,
   tabCounts,
   towerRows,
   towerStatusOf,
@@ -169,5 +170,27 @@ test('live approvals put grouped requests and loose Tasks in Needs you once each
   assert.equal(
     liveStatus(item('q', { status: 'attention' }), { state: 'active' }, new Set()),
     'attention',
+  )
+})
+
+test('what waits on the person counts proposals, requests and Tasks that need them, once each', () => {
+  const asking = { ...request, id: 'r2', status: 'attention' }
+  const base = page([
+    item('step-1', { status: 'attention' }),
+    item('alone', { status: 'attention' }),
+    item('busy', { status: 'working' }),
+    item('ready', { status: 'ready' }),
+  ])
+
+  assert.equal(pendingDecisions(undefined), 0)
+  assert.equal(pendingDecisions(base), 2)
+  assert.equal(
+    pendingDecisions({
+      ...base,
+      requests: [request, asking],
+      proposals: [{ id: 'p1', name: 'Agenda', role: 'Schedules', createdAt: '' }],
+    }),
+    // alone, the attention request, the proposal; step-1 shows under its request.
+    3,
   )
 })

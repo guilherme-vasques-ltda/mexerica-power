@@ -2,8 +2,14 @@
 import { SidebarHeaderBar, SidebarTeamSwitcher } from '../../components/sidebar/header'
 
 import type { TopBarProps } from './TopBar'
+import type { ReactNode } from 'react'
 
-export type SidebarHeaderProps = TopBarProps & { collapsed: boolean; onSearch?: () => void }
+export type SidebarHeaderProps = TopBarProps & {
+  collapsed: boolean
+  onSearch?: () => void
+  /** BERGA's row, drawn first in the list card, above the search. */
+  berga?: ReactNode
+}
 
 /** The header the list drew before the top bar: the 44px strip and the team switcher. */
 export function SidebarOwnHeader({

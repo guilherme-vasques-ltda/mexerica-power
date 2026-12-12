@@ -252,3 +252,19 @@ export function filteredRequests(requests: readonly BergaRequest[], filter: Towe
     )
   })
 }
+
+/**
+ * What waits on the person's decision, from the server's page alone: proposals to confirm and
+ * requests or Tasks it marks as needing them. Run states and the Inbox are left out, so the
+ * sidebar can count without following them.
+ */
+export function pendingDecisions(page: TowerPage | undefined): number {
+  if (!page) return 0
+  const steps = stepSessions(page.requests)
+  const items = page.items.filter(
+    (item) => item.status === 'attention' && !steps.has(item.sessionId),
+  )
+  const requests = page.requests.filter((request) => towerStatusOf(request.status) === 'attention')
+
+  return page.proposals.length + items.length + requests.length
+}
