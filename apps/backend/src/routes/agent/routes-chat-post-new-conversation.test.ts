@@ -12,6 +12,7 @@ import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presenc
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
+import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useChatConversation } from '@/lib/test/doubles/chat-conversation'
 import { useChatPreviewResume } from '@/lib/test/doubles/chat-preview-resume'
@@ -36,9 +37,22 @@ const state = {
 }
 
 useAuthMiddleware({
-  requireAuth: async (c: { set: (k: string, v: string) => void }, next: () => Promise<void>) => {
+  requireAuth: async (
+    c: { set: (k: string, v: unknown) => void; req: { header: (k: string) => string | undefined } },
+    next: () => Promise<void>,
+  ) => {
     c.set('userId', USER)
+    if (c.req.header('x-test-run')) c.set('agentRun', true)
     await next()
+  },
+})
+const bypassInits: boolean[] = []
+
+useAutoModeStore({
+  initializeSessionBypass: (_sessionId, _userId, enabled) => {
+    bypassInits.push(enabled)
+
+    return Promise.resolve()
   },
 })
 useTeamScope({ resolveVerifiedTeamId: () => Promise.resolve(state.teamId) })
@@ -281,4 +295,29 @@ test('a stale client tail during the Slack lookup is the 409 reply, not an unhan
   }
   expect(unhandled).toEqual([])
   expect(order).toEqual([])
+})
+
+test('a new conversation asked in Full Access starts in it for the person, not for a task', async () => {
+  bypassInits.length = 0
+  for (const [id, headers] of [
+    ['bypass-person', {}],
+    ['bypass-run', { 'x-test-run': '1' }],
+  ] as const) {
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id,
+        streamId: `stream-${id}`,
+        teamId: 'team-1',
+        permissionMode: 'bypass',
+        messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    void response.body?.cancel().catch(() => {})
+    await settled(() => order.filter((step) => step === 'prompt').length === bypassInits.length)
+  }
+  expect(bypassInits).toEqual([true, false])
 })

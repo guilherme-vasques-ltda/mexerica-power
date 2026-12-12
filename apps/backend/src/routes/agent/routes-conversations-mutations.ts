@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { cleanUpArchived, stopArchivedTurns } from '@/lib/agent/archive-cleanup'
@@ -22,6 +23,7 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -281,7 +283,11 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   })
 
   if (importing && isNew && requestedPermissionMode) {
-    await initializeSessionBypass(sessionId, userId, requestedPermissionMode === 'bypass')
+    await initializeSessionBypass(
+      sessionId,
+      userId,
+      requestedPermissionMode === 'bypass' && !isAgentCaller(c),
+    )
   }
 
   return c.json({ ok: true })
