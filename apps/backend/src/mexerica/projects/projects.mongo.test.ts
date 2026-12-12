@@ -132,6 +132,34 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(await projectOf(bot)).toBeUndefined()
   })
 
+  test('a Bot others talk to joins only a project the whole team sees', async () => {
+    const teamWide = project()
+    const mine = project({ visibility: 'private' })
+    const listed = project({ visibility: 'members', memberIds: [bia] })
+
+    for (const doc of [teamWide, mine, listed]) await store.insert(doc)
+    for (const sharing of [
+      { public: true },
+      { kind: 'channel' },
+      { participantIds: [ana, bia] },
+      { generalAccess: 'reply' },
+    ]) {
+      const bot = await conversation({ avatar: '05-rembrandt', ...sharing })
+
+      for (const hidden of [mine, listed])
+        await expect(
+          moveBot({ sessionId: bot, teamId: team, userId: ana, projectId: hidden._id }),
+        ).rejects.toMatchObject({ status: 409 })
+      expect(await projectOf(bot)).toBeUndefined()
+      await moveBot({ sessionId: bot, teamId: team, userId: ana, projectId: teamWide._id })
+      expect(await projectOf(bot)).toBe(teamWide._id)
+    }
+    const alone = await conversation({ avatar: '05-rembrandt', participantIds: [ana] })
+
+    await moveBot({ sessionId: alone, teamId: team, userId: ana, projectId: mine._id })
+    expect(await projectOf(alone)).toBe(mine._id)
+  })
+
   test('a block disappears once its owner can no longer see the project', async () => {
     const shared = project({ visibility: 'members', createdBy: bia, memberIds: [ana] })
 
@@ -141,6 +169,16 @@ describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
     expect(await projectBlock(await agentConversations().findOne({ sessionId: task }))).not.toBe('')
     await store.update(team, shared._id, 1, { memberIds: [] }, at)
     expect(await projectBlock(await agentConversations().findOne({ sessionId: task }))).toBe('')
+
+    const teamWide = project()
+
+    await store.insert(teamWide)
+    const bot = await conversation({ avatar: '05-rembrandt', public: true })
+
+    await moveBot({ sessionId: bot, teamId: team, userId: ana, projectId: teamWide._id })
+    expect(await projectBlock(await agentConversations().findOne({ sessionId: bot }))).not.toBe('')
+    await store.update(team, teamWide._id, 1, { visibility: 'private' }, at)
+    expect(await projectBlock(await agentConversations().findOne({ sessionId: bot }))).toBe('')
   })
 
   test('erasing a person keeps team projects and drops their own', async () => {

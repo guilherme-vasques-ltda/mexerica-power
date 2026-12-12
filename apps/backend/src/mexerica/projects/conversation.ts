@@ -50,13 +50,39 @@ export async function placeNewTask(
   }
 }
 
+const SHARING = { public: 1, kind: 1, external: 1, participantIds: 1, generalAccess: 1 } as const
+
+export type Sharing = {
+  userId: string
+  public?: boolean
+  kind?: string
+  external?: unknown
+  participantIds?: string[]
+  generalAccess?: string
+}
+
+/**
+ * Whether anyone but its owner may talk to a Bot: public, a chat, external, with teammates in it,
+ * or open for the team to reply. The project block would reach them, so such a Bot stays out of a
+ * project not everyone sees.
+ */
+export function othersTalkTo(bot: Sharing): boolean {
+  return Boolean(
+    bot.public ||
+    bot.kind === 'channel' ||
+    bot.external ||
+    bot.generalAccess === 'reply' ||
+    bot.participantIds?.some((id) => id !== bot.userId),
+  )
+}
+
 type BotMove = { sessionId: string; teamId: string; userId: string; projectId: string | null }
 
 export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectStore) {
   const { sessionId, teamId, userId, projectId } = move
   const bot = await agentConversations().findOne(
     { sessionId, teamId },
-    { projection: { userId: 1, avatar: 1 } },
+    { projection: { userId: 1, avatar: 1, ...SHARING } },
   )
 
   if (!bot?.avatar) throw new AppError(404, 'bot_not_found', 'Bot not found')
@@ -74,6 +100,12 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
 
   if (!project || !canSeeProject(project, userId))
     throw new AppError(404, 'project_not_found', 'Project not found')
+  if (project.visibility !== 'team' && othersTalkTo(bot as Sharing))
+    throw new AppError(
+      409,
+      'project_bot_shared',
+      'A Bot others talk to joins only projects the whole team sees',
+    )
   await agentConversations().updateOne(
     { sessionId, teamId },
     { $set: { mexericaProjectId: projectId } },

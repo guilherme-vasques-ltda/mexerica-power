@@ -3,10 +3,12 @@
 import { logEvent } from '@/lib/observability'
 
 import { canSeeProject } from './access'
+import { othersTalkTo } from './conversation'
 import { homeFolder, repoFolder } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { ProjectDoc } from './schema'
+import type { Sharing } from './conversation'
 import type { ProjectStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -58,6 +60,8 @@ export async function projectBlock(
     const project = await store.get(conversation.teamId, id)
 
     if (!project || !canSeeProject(project, conversation.userId)) return ''
+    // A project that stopped being the team's no longer reaches a chat others talk in.
+    if (project.visibility !== 'team' && othersTalkTo(conversation as Sharing)) return ''
 
     return `\n\n${renderProjectBlock(project, conversation.workspace?.path)}`
   } catch (error) {

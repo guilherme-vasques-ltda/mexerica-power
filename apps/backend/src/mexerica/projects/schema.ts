@@ -33,7 +33,7 @@ export type ProjectDoc = {
 export const PROJECT_ID = /^[a-f0-9-]{36}$/u
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/u
-const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/u
+const REPO = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/u
 
 /** A branch name git accepts and a shell cannot misread: no spaces, `..`, `@{`, or leading `-`. */
 export function isBranchName(value: string): boolean {

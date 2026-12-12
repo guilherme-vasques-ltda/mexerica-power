@@ -4,6 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { canEditProject, canSeeProject } from './access'
+import { othersTalkTo } from './conversation'
 import { renderProjectBlock } from './prompt'
 import { MEXERICA_PROJECTS_CAPABILITIES, createProjectRoutes } from './routes'
 import { folderFor, isBranchName } from './schema'
@@ -56,13 +57,17 @@ function harness() {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
-  let who: { userId: string; role: NuphosTeamRole } = { userId: ANA, role: 'EDITOR' }
+  let who: { userId: string; role: NuphosTeamRole; cli?: 'agent' | 'personal' } = {
+    userId: ANA,
+    role: 'EDITOR',
+  }
 
   app.onError(errorHandler)
   app.use('*', async (c, next) => {
     c.set('teamId', TEAM)
     c.set('userId', who.userId)
     c.set('teamRole', who.role)
+    if (who.cli) c.set('cliToken', { id: 't1', kind: who.cli, name: 'cli' })
     await next()
   })
   app.route(
@@ -88,8 +93,8 @@ function harness() {
     store,
     moves,
     call,
-    as: (userId: string, role: NuphosTeamRole = 'EDITOR') => {
-      who = { userId, role }
+    as: (userId: string, role: NuphosTeamRole = 'EDITOR', cli?: 'agent' | 'personal') => {
+      who = { userId, role, ...(cli ? { cli } : {}) }
     },
   }
 }
@@ -164,6 +169,17 @@ describe('projects', () => {
     expect(second.folder).toBe('Mexerica/mexerica-power-2')
   })
 
+  test('an agent token is refused; a person on the CLI is not', async () => {
+    const { call, as } = harness()
+
+    as(ANA, 'EDITOR', 'agent')
+    expect((await call('GET', '/')).status).toBe(403)
+    expect((await call('POST', '/', power)).status).toBe(403)
+    expect((await call('PUT', '/bots/bot-1', { projectId: null })).status).toBe(403)
+    as(ANA, 'EDITOR', 'personal')
+    expect((await call('POST', '/', power)).status).toBe(201)
+  })
+
   test('a viewer cannot make one', async () => {
     const { call, as } = harness()
 
@@ -179,6 +195,8 @@ describe('projects', () => {
     })
 
     expect((await call('POST', '/', repo('no-owner'))).status).toBe(400)
+    for (const dotted of ['o/..', 'o/.', 'o/.git'])
+      expect((await call('POST', '/', repo(dotted))).status).toBe(400)
     expect((await call('POST', '/', repo('a/b', '--upload-pack=x'))).status).toBe(400)
     expect((await call('POST', '/', repo('a/b', 'main; rm -rf ~'))).status).toBe(400)
     expect(
@@ -292,6 +310,18 @@ describe('rules', () => {
     expect(canEditProject(doc, ANA, 'VIEWER')).toBe(false)
     expect(canSeeProject({ ...doc, visibility: 'private' }, BIA)).toBe(false)
     expect(canSeeProject({ ...doc, visibility: 'team' }, CAIO)).toBe(true)
+  })
+
+  test('a Bot anyone but its owner talks to', () => {
+    const own = { userId: ANA }
+
+    expect(othersTalkTo(own)).toBe(false)
+    expect(othersTalkTo({ ...own, participantIds: [ANA], generalAccess: 'view' })).toBe(false)
+    expect(othersTalkTo({ ...own, public: true })).toBe(true)
+    expect(othersTalkTo({ ...own, kind: 'channel' })).toBe(true)
+    expect(othersTalkTo({ ...own, external: 'mcp' })).toBe(true)
+    expect(othersTalkTo({ ...own, generalAccess: 'reply' })).toBe(true)
+    expect(othersTalkTo({ ...own, participantIds: [ANA, BIA] })).toBe(true)
   })
 
   test('folders are plain and never empty', () => {

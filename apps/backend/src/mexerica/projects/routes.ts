@@ -51,7 +51,11 @@ export function createProjectRoutes(deps: Partial<ProjectDeps> & { move?: typeof
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
-    if (c.get('agentRun') || c.get('previewConversationOwnerUserId'))
+    if (
+      c.get('agentRun') ||
+      c.get('previewConversationOwnerUserId') ||
+      c.get('cliToken')?.kind === 'agent'
+    )
       throw new AppError(403, 'project_people_only', 'Projects are managed by people')
     await next()
   })
