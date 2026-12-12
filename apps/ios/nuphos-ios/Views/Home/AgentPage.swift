@@ -377,7 +377,10 @@ struct AgentPage: View {
                         .disabled(store.creatingBot)
                     } else {
                         NavigationLink(value: conversation.sessionId) {
-                            ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) { threads(item) }
+                            ConversationRow(conversation: conversation, hidden: item.hidden, depth: item.depth) {
+                                MexericaProjectTag(projectId: conversation.mexericaProjectId)
+                                threads(item)
+                            }
                                 .background(alignment: .leading) {
                                     ThreadTree(trail: item.trail, expanded: item.hasChildren && !store.isFolded(item.id))
                                 }
@@ -421,6 +424,7 @@ struct AgentPage: View {
                     .contextMenu {
                         pinAction(conversation)
                         if item.depth == 0 { BotSectionsMoveMenu(sessionId: conversation.sessionId, title: store.title(of: conversation)) }
+                        if item.depth == 0, let acted, acted.isBot { MexericaBotProjectMenu(bot: acted, title: store.title(of: conversation)) }
                         if let acted { rowActions(acted, tinted: false) }
                     } preview: {
                         BotConversationPreview(conversation: conversation, title: store.title(of: conversation))
@@ -702,7 +706,7 @@ struct ChannelRow: View {
                     }
                 }
         } accessory: {
-            EmptyView()
+            MexericaProjectTag(projectId: store.bot(of: channel)?.mexericaProjectId)
         }
     }
 }

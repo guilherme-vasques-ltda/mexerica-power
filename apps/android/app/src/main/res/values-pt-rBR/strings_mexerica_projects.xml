@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Team projects with GitHub repositories (MEP-500). -->
+<resources>
+    <string name="mexerica_projects_title">Projetos</string>
+    <string name="mexerica_projects_leave">Sair do projeto</string>
+    <string name="mexerica_projects_failed">Não foi possível salvar. Tente de novo.</string>
+    <string name="mexerica_projects_empty">Ainda não há projetos. Um projeto junta os repositórios do GitHub da equipe, cada um com uma branch, com instruções para toda tarefa nele.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d repositório</item>
+        <item quantity="other">%1$d repositórios</item>
+    </plurals>
+    <string name="mexerica_projects_new">Novo projeto</string>
+    <string name="mexerica_projects_who_team">Toda a equipe</string>
+    <string name="mexerica_projects_who_me">Só eu</string>
+    <string name="mexerica_projects_who_members">Pessoas que eu escolher</string>
+    <string name="mexerica_projects_edit">Editar projeto</string>
+    <string name="mexerica_projects_folder">Pasta em cada computador: %1$s</string>
+    <string name="mexerica_projects_repos">Repositórios do GitHub</string>
+    <string name="mexerica_projects_no_repos">Ainda não há repositórios.</string>
+    <string name="mexerica_projects_instructions">Instruções do projeto</string>
+    <string name="mexerica_projects_inside">Tarefas e Bots nele</string>
+    <string name="mexerica_projects_inside_empty">Nada aberto neste projeto ainda.</string>
+    <string name="mexerica_projects_new_task">Nova tarefa neste projeto</string>
+    <string name="mexerica_projects_name">Nome do projeto</string>
+    <string name="mexerica_projects_branch">Branch</string>
+    <string name="mexerica_projects_remove_repo">Tirar %1$s</string>
+    <string name="mexerica_projects_loading_repos">Carregando repositórios…</string>
+    <string name="mexerica_projects_no_more_repos">Não há mais repositórios. Conecte o GitHub em Configurações para ver outros.</string>
+    <string name="mexerica_projects_add_repo">Vincular um repositório do GitHub</string>
+    <string name="mexerica_projects_who">Quem vê</string>
+    <string name="mexerica_projects_shared_bots">Bots com quem outras pessoas conversam só entram em projetos que a equipe toda vê.</string>
+    <string name="mexerica_projects_delete">Apagar projeto</string>
+    <string name="mexerica_projects_create">Criar projeto</string>
+    <string name="mexerica_projects_save">Salvar</string>
+    <string name="mexerica_projects_delete_title">Apagar %1$s?</string>
+    <string name="mexerica_projects_delete_body">As tarefas e os Bots continuam, sem o projeto. Os clones que já estão nos computadores não são apagados.</string>
+    <string name="mexerica_projects_bot_menu">Projeto</string>
+    <string name="mexerica_projects_bot_title">Projeto de %1$s</string>
+    <string name="mexerica_projects_none">Sem projeto</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Team projects with GitHub repositories (MEP-500). -->
+<resources>
+    <string name="mexerica_projects_title">Proyek</string>
+    <string name="mexerica_projects_leave">Keluar dari proyek</string>
+    <string name="mexerica_projects_failed">Tidak dapat menyimpan. Coba lagi.</string>
+    <string name="mexerica_projects_empty">Belum ada proyek. Proyek mengumpulkan repositori GitHub tim, masing-masing dengan satu branch, beserta instruksi untuk setiap tugas.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">%1$d repositori</item>
+        <item quantity="other">%1$d repositori</item>
+    </plurals>
+    <string name="mexerica_projects_new">Proyek baru</string>
+    <string name="mexerica_projects_who_team">Seluruh tim</string>
+    <string name="mexerica_projects_who_me">Hanya saya</string>
+    <string name="mexerica_projects_who_members">Orang yang saya pilih</string>
+    <string name="mexerica_projects_edit">Edit proyek</string>
+    <string name="mexerica_projects_folder">Folder di setiap komputer: %1$s</string>
+    <string name="mexerica_projects_repos">Repositori GitHub</string>
+    <string name="mexerica_projects_no_repos">Belum ada repositori.</string>
+    <string name="mexerica_projects_instructions">Instruksi proyek</string>
+    <string name="mexerica_projects_inside">Tugas dan Bot di dalamnya</string>
+    <string name="mexerica_projects_inside_empty">Belum ada yang dibuka di proyek ini.</string>
+    <string name="mexerica_projects_new_task">Tugas baru di proyek ini</string>
+    <string name="mexerica_projects_name">Nama proyek</string>
+    <string name="mexerica_projects_branch">Branch</string>
+    <string name="mexerica_projects_remove_repo">Hapus %1$s</string>
+    <string name="mexerica_projects_loading_repos">Memuat repositori…</string>
+    <string name="mexerica_projects_no_more_repos">Tidak ada repositori lain. Hubungkan GitHub di Pengaturan untuk melihat lebih banyak.</string>
+    <string name="mexerica_projects_add_repo">Tautkan repositori GitHub</string>
+    <string name="mexerica_projects_who">Siapa yang melihat</string>
+    <string name="mexerica_projects_shared_bots">Bot yang diajak bicara orang lain hanya bisa masuk ke proyek yang dilihat seluruh tim.</string>
+    <string name="mexerica_projects_delete">Hapus proyek</string>
+    <string name="mexerica_projects_create">Buat proyek</string>
+    <string name="mexerica_projects_save">Simpan</string>
+    <string name="mexerica_projects_delete_title">Hapus %1$s?</string>
+    <string name="mexerica_projects_delete_body">Tugas dan Bot-nya tetap ada, tanpa proyek. Klon yang sudah ada di komputer tidak dihapus.</string>
+    <string name="mexerica_projects_bot_menu">Proyek</string>
+    <string name="mexerica_projects_bot_title">Proyek untuk %1$s</string>
+    <string name="mexerica_projects_none">Tanpa proyek</string>
+</resources>

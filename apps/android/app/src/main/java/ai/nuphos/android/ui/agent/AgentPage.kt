@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -208,9 +209,11 @@ fun AgentPage(
         }
     }
     val noProject = stringResource(R.string.agent_no_project)
-    val tree = remember(listedConversations, foldedIds, account, noProject) {
+    val serverProjects = ai.nuphos.android.mexerica.home.LocalMexericaHome.current?.projects?.projects.orEmpty()
+    val tree = remember(listedConversations, foldedIds, account, noProject, serverProjects) {
         ConversationNesting.nest(
-            ConversationNesting.withProjects(listedConversations, noProject),
+            ai.nuphos.android.mexerica.projects.ProjectsContract.withServerProjects(
+                ConversationNesting.withProjects(listedConversations, noProject), serverProjects, noProject),
             foldedIds.toSet(),
             account,
             groupSections = false,
