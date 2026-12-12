@@ -74,6 +74,11 @@ const KEPT: { file: string; text: string; reason: string }[] = [
     reason: 'markers found again in the Codex config file',
   },
   {
+    file: 'electron/main/local-runtime/cli-browser.ts',
+    text: 'Nuphos CLI',
+    reason: 'tool name written in the HAR file',
+  },
+  {
     file: 'electron/main/local-runtime/browser-tabs.ts',
     text: 'Nuphos Desktop',
     reason: 'tool name written in the HAR file',
@@ -94,18 +99,10 @@ const KEPT: { file: string; text: string; reason: string }[] = [
     reason: 'error of development builds only',
   },
   {
-    file: 'electron/main/local-runtime/cli-auto-update.ts',
-    text: '',
-    reason: 'log line of the CLI (MEP-9)',
-  },
-  {
     file: 'src/views/bind-account/submit-cloud.ts',
     text: 'roleName/Nuphos',
     reason: 'example of the cloud role name the backend creates, which keeps the upstream name',
   },
-  { file: 'electron/main/local-runtime/cli-browser.ts', text: '', reason: 'CLI text (MEP-9)' },
-  { file: 'electron/main/local-runtime/cli-host.ts', text: '', reason: 'CLI text (MEP-9)' },
-  { file: 'electron/main/local-runtime/cli-sign-in.ts', text: '', reason: 'CLI text (MEP-9)' },
   {
     file: 'electron/main/ssh-join-core.ts',
     text: '',

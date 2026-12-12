@@ -52,6 +52,7 @@ import { OpenabProcess } from './openab-process.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
 import { agentHostDeps } from './vault-token.ts'
 import { VncStream } from './vnc-stream.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
@@ -278,10 +279,15 @@ if (!deviceCredential)
   setInterval(() => {
     const fresh = currentToken()
 
-    if (!stopping && fresh !== signedIn) stop('Signed out of Nuphos; stopping the local runtimes.')
+    if (!stopping && fresh !== signedIn)
+      stop(brandText('Signed out of Nuphos; stopping the local runtimes.'))
   }, 2_000)
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => stop())
-console.log(`Running this computer's agents for Nuphos as "${device.label}". Press Ctrl-C to stop.`)
+console.log(
+  brandText(
+    `Running this computer's agents for Nuphos as "${device.label}". Press Ctrl-C to stop.`,
+  ),
+)
 console.log(
   'Agents you move onto this computer can be continued by anyone in that team, and their messages run commands here.',
 )

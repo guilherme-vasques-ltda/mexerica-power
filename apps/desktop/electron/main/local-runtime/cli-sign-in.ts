@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { findAgentCli } from './agent-cli.ts'
 import { agentCliEnv } from './config.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { prepareAgentHome } from './agent-home.ts'
 import type { LocalRuntimeController } from './controller.ts'
@@ -29,8 +30,10 @@ export async function signInClaude(
   if (!cliPath || !agentHome) return
   console.log(
     process.platform === 'darwin'
-      ? 'Sign Claude Code in for Nuphos (updates the Claude login used by your terminal):'
-      : 'Sign Claude Code in for Nuphos (a separate sign-in from your own terminal):',
+      ? brandText(
+          'Sign Claude Code in for Nuphos (updates the Claude login used by your terminal):',
+        )
+      : brandText('Sign Claude Code in for Nuphos (a separate sign-in from your own terminal):'),
   )
   await new Promise((resolve) => {
     spawn(cliPath, ['auth', 'login', '--claudeai'], {
