@@ -1,4 +1,14 @@
 import { config } from '@/config'
+import { brandPayload } from '@/mexerica/brand'
+
+// What people read in Discord shows the brand name; a body that is not JSON goes as it is.
+function brandJsonBody(body: string): string {
+  try {
+    return JSON.stringify(brandPayload(JSON.parse(body)))
+  } catch {
+    return body
+  }
+}
 
 type DiscordApiErrorBody = { message?: string; code?: number; retry_after?: number }
 
@@ -21,10 +31,13 @@ export async function discordApi<T>(path: string, init: RequestInit = {}): Promi
     const headers = new Headers(init.headers)
 
     headers.set('Authorization', `Bot ${token}`)
+    const shown = typeof init.body === 'string' ? brandJsonBody(init.body) : init.body
+
     // A multipart upload carries its own boundary.
     if (!(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
     const response = await fetch(`${config.discord.apiBaseUrl}${path}`, {
       ...init,
+      body: shown,
       headers,
     })
 
@@ -218,7 +231,7 @@ async function interactionRequest(path: string, method: string, body: unknown): 
   const response = await fetch(`${config.discord.apiBaseUrl}${path}`, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify(brandPayload(body)),
     signal: AbortSignal.timeout(10_000),
   })
 

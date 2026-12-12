@@ -1,5 +1,6 @@
 import { AppError } from '@/lib/errors'
 import { slackApi, slackApiGet } from '@/lib/slack/api/client'
+import { brandPayload } from '@/mexerica/brand'
 
 import type { SlackApiResponse } from '@/lib/slack/api/client'
 
@@ -139,7 +140,7 @@ export async function postSlackResponseUrl(
       method: 'POST',
       signal: AbortSignal.timeout(10_000),
       headers: { 'content-type': 'application/json; charset=utf-8' },
-      body: JSON.stringify(body),
+      body: JSON.stringify(brandPayload(body)),
     })
   } catch (err) {
     throw new AppError(
