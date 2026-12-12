@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Envia um AAB assinado a faixa interna da Play (conta de servico so pelo nome da variavel).
-// Uso: enviar-play.mjs --check | --enviar <arquivo.aab> [--notas "..."]
+// Uso: enviar-play.mjs --check | --enviar <arquivo.aab> --version-code <n> [--notas "..."]
 import { createSign } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 
@@ -13,7 +13,14 @@ function serviceAccount() {
   const raw = process.env.MEXERICA_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
 
   if (!raw) throw new Error('Falta a variavel MEXERICA_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON')
-  const json = JSON.parse(raw)
+
+  let json
+
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    throw new Error('MEXERICA_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON nao e um JSON valido')
+  }
 
   if (!json.client_email || !json.private_key)
     throw new Error('JSON da conta de servico incompleto')
@@ -87,15 +94,6 @@ async function api(path, init = {}) {
   }
 
   return body
-}
-
-async function aabVersionCode(bytes) {
-  // Best effort: o chamador pode passar --version-code; sem ele, procuramos o
-  // inteiro no manifesto binario decodificado como texto.
-  const text = bytes.toString('latin1')
-  const match = text.match(/versionCode\D*(\d{4,})/)
-
-  return match ? Number(match[1]) : null
 }
 
 async function uploadBundle(editId, bytes) {
@@ -177,12 +175,13 @@ async function main() {
       return
     }
     if (mode !== '--enviar' || !file)
-      throw new Error('Uso: --check ou --enviar <arquivo.aab> [--notas "..."] [--version-code N]')
+      throw new Error('Uso: --check ou --enviar <arquivo.aab> --version-code <n> [--notas "..."]')
+
+    if (!versionCodeArg || !Number.isInteger(Number(versionCodeArg)))
+      throw new Error('--version-code e obrigatorio (numero inteiro)')
 
     const bytes = readFileSync(file)
-    const versionCode = versionCodeArg ? Number(versionCodeArg) : await aabVersionCode(bytes)
-
-    if (!versionCode) throw new Error('Nao consegui ler o versionCode do AAB; passe --version-code')
+    const versionCode = Number(versionCodeArg)
 
     if (released.has(versionCode)) {
       console.log(`versionCode ${versionCode} ja esta na faixa ${TRACK}; nada enviado`)
