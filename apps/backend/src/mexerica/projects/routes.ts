@@ -1,0 +1,110 @@
+// Projects (MEP-500), mounted at /teams/:teamId/mexerica-projects: a team's GitHub repositories,
+// one branch each, with instructions and who sees them; tasks and Bots open inside one. Announced
+// on /capabilities; a server without them answers 404 and the apps keep their local folders.
+import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+import { getTeamMembers } from '@/lib/identity/teams'
+import { zv } from '@/lib/validate'
+
+import { moveBot } from './conversation'
+import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
+import {
+  createProject,
+  deleteProject,
+  listProjects,
+  readProject,
+  serializeProject,
+  updateProject,
+} from './service'
+import { mongoProjectStore } from './store'
+
+import type { ProjectActor, ProjectDeps } from './service'
+import type { TeamAuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+/** What this server supports: an app that finds a key missing hides that part. */
+export const MEXERICA_PROJECTS_CAPABILITIES = { projects: 1, botProjects: 1 } as const
+
+type Env = { Variables: TeamAuthVariables }
+
+const liveDeps: ProjectDeps = {
+  store: mongoProjectStore,
+  memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
+  now: () => new Date(),
+}
+
+const actor = (c: Context<Env>): ProjectActor => ({
+  teamId: c.get('teamId'),
+  userId: c.get('userId'),
+  role: c.get('teamRole'),
+})
+const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
+const bot = zv('param', z.object({ sessionId: z.string().min(1).max(128) }))
+
+export function createProjectRoutes(deps: Partial<ProjectDeps> & { move?: typeof moveBot } = {}) {
+  const live = { ...liveDeps, ...deps }
+  const move = deps.move ?? moveBot
+  const app = new Hono<Env>()
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    if (c.get('agentRun') || c.get('previewConversationOwnerUserId'))
+      throw new AppError(403, 'project_people_only', 'Projects are managed by people')
+    await next()
+  })
+  app.use(
+    '*',
+    bodyLimit({
+      maxSize: 64_000,
+      onError: () => {
+        throw new AppError(413, 'payload_too_large', 'The project is too large')
+      },
+    }),
+  )
+
+  app.get('/capabilities', (c) => c.json(MEXERICA_PROJECTS_CAPABILITIES))
+  app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
+  app.post('/', zv('json', createProjectSchema), async (c) => {
+    const who = actor(c)
+
+    return c.json(serializeProject(await createProject(live, who, c.req.valid('json')), who), 201)
+  })
+  app.put('/bots/:sessionId', bot, zv('json', linkBotSchema), async (c) => {
+    const who = actor(c)
+
+    await move(
+      { ...who, sessionId: c.req.valid('param').sessionId, ...c.req.valid('json') },
+      live.store,
+    )
+
+    return c.body(null, 204)
+  })
+  app.get('/:projectId', project, async (c) => {
+    const who = actor(c)
+
+    return c.json(
+      serializeProject(await readProject(live, who, c.req.valid('param').projectId), who),
+    )
+  })
+  app.patch('/:projectId', project, zv('json', updateProjectSchema), async (c) => {
+    const who = actor(c)
+    const saved = await updateProject(
+      live,
+      who,
+      c.req.valid('param').projectId,
+      c.req.valid('json'),
+    )
+
+    return c.json(serializeProject(saved, who))
+  })
+  app.delete('/:projectId', project, async (c) => {
+    await deleteProject(live, actor(c), c.req.valid('param').projectId)
+
+    return c.body(null, 204)
+  })
+
+  return app
+}

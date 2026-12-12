@@ -1,0 +1,170 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { randomUUID } from 'node:crypto'
+
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db'
+import { closeDb, connectDb } from '@/lib/db'
+
+import { PROJECTS_TEAM_DATA } from '../team-data/projects-data'
+
+import { moveBot, placeNewTask } from './conversation'
+import { projectBlock } from './prompt'
+import { mongoProjectStore as store, projects } from './store'
+
+import type { ProjectDoc } from './schema'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const ana = new ObjectId().toHexString()
+const bia = new ObjectId().toHexString()
+const at = new Date('2026-12-12T18:00:00Z')
+const opening = { messages: [{ id: 'm1', role: 'user' as const, parts: [] }] }
+
+function project(over: Partial<ProjectDoc> = {}): ProjectDoc {
+  return {
+    _id: randomUUID(),
+    teamId: team,
+    name: 'Power',
+    folder: `power-${randomUUID().slice(0, 8)}`,
+    repos: [{ fullName: 'acme/app', branch: 'main' }],
+    instructions: '',
+    visibility: 'team',
+    memberIds: [],
+    createdBy: ana,
+    revision: 1,
+    createdAt: at,
+    updatedAt: at,
+    ...over,
+  }
+}
+
+async function conversation(over: Record<string, unknown> = {}) {
+  const sessionId = randomUUID()
+
+  await agentConversations().insertOne({
+    sessionId,
+    userId: ana,
+    teamId: team,
+    title: 't',
+    firstMessage: '',
+    messageCount: 0,
+    ...over,
+  } as never)
+
+  return sessionId
+}
+
+const projectOf = async (sessionId: string) =>
+  (await agentConversations().findOne({ sessionId }))?.mexericaProjectId
+
+describe.skipIf(!mongoEnabled)('projects in Mongo', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    await projects().deleteMany({ teamId: team })
+    await agentConversations().deleteMany({ teamId: team })
+    await closeDb()
+  })
+
+  test('one folder per team, and changes land only over the revision read', async () => {
+    const first = project()
+
+    expect(await store.insert(first)).toBe(true)
+    expect(await store.insert(project({ folder: first.folder }))).toBe(false)
+    expect((await store.update(team, first._id, 1, { name: 'P2' }, at))?.revision).toBe(2)
+    expect(await store.update(team, first._id, 1, { name: 'P3' }, at)).toBeNull()
+    expect(await store.get(new ObjectId().toHexString(), first._id)).toBeNull()
+  })
+
+  test('a new task opens in a project its owner sees, once', async () => {
+    const open = project()
+    const hidden = project({ visibility: 'private', createdBy: bia })
+
+    await store.insert(open)
+    await store.insert(hidden)
+    const task = await conversation()
+    const other = await conversation()
+
+    const place = (sessionId: string, projectId: unknown, over: Record<string, unknown> = {}) =>
+      placeNewTask(
+        { ...opening, mexericaProjectId: projectId as string, ...over },
+        { sessionId, teamId: team, userId: ana, actor: ana },
+      )
+
+    expect(await place(other, hidden._id)).toBe(false)
+    expect(await place(other, { $ne: 1 })).toBe(false)
+    expect(await place(other, open._id, { resume: true })).toBe(false)
+    expect(
+      await placeNewTask(
+        { ...opening, mexericaProjectId: open._id },
+        { sessionId: other, teamId: team, userId: ana, actor: bia },
+      ),
+    ).toBe(false)
+    expect(await projectOf(other)).toBeUndefined()
+    expect(await place(task, open._id)).toBe(true)
+    expect(await place(task, hidden._id)).toBe(false)
+    expect(await projectOf(task)).toBe(open._id)
+
+    const block = await projectBlock(await agentConversations().findOne({ sessionId: task }))
+
+    expect(block).toContain('acme/app')
+  })
+
+  test('only its owner moves a Bot, and a task is no Bot', async () => {
+    const open = project()
+
+    await store.insert(open)
+    const bot = await conversation({ avatar: '05-rembrandt' })
+    const task = await conversation()
+
+    await expect(
+      moveBot({ sessionId: bot, teamId: team, userId: bia, projectId: open._id }),
+    ).rejects.toThrow()
+    await expect(
+      moveBot({ sessionId: task, teamId: team, userId: ana, projectId: open._id }),
+    ).rejects.toThrow()
+    await moveBot({ sessionId: bot, teamId: team, userId: ana, projectId: open._id })
+    expect(await projectOf(bot)).toBe(open._id)
+    await moveBot({ sessionId: bot, teamId: team, userId: ana, projectId: null })
+    expect(await projectOf(bot)).toBeUndefined()
+  })
+
+  test('a block disappears once its owner can no longer see the project', async () => {
+    const shared = project({ visibility: 'members', createdBy: bia, memberIds: [ana] })
+
+    await store.insert(shared)
+    const task = await conversation({ mexericaProjectId: shared._id })
+
+    expect(await projectBlock(await agentConversations().findOne({ sessionId: task }))).not.toBe('')
+    await store.update(team, shared._id, 1, { memberIds: [] }, at)
+    expect(await projectBlock(await agentConversations().findOne({ sessionId: task }))).toBe('')
+  })
+
+  test('erasing a person keeps team projects and drops their own', async () => {
+    const person = new ObjectId().toHexString()
+    const own = project({ visibility: 'private', createdBy: person })
+    const teamWide = project({ createdBy: person })
+    const listed = project({ visibility: 'members', memberIds: [person, bia] })
+
+    for (const doc of [own, teamWide, listed]) await store.insert(doc)
+    await PROJECTS_TEAM_DATA.eraseAccount?.(person)
+
+    expect(await store.get(team, own._id)).toBeNull()
+    expect((await store.get(team, teamWide._id))?.createdBy).toBe('')
+    expect((await store.get(team, listed._id))?.memberIds).toEqual([bia])
+  })
+
+  test('erasing the team drops all its projects', async () => {
+    const otherTeam = new ObjectId().toHexString()
+    const kept = project({ teamId: otherTeam })
+
+    await store.insert(kept)
+    await PROJECTS_TEAM_DATA.eraseTeam?.(team)
+    expect(await store.list(team)).toEqual([])
+    expect(await store.get(otherTeam, kept._id)).not.toBeNull()
+    await projects().deleteMany({ teamId: otherTeam })
+  })
+})

@@ -19,6 +19,7 @@ import {
   teamConnectionNameRoutes,
 } from '@/mexerica/connection-name-routes'
 import { createMexericaHomeRoutes } from '@/mexerica/home/routes'
+import { createProjectRoutes } from '@/mexerica/projects/routes'
 import { createSkillPackRoutes } from '@/mexerica/skill-packs/routes'
 import { requireTeamMember } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -288,5 +289,6 @@ teamScoped.route('/skills', teamSkillsRoutes)
 teamScoped.route('/berga', createBergaRoutes())
 teamScoped.route('/mexerica-skill-packs', createSkillPackRoutes())
 teamScoped.route('/mexerica-home', createMexericaHomeRoutes())
+teamScoped.route('/mexerica-projects', createProjectRoutes())
 teamScoped.route('/database-connections', databaseConnectionsRoutes)
 teamsRoutes.route('/:teamId', teamScoped)

@@ -1,0 +1,67 @@
+import { MongoServerError } from 'mongodb'
+
+import { db } from '@/lib/db'
+
+import type { ProjectDoc } from './schema'
+
+export const projects = () => db().collection<ProjectDoc>('mexerica_projects')
+
+export type ProjectChanges = Partial<
+  Pick<ProjectDoc, 'name' | 'repos' | 'instructions' | 'visibility' | 'memberIds'>
+>
+
+export type ProjectStore = {
+  list(teamId: string): Promise<ProjectDoc[]>
+  get(teamId: string, id: string): Promise<ProjectDoc | null>
+  /** Saves a new project; false when its folder is taken in the team. */
+  insert(doc: ProjectDoc): Promise<boolean>
+  /** Saves over `expectedRevision`; null when another change landed first. */
+  update(
+    teamId: string,
+    id: string,
+    expectedRevision: number,
+    changes: ProjectChanges,
+    now: Date,
+  ): Promise<ProjectDoc | null>
+  remove(teamId: string, id: string): Promise<boolean>
+}
+
+let indexes: Promise<unknown> | undefined
+
+function ready() {
+  indexes ??= Promise.all([
+    projects().createIndex(
+      { teamId: 1, folder: 1 },
+      { unique: true, name: 'mexerica_projects_folder' },
+    ),
+    projects().createIndex({ memberIds: 1 }, { name: 'mexerica_projects_members' }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
+
+export const mongoProjectStore: ProjectStore = {
+  list: (teamId) => projects().find({ teamId }).sort({ createdAt: 1, _id: 1 }).limit(500).toArray(),
+  get: (teamId, id) => projects().findOne({ _id: id, teamId }),
+  async insert(doc) {
+    await ready()
+    try {
+      await projects().insertOne(doc)
+
+      return true
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) return false
+      throw error
+    }
+  },
+  update: (teamId, id, expectedRevision, changes, now) =>
+    projects().findOneAndUpdate(
+      { _id: id, teamId, revision: expectedRevision },
+      { $set: { ...changes, updatedAt: now }, $inc: { revision: 1 } },
+      { returnDocument: 'after' },
+    ),
+  remove: async (teamId, id) => (await projects().deleteOne({ _id: id, teamId })).deletedCount > 0,
+}

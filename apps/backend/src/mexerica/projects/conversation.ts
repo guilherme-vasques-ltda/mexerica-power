@@ -1,0 +1,81 @@
+// A task or Bot inside a project (MEP-500). A task gets its project with its first message and
+// keeps it; a Bot's owner may move it into a project, or out, at any time.
+import { agentConversations } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
+import { isFirstTurn } from '@/routes/agent/chat-permission-mode'
+
+import { canSeeProject } from './access'
+import { PROJECT_ID } from './schema'
+import { mongoProjectStore } from './store'
+
+import type { ProjectStore } from './store'
+import type { AgentChatBody } from '@/routes/agent/types'
+
+type Sent = Pick<AgentChatBody, 'mexericaProjectId' | 'resume' | 'messages' | 'baseIndex'>
+type NewTask = { sessionId: string; teamId: string; userId: string; actor: string }
+
+/**
+ * Places a new task in the project its owner picked with the first message. Anyone else's message,
+ * a later one, a project the owner cannot see, or an id that is not one leaves it as it is: the
+ * turn still runs.
+ */
+export async function placeNewTask(
+  body: Sent,
+  task: NewTask,
+  store: ProjectStore = mongoProjectStore,
+) {
+  const { sessionId, teamId, userId, actor } = task
+  const projectId: unknown = body.mexericaProjectId
+
+  if (projectId === undefined || actor !== userId || !isFirstTurn(body, null)) return false
+  if (typeof projectId !== 'string' || !PROJECT_ID.test(projectId)) return false
+  try {
+    const project = await store.get(teamId, projectId)
+
+    if (!project || !canSeeProject(project, userId)) return false
+    const placed = await agentConversations().updateOne(
+      { sessionId, teamId, userId, mexericaProjectId: { $exists: false } },
+      { $set: { mexericaProjectId: projectId } },
+    )
+
+    return placed.modifiedCount > 0
+  } catch (error) {
+    logEvent('warn', 'mexerica.projects.place_failed', {
+      team_id: teamId,
+      message: error instanceof Error ? error.message : String(error),
+    })
+
+    return false
+  }
+}
+
+type BotMove = { sessionId: string; teamId: string; userId: string; projectId: string | null }
+
+export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectStore) {
+  const { sessionId, teamId, userId, projectId } = move
+  const bot = await agentConversations().findOne(
+    { sessionId, teamId },
+    { projection: { userId: 1, avatar: 1 } },
+  )
+
+  if (!bot?.avatar) throw new AppError(404, 'bot_not_found', 'Bot not found')
+  if (bot.userId !== userId)
+    throw new AppError(403, 'forbidden', 'Only its owner moves a Bot into a project')
+  if (projectId === null) {
+    await agentConversations().updateOne(
+      { sessionId, teamId },
+      { $unset: { mexericaProjectId: '' } },
+    )
+
+    return
+  }
+  const project = await store.get(teamId, projectId)
+
+  if (!project || !canSeeProject(project, userId))
+    throw new AppError(404, 'project_not_found', 'Project not found')
+  await agentConversations().updateOne(
+    { sessionId, teamId },
+    { $set: { mexericaProjectId: projectId } },
+  )
+}

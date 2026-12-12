@@ -13,6 +13,7 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { placeNewTask } from '@/mexerica/projects/conversation'
 import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
 
@@ -203,6 +204,7 @@ export function launchAcceptedChatTurn(args: {
           },
           { $set: { workspace: { kind: 'folder', path: body.workspace.path, runtimeId } } },
         )
+      await placeNewTask(body, { sessionId, teamId, userId: run.userId, actor: chatCtx.userId })
       const outcome = await chatTurnOrReaction({
         run,
         sessionId,
