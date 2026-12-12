@@ -848,6 +848,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         }
                         is ChannelItem.Time -> TimeDivider(item.at)
                         is ChannelItem.Paused -> PausedLine(item.text)
+                        is ChannelItem.ReplyFailed -> ai.nuphos.android.mexerica.replyfailure.ReplyFailedLine(session, item, viewerId, scope, allowed)
                         is ChannelItem.Record -> RecordLine(item.text)
                         is ChannelItem.AnsweredInInbox -> AnsweredInInboxLine(item.post.isMine(viewerId))
                         is ChannelItem.Typing -> Unit

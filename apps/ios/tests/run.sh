@@ -11,6 +11,9 @@ bash tests/auth-session.sh
 
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
+# A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
+swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
+"$test_dir/reply-failure-tests"
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 # Connect your AI: which sign-in option and which runtime is a card (MEP-271).
 swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/LinuxLocalized.swift tests/ConnectAiCardsTests.swift -o "$test_dir/connect-ai-cards-tests"

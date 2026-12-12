@@ -303,6 +303,9 @@ data class AgentConversationDetail(
         @Serializable(with = InstantAsStringSerializer::class) val at: Instant,
         val text: String,
         val kind: String? = null,
+        /** `agent_reply_failed` only: the Bot, and why it could not reply (MEP-430). */
+        val agentId: String? = null,
+        val reason: String? = null,
     )
     @Serializable
     data class ActiveRun(

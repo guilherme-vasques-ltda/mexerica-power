@@ -160,7 +160,8 @@ object NuphosApi {
         sessionId: String,
         tail: Int = 100,
         runtimeState: Boolean = true,
-    ): AgentConversationDetail = conversationDetail(Http.client, token, teamId, sessionId, tail, runtimeState)
+        extra: List<Pair<String, String>> = emptyList(),
+    ): AgentConversationDetail = conversationDetail(Http.client, token, teamId, sessionId, tail, runtimeState, extra)
 
     internal suspend fun conversationDetail(
         client: OkHttpClient,
@@ -169,10 +170,11 @@ object NuphosApi {
         sessionId: String,
         tail: Int = 100,
         runtimeState: Boolean = true,
+        extra: List<Pair<String, String>> = emptyList(),
     ): AgentConversationDetail = get(
         "agent/conversations/$sessionId",
         token,
-        listOf("teamId" to teamId, "tail" to tail.toString()) + if (runtimeState) emptyList<Pair<String, String>>() else listOf("runtimeState" to "omit"),
+        listOf("teamId" to teamId, "tail" to tail.toString()) + (if (runtimeState) emptyList<Pair<String, String>>() else listOf("runtimeState" to "omit")) + extra,
         timeoutSeconds = 20,
         forbiddenIsUnauthorized = false,
         transport = client,

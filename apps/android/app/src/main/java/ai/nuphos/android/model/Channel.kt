@@ -155,6 +155,7 @@ data class ChannelPost(
             events.forEach { event ->
                 val key = "paused.${event.at.toEpochMilli()}"
                 if (event.kind == "agents_paused") rows += Timed(event.at, rows.size, ChannelItem.Paused(key, event.text))
+                ChannelItem.ReplyFailed.of(event, posts)?.let { rows += Timed(event.at, rows.size, it) }
             }
             // A question sits where it was asked, as on Desktop.
             questions.forEach { question ->
@@ -177,6 +178,17 @@ sealed class ChannelItem {
     data class Time(override val key: String, val at: Instant) : ChannelItem()
     /** A line from the chat itself: its loop guard paused agents. */
     data class Paused(override val key: String, val text: String) : ChannelItem()
+    /** A Bot could not reply to [post], the person's last text before it; null when it cannot be sent again (MEP-430). */
+    data class ReplyFailed(override val key: String, val reason: String, val post: ChannelPost?) : ChannelItem() {
+        companion object {
+            /** Only a record that names its reason, which the server sends only when asked. */
+            fun of(event: AgentConversationDetail.TimelineEvent, posts: List<ChannelPost>): ReplyFailed? {
+                if (event.kind != ai.nuphos.android.mexerica.replyfailure.ReplyFailure.KIND || event.agentId == null || event.reason == null) return null
+                val last = posts.lastOrNull { !it.isAgent && !it.isRecord && !it.sending && (it.sentAt ?: Instant.MIN) <= event.at }
+                return ReplyFailed("failed.${event.agentId}", event.reason, last?.takeIf { it.uploads.isEmpty() && it.text.isNotEmpty() })
+            }
+        }
+    }
     /** "Answered in Inbox", under the last post of a person's answers to one question card. */
     data class AnsweredInInbox(val post: ChannelPost) : ChannelItem() { override val key get() = "answered.${post.id}" }
     /** A record Nuphos left in the chat: an answer to a question, or a new owner. */

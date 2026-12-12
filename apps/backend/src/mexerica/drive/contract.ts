@@ -28,7 +28,14 @@ export type DriveComment = {
   /** Its text is on a computer that is off, or could not be read now (MEP-427). */
   unavailable?: boolean
 }
+/** Where the open revision is kept: the payer's own bucket, a computer, the operator's or this server's. */
+export type DrivePlace = 'own' | 'computer' | 'operator' | 'server'
+export type DriveHost = { id: string; label: string; state: 'ready' | 'outdated' | 'off' }
 export type DriveDoc = DriveEntry & {
+  place?: DrivePlace
+  placeLabel?: string
+  /** The computer is the reader's own. */
+  placeMine?: true
   sequence?: number
   withdrawKey?: string
   content: string
@@ -41,6 +48,8 @@ export type DriveInput = DriveTarget & {
   content: string
   folder: string
   template: boolean
+  /** The payer's computer for their first document there, after `drive_choose_host`. */
+  host?: string
 }
 export type DriveAction =
   | {

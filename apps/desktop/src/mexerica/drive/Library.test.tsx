@@ -71,11 +71,25 @@ let outage = false
 let saved = false
 let uploaded = false
 let openChat: (key: string) => void
+let ownPlace = false
+let chooseHost = false
+let placed: Partial<DriveDoc> = {}
+let readFailure: string | undefined
+
+const refusal = (code: string) =>
+  `__ATLAS_API_ERROR__${JSON.stringify({ message: 'refused', code })}`
 
 function respond(op: DriveOperation) {
   switch (op.kind) {
     case 'capabilities':
-      return { botStorageDocuments: enabled }
+      return { botStorageDocuments: enabled, ...(ownPlace ? { driveOwnPlace: true } : {}) }
+    case 'hosts':
+      return {
+        hosts: [
+          { id: 'mac', label: 'Mac da Ana', state: 'ready' },
+          { id: 'old', label: 'Notebook', state: 'outdated' },
+        ],
+      }
     case 'choices':
       return { bots: [{ id: 'owned', name: 'Bot' }], users: [], groups: [] }
     case 'list':
@@ -94,7 +108,7 @@ function respond(op: DriveOperation) {
     case 'change':
       return { ...doc, grants: [] }
     case 'read':
-      return op.version === 'wiki' ? { ...snapshot, withdrawKey } : doc
+      return op.version === 'wiki' ? { ...snapshot, withdrawKey } : { ...doc, ...placed }
     case 'withdraw':
       withdrawn = true
 
@@ -125,6 +139,10 @@ Object.assign(dom, {
       assert.equal(teamId, op.kind === 'capabilities' ? '' : 'team')
       calls.push(op)
       if (outage && op.kind === 'read') return { ok: false, status: 503, message: 'unavailable' }
+      if (readFailure && op.kind === 'read')
+        return { ok: false, status: 503, message: refusal(readFailure) }
+      if (chooseHost && op.kind === 'create' && !op.input.host)
+        return { ok: false, status: 409, message: refusal('drive_choose_host') }
 
       return { ok: true, value: respond(op) }
     },
@@ -218,6 +236,10 @@ afterEach(async () => {
   withdrawn = false
   saved = false
   uploaded = false
+  ownPlace = false
+  chooseHost = false
+  placed = {}
+  readFailure = undefined
   calls.length = 0
   messages.length = 0
   chats.length = 0
@@ -465,4 +487,79 @@ test('create validates folder segments before submitting and normalizes NFC', as
   }
   await click('Create')
   assert.equal(calls.find((op) => op.kind === 'create')?.input.folder, 'Café')
+})
+
+test('a first document waits for the computer its payer picks, keeping the draft', async () => {
+  ownPlace = true
+  chooseHost = true
+  await render('team.documents')
+  await click('Use template')
+  await click('Create')
+  assert.match(container.textContent, /Computer that keeps your documents/)
+  assert.equal(button('Create')?.disabled, true)
+  const triggers = [...container.querySelectorAll<HTMLElement>('[role="combobox"]')]
+
+  await act(async () => triggers.at(-1)!.click())
+  const options = [...dom.document.querySelectorAll('[role="option"]')]
+
+  assert.deepEqual(
+    options.map((option) => [option.textContent, option.getAttribute('aria-disabled')]),
+    [
+      ['Mac da Ana', null],
+      ['Notebook · needs an update', 'true'],
+    ],
+  )
+  await act(async () => (options[0] as unknown as HTMLElement).click())
+  await click('Create')
+  const created = calls.filter((op) => op.kind === 'create')
+
+  assert.equal(created.length, 2)
+  assert.equal(created[1]!.input.host, 'mac')
+  assert.equal(created[1]!.input.title, 'Copy of Draft')
+  assert.equal(created[1]!.input.content, doc.content)
+})
+
+test('an older server gets no computer picker, only the reason', async () => {
+  chooseHost = true
+  await render('team.documents')
+  await click('Use template')
+  await click('Create')
+  assert.match(container.textContent, /Choose which of your computers keeps your documents\./)
+  assert.ok(!calls.some((op) => op.kind === 'hosts'))
+})
+
+test('the open document says where it is kept only when the server says so', async () => {
+  placed = { place: 'computer', placeLabel: 'Mac da Ana' }
+  await render('team.documents')
+  await click('Draft')
+  assert.doesNotMatch(container.textContent, /Kept in/)
+  await act(async () => root.unmount())
+  queryClient.clear()
+  ownPlace = true
+  await render('team.documents')
+  await click('Draft')
+  assert.match(container.textContent, /Kept in: computer Mac da Ana/)
+})
+
+test("the team's owner is told when the team's documents are on their computer", async () => {
+  ownPlace = true
+  placed = { scope: 'team', place: 'computer', placeLabel: 'Mac', placeMine: true }
+  await render('team.documents')
+  assert.doesNotMatch(container.textContent, /team's documents are on your computer/)
+  await click('Draft')
+  await click('Close')
+  assert.match(container.textContent, /team's documents are on your computer/)
+  placed = { scope: 'team', place: 'own' }
+  // A closed document leaves the cache on the next tick; reopening reads it again.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+  await click('Draft')
+  await click('Close')
+  assert.doesNotMatch(container.textContent, /team's documents are on your computer/)
+})
+
+test('a document on a computer that is off says so', async () => {
+  readFailure = 'drive_host_offline'
+  await render('team.documents')
+  await click('Draft')
+  assert.match(container.textContent, /The computer that keeps this document is off/)
 })

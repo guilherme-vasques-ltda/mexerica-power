@@ -51,6 +51,8 @@ export function driveRequest(teamId: string, op: DriveOperation): Request {
     }
     case 'choices':
       return { method: 'GET', path: `${base}/choices` }
+    case 'hosts':
+      return { method: 'GET', path: `${base}/hosts` }
     case 'access':
       return {
         method: 'GET',

@@ -132,7 +132,7 @@ export async function saveObject(
   actor: Actor,
   payerUserId: string,
   row: DocumentRow,
-  object: { bytes: Uint8Array; contentType: string; comment?: true },
+  object: { bytes: Uint8Array; contentType: string; comment?: true; host?: string },
   commit: (file: StorageFile, session: ClientSession) => Promise<void>,
 ) {
   const space = await ensureSpace({
@@ -142,7 +142,8 @@ export async function saveObject(
     payerUserId,
   })
   // A document's files go only where documents may live (MEP-427), never to generic fallbacks.
-  const hint = row.scope === 'bot' && row.ref ? { bot: row.ref } : {}
+  const hint =
+    row.scope === 'bot' && row.ref ? { bot: row.ref } : object.host ? { host: object.host } : {}
   const placing: BotStorageContext = {
     ...ctx,
     place:
@@ -192,6 +193,7 @@ export async function writeContent(
   row: DocumentRow,
   content: string,
   retired: string[] = [],
+  host?: string,
 ) {
   const bytes = new TextEncoder().encode(content)
 
@@ -200,7 +202,7 @@ export async function writeContent(
     actor,
     payerUserId,
     row,
-    { bytes, contentType: 'text/markdown' },
+    { bytes, contentType: 'text/markdown', ...(host ? { host } : {}) },
     async (file, session) => {
       row.head.fileId = file._id
       if (row.sequence === 1) {

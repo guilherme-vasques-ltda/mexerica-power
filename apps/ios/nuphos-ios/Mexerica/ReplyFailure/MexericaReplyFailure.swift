@@ -1,0 +1,36 @@
+import Foundation
+
+/// A Bot that could not reply, shown in its chat (MEP-430). The server announces it as
+/// `channelReplyFailures` on `GET /agent/bots/capabilities` and sends it only to a read that asks
+/// with `?replyFailures=include`; a server without the key, or an app that does not ask, gets
+/// the timeline it always got.
+enum MexericaReplyFailure {
+    static let kind = "agent_reply_failed"
+    static let ask = URLQueryItem(name: "replyFailures", value: "include")
+
+    /// Only an exact `true`: a server before this has no such key.
+    static func isOffered(_ capabilities: Data) -> Bool {
+        let body = try? JSONSerialization.jsonObject(with: capabilities) as? [String: Any]
+        return body?["channelReplyFailures"] as? Bool == true
+    }
+
+    /// The reason code the server sends; a code this app does not know reads as `unknown`.
+    enum Reason: String, Equatable, Sendable {
+        case tools, offline, auth, usage, timeout, opencode_config, unknown
+
+        init(code: String?) { self = code.flatMap(Self.init(rawValue:)) ?? .unknown }
+
+        /// In the person's language: never the server's own English line.
+        var text: String {
+            switch self {
+            case .tools: String(localized: "This model doesn’t accept tools. Choose another model.")
+            case .offline: String(localized: "The Bot’s computer is off or not connected.")
+            case .auth: String(localized: "The Bot’s key or provider was refused.")
+            case .usage: String(localized: "The usage limit was reached.")
+            case .timeout: String(localized: "The Bot took too long to reply.")
+            case .opencode_config: String(localized: "Mexerica on this computer is out of date for this Bot. Update the app.")
+            case .unknown: String(localized: "The Bot couldn’t reply.")
+            }
+        }
+    }
+}

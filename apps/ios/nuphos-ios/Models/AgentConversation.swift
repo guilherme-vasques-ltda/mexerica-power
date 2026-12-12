@@ -405,6 +405,9 @@ struct AgentConversationDetail: Decodable, Sendable {
         let text: String
         /// `agents_paused` when a chat's loop guard stopped its agents.
         var kind: String? = nil
+        /// On `agent_reply_failed`, the Bot that could not reply and why (`MexericaReplyFailure`).
+        var agentId: String? = nil
+        var reason: String? = nil
     }
 
     let messages: [ChatMessage]
@@ -470,10 +473,13 @@ struct AgentConversationDetail: Decodable, Sendable {
         let title: String?
         let faces: [ChatFace]
         let groupPhoto: String?
+        /// When each Bot last failed to reply: a failure leaves no post, so it changes only this.
+        var failedAt: [Date] = []
     }
 
     var channelRevision: ChannelRevision {
-        ChannelRevision(transcriptUpdatedAt: transcriptUpdatedAt, messageCount: messageCount, title: title, faces: faces, groupPhoto: groupPhoto)
+        ChannelRevision(transcriptUpdatedAt: transcriptUpdatedAt, messageCount: messageCount, title: title, faces: faces, groupPhoto: groupPhoto,
+                        failedAt: timelineEvents.filter { $0.kind == MexericaReplyFailure.kind }.map(\.at))
     }
 
     private enum CodingKeys: String, CodingKey {
