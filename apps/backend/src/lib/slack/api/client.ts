@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { brandPayload } from '@/mexerica/brand'
 
 export type SlackApiResponse = {
   ok: boolean
@@ -82,6 +83,10 @@ export function verifySlackSignature(
   return timingSafeEqual(a, b)
 }
 
+// Methods whose text people read in Slack: the brand name replaces the upstream product word.
+const SHOWN_TO_PEOPLE =
+  /^(chat\.(postMessage|postEphemeral|update)|views\.(publish|open|update)|assistant\.threads\.set\w+)$/u
+
 export async function slackApi(
   token: string,
   method: string,
@@ -97,7 +102,7 @@ export async function slackApi(
         authorization: `Bearer ${token}`,
         'content-type': 'application/json; charset=utf-8',
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify(SHOWN_TO_PEOPLE.test(method) ? brandPayload(body) : body),
     })
   } catch (err) {
     throw new AppError(

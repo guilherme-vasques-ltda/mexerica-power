@@ -20,7 +20,13 @@ enum class TasksMode { List, Agenda }
  * the Search tab and the Tasks page's List | Agenda choice. Home keeps one and hands it down.
  */
 @Stable
-class MexericaHome(val token: String, val teamId: String?, val sections: BotSectionsStore?) {
+class MexericaHome(
+    val token: String,
+    val teamId: String?,
+    val sections: BotSectionsStore?,
+    /** The team's projects with GitHub repositories (MEP-500); null when signed out or without AI access. */
+    val projects: ai.nuphos.android.mexerica.projects.ProjectsState? = null,
+) {
     var capabilities by mutableStateOf(MexericaHomeCapabilities.None)
         internal set
     var searchOpen by mutableStateOf(false)
@@ -109,7 +115,8 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
     val context = androidx.compose.ui.platform.LocalContext.current
     val home = remember(token, teamId, allowed) {
         val api = teamId?.takeIf { allowed && token.isNotEmpty() }?.let { MexericaHomeApi(token, it) }
-        MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) })
+        MexericaHome(token, teamId.takeIf { api != null }, api?.let { BotSectionsStore(it, scope) },
+            teamId?.takeIf { api != null }?.let { ai.nuphos.android.mexerica.projects.ProjectsState(ai.nuphos.android.mexerica.projects.ProjectsApi(token, it)) })
             .also { it.hintDismissed = MexericaHome.hintDismissed(context) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -119,6 +126,7 @@ fun rememberMexericaHome(token: String, teamId: String?, allowed: Boolean): Mexe
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             home.capabilities = api.capabilities()
             if (home.capabilities.botSections) home.sections?.load()
+            home.projects?.load()
         }
     }
     return home

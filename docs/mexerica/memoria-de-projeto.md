@@ -2,7 +2,7 @@
 
 Um projeto no Mexerica representa um sistema. **Titanos** pode reunir o site, a API e o aplicativo em três repositórios. Uma tarefa de layout trabalha na pasta do site e pode usar uma decisão tomada durante o desenvolvimento da API. **Mexerica** tem seu próprio conjunto de pastas, notas e decisões.
 
-A memória é o que o Mexerica sabe sobre o projeto para ajudar nas próximas tarefas da pessoa. Os documentos oficiais continuam onde seus autores os mantêm. Esta função só lê as fontes e nunca faz commit, publica na Wiki ou cria uma cópia do repositório no Drive.
+A memória é o que o Mexerica sabe sobre o projeto para ajudar nas próximas tarefas da pessoa. Para os repositórios do GitHub que a equipe inteira usa, veja [Projetos com repositórios do GitHub](projetos.md). Os documentos oficiais continuam onde seus autores os mantêm. Esta função só lê as fontes e nunca faz commit, publica na Wiki ou cria uma cópia do repositório no Drive.
 
 Com a [memória híbrida](memoria-hibrida.md) habilitada no Desktop, a busca compara também o sentido da pergunta com as decisões e os trechos de documentação do projeto. Isso permite, por exemplo, perguntar em português sobre um procedimento descrito em inglês. Os vetores desses arquivos ficam na memória do processo durante a consulta.
 

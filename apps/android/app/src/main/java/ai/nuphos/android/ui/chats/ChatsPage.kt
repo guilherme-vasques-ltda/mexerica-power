@@ -76,6 +76,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     val store = LocalAgentStore.current
     val team = store.selectedTeam?.id
     val scope = rememberCoroutineScope()
+    ai.nuphos.android.mexerica.projects.BotProjectSheet(ai.nuphos.android.mexerica.home.LocalMexericaHome.current) { scope.launch { store.reload() } }
     // Refreshed with the list while it is on screen, like the iOS list poll. Only while the
     // screen is resumed: a backgrounded app or a page left behind must not keep reading.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -288,6 +289,7 @@ internal fun ChatRow(chat: AgentConversation, typing: Boolean, selected: Boolean
         BotConversationPreview(chat)
         PinAction(chat, pinned, pinEnabled) { menu = false; onPin() }
         drag?.MenuItem { menu = false }
+        ai.nuphos.android.mexerica.projects.BotProjectMenuItem(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, chat) { menu = false }
         actions.forEach { action ->
             DropdownMenuItem(text = { Text(action.label) }, leadingIcon = { Icon(action.icon, null) }, enabled = action.enabled,
                 modifier = Modifier.testTag("bot-menu-${action.id}:${chat.sessionId}"),

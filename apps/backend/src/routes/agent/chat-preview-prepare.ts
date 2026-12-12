@@ -30,6 +30,7 @@ import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
+import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
@@ -301,6 +302,8 @@ export async function preparePreviewTurn(
         inputs.flatMap((m) => m.parts),
         { teamId, userId: actorUserId, sessionId },
       )
+  // Mexerica: BERGA never reads a question's internal id, which it would repeat to the person.
+  const forModel = (value: string) => (coordinationOnly ? withoutQuestionIds(value) : value)
   const { lead, text } = turnPrompt({
     resume: brandServerText(resumeMessage(args.resume)),
     inputs,
@@ -333,10 +336,14 @@ export async function preparePreviewTurn(
       bot: isBot(conversation),
       agentRuntime: args.endpoint.provider, // holds Antigravity to the tool budget
     },
-    message: lead(),
-    text,
+    message: forModel(lead()),
+    text: forModel(text),
     freshSessionMessage: (uncertain?: boolean) =>
-      lead(previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity)),
+      forModel(
+        lead(
+          previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity),
+        ),
+      ),
     carried,
     clearActiveTurn: async () => {
       await clearConversationPreviewTurn(sessionId, teamId, requestId).catch((err: unknown) => {

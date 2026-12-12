@@ -18,3 +18,16 @@ const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
 export function brandText(text: string): string {
   return text.replace(PRODUCT_WORD, BRAND_NAME)
 }
+
+/** Every string in an outgoing payload shown with the brand name; keys and non-text values stay. */
+export function brandPayload<T>(value: T): T {
+  if (typeof value === 'string') return brandText(value) as T
+  if (Array.isArray(value)) return value.map(brandPayload) as T
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, field]) => [key, brandPayload(field)]),
+    ) as T
+  }
+
+  return value
+}

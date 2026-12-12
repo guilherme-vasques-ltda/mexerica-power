@@ -78,6 +78,8 @@ class ChatSession(
     }
     private var initialModelPick: Map<String, String>? = null
     fun presetModelSettings(pick: Map<String, String>) { initialModelPick = pick.takeIf { it.isNotEmpty() } }
+    /** The team project a new task opens in (MEP-500), sent with its first message only. */
+    var initialProjectId: String? = null
     private var modelScopeActive = false
     private var modelViewCurrent: () -> Boolean = { false }
     private var modelScopeRevision = 0L
@@ -748,7 +750,8 @@ class ChatSession(
         scrollToLatestRevision += 1
         syncTranscriptNow()
         if (!hasAiAccess) return
-        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = if (wasEmpty) permissionMode.raw else null, initialSessionConfig = if (wasEmpty) initialModelPick else null))
+        startTurn(TurnOptions(streamId = newId(), resumeReason = if (reply) "runtime-reply" else null, permissionMode = if (wasEmpty) permissionMode.raw else null, initialSessionConfig = if (wasEmpty) initialModelPick else null,
+            mexericaProjectId = if (wasEmpty) initialProjectId else null))
     }
 
     /** iOS `ApprovalDecision`: a call is approved once or denied. */
@@ -904,6 +907,7 @@ class ChatSession(
         val resumeReason: String? = null,
         val permissionMode: String? = null,
         val initialSessionConfig: Map<String, String>? = null,
+        val mexericaProjectId: String? = null,
     )
 
     private sealed class TurnResult {
@@ -1403,6 +1407,7 @@ class ChatSession(
                 runtimeId = if (shouldResume == true) null else outgoingCreationBinding?.runtimeId,
                 agentRuntime = if (shouldResume == true) null else outgoingCreationBinding?.agentRuntime,
                 initialSessionConfig = if (firstPost && !shouldResume) options.initialSessionConfig else null,
+                mexericaProjectId = if (firstPost && !shouldResume) options.mexericaProjectId else null,
             )
             var needsFreshRetry = false
             // A signed-out or out-of-usage runtime fails every retry the same way.
@@ -1808,6 +1813,7 @@ class ChatSession(
         modelScopeActive = false
         resetModelSettings()
         initialModelPick = null
+        initialProjectId = null
         linkedResources.invalidate()
         recallRows = emptySet()
         readTranscript = null

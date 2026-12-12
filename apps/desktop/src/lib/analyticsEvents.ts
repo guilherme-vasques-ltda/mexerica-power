@@ -40,8 +40,6 @@ export type AnalyticsEvent =
   | 'agent_permission_mode_changed'
   | 'agent_conversation_deleted'
   | 'agent_memories_opened'
-  | 'agent_star_strip_clicked'
-  | 'agent_star_strip_dismissed'
   | 'pod_deleted'
   | 'deployment_restarted'
   | 'node_cordoned'

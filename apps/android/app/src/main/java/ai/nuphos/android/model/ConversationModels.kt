@@ -98,6 +98,8 @@ data class AgentConversation(
     val instructions: String? = null,
     /** The folder a Task works in; Tasks group under it as projects, as on Desktop and iOS. */
     val workspace: ConversationWorkspace? = null,
+    /** The team project a Task opened in, or a Bot was moved into (MEP-500). */
+    val mexericaProjectId: String? = null,
 ) {
     @Transient
     val id: String get() = sessionId

@@ -10,7 +10,7 @@
 #   restaurar.sh --listar
 #   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
 #   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
-#   restaurar.sh ... --ensaio                       (pilha isolada: sem as linhas ARQUIVOS_S3_ e sem o tunel do backup)
+#   restaurar.sh ... --ensaio                       (pilha isolada: sem o endereco e as chaves ARQUIVOS_S3_ e sem o tunel do backup)
 #   restaurar.sh ... --chaves-arquivos-da-pilha     (usa as linhas ARQUIVOS_S3_ do .env da pilha, nao as do backup)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
@@ -112,7 +112,7 @@ O script tentou deixar a pilha parada, mas isso nao e garantido: a marca de
 restauracao incompleta so impede o backup.sh de rodar, nao impede o docker ou o
 reinicio automatico de subir servicos. Antes de retomar, confira com
 'docker compose ps' na pasta da pilha e pare o que estiver de pe.
-$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo e do rustfs ja foi apagado.")
+$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo, do rustfs e dos arquivos dos bots pode ja ter sido apagado.")
 $([ "$PASSO_NUMERO" -lt 2 ] || [ -z "$PACOTE_FORA" ] || [ "$ENSAIO" = 1 ] || echo "Os buckets de fora podem ter recebido arquivos do backup que faltavam neles; nada que ja estava la foi trocado ou apagado.")
 $config
 
@@ -135,19 +135,6 @@ passo() {
   PASSO="$1/8 ($2)"
   printf 'passo: %s\nbackup: %s\nsha256: %s\n' "$PASSO" "$VALOR" "$SOMA" >"$MARCA"
   log "passo $PASSO"
-}
-
-# conferir_tar DESCRICAO OPCOES_DO_TAR...: recusa o pacote se ele tiver link,
-# arquivo especial, caminho absoluto ou "..". So le a lista; nao extrai nada.
-conferir_tar() {
-  local descricao=$1 tipos nomes
-  shift
-  tipos=$(tar -tv --quoting-style=escape "$@" | cut -c1 | sort -u | tr -d '\n') ||
-    falha 4 "nao consegui ler $descricao; nada foi alterado"
-  case $tipos in *[!d-]*) falha 4 "$descricao tem link ou arquivo especial; recusado, nada foi alterado" ;; esac
-  nomes=$(tar -t --quoting-style=escape "$@") || falha 4 "nao consegui ler $descricao; nada foi alterado"
-  ! grep -Eq '^/|(^|/)\.\.(/|$)' <<<"$nomes" ||
-    falha 4 "$descricao tem caminho absoluto ou com '..'; recusado, nada foi alterado"
 }
 
 # --- Conferencias. Nada fora da pasta de trabalho muda ate o APAGAR. ---
@@ -186,6 +173,13 @@ diff <(cd "$C" && find . -type f ! -path ./SOMAS.sha256 | sort) <(sed 's/^[0-9a-
 { [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/configuracao/env" ]; } ||
   falha 4 "o backup esta incompleto"
 conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
+BOTS_NO_BACKUP=0
+if [ -e "$C/arquivos-bots" ]; then
+  { [ -f "$C/arquivos-bots/arquivos.tar.gz" ] && [ -f "$C/arquivos-bots/arquivos.sha256" ]; } ||
+    falha 4 "a copia dos arquivos dos bots esta incompleta; nada foi alterado"
+  conferir_tar "a copia dos arquivos dos bots" -zf "$C/arquivos-bots/arquivos.tar.gz"
+  BOTS_NO_BACKUP=1
+fi
 [ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] || [ "$ENSAIO" = 1 ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
 
@@ -202,14 +196,16 @@ if [ "$CHAVES_DA_PILHA" = 1 ]; then
   log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
 fi
 
-# Ensaio: a pilha fica isolada da producao. Sem as linhas ARQUIVOS_S3_, os
-# arquivos de fora vao para o RustFS desta pilha, e sem a credencial do tunel
-# nada entra no endereco publico.
+# Ensaio: a pilha fica isolada da producao. Sem o endereco e as chaves
+# ARQUIVOS_S3_, os arquivos de fora vao para o RustFS desta pilha, e sem a
+# credencial do tunel nada entra no endereco publico. Os nomes dos buckets
+# (ARQUIVOS_S3_BALDE_*) ficam: o banco guarda o bucket de cada arquivo, e com
+# outro nome os anexos restaurados nao seriam achados.
 if [ "$ENSAIO" = 1 ]; then
-  { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
-    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar as linhas ARQUIVOS_S3_; nada foi alterado"
+  { { grep -Ev '^ARQUIVOS_S3_(ENDPOINT|CHAVE_ID|CHAVE_SECRETA)=' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
+    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar o endereco e as chaves ARQUIVOS_S3_; nada foi alterado"
   rm -rf "$C/configuracao/tunel"
-  log "ensaio: sem as linhas ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha"
+  log "ensaio: sem o endereco e as chaves ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha, com os mesmos nomes de bucket"
 fi
 
 campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
@@ -265,12 +261,34 @@ VOLUME_BANCO_CONFIG=$(montagem mongo /data/configdb)
 $RECEITA_HOJE
 A restauracao so sabe gravar nesse formato. Nada foi alterado"
 IMAGEM_RUSTFS_FINAL=$(jq -r '.services.rustfs.image // ""' <<<"$JSON_FINAL")
-[ "$IMAGEM_RUSTFS_FINAL" = "$(campo imagem_rustfs)" ] ||
+[ "$(imagem_normal "$IMAGEM_RUSTFS_FINAL")" = "$(imagem_normal "$(campo imagem_rustfs)")" ] ||
   falha 6 "o backup foi feito com o RustFS $(campo imagem_rustfs), e a pilha subiria com $IMAGEM_RUSTFS_FINAL. O volume do RustFS e copiado inteiro e so volta na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
 IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
-{ [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
+{ [ "$(imagem_normal "$IMAGEM_MONGO_FINAL")" = "$(imagem_normal "$(campo imagem_mongo)")" ] &&
+  [ "$(imagem_normal "$IMAGEM_MONGO_HOJE")" = "$(imagem_normal "$IMAGEM_MONGO_FINAL")" ]; } ||
   falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
+# Arquivos dos bots (MEXERICA_BOT_STORAGE): volume do backend, gravado no passo 4.
+{ BOTS_HOJE=$(volume_bots "$JSON_HOJE") && BOTS_FINAL=$(volume_bots "$JSON_FINAL"); } ||
+  falha 6 "nao consegui ler na receita a pasta dos arquivos dos bots; nada foi alterado"
+# Numa maquina limpa a receita de hoje ainda nao tem o override (vem do backup),
+# entao so a final diz onde ficam os arquivos dos bots.
+[ -z "$BOTS_HOJE" ] || [ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
+  falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes na pasta dos arquivos dos bots do backend; ajuste .env ou override e rode de novo. Nada foi alterado"
+[ "$BOTS_FINAL" != "?" ] ||
+  falha 6 "a pasta dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR) do backend nao e um volume nomeado; a restauracao so sabe gravar em volume. Nada foi alterado"
+VOLUME_BOTS=${BOTS_FINAL%%$'\t'*}
+CHAVE_VOLUME_BOTS=${BOTS_FINAL#*$'\t'}
+if [ "$(campo arquivos_bots)" = sim ]; then
+  [ "$BOTS_NO_BACKUP" = 1 ] || falha 4 "o manifesto diz que o backup tem os arquivos dos bots, mas a copia deles nao esta no backup; nada foi alterado"
+  [ -n "$VOLUME_BOTS" ] ||
+    falha 6 "o backup tem os arquivos dos bots, mas a receita nao monta um volume na pasta MEXERICA_BOT_STORAGE_DIR do backend; nada foi alterado"
+else
+  [ "$BOTS_NO_BACKUP" = 0 ] || falha 4 "o backup tem uma copia dos arquivos dos bots fora do manifesto; nada foi alterado"
+  [ -z "$VOLUME_BOTS" ] ||
+    log "AVISO: este backup e de antes de os arquivos dos bots entrarem no backup; o volume $VOLUME_BOTS fica como esta"
+  VOLUME_BOTS=""
+fi
 lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda os arquivos; nada foi alterado"
 if [ "$ENSAIO" = 1 ] && [ "${#LOJAS_FORA[@]}" -gt 0 ]; then
   falha 2 "--ensaio: a receita final ainda manda ${LOJAS_FORA[*]} para fora do RustFS da pilha (o endereco vem do override ou da configuracao, nao do backup). Ajuste para http://rustfs:9000 e rode de novo. Nada foi alterado"
@@ -306,7 +324,9 @@ for pasta in "$C"/arquivos-fora/*/; do
   fi
 done
 volumes=""
-for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
+apagados=("rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG")
+[ -z "$VOLUME_BOTS" ] || apagados+=("backend:arquivos-dos-bots $VOLUME_BOTS")
+for v in "${apagados[@]}"; do
   nome=${v#* }
   if caminho=$(docker volume inspect -f '{{.Mountpoint}}' "$nome" 2>/dev/null); then
     volumes+="  - APAGAR todo o conteudo do volume $nome (${v%% *}), que existe hoje em $caminho"$'\n'
@@ -332,7 +352,7 @@ Backup decifrado e conferido.
 $DATA_ALERTA
   chave publica usada: $(campo chave_publica_id)
   imagens: $(campo imagem_mongo), $(campo imagem_rustfs)
-  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")
+  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")$([ "$BOTS_NO_BACKUP" = 0 ] || echo ", arquivos dos bots: $(wc -l <"$C/arquivos-bots/arquivos.sha256")")
 
 $([ "$SEM_SHA256" = 1 ] && echo "  ATENCAO: sem --sha256, nada prova que este arquivo foi feito pelo servidor." || echo "  o sha256 confere com o informado em --sha256")
 
@@ -401,23 +421,38 @@ IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
   falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
 passo 4 "arquivos"
-docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
   set -e
   find /destino -mindepth 1 -delete
   gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
   cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
   falha 7 "nao consegui gravar ou conferir os arquivos"
 log "arquivos gravados e conferidos: $(wc -l <"$C/arquivos/arquivos.sha256")"
+if [ -n "$VOLUME_BOTS" ]; then
+  # O backend nao e criado aqui (pede a imagem dele): numa maquina limpa o volume
+  # nasce agora, com os rotulos do compose, para a pilha usa-lo ao subir.
+  docker volume inspect "$VOLUME_BOTS" >/dev/null 2>&1 </dev/null ||
+    docker volume create --label "com.docker.compose.project=$PROJETO" \
+      --label "com.docker.compose.volume=$CHAVE_VOLUME_BOTS" "$VOLUME_BOTS" >/dev/null </dev/null ||
+    falha 7 "nao consegui criar o volume $VOLUME_BOTS dos arquivos dos bots"
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+    set -e
+    find /destino -mindepth 1 -delete
+    gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
+    cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+    falha 7 "nao consegui gravar ou conferir os arquivos dos bots"
+  log "arquivos dos bots gravados e conferidos: $(wc -l <"$C/arquivos-bots/arquivos.sha256")"
+fi
 
 passo 5 "banco"
 BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
-docker run --rm --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
+docker run --rm "${SEM_REGISTRO[@]}" --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'find /data/db /data/configdb -mindepth 1 -delete' </dev/null || falha 8 "nao consegui limpar o volume do banco"
 # Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6. O
 # rotulo e a marca provam que ele e desta execucao, para a limpeza. A pilha so
 # sobe no passo 7.
 printf '%s\n' "$EXECUCAO" >"$ESTADO_DIR/mongo-provisorio"
-docker run -d --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
+docker run -d "${SEM_REGISTRO[@]}" --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
   -e GLIBC_TUNABLES=glibc.pthread.rseq=1 "$IMAGEM_MONGO" --bind_ip 127.0.0.1 >/dev/null </dev/null 9>&- ||
   falha 8 "nao consegui iniciar o mongo provisorio"
 for _ in $(seq 120); do
@@ -493,7 +528,9 @@ if [ "$ENSAIO" = 1 ]; then
   for pasta in "$C"/arquivos-fora/*/; do
     [ -d "$pasta" ] || continue
     loja=$(basename "$pasta")
-    rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}" ||
+    # O remoto pula a checagem do bucket (NO_CHECK_BUCKET), e com ela o mkdir nao
+    # cria nada: so aqui ela volta, para o bucket com o nome do backup nascer.
+    (export "RCLONE_CONFIG_${loja^^}_NO_CHECK_BUCKET=false" && rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}") ||
       falha 7 "nao consegui criar o bucket ${LOJA_BUCKET[$loja]} no RustFS da pilha"
     rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
       falha 7 "nao consegui gravar os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]}"
@@ -506,7 +543,7 @@ fi
 rm -f "$MARCA"
 PASSO=""
 if [ "$ENSAIO" = 1 ]; then
-  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem as linhas ARQUIVOS_S3_ nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
+  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem o endereco nem as chaves ARQUIVOS_S3_, nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
   exit 0
 fi
 log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose --env-file .env $arquivos up -d --build --wait --wait-timeout 600"

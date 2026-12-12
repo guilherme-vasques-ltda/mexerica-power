@@ -46,7 +46,7 @@ async function seedRows(team: ObjectId, other: ObjectId, person: string, strange
       agent_instructions: { teamId, scope: 'team', userId: null },
       agent_memories: { teamId: hex, scope: 'team', ownerUserId: null },
       agent_team_memories: { teamId: hex },
-      agent_team_memory_proposals: { teamId: hex, userId },
+      agent_team_memory_proposals: { teamId: hex, userId, idempotencyKey: `k-${hex}-${userId}` },
       memory_runtime_scores: { teamId: hex, provider: 'test', lineage: userId },
       agent_todos: { teamId: hex, userId },
       agent_task_reports: { teamId: hex, userId },

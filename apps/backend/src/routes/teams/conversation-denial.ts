@@ -1,3 +1,5 @@
+import { brandForModel } from '../../mexerica/model-brand'
+
 export const CONNECTOR_COLLECTIONS = new Set([
   'aws-accounts',
   'gcp-projects',
@@ -74,6 +76,10 @@ function knownCollection(suffix: string): string | null {
 
 /** Read by the model, so it says what the denial means and what to do next. */
 export function conversationDenialMessage(method: string, suffix: string | null): string {
+  return brandForModel(denialText(method, suffix))
+}
+
+function denialText(method: string, suffix: string | null): string {
   const normalizedMethod = method.toUpperCase()
   const collection = suffix ? knownCollection(suffix) : null
   const shownMethod = METHODS.has(normalizedMethod) ? normalizedMethod : null

@@ -1,6 +1,7 @@
 import { createDecipheriv, createHash, timingSafeEqual } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import { brandPayload } from '@/mexerica/brand'
 
 // The Lark connector is CUSTOM-APP-ONLY: every call authenticates with a
 // specific team's own 企业自建应用 credentials, resolved (and decrypted) from its
@@ -179,7 +180,7 @@ export async function larkApi(args: {
         authorization: `Bearer ${token}`,
         'content-type': 'application/json; charset=utf-8',
       },
-      ...(args.body ? { body: JSON.stringify(args.body) } : {}),
+      ...(args.body ? { body: JSON.stringify(brandPayload(args.body)) } : {}),
     })
   } catch (err) {
     throw new AppError(

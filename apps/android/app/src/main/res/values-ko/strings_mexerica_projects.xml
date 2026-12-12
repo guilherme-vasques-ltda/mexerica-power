@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Team projects with GitHub repositories (MEP-500). -->
+<resources>
+    <string name="mexerica_projects_title">프로젝트</string>
+    <string name="mexerica_projects_leave">프로젝트에서 빼기</string>
+    <string name="mexerica_projects_failed">저장할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mexerica_projects_empty">아직 프로젝트가 없습니다. 프로젝트는 팀의 GitHub 저장소를 각 브랜치와 모든 작업에 대한 지침과 함께 묶습니다.</string>
+    <plurals name="mexerica_projects_repos_count">
+        <item quantity="one">저장소 %1$d개</item>
+        <item quantity="other">저장소 %1$d개</item>
+    </plurals>
+    <string name="mexerica_projects_new">새 프로젝트</string>
+    <string name="mexerica_projects_who_team">팀 전체</string>
+    <string name="mexerica_projects_who_me">나만</string>
+    <string name="mexerica_projects_who_members">내가 고른 사람</string>
+    <string name="mexerica_projects_edit">프로젝트 편집</string>
+    <string name="mexerica_projects_folder">각 컴퓨터의 폴더: %1$s</string>
+    <string name="mexerica_projects_repos">GitHub 저장소</string>
+    <string name="mexerica_projects_no_repos">아직 저장소가 없습니다.</string>
+    <string name="mexerica_projects_instructions">프로젝트 지침</string>
+    <string name="mexerica_projects_inside">포함된 작업과 Bot</string>
+    <string name="mexerica_projects_inside_empty">이 프로젝트에서 아직 열린 것이 없습니다.</string>
+    <string name="mexerica_projects_new_task">이 프로젝트에서 새 작업</string>
+    <string name="mexerica_projects_name">프로젝트 이름</string>
+    <string name="mexerica_projects_branch">브랜치</string>
+    <string name="mexerica_projects_remove_repo">%1$s 제거</string>
+    <string name="mexerica_projects_loading_repos">저장소를 불러오는 중…</string>
+    <string name="mexerica_projects_no_more_repos">더 이상 저장소가 없습니다. 더 보려면 설정에서 GitHub를 연결하세요.</string>
+    <string name="mexerica_projects_add_repo">GitHub 저장소 연결</string>
+    <string name="mexerica_projects_who">볼 수 있는 사람</string>
+    <string name="mexerica_projects_shared_bots">다른 사람이 대화하는 Bot은 팀 전체가 보는 프로젝트에만 참여할 수 있습니다.</string>
+    <string name="mexerica_projects_delete">프로젝트 삭제</string>
+    <string name="mexerica_projects_create">프로젝트 만들기</string>
+    <string name="mexerica_projects_save">저장</string>
+    <string name="mexerica_projects_delete_title">%1$s을(를) 삭제할까요?</string>
+    <string name="mexerica_projects_delete_body">작업과 Bot은 프로젝트 없이 유지됩니다. 컴퓨터에 이미 있는 클론은 삭제되지 않습니다.</string>
+    <string name="mexerica_projects_bot_menu">프로젝트</string>
+    <string name="mexerica_projects_bot_title">%1$s의 프로젝트</string>
+    <string name="mexerica_projects_none">프로젝트 없음</string>
+</resources>

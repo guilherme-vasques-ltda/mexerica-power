@@ -34,6 +34,8 @@ final class MexericaHome {
     }
 
     private(set) var capabilities = MexericaHomeCapabilities.none
+    /// The team's projects (MEP-500), read with the rest on each refresh.
+    let projects = MexericaProjectsStore()
     /// The server's list, then each change not yet saved applied over it, in order.
     private(set) var sections: [BotSection] = []
     /// Read from the server: Sessions show only then.
@@ -75,6 +77,7 @@ final class MexericaHome {
         }
         self.token = token
         self.teamId = teamId
+        Task { await projects.refresh(token: token, teamId: teamId) }
         let capabilities = await MexericaHomeAPI.capabilities(token: token, teamId: teamId)
         guard teamId == self.teamId else { return }
         self.capabilities = capabilities

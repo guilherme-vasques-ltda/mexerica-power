@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.compose.foundation.layout.*
@@ -110,6 +111,7 @@ internal fun NewTaskSheet(nav: NavHostController, onDismiss: () -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.new_task_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            ai.nuphos.android.mexerica.projects.NextProjectChip(store)
             if (share != null && bots.isNotEmpty()) Box {
                 var menu by remember { mutableStateOf(false) }
                 IconButton(onClick = { menu = true }, enabled = store.openingBotId == null && sendRequest == null,

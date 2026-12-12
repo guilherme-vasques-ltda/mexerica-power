@@ -2,14 +2,15 @@
 
 Backup diário, cifrado, do servidor montado com a receita de [`deploy/compose`](../../compose/README.md) e os ajustes de [`deploy/mexerica`](../README.md), e a restauração dele numa máquina limpa.
 
-| Arquivo                           | Para que serve                                                 |
-| --------------------------------- | -------------------------------------------------------------- |
-| `backup.sh`                       | Faz o backup, cifra, envia ao bucket e apaga os antigos        |
-| `restaurar.sh`                    | Baixa, decifra, confere e grava banco, arquivos e configuração |
-| `lib.sh`                          | Funções usadas pelos dois scripts                              |
-| `backup.conf.exemplo`             | Modelo da configuração, sem nenhum valor real                  |
-| `systemd/mexerica-backup.service` | Serviço do usuário que roda o `backup.sh`                      |
-| `systemd/mexerica-backup.timer`   | Agenda o serviço todo dia (03:30 no exemplo)                   |
+| Arquivo                            | Para que serve                                                 |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `backup.sh`                        | Faz o backup, cifra, envia ao bucket e apaga os antigos        |
+| `restaurar.sh`                     | Baixa, decifra, confere e grava banco, arquivos e configuração |
+| `lib.sh`                           | Funções usadas pelos dois scripts                              |
+| `backup.conf.exemplo`              | Modelo da configuração, sem nenhum valor real                  |
+| `testes/arquivos-dos-bots.test.sh` | Ensaio de ponta a ponta numa pilha falsa e descartável         |
+| `systemd/mexerica-backup.service`  | Serviço do usuário que roda o `backup.sh`                      |
+| `systemd/mexerica-backup.timer`    | Agenda o serviço todo dia (03:30 no exemplo)                   |
 
 ## O que o backup guarda
 
@@ -17,6 +18,7 @@ Cada execução gera um único arquivo `backup-AAAAMMDDTHHMMSSZ.tar.age` (data e
 
 - **Banco**: cópia do MongoDB feita com `mongodump` de dentro do contêiner. Como o banco roda em conjunto de réplicas, a cópia leva o oplog e fica consistente num único instante, sem parar o servidor. Vai junto a contagem de documentos de cada coleção, usada na conferência da restauração.
 - **Arquivos**: todo o volume do RustFS (os buckets de arquivos do produto), com a soma de verificação (sha256) de cada arquivo. O RustFS fica pausado durante a cópia, de alguns segundos a poucos minutos, para a cópia não pegar um arquivo pela metade.
+- **Arquivos dos bots**: quando o backend tem a pasta `MEXERICA_BOT_STORAGE_DIR` num volume (o `bot-storage` do override), todo esse volume, com a soma de cada arquivo, na pasta `arquivos-bots/`. O backend continua no ar durante a cópia: ele grava cada arquivo num `.<nome>.partial` e só depois o renomeia, então a cópia deixa os `.partial` (envios ainda no meio) de fora e a soma é tirada da própria cópia. Se o volume tiver link ou arquivo especial, que a restauração recusaria, o backup para no mesmo dia (código 4) sem enviar nada. O manifesto marca `arquivos_bots: sim`. Um backup de antes disso restaura normalmente e deixa o volume dos bots como está, com um `AVISO`.
 - **Arquivos fora da pilha**: quando os arquivos de transferência e as skills estão no Cloudflare R2 ([arquivos-r2.md](../arquivos-r2.md)), uma cópia de cada um desses buckets, na pasta `arquivos-fora/`. O manifesto lista esses buckets na linha `arquivos_fora:`; sem R2, ela fica vazia.
 - **Configuração**: o `.env` da pilha (com os segredos gerados pelo `init-env.sh`), o `docker-compose.override.yml` e a pasta do túnel (`config.yml` e a credencial). Sem eles não dá para remontar o servidor do zero.
 
@@ -158,7 +160,7 @@ O túnel volta com a mesma credencial, então o endereço público passa a apont
 
 Para ensaiar (troca de chave ou de tempos em tempos) sem mexer na produção, use uma máquina de teste e pare antes de subir a pilha inteira:
 
-1. Faça os passos 1 a 6 de [Restaurar do zero](#restaurar-do-zero), com `--ensaio` no comando do `restaurar.sh`. Com `--ensaio`, a pilha de teste fica isolada da produção: o `.env` que ela grava não tem as linhas `ARQUIVOS_S3_` (o endereço e as chaves do R2) e a credencial do túnel do backup fica de fora. Os arquivos de fora que o backup traz vão para o RustFS da própria pilha de teste, e nada é enviado ao R2. Se o shell exportar alguma variável `ARQUIVOS_S3_`, que o `docker compose` usaria no lugar do `.env`, a restauração para com erro antes de mexer em qualquer coisa, com ou sem `--ensaio`. Ela também para se o override da pilha ainda mandar os arquivos para fora do RustFS da pilha. A restauração sobe só o mongo e o RustFS, confere a contagem e termina sem mostrar comando para subir o resto. Sem `--ensaio`, ela enviaria a versão do backup aos buckets da produção e poderia trocar uma skill editada depois do backup pela versão antiga.
+1. Faça os passos 1 a 6 de [Restaurar do zero](#restaurar-do-zero), com `--ensaio` no comando do `restaurar.sh`. Com `--ensaio`, a pilha de teste fica isolada da produção: o `.env` que ela grava não tem o endereço nem as chaves do R2 (`ARQUIVOS_S3_ENDPOINT`, `ARQUIVOS_S3_CHAVE_ID` e `ARQUIVOS_S3_CHAVE_SECRETA`), e a credencial do túnel do backup fica de fora. Os arquivos de fora que o backup traz vão para o RustFS da própria pilha de teste, com os mesmos nomes de bucket (`ARQUIVOS_S3_BALDE_*` fica, porque o banco guarda o bucket de cada anexo), e nada é enviado ao R2. Se o shell exportar alguma variável `ARQUIVOS_S3_`, que o `docker compose` usaria no lugar do `.env`, a restauração para com erro antes de mexer em qualquer coisa, com ou sem `--ensaio`. Ela também para se o override da pilha ainda mandar os arquivos para fora do RustFS da pilha. A restauração sobe só o mongo e o RustFS, confere a contagem e termina sem mostrar comando para subir o resto. Sem `--ensaio`, ela enviaria a versão do backup aos buckets da produção e poderia trocar uma skill editada depois do backup pela versão antiga.
 2. **Não** faça o passo 7: o `cloudflared` entraria no túnel de produção e passaria a receber parte do tráfego.
 3. **Não** faça o passo 8: não ligue o temporizador nem rode `--confirmar-chave` na máquina de teste. Um backup dela iria para o mesmo prefixo e entraria na retenção da produção. A confirmação é feita no servidor.
 4. Ao terminar, apague tudo da máquina de teste: `cd ~/mexerica-power/deploy/compose && docker compose down -v`, depois `shred -u .env` e apague a pasta do túnel e o `~/.config/mexerica-backup`.
@@ -186,7 +188,7 @@ Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta 
 1. Para a pilha inteira.
 2. Se o backup tem arquivos fora da pilha, prepara os buckets de fora **antes de tocar no mongo e no RustFS**. Primeiro grava e apaga um objeto de teste em cada bucket, para provar que a chave escreve nos dois. Depois envia cada pasta ao seu bucket sem trocar nem apagar nada que já esteja lá e confere a cópia arquivo por arquivo, baixando o conteúdo. Um objeto que já exista com conteúdo diferente do backup para a restauração aqui, com a lista dos objetos, e os volumes ficam intactos: confira cada um antes de decidir. Um arquivo que já está lá e é igual ao do backup não é enviado de novo. Com `--ensaio`, ou sem arquivos fora, o passo não envia nada.
 3. Cria os contêineres do mongo e do RustFS, sem subir.
-4. Apaga o volume do RustFS, grava os arquivos e confere a soma de cada um.
+4. Apaga o volume do RustFS, grava os arquivos e confere a soma de cada um. Faz o mesmo no volume dos arquivos dos bots, se o backup os tem (numa máquina limpa, cria o volume com o rótulo do projeto do compose).
 5. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
 6. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
 7. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
@@ -228,7 +230,7 @@ Os códigos 2 a 5 acontecem antes do `APAGAR` (ou na recusa dele) e não mudam n
 O próprio `restaurar.sh` já confere e para com erro se algo não bate:
 
 - as somas de verificação de cada parte do backup, logo depois de decifrar;
-- a soma de verificação de cada arquivo do RustFS, depois de gravar;
+- a soma de verificação de cada arquivo do RustFS e dos arquivos dos bots, depois de gravar;
 - a contagem de documentos de cada coleção, comparada com a tirada na hora do backup (a linha `banco gravado: a contagem ... confere`). Se o backup não levou o oplog, qualquer diferença para com erro (código 8). Com oplog, a contagem é tirada antes da cópia e documentos gravados durante ela podem mudar o número; aí a diferença vira só um `AVISO` no log, para você conferir;
 - a mesma contagem depois de subir o mongo da pilha.
 
@@ -240,6 +242,10 @@ curl -s http://127.0.0.1:3000/health/ready         # {"status":"ok"}
 ```
 
 E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados devem estar lá.
+
+### Teste automático
+
+`bash deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh`, na raiz do repositório, monta uma pilha falsa (mongo de verdade, RustFS local no papel do bucket de destino), faz um backup, apaga os volumes e restaura com `--ensaio`, conferindo banco e arquivos dos bots. Não toca na pilha real e apaga tudo no fim. Precisa de docker, age, jq e curl; sem eles, é pulado.
 
 ## Trava, limpeza e pasta de trabalho
 
@@ -270,7 +276,7 @@ Sem bloqueio, o risco continua: quem tem a chave de acesso apaga tudo. Num prove
 
 - **Cifragem com age**: ferramenta pequena, auditada e empacotada no Ubuntu, feita para cifrar com chave pública. O arquivo cifrado também detecta qualquer alteração, mas não prova quem o fez (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)).
 - **Envio com curl**: o curl do sistema assina as chamadas S3 (`--aws-sigv4`), sem instalar cliente de nuvem. A chave secreta vai ao curl pela entrada padrão e não aparece na lista de processos.
-- **Formato**: um `tar` com o `mongodump --archive --gzip`, um `tar.gz` do volume do RustFS, a cópia dos buckets fora da pilha (se houver), a configuração, um manifesto e as somas sha256, tudo cifrado num arquivo só. Restaurar exige só age, tar, gzip, jq e o contêiner do Mongo, mais a imagem do rclone quando há arquivos fora da pilha.
+- **Formato**: um `tar` com o `mongodump --archive --gzip`, um `tar.gz` do volume do RustFS, um do volume dos arquivos dos bots, a cópia dos buckets fora da pilha (se houver), a configuração, um manifesto e as somas sha256, tudo cifrado num arquivo só. Restaurar exige só age, tar, gzip, jq e o contêiner do Mongo, mais a imagem do rclone quando há arquivos fora da pilha.
 - **Retenção**: guarda os `MANTER` backups mais novos (14 no exemplo) e apaga os outros só depois de conferir que o novo chegou ao bucket e que a chave pública está confirmada. A conta é por quantidade, então dias sem backup não apagam os bons. Se o bucket tiver `MANTER` backups com data posterior à do novo (relógio atrasado), nada é apagado (código 8). Com `MANTER=0`, o script não apaga nada e deixa a limpeza para o ciclo de vida do bucket.
 - **Banco e arquivos em momentos diferentes** (limite conhecido): o banco é copiado primeiro, consistente no instante em que o `mongodump` termina, e os arquivos logo depois, com o RustFS pausado. Os dois não saem do mesmo instante. Um arquivo enviado nesse intervalo fica no backup sem registro no banco, o que não atrapalha. Um arquivo apagado nesse intervalo fica citado no banco e ausente nos arquivos. O intervalo dura segundos, de madrugada. Fechar essa janela exigiria parar o servidor durante todo o backup.
 - **Volume do RustFS copiado inteiro**: a restauração precisa da mesma versão do RustFS (o manifesto registra a imagem). Ao trocar de versão, faça um backup novo logo depois de atualizar.

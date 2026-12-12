@@ -67,6 +67,9 @@ enum Command {
         /// Approve commands that need approval (otherwise they are denied).
         #[arg(long)]
         approve: bool,
+        /// Team project (name or id) a new task opens in, with its GitHub repositories.
+        #[arg(long, conflicts_with = "session")]
+        project: Option<String>,
     },
     /// Open the TUI on a task, or pick one.
     Resume { session: Option<String> },
@@ -192,6 +195,9 @@ enum Command {
         #[command(subcommand)]
         command: FilesCommand,
     },
+    /// The team's projects with GitHub repositories, on servers that offer them: list, or show NAME.
+    #[command(alias = "project")]
+    Projects { name: Option<String> },
     /// Transcription of received audio and video, on servers that offer it: status and your own key.
     Transcription {
         #[command(subcommand)]
@@ -444,7 +450,7 @@ async fn run(args: Args) -> Result<i32> {
     let mut ctx = cli::Ctx { api, me_id, team, prefs, json: args.json };
 
     match args.command {
-        Some(Command::Exec { prompt, session, runtime, approve }) => {
+        Some(Command::Exec { prompt, session, runtime, approve, project }) => {
             let prompt = match prompt.filter(|p| p != "-") {
                 Some(p) => p,
                 None => {
@@ -456,7 +462,11 @@ async fn run(args: Args) -> Result<i32> {
             if prompt.trim().is_empty() {
                 bail!("nothing to send: pass a PROMPT or pipe one on stdin");
             }
-            cli::exec(&mut ctx, prompt.trim().to_string(), session, runtime, approve).await
+            let project = match project {
+                Some(name) => Some(mexerica::projects::resolve(&ctx, &name).await?),
+                None => None,
+            };
+            cli::exec(&mut ctx, prompt.trim().to_string(), session, runtime, approve, project).await
         }
         Some(Command::Conversations { query }) => cli::conversations(&ctx, query.as_deref()).await.map(|_| 0),
         Some(Command::Triggers { command: Some(TriggersCommand::Usage { trigger }), .. }) => {
@@ -501,6 +511,7 @@ async fn run(args: Args) -> Result<i32> {
             mexerica::files::command(&ctx, &bot, op).await
         }
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
+        Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(
             Command::Agent { .. }
             | Command::Login { .. }

@@ -9,7 +9,7 @@ import { MongoServerError } from 'mongodb'
 import { config } from '@/config'
 import { issueEmailOtpCode, verifyEmailOtp } from '@/lib/email-otp'
 import { errorHandler } from '@/lib/errors'
-import { authenticateToken } from '@/lib/identity/auth'
+import { authenticateToken, signNuphosToken } from '@/lib/identity/auth'
 import { startDeviceLogin } from '@/lib/identity/device-login'
 import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
@@ -693,6 +693,25 @@ test('device approval refuses other origins and anonymous posts', async () => {
   // What a browser sends from the page itself under no-referrer: allowed past the check.
   expect((await post({ 'sec-fetch-site': 'same-origin', origin: 'null' })).status).toBe(401)
   expect((await post({})).status).toBe(401)
+})
+test('device page and session lookup take a sign-in cookie, not a run token', async () => {
+  const { user } = await signInSocial('google', {
+    sub: 'google-sub',
+    email: 'person@gmail.com',
+    email_verified: true,
+  })
+  const as = (token: string) => ({ headers: { cookie: `__Host-nuphos-social=${token}` } })
+  const runToken = signNuphosToken(user.id, 60)
+
+  expect(await authenticateToken(runToken)).not.toBeNull()
+  expect((await app.request('/session', as(runToken))).status).toBe(401)
+  expect(await (await app.request('/device', as(runToken))).text()).not.toContain(
+    'person@gmail.com',
+  )
+  const session = await createUserSession(user.id)
+
+  expect((await app.request('/session', as(session))).status).toBe(200)
+  expect(await (await app.request('/device', as(session))).text()).toContain('person@gmail.com')
 })
 test('"Use another account" makes the provider ask again', async () => {
   const location = async (path: string) =>

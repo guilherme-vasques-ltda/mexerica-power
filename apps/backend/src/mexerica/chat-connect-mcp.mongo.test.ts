@@ -27,7 +27,7 @@ const sessionId = `mcp-card-${new ObjectId().toHexString()}`
 const botA = `mcp-bot-a-${new ObjectId().toHexString()}`
 const botB = `mcp-bot-b-${new ObjectId().toHexString()}`
 
-process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY ??= 'c'.repeat(64)
+if (mongoEnabled) process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY ??= 'c'.repeat(64)
 
 const app = new Hono()
 

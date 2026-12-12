@@ -206,7 +206,7 @@ export function RuntimeInstanceCard({
                   targetVersion: result.version,
                   releaseUrl:
                     previous.runtimeUpdate?.releaseUrl ??
-                    'https://github.com/nuphos/nuphos/releases?q=runtime-v',
+                    'https://github.com/guilherme-vasques-ltda/mexerica-power/releases?q=runtime-v',
                 },
               },
           )

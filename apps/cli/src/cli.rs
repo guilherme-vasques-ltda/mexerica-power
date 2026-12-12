@@ -307,6 +307,7 @@ pub async fn exec(
     session: Option<String>,
     runtime: Option<String>,
     approve: bool,
+    project: Option<String>,
 ) -> Result<i32> {
     let team = ctx.team_id();
     let (session_id, mut messages, base_index, first) = match &session {
@@ -330,6 +331,9 @@ pub async fn exec(
             None => shared::default_runtime(&runtimes, &ctx.prefs, &team, &ctx.me_id),
         };
         body["permissionMode"] = json!(if ctx.prefs.full_access { "bypass" } else { "auto" });
+        if let Some(id) = project {
+            body["mexericaProjectId"] = json!(id);
+        }
         if let Some(r) = runtime {
             body["runtimeId"] = r["id"].clone();
             body["agentRuntime"] = r["provider"].clone();
