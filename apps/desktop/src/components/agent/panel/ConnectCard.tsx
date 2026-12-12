@@ -7,6 +7,7 @@ import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
+import { transcriptChoice } from '../../../mexerica/decision-files'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
 import { ComputerCard } from './ComputerCard'
@@ -264,7 +265,7 @@ export function DecisionToolPart({
     const answer = state({ question: choice.question, options: choice.options })
     const plain = (
       <ChoiceCard
-        {...choice}
+        {...transcriptChoice(choice)}
         toolCallId={part.toolCallId}
         state={answer}
         // An integration naming what this app cannot connect: never words the server refuses.
