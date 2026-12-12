@@ -38,6 +38,19 @@ erro() {
   falhas=$((falhas + 1))
 }
 
+# O Podman devolve o nome completo da imagem, e a receita traz o curto.
+normal=$(
+  # shellcheck source=SCRIPTDIR/../lib.sh
+  . "$AQUI/lib.sh"
+  for i in docker.io/library/mongo:8.0.32 mongo:8.0.32 index.docker.io/library/mongo:8.0.32 \
+    docker.io/rustfs/rustfs:1.0.0 rustfs/rustfs:1.0.0 ghcr.io/library/x:1; do imagem_normal "$i"; echo; done | tr '\n' ' '
+)
+if [ "$normal" = "mongo:8.0.32 mongo:8.0.32 mongo:8.0.32 rustfs/rustfs:1.0.0 rustfs/rustfs:1.0.0 ghcr.io/library/x:1 " ]; then
+  ok "imagem com e sem docker.io/library conta como a mesma"
+else
+  erro "imagem_normal: $normal"
+fi
+
 mkdir -p "$T/pilha" "$T/home"
 cat >"$T/pilha/docker-compose.yml" <<YML
 name: $ID
@@ -54,6 +67,14 @@ services:
       RUSTFS_ACCESS_KEY: \${S3_ACCESS_KEY}
       RUSTFS_SECRET_KEY: \${S3_SECRET_KEY}
     volumes: [rustfs-data:/data]
+volumes:
+  mongo-data:
+  mongo-config:
+  rustfs-data:
+YML
+# Como na producao, o backend e o volume dos bots vem do override.
+cat >"$T/pilha/docker-compose.override.yml" <<YML
+services:
   backend:
     image: $IMAGEM_PARADA
     command: ['sleep', '1d']
@@ -69,9 +90,6 @@ services:
       MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY: \${S3_SECRET_KEY}
     volumes: [bot-storage:/data/bot-storage]
 volumes:
-  mongo-data:
-  mongo-config:
-  rustfs-data:
   bot-storage:
     name: ${ID}_bot-storage
 YML
@@ -143,8 +161,9 @@ else
 fi
 SOMA=$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\),.*/\1/p' "$T/backup.log" | tail -n1)
 
-# 2. Perde tudo: pilha e volumes apagados.
+# 2. Perde tudo, como numa maquina limpa: pilha, volumes, .env e override.
 dc down -v >/dev/null 2>&1
+rm -f "$T/pilha/.env" "$T/pilha/docker-compose.override.yml"
 docker volume rm -f "${ID}_bot-storage" >/dev/null 2>&1 || true
 if docker volume inspect "${ID}_bot-storage" >/dev/null 2>&1; then erro "o volume dos bots nao foi apagado"; else ok "volumes apagados antes da restauracao"; fi
 

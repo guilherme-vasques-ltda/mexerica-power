@@ -259,16 +259,19 @@ VOLUME_BANCO_CONFIG=$(montagem mongo /data/configdb)
 $RECEITA_HOJE
 A restauracao so sabe gravar nesse formato. Nada foi alterado"
 IMAGEM_RUSTFS_FINAL=$(jq -r '.services.rustfs.image // ""' <<<"$JSON_FINAL")
-[ "$IMAGEM_RUSTFS_FINAL" = "$(campo imagem_rustfs)" ] ||
+[ "$(imagem_normal "$IMAGEM_RUSTFS_FINAL")" = "$(imagem_normal "$(campo imagem_rustfs)")" ] ||
   falha 6 "o backup foi feito com o RustFS $(campo imagem_rustfs), e a pilha subiria com $IMAGEM_RUSTFS_FINAL. O volume do RustFS e copiado inteiro e so volta na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
 IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
-{ [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
+{ [ "$(imagem_normal "$IMAGEM_MONGO_FINAL")" = "$(imagem_normal "$(campo imagem_mongo)")" ] &&
+  [ "$(imagem_normal "$IMAGEM_MONGO_HOJE")" = "$(imagem_normal "$IMAGEM_MONGO_FINAL")" ]; } ||
   falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume do backend, gravado no passo 4.
 { BOTS_HOJE=$(volume_bots "$JSON_HOJE") && BOTS_FINAL=$(volume_bots "$JSON_FINAL"); } ||
   falha 6 "nao consegui ler na receita a pasta dos arquivos dos bots; nada foi alterado"
-[ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
+# Numa maquina limpa a receita de hoje ainda nao tem o override (vem do backup),
+# entao so a final diz onde ficam os arquivos dos bots.
+[ -z "$BOTS_HOJE" ] || [ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
   falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes na pasta dos arquivos dos bots do backend; ajuste .env ou override e rode de novo. Nada foi alterado"
 [ "$BOTS_FINAL" != "?" ] ||
   falha 6 "a pasta dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR) do backend nao e um volume nomeado; a restauracao so sabe gravar em volume. Nada foi alterado"
