@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { useBergaShell, useOpenBergaChat } from './shell'
+import './berga-row.css'
 
 export type BergaRowProps = {
   teamId: string
@@ -60,12 +61,8 @@ export function BergaRow({
   return (
     <div className="flex-shrink-0 px-2.5 pt-2.5" data-berga-row="">
       <div
-        className={clsx(
-          'flex items-center gap-1 rounded-xl transition-colors',
-          chatActive
-            ? 'bg-[var(--sidebar-overlay-active)]'
-            : 'hover:bg-[var(--sidebar-overlay-hover)]',
-        )}
+        className="berga-row flex min-h-[76px] items-center gap-1"
+        data-selected={chatActive || undefined}
       >
         <BaseButton
           ref={anchor}
@@ -74,15 +71,15 @@ export function BergaRow({
           aria-pressed={chatActive}
           aria-busy={chat.pending || undefined}
           onClick={() => void press()}
-          className="titlebar-no-drag flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+          className="titlebar-no-drag flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-[14px] px-3 py-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
         >
           <MexeriquinhaImage
             art="berga"
             state={chat.pending ? 'trabalhando' : 'livre'}
             animate={chat.pending}
             blinkOnHover
-            size={36}
-            className="size-9 shrink-0 object-contain"
+            size={48}
+            className="size-12 shrink-0 object-contain"
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-[14px] font-semibold leading-[18px] text-primary">
