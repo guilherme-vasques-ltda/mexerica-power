@@ -14,6 +14,14 @@ enum ExternalImagePolicy {
         return serverOrigins.contains { sameOrigin(url, host: host, matching: $0) } || isSignedAttachment(url, host: host)
     }
 
+    /// Whether a load of `original` may follow a redirect to `destination`: to our own server or a signed attachment
+    /// link, or within the site the person chose. A redirect anywhere else would reach a site they were never shown.
+    static func followsRedirect(from original: URL, to destination: URL, serverOrigins: [URL]) -> Bool {
+        if autoLoads(destination, serverOrigins: serverOrigins) { return true }
+        guard let host = httpsHost(destination), !OriginHostGuard.blocks(destination), !OriginHostGuard.blocksMarker(destination) else { return false }
+        return host == httpsHost(original)
+    }
+
     /// The domain a card names for `url`, or nil when the address can never be loaded, even on a tap.
     static func cardHost(_ url: URL) -> String? {
         guard let host = httpsHost(url), !OriginHostGuard.blocks(url), !OriginHostGuard.blocksMarker(url) else { return nil }

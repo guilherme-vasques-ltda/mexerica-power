@@ -60,6 +60,20 @@ enum ExternalImagePolicyTests {
         check(ExternalImagePolicy.cardHost(URL(string: "https://user:pw@example.com/a.png")!) == nil, "an address with credentials gets no card")
         check(ExternalImagePolicy.cardHost(URL(string: "https://cdn.nuphos.ai/a.png")!) == nil, "the origin's host gets no card")
 
+        // A redirect leaves only for our own server or a signed link, or stays within the site that was chosen.
+        func follows(_ from: String, _ to: String) -> Bool {
+            ExternalImagePolicy.followsRedirect(from: URL(string: from)!, to: URL(string: to)!, serverOrigins: server)
+        }
+        check(follows("https://api.example-server.test/a", "https://api.example-server.test/b"), "our server may redirect within itself")
+        check(!follows("https://api.example-server.test/a", "https://tracker.example.com/pixel.png"), "our server may not send the load to another site")
+        check(follows("https://tracker.example.com/a", "https://tracker.example.com/b"), "the site the person chose may redirect within itself")
+        check(follows("https://Tracker.example.com./a", "https://tracker.example.com/b"), "case and a trailing dot are the same site")
+        check(!follows("https://tracker.example.com/a", "https://other.example.com/b"), "a chosen site may not send the load to another site")
+        check(!follows("https://tracker.example.com/a", "http://tracker.example.com/b"), "a redirect never drops to http")
+        check(!follows("https://tracker.example.com/a", "https://cdn.nuphos.ai/b"), "a redirect never reaches the origin's host")
+        check(follows("https://tracker.example.com/a", "https://api.example-server.test/b"), "a chosen site may redirect to our own server")
+        check(follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"), "or to a signed attachment link")
+
         let a = URL(string: "https://tracker.example.test/a.png")!
         let b = URL(string: "https://tracker.example.test/b.png")!
         check(!ExternalImageApprovals.shared.contains(a), "nothing is approved at first")

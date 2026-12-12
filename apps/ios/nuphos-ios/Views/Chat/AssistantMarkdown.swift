@@ -181,9 +181,15 @@ private struct MarkdownImage: View {
         }
     }
 
+    /// A redirect leaves for another site only where the person was shown the address: ours, or the site they tapped.
+    private var redirects: @Sendable (URL) -> Bool {
+        let original = url, origins = [NuphosAPI.baseURL]
+        return { ExternalImagePolicy.followsRedirect(from: original, to: $0, serverOrigins: origins) }
+    }
+
     @ViewBuilder private var loaded: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        RemoteImage(url: url) { phase in
+        RemoteImage(url: url, redirects: redirects) { phase in
             switch phase {
             case .success(let image):
                 Button { previewing = true } label: {
@@ -209,7 +215,7 @@ private struct MarkdownImage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         #if os(iOS)
-        .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url) }
+        .fullScreenCover(isPresented: $previewing) { MediaPager(urls: [url], current: url, redirects: redirects) }
         #endif
     }
 }

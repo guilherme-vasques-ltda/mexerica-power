@@ -28,20 +28,31 @@ enum OriginHostGuard {
             && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
     }
 
-    /// Follows a redirect only when its destination is allowed.
+    /// Follows a redirect only when its destination is allowed: not the origin's host and, when the load
+    /// names a rule, one the rule accepts.
     final class RedirectCheck: NSObject, URLSessionTaskDelegate {
+        private let allowing: (@Sendable (URL) -> Bool)?
+
+        init(allowing: (@Sendable (URL) -> Bool)? = nil) { self.allowing = allowing }
+
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-            completionHandler(OriginHostGuard.blocks(request.url) ? nil : request)
+            completionHandler(OriginHostGuard.refuses(request.url, allowing: allowing) ? nil : request)
         }
+    }
+
+    /// Whether a redirect (or an address) to `url` is refused: the origin's host, or a destination `allowing` turns down.
+    static func refuses(_ url: URL?, allowing: (@Sendable (URL) -> Bool)?) -> Bool {
+        guard let url else { return false }
+        return blocks(url) || allowing?(url) == false
     }
 
     /// Why `response` ends a load: `Blocked` when it is a redirect the guard did not follow because
     /// it points to the origin, `URLError(.badServerResponse)` for any other non-2xx, nil for a 2xx.
-    static func failure(of response: URLResponse) -> Error? {
+    static func failure(of response: URLResponse, allowing: (@Sendable (URL) -> Bool)? = nil) -> Error? {
         guard let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) else { return nil }
         if (300..<400).contains(http.statusCode), let location = http.value(forHTTPHeaderField: "Location"),
-           let destination = URL(string: location, relativeTo: http.url), blocks(destination.absoluteURL) {
+           let destination = URL(string: location, relativeTo: http.url), refuses(destination.absoluteURL, allowing: allowing) {
             return Blocked(host: destination.absoluteURL.host ?? "")
         }
         return URLError(.badServerResponse)
@@ -58,10 +69,10 @@ enum OriginHostGuard {
 
     /// The bytes at `url`, refused before any connection when it names the origin's host, and
     /// left at the redirect response when a redirect points there.
-    static func data(from url: URL) async throws -> Data {
+    static func data(from url: URL, allowing: (@Sendable (URL) -> Bool)? = nil) async throws -> Data {
         if blocks(url) { throw Blocked(host: url.host ?? "") }
-        let (data, response) = try await session.data(from: url)
-        if let refusal = failure(of: response) { throw refusal }
+        let (data, response) = try await session.data(from: url, delegate: allowing == nil ? nil : RedirectCheck(allowing: allowing))
+        if let refusal = failure(of: response, allowing: allowing) { throw refusal }
         return data
     }
 
@@ -84,11 +95,14 @@ enum OriginHostGuard {
 /// `AsyncImage` through `OriginHostGuard`.
 struct RemoteImage<Content: View>: View {
     let url: URL?
+    /// A rule for redirects beyond the origin's host; absent, any other destination is followed.
+    let redirects: (@Sendable (URL) -> Bool)?
     let content: (AsyncImagePhase) -> Content
     @State private var phase: AsyncImagePhase = .empty
 
-    init(url: URL?, @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
+    init(url: URL?, redirects: (@Sendable (URL) -> Bool)? = nil, @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
         self.url = url
+        self.redirects = redirects
         self.content = content
     }
 
@@ -108,7 +122,7 @@ struct RemoteImage<Content: View>: View {
             }
             phase = .empty
             do {
-                let data = try await OriginHostGuard.data(from: url)
+                let data = try await OriginHostGuard.data(from: url, allowing: redirects)
                 // Decode off the main actor so scrolling long lists does not hitch on each cell.
                 let image = try await Task.detached(priority: .userInitiated) {
                     guard let decoded = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
