@@ -28,6 +28,7 @@ type Panel = 'history' | 'share' | 'comments'
 type Props = Pick<EditorProps, 'wiki' | 'choices' | 'teamId' | 'onClose'> & {
   session: Session
   selection: string
+  moves: boolean
 }
 
 function confirmation(version: number) {
@@ -66,7 +67,15 @@ function status(session: Session, wiki: boolean) {
   return t('Saved')
 }
 
-export function EditorActions({ session, selection, wiki, choices, teamId, onClose }: Props) {
+export function EditorActions({
+  session,
+  selection,
+  wiki,
+  choices,
+  teamId,
+  onClose,
+  moves,
+}: Props) {
   const { head, editable, dirty, pending, ready, save, update, canSave } = session
   const [dialog, setDialog] = useState<{
     action: Action
@@ -161,7 +170,12 @@ export function EditorActions({ session, selection, wiki, choices, teamId, onClo
           {published ? t('Update Wiki') : t('Publish to Wiki')}
         </Button>
       )}
-      <DocumentMenu session={session} manageable={manageable} ask={ask} />
+      <DocumentMenu
+        session={session}
+        manageable={manageable}
+        movable={moves && hasSequence && Boolean(head.canMove) && !head.payerLeft}
+        ask={ask}
+      />
       {panel === 'comments' && !wiki && <Comments {...shared} selection={selection} />}
       {panel === 'history' && !wiki && <History session={session} teamId={teamId} close={close} />}
       {panel === 'share' && canShare && <Sharing {...shared} />}
@@ -190,10 +204,12 @@ export function EditorActions({ session, selection, wiki, choices, teamId, onClo
 function DocumentMenu({
   session,
   manageable,
+  movable,
   ask,
 }: {
   session: Session
   manageable: boolean
+  movable: boolean
   ask: (action: Action) => void
 }) {
   const { head, draft, editable, dirty, pending, ready, update } = session
@@ -227,6 +243,11 @@ function DocumentMenu({
             }
           >
             {draft.template ? t('Remove from templates') : t('Save as template')}
+          </MenuItem>
+        )}
+        {movable && (
+          <MenuItem disabled={!ready} onClick={() => void session.move()}>
+            {t('Move to my place')}
           </MenuItem>
         )}
         {manageable && published && (

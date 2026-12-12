@@ -51,6 +51,8 @@ let write: (action: DriveAction) => Promise<DriveDoc | Omit<DriveDoc, 'content'>
 let latest = doc
 let reads = 0
 let readFails = false
+let moveEnabled = true
+const moves: { sequence: number; confirm: boolean }[] = []
 
 mock.module('./client', () => ({
   changeDocument: async (_team: string, _id: string, version: number, action: DriveAction) => {
@@ -65,7 +67,13 @@ mock.module('./client', () => ({
     return latest
   },
   createDocument: async () => doc,
+  moveDocument: async (_team: string, _id: string, sequence: number, confirm: boolean) => {
+    moves.push({ sequence, confirm })
+
+    return { sequence: sequence + 1, leftovers: confirm ? 0 : 1 }
+  },
 }))
+mock.module('./useDriveEnabled', () => ({ useDriveMove: () => moveEnabled }))
 mock.module('../../api', () => ({ api: {} }))
 mock.module('../../components/ui/toast', () => ({ toast: { error: () => {}, apiError: () => {} } }))
 mock.module('../../components/agent/MessageResponse', () => ({
@@ -152,6 +160,8 @@ afterEach(async () => {
   latest = doc
   reads = 0
   readFails = false
+  moveEnabled = true
+  moves.length = 0
 })
 
 const body = () => container.querySelector('textarea')!
@@ -428,4 +438,31 @@ test('comment limit 422 preserves the comment without treating it as a conflict'
   assert.equal(input.value, 'keep my comment')
   assert.equal(button('Post comment').disabled, false)
   assert.equal(reads, 0)
+})
+
+test('a group whose owner left explains why it is read-only and its payer moves it', async () => {
+  const left = { ...doc, scope: 'group' as const, ref: 'g', canEdit: false, payerLeft: true }
+
+  latest = { ...left, payerLeft: undefined, canEdit: true, sequence: 8 }
+  await open({ ...left, canMove: true })
+  assert.match(container.textContent, /owner of this group left the team/)
+  assert.equal(container.querySelector('textarea'), null)
+  await click('Move to my place')
+  assert.deepEqual(moves, [{ sequence: 7, confirm: false }])
+  assert.equal(reads, 1)
+})
+
+test('old copies are dropped only after confirmation, and old servers show no move controls', async () => {
+  await open({ ...doc, canMove: true, leftovers: 2 })
+  await click('Delete old copies')
+  assert.match(container.textContent, /The 2 old copies will be deleted/)
+  assert.equal(moves.length, 0)
+  await click('Confirm')
+  assert.deepEqual(moves, [{ sequence: 7, confirm: true }])
+  await act(async () => root.unmount())
+  moveEnabled = false
+  await open({ ...doc, canMove: true, leftovers: 2, payerLeft: true, canEdit: false })
+  assert.match(container.textContent, /owner of this group left the team/)
+  assert.equal(button('Delete old copies'), undefined)
+  assert.equal(button('Move to my place'), undefined)
 })

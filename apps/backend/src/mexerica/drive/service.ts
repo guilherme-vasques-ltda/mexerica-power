@@ -7,7 +7,7 @@ import { storageContext } from '../bot-storage/context'
 import { parsed, unavailable } from '../bot-storage/http'
 
 import { actorFor, denied, missing, permissions, verifyGrants } from './access'
-import { listFor, readonly, summary } from './catalog'
+import { listFor, readonly, summary, titleOnly } from './catalog'
 import { readComments, writeComment } from './comments'
 import { retainRevision } from './retention'
 import { changeSchema, createSchema, withdrawalSchema } from './schema'
@@ -47,7 +47,9 @@ async function describe(
   const initial = wiki ? readonly : await permissions(actor)(row)
 
   if (!rev || !initial) return missing()
-  const content = verified ?? (await readContent(ctx, actor.teamId, rev))
+  const content = titleOnly(initial)
+    ? ''
+    : (verified ?? (await readContent(ctx, actor.teamId, rev)))
 
   return { ...(await metadata(ctx, actor, row, rev, view)), content }
 }
@@ -81,11 +83,10 @@ async function metadata(
   )
     return missing()
   // Published views cannot disclose private drafts, comments, collaborators, or history.
-  const limited = wiki || Boolean(actor.botId)
-  const place = limited ? {} : await placeOf(actor.teamId, rev, actor.userId)
+  const limited = wiki || Boolean(actor.botId) || titleOnly(rights)
 
   return {
-    ...place,
+    ...(limited ? {} : await placeOf(actor.teamId, rev, actor.userId)),
     ...summary(row, rev, view === undefined ? rights : readonly, wiki),
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),

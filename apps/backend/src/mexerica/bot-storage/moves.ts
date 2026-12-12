@@ -46,6 +46,7 @@ export async function startMove(
     teamId: owner.teamId,
     payerUserId: owner.userId,
     to,
+    documents: takesDocuments(settings, to),
     state: 'copying',
     active: true,
     createdAt: at,
@@ -62,6 +63,16 @@ export async function startMove(
   await itemize(move, at)
 
   return move
+}
+
+// A document goes only where placeDocument may put it (MEP-427): never the operator's bucket or
+// this server's disk unless the operator says so, never a computer outside the Drive's choice.
+function takesDocuments(settings: MexericaBotStorageSettings, to: StorageLocation) {
+  if (to.provider === 's3') return true
+  if (to.provider === 'managed') return settings.driveManaged === true
+  if (to.provider === 'local') return settings.driveServerDisk === true
+
+  return false
 }
 
 async function ownMove(owner: Owner, moveId: string) {

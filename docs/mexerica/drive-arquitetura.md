@@ -62,6 +62,8 @@ Use dados sintéticos e MongoDB descartável com réplica. Em `apps/backend`, co
 
 ```sh
 bun test src/mexerica/drive/drive.mongo.test.ts
+bun test src/mexerica/drive/move.mongo.test.ts
+bun test src/mexerica/bot-storage/move-documents.mongo.test.ts
 bun test src/mexerica/drive/retention.test.ts
 bun test src/lib/agent/trigger-pending.test.ts
 bun test src/routes/agent/chat-preview-context.test.ts

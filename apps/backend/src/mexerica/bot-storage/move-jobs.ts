@@ -22,7 +22,14 @@ export const notFound = () => new BotStorageError(404, 'not_found', 'Move not fo
 /** The files of the payer's spaces in the team that are not at the move's place yet. */
 export async function pending(move: StorageMove, states: string[]) {
   const spaces = await storageSpaces()
-    .find({ teamId: move.teamId, payerUserId: move.payerUserId }, { projection: { _id: 1 } })
+    .find(
+      {
+        teamId: move.teamId,
+        payerUserId: move.payerUserId,
+        ...(move.documents === true ? {} : { kind: { $ne: 'document' as const } }),
+      },
+      { projection: { _id: 1 } },
+    )
     .toArray()
 
   return {

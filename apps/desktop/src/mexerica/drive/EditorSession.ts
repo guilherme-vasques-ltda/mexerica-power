@@ -5,7 +5,7 @@ import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { changeDocument, createDocument, readDocument } from './client'
+import { changeDocument, createDocument, moveDocument, readDocument } from './client'
 import {
   backUp,
   exportName,
@@ -20,7 +20,7 @@ import {
 import type { DriveAction, EditorProps } from './contract'
 import type { Draft } from './EditorDraft'
 
-type Pending = DriveAction['action'] | 'copy' | 'reload' | 'replace'
+type Pending = DriveAction['action'] | 'copy' | 'reload' | 'replace' | 'move'
 export type Session = ReturnType<typeof useEditor>
 
 export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: string) {
@@ -85,7 +85,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
       if (typeof error === 'object' && error && 'status' in error && error.status === 409) {
         setWork((current) => ({ ...current, conflict: true }))
         toast.error(t('The document has changed. Check the latest version.'))
-        if (['share', 'archive', 'restore', 'publish', 'unpublish'].includes(kind)) {
+        if (['share', 'archive', 'restore', 'publish', 'unpublish', 'move'].includes(kind)) {
           // Invalidate open management dialogs even if the reload fails or returns the same head.
           setManageConflict((value) => value + 1)
           try {
@@ -170,6 +170,22 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     })
   }
 
+  /** Moves the files to the payer's place, or with `confirm` drops the old copies a move left. */
+  function move(confirm = false) {
+    const sequence = head.sequence
+
+    if (wiki || dirty || conflict || sequence === undefined) return Promise.resolve(false)
+
+    return run('move', async () => {
+      await moveDocument(teamId, head.id, sequence, confirm)
+      const result = await readDocument(teamId, head.id)
+
+      if (!active.current) return
+      setWork((current) => receive(current, result))
+      onChange(result)
+    })
+  }
+
   function duplicate() {
     void run('copy', async () => {
       const copy = await createDocument(
@@ -218,6 +234,7 @@ export function useEditor({ doc, teamId, wiki, onChange }: EditorProps, key?: st
     save: () => save(),
     update,
     reload,
+    move,
     duplicate,
     download,
     discard,

@@ -48,6 +48,11 @@ export type StorageSpace = {
   location: StorageLocation
   /** Bumped by every write that settles bytes against the payer, so those writes never overlap. */
   revision?: number
+  /**
+   * A document's former payers whose computer may still keep old copies after a move (MEP-427):
+   * reached only to copy those files and to delete them.
+   */
+  formerPayers?: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -157,6 +162,11 @@ export type StorageMove = {
   teamId: string
   payerUserId: string
   to: StorageLocation
+  /**
+   * Drive documents move too: only when `to` may keep them (MEP-427). Unset on an older move,
+   * which reads as false.
+   */
+  documents?: boolean
   state: StorageMoveState
   /** Set while copying, so a person has one copying move per team at a time. */
   active?: true

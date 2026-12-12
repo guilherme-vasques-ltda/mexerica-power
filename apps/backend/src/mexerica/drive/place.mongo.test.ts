@@ -299,6 +299,30 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
     ] as never[])
     try {
       expect(await documentHost(target, {}, live)).toMatchObject({ deviceId: 'mac' })
+      // A revision already on that Box does not tie the document to it either.
+      await storageFiles().insertOne({
+        _id: crypto.randomUUID(),
+        teamId: TEAM,
+        spaceId: target._id,
+        folder: target.ref,
+        name: 'old.md',
+        size: 1,
+        contentType: 'text/markdown',
+        origin: { kind: 'document' },
+        createdBy: { userId: PAYER },
+        location: {
+          provider: 'device',
+          teamId: TEAM,
+          spaceId: target._id,
+          userId: PAYER,
+          deviceId: 'box',
+        },
+        objectKey: 'old',
+        state: 'ready',
+        createdAt: at,
+        updatedAt: at,
+      } as never)
+      expect(await documentHost(target, {}, live)).toMatchObject({ deviceId: 'mac' })
       // With the Mac off, the Box that is on is still not used.
       hosts = { box: 'ready' }
       expect(await code(documentHost(target, {}, live))).toBe('drive_host_offline')

@@ -42,6 +42,8 @@ export type DocumentRow = DriveTarget & {
   comments: StoredComment[]
   grants: DriveGrant[]
   archived: boolean
+  /** Old copies of files a move replaced, kept until the payer confirms (MEP-427). */
+  leftovers?: string[]
   // Also fence metadata changes (including grant revocation) during a file upload.
   sequence: number
 }
@@ -87,6 +89,13 @@ export function readContent(ctx: BotStorageContext, teamId: string, rev: Revisio
 
 /** A document file's text, checked for size and hash; never a substitute for a missing one. */
 export async function readText(ctx: BotStorageContext, teamId: string, fileId: string) {
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(
+    (await readBytes(ctx, teamId, fileId)).bytes,
+  )
+}
+
+/** A document file's bytes and record, checked for size and hash. */
+export async function readBytes(ctx: BotStorageContext, teamId: string, fileId: string) {
   const file = await storageFiles().findOne({
     _id: fileId,
     teamId,
@@ -118,7 +127,7 @@ export async function readText(ctx: BotStorageContext, teamId: string, fileId: s
         bytes.length === file.size &&
         createHash('sha256').update(bytes).digest('hex') === file.sha256
       )
-        return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
+        return { file, bytes }
     }
   }
   throw new AppError(503, 'drive_missing_revision', 'This version is unavailable')
@@ -242,7 +251,7 @@ export async function writeContent(
   }
 }
 
-async function purgeRetired(ctx: BotStorageContext, id: string) {
+export async function purgeRetired(ctx: BotStorageContext, id: string) {
   const file = await storageFiles().findOne({
     _id: id,
     trashedAt: { $exists: true },
@@ -252,7 +261,7 @@ async function purgeRetired(ctx: BotStorageContext, id: string) {
   if (file) await deleteForever(ctx, file)
 }
 
-async function discardStaged(ctx: BotStorageContext, id: string) {
+export async function discardStaged(ctx: BotStorageContext, id: string) {
   const at = new Date()
   const file = await storageFiles().findOneAndUpdate(
     { _id: id, 'origin.staged': true, state: 'ready', trashedAt: { $exists: false } },
