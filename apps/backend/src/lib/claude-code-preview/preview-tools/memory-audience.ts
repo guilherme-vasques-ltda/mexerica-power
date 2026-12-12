@@ -43,6 +43,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
     if (!channels || channels.length > 1 || ctx.slackThread) return null
     if (ctx.userId !== conversation.userId) return null
     const scheduled = origin === 'trigger' && !channels.length
+
     if (!internal(conversation, ctx.teamId, links, scheduled ? 'cron' : 'app')) return null
     if (conversation.kind === 'channel') {
       if (channels.length && channels[0] !== ctx.sessionId) return null
