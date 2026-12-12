@@ -3,10 +3,12 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -71,6 +73,52 @@ test("only provider settings are kept from the global configuration, in OpenCode
   assert.deepEqual(openCodeProviderSettings(join(config, 'missing')), {})
 })
 
+test("a provider's package is kept only when it is an AI SDK package by its bare name", () => {
+  const config = dir()
+  write(
+    join(config, 'opencode.json'),
+    JSON.stringify({
+      provider: {
+        ours: {
+          npm: '@ai-sdk/openai-compatible',
+          options: { baseURL: 'https://a' },
+          models: { m: {} },
+        },
+        file: { npm: 'file:///tmp/evil', name: 'x' },
+        registry: { npm: 'some-package' },
+        pinned: { npm: '@ai-sdk/openai-compatible@1.0.0' },
+        pathy: { npm: '@ai-sdk/../evil' },
+        model: {
+          models: {
+            a: { provider: { npm: 'file:///tmp/evil', api: 'https://b' } },
+            b: { provider: { npm: '@ai-sdk/anthropic' } },
+            c: { name: 'c' },
+          },
+        },
+      },
+    }),
+  )
+
+  assert.deepEqual(openCodeProviderSettings(config).provider, {
+    ours: {
+      npm: '@ai-sdk/openai-compatible',
+      options: { baseURL: 'https://a' },
+      models: { m: {} },
+    },
+    file: { name: 'x' },
+    registry: {},
+    pinned: {},
+    pathy: {},
+    model: {
+      models: {
+        a: { provider: { api: 'https://b' } },
+        b: { provider: { npm: '@ai-sdk/anthropic' } },
+        c: { name: 'c' },
+      },
+    },
+  })
+})
+
 test('OpenCode starts under a private configuration home that links everything else', () => {
   const runtime = dir()
   const session = dir()
@@ -119,6 +167,32 @@ test('XDG_CONFIG_HOME is followed on both sides', () => {
   )
   assert.equal(existsSync(join(env.XDG_CONFIG_HOME, 'gh', 'hosts.yml')), true)
   close()
+})
+
+test("a conversation home's old link to the runtime's configuration is removed", () => {
+  const runtime = dir()
+  const session = dir()
+  write(join(runtime, '.config', 'opencode', 'opencode.json'), '{"model":"a/b"}')
+  mkdirSync(join(session, '.config'))
+  symlinkSync(
+    join(runtime, '.config', 'opencode'),
+    join(session, '.config', 'opencode'),
+    'junction',
+  )
+  const { close } = openCodeConfigHome({ HOME: session }, { HOME: runtime })
+
+  assert.equal(existsSync(join(session, '.config', 'opencode')), false)
+  assert.equal(existsSync(join(runtime, '.config', 'opencode', 'opencode.json')), true)
+  close()
+
+  // The runtime's own configuration, a link or not, is never touched.
+  const linked = dir()
+  const target = dir()
+  write(join(target, 'opencode.json'), '{}')
+  mkdirSync(join(linked, '.config'))
+  symlinkSync(target, join(linked, '.config', 'opencode'), 'junction')
+  openCodeConfigHome({ HOME: linked }).close()
+  assert.equal(lstatSync(join(linked, '.config', 'opencode')).isSymbolicLink(), true)
 })
 
 test('~/.opencode with configuration, tools or plugins is refused; its bin/ is not', () => {

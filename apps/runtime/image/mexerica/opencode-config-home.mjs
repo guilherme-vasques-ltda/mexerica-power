@@ -10,6 +10,7 @@
 // installer puts the CLI, is left alone.
 import {
   copyFileSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -17,6 +18,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -34,6 +36,10 @@ const KEPT_KEYS = [
 // The order OpenCode merges its global files in.
 const CONFIG_FILES = ['config.json', 'opencode.json', 'opencode.jsonc']
 const CODE_ENTRIES = ['tool', 'tools', 'plugin', 'plugins', 'agent', 'agents', 'command', 'mode']
+
+// A provider's package is loaded as code, plugins or not: only an AI SDK package by its bare name
+// is kept (the scope belongs to the AI SDK, and the name carries no path, URL or version).
+const AI_SDK_PACKAGE = /^@ai-sdk\/[a-z0-9-]+$/u
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
@@ -71,6 +77,41 @@ function merge(base, next) {
 }
 
 /** The provider settings of OpenCode's global configuration in `dir`; an unreadable file adds none. */
+function withoutPackages(providers) {
+  if (!isObject(providers)) return providers
+  const kept = {}
+  for (const [id, provider] of Object.entries(providers)) {
+    if (!isObject(provider)) {
+      kept[id] = provider
+      continue
+    }
+    const { npm, models, ...rest } = provider
+    const models_ = isObject(models)
+      ? Object.fromEntries(
+          Object.entries(models).map(([name, model]) => {
+            if (!isObject(model) || !isObject(model.provider)) return [name, model]
+            const { npm: modelNpm, ...modelProvider } = model.provider
+            return [
+              name,
+              {
+                ...model,
+                provider: AI_SDK_PACKAGE.test(modelNpm ?? '')
+                  ? { ...modelProvider, npm: modelNpm }
+                  : modelProvider,
+              },
+            ]
+          }),
+        )
+      : models
+    kept[id] = {
+      ...rest,
+      ...(AI_SDK_PACKAGE.test(npm ?? '') ? { npm } : {}),
+      ...(models === undefined ? {} : { models: models_ }),
+    }
+  }
+  return kept
+}
+
 export function openCodeProviderSettings(dir) {
   let settings = {}
   for (const name of CONFIG_FILES) {
@@ -87,7 +128,9 @@ export function openCodeProviderSettings(dir) {
       Object.fromEntries(KEPT_KEYS.filter((key) => key in config).map((key) => [key, config[key]])),
     )
   }
-  return settings
+  return 'provider' in settings
+    ? { ...settings, provider: withoutPackages(settings.provider) }
+    : settings
 }
 
 /** Throws when ~/.opencode holds OpenCode configuration, tools or plugins. */
@@ -99,7 +142,9 @@ export function assertNoHomeOpenCodeConfig(home) {
   } catch {
     return
   }
-  if (entries.some((name) => CODE_ENTRIES.includes(name) || CONFIG_FILES.includes(name)))
+  // A folder that ignores case (macOS, Windows) also reads Tool/ or OpenCode.json.
+  const names = entries.map((name) => name.toLowerCase())
+  if (names.some((name) => CODE_ENTRIES.includes(name) || CONFIG_FILES.includes(name)))
     throw new Error(
       "OpenCode cannot start for a Bot while ~/.opencode holds configuration, tools or plugins. Move them to OpenCode's configuration folder.",
     )
@@ -136,6 +181,16 @@ function removeStaleHomes(root) {
   }
 }
 
+// A conversation home made before this kept a link to the runtime's OpenCode configuration.
+function removeSharedConfigLink(env) {
+  const path = join(configHome(env), 'opencode')
+  try {
+    if (lstatSync(path).isSymbolicLink()) unlinkSync(path)
+  } catch {
+    // None, or not removable: OpenCode does not read it either way.
+  }
+}
+
 const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config')
 
 /**
@@ -144,6 +199,7 @@ const configHome = (env) => env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config
  */
 export function openCodeConfigHome(env, runtimeEnv = env) {
   if (env.HOME) assertNoHomeOpenCodeConfig(env.HOME)
+  if (configHome(env) !== configHome(runtimeEnv)) removeSharedConfigLink(env)
   const source = configHome(env)
   removeStaleHomes(tmpdir())
   const home = mkdtempSync(join(tmpdir(), `${PREFIX}${process.pid}-`))
