@@ -44,6 +44,10 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
   })
   await request({ op: 'add', sessionId: entry.sessionId, input })
   await request({ op: 'edit', ...entry, input })
+  const audience = 'f'.repeat(64)
+  const share = { op: 'share' as const, ...entry, audience, readers: ['other'], text: 'new text' }
+
+  await request(share)
   await request({ op: 'remove', ...entry, purge: false })
   await request({ op: 'remove', ...entry, purge: true })
   const notebook = '/agent/notebooks/a%2Fb/s%2F%3F'
@@ -68,6 +72,7 @@ test('only allowlisted routes and bodies reach authenticated HTTP', async () => 
     ['GET', `${notebook}?state=active&query=a%26state%3Dexpired`],
     ['POST', notebook, body],
     ['PATCH', `${notebook}/n%23`, { ...body, version: 4 }],
+    ['PATCH', `${notebook}/n%23`, { action: 'share', version: 4, audience }],
     ['DELETE', `${notebook}/n%23?version=4`],
     ['DELETE', `${notebook}/n%23?version=4&purge=true`],
   ])
@@ -90,6 +95,8 @@ test('unknown operations, ambiguous segments, unsafe deletes and invalid revisio
       change: { action: 'forget' },
     },
     { op: 'configure', revision: 1, change: { paused: 'false' } },
+    { op: 'share', sessionId: 's', id: 'n', version: 1, audience: 'fake' },
+    { op: 'share', sessionId: 's', id: 'n', version: 0, audience: 'a'.repeat(64) },
     { op: 'remove', sessionId: 's', id: 'n', version: 1, purge: 'false' },
     { op: 'remove', sessionId: 's', id: 'n', version: 0, purge: true },
   ])

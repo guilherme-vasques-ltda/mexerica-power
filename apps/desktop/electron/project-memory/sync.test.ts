@@ -15,6 +15,7 @@ test('only reviewed content crosses IPC to the server and a revoked link never f
   const id = '2'.repeat(24)
   const other = '3'.repeat(24)
   const account = { userId: 'owner', api: 'https://test', signal: new AbortController().signal }
+  const remoteEvents: string[] = []
   const writes: unknown[] = []
   const urls: string[] = []
   let revoked = false
@@ -47,6 +48,12 @@ test('only reviewed content crosses IPC to the server and a revoked link never f
       ) => {
         assert.equal(context, account)
         urls.push(`${method} ${url}`)
+        if (url.includes('/drive/')) {
+          await Promise.resolve()
+          remoteEvents.push('drive completed')
+          throw new Error('Unavailable')
+        }
+        remoteEvents.push('shared started')
         if (method === 'PATCH')
           throw Object.assign(new Error('Conflict'), { code: 'project_conflict' })
         if (method === 'POST') writes.push(body)
@@ -149,6 +156,17 @@ test('only reviewed content crosses IPC to the server and a revoked link never f
 
   assert.doesNotMatch(file, /April|Quarterly|Titanos/)
   mismatch = false
+  const coupled = (await command({ kind: 'save', project: { ...saved, wikiId: 'reference' } }))
+    .projects[0]
+
+  remoteEvents.length = 0
+  assert.match(
+    (await projectPromptMemory({ ...task, query: 'What do we know?' })) ?? '',
+    /Quarterly billing was approved/,
+  )
+  assert.deepEqual(remoteEvents, ['shared started', 'drive completed'])
+  const restored = (await command({ kind: 'save', project: { ...coupled, wikiId: '' } }))
+    .projects[0]
   const waiting = new Promise<void>((resolve) => {
     started = resolve
   })
@@ -160,7 +178,7 @@ test('only reviewed content crosses IPC to the server and a revoked link never f
   const pending = recall()
 
   await waiting
-  await command({ kind: 'save', project: { ...saved, sharedId: undefined } })
+  await command({ kind: 'save', project: { ...restored, sharedId: undefined } })
   finish()
   assert.equal(await pending, undefined)
   urls.length = 0

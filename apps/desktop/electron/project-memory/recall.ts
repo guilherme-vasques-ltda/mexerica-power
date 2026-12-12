@@ -88,7 +88,12 @@ function matches(query: string, evidence: Evidence[], drive: ProjectSource[]) {
       const title = normalized.split('\n', 1)[0]
       let offset = -1
       let score =
-        rule || file.path.startsWith('Decision-') || file.path.startsWith('Shared-note-') ? 1 : 0
+        rule ||
+        file.path.startsWith('Decision-') ||
+        file.path.startsWith('Shared-note-') ||
+        file.path.startsWith('Shared-decision-')
+          ? 1
+          : 0
 
       for (const term of terms) {
         const pos = normalized.indexOf(term)

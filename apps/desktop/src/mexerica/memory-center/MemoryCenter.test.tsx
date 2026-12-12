@@ -28,6 +28,7 @@ let enabled = false
 let settings: Preferences
 let revoked = false
 let empty = false
+let audience = 'a'.repeat(64)
 const memory: AgentMemoryItem = {
   id: 'm',
   type: 'fact',
@@ -126,6 +127,7 @@ Object.assign(dom, {
               origin: 'human',
               version: 2,
               canManage: true,
+              share: { audience, readers: 4 },
             },
           ],
         }
@@ -186,6 +188,7 @@ beforeEach(() => {
   enabled = false
   revoked = false
   empty = false
+  audience = 'a'.repeat(64)
   settings = {
     paused: false,
     reviewEnabled: true,
@@ -304,7 +307,10 @@ test('channel editors exclude notes, read-only targets hide writes and revoked r
   assert.ok(bot instanceof dom.HTMLElement)
   await act(async () => bot.click())
   assert.match(body.textContent, /t\/owner\/bot/)
-  assert.doesNotMatch(body.textContent, /Add entry|Edit|Forget|t\/owner\/room/)
+  assert.doesNotMatch(
+    body.textContent,
+    /Add entry|Edit|Forget|Share with current members|t\/owner\/room/,
+  )
   revoked = true
   await act(async () => client.invalidateQueries())
   assert.doesNotMatch(body.textContent, /t\/owner\/bot/)
@@ -403,6 +409,35 @@ test('correction and validity send the reviewed revision and a UTC timestamp', a
       { ...base, change: { action: 'validity', validUntil: new Date(future).toISOString() } },
     ],
   )
+})
+
+test('sharing a channel entry requires consent to the displayed audience and entry revision', async () => {
+  await render()
+  await click('Notebooks')
+  await click('Share with current members')
+  const dialog = body.querySelector('[role=alertdialog]')
+
+  assert.ok(dialog)
+  assert.match(dialog.textContent, /Team channel/)
+  assert.match(dialog.textContent, /including bots/)
+  assert.match(dialog.textContent, /4 in total/)
+  await click('Cancel')
+  assert.ok(!commands.some((cmd) => cmd.op === 'share'))
+  await click('Share with current members')
+  audience = 'c'.repeat(64)
+  await act(async () => client.invalidateQueries())
+  assert.equal(body.querySelector('[role=alertdialog]'), null)
+  assert.ok(!commands.some((cmd) => cmd.op === 'share'))
+  await click('Share with current members')
+  await click('Share entry')
+  assert.deepEqual(
+    commands.filter((cmd) => cmd.op === 'share'),
+    [{ op: 'share', sessionId: 'room', id: 'n', version: 2, audience }],
+  )
+  await click('Forgotten')
+  assert.doesNotMatch(body.textContent, /Share with current members/)
+  await click('Expired')
+  assert.doesNotMatch(body.textContent, /Share with current members/)
 })
 
 test('restoring and purging a notebook use the selected entry version', async () => {

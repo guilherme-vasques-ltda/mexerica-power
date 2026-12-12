@@ -123,17 +123,15 @@ async function references(account: SignedIn, teamId: string, project: MemoryProj
     ]
   }
 
-  const files = (
-    await Promise.all([load(project.wikiId, true), load(project.personalId, false)])
+  // The transport allows 1.5 s in total. Keep all remote reads in one
+  // 750 ms window so a missing Drive document cannot starve the project.
+  return (
+    await Promise.all([
+      load(project.wikiId, true),
+      load(project.personalId, false),
+      project.sharedId ? sharedSources(account, teamId, project.sharedId).catch(() => []) : [],
+    ])
   ).flat()
-
-  if (project.sharedId) {
-    const shared = await sharedSources(account, teamId, project.sharedId).catch(() => [])
-
-    files.push(...shared)
-  }
-
-  return files
 }
 
 export async function projectPromptMemory(input: {

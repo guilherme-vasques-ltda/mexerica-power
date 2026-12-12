@@ -71,6 +71,7 @@ export type NotebookItem = NotebookInput & {
   expiresAt: string | null
   forgottenAt: string | null
   canManage: boolean
+  share?: { audience: string; readers: number }
 }
 
 type RecordRef = { scope: 'personal' | 'team'; id: string }
@@ -86,6 +87,7 @@ export type CenterCommand =
   | { op: 'entries'; sessionId: string; state: NotebookState; query?: string }
   | { op: 'add'; sessionId: string; input: NotebookInput }
   | ({ op: 'edit'; input: NotebookInput } & EntryRef)
+  | ({ op: 'share'; audience: string } & EntryRef)
   | ({ op: 'remove'; purge: boolean } & EntryRef)
 
 type Results = {
@@ -99,6 +101,7 @@ type Results = {
   entries: { items: NotebookItem[] }
   add: { item: NotebookItem }
   edit: { item: NotebookItem }
+  share: { item: NotebookItem }
   remove: { ok: true }
 }
 export type CenterResult<C extends CenterCommand> = Results[C['op']]

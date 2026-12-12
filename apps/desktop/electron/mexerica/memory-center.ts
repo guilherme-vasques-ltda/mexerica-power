@@ -146,6 +146,14 @@ async function memoryCenter(
         ...notebookBody(cmd.input),
         version: revision(cmd.version, 1),
       })
+    case 'share':
+      requireValid(typeof cmd.audience === 'string' && /^[a-f0-9]{64}$/.test(cmd.audience))
+
+      return callJson('PATCH', `${books}/${segment(cmd.sessionId)}/${segment(cmd.id)}`, {
+        action: 'share',
+        version: revision(cmd.version, 1),
+        audience: cmd.audience,
+      })
     case 'remove': {
       requireValid(typeof cmd.purge === 'boolean')
       const version = String(revision(cmd.version, 1))

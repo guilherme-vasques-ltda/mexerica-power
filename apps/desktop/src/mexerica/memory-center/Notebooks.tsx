@@ -21,7 +21,7 @@ import type {
 import type { Owner } from './queries'
 
 type Props = { owner: Owner; filter: string; onCount?: (count: number) => void }
-type Write = Extract<CenterCommand, { op: 'add' | 'edit' | 'remove' }>
+type Write = Extract<CenterCommand, { op: 'add' | 'edit' | 'remove' | 'share' }>
 type Kind = NotebookInput['kind']
 
 function kindLabel(kind: Kind) {
@@ -57,30 +57,29 @@ function Entries({
   return <EntryList owner={owner} items={items} target={target} state={state} />
 }
 
-function EntryList({
-  owner,
-  items,
-  target,
-  state,
-}: {
-  owner: Owner
+type ListProps = Pick<Props, 'owner'> & {
   items: NotebookItem[]
   target: NotebookTarget
   state: NotebookState
-}) {
+}
+
+function EntryList({ owner, items, target, state }: ListProps) {
   const { sessionId, canWrite } = target
   const write = useCenterWrite<Write>(owner)
   const [edit, setEdit] = useState<NotebookItem | 'new' | null>(null)
   const [remove, setRemove] = useState<NotebookItem | null>(null)
+  const [sharing, setSharing] = useState<NotebookItem | null>(null)
+  const offer = sharing?.share
   const purge = state === 'forgotten'
   const active = state === 'active'
   const busy = write.isPending
   const editable = (item: NotebookItem) => canWrite && item.canManage
   const current = (item: NotebookItem) =>
-    items.some((row) => row.id === item.id && row.version === item.version && editable(row))
+    items.find((row) => row.id === item.id && row.version === item.version && editable(row))
   const close = () => {
     setEdit(null)
     setRemove(null)
+    setSharing(null)
   }
   const send = (cmd: Write) => write.mutate(cmd, { onSuccess: close })
   const editor = (item?: NotebookItem) => (
@@ -159,6 +158,16 @@ function EntryList({
                   >
                     {active ? t('Edit') : t('Restore')}
                   </Button>
+                  {active && target.scope === 'channel' && item.share && (
+                    <Button
+                      size="xs"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => setSharing(item)}
+                    >
+                      {t('Share with current members')}
+                    </Button>
+                  )}
                   <Button
                     size="xs"
                     variant="ghost"
@@ -174,6 +183,27 @@ function EntryList({
           </article>
         )
       })}
+      {sharing && offer && current(sharing)?.share?.audience === offer.audience && (
+        <AppAlertDialog
+          open
+          title={t('Share with current members')}
+          description={t(
+            'This entry will be visible to all current readers of “{channel}”, including bots and anyone with team-wide access ({count} in total).',
+            { channel: target.title, count: offer.readers },
+          )}
+          confirmLabel={t('Share entry')}
+          onClose={close}
+          onConfirm={() =>
+            send({
+              op: 'share',
+              sessionId,
+              id: sharing.id,
+              version: sharing.version,
+              audience: offer.audience,
+            })
+          }
+        />
+      )}
       {remove && current(remove) && (
         <AppAlertDialog
           open
