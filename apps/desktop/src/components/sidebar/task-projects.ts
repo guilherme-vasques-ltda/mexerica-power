@@ -4,9 +4,9 @@ import { t } from '../../i18n/index.ts'
 import { projectName } from '../../lib/taskProjects.ts'
 
 import type { Item } from './types'
+import type { MemoryProject } from '../../mexerica/project-memory/contract'
 
 const NO_PROJECT_KEY = 'project:none'
-const projectKey = (path: string) => `project:${path}`
 
 /**
  * Tasks under their projects: one row per project folds its tasks, newest
@@ -16,9 +16,30 @@ const projectKey = (path: string) => `project:${path}`
 export function withProjects(
   tasks: Item[],
   added: readonly string[],
-  rowProps: (key: string, path: string | null, empty: boolean) => Partial<Item>,
+  rowProps: (
+    key: string,
+    path: string | null,
+    empty: boolean,
+    project?: MemoryProject,
+  ) => Partial<Item>,
+  projects: readonly MemoryProject[] = [],
 ): Item[] {
-  const paths = [...new Set([...tasks.flatMap((task) => task.projectPath ?? []), ...added])]
+  const memberships = new Map(
+    projects.flatMap((project) => project.folders.map((folder) => [folder, project] as const)),
+  )
+  const projectKey = (path: string) => {
+    const master = memberships.get(path)
+
+    return master ? `master:${master.id}` : `project:${path}`
+  }
+  const paths = [
+    ...new Set([
+      ...tasks.flatMap((task) => task.projectPath ?? []),
+      ...added,
+      ...memberships.keys(),
+    ]),
+  ]
+  const groups = new Map(paths.map((path) => [projectKey(path), path]))
 
   if (paths.length === 0) return tasks
   const keys = new Set(tasks.map((task) => task.key))
@@ -34,12 +55,19 @@ export function withProjects(
     icon: path ? Folder : CircleDashed,
     enabled: true,
     project: true,
-    ...rowProps(key, path, !nested.some((task) => task.parentKey === key)),
+    ...rowProps(
+      key,
+      path,
+      !nested.some((task) => task.parentKey === key),
+      path ? memberships.get(path) : undefined,
+    ),
   })
   const loose = nested.some((task) => task.parentKey === NO_PROJECT_KEY)
 
   return [
-    ...paths.map((path) => row(projectKey(path), projectName(path), path)),
+    ...[...groups].map(([key, path]) =>
+      row(key, memberships.get(path)?.name ?? projectName(path), path),
+    ),
     ...(loose ? [row(NO_PROJECT_KEY, t('No project'), null)] : []),
     ...nested,
   ]

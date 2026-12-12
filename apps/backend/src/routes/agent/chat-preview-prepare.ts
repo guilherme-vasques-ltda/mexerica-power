@@ -5,6 +5,7 @@
 
 import { wakeAfterTurn } from '@/lib/agent/channel-chat'
 import {
+  agentConversations,
   clearConversationPreviewLocalTools,
   clearConversationPreviewTurn,
   getConversationBySessionId,
@@ -12,6 +13,7 @@ import {
   setConversationPreviewContext,
 } from '@/lib/agent/db'
 import { turnLanguage } from '@/lib/agent/db/ancestor-user-texts'
+import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { isBot } from '@/lib/agent/db/read-state'
 import {
   attributionHeader,
@@ -24,6 +26,7 @@ import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
+import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
@@ -32,6 +35,7 @@ import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
+import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
 import { responseLanguageLine } from './chat-system-messages'
 import { traceAgentChatError } from './trace'
@@ -158,7 +162,29 @@ export async function persistPreviewTurnContext(
         ? args.messages.at(-1)?.role === 'user' && args.messages.at(-1)?.id
         : undefined
 
+    // A channel wake is delivered as a trigger. Never authorize a batch
+    // carrying a webhook, a scheduled event or another channel alongside it.
+    const incoming = turnInputMessages(args.messages)
+    const source = incoming.length === 1 ? parseMessageMetadata(incoming[0]?.metadata) : undefined
+    const channelId =
+      source?.source === 'agent.resource' &&
+      source.sender.id.startsWith(CHANNEL_SENDER_PREFIX) &&
+      source.sender.id.slice(CHANNEL_SENDER_PREFIX.length)
+    const notebookSource =
+      ownerRequestId && isDirectTaskTurn(args, 0)
+        ? { messageId: ownerRequestId }
+        : args.origin === 'trigger' &&
+            !args.scheduledTriggerId &&
+            !args.resume &&
+            channelId &&
+            source?.channelPost?.id
+          ? { channelId, messageId: source.channelPost.id }
+          : undefined
+
     await setConversationPreviewContext(args.sessionId, args.teamId, {
+      ...(notebookSource && args.run.streamId
+        ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
+        : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
@@ -185,6 +211,7 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   memory: PreviewTurnMemory | null
+  personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
   accessOptions: PreviewSessionAccessOptions
   /** Everything but the user's own words, prompted ahead of them. */
@@ -251,6 +278,14 @@ export async function preparePreviewTurn(
   // A channel that syncs its thread into the transcript may already hold a queued message.
   const carried = drained.filter((entry) => !args.messages.some((m) => m.id === entry.id))
 
+  // A queued MCP instruction can join a direct send after the original
+  // context was stamped. Drop its grant before the runtime gets a prompt.
+  if (carried.length && (!conversation || isBot(conversation))) {
+    await agentConversations().updateOne(
+      { sessionId, teamId, 'claudeCodePreviewContext.activeTurnKey': requestId },
+      { $unset: { 'claudeCodePreviewContext.notebookSource': '' } },
+    )
+  }
   const messages = turnPromptMessages(args.messages, args.resume)
   const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
@@ -281,6 +316,12 @@ export async function preparePreviewTurn(
 
   return {
     memory,
+    personalMemory: personalMemoryForTurn(
+      args,
+      requestId,
+      carried.length,
+      memory?.turnMemory.resolution,
+    ),
     attachments,
     systemPrompt,
     accessOptions: {

@@ -55,6 +55,8 @@ export type ConversationPreviewContext = {
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
   activeScheduledTriggerId?: string
+  /** Server-attested app send or single channel wake. Discarded at turn end. */
+  notebookSource?: { messageId: string; channelId?: string; streamId: string }
   /** Whether that turn's client declared it can run local (Desktop) tools. */
   localTools?: boolean
   secretCard?: boolean
@@ -101,6 +103,9 @@ export type AgentConversation = ConversationTaskState & {
   // Teammates beside its owner, by speaking or by invite alike: it lists for them and they may
   // read it; reply follows its computer (access.ts). Older rows also carry unread managerIds.
   participantIds?: string[]
+  /** Per-person and per-Bot departures outlive the 200-event UI timeline. */
+  notebookEpochs?: Record<string, number>
+  notebookPublicEpoch?: number
   /** Whether the rest of the team may read; see access.ts. Absent, or an old 'reply', = 'view'. */
   generalAccess?: GeneralAccess | 'reply'
   /** Who joined, left or moved this session, shown between its messages. */
@@ -203,6 +208,8 @@ export type AgentMessage = {
   parts: unknown[]
   /** Runtime-originated assistant turn with no synthetic user message. */
   turnOrigin?: 'autonomous'
+  /** Bound to the exact post on a signed-in owner's private Bot chat. */
+  signedInPostId?: string
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

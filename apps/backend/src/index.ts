@@ -61,6 +61,8 @@ import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
+import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
+import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { setupIndexes, tolerateIndexConflict } from '@/models'
@@ -121,6 +123,8 @@ if (await initJournalSealer()) {
 conversationAutoArchive.init()
 // Track A 2.2: hourly retention-score recompute (idempotent full upsert).
 initMemoryRetentionRollup()
+localEncoder(config.memoryEncoderDir)
+startMemoryReview()
 logEvent('info', 'backend.memory_retention_rollup.ready')
 
 // Counts turns stranded on an unanswered tool call — the one agent failure no
@@ -217,6 +221,8 @@ async function shutdown(sig: string) {
   shutdownDiscordGateway()
   stopWhatsAppPoller()
   shutdownMemoryRetentionRollup()
+  stopMemoryReview()
+  closeLocalEncoder()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
   stopBotImportCleanup()

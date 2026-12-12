@@ -7,6 +7,7 @@ import path from 'node:path'
 import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron'
 
 import { publicScheme } from '../../backend/src/mexerica/app-link.ts'
+import { closeLocalEncoder } from '../../backend/src/mexerica/memory-hybrid/encoder.ts'
 
 import {
   initMainAnalytics,
@@ -230,6 +231,7 @@ teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
   captureMain('app_quit')
+  closeLocalEncoder()
   githubInstall.cancelAllPending()
   gitlabInstall.cancelAllPending()
   cloudflareInstall.cancelAllPending()

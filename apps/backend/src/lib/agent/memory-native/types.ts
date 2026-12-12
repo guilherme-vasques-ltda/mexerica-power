@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native team memory (Case/Playbook) — PoC types per docs/memory-poc-analysis.md §4.3–4.4, §17.3.
 // PR 1 scope: types + replay fixtures only. No production behavior change.
 
+import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { ObjectId } from 'mongodb'
 
 export type PlaybookStatus = 'active' | 'needs_review' | 'superseded' | 'rejected'
@@ -47,6 +49,7 @@ export type EmbeddedCase = {
 // migration PR — only the TypeScript vocabulary is Playbook/Case.
 export type AgentTeamMemory = {
   _id: ObjectId
+  hybridVector?: HybridVector
   teamId: string
   // Stable identity across revisions (review finding: lineage identity).
   // First revision: its own _id hex; later revisions copy it.
@@ -101,9 +104,12 @@ export type AgentTeamMemoryProposal = {
 // legacy), per docs/memory-poc-personal-layer-spec.md. NOT Playbook/Case;
 // served through /memories* routes as AgentMemoryItem.
 export type AgentMemoryRecordType = 'fact' | 'artifact' | 'episode'
+export type MemoryOrigin = 'saved' | 'legacy' | 'human' | 'review'
+export type PriorRecord = { revision: number; text: string; at: Date; origin: MemoryOrigin }
 
 export type AgentMemoryRecord = {
   _id: ObjectId
+  hybridVector?: HybridVector
   scope: 'personal' | 'team'
   ownerUserId: string | null // set for personal; null for team-scope legacy
   teamId: string | null // set for team-scope legacy and team-context personal
@@ -114,6 +120,9 @@ export type AgentMemoryRecord = {
   conversationId: string | null
   /** Imported private facts are available only to this Bot's own memory tools. */
   restrictedToSessionId?: string
+  /** Human-selected task context. Absence of both fields is the default, off. */
+  profileSlot?: number
+  recallTerms?: string[]
   // ADR-0008 track B: authored one-line hook for the index (falls back to a
   // text prefix when absent) + retrieval keywords joined into the text index
   // (dual-language keys are the cheap cross-lingual bridge). Backfilled for
@@ -123,6 +132,13 @@ export type AgentMemoryRecord = {
   // Normalized-content hash (write-time dedupe + tombstone matching,
   // ADR-0006). Absent on records written before 2026-07-15.
   textHash?: string
+  revision?: number
+  origin?: MemoryOrigin
+  history?: PriorRecord[]
+  retiredHashes?: string[]
+  forgottenAt?: Date
+  validUntil?: Date
+  feedback?: 'useful' | 'wrong'
   // Tombstone (ADR-0005/0006): a removed record is disabled, never deleted —
   // audit survives, restore stays possible, and an identical later save
   // cannot silently resurrect it.

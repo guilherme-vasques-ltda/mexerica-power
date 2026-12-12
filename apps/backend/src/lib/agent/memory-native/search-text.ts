@@ -11,6 +11,7 @@
 // runtime lacks it, we fall back to character bigrams — the same degenerate
 // scheme Lucene's CJKAnalyzer uses.
 
+import { recallAlternatives } from '@/mexerica/memory-guidance'
 import { portugueseAlternatives } from '@/mexerica/portuguese-terms'
 
 export const CJK_RUN = /[぀-ヿ㐀-䶿一-鿿豈-﫿]+/g
@@ -81,9 +82,8 @@ export function buildCjkSearchText(parts: (string | null | undefined)[]): string
 // no score floor, so even weak bridges help there) and, if data ever
 // justifies it, ADR-0008 rung-4 embeddings.
 //
-// Update loop: rows are added from OBSERVED misses, not speculation —
-// `memory.searched` events already persist the (redacted) query + hitCount, so
-// zh queries that return nothing are queryable; a miss earns a row only if it
+// Use synthetic evaluation to reproduce misses without retaining queries.
+// A miss earns a row only if it
 // passes the scope rule above, and lands with a test beside the existing ones
 // (the 台北↔Taipei row is the template: live miss).
 const ZH_VARIANT_PAIRS: [simplified: string, traditional: string][] = [
@@ -153,6 +153,7 @@ export function expandSearchQuery(rawQuery: string): string {
   const query = neutralizeTextOperators(rawQuery)
   const extra = portugueseAlternatives(query)
 
+  for (const term of recallAlternatives(query)) extra.add(term)
   for (const [simp, trad] of ZH_VARIANT_PAIRS) {
     if (query.includes(simp)) extra.add(trad)
     if (query.includes(trad)) extra.add(simp)

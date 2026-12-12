@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalAgentProvider } from './agent-cli.ts'
+import type { ProjectMemoryReader } from './project-transport.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
 import type { LocalRuntimeTunnelStatus, StreamPurpose, TunnelPurpose } from './tunnel-protocol.ts'
 import type { DeviceMetrics } from '../../../src/api/device-types.ts'
@@ -41,6 +42,7 @@ export type TunnelClientDeps = {
   connectPrivate?: () => SocketLike
   /** The WhatsApp bridge program on this computer (`mexerica/whatsapp-bridge-stream.ts`). */
   connectWhatsapp?: () => SocketLike
+  projectMemory?: ProjectMemoryReader
   activity?: RuntimeTaskActivity
   sampleMetrics?: () => Promise<DeviceMetrics | null>
   status: () => LocalRuntimeTunnelStatus

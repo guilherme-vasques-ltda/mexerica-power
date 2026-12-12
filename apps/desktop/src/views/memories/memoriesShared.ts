@@ -1,6 +1,4 @@
-import { t } from '../../i18n/index.ts'
-
-import type { AgentMemoryItem, AgentMemoryScope } from '../../api'
+import type { AgentMemoryItem } from '../../api'
 
 export type LoadState =
   | { kind: 'loading' }
@@ -20,8 +18,3 @@ export type MenuState = {
 }
 
 export const PAGE_SIZE = 50
-
-export const tabs: { scope: AgentMemoryScope; label: string }[] = [
-  { scope: 'personal', label: t('Personal') },
-  { scope: 'team', label: t('Team shared') },
-]

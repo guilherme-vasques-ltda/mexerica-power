@@ -66,7 +66,80 @@ export type MemoryRecordPage = {
   hasMore: boolean
 }
 
+export type PersonalRecallMode = 'off' | 'profile' | 'relevant'
+
+export type PersonalRecallItem = {
+  id: string
+  mode: Exclude<PersonalRecallMode, 'off'>
+  text: string
+}
+
+type Owner = { userId: string; teamId: string }
+export type ControlViewer = Owner & { scope: MemoryScope; memoryId: string }
+export type MemoryChange = { revision: number } & (
+  | { action: 'correct'; text: string }
+  | { action: 'validity'; validUntil: string | null }
+  | { action: 'feedback'; feedback: 'useful' | 'wrong' | null }
+  | { action: 'forget' }
+)
+export type ReviewItem = {
+  id: string
+  kind: 'stale' | 'duplicate' | 'conflict' | 'correction' | 'recurring'
+  revision: number
+  memoryId: string
+  otherId?: string
+  evidence: string[]
+  suggestedText?: string
+}
+export type MethodCandidate = Pick<ReviewItem, 'memoryId' | 'revision' | 'evidence'> & {
+  text: string
+}
+export type MemoryControls = {
+  history(
+    viewer: ControlViewer,
+  ): Promise<{ revision: number; text: string; at: string; origin: string }[]>
+  manage(viewer: ControlViewer, change: MemoryChange): Promise<void>
+  reviews(owner: Owner): Promise<ReviewItem[]>
+  decide(
+    owner: Owner,
+    id: string,
+    revision: number,
+    action: 'accept' | 'dismiss',
+  ): Promise<'archived' | 'corrected' | 'candidate' | 'dismissed'>
+  candidates(owner: Owner): Promise<MethodCandidate[]>
+  scan(owner: Owner): Promise<void>
+}
+
+export type PlaybookStamp = {
+  methodId: string
+  teamId: string
+  memoryId: string
+  sourceRevision: number
+  sourceUpdatedAt?: string
+}
+
 export type RecordsSurface = {
+  controls?: MemoryControls
+  /** Server maintenance only. Return method IDs whose source is definitively retired. */
+  retiredPlaybooks?(stamps: PlaybookStamp[]): Promise<string[]>
+  /** Explicit account controls. Never exposed as agent tools. */
+  setPersonalRecall?(input: {
+    userId: string
+    teamId: string
+    memoryId: string
+    mode: PersonalRecallMode
+  }): Promise<'ok' | 'missing' | 'invalid' | 'full'>
+  /** Cheap opt-in check. Optionally require each selected record to retain that mode. */
+  hasPersonalRecall?(
+    input: { userId: string; teamId: string },
+    selected?: PersonalRecallItem[],
+  ): Promise<boolean>
+  /** Only the selected personal records in one verified private task. */
+  personalRecall?(input: {
+    userId: string
+    teamId: string
+    query: string
+  }): Promise<PersonalRecallItem[]>
   /** Import reviewed summaries into a private conversation pool, without promoting them to team facts. */
   importFacts?(input: {
     userId: string

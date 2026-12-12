@@ -9,7 +9,7 @@ type Pages = InfiniteData<AgentMemoryPage>
  *  versus live) now lacks or holds it, so it is read again when next shown. */
 export function removeMemory(
   client: QueryClient,
-  teamId: string,
+  { teamId, userId }: { teamId: string; userId: string },
   scope: string,
   state: string,
   id: string,
@@ -19,7 +19,7 @@ export function removeMemory(
     refetchType: 'none',
   })
   client.setQueryData<Pages>(
-    queryKeys.memories(teamId, scope, state),
+    [...queryKeys.memories(teamId, scope, state), userId],
     (data) =>
       data && {
         ...data,

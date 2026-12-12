@@ -1,0 +1,142 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { createHash } from 'node:crypto'
+
+import { MongoServerError } from 'mongodb'
+
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+import type { ClientSession, ObjectId } from 'mongodb'
+
+export type Owner = { userId: string; teamId: string }
+export type Preferences = {
+  revision: number
+  paused: boolean
+  reviewEnabled: boolean
+  ignoredSources: string[]
+  temporaryTasks: string[]
+}
+type Setting = Owner &
+  Preferences & {
+    _id: string
+    cursor?: ObjectId
+    nextReview?: Date
+    reviewedAt?: Date
+    writeSeq?: number
+  }
+type Toggle = { id: string; enabled: boolean }
+export type PreferencePatch = Partial<Pick<Preferences, 'paused' | 'reviewEnabled'>> & {
+  revision: number
+  ignoreSource?: Toggle
+  temporaryTask?: Toggle
+}
+export const settings = () => db().collection<Setting>('mexerica_memory_controls')
+export const digest = (...parts: unknown[]) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+const key = ({ userId, teamId }: Owner) => digest(userId, teamId)
+
+export async function preferences(owner: Owner, session?: ClientSession): Promise<Preferences> {
+  const row = await settings().findOne({ _id: key(owner) }, { session, maxTimeMS: 500 })
+
+  return {
+    revision: row?.revision ?? 0,
+    paused: row?.paused ?? false,
+    reviewEnabled: row?.reviewEnabled ?? false,
+    ignoredSources: row?.ignoredSources ?? [],
+    temporaryTasks: row?.temporaryTasks ?? [],
+  }
+}
+
+export function allows(p: Preferences, id: string) {
+  return !p.paused && !p.temporaryTasks.includes(id) && !p.ignoredSources.includes(id)
+}
+
+/** Force a write conflict with a concurrent pause or task exclusion. A
+ * transaction retry must read the new choice before inserting any memory. */
+export async function lockedPreferences(
+  owner: Owner,
+  sessionId: string,
+  session: ClientSession,
+): Promise<Preferences | undefined> {
+  const { userId, teamId } = owner
+
+  if (!userId || !teamId) return
+  const p = await preferences(owner, session)
+
+  if (!allows(p, sessionId)) return
+  await settings().updateOne(
+    { _id: key(owner) },
+    { $setOnInsert: { userId, teamId, ...p }, $inc: { writeSeq: 1 } },
+    { session, upsert: true },
+  )
+
+  return p
+}
+
+export async function lockMemoryPreferences(
+  owner: Owner,
+  sessionId: string,
+  session: ClientSession,
+): Promise<boolean> {
+  return Boolean(await lockedPreferences(owner, sessionId, session))
+}
+
+export async function memoryAllowed(
+  userId: string,
+  teamId: string,
+  sessionId: string,
+): Promise<boolean> {
+  if (!userId || !teamId || !sessionId) return false
+  try {
+    return allows(await preferences({ userId, teamId }), sessionId)
+  } catch {
+    return false
+  }
+}
+
+async function toggle(owner: Owner, list: string[], change?: Toggle) {
+  if (!change) return list
+  const unique = new Set(list)
+
+  if (change.enabled) {
+    const { ownedPrivateTask } = await import('./tasks')
+
+    if (!(await ownedPrivateTask(owner, change.id)))
+      throw new AppError(404, 'not_found', 'Private task not found')
+    unique.add(change.id)
+    if (unique.size > 100) throw new AppError(400, 'invalid_request', 'Too many excluded tasks')
+  } else unique.delete(change.id)
+
+  return [...unique]
+}
+
+export function stale(): never {
+  throw new AppError(409, 'conflict', 'The memory or preferences changed. Reload and retry.')
+}
+export async function updatePreferences(owner: Owner, input: PreferencePatch) {
+  const before = await preferences(owner)
+
+  if (before.revision !== input.revision) stale()
+  const after: Preferences = {
+    revision: before.revision + 1,
+    paused: input.paused ?? before.paused,
+    reviewEnabled: input.reviewEnabled ?? before.reviewEnabled,
+    ignoredSources: await toggle(owner, before.ignoredSources, input.ignoreSource),
+    temporaryTasks: await toggle(owner, before.temporaryTasks, input.temporaryTask),
+  }
+
+  try {
+    const row = await settings().findOneAndUpdate(
+      { _id: key(owner), revision: input.revision },
+      { $set: { ...owner, ...after, nextReview: new Date() }, $unset: { cursor: '' } },
+      { upsert: input.revision === 0, returnDocument: 'after' },
+    )
+
+    if (!row) stale()
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) stale()
+    throw error
+  }
+
+  return after
+}

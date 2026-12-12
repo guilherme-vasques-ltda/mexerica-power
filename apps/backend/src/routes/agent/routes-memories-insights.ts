@@ -31,7 +31,7 @@ agent.get('/memories/attribution/:sessionId', async (c) => {
         // another user's personal memoryIds + tiers. Personal rows belong to
         // their owner only; team rows to verified team members.
         $or: [
-          { scope: 'personal' as const, userId },
+          { scope: 'personal' as const, userId, teamId: teamId ?? null },
           ...(teamId ? [{ scope: 'team' as const, teamId }] : []),
         ],
       },
@@ -62,7 +62,7 @@ agent.get('/memories/scorecard', async (c) => {
     .find(
       {
         at: { $gte: new Date(now - 90 * 24 * 60 * 60 * 1000) },
-        $or: [{ userId }, ...(teamId ? [{ teamId }] : [])],
+        ...(teamId ? { teamId } : { userId, teamId: null }),
       },
       { limit: 5000, sort: { at: -1 } },
     )
@@ -111,7 +111,7 @@ agent.get('/memories/scorecard', async (c) => {
     const docs = await attributionScores()
       .find({
         provider: 'native',
-        teamId: { $in: teamId ? [teamId, null] : [null] },
+        teamId: teamId ?? null,
         lineage: { $in: [...new Set(lineageByMemory.values())] },
       })
       .toArray()
@@ -127,9 +127,7 @@ agent.get('/memories/scorecard', async (c) => {
       const g = byLineage.get(lineage)
 
       if (!g?.length) continue
-      // A lineage can hold a team-context and a personal-context score doc;
-      // sum them for display (reach sums slightly over-count if the same
-      // conversation appeared in both — it can't, contexts are disjoint).
+      // Scores only belong to the verified pool of this request.
       const turns = g.reduce((a, d) => a + d.turns, 0)
       const applied = g.reduce((a, d) => a + d.applied, 0)
       const lastAppliedAt = g.reduce<Date | null>(

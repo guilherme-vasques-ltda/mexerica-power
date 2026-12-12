@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the project memory dialog adds its line */
 import clsx from 'clsx'
 import { memo, useState } from 'react'
 
@@ -201,6 +202,7 @@ export const Sidebar = memo(function Sidebar({
   return (
     <>
       {appRail.rail}
+      {projects.modal}
       <div
         aria-hidden
         className={clsx('sidebar-surface flex-shrink-0', !dragging && 't-resize')}

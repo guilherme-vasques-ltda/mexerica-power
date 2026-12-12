@@ -59,3 +59,40 @@ test('a project row knows whether it holds any task', () => {
   })
   assert.deepEqual(empty, { 'project:/code/infra': false, 'project:/code/empty': true })
 })
+
+test('one project can own many workspaces. Tasks and nested subtasks stay flat under their owner, with real working folders unchanged', () => {
+  const projects = ['Titanos', 'Mexerica'].map((name) => ({
+    name,
+    id: `${name}-id`,
+    revision: '1',
+    folders: ['web', 'api', 'app'].map((folder) => `/${name}/${folder}`),
+    enabled: true,
+    note: '',
+    personalId: '',
+    wikiId: '',
+  }))
+  const rows = withProjects(
+    [
+      task('layout', '/Titanos/web'),
+      task('change X', '/Titanos/api'),
+      task('child', undefined, 'change X'),
+      task('mobile', '/Titanos/app'),
+      task('desktop', '/Mexerica/app'),
+    ],
+    ['/Titanos/api', '/other'],
+    () => ({}),
+    projects,
+  )
+
+  assert.deepEqual(shape(rows), [
+    'Titanos',
+    '  layout',
+    '  change X',
+    '    child',
+    '  mobile',
+    'Mexerica',
+    '  desktop',
+    'other',
+  ])
+  assert.equal(rows.find((item) => item.key === 'change X')?.projectPath, '/Titanos/api')
+})

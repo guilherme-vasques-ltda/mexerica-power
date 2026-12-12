@@ -8,8 +8,8 @@ import { agentTriggers } from '@/lib/agent/trigger-db'
 import { db } from '@/lib/db'
 import { redactSecrets } from '@/lib/secrets/scan'
 
-import type { AgentConversation } from '@/lib/agent/db'
 import type { BotBundle } from '@/lib/agent/bot-import/manifest'
+import type { AgentConversation } from '@/lib/agent/db'
 
 /** The import format's own limits, so the copy always goes back in. */
 const MAX = {
@@ -48,6 +48,10 @@ const named = async (text: string | undefined, fallback: string) =>
 async function memoriesOf(bot: AgentConversation) {
   const filter = {
     disabledAt: { $exists: false },
+    forgottenAt: { $exists: false },
+    $or: [{ validUntil: { $exists: false } }, { validUntil: { $gt: new Date() } }],
+    feedback: { $ne: 'wrong' },
+    teamId: bot.teamId,
     scope: 'personal' as const,
     type: 'fact' as const,
     ownerUserId: bot.userId,

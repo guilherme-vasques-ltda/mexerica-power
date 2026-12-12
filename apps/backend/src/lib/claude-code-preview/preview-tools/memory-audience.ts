@@ -3,13 +3,13 @@ import { ObjectId } from 'mongodb'
 
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { generalAccessOf, isBot } from '@/lib/agent/db/access'
-import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { isBotChat } from '@/lib/agent/db/archive'
 import { liveChannels } from '@/lib/agent/live-channels'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { getTeamMembership } from '@/lib/identity'
-import { getSlackAgentThreadBySessionId } from '@/lib/slack/agent-bot'
-import { internalChannel } from '@/mexerica/drive/turn-audience'
+import { externalLinks, internal } from '@/mexerica/internal-audience'
+import { internalBot, internalChannel, internalGroup } from '@/mexerica/drive/turn-audience'
 
 import type { PreviewToolContext } from '../preview-tool-context'
 
@@ -19,14 +19,15 @@ export type MemoryAudience = 'private' | 'shared-user' | 'team' | null
 export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAudience> {
   try {
     if (!ctx.turnKey) return null
-    const [conversation, run, slack] = await Promise.all([
+    const [conversation, run, links] = await Promise.all([
       getConversationBySessionId(ctx.sessionId),
       activeRunForSession(ctx.conversationOwnerUserId ?? ctx.userId, ctx.sessionId),
-      getSlackAgentThreadBySessionId(ctx.sessionId),
+      externalLinks([ctx.sessionId]),
     ])
 
     if (
       !conversation ||
+      conversation.sessionId !== ctx.sessionId ||
       conversation.teamId !== ctx.teamId ||
       conversation.userId !== (ctx.conversationOwnerUserId ?? ctx.userId) ||
       conversation.claudeCodePreviewContext?.activeTurnKey !== ctx.turnKey ||
@@ -39,17 +40,23 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
     if (origin !== 'user' && origin !== 'trigger') return null
     const channels = await liveChannels(conversation.userId, run)
 
-    if (
-      !channels ||
-      channels.length > 1 ||
-      slack ||
-      ctx.slackThread ||
-      conversation.external ||
-      conversation.archivedAt
-    )
-      return null
+    if (!channels || channels.length > 1 || ctx.slackThread) return null
     if (ctx.userId !== conversation.userId) return null
-    if (origin === 'trigger' && !channels.length) {
+    const scheduled = origin === 'trigger' && !channels.length
+
+    if (!internal(conversation, ctx.teamId, links, scheduled ? 'cron' : 'app')) return null
+    if (conversation.kind === 'channel') {
+      if (channels.length && channels[0] !== ctx.sessionId) return null
+      if (scheduled) return null
+      if (!isBotChat(conversation))
+        return (await internalGroup(conversation, ctx.teamId)) ? 'team' : null
+      const botId = conversation.agentSessionIds?.[0]
+
+      return botId && (await internalBot({ ...ctx, sessionId: botId }, ctx.sessionId))
+        ? 'private'
+        : null
+    }
+    if (scheduled) {
       // Trigger origin alone includes webhooks and external events. Only a
       // single server-stamped cron fire may read team memory, never save it.
       const id = conversation.claudeCodePreviewContext?.activeScheduledTriggerId
@@ -74,7 +81,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
       return schedule && member ? 'team' : null
     }
     if (channels.length && isBot(conversation)) {
-      if ((await ownerBotChat(ctx.sessionId, ctx.userId)) === channels[0]) return 'private'
+      if (await internalBot(ctx, channels[0])) return 'private'
 
       return (await internalChannel(ctx, channels[0]!)) ? 'team' : null
     }
@@ -85,20 +92,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
       (generalAccessOf(conversation) !== 'none' ||
         conversation.participantIds?.some((id) => id !== ctx.userId))
     )
-      return origin === 'user' && !channels.length && conversation.kind !== 'channel'
-        ? 'shared-user'
-        : 'team'
-    if (conversation.kind === 'channel') {
-      const botId = conversation.agentSessionIds?.length === 1 && conversation.agentSessionIds[0]
-      const bot = botId ? await getConversationBySessionId(botId) : null
-
-      return bot?.userId === ctx.userId &&
-        bot.teamId === ctx.teamId &&
-        (!channels.length || channels[0] === ctx.sessionId) &&
-        (await ownerBotChat(bot.sessionId, ctx.userId)) === ctx.sessionId
-        ? 'private'
-        : 'team'
-    }
+      return origin === 'user' && !channels.length ? 'shared-user' : 'team'
 
     return origin === 'user' ? 'private' : null
   } catch {

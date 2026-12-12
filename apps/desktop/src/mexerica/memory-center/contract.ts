@@ -1,0 +1,107 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+type Origin = 'saved' | 'legacy' | 'review' | 'human'
+export type Governance = {
+  revision: number
+  origin: Origin
+  validUntil: string | null
+  feedback: 'useful' | 'wrong' | null
+  confidence: 'unrated' | 'confirmed' | 'contested'
+  expired: boolean
+}
+
+export type MemoryChange =
+  | { action: 'correct'; text: string }
+  | { action: 'validity'; validUntil: string | null }
+  | { action: 'feedback'; feedback: Governance['feedback'] }
+  | { action: 'forget' }
+
+export type Preferences = {
+  revision: number
+  paused: boolean
+  reviewEnabled: boolean
+  ignoredSources: string[]
+  temporaryTasks: string[]
+}
+
+type Toggle = { id: string; enabled: boolean }
+export type PreferenceChange = {
+  paused?: boolean
+  reviewEnabled?: boolean
+  ignoreSource?: Toggle
+  temporaryTask?: Toggle
+}
+
+export type Proposal = {
+  id: string
+  kind: 'stale' | 'duplicate' | 'conflict' | 'correction' | 'recurring'
+  revision: number
+  memoryId: string
+  otherId?: string
+  evidence: string[]
+  suggestedText?: string
+}
+
+export const kinds = [
+  'note',
+  'decision',
+  'summary',
+  'deadline',
+  'responsibility',
+  'pending',
+] as const
+export type NotebookState = 'active' | 'expired' | 'forgotten'
+export type NotebookTarget = {
+  scope: 'bot' | 'channel'
+  sessionId: string
+  title: string
+  canWrite: boolean
+}
+export type NotebookInput = {
+  kind: (typeof kinds)[number]
+  text: string
+  expiresAt?: string | null
+}
+export type NotebookItem = NotebookInput & {
+  id: string
+  version: number
+  authorId: string
+  origin: 'human' | 'bot'
+  createdAt: string
+  updatedAt: string
+  expiresAt: string | null
+  forgottenAt: string | null
+  canManage: boolean
+  share?: { audience: string; readers: number }
+}
+
+type RecordRef = { scope: 'personal' | 'team'; id: string }
+type EntryRef = { sessionId: string; id: string; version: number }
+export type CenterCommand =
+  | { op: 'settings' }
+  | { op: 'configure'; revision: number; change: PreferenceChange }
+  | { op: 'reviews' }
+  | { op: 'decide'; id: string; revision: number; action: 'accept' | 'dismiss' }
+  | ({ op: 'history' } & RecordRef)
+  | ({ op: 'manage'; revision: number; change: MemoryChange } & RecordRef)
+  | { op: 'targets' }
+  | { op: 'entries'; sessionId: string; state: NotebookState; query?: string }
+  | { op: 'add'; sessionId: string; input: NotebookInput }
+  | ({ op: 'edit'; input: NotebookInput } & EntryRef)
+  | ({ op: 'share'; audience: string } & EntryRef)
+  | ({ op: 'remove'; purge: boolean } & EntryRef)
+
+type Results = {
+  settings: Preferences
+  configure: Preferences
+  reviews: { items: Proposal[] }
+  decide: { ok: true; outcome: 'archived' | 'corrected' | 'candidate' | 'dismissed' }
+  history: { history: { revision: number; text: string; at: string; origin: Origin }[] }
+  manage: { ok: true }
+  targets: { targets: NotebookTarget[] }
+  entries: { items: NotebookItem[] }
+  add: { item: NotebookItem }
+  edit: { item: NotebookItem }
+  share: { item: NotebookItem }
+  remove: { ok: true }
+}
+export type CenterResult<C extends CenterCommand> = Results[C['op']]

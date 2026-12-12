@@ -1,6 +1,7 @@
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
+import { projectMemoryChannels } from '../project-memory/service'
 
 import { bergaChannels } from './berga'
 import { botStorageChannels } from './bot-storage'
@@ -19,6 +20,8 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { memoryCenterChannels } from './memory-center'
+import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
 import { voiceChannels } from './voice-realtime'
 
@@ -31,6 +34,9 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...memoryCenterChannels,
+  ...memoryMethodChannels,
+  ...projectMemoryChannels,
   ...voiceChannels,
   ...botStorageChannels,
   ...bergaChannels,

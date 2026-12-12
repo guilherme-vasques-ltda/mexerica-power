@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -18,11 +19,11 @@ import {
 import { serializeDashboard } from '@/routes/dashboards/serialize'
 
 import { portableSchemas } from './format'
+import type { MigrationPart } from './format'
 import { personalDashboardIds } from './personal-dashboards'
 import { accountEventTriggerExclusion, writeReconnectReport } from './report'
 
 import type { createMigrationArchive } from './archive'
-import type { MigrationPart } from './format'
 import type { Exclusion } from './report'
 import type { ClientSession, FindCursor, Document } from 'mongodb'
 
@@ -51,10 +52,7 @@ async function writeIdentity(
   const team = await teams().findOne({ _id: new ObjectId(teamId) }, { session })
 
   if (!team) throw new AppError(404, 'team_not_found', 'Team not found')
-  const home = await teamHomeLayouts().findOne(
-    { teamId: new ObjectId(teamId), userId: null },
-    { session },
-  )
+  const home = await teamHomeLayouts().findOne({ teamId: team._id, userId: null }, { session })
   const part = archive.part('team.json')
 
   part.write({
@@ -166,13 +164,13 @@ export async function writeDatabase(
     (row) => portableSchemas.instruction.parse(row),
   )
   const memories = archive.part('knowledge/memories.ndjson')
+  const portableMemory = { session, projection: { history: 0, hybridVector: 0 } }
 
-  for await (const row of agentMemories().find({ teamId, scope: 'team' }, { session }))
+  for await (const row of agentMemories().find({ teamId, scope: 'team' }, portableMemory))
     memories.write({ kind: 'record', ...portableSchemas.memory.parse(row) })
-  for await (const row of teamMemories().find({ teamId }, { session }))
+  for await (const row of teamMemories().find({ teamId }, portableMemory))
     memories.write({ kind: 'playbook', ...portableSchemas.playbook.parse(row) })
   memories.end()
-
   await writeRows(
     archive,
     'conversations/sessions.ndjson',

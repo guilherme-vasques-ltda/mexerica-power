@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 import { expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { createMigrationArchive } from './archive'
-import { MIGRATION_PARTS } from './format'
+import { MIGRATION_PARTS, portableSchemas } from './format'
 import { migrationIds, remapRecord } from './remap'
 import { validateTeamArchive } from './validate'
 
@@ -47,6 +48,23 @@ async function fixture() {
           },
         ])
       if (name === 'not-migrated.json') part.write([])
+      if (name === 'knowledge/memories.ndjson')
+        part.write({
+          kind: 'record',
+          _id: source,
+          scope: 'team',
+          type: 'fact',
+          text: '',
+          textHash: 'a'.repeat(32),
+          retiredHashes: ['b'.repeat(32)],
+          disabledAt: now,
+          forgottenAt: now,
+          categories: [],
+          conversationId: null,
+          source: 'save_memory',
+          createdAt: now,
+          updatedAt: now,
+        })
       if (name === 'conversations/sessions.ndjson')
         part.write({
           sessionId: 's',
@@ -93,6 +111,42 @@ test('fresh import rewrites ids, assigns custody to importer and grants no sourc
 
   try {
     const ids = await migrationIds(archive, actor)
+    const scrubbed = portableSchemas.memory.parse({
+      _id: source,
+      scope: 'team',
+      type: 'fact',
+      text: '',
+      textHash: 'a'.repeat(32),
+      retiredHashes: ['b'.repeat(32)],
+      disabledAt: now,
+      forgottenAt: now,
+      history: [{ text: 'Removed' }],
+      hybridVector: { model: 'test', hash: 'test', data: 'vector-sentinel' },
+      categories: [],
+      conversationId: null,
+      source: 'save_memory',
+      createdAt: now,
+      updatedAt: now,
+    })
+
+    expect(scrubbed).not.toHaveProperty('hybridVector')
+    const archived = remapRecord(
+      'knowledge/memories.ndjson',
+      { kind: 'record', ...scrubbed, hybridVector: { data: 'forged' } },
+      ids,
+      target,
+      actor,
+    )
+
+    expect(archived).toMatchObject({
+      teamId: target,
+      disabledAt: new Date(now),
+      forgottenAt: new Date(now),
+      textHash: 'a'.repeat(32),
+      retiredHashes: ['b'.repeat(32)],
+    })
+    expect(archived).not.toHaveProperty('history')
+    expect(archived).not.toHaveProperty('hybridVector')
     const row = remapRecord(
       'conversations/sessions.ndjson',
       {

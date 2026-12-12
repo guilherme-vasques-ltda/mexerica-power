@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { getTeamMembership } from '@/lib/identity'
@@ -39,6 +40,8 @@ export async function deleteMemoryItem(
     const disabled = await agentMemories().updateOne(
       { _id, scope: 'team', teamId: opts.teamId, ...LIVE_RECORD_FILTER },
       {
+        $inc: { revision: 1 },
+        $unset: { hybridVector: '' },
         $set: {
           disabledAt: new Date(),
           disabledBy: userId,
@@ -64,6 +67,7 @@ export async function deleteMemoryItem(
     const softDeleted = await teamMemories().updateOne(
       { _id, teamId: opts.teamId, status: priorStatus },
       {
+        $unset: { hybridVector: '' },
         $set: {
           status: 'rejected',
           rejectedFromStatus: priorStatus,
@@ -86,11 +90,13 @@ export async function deleteMemoryItem(
       ...LIVE_RECORD_FILTER,
     },
     {
+      $inc: { revision: 1 },
       $set: {
         disabledAt: new Date(),
         disabledBy: userId,
         ...(reason ? { disabledReason: reason } : {}),
       },
+      $unset: { profileSlot: '', recallTerms: '', hybridVector: '' },
     },
   )
 
@@ -123,7 +129,13 @@ export async function restoreMemoryItem(
   if (opts.scope === 'team') {
     if (!opts.teamId) return false
     const record = await agentMemories().findOne(
-      { _id, scope: 'team', teamId: opts.teamId, disabledAt: { $exists: true } },
+      {
+        _id,
+        scope: 'team',
+        teamId: opts.teamId,
+        disabledAt: { $exists: true },
+        forgottenAt: { $exists: false },
+      },
       { projection: { disabledBy: 1 } },
     )
 
@@ -142,8 +154,12 @@ export async function restoreMemoryItem(
           teamId: opts.teamId,
           disabledAt: { $exists: true },
           supersededBy: { $exists: false },
+          forgottenAt: { $exists: false },
         },
-        { $unset: { disabledAt: '', disabledBy: '' } },
+        {
+          $inc: { revision: 1 },
+          $unset: { disabledAt: '', disabledBy: '', disabledReason: '', hybridVector: '' },
+        },
       )
 
       return res.matchedCount > 0
@@ -166,7 +182,7 @@ export async function restoreMemoryItem(
           updatedAt: new Date(),
           updatedBy: userId,
         },
-        $unset: { rejectedFromStatus: '' },
+        $unset: { rejectedFromStatus: '', hybridVector: '' },
       },
     )
 
@@ -181,8 +197,19 @@ export async function restoreMemoryItem(
       teamId: opts.teamId ?? null,
       disabledAt: { $exists: true },
       supersededBy: { $exists: false },
+      forgottenAt: { $exists: false },
     },
-    { $unset: { disabledAt: '', disabledBy: '' } },
+    {
+      $inc: { revision: 1 },
+      $unset: {
+        disabledAt: '',
+        disabledBy: '',
+        disabledReason: '',
+        profileSlot: '',
+        recallTerms: '',
+        hybridVector: '',
+      },
+    },
   )
 
   return res.matchedCount > 0

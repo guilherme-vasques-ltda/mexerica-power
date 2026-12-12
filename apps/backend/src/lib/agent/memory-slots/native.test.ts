@@ -21,6 +21,7 @@ import type {
 } from './types'
 import type * as dbActual from '@/lib/db'
 import type * as identityActual from '@/lib/identity'
+import type { ClientSession } from 'mongodb'
 
 // ── Config: mutable agent overrides behind a frozen-config facade ──────────
 // Snapshot the REAL values eagerly: configActual is a live binding that points
@@ -54,10 +55,8 @@ await mock.module('@/config', () => ({
 let membershipRole: 'ADMINISTRATOR' | 'EDITOR' | 'VIEWER' | null = 'EDITOR'
 
 useIdentity({
-  getTeamMembership: (async () =>
-    membershipRole
-      ? { role: membershipRole, team: { id: TEAM, name: 'SPI Team' } }
-      : null) as unknown as typeof identityActual.getTeamMembership,
+  getTeamMembership: async () =>
+    membershipRole ? { role: membershipRole, team: { id: TEAM, name: 'SPI Team' } } : null,
 })
 
 // ── Mongo stand-in (memory-native.test.ts pattern, extended with the query
@@ -227,7 +226,8 @@ const fakeCollection = (name: string): FakeCollection => {
 }
 
 useDb({
-  db: (() => ({ collection: fakeCollection })) as unknown as typeof dbActual.db,
+  withTransaction: async (body) => body({} as ClientSession),
+  db: () => ({ collection: fakeCollection }),
 })
 
 // Dynamic import AFTER the mocks: static imports are hoisted, so a static
@@ -363,7 +363,14 @@ describe('provider surface', () => {
     expect(nativeMemoryProvider.collectionPrefix).toBe('memory_native_')
     expect(nativeMemoryProvider.storageDescriptor?.()).toEqual({
       kind: 'mongo',
-      collections: ['agent_team_memories', 'agent_team_memory_proposals', 'agent_memories'],
+      collections: [
+        'agent_team_memories',
+        'agent_team_memory_proposals',
+        'agent_memories',
+        'mexerica_memory_controls',
+        'mexerica_memory_reviews',
+        'mexerica_memory_writes',
+      ],
     })
     expect(await nativeMemoryProvider.availability({ teamId: null })).toEqual({ state: 'ready' })
     expect(await nativeMemoryProvider.availability({ teamId: TEAM })).toEqual({ state: 'ready' })
@@ -489,7 +496,7 @@ describe('tools.create observer bridging', () => {
     const superseded = events.saved.find((e) => e.action === 'superseded')
 
     expect(superseded).toBeDefined()
-    expect(superseded!.supersededId).toBe(first.memoryId!)
+    expect(superseded!.supersededId).toBe(first.memoryId)
     // Contract: a standalone superseded lifecycle event (successor unknown at
     // emit time) sets id === supersededId — the retired memory is the subject.
     expect(superseded!.id).toBe(first.memoryId!)
@@ -595,7 +602,16 @@ describe('records delegation', () => {
     expect(extra.playbook).toEqual(extra.gene)
     // The neutral core itself never grows a top-level gene field.
     expect('gene' in playbook).toBe(false)
-    expect(flat.extra).toBeUndefined()
+    expect(flat.extra).toEqual({
+      governance: {
+        revision: 0,
+        origin: 'saved',
+        validUntil: null,
+        feedback: null,
+        confidence: 'unrated',
+        expired: false,
+      },
+    })
   })
 
   test('get playbook by id → includes case evidence in extra', async () => {

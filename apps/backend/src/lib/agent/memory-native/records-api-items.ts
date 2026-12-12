@@ -66,9 +66,34 @@ export function keysetFilter(
 
 // ── DTO mapping ─────────────────────────────────────────────────────────
 
+function recallSelection(r: AgentMemoryRecord): Pick<MemoryListItem, 'recallMode'> {
+  if (r.scope !== 'personal' || !r.teamId || r.disabledAt || r.restrictedToSessionId) return {}
+  if (r.profileSlot != null) return { recallMode: 'profile' }
+
+  return { recallMode: r.recallTerms ? 'relevant' : 'off' }
+}
+
+export const originOf = (r: AgentMemoryRecord) =>
+  r.origin ?? (r.source === 'save_memory' ? 'saved' : 'legacy')
+
+const feedbackLabel = { wrong: 'contested', useful: 'confirmed' } as const
+
 export function recordToItem(r: AgentMemoryRecord): MemoryListItem {
   return {
     id: r._id.toHexString(),
+    ...recallSelection(r),
+    ...(r.teamId && !r.restrictedToSessionId
+      ? {
+          governance: {
+            revision: r.revision ?? 0,
+            origin: originOf(r),
+            validUntil: r.validUntil?.toISOString() ?? null,
+            feedback: r.feedback ?? null,
+            confidence: r.feedback ? feedbackLabel[r.feedback] : 'unrated',
+            expired: (r.validUntil?.getTime() ?? Infinity) <= Date.now(),
+          },
+        }
+      : {}),
     type: r.type,
     ...(r.title ? { title: r.title } : {}),
     text: r.text,

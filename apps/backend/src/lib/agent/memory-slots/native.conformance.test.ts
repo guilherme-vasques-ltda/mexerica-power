@@ -19,6 +19,7 @@ import type { ConformanceHarness, ConformanceTenant } from './conformance'
 import type { MemoryObserver } from './types'
 import type * as dbActual from '@/lib/db'
 import type * as identityActual from '@/lib/identity'
+import type { ClientSession } from 'mongodb'
 
 // ── Config: rerank pinned off so search stays deterministic ────────────────
 // Eager namespace snapshots for post-suite restore: once mock.module installs,
@@ -46,10 +47,10 @@ await mock.module('@/config', () => ({
 }))
 
 useIdentity({
-  getTeamMembership: (async () => ({
+  getTeamMembership: async () => ({
     role: 'EDITOR',
     team: { id: 'conformance-team', name: 'Conformance Team' },
-  })) as unknown as typeof identityActual.getTeamMembership,
+  }),
 })
 
 // ── Mongo stand-in with fault injection ─────────────────────────────────────
@@ -221,7 +222,8 @@ const fakeCollection = (name: string): FakeCollection => {
 }
 
 useDb({
-  db: (() => ({ collection: fakeCollection })) as unknown as typeof dbActual.db,
+  withTransaction: async (body) => body({} as ClientSession),
+  db: () => ({ collection: fakeCollection }),
 })
 
 // Dynamic import AFTER the mocks — deterministic ordering (static imports

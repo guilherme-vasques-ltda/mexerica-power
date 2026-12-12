@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -18,9 +19,9 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
+import { EXPORT_MAX_BYTES, copySlot, exportCap } from './backup-routes'
 import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
-import { EXPORT_MAX_BYTES, copySlot, exportCap } from './backup-routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageRouteDeps } from './routes'
@@ -122,6 +123,25 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     await connectDb()
     root = await mkdtemp(join(tmpdir(), 'bot-storage-backup-'))
     await agentMemories().insertMany([
+      ...[
+        { forgottenAt: now },
+        { validUntil: new Date(1) },
+        { feedback: 'wrong' },
+        { teamId: 'foreign' },
+      ].map((patch) => ({
+        _id: new ObjectId(),
+        scope: 'personal',
+        ownerUserId: OWNER,
+        teamId: TEAM,
+        type: 'fact',
+        text: 'Fora do escopo de exportação',
+        categories: [],
+        source: 'save_memory',
+        conversationId: null,
+        restrictedToSessionId: BOT,
+        createdAt: now,
+        ...patch,
+      })),
       {
         _id: new ObjectId(),
         scope: 'personal',
@@ -129,6 +149,7 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         teamId: TEAM,
         type: 'fact',
         text: 'O cliente prefere boleto',
+        hybridVector: { model: 'test', hash: 'test', data: 'vector-sentinel' },
         categories: [],
         source: 'save_memory',
         conversationId: null,
@@ -295,6 +316,7 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     expect(copy).toMatchObject({ name: 'Ajudante de Vendas' })
     expect(copy!.memories).toHaveLength(2)
     expect(copy!.memories[0]).toBe('O cliente prefere boleto')
+    expect(JSON.stringify(archive.manifest)).not.toContain('vector-sentinel')
     expect(copy!.schedules).toEqual([
       expect.objectContaining({
         name: 'Resumo diário',

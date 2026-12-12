@@ -2,8 +2,11 @@ import { tool } from 'ai'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { buildOwnerIdentityLine } from '@/mexerica/memory-guidance'
+
 import { playbookToItem } from './records-api'
-import { createMemoryRecord, createProposal, getTeamMemory, publishProposal } from './store'
+import { createMemoryRecord, getTeamMemory } from './store'
+import { savePlaybook } from './store/publication'
 import { label, playbookInput, requireEditorAccess } from './tools-shared'
 
 import type { MemoryListItem } from './records-api'
@@ -16,11 +19,12 @@ import type { AgentTeamMemory, EmbeddedCase } from './types'
 async function resolveTeamSupersedeTarget(
   teamId: string,
   supersedes: string,
+  viewer: { userId: string; conversationId: string },
 ): Promise<{ ok: true; memory: AgentTeamMemory } | { ok: false; error: string }> {
   if (!ObjectId.isValid(supersedes)) {
     return { ok: false, error: 'supersedes must be a team memory id from the Memories view' }
   }
-  const memory = await getTeamMemory(teamId, supersedes)
+  const memory = await getTeamMemory(teamId, supersedes, viewer)
 
   if (!memory) {
     return {
@@ -46,14 +50,12 @@ export function createSaveMemoryTool(deps: {
 
   return tool({
     description:
-      // Durable means it spares a future conversation, not that it is secret;
-      // skip volatile readings and anything one quick look would re-answer.
-      `Save a memory. Always choose \`scope\` explicitly; never infer it from a schema default. scope "personal": a preference or durable fact specific to this user — knowledge that stays true for months and helps future work: a decision or convention the user stated, a procedure that worked, a root cause that was found, a stable configuration fact — never a volatile reading, and never something one quick look at the code or config would re-answer — provide \`text\`. ` +
-      'scope "team": shared infrastructure state or change, an operational decision, or a reusable investigation strategy, visible to the whole team. Provide `text`, `title`, and `keywords` for a shared fact/change; provide `gene` for a reusable Playbook. Save only concrete, verified outcomes, never guesses. In a team conversation, choose team for shared systems and personal only for user-specific preferences or context. ' +
-      'Both scopes take effect immediately; the user (or any teammate, for team memories) can inspect and remove them in the Memories view. ' +
-      'Before saving either scope, search with memory_get(query) for a memory on the same subject: if a saved personal memory is now wrong or outdated, save the corrected version with `supersedes` set to the old id instead of stacking a near-duplicate; if a Playbook for the same problem class already exists, load it with memory_get and mention the overlap to the user instead. ' +
-      'For personal memories, always provide `title` and `keywords` — they are what a future memory_get search matches. Never save a plan approval or an instruction to proceed; the Plan records its own approval, so save what the work established instead. ' +
-      'Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.',
+      `${buildOwnerIdentityLine(userId, teamId)}Save a memory. Always choose \`scope\` explicitly; never infer it from a schema default. scope "personal": a preference or durable fact specific to this user — knowledge that stays true for months and helps future work: a decision or convention the user stated, a procedure that worked, a root cause that was found, a stable configuration fact — never a volatile reading, and never something one quick look at the code or config would re-answer — provide \`text\`. ` +
+      `scope "team": shared infrastructure state or change, an operational decision, or a reusable investigation strategy, visible to the whole team. Provide \`text\`, \`title\`, and \`keywords\` for a shared fact/change; provide \`gene\` for a reusable Playbook. Save only concrete, verified outcomes, never guesses. In a team conversation, choose team for shared systems and personal only for user-specific preferences or context. ` +
+      `Both scopes take effect immediately; the user (or any teammate, for team memories) can inspect and remove them in the Memories view. ` +
+      `Before saving either scope, search with memory_get(query) for a memory on the same subject: if a saved personal memory is now wrong or outdated, save the corrected version with \`supersedes\` set to the old id instead of stacking a near-duplicate; if a Playbook for the same problem class already exists, load it with memory_get and mention the overlap to the user instead. ` +
+      `For personal memories, always provide \`title\` and \`keywords\` — they are what a future memory_get search matches. Never save a plan approval or an instruction to proceed; the Plan records its own approval, so save what the work established instead. ` +
+      `Convert relative dates to absolute dates. Never include credentials, tokens, or secret-bearing configuration — the save is rejected if any are detected.`,
     inputSchema: z
       .object({
         label,
@@ -132,7 +134,7 @@ export function createSaveMemoryTool(deps: {
         if (!access.ok) return access
         if (input.gene) {
           const target = input.supersedes
-            ? await resolveTeamSupersedeTarget(teamId, input.supersedes)
+            ? await resolveTeamSupersedeTarget(teamId, input.supersedes, { userId, conversationId })
             : null
 
           if (target && !target.ok) return target
@@ -160,20 +162,13 @@ export function createSaveMemoryTool(deps: {
             authorUserId: userId,
             observedAt: new Date(),
           }
-          const proposal = await createProposal({
+          const published = await savePlaybook({
             teamId,
             userId,
             conversationId,
             playbook: playbookDraft,
             caseRecord: caseDraft,
             ...(supersedesMemory ? { supersedesMemoryId: supersedesMemory._id } : {}),
-          })
-
-          if (!proposal.ok) return proposal
-          const published = await publishProposal({
-            teamId,
-            userId,
-            proposalId: proposal.proposalId,
           })
 
           if (!published.ok) return published
@@ -188,7 +183,7 @@ export function createSaveMemoryTool(deps: {
           // we already hold — for a re-published existing playbook the timestamps
           // are approximate, which a feedback chip can tolerate.
           const memory =
-            (await getTeamMemory(teamId, published.memoryId)) ??
+            (await getTeamMemory(teamId, published.memoryId, { userId, conversationId })) ??
             ({
               _id: new ObjectId(published.memoryId),
               teamId,
@@ -231,6 +226,7 @@ export function createSaveMemoryTool(deps: {
       const recordScope = input.scope
       const result = await createMemoryRecord({
         scope: recordScope,
+        actorUserId: userId,
         ownerUserId: recordScope === 'personal' ? userId : null,
         teamId: teamId ?? null,
         type: input.type,

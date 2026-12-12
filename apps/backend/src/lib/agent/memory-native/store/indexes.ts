@@ -39,6 +39,17 @@ export async function setupTeamMemoryIndexes(): Promise<void> {
   await agentMemories().createIndex({ ownerUserId: 1, scope: 1, updatedAt: -1 })
   await agentMemories().createIndex({ teamId: 1, scope: 1, updatedAt: -1 })
   await agentMemories().createIndex({ textHash: 1 }, { sparse: true })
+  await agentMemories().createIndex({ retiredHashes: 1 }, { sparse: true })
+  await agentMemories().createIndex({ ownerUserId: 1, teamId: 1, scope: 1, _id: 1 })
+  // A unique slot serializes concurrent pins without a separate counter or transaction.
+  await agentMemories().createIndex(
+    { ownerUserId: 1, teamId: 1, profileSlot: 1 },
+    { unique: true, partialFilterExpression: { profileSlot: { $exists: true } } },
+  )
+  await agentMemories().createIndex(
+    { ownerUserId: 1, teamId: 1, recallTerms: 1 },
+    { partialFilterExpression: { recallTerms: { $exists: true } } },
+  )
   await setupPersonalRecallIndex()
   // Playbooks join keyword recall (track A2): title/signals/case evidence,
   // plus their CJK shadow tokens.

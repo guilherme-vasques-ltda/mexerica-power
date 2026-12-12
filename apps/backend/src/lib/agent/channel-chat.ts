@@ -7,24 +7,25 @@ import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { addressedAgents } from '@/mexerica/channel-router'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
+import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
-import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
-import { channelNotice } from './db/channel-notes'
-import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './channel-wake'
-import { noteReplyFailed } from './reply-failed'
 import { replyQuote } from './channel-reply'
 import { slackPost } from './channel-slack-post'
+import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './channel-wake'
+import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
 import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
+import { channelNotice } from './db/channel-notes'
 import { chatName, isChannel } from './db/channels'
-import { bumpConversationActivity } from './db/read-state'
 import { clearReplyFailed } from './db/participants'
+import { bumpConversationActivity } from './db/read-state'
 import { agentConversations } from './db/shared'
 import { notePost } from './mentions'
 import { takeCreatedTriggers } from './pending-created-triggers'
 import { listPendingUserMessages } from './pending-queue'
+import { noteReplyFailed } from './reply-failed'
 
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
@@ -71,6 +72,7 @@ export async function postChannelMessage(
       },
     ],
   })
+  await stampSignedInPost(channel, post, authorSessionId)
   await bumpConversationActivity(channel.sessionId, channel.userId)
   await notePost({ ...channel, teamId }, post, authorSessionId !== undefined)
   if (authorSessionId) {

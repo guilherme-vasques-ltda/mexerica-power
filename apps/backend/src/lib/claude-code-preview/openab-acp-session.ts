@@ -5,6 +5,7 @@ import { runsBehindAcpShim } from './runtime-provider'
 
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
+import type { ProjectMemoryGrant } from './private-task'
 import type { OpenAbProvider } from './runtime-provider'
 
 export const ACP_INITIALIZE_PARAMS = {
@@ -195,6 +196,7 @@ export type PromptSessionContext = {
   runtime?: OpenAbSessionRuntime
   /** Changed standing instructions for this prompt only; the Codex adapter injects them. */
   instructionsUpdate?: string
+  projectMemory?: ProjectMemoryGrant
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for
@@ -207,6 +209,7 @@ export function promptMeta(
     ...(acknowledge ? { 'ai.nuphos/acknowledgePrompt': true } : {}),
     ...(context
       ? {
+          ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
           'dev.openab/sessionMeta': {
             ...(sessionMeta(context.systemPrompt, context.runtime)._meta as object),
             // Other agents read it in the prompt text.
@@ -235,11 +238,7 @@ export function resumeSessionAlive(result: Record<string, unknown>): boolean {
   return (meta as Record<string, unknown>)['dev.openab/sessionAlive'] !== false
 }
 
-/**
- * Build identity a stamped runtime reports on `initialize`
- * (`dev.openab/buildSha`, `dev.openab/adapterVersion`). Local/dev runtimes
- * omit the keys; absent values stay undefined so callers log only facts.
- */
+/** Build identity from `initialize`. Unstamped runtimes omit these keys. */
 export function runtimeBuildInfo(initializeResult: unknown): {
   buildSha?: string
   adapterVersion?: string

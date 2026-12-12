@@ -1,6 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { callJson } from './http'
 
+import type { Governance } from '../../src/mexerica/memory-center/contract.ts'
+
 export type MemoryListItem = {
+  governance?: Governance
+  recallMode?: 'off' | 'profile' | 'relevant'
   id: string
   type: 'fact' | 'artifact' | 'episode'
   text: string

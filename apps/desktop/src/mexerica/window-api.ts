@@ -39,7 +39,10 @@ import type {
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
+import type { CenterCommand, CenterResult } from './memory-center/contract'
+import type { MethodCommand, MethodResult } from './methods/contract'
 import type { PrivateRoomWindowApi } from './private-room/contract'
+import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type {
@@ -68,6 +71,14 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
 
 type MexericaBridge = {
+  memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
+  memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
+  projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
+  personalRecall(
+    teamId: string,
+    id: string,
+    mode: RecallMode,
+  ): Promise<{ ok: true; recallMode: RecallMode }>
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
   atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>

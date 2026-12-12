@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
-
 import { ObjectId } from 'mongodb'
 
 import { byCodeUnit } from '@/lib/agent/sort-order'
@@ -24,6 +23,7 @@ import { createTeamMemoryTools } from './tools'
 import type { Playbook } from './types'
 import type * as dbActual from '@/lib/db'
 import type * as identityActual from '@/lib/identity'
+import type { ClientSession } from 'mongodb'
 
 describe('proposalIdempotencyKey', () => {
   test('stable for same conversation + title, tolerant of case/whitespace', () => {
@@ -240,9 +240,12 @@ class FakeCollection {
   async findOne(filter: FakeDoc, _options?: unknown): Promise<FakeDoc | null> {
     const doc = this.docs.find((d) => matchesFilter(d, filter)) ?? null
 
+    // A real Mongo read gives us a snapshot, not a live pointer.
+    const snapshot = doc ? { ...doc } : null
+
     this.afterFindOne?.(doc, filter)
 
-    return doc
+    return snapshot
   }
   find(filter: FakeDoc, _options?: unknown) {
     const rows = this.docs.filter((d) => matchesFilter(d, filter))
@@ -285,7 +288,10 @@ const fakeCollection = (name: string): FakeCollection => {
   return c
 }
 
-useDb({ db: () => ({ collection: fakeCollection }) })
+useDb({
+  withTransaction: async (body) => body({} as ClientSession),
+  db: () => ({ collection: fakeCollection }),
+})
 
 const TEAM = 'team-tomb-1'
 const USER = 'u1'
@@ -455,6 +461,26 @@ describe('createMemoryRecord dedupe honors explicit supersede', () => {
       source: 'save_memory',
       ...(supersedes ? { supersedes } : {}),
     })
+
+  test('a concurrent human correction aborts supersede without creating the replacement', async () => {
+    const first = await save('Use npm for scripts')
+
+    if (!first.ok) throw new Error(first.error)
+    const records = fakeCollection('agent_memories')
+
+    records.afterFindOne = (doc) => {
+      if (!doc) return
+      records.afterFindOne = undefined
+      doc.revision = 1
+      doc.text = 'Corrected by the owner'
+    }
+    const result = await save('Use bun for scripts', first.memoryId)
+
+    expect(result.ok).toBe(false)
+    expect(records.docs).toHaveLength(1)
+    expect(records.docs[0]?.disabledAt).toBeUndefined()
+    expect(records.docs[0]?.text).toBe('Corrected by the owner')
+  })
 
   test('duplicate save with supersedes still tombstones the target', async () => {
     const existing = await save('use bun for scripts')

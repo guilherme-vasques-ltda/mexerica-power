@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -20,6 +21,7 @@ const calls: string[] = []
 const loadedTokens: (string | undefined)[] = []
 const loadedPrompts: (string | undefined)[] = []
 const promptedContexts: (PromptSessionContext | undefined)[] = []
+const prompts: { text: string; lead: string }[] = []
 const noop = () => {}
 const client = {
   loadSession: async (
@@ -37,17 +39,20 @@ const client = {
   },
   prompt: async (
     _session: string,
-    _text: string,
+    text: string,
     _onText: unknown,
     _onUpdate: unknown,
     _onPermission: unknown,
     onAccepted: () => void,
     context?: PromptSessionContext,
+    _attachments?: unknown,
+    lead = '',
   ) => {
     // The runtime admitted the turn, as it does before streaming.
     onAccepted()
     calls.push('prompt')
     promptedContexts.push(context)
+    prompts.push({ text, lead })
 
     return { stopReason: 'end_turn' }
   },
@@ -88,6 +93,7 @@ beforeEach(() => {
   loadedTokens.length = 0
   loadedPrompts.length = 0
   promptedContexts.length = 0
+  prompts.length = 0
   acquire = spyOn(registry, 'acquire').mockResolvedValue(client)
 })
 afterEach(() => {
@@ -156,4 +162,74 @@ test('a changed system prompt does not reload a live session', async () => {
   await run('turn-3', 'Be thorough.')
   expect(calls).toEqual(['prompt', 'prompt'])
   expect(loadedPrompts).toEqual([])
+})
+
+test('memory accompanies one prompt without changing its user text or carrying over to later turns', async () => {
+  placeSession(Date.now())
+  const grant = {
+    userId: 'user',
+    teamId: 'team',
+    sessionId: 'conversation',
+    typedLength: 12,
+    expiresAt: Date.now() + 10_000,
+  }
+  const input = {
+    teamId: 'team',
+    conversationId: 'conversation',
+    userId: 'user',
+    locale: 'en-US',
+    message: 'User header',
+    text: 'Which tests?',
+    endpoint,
+    signal: new AbortController().signal,
+    onTextDelta: noop,
+  }
+
+  await runClaudeCodePreviewPrompt({
+    ...input,
+    personalMemory: async (session) =>
+      session.openabSessionId === 'session' ? 'Personal context' : undefined,
+    projectMemory: async () => grant,
+  })
+  await runClaudeCodePreviewPrompt(input)
+  expect(prompts[0]).toEqual({ text: input.text, lead: 'Personal context\n\nUser header' })
+  expect(prompts[1]).toEqual({ text: input.text, lead: 'User header' })
+  expect(promptedContexts.map((context) => context?.projectMemory)).toEqual([grant, undefined])
+  const session = sessionsByConversation.get('team:conversation')
+
+  expect(session).not.toHaveProperty('projectMemory')
+  expect(session).not.toHaveProperty('personalMemory')
+})
+
+test('a late loss of private folder access drops both blocks before dispatch', async () => {
+  placeSession(Date.now())
+  const session = sessionsByConversation.get('team:conversation')
+
+  if (session) session.runtime = { ...session.runtime, workingDirectory: '/work' }
+  const order: string[] = []
+
+  await runClaudeCodePreviewPrompt({
+    teamId: 'team',
+    conversationId: 'conversation',
+    userId: 'user',
+    locale: 'en-US',
+    message: 'User header',
+    text: 'Which tests?',
+    endpoint,
+    signal: new AbortController().signal,
+    onTextDelta: noop,
+    personalMemory: async () => {
+      await Promise.resolve()
+      order.push('personal')
+
+      return 'Private context'
+    },
+    projectMemory: () => {
+      order.push('check')
+
+      return Promise.resolve(undefined)
+    },
+  })
+  expect(order).toEqual(['personal', 'check'])
+  expect(prompts[0]).toEqual({ text: 'Which tests?', lead: 'User header' })
 })

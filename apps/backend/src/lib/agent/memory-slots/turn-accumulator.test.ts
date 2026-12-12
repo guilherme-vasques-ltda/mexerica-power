@@ -33,7 +33,7 @@ const make = () => {
   return { acc, frames, events }
 }
 
-// The sink records after the query is redacted, which settles on the next turn.
+// Allow an asynchronous sink to settle.
 const settled = () => new Promise((resolve) => setImmediate(resolve))
 
 describe('searched sink — memory.searched telemetry parity', () => {
@@ -64,7 +64,7 @@ describe('searched sink — memory.searched telemetry parity', () => {
     expect(unhandled).toEqual([])
   })
 
-  test('payload matches the agent.ts shape: redacted query, CJK flag, per-kind counts', async () => {
+  test('payload matches the agent.ts shape: query length, CJK flag, per-kind counts', async () => {
     const { acc, events } = make()
 
     acc.observer.searched({
@@ -79,7 +79,7 @@ describe('searched sink — memory.searched telemetry parity', () => {
       event: 'memory.searched',
       userId: 'u1',
       data: {
-        query: 'oom exit 137',
+        queryLength: 12,
         queryHasCjk: false,
         // Persisted analytics keys keep their legacy shape: hitCount is the
         // flat-record count, geneHitCount the playbook count.
@@ -89,7 +89,7 @@ describe('searched sink — memory.searched telemetry parity', () => {
     })
   })
 
-  test('CJK query flags true and long queries truncate to 200 chars', async () => {
+  test('CJK query flags true and long queries never enter telemetry', async () => {
     const { acc, events } = make()
 
     acc.observer.searched({ query: `部署失敗${'x'.repeat(300)}`, hitCount: 0 })
@@ -97,14 +97,15 @@ describe('searched sink — memory.searched telemetry parity', () => {
     const data = events[0]!.data!
 
     expect(data.queryHasCjk).toBe(true)
-    expect((data.query as string).length).toBeLessThanOrEqual(200)
+    expect(data.queryLength).toBe(304)
+    expect(data).not.toHaveProperty('query')
     // Vendor without a per-kind breakdown: total stands in for the record
     // count, playbook count is honestly zero.
     expect(data.hitCount).toBe(0)
     expect(data.geneHitCount).toBe(0)
   })
 
-  test('secret-bearing query is redacted before recording', async () => {
+  test('secret-bearing query stays out of metrics', async () => {
     const { acc, events } = make()
 
     acc.observer.searched({
@@ -113,7 +114,7 @@ describe('searched sink — memory.searched telemetry parity', () => {
       hitsByKind: { record: 1, playbook: 0 },
     })
     await settled()
-    expect(events[0]!.data!.query as string).not.toContain('AKIAIOSFODNN7EXAMPLE')
+    expect(JSON.stringify(events)).not.toContain('AKIAIOSFODNN7EXAMPLE')
   })
 })
 

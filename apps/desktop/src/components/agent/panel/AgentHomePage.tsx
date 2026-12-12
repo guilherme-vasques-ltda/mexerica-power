@@ -58,6 +58,7 @@ export function AgentHomePage({
   newChatRequest = 0,
   userName,
   project,
+  projectLabel,
   onImportSession,
   isTeamAdmin = false,
 }: {
@@ -84,6 +85,7 @@ export function AgentHomePage({
   userName?: string
   /** The project the task starts in, named instead of the greeting. */
   project?: string | null
+  projectLabel?: string
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -122,7 +124,7 @@ export function AgentHomePage({
             key={project ?? ''}
             title={
               project
-                ? t('New task in {name}', { name: projectName(project) })
+                ? t('New task in {name}', { name: projectLabel ?? projectName(project) })
                 : homeGreeting(userName)
             }
           />

@@ -12,6 +12,7 @@ import {
   memoryRecordAccessFilter,
   teamMemories,
 } from '../memory-native/store'
+import { availableTo, playbookScope } from '../memory-native/store/availability'
 
 import { attributionEvents, attributionScores } from './attribution-db'
 import { retentionScorePipeline } from './attribution-pipeline'
@@ -152,6 +153,8 @@ export async function countAutoLearnedMemoriesSince(
     source: 'auto_ingest',
     createdAt: { $gte: since },
     ...memoryRecordAccessFilter(userId, teamId),
+    restrictedToSessionId: { $exists: false },
+    $and: [await availableTo(userId, teamId)],
     ...LIVE_RECORD_FILTER,
   })
 }
@@ -171,13 +174,26 @@ export async function filterOwnedMemoryIds(
   const [ownRecords, ownPlaybooks] = await Promise.all([
     agentMemories()
       .find(
-        { _id: { $in: objIds }, ...memoryRecordAccessFilter(userId, teamId) },
+        {
+          _id: { $in: objIds },
+          ...memoryRecordAccessFilter(userId, teamId),
+          ...LIVE_RECORD_FILTER,
+          restrictedToSessionId: { $exists: false },
+          $and: [await availableTo(userId, teamId)],
+        },
         { projection: { _id: 1 } },
       )
       .toArray(),
     teamId
       ? teamMemories()
-          .find({ _id: { $in: objIds }, teamId }, { projection: { _id: 1 } })
+          .find(
+            {
+              _id: { $in: objIds },
+              ...(await playbookScope(teamId, { userId })),
+              status: { $in: ['active', 'needs_review'] },
+            },
+            { projection: { _id: 1 } },
+          )
           .toArray()
       : Promise.resolve([]),
   ])

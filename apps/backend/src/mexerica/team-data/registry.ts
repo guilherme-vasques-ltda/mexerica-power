@@ -2,6 +2,7 @@
 // exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
+
 import { db } from '@/lib/db'
 import { users } from '@/lib/identity/shared'
 
@@ -16,6 +17,7 @@ import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { MEMORY_DATA } from './memory-data'
 import {
   eraseDepartureMarks,
   eraseTeamLock,
@@ -37,11 +39,7 @@ import type { ClientSession } from 'mongodb'
 export type TeamDataEntry = {
   collection: string
   holds: string
-  /**
-   * Nothing of Mexerica's travels in the team ZIP yet: the ZIP's parts are fixed, and an extra
-   * part would make the ZIP unreadable to a server one version behind. Data that should travel
-   * needs that part designed first.
-   */
+  /** The ZIP format is fixed for compatibility with the previous server. */
   exported: false
   why: string
   /** Lines added to the ZIP's reconnect checklist, for what the person must set up again. */
@@ -268,6 +266,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...VOICE_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...COMPUTER_ACCESS_TEAM_DATA,
+  ...MEMORY_DATA,
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,

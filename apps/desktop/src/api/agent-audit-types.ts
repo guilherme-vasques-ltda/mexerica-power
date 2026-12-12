@@ -1,5 +1,7 @@
-import type { AgentProvider } from '../types/runtime.ts'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { TeamSkillMutationSource } from './plan-types.ts'
+import type { Governance } from '../mexerica/memory-center/contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 
 // Tamper-evident audit journal: mirrors backend /agent-journal.
 export type AgentJournalEvent = {
@@ -138,6 +140,8 @@ export type AgentComplianceExportResult =
     }
 
 export type AgentMemoryItem = {
+  governance?: Governance
+  recallMode?: 'off' | 'profile' | 'relevant'
   id: string
   type: 'fact' | 'artifact' | 'episode'
   title?: string

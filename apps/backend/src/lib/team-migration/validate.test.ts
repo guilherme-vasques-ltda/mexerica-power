@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 import { expect, test } from 'bun:test'
@@ -226,6 +227,11 @@ test('team knowledge records round-trip without provider credentials or embeddin
 
   try {
     expect(result.keys.get('knowledge/memories.ndjson')?.has(`record:${source}`)).toBe(true)
+    const hybridVector = { model: 'test', hash: 'test', data: 'forged' }
+
+    await expect(
+      validateTeamArchive(archive({ 'knowledge/memories.ndjson': [{ ...record, hybridVector }] })),
+    ).rejects.toThrow('unsupported record field')
   } finally {
     result.dispose()
   }

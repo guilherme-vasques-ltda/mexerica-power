@@ -15,6 +15,10 @@ import { createUserSession, userSessions } from '@/lib/identity/sessions'
 import { teams, users } from '@/lib/identity/shared'
 import { removeUserFromTeam } from '@/lib/identity/team-removal'
 import { signNuphosToken } from '@/lib/identity/token'
+import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
+import { discordAgentThreads } from '@/lib/discord/store'
+import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
+import { whatsappAgents } from '@/lib/whatsapp/store'
 import { requireAuth } from '@/middleware/auth'
 
 import { storageContext } from '../bot-storage/context'
@@ -25,7 +29,7 @@ import { purgeExpiredTrash } from '../bot-storage/trash'
 
 import { createBotDocument, editBotDocument, listBotDocuments, readBotDocument } from './service'
 import { documents, sweepStagedDocuments } from './storage'
-import { internalChannel } from './turn-audience'
+import { internalBot, internalChannel } from './turn-audience'
 
 import type {
   DriveAction,
@@ -963,6 +967,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await hits('reunião contrato')).toEqual([])
   })
 
+  test('neither a private bot nor its owner DM can disclose data to an external link', async () => {
+    const chat = crypto.randomUUID()
+
+    await conversation(bot.sessionId, { avatar: 'a' })
+    await conversation(chat, { kind: 'channel', agentSessionIds: [bot.sessionId] })
+    expect(await internalBot(bot)).toBe(true)
+    expect(await internalBot(bot, chat)).toBe(true)
+    for (const collection of [larkAgentThreads(), whatsappAgents()] as unknown as Collection[]) {
+      for (const sessionId of [chat, bot.sessionId]) {
+        const { insertedId } = await collection.insertOne({ sessionId })
+
+        try {
+          expect(await internalBot(bot, chat)).toBe(false)
+          expect(await internalBot(bot)).toBe(sessionId === chat)
+        } finally {
+          await collection.deleteOne({ _id: insertedId })
+        }
+      }
+    }
+    await agentConversations().updateOne({ sessionId: chat }, { $set: { group: true } })
+    expect(await internalBot(bot, chat)).toBe(false)
+  })
+
+  test('public bot access follows the server switch for private Drive and group Wiki', async () => {
+    const saved = config.mexericaPublicBots.enabled
+    const room = crypto.randomUUID()
+
+    await conversation(bot.sessionId, { avatar: 'test', public: true })
+    await conversation(room, { kind: 'channel', group: true, agentSessionIds: [bot.sessionId] })
+    try {
+      for (const enabled of [true, false]) {
+        config.mexericaPublicBots.enabled = enabled
+        expect(await internalChannel(bot, room)).toBe(!enabled)
+        expect(await internalBot(bot)).toBe(!enabled)
+      }
+    } finally {
+      config.mexericaPublicBots.enabled = saved
+    }
+  })
+
   test('the database keeps no words of a document, its Wiki page or its comments', async () => {
     const { id: key } = await create(editor, { scope: 'team', content: 'Palavra secreta abacaxi' })
 
@@ -1013,6 +1057,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       participantIds: [owner, viewer],
       agentSessionIds: [bot.sessionId],
     })
+    expect(await internalChannel(bot, room)).toBe(true)
+    for (const binding of [larkAgentThreads(), discordAgentThreads(), slackAgentThreads()]) {
+      for (const sessionId of [room, bot.sessionId]) {
+        const collection = binding as unknown as Collection
+        const { insertedId } = await collection.insertOne({
+          sessionId,
+          createdAt: new Date(),
+          slackThreadTs: '1',
+        })
+
+        try {
+          expect(await internalChannel(bot, room)).toBe(false)
+        } finally {
+          await collection.deleteOne({ _id: insertedId })
+        }
+      }
+    }
     expect(await internalChannel(bot, room)).toBe(true)
     const filter = { sessionId: room }
 

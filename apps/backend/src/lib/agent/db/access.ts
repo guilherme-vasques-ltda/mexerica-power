@@ -37,7 +37,7 @@ type AccessFields = ReadGrants & {
 /** A Bot is its owner's alone: nobody else is invited to it or sees it. */
 export const isBot = (conversation: { kind?: string; avatar?: string }) =>
   conversation.kind !== 'channel' && conversation.avatar !== undefined
-const BOT = { kind: { $ne: 'channel' }, avatar: { $exists: true } }
+const BOT = { kind: { $ne: 'channel' as const }, avatar: { $exists: true } }
 
 /** Every field conversationAccess reads: a projection that drops one reads it wrong. */
 export const ACCESS_PROJECTION = {
@@ -107,7 +107,10 @@ export function readableByFilter(viewerId: string) {
   return {
     $or: [
       { userId: viewerId },
-      { $nor: [BOT], $or: [{ generalAccess: { $ne: 'none' } }, { participantIds: viewerId }] },
+      {
+        $nor: [BOT],
+        $or: [{ generalAccess: { $ne: 'none' as const } }, { participantIds: viewerId }],
+      },
     ],
   }
 }
