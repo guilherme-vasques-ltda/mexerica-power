@@ -30,7 +30,7 @@ const withoutComments = (text: string) => {
   return text
 }
 const clean = (text: string) =>
-  text
+  withoutComments(text)
     .replace(/\p{Cf}/gu, '')
     .replace(/\s+/gu, ' ')
     .trim()

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One opt-in child per host process. Only the operator can select the installation.
-// No socket, inherited environment, query cache, command shell, or stderr forwarding.
+// No inherited environment, query cache, command shell, or stderr forwarding. Node permissions
+// do not block network access, so isolate the encoder's network at the operating system.
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
