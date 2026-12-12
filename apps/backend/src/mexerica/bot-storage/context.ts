@@ -60,7 +60,7 @@ export function storageContext(
     ...(settings.s3 || settings.managed || settings.device
       ? { place: (space, session) => placeFile(settings, space, session, deps.device) }
       : {}),
-    documentPlace: (space, hint, session) =>
+    documentPlace: (hint) => (space, session) =>
       placeDocument(settings, space, hint, session, deps.device),
     limit: (userId) => limitFor(userId, free),
     maxFileBytes: settings.maxFileBytes,

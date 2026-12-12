@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { storageContext } from '../bot-storage/context'
@@ -11,6 +12,8 @@ import {
   storageFiles,
   storageSpaces,
 } from '../bot-storage/store'
+
+import { documentHost } from '../bot-storage/device'
 
 import { placeDocument } from './place'
 import { readContent } from './storage'
@@ -109,18 +112,14 @@ const code = (promise: Promise<unknown>) =>
 
 async function revision(target: StorageSpace, ctx: BotStorageContext, text: string) {
   const bytes = new TextEncoder().encode(text)
-  const pending = await createPendingFile(
-    { ...ctx, place: (s, session) => ctx.documentPlace!(s, {}, session) },
-    target,
-    {
-      folder: target.ref,
-      name: `${crypto.randomUUID()}.md`,
-      size: bytes.length,
-      contentType: 'text/markdown',
-      origin: { kind: 'document' },
-      createdBy: { userId: PAYER },
-    },
-  )
+  const pending = await createPendingFile({ ...ctx, place: ctx.documentPlace!({}) }, target, {
+    folder: target.ref,
+    name: `${crypto.randomUUID()}.md`,
+    size: bytes.length,
+    contentType: 'text/markdown',
+    origin: { kind: 'document' },
+    createdBy: { userId: PAYER },
+  })
 
   return receiveFile(ctx, pending._id, new Blob([bytes]).stream())
 }
@@ -268,6 +267,37 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
     hosts = { mac: 'ready', vps: 'off' }
     expect(await code(place(target, {}, BOT))).toBe('drive_host_offline')
     expect(await code(place(target, {}, 'not-a-bot'))).toBe('drive_no_place')
+  })
+
+  test("a Box is never the payer's computer, not even one of their own", async () => {
+    const target = await space()
+    const { devices: _fake, ...live } = device
+    const at = new Date()
+
+    hosts = { mac: 'ready', box: 'ready' }
+    await agentDevices().insertMany([
+      { userId: PAYER, deviceId: 'mac', label: 'Mac', createdAt: at, updatedAt: at },
+      {
+        userId: PAYER,
+        deviceId: 'box',
+        label: 'Box',
+        box: { teamId: 'other' },
+        createdAt: at,
+        updatedAt: at,
+      },
+    ] as never[])
+    try {
+      expect(await documentHost(target, {}, live)).toMatchObject({ deviceId: 'mac' })
+      // With the Mac off, the Box that is on is still not used.
+      hosts = { box: 'ready' }
+      expect(await code(documentHost(target, {}, live))).toBe('drive_host_offline')
+      // Not through a bot that runs on one either.
+      expect(
+        await code(documentHost(target, { bot: BOT }, { ...live, devices: async () => ['mac'] })),
+      ).toBe('drive_host_offline')
+    } finally {
+      await agentDevices().deleteMany({ userId: PAYER })
+    }
   })
 
   test('a revision on a computer that is off reads as off, not as lost', async () => {

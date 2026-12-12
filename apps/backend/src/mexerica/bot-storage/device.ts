@@ -57,8 +57,11 @@ const liveDocuments = async (userId: string, deviceId: string): Promise<HostStat
 export const liveMember = async (userId: string, teamId: string) =>
   Boolean(await getTeamMembership(userId, teamId))
 
+// A Box is never a person's own computer: it can be shared with other people and teams.
 const liveDevices = async (userId: string) =>
-  (await listAgentDevicesForUser(userId)).map((device) => device.deviceId)
+  (await listAgentDevicesForUser(userId))
+    .filter((device) => !device.box)
+    .map((device) => device.deviceId)
 
 /** The tunnel's `storage` stream, as the computer's owner: it only ever reaches their own computer. */
 export const openDeviceStorage: OpenDeviceStorage = (place) =>
@@ -142,8 +145,10 @@ export async function documentHost(
     userId: space.payerUserId,
     deviceId,
   })
+  const devices = await (deps.devices ?? liveDevices)(space.payerUserId)
   const chosen = async (deviceId: string) => {
-    const found = await state(space.payerUserId, deviceId)
+    // Only one of the payer's own computers, whichever way it was found.
+    const found = devices.includes(deviceId) ? await state(space.payerUserId, deviceId) : 'off'
 
     if (found === 'ready') return at(deviceId)
     if (found === 'outdated')
@@ -172,7 +177,6 @@ export async function documentHost(
   const kept = (await latest({ ...onComputer, spaceId: space._id })) ?? (await latest(onComputer))
 
   if (kept?.location.provider === 'device') return chosen(kept.location.deviceId)
-  const devices = await (deps.devices ?? liveDevices)(space.payerUserId)
   const states = await Promise.all(
     devices.map(async (id) => [id, await state(space.payerUserId, id)] as const),
   )

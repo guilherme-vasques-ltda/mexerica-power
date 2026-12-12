@@ -123,12 +123,11 @@ export async function writeContent(
   const hint = row.scope === 'bot' && row.ref ? { bot: row.ref } : {}
   const placing: BotStorageContext = {
     ...ctx,
-    place: (target, session) => {
-      if (!ctx.documentPlace)
+    place:
+      ctx.documentPlace?.(hint) ??
+      (() => {
         throw new BotStorageError(409, 'drive_no_place', 'Documents have no place on this server')
-
-      return ctx.documentPlace(target, hint, session)
-    },
+      }),
   }
   const pending = await createPendingFile(placing, space, {
     folder: row._id,
