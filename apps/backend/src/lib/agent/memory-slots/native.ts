@@ -15,6 +15,11 @@ import {
   restoreMemoryItem,
 } from '../memory-native/records-api'
 import { createMemoryRecord, setupTeamMemoryIndexes } from '../memory-native/store'
+import {
+  hasPersonalRecall,
+  personalRecall,
+  setPersonalRecall,
+} from '../memory-native/store/personal-recall'
 import { createTeamMemoryTools } from '../memory-native/tools'
 
 import { MEMORY_SPI_VERSION } from './types'
@@ -51,9 +56,10 @@ function toRecordItem(item: MemoryListItem): MemoryRecordItem {
     // `gene` keeps today's field byte-compatible, `playbook` dual-emits the
     // new name during the rename window. disabledReason has no neutral-core
     // slot — it rides extra so state=removed listings keep their reason.
-    ...(item.gene || item.disabledReason
+    ...(item.gene || item.disabledReason || item.recallMode
       ? {
           extra: {
+            ...(item.recallMode ? { recallMode: item.recallMode } : {}),
             ...(item.gene ? { gene: item.gene, playbook: item.gene } : {}),
             ...(item.disabledReason ? { disabledReason: item.disabledReason } : {}),
           },
@@ -157,6 +163,9 @@ export const nativeMemoryProvider: MemoryProvider = {
   },
 
   records: {
+    hasPersonalRecall,
+    personalRecall,
+    setPersonalRecall,
     importFacts: async ({ userId, teamId, conversationId, facts }) => {
       for (const text of facts) {
         const result = await createMemoryRecord({

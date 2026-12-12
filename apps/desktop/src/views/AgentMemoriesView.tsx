@@ -264,6 +264,10 @@ export function AgentMemoriesView({
       {selected && (
         <MemoryDetailPane
           memory={selected}
+          teamId={teamId}
+          onRecall={(recallMode) =>
+            setSelectedMemory((old) => (old?.id === selected.id ? { ...old, recallMode } : old))
+          }
           score={scores[selected.id]}
           scope={scope}
           loading={detailLoading}

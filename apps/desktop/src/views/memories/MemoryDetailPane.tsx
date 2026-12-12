@@ -6,6 +6,7 @@ import { t } from '../../i18n'
 
 import { DetailBlock, DetailGrid } from './DetailBlocks'
 import { GeneDetail } from './GeneDetail'
+import { PersonalRecall } from './PersonalRecall'
 
 import type { AgentMemoryItem, AgentMemoryScope, AgentMemoryScore } from '../../api'
 
@@ -14,6 +15,8 @@ export function MemoryDetailPane({
   score,
   scope,
   loading,
+  teamId,
+  onRecall,
   onRestore,
   onDelete,
   onClose,
@@ -24,6 +27,8 @@ export function MemoryDetailPane({
   loading: boolean
   // Present only in the Removed view: a VISIBLE restore action — the row
   // context menu alone is unreachable for keyboard and touch users (review).
+  teamId: string
+  onRecall: (mode: NonNullable<AgentMemoryItem['recallMode']>) => void
   onRestore?: () => void
   // Present only in the Active view: same reachability argument as onRestore.
   // Opens the view-level removal dialog (shared with the context menu) so the
@@ -115,6 +120,14 @@ export function MemoryDetailPane({
                 </div>
               </div>
               <div className="t-skel-content p-4 space-y-4">
+                {!loading && scope === 'personal' && !memory.disabledAt && memory.recallMode && (
+                  <PersonalRecall
+                    key={memory.id}
+                    teamId={teamId}
+                    memory={memory}
+                    onChange={onRecall}
+                  />
+                )}
                 {memory.gene ? (
                   <GeneDetail gene={memory.gene} />
                 ) : (

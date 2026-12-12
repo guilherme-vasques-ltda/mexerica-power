@@ -7,13 +7,13 @@ import { MessageResponse } from '../MessageResponse'
 import { isPlanProposalToolName } from '../planReference'
 
 import { liveActivityIndices } from './activity'
-import { toolAnchorIds } from './chatTarget'
 import { renderCardToolPart } from './cardToolParts'
+import { toolAnchorIds } from './chatTarget'
 import { ConnectCardContext } from './connectCardContext'
+import { DownloadGroups } from './DownloadGroups'
 import { MemoryIngestPartView } from './MemoryIngestPartView'
 import { MemoryProvenancePartView } from './MemoryProvenancePartView'
 import { AssistantMessageActions } from './messageActions'
-import { DownloadGroups } from './DownloadGroups'
 import { withoutQuestionRows } from './openQuestionParts'
 import { CollapsedWorkView, PlanBookkeepingPart, ThinkingPartView } from './partChrome'
 import { isHiddenMemoryIngestPart } from './parts'
@@ -32,11 +32,11 @@ import { useAgentLinks } from './useAgentLinks'
 import { UserMessage } from './UserMessage'
 
 import type { Message, MessageRating } from './model'
-import type { ReactionTarget } from '../../reactions/reactionStore'
 import type { Part, TextPart } from './parts'
 import type { RenderPartOptions } from './renderPartRange'
 import type { ActivePlanCanAct } from './toolParts'
 import type { FileTransferGroup } from '../../../types'
+import type { ReactionTarget } from '../../reactions/reactionStore'
 import type { ReactNode } from 'react'
 
 // Historical message identity stays stable across the streaming clock tick.
@@ -94,6 +94,10 @@ export const AssistantMessage = memo(
     ) => void
     onRequestFeedbackComment?: (messageId: string) => void
   }) => {
+    const decision =
+      teamId && sessionId && !activityHistory
+        ? { teamId, sessionId, messageId: message.id }
+        : undefined
     const renderAgentLink = useAgentLinks(teamId, onOpenNuphosLink)
     const normalizedParts = normalizeRecallFirstOrder(message.parts)
     const orderedParts = withoutNoResponsePlaceholder(normalizedParts)
@@ -103,7 +107,6 @@ export const AssistantMessage = memo(
     const open = useContext(ConnectCardContext)?.openQuestions
     const displayParts = withoutQuestionRows(turnDisplayParts(orderedParts, streaming), open)
     const keyCounts: Record<string, number> = {}
-    // Copy the answer text, including narration kept in the activity log.
     const copyableText = orderedParts
       .filter((p): p is TextPart => p.type === 'text')
       .map((p) => p.text)
@@ -171,9 +174,7 @@ export const AssistantMessage = memo(
           />
         )
       }
-      if (p.type === 'turn-interrupted') {
-        return <TurnInterruptedPartView key={partKey} part={p} />
-      }
+      if (p.type === 'turn-interrupted') return <TurnInterruptedPartView key={partKey} part={p} />
       // Plan bookkeeping only shows a shimmer while in flight; the card reads the stored plan.
       if (p.type === 'tool' && (p.toolName === 'plan_update' || p.toolName === 'plan_get')) {
         return <PlanBookkeepingPart key={partKey} part={p} now={now} />
@@ -277,6 +278,7 @@ export const AssistantMessage = memo(
         {!streaming && <ReactionChips target={reactTo} message={message} />}
         {!streaming && copyableText && (
           <AssistantMessageActions
+            decision={decision}
             reactTo={reactTo && { target: reactTo, message }}
             text={copyableText}
             createdAt={message.createdAt}

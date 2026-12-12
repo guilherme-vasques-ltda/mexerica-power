@@ -1,5 +1,5 @@
-import type { AgentProvider } from '../types/runtime.ts'
 import type { TeamSkillMutationSource } from './plan-types.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 
 // Tamper-evident audit journal: mirrors backend /agent-journal.
 export type AgentJournalEvent = {
@@ -138,6 +138,7 @@ export type AgentComplianceExportResult =
     }
 
 export type AgentMemoryItem = {
+  recallMode?: 'off' | 'profile' | 'relevant'
   id: string
   type: 'fact' | 'artifact' | 'episode'
   title?: string

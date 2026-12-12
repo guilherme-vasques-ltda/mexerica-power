@@ -116,6 +116,7 @@ export async function createMemoryRecord(input: {
               disabledBy: input.ownerUserId ?? 'system',
               supersededBy: match._id,
             },
+            $unset: { profileSlot: '', recallTerms: '' },
           },
         )
       }
@@ -167,6 +168,7 @@ export async function createMemoryRecord(input: {
       { _id: supersededId, ...LIVE_RECORD_FILTER },
       {
         $set: { disabledAt: now, disabledBy: input.ownerUserId ?? 'system', supersededBy: doc._id },
+        $unset: { profileSlot: '', recallTerms: '' },
       },
     )
   }

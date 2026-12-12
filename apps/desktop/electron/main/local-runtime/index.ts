@@ -2,16 +2,20 @@
 /* eslint-disable max-lines -- the file was at the limit; the custom-agent wiring adds its lines */
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
+
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
-import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
+import { authSession } from '../../auth-session.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { BotStorageDeviceStream } from '../../mexerica/bot-storage-device.ts'
-import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room-host.ts'
+import { whatsappBridgeStreams } from '../../mexerica/whatsapp-bridge-stream.ts'
+import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
@@ -21,34 +25,36 @@ import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
-import { probeAgentCli } from './agent-cli.ts'
+
 import { readAgentUsage } from './agent-cli-usage.ts'
+import { probeAgentCli } from './agent-cli.ts'
 import { prepareAgentHome } from './agent-home.ts'
+import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
 import { browserStreams } from './browser-streams.ts'
+import { bundledModelProbe } from './bundled-model-probe.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
+import { stopAllComputerAccess } from './computer-access.ts'
 import { readBundle } from './config.ts'
+import { LocalRuntimeController } from './controller.ts'
 import { withCustomAgentLaunch, withCustomAgentStatus } from './custom-agent.ts'
 import { localProviders, withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import { PROVIDER_KEYCHAIN_SERVICE } from './custom-provider.ts'
-import { LocalRuntimeController } from './controller.ts'
 import { desktopVault } from './desktop-vault-tokens.ts'
 import { watchDevBundle } from './dev-bundle.ts'
 import { tunnelUrlFor } from './device-credential.ts'
 import { startDiskMaintenance } from './disk-usage.ts'
-import { appUpdateStatus, appUpdateTunnel } from './app-update-request.ts'
 import { localLogins } from './local-logins.ts'
-import { stopAllComputerAccess } from './computer-access.ts'
 import { macScreenApp } from './mac-screen-app.ts'
-import { bundledModelProbe } from './bundled-model-probe.ts'
 import { OpenabProcess } from './openab-process.ts'
-import { startEngineUpdates, stopEngineUpdates } from '../../mexerica/engine-updates-electron.ts'
 import * as sleep from './sleep-prevention-electron.ts'
 import { RuntimeTunnelClient } from './tunnel-client.ts'
-import type { AccountContext } from '../../auth-session.ts'
+
 import type { LocalRuntimeBundle } from './config.ts'
-import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
+import type { KeyStore } from './custom-provider.ts'
+import type { AccountContext } from '../../auth-session.ts'
+
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -135,6 +141,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       instances,
       sampleMetrics: readDeviceMetrics,
       activity: sleep.taskActivity,
+      projectMemory: { userId: () => controller.state().userId, read: projectPromptMemory },
       connectBackend: (reclaim) => {
         if (!deviceRegistrationAllowed(isDev))
           throw new Error('Development builds do not register computers with Nuphos Cloud')
@@ -152,7 +159,8 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...browserStreams,
       ...deviceAppsStreams(bundleRoot()),
       connectStorage: () => new BotStorageDeviceStream(),
-      ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
+      ...privateRoomStreams(runtime),
+      ...whatsappBridgeStreams(),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 

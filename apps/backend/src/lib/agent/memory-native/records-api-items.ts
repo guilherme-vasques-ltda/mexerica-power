@@ -66,9 +66,17 @@ export function keysetFilter(
 
 // ── DTO mapping ─────────────────────────────────────────────────────────
 
+function recallSelection(r: AgentMemoryRecord): Pick<MemoryListItem, 'recallMode'> {
+  if (r.scope !== 'personal' || !r.teamId || r.disabledAt || r.restrictedToSessionId) return {}
+  if (r.profileSlot != null) return { recallMode: 'profile' }
+
+  return { recallMode: r.recallTerms ? 'relevant' : 'off' }
+}
+
 export function recordToItem(r: AgentMemoryRecord): MemoryListItem {
   return {
     id: r._id.toHexString(),
+    ...recallSelection(r),
     type: r.type,
     ...(r.title ? { title: r.title } : {}),
     text: r.text,

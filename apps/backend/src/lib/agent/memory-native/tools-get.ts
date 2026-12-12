@@ -25,7 +25,7 @@ export function createMemoryGetTool(deps: {
   return tool({
     description:
       'Load a memory by `memoryId` (from an earlier search result) OR search the full memory pool by `query`. ' +
-      'Nothing from memory is placed in your context for you: when a relevant memory may exist, search with `query` (keyword full-text over every saved memory AND team experience entry you can read) instead of assuming none exists. ' +
+      'Private tasks may include a few user-selected memories. When more relevant memory may exist, search with `query` (keyword full-text over every saved memory AND team experience entry you can read) instead of assuming none exists. ' +
       'Memories have no names or keys: a name your instructions cite is only a keyword, so also search the concrete terms at hand (places, IPs, devices). ' +
       'Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ' +
       'If results are empty or do not match the subject, retry once with synonyms or broader keywords before concluding no memory exists. ' +

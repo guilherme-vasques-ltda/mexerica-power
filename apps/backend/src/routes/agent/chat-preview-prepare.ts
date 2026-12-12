@@ -30,6 +30,7 @@ import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
+import { personalMemoryForTurn } from './chat-personal-memory'
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
 import { responseLanguageLine } from './chat-system-messages'
 import { traceAgentChatError } from './trace'
@@ -173,6 +174,7 @@ export async function persistPreviewTurnContext(
 
 export type PreparedPreviewTurn = {
   memory: PreviewTurnMemory | null
+  personalMemory?: ReturnType<typeof personalMemoryForTurn>
   systemPrompt: string | undefined
   accessOptions: PreviewSessionAccessOptions
   /** Everything but the user's own words, prompted ahead of them. */
@@ -260,6 +262,12 @@ export async function preparePreviewTurn(
 
   return {
     memory,
+    personalMemory: personalMemoryForTurn(
+      args,
+      requestId,
+      carried.length,
+      memory?.turnMemory.resolution,
+    ),
     attachments,
     systemPrompt,
     accessOptions: {

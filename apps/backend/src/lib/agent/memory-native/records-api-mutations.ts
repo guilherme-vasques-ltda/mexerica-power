@@ -91,6 +91,7 @@ export async function deleteMemoryItem(
         disabledBy: userId,
         ...(reason ? { disabledReason: reason } : {}),
       },
+      $unset: { profileSlot: '', recallTerms: '' },
     },
   )
 
@@ -182,7 +183,7 @@ export async function restoreMemoryItem(
       disabledAt: { $exists: true },
       supersededBy: { $exists: false },
     },
-    { $unset: { disabledAt: '', disabledBy: '' } },
+    { $unset: { disabledAt: '', disabledBy: '', profileSlot: '', recallTerms: '' } },
   )
 
   return res.matchedCount > 0

@@ -1,11 +1,14 @@
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
+import { projectMemoryChannels } from '../project-memory/service'
+
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
+import { engineUpdatesChannels } from './engine-updates-electron'
 import { readGmailAccounts, writeGmailAccount } from './gmail-accounts'
 import {
   accountSocialLinks,
@@ -15,7 +18,6 @@ import {
   googleLinkStatus,
   removeAccountSocialLink,
 } from './google-link'
-import { engineUpdatesChannels } from './engine-updates-electron'
 import { privateRoomChannels } from './private-room-channels'
 import { voiceChannels } from './voice-realtime'
 
@@ -28,6 +30,7 @@ import type { GmailChange } from '../../src/mexerica/gmail-contract'
 
 /** The app-level IPC channels Mexerica adds to the Desktop main process. */
 export const mexericaAppChannels = {
+  ...projectMemoryChannels,
   ...voiceChannels,
   ...botStorageChannels,
   ...privateRoomChannels,

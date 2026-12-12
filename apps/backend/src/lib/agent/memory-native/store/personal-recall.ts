@@ -1,0 +1,196 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MongoServerError, ObjectId } from 'mongodb'
+
+import { singularPortuguese } from '@/mexerica/portuguese-terms'
+
+import { segmentCjk } from '../search-text'
+
+import { agentMemories, findSecretBearingContent, LIVE_RECORD_FILTER } from './shared'
+
+import type { AgentMemoryRecord } from '../types'
+
+type Owner = { userId: string; teamId: string }
+type Mode = 'off' | 'profile' | 'relevant'
+const SLOTS = 6
+
+// Keep the index scoped to opted-in records. Matching is literal, accent-insensitive,
+// with common Portuguese inflections and CJK segmentation, never arbitrary substrings.
+const common = new Set(
+  (
+    'como para pode fazer quero minha meus minhas isso esse essa onde qual quais voce voces sobre ' +
+    'tambem ainda esta agora mais vamos sim obrigado obrigada continua continue tudo certo ' +
+    'the and this that those these there here what when where which how with for have please ' +
+    'your about thanks thank yes from would could should will can you are'
+  ).split(' '),
+)
+
+function terms(text: string, limit: number) {
+  const values = new Set<string>()
+  const folded = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const tokens = folded.match(/[\p{L}\p{N}]+/gu) ?? []
+
+  for (const token of [...segmentCjk(folded).filter((word) => word.length > 1), ...tokens]) {
+    if (token.length > 48 || !/\p{L}/u.test(token) || common.has(token)) continue
+    if (token.length < 3 && !/\p{Script=Han}/u.test(token)) continue
+    values.add(singularPortuguese(token) ?? token)
+    if (values.size === limit) break
+  }
+
+  return [...values]
+}
+
+function personal({ userId, teamId }: Owner) {
+  return {
+    scope: 'personal' as const,
+    ownerUserId: userId,
+    teamId,
+    restrictedToSessionId: { $exists: false },
+    ...LIVE_RECORD_FILTER,
+  }
+}
+
+function eligible(record: AgentMemoryRecord, mode: 'profile' | 'relevant') {
+  return (
+    Boolean(record.text.trim()) &&
+    (mode === 'profile'
+      ? record.type === 'fact' && record.text.length <= 400
+      : record.text.length <= 1000)
+  )
+}
+
+/** Consent belongs to the exact record. No value is inherited by a replacement or restore. */
+export async function setPersonalRecall(
+  input: Owner & { memoryId: string; mode: Mode },
+): Promise<'ok' | 'missing' | 'invalid' | 'full'> {
+  if (!input.userId || !input.teamId || !ObjectId.isValid(input.memoryId)) return 'missing'
+  const collection = agentMemories()
+  const filter = { ...personal(input), _id: new ObjectId(input.memoryId) }
+
+  if (input.mode === 'off') {
+    const result = await collection.updateOne(filter, {
+      $unset: { profileSlot: '', recallTerms: '' },
+    })
+
+    return result.matchedCount ? 'ok' : 'missing'
+  }
+  const record = await collection.findOne(filter)
+
+  if (!record) return 'missing'
+  if (
+    !eligible(record, input.mode) ||
+    (await findSecretBearingContent([record.text, record.title, record.keywords]))
+  )
+    return 'invalid'
+
+  const expected = { ...filter, text: record.text, type: record.type }
+
+  if (input.mode === 'relevant') {
+    const recallTerms = terms([...(record.keywords ?? []), record.title, record.text].join(' '), 96)
+
+    if (!recallTerms.length) return 'invalid'
+    const result = await collection.updateOne(expected, {
+      $set: { recallTerms },
+      $unset: { profileSlot: '' },
+    })
+
+    return result.matchedCount ? 'ok' : 'missing'
+  }
+  if (record.profileSlot != null) return 'ok'
+
+  return pin(expected)
+}
+
+async function pin(
+  expected: ReturnType<typeof personal> & Pick<AgentMemoryRecord, '_id' | 'text' | 'type'>,
+): Promise<'missing' | 'ok' | 'full'> {
+  // Mongo's unique index rejects two records entering the same slot. A competing write
+  // on this record can never occupy two slots because a slot is a field on the record.
+  for (let profileSlot = 0; profileSlot < SLOTS; profileSlot++) {
+    try {
+      const result = await agentMemories().updateOne(expected, {
+        $set: { profileSlot },
+        $unset: { recallTerms: '' },
+      })
+
+      return result.matchedCount ? 'ok' : 'missing'
+    } catch (error) {
+      if (!(error instanceof MongoServerError && error.code === 11000)) throw error
+    }
+  }
+
+  return 'full'
+}
+
+export async function hasPersonalRecall(
+  owner: Owner,
+  selected?: { id: string; mode: 'profile' | 'relevant' }[],
+) {
+  if (!owner.userId || !owner.teamId) return false
+  if (selected) {
+    if (!selected.length || selected.length > SLOTS + 2) return false
+    // The visibility check is asynchronous. A concurrent revocation, supersede
+    // or removal during that wait invalidates the block as a whole.
+    const count = await agentMemories().countDocuments(
+      {
+        ...personal(owner),
+        $or: selected.map(({ id, mode }) => ({
+          _id: new ObjectId(id),
+          ...(mode === 'profile'
+            ? { profileSlot: { $exists: true } }
+            : { recallTerms: { $exists: true } }),
+        })),
+      },
+      { maxTimeMS: 150 },
+    )
+
+    return count === selected.length
+  }
+  const found = await agentMemories().findOne(
+    {
+      ...personal(owner),
+      $or: [{ profileSlot: { $exists: true } }, { recallTerms: { $exists: true } }],
+    },
+    { projection: { _id: 1 }, maxTimeMS: 150 },
+  )
+
+  return Boolean(found)
+}
+
+const items = (records: AgentMemoryRecord[], mode: 'profile' | 'relevant') =>
+  records
+    .filter((row) => eligible(row, mode))
+    .map((row) => ({ id: row._id.toHexString(), mode, text: row.text }))
+
+export async function personalRecall(input: Owner & { query: string }) {
+  if (!input.userId || !input.teamId) return []
+  const filter = personal(input)
+  const words = input.query.trimStart().startsWith('/') ? [] : terms(input.query.slice(0, 2048), 18)
+  const projection = { type: 1, text: 1 }
+  const [profile, relevant] = await Promise.all([
+    agentMemories()
+      .find({ ...filter, profileSlot: { $gte: 0, $lt: SLOTS } }, { projection, maxTimeMS: 150 })
+      .sort({ profileSlot: 1 })
+      .limit(SLOTS)
+      .toArray(),
+    words.length
+      ? agentMemories()
+          .aggregate<AgentMemoryRecord>(
+            [
+              { $match: { ...filter, recallTerms: { $in: words } } },
+              {
+                $project: {
+                  ...projection,
+                  hits: { $size: { $setIntersection: ['$recallTerms', words] } },
+                },
+              },
+              { $sort: { hits: -1, _id: -1 } },
+              { $limit: 2 },
+            ],
+            { maxTimeMS: 150, allowDiskUse: false },
+          )
+          .toArray()
+      : [],
+  ])
+
+  return [...items(profile, 'profile'), ...items(relevant, 'relevant')]
+}

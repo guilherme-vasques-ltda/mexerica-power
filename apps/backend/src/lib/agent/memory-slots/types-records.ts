@@ -66,7 +66,33 @@ export type MemoryRecordPage = {
   hasMore: boolean
 }
 
+export type PersonalRecallMode = 'off' | 'profile' | 'relevant'
+
+export type PersonalRecallItem = {
+  id: string
+  mode: Exclude<PersonalRecallMode, 'off'>
+  text: string
+}
+
 export type RecordsSurface = {
+  /** Explicit account controls. Never exposed as agent tools. */
+  setPersonalRecall?(input: {
+    userId: string
+    teamId: string
+    memoryId: string
+    mode: PersonalRecallMode
+  }): Promise<'ok' | 'missing' | 'invalid' | 'full'>
+  /** Cheap opt-in check. Optionally require each selected record to retain that mode. */
+  hasPersonalRecall?(
+    input: { userId: string; teamId: string },
+    selected?: Pick<PersonalRecallItem, 'id' | 'mode'>[],
+  ): Promise<boolean>
+  /** Only the selected personal records in one verified private task. */
+  personalRecall?(input: {
+    userId: string
+    teamId: string
+    query: string
+  }): Promise<PersonalRecallItem[]>
   /** Import reviewed summaries into a private conversation pool, without promoting them to team facts. */
   importFacts?(input: {
     userId: string

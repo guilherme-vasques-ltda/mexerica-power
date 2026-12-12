@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { agentTier } from '../../../lib/agentName'
-import { pickNextTaskAgent, useNextTaskProject } from '../../../lib/taskProjects'
+import { pickNextTaskAgent, useNextTaskLabel, useNextTaskProject } from '../../../lib/taskProjects'
 import { openAgentSetup } from '../../../views/onboarding/setup/agentSetupStore'
 
 import { AgentHomePage } from './AgentHomePage'
@@ -49,6 +49,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
   } = c
   const draftKey = newChatDraftKey(teamId, c.newChatDraftId)
   const project = useTaskProject(c)
+  const projectLabel = useNextTaskLabel(c.teamId)
   const owner = useThisComputer()
   const addAgent = useAddAgent(teamId, selectConversationRuntime)
   const { importSession } = useLocalSessionImport({
@@ -118,6 +119,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
         shown={c.homeShown}
         userName={c.userName}
         project={project}
+        projectLabel={projectLabel}
         onSend={(text, filePaths, mentions, options) =>
           sendInActive(text, filePaths, undefined, undefined, mentions, undefined, options?.handoff)
         }

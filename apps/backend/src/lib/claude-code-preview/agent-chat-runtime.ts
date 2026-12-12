@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationPreviewAttachment } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { instructionsUpdate } from '@/lib/instructions/prompt'
@@ -37,6 +38,7 @@ import { probeFailure } from './turn-diagnostics'
 
 import type { AcpHttpMcpServer, PreviewAgentUpdate } from './openab-acp-client'
 import type { OpenAbPermissionHandler, OpenAbSessionRuntime } from './openab-acp-session'
+import type { ProjectMemoryGrant } from './private-task'
 import type { RuntimeAttachment } from './runtime-attachments'
 import type { TeamRuntimeEndpoint, TeamSession } from './team-openab-runtime'
 
@@ -65,12 +67,7 @@ export {
   sessionContextStale,
 } from './session-context'
 
-/**
- * Runs one prompt on the conversation's OpenAB session, streaming text deltas.
- * Reuses the shared Team connection, reattaches with `session/load` after a transport loss, and
- * keeps one active turn per conversation. `unsent`: stopped before the agent received the prompt.
- * How it ends also notes whether the agent's provider refused its sign-in (runtime-auth-refusal).
- */
+/** One active turn per OpenAB session. `unsent` means the agent never received it. */
 export const runClaudeCodePreviewPrompt = (args: Parameters<typeof promptTurn>[0]) =>
   noteTurnSignIn(args.teamId, args.endpoint.runtimeId, promptTurn(args))
 
@@ -83,6 +80,8 @@ async function promptTurn(args: {
   locale: string
   /** What Nuphos adds to the turn, sent in the blocks before the user's own text. */
   message: string
+  personalMemory?: (session: TeamSession) => Promise<string | undefined>
+  projectMemory?: (session: TeamSession) => Promise<ProjectMemoryGrant | undefined>
   /** The user's own words, sent last so a leading slash command reaches the agent. */
   text: string
   attachments?: RuntimeAttachment[]
@@ -199,11 +198,7 @@ async function promptTurn(args: {
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     nextContext.runtime.defaults = await pendingTurnDefaults(client, session, currentAttachment)
     if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
-    // MCP tokens, runtime environment, and the personal portion of the system
-    // prompt are execution-principal scoped. A shared Slack conversation can
-    // legitimately switch actors between serialized turns; re-load even on
-    // the same transport so the next actor never inherits the previous one's
-    // credentials or personal context.
+    // Even on the same transport a different actor needs fresh credentials and context.
     const rebind = session.client !== client || principalChanged
 
     if (rebind || sessionContextStale(session, Date.now())) {
@@ -261,8 +256,14 @@ async function promptTurn(args: {
         mint: args.renewRuntimeEnv,
         push: (expected, next) => pushSessionCredentials(target, expected, next),
       })
-    // A refusal or transport failure does not grant authority to cancel or
-    // replace the runtime session. Its snapshot remains the lifecycle source.
+    let personal = await args.personalMemory?.(session).catch(() => undefined)
+    // Recheck local folder access last. A revoked task loses both blocks.
+    const projectMemory = await args.projectMemory?.(session).catch(() => undefined)
+
+    if (args.projectMemory && session.runtime?.workingDirectory && !projectMemory)
+      personal = undefined
+
+    if (activeTurn.cancelled) return { stopReason: 'cancelled', unsent: true }
     const result = await client
       .prompt(
         session.openabSessionId,
@@ -271,16 +272,15 @@ async function promptTurn(args: {
         text.onAgentUpdate,
         args.onPermissionRequest,
         () => {
-          // Runtime admission, not a backend flag, selects the command whose
-          // principal and cancellation route own subsequent output.
+          // Admission selects the principal and cancellation route for later output.
           Object.assign(session, nextContext)
           void update.given()
           session.activeTurn = activeTurn
           if (activeTurn.cancelled) client.cancel(session.openabSessionId)
         },
-        { ...nextContext, instructionsUpdate: update.text },
+        { ...nextContext, instructionsUpdate: update.text, projectMemory },
         attachments,
-        lead,
+        personal ? [personal, lead].filter(Boolean).join('\n\n') : lead,
       )
       .catch(async (error: unknown) => {
         throw await promptFailure(error, session, nextContext.runtime.defaults)

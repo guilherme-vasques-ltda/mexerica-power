@@ -2,6 +2,8 @@
 
 O Drive é o armazenamento do Power. Documentos é o editor de Markdown. A Wiki da equipe aponta para revisões aprovadas por pessoas. Essas três telas usam o mesmo documento. Cada revisão tem seu próprio arquivo. Salvar um texto do chat cria uma cópia pessoal que continua disponível mesmo depois de excluir a conversa.
 
+Para usar uma página publicada ou um documento próprio nas tarefas de um sistema, veja [Memória de projeto e perfil pessoal](memoria-de-projeto.md).
+
 ## Uso no Desktop
 
 1. Em **Drive**, selecione seu espaço pessoal, uma equipe, um grupo ou um bot. Envie arquivos ou crie uma pasta ao salvar um documento. Pastas como `Projetos/Lançamento` organizam o espaço e herdam suas permissões. Para separar clientes, escolha um espaço com os participantes corretos.

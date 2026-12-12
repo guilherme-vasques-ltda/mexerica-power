@@ -1,14 +1,15 @@
 import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
-import { useState } from 'react'
 import { FolderPlus } from 'lucide-react'
+import { useState } from 'react'
 
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { addProject } from '../../lib/taskProjects'
+import { ProjectEditor } from '../../mexerica/project-memory/ProjectEditor'
 import { Button } from '../ui/button'
-import { Tooltip } from '../ui/tooltip'
 import { toast } from '../ui/toast'
+import { Tooltip } from '../ui/tooltip'
 
 import type { ReactNode } from 'react'
 
@@ -51,6 +52,7 @@ export function RowButton({
 /** Beside Tasks: pick a folder on this computer to work in. */
 export function AddProjectButton({ teamId }: { teamId: string }) {
   const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<string>()
   const add = () => {
     api.selectLocalFolder().then(
       (paths) => {
@@ -87,7 +89,17 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
                   'Group related tasks in a local folder. New tasks in the project use that folder when running on this computer.',
                 )}
               </Popover.Description>
-              <div className="mt-4 flex justify-end">
+              <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setOpen(false)
+                    setEditing(teamId)
+                  }}
+                >
+                  {t('Group folders')}
+                </Button>
                 <Button
                   size="sm"
                   onClick={() => {
@@ -102,6 +114,9 @@ export function AddProjectButton({ teamId }: { teamId: string }) {
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
+      {editing === teamId && (
+        <ProjectEditor teamId={teamId} onClose={() => setEditing(undefined)} />
+      )}
     </span>
   )
 }

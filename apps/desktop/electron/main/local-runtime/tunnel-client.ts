@@ -2,6 +2,7 @@
 /* eslint-disable max-lines -- the file was at the limit; the upstream update and the WhatsApp bridge add their lines */
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
+import { projectTransport, promptEcho } from './project-transport.ts'
 import { agentsInTurn } from './runtime-turn.ts'
 import { parseFrame } from './tunnel-protocol.ts'
 import { connectLocalStream } from './tunnel-streams.ts'
@@ -36,7 +37,10 @@ type Live = { socket: SocketLike; lastFrameAt?: number; idleMs?: number }
 export class RuntimeTunnelClient {
   private readonly instanceStreams: InstanceStreams
   private live: Live | undefined
-  private readonly streams = new Map<string, { runtime: SocketLike; pending: string[] }>()
+  private readonly streams = new Map<
+    string,
+    { runtime: SocketLike; pending: string[]; send: (data: string) => void }
+  >()
   private stopMetrics: (() => void) | undefined
   private running = false
   /** Another app on this computer took the tunnel; dial back only once it is gone. */
@@ -243,7 +247,7 @@ export class RuntimeTunnelClient {
         if (this.instanceStreams.data(frame.s, frame.d)) return
         const stream = this.streams.get(frame.s)
 
-        if (stream?.runtime.readyState === OPEN) stream.runtime.send(frame.d)
+        if (stream?.runtime.readyState === OPEN) stream.send(frame.d)
         else stream?.pending.push(frame.d)
 
         return
@@ -278,18 +282,27 @@ export class RuntimeTunnelClient {
 
       return
     }
-    const stream = { runtime, pending: [] as string[] }
+    const send =
+      purpose === 'transport'
+        ? projectTransport(
+            runtime,
+            () => this.streams.get(s)?.runtime === runtime,
+            this.deps.projectMemory,
+          )
+        : (data: string) => runtime.send(data)
+    const stream = { runtime, pending: [] as string[], send }
 
     this.streams.set(s, stream)
     this.deps.activity?.open(s, purpose)
     runtime.addEventListener('open', () => {
       if (this.streams.get(s) !== stream) return
       this.send({ t: 'opened', s })
-      for (const data of stream.pending.splice(0)) runtime.send(data)
+      for (const data of stream.pending.splice(0)) stream.send(data)
     })
     runtime.addEventListener('message', (event) => {
       if (this.streams.get(s) !== stream) return
       if (typeof event.data === 'string') {
+        if (purpose === 'transport' && this.deps.projectMemory && promptEcho(event.data)) return
         this.send({ t: 'data', s, d: event.data })
       }
     })

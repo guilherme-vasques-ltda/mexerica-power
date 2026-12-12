@@ -1,6 +1,7 @@
 import { callJson } from './http'
 
 export type MemoryListItem = {
+  recallMode?: 'off' | 'profile' | 'relevant'
   id: string
   type: 'fact' | 'artifact' | 'episode'
   text: string

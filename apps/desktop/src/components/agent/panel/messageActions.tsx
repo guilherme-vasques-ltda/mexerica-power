@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
+import { SaveDecision } from '../../../mexerica/project-memory/SaveDecision'
 import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
 import { AddReactionButton } from '../../reactions/MessageReactions'
 import { toast } from '../../ui/toast'
@@ -103,6 +104,7 @@ export function EditMessageButton({ onClick }: { onClick: () => void }) {
 // turn is hovered, except on the conversation's latest reply where the
 // buttons stay visible (the timestamp is still hover-only there).
 export function AssistantMessageActions({
+  decision,
   text,
   createdAt,
   feedback,
@@ -111,6 +113,7 @@ export function AssistantMessageActions({
   reactTo,
 }: {
   text: string
+  decision?: { teamId: string; sessionId: string; messageId: string }
   /** Where the viewer reacts: a reaction is shown to all, the rating to no one. */
   reactTo?: { target: ReactionTarget; message: Pick<Message, 'id' | 'reactions'> }
   createdAt?: number
@@ -151,6 +154,7 @@ export function AssistantMessageActions({
     >
       <CopyMessageButton text={text} label={t('Copy response')} shortcut={alwaysVisible} />
       <ReadAloudButton text={text} />
+      {decision && <SaveDecision key={decision.messageId} {...decision} text={text} />}
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}
       {reactTo && (

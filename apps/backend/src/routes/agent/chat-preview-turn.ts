@@ -17,6 +17,7 @@ import {
   interruptToolSteps,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { watchPreviewTurnPauses } from '@/lib/claude-code-preview/preview-turn-pause'
+import { projectGrantForTurn } from '@/lib/claude-code-preview/private-task'
 import { fallBackAfterFailure } from '@/lib/claude-code-preview/runtime-fallback'
 import { noteOutdated, queuedRefusal, resentAfter } from '@/lib/claude-code-preview/runtime-refusal'
 import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
@@ -144,6 +145,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       locale: args.locale,
       message: prepared.message,
       text: prepared.text,
+      personalMemory: prepared.personalMemory,
+      projectMemory: projectGrantForTurn(args, requestId, prepared.carried.length),
       attachments: prepared.attachments,
       freshSessionMessage: prepared.freshSessionMessage,
       endpoint: args.endpoint,

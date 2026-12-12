@@ -3,14 +3,14 @@ import { useSyncExternalStore } from 'react'
 import { readAccountStorage, writeAccountStorage } from '../app/accountStorage.ts'
 
 /*
- * A project is a folder on this computer. A task's own `workspace` places it in
+ * A standalone folder can also belong to a named project in ProjectCatalog. A task's own `workspace` places it in
  * one, so this list only keeps folders added here before they have a task. It
  * lives where the folders do: on this computer, per account and team.
  */
 const storageKey = (teamId: string) => `nuphos.taskProjects.${teamId}`
 const added = new Map<string, string[]>()
 const listeners = new Set<() => void>()
-let next: { teamId: string; path: string } | null = null
+let next: { teamId: string; path: string; label?: string } | null = null
 
 function emit() {
   for (const listener of listeners) listener()
@@ -63,8 +63,8 @@ export function removeProject(teamId: string, path: string) {
 }
 
 /** The project the next new task starts in: set by a project's "+", cleared by plain New task. */
-export function startNextTaskIn(teamId: string, path: string | null) {
-  next = path ? { teamId, path } : null
+export function startNextTaskIn(teamId: string, path: string | null, label?: string) {
+  next = path ? { teamId, path, label } : null
   emit()
 }
 
@@ -90,11 +90,17 @@ export function useAddedProjects(teamId: string): string[] {
   return useSyncExternalStore(subscribe, () => addedProjects(teamId))
 }
 
+export function useNextTaskLabel(teamId: string | undefined) {
+  return useSyncExternalStore(subscribe, () =>
+    next && next.teamId === teamId ? next.label : undefined,
+  )
+}
+
 export function useNextTaskProject(teamId: string | undefined): string | null {
   return useSyncExternalStore(subscribe, () => nextTaskProject(teamId))
 }
 
 /** A folder's own name, as the sidebar lists its project. */
 export function projectName(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).at(-1) ?? path
+  return path.split(/[\\/]/).findLast(Boolean) ?? path
 }

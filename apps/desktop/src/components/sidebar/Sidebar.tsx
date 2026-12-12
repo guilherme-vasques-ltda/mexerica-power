@@ -72,8 +72,8 @@ export const Sidebar = memo(function Sidebar({
     sessionId: string
     title: string
   } | null>(null)
-  const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
-  const teamId = scope.teamId
+  const { teamId } = scope
+  const [sidebarPage, changeSidebarPage] = useSidebarMode(teamId, agentSessionId)
   const fullWidthMainPage = isFullWidthTeamPage(active)
   const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
@@ -180,7 +180,6 @@ export const Sidebar = memo(function Sidebar({
       listHidden: !showSidebar,
     },
   )
-  // The window's top bar takes the header and the team switcher when there is one.
   const header = useSidebarHeader({
     collapsed,
     onToggleCollapse: fullWidthMainPage ? undefined : onToggleCollapse,
@@ -201,6 +200,7 @@ export const Sidebar = memo(function Sidebar({
   return (
     <>
       {appRail.rail}
+      {projects.modal}
       <div
         aria-hidden
         className={clsx('sidebar-surface flex-shrink-0', !dragging && 't-resize')}
