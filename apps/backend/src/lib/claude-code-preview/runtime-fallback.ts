@@ -9,6 +9,7 @@ import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { isBergaStep } from '@/mexerica/berga/step-key'
 import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
@@ -85,6 +86,8 @@ function recentlyFailed(conversation: AgentConversation, now = Date.now()): stri
 
 /** The agents after the conversation's own, each the fallback of the one before, until one repeats. */
 async function fallbackList(conversation: Conversation): Promise<string[]> {
+  // The dispatcher's per-Bot rule already picked this Task's machine, including any allowed backup.
+  if (isBergaStep(conversation.delegation?.requestId)) return []
   const docs = await teamRuntimeFallbacks()
     .find({ teamId: new ObjectId(conversation.teamId) })
     .toArray()

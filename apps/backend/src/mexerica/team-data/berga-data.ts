@@ -1,0 +1,35 @@
+import { db } from '@/lib/db'
+
+import { BERGA_ROUTING_TEAM_DATA } from '../berga/routing-data'
+
+import { sameTeam } from './sign-in-erasure'
+
+import type { TeamDataEntry } from './registry'
+
+function personal(collection: string, holds: string): TeamDataEntry {
+  return {
+    collection,
+    holds,
+    exported: false,
+    why: 'Private work of the member in this team',
+    eraseTeam: (teamId) =>
+      db()
+        .collection(collection)
+        .deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => db().collection(collection).deleteMany({ userId }),
+  }
+}
+
+export const BERGA_TEAM_DATA: TeamDataEntry[] = [
+  personal(
+    'mexerica_berga_requests',
+    'Delegated steps, dependencies, work reports and return address',
+  ),
+  personal('mexerica_berga_proposals', 'Bot and handoff proposals, answers and receipts'),
+  personal(
+    'mexerica_berga_brief_preferences',
+    'Sources, quiet hours, focus and digest preferences',
+  ),
+  personal('mexerica_berga_brief_signals', 'Brief source references, timing and dismissals'),
+  ...BERGA_ROUTING_TEAM_DATA,
+]

@@ -23,6 +23,8 @@ import {
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
+import { BERGA_TOWER_NAV_ITEM } from '../mexerica/berga/nav.ts'
+import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
 
 import type { LucideIcon } from 'lucide-react'
 
@@ -90,12 +92,18 @@ export function isDrivePage(active: string): active is DrivePage {
 }
 
 export function isFullWidthTeamPage(active: string): boolean {
-  return active === 'team.home' || active === 'team.schedule' || isDrivePage(active)
+  return (
+    active === 'team.home' ||
+    active === 'team.schedule' ||
+    active === BERGA_TOWER_PAGE ||
+    isDrivePage(active)
+  )
 }
 
 const MAIN_PANE_NAV_ITEMS = [
   ...DRIVE_NAV_ITEMS,
   HOME_NAV_ITEM,
+  BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
   ARCHIVED_CHATS_NAV_ITEM,
   LEGACY_INBOX_NAV_ITEM,

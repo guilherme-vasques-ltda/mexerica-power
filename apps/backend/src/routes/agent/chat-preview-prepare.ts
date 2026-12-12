@@ -25,6 +25,8 @@ import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-histor
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { loadBergaContinuity } from '@/mexerica/berga/history'
+import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
@@ -147,7 +149,16 @@ export async function persistPreviewTurnContext(
 ): Promise<void> {
   await resolveTurnReply(args)
   try {
+    const ownerRequestId =
+      args.humanTurn &&
+      !args.resume &&
+      args.origin === 'user' &&
+      (!args.actorUserId || args.actorUserId === args.userId)
+        ? args.messages.at(-1)?.role === 'user' && args.messages.at(-1)?.id
+        : undefined
+
     await setConversationPreviewContext(args.sessionId, args.teamId, {
+      ...(ownerRequestId ? { ownerRequestId } : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
       ...(args.origin === 'trigger' && args.scheduledTriggerId
@@ -196,7 +207,10 @@ export async function preparePreviewTurn(
   const userTexts = getUserMessageTexts(args.messages)
 
   await persistPreviewTurnContext(args, requestId)
-  const [memory, systemPrompt, compactionSummary, drained, toolsVersion, conversation, language] =
+  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+  // If the full read failed, check the marker separately before allowing ordinary tools.
+  const coordinationOnly = conversation ? isBerga(conversation) : await isBergaSession(sessionId)
+  const [memory, systemPrompt, compactionSummary, drained, toolsVersion, language] =
     await Promise.all([
       resolvePreviewTurnMemory({
         sessionId,
@@ -209,6 +223,7 @@ export async function preparePreviewTurn(
         return null
       }),
       buildPreviewSystemPrompt({
+        ...(coordinationOnly ? { coordinationOnly } : {}),
         provider: args.endpoint.provider,
         runtimeId: args.endpoint.runtimeId,
         userId: actorUserId,
@@ -230,8 +245,6 @@ export async function preparePreviewTurn(
         teamId,
         sessionId,
       }),
-      // Only names the thread's parent on the token; never fail the turn after the queue was taken.
-      getConversationBySessionId(sessionId).catch(() => null),
       turnLanguage(sessionId, userTexts, args.locale),
     ])
   // A channel that syncs its thread into the transcript may already hold a queued message.
@@ -239,6 +252,13 @@ export async function preparePreviewTurn(
 
   const messages = turnPromptMessages(args.messages, args.resume)
   const inputs = turnInputMessages(messages)
+  const inputCount = args.resume ? 0 : inputs.length
+  // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
+  const continuity = await loadBergaContinuity({
+    conversation,
+    teamId,
+    prior: messages.slice(0, messages.length - inputCount),
+  })
   const attachments = args.resume
     ? []
     : await runtimeAttachments(
@@ -264,6 +284,7 @@ export async function preparePreviewTurn(
     systemPrompt,
     accessOptions: {
       humanTurn: args.humanTurn,
+      ...(coordinationOnly ? { coordinationOnly } : {}),
       toolsVersion,
       parentSessionId: conversation?.parentSessionId,
       sessionHomeEpoch: conversation?.sessionHomeEpoch,
@@ -273,14 +294,7 @@ export async function preparePreviewTurn(
     message: lead(),
     text,
     freshSessionMessage: (uncertain?: boolean) =>
-      lead(
-        previewHistoryPreamble(
-          messages,
-          compactionSummary,
-          uncertain,
-          args.resume ? 0 : inputs.length,
-        ),
-      ),
+      lead(previewHistoryPreamble(messages, compactionSummary, uncertain, inputCount, continuity)),
     carried,
     clearActiveTurn: async () => {
       await clearConversationPreviewTurn(sessionId, teamId, requestId).catch((err: unknown) => {

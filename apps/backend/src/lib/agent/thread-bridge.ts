@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { cleanUpArchived } from '@/lib/agent/archive-cleanup'
@@ -8,6 +9,7 @@ import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
 
 import {
   getConversationBySessionId,
@@ -61,6 +63,7 @@ export async function authorizeThreadDelivery(
     throw new Error('Target must be another conversation you own in this team.')
   }
   if (isChannel(target)) throw new Error('A channel has no agent of its own to message.')
+  if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
 
   return { source, target }
 }
@@ -285,6 +288,7 @@ export async function setAgentThreadArchived(
   if (!target || target.userId !== actor.userId || target.teamId !== actor.teamId) {
     throw new Error('Target must be a conversation you own in this team.')
   }
+  if (isBerga(target)) throw new Error(bergaProtected('agent_access').message)
   await setConversationArchived(threadId, archived, {
     source: 'archive_thread',
     userId: actor.userId,

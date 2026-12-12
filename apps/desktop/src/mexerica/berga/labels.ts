@@ -1,0 +1,104 @@
+import { locale, t } from '../../i18n/index.ts'
+
+import type { TowerTab } from './tower-model.ts'
+import type { ReportDelivery, TowerStatus } from './types.ts'
+
+export function statusLabel(status: TowerStatus): string {
+  switch (status) {
+    case 'attention':
+      return t('Needs you')
+    case 'working':
+      return t('In progress')
+    case 'waiting':
+      return t('Waiting')
+    case 'blocked':
+      return t('Blocked')
+    case 'failed':
+      return t('Failed')
+    case 'ready':
+      return t('Ready for review')
+    case 'done':
+      return t('Delivered')
+    case 'unknown':
+      return t('Status to confirm')
+  }
+}
+
+export const KNOWN_STATUSES = new Set<string>([
+  'attention',
+  'working',
+  'waiting',
+  'blocked',
+  'failed',
+  'ready',
+  'done',
+  'unknown',
+])
+
+/** A request's or step's state: named when the tower knows it, else as the server wrote it. */
+export function anyStatusLabel(status: string): string {
+  if (KNOWN_STATUSES.has(status)) return statusLabel(status as TowerStatus)
+  switch (status) {
+    case 'queued':
+    case 'pending':
+      return t('Queued')
+    case 'running':
+      return t('In progress')
+    case 'delivered':
+    case 'completed':
+      return t('Delivered')
+    case 'stopped':
+    case 'cancelled':
+    case 'canceled':
+      return t('Stopped')
+    case 'skipped':
+      return t('Skipped')
+    default:
+      return status || t('Status to confirm')
+  }
+}
+
+export function tabLabel(tab: TowerTab): string {
+  switch (tab) {
+    case 'needs':
+      return t('Needs you')
+    case 'active':
+      return t('In progress')
+    case 'blocked':
+      return t('Blocked')
+    case 'done':
+      return t('Delivered')
+    case 'all':
+      return t('All')
+  }
+}
+
+export function deliveryLabel(delivery: ReportDelivery): string {
+  switch (delivery) {
+    case 'queued':
+      return t('Report queued')
+    case 'delivered':
+      return t('Report delivered')
+    case 'failed':
+      return t('Report not delivered')
+    case 'dropped':
+      return t('Report dropped')
+  }
+}
+
+/** A short local time: today as a time, otherwise day and time. */
+export function shortTime(iso: string | undefined, now = new Date()): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+
+  if (Number.isNaN(date.getTime())) return ''
+
+  return date.toDateString() === now.toDateString()
+    ? date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleString(locale, {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+}

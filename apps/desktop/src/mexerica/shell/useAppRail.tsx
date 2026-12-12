@@ -2,7 +2,12 @@
 import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { isDrivePage, isFullWidthTeamPage } from '../../lib/teamOverviewNav'
+import { BergaRail } from '../berga/BergaRail'
+import { BERGA_TOWER_PAGE } from '../berga/page'
+import { useBergaAttention, useBergaEnabled } from '../berga/queries'
+import { useBergaSession } from '../berga/shell'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 
 import { AppRail } from './AppRail'
@@ -39,6 +44,7 @@ export type RailSidebarProps = Pick<
   | 'active'
   | 'onSelect'
   | 'agentSessionId'
+  | 'chatShown'
   | 'connectorsOpen'
   | 'onOpenMyPreferences'
   | 'onOpenSettings'
@@ -70,6 +76,10 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         context.projectRows,
       )
   const enabled = useDriveEnabled()
+  const bergaEnabled = useBergaEnabled(teamId)
+  const userId = useCurrentUser()?.id ?? ''
+  const bergaSession = useBergaSession(teamId ?? '', userId)
+  const attention = useBergaAttention(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
   const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
@@ -84,6 +94,26 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const openArchive = archive.available ? showArchive : undefined
   const rail = (
     <AppRail
+      berga={
+        bergaEnabled && teamId && userId ? (
+          <BergaRail
+            key={`${userId}:${teamId}`}
+            teamId={teamId}
+            userId={userId}
+            towerActive={active === BERGA_TOWER_PAGE}
+            chatActive={
+              props.chatShown !== false &&
+              Boolean(bergaSession) &&
+              props.agentSessionId === bergaSession
+            }
+            onOpenSession={(sessionId) => onSelect(`agent-session:${sessionId}`)}
+            onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
+            onOpenComputers={props.onOpenComputers}
+            urgent={attention.urgent}
+            focus={attention.focus}
+          />
+        ) : undefined
+      }
       tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
       drive={

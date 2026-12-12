@@ -14,6 +14,7 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { leaderTools, onlyTool, specialistTools } from '@/mexerica/berga/tools'
 import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
@@ -209,6 +210,16 @@ export function toolModulesForRuntime(
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
+  if (ctx.bergaRole === 'leader') {
+    return toolModulesForRuntime(
+      brandModules([
+        ...leaderTools(),
+        onlyTool(threadToolModule(), 'list_agent_runtimes'),
+        onlyTool(decisionToolModule(), 'request_user_decision'),
+      ]),
+      ctx.agentRuntime,
+    )
+  }
   const [sets, extras] = await Promise.all([
     previewAiSdkToolSets(ctx),
     Promise.all(EXTRA_MODULES.map((factory) => factory(ctx))),
@@ -220,6 +231,7 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
         .filter((tools) => Object.keys(tools).length > 0)
         .map((tools) => toolModuleFromAiSdkTools(tools)),
       ...(await withReactionTools(extras, ctx)),
+      ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
     ]),
     ctx.agentRuntime,
   )

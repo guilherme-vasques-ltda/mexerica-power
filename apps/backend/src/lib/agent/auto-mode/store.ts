@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Full Access, per conversation: when the switch is on, the runtime's permission
 // requests are allowed without asking (see openab-permission-bridge). A Task
 // under a Bot has no switch of its own and runs in the mode of its topmost
@@ -7,6 +8,8 @@ import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { isBergaSession, refuseBerga } from '@/mexerica/berga/marker'
+import { mayInheritFullAccess } from '@/mexerica/berga/permission-mode'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -53,6 +56,7 @@ export async function initializeSessionBypass(
   enabled: boolean,
 ): Promise<void> {
   if ((await modeSource(conversationId)) !== conversationId) return
+  const bypass = enabled && !(await isBergaSession(conversationId))
   const now = new Date()
 
   await authorizations().updateOne(
@@ -63,7 +67,7 @@ export async function initializeSessionBypass(
         userId,
         createdAt: now,
         updatedAt: now,
-        bypass: enabled,
+        bypass,
       },
     },
     { upsert: true },
@@ -82,6 +86,7 @@ export async function setSessionBypass(
       "A Task under a Bot runs in its Bot's permission mode. Change the mode on the Bot.",
     )
   }
+  if (enabled) await refuseBerga('full_access', conversationId)
   const now = new Date()
 
   await authorizations().updateOne(
@@ -95,10 +100,14 @@ export async function setSessionBypass(
 }
 
 export async function getSessionBypass(conversationId: string, userId: string): Promise<boolean> {
+  const source = await modeSource(conversationId)
   const doc = await authorizations().findOne(
-    { conversationId: await modeSource(conversationId), userId },
+    { conversationId: source, userId },
     { projection: { bypass: 1 } },
   )
 
-  return doc?.bypass === true
+  // A switch stored before BERGA was protected never turns it on.
+  if (!doc?.bypass || (await isBergaSession(source))) return false
+  if (source === conversationId) return true
+  return mayInheritFullAccess(conversationId, userId, source)
 }

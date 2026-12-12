@@ -2,6 +2,7 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { isBergaSession } from '@/mexerica/berga/marker'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { updateSelfUnderCard } from '@/mexerica/chat-settings/self-edit'
 
@@ -16,8 +17,8 @@ import {
 } from './db'
 import { getLiveTurn } from './live-turn'
 import { MEXERIQUINHA_CHOICES, MEXERIQUINHA_ROLE_IDS } from './mexeriquinhas'
-import { renameConversationTool } from './tools-rename'
 import { createCoordinationTools } from './tools-coordination'
+import { renameConversationTool } from './tools-rename'
 import { conversationSummary } from './tools-session-summary'
 import { withLabel } from './tools-skilled/labeling'
 
@@ -120,6 +121,9 @@ export function createSessionTools(
       description: READ_DESCRIPTION,
       inputSchema: z.object(readShape),
       execute: async ({ session_id, from_index, limit, include_tool_details }) => {
+        // A person's BERGA chat is theirs alone: no other agent reads it.
+        if (session_id !== conversationId && (await isBergaSession(session_id)))
+          return { error: 'Conversation not found or not readable in this workspace.' }
         const page = await getConversationTranscriptForAgent(userId, {
           teamId,
           sessionId: session_id,

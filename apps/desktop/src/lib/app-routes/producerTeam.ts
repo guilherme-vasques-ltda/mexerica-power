@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
 import { LINEAR_PAGE_KEY } from '../linearNav.ts'
 
 import { linearPagePath } from './linearParse.ts'
@@ -208,6 +209,7 @@ export function teamPageLocation(
   if (active === 'team.monitoring') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/monitoring`)
   }
+  if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)
   if (active === 'team.schedule') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
   }

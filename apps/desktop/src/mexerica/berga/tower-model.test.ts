@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  EMPTY_FILTER,
+  filtered,
+  filteredRequests,
+  grouped,
+  liveStatus,
+  mergePages,
+  tabCounts,
+  towerRows,
+  towerStatusOf,
+  withRequestAttention,
+} from './tower-model.ts'
+
+import type { BergaRequest, TowerItem, TowerPage } from './contract.ts'
+import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
+
+const item = (sessionId: string, extra: Partial<TowerItem> = {}): TowerItem => ({
+  sessionId,
+  title: sessionId,
+  source: 'task',
+  status: 'working',
+  updatedAt: '2026-12-11T10:00:00Z',
+  owned: true,
+  ...extra,
+})
+
+const page = (items: TowerItem[], nextCursor: string | null = null): TowerPage => ({
+  items,
+  nextCursor,
+  requests: [],
+  bots: [],
+  proposals: [],
+  asOf: '',
+})
+
+const request: BergaRequest = {
+  id: 'r1',
+  title: 'Contrato da Aurora',
+  status: 'working',
+  createdAt: '',
+  originSessionId: 'origin',
+  canStop: true,
+  steps: [
+    { sessionId: 'step-1', botId: 'inbox', title: 'Conferir contrato', status: 'done' },
+    { botId: 'agenda', title: 'Separar horários', status: 'queued' },
+  ],
+}
+
+test('pages merge once each and keep the last cursor', () => {
+  const merged = mergePages([page([item('a'), item('b')], 'next'), page([item('b'), item('c')])])
+
+  assert.deepEqual(
+    merged?.items.map((row) => row.sessionId),
+    ['a', 'b', 'c'],
+  )
+  assert.equal(merged?.nextCursor, null)
+  assert.equal(mergePages([]), undefined)
+})
+
+test("a request's step sessions are not listed again on their own", () => {
+  const rows = towerRows([item('step-1'), item('alone')], [request], new Map(), new Set())
+
+  assert.deepEqual(
+    rows.map((row) => row.sessionId),
+    ['alone'],
+  )
+})
+
+test('the Desktop corrects the state only with what it knows for sure', () => {
+  const active = { state: 'active' } as RuntimeExecution
+  const lost = { state: 'disconnected' } as RuntimeExecution
+  const idle = { state: 'idle' } as RuntimeExecution
+
+  assert.equal(liveStatus(item('a', { status: 'waiting' }), undefined, new Set(['a'])), 'attention')
+  assert.equal(liveStatus(item('a', { status: 'waiting' }), active, new Set()), 'working')
+  assert.equal(liveStatus(item('a'), lost, new Set()), 'unknown')
+  // A quiet turn never reads as delivered: only the server says done.
+  assert.equal(liveStatus(item('a'), idle, new Set()), 'working')
+  assert.equal(liveStatus(item('a', { status: 'done' }), active, new Set()), 'done')
+})
+
+test('a question counts once, whether the server or the Inbox reports it', () => {
+  const rows = towerRows(
+    [item('a', { status: 'attention' }), item('b', { status: 'working' })],
+    [],
+    new Map(),
+    new Set(['a', 'b']),
+  )
+
+  assert.equal(tabCounts(rows).needs, 2)
+  assert.equal(tabCounts(rows).all, 2)
+})
+
+test('search ignores accents and filters by executor, origin and tab', () => {
+  const rows = towerRows(
+    [
+      item('a', { title: 'Conferir renovação', botId: 'fin', source: 'bot' }),
+      item('b', { title: 'Pauta', botId: 'agenda', status: 'done' }),
+    ],
+    [],
+    new Map(),
+    new Set(),
+  )
+
+  assert.deepEqual(
+    filtered(rows, { ...EMPTY_FILTER, query: 'renovacao' }).map((row) => row.sessionId),
+    ['a'],
+  )
+  assert.deepEqual(
+    filtered(rows, { ...EMPTY_FILTER, botId: 'agenda' }).map((row) => row.sessionId),
+    ['b'],
+  )
+  assert.equal(filtered(rows, { ...EMPTY_FILTER, source: 'request' }).length, 0)
+  assert.deepEqual(
+    grouped(rows, 'done').map((group) => group.status),
+    ['done'],
+  )
+  assert.equal(filteredRequests([request], { ...EMPTY_FILTER, query: 'horarios' }).length, 1)
+  assert.equal(filteredRequests([request], { ...EMPTY_FILTER, source: 'task' }).length, 0)
+})
+
+test("a request's free-form state maps to the tower's", () => {
+  assert.equal(towerStatusOf('running'), 'working')
+  assert.equal(towerStatusOf('blocked'), 'blocked')
+  assert.equal(towerStatusOf('whatever'), 'unknown')
+})
+
+test('live approvals put grouped requests and loose Tasks in Needs you once each', () => {
+  const wait: RuntimeExecution = {
+    state: 'active',
+    requests: [{ kind: 'agent-permission', ref: 'tool', waitId: 'w', createdAt: 1 }],
+  }
+  const runs = new Map([
+    ['step-1', wait],
+    ['loose', wait],
+  ])
+  const first = request.steps[0]
+
+  assert.ok(first)
+  const input = {
+    ...page([item('step-1'), item('loose')]),
+    requests: [{ ...request, steps: [{ ...first, status: 'working' }] }],
+  }
+  const current = withRequestAttention(input, runs, new Set())
+
+  assert.ok(current)
+
+  assert.equal(current.requests[0]?.steps[0]?.status, 'attention')
+  assert.equal(current.requests[0]?.status, 'attention')
+  const rows = towerRows(current.items, current.requests, runs, new Set())
+
+  assert.equal(rows[0]?.live, 'attention')
+  assert.equal(rows[0]?.inbox, false)
+  assert.deepEqual(tabCounts(rows, current.requests), {
+    all: 2,
+    needs: 2,
+    blocked: 0,
+    active: 0,
+    done: 0,
+  })
+  assert.equal(withRequestAttention(input, new Map(), new Set())?.requests[0]?.status, 'working')
+  assert.equal(
+    withRequestAttention(input, new Map(), new Set(['step-1']))?.requests[0]?.status,
+    'attention',
+  )
+  assert.equal(
+    liveStatus(item('q', { status: 'attention' }), { state: 'active' }, new Set()),
+    'attention',
+  )
+})

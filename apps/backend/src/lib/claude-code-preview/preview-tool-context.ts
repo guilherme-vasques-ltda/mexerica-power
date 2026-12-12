@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared contract between the Claude Code preview's MCP tool surfaces and the
 // chat seam. Tool handlers run on the backend (any replica) while the turn's
 // run lives on the replica serving the SSE stream; frames reach it through
@@ -14,6 +15,8 @@ export type PreviewToolContext = {
   sessionId: string
   /** Active chat request id, read from the durable conversation context. */
   turnKey?: string
+  ownerRequestId?: string
+  bergaRole?: 'leader' | 'specialist'
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
   locale: string

@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from '../../../types/runtime'
 
 import { AGENT_PHASE_LABELS } from './agentPhase'
 
@@ -7,6 +6,7 @@ import type { AgentPhase } from './agentPhase'
 import type { Part } from './parts'
 import type { AgentConversation, AgentCredentialSelection, AgentSlackThread } from '../../../api'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { AgentProvider } from '../../../types/runtime'
 
 export type MessageRating = 'up' | 'down'
 
@@ -156,6 +156,7 @@ export type Tab = {
   canManage?: boolean
   /** The server's `canArchive`: a participant archives a teammate's Task for themselves alone. */
   canArchive?: boolean
+  berga?: boolean
   /** A fork the server has not stored yet: its sessionId is client-minted until the first turn. */
   unsaved?: boolean
   /** A message Esc took back while its turn still stops: hidden until the server drops it. */

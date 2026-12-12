@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { botPresence, isTeammateBot } from './bot-presence.ts'
+import { minuteLabel, minuteOptions, sourceStateLabel } from './brief-model.ts'
+import { anyStatusLabel, deliveryLabel, shortTime, statusLabel, tabLabel } from './labels.ts'
+import { draftOf, policyOf, runtimeName } from './route-model.ts'
+
+import type { RouteView } from './types.ts'
+
+const view = (policy: RouteView['policy']): RouteView => ({
+  botId: 'bot-1',
+  revision: 3,
+  policy,
+  rule: '',
+  runtimes: [],
+  usage: { month: '2026-12', runs: 0, unmeasuredTurns: 0 },
+  receipts: [],
+})
+
+test('policyOf writes only filled, valid fields and keeps what the editor does not show', () => {
+  const previous = {
+    models: ['a', 'b'],
+    effort: 'high',
+    capabilities: ['code'],
+    model: 'old',
+    maxRunsPerMonth: 5,
+  }
+  const draft = {
+    ...draftOf(view(previous)),
+    runtimeIds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'],
+    model: '  sonnet  ',
+    maxRuns: '2.5',
+    maxCost: '0.001',
+    summary: ` ${'x'.repeat(250)} `,
+  }
+
+  assert.deepEqual(policyOf(draft, previous), {
+    models: ['a', 'b'],
+    effort: 'high',
+    capabilities: ['code'],
+    runtimeIds: ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'],
+    model: 'sonnet',
+    summary: 'x'.repeat(200),
+  })
+  assert.deepEqual(
+    policyOf({ runtimeIds: [], model: ' ', maxRuns: '12', maxCost: '3.5', summary: '' }, null),
+    { maxRunsPerMonth: 12, maxCostUsdPerMonth: 3.5 },
+  )
+  assert.deepEqual(
+    policyOf({ runtimeIds: [], model: '', maxRuns: '0', maxCost: 'abc', summary: '' }, null),
+    {},
+  )
+})
+
+test('draftOf shows a saved policy and leaves unset limits empty', () => {
+  assert.deepEqual(draftOf(view({ model: 'm', maxCostUsdPerMonth: 2 })), {
+    runtimeIds: [],
+    model: 'm',
+    maxRuns: '',
+    maxCost: '2',
+    summary: '',
+  })
+  assert.equal(runtimeName({ label: '', runtimeId: 'rt-1' }), 'rt-1')
+  assert.equal(runtimeName({ label: 'Mac', runtimeId: 'rt-1' }), 'Mac')
+})
+
+test('labels name every known state and keep an unknown one as written', () => {
+  assert.equal(statusLabel('attention'), 'Needs you')
+  assert.equal(statusLabel('unknown'), 'Status to confirm')
+  assert.equal(anyStatusLabel('ready'), 'Ready for review')
+  assert.equal(anyStatusLabel('canceled'), 'Stopped')
+  assert.equal(anyStatusLabel('pending'), 'Queued')
+  assert.equal(anyStatusLabel('paused_by_server'), 'paused_by_server')
+  assert.equal(anyStatusLabel(''), 'Status to confirm')
+  assert.equal(tabLabel('all'), 'All')
+  assert.equal(tabLabel('done'), 'Delivered')
+  assert.equal(deliveryLabel('dropped'), 'Report dropped')
+  assert.equal(sourceStateLabel('off'), 'Off')
+  assert.equal(sourceStateLabel('no_links'), 'Nothing linked')
+})
+
+test('shortTime is empty for a missing or broken time', () => {
+  const now = new Date('2026-12-11T12:00:00')
+
+  assert.equal(shortTime(undefined, now), '')
+  assert.equal(shortTime('not a date', now), '')
+  assert.match(shortTime('2026-12-11T09:05:00', now), /9|09/u)
+  assert.notEqual(shortTime('2026-11-02T09:05:00', now), shortTime('2026-12-11T09:05:00', now))
+})
+
+test('quiet-hour minutes read as clock times, with an off-grid saved minute kept in order', () => {
+  assert.equal(minuteLabel(0), '00:00')
+  assert.equal(minuteLabel(1439), '23:59')
+  const options = minuteOptions(605)
+
+  assert.equal(options.length, 49)
+  assert.deepEqual(
+    options.slice(20, 23).map((option) => option.label),
+    ['10:00', '10:05', '10:30'],
+  )
+})
+
+test('a Bot is busy, free for work or unavailable; a teammate’s Bot is marked as such', () => {
+  assert.deepEqual(botPresence({ ready: false, busy: true }), {
+    label: 'Unavailable',
+    tone: 'danger',
+  })
+  assert.deepEqual(botPresence({ ready: true, busy: true }), { label: 'Busy', tone: 'warning' })
+  assert.deepEqual(botPresence({ ready: true, busy: false }), {
+    label: 'Available for work',
+    tone: 'running',
+  })
+  assert.equal(isTeammateBot({ access: 'group', owned: true }), true)
+  assert.equal(isTeammateBot({ access: 'delegate', owned: false }), true)
+  assert.equal(isTeammateBot({ access: 'delegate', owned: true }), false)
+})

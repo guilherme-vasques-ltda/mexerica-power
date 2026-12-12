@@ -1,0 +1,96 @@
+import { agentConversations } from '@/lib/agent/db/shared'
+
+import { deliverResult, finalStatus } from './dispatch-deliver'
+import { stopTask } from './dispatch-deps'
+import { checkProgress, dependenciesOf, setStep, startStep } from './dispatch-step'
+import { bergaRequests, isLive, isSatisfied, isTerminal, LIMITS } from './dispatch-store'
+
+import type { BergaRequestDoc, StoredStep } from './dispatch-store'
+
+async function expire(doc: BergaRequestDoc) {
+  const reason = 'Timed out: the request passed its time limit.'
+
+  for (const step of doc.steps) {
+    if (isTerminal(step.status)) continue
+    const unconfirmed = isLive(step) && step.prepared ? await stopTask(doc, step) : undefined
+
+    await setStep(doc, step, [step.status], {
+      status: step.status === 'pending' ? 'skipped' : 'failed',
+      reason: unconfirmed ? `${reason} ${unconfirmed}` : reason,
+    })
+  }
+}
+
+/** Moves one step as far as it can go now; returns whether anything changed. */
+async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
+  const after = dependenciesOf(doc, step)
+  const waiting = step.status === 'pending' || step.status === 'starting'
+
+  if (
+    step.status === 'pending' &&
+    after.some((dep) => !isSatisfied(dep.status) && isTerminal(dep.status))
+  )
+    return setStep(doc, step, ['pending'], {
+      status: 'skipped',
+      reason: 'A step it depends on did not finish.',
+    })
+  if (waiting && after.every((dep) => isSatisfied(dep.status))) return startStep(doc, step)
+  if (step.status === 'running' || step.status === 'waiting') return checkProgress(doc, step)
+
+  return false
+}
+
+/** Finishes or expires a request when it is due; returns whether it did. */
+async function settle(doc: BergaRequestDoc) {
+  if (doc.steps.every((step) => isTerminal(step.status))) {
+    await bergaRequests().updateOne(
+      { _id: doc._id, status: 'running' },
+      { $set: { status: finalStatus(doc.steps, false), updatedAt: new Date() } },
+    )
+
+    return true
+  }
+  if (Date.now() <= doc.deadlineAt.getTime()) return false
+  // A question can sit in the owner's Inbox overnight. Give the answer a fresh execution
+  // window. Only check the native request store once the running budget would expire.
+  const pending = await agentConversations().findOne(
+    {
+      userId: doc.userId,
+      teamId: doc.teamId,
+      sessionId: { $in: doc.steps.filter(isLive).map((step) => step.sessionId) },
+      archivedAt: { $exists: false },
+      'inputRequests.status': 'open',
+    },
+    { projection: { _id: 1 } },
+  )
+
+  if (pending) {
+    await bergaRequests().updateOne(
+      { _id: doc._id, status: 'running', deadlineAt: doc.deadlineAt },
+      { $set: { deadlineAt: new Date(Date.now() + LIMITS.deadlineMs), updatedAt: new Date() } },
+    )
+
+    return true
+  }
+  await expire(doc)
+
+  return true
+}
+
+/**
+ * Brings a request up to date: skips steps whose inputs failed, starts the ones
+ * now free, reads progress, and finishes it. Safe to run from anywhere, any number of times.
+ */
+export async function advance(id: string, opts: { inline?: boolean } = {}) {
+  for (let pass = 0; pass <= LIMITS.steps * 2 + 2; pass++) {
+    const doc = await bergaRequests().findOne({ _id: id })
+
+    if (!doc) return
+    if (doc.status !== 'running') return deliverResult(doc, opts)
+    if (await settle(doc)) continue
+    let changed = false
+
+    for (const step of doc.steps) changed = (await moveStep(doc, step)) || changed
+    if (!changed) return
+  }
+}

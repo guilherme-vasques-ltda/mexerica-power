@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Queue, UnrecoverableError, Worker } from 'bullmq'
 import { ObjectId } from 'mongodb'
 
@@ -6,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
+import { berga } from '@/mexerica/berga/hooks'
 
 import { taskReports } from './task-reports'
 import { closeThreadQueue } from './thread-queue'
@@ -59,6 +61,9 @@ export async function initTriggerScheduler(): Promise<boolean> {
           const { recoverTaskReports } = await import('./task-reports')
 
           await recoverTaskReports()
+          const { recoverBergaDispatch } = berga()
+
+          await recoverBergaDispatch()
 
           return
         }

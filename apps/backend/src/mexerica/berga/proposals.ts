@@ -1,0 +1,188 @@
+import { createHash, randomUUID } from 'node:crypto'
+
+import { isBot } from '@/lib/agent/db/access'
+import { agentConversations } from '@/lib/agent/db/shared'
+import { AppError } from '@/lib/errors'
+
+import { berga } from './hooks'
+import { emptyBergaCredentials } from './permissions'
+import { proposals } from './proposal-store'
+
+import type { Action, Proposal, Receipt, Scope } from './proposal-store'
+import type { ThreadActor } from '@/lib/agent/thread-bridge'
+
+function card(proposal: Proposal) {
+  const { action } = proposal
+
+  return {
+    id: proposal._id,
+    kind: action.kind,
+    name: proposal.name,
+    originSessionId: proposal.originSessionId,
+    ...(action.kind === 'handoff'
+      ? { botId: action.botId, role: [action.title, action.prompt].join('\n\n') }
+      : { role: action.role }),
+    createdAt: proposal.createdAt.toISOString(),
+  }
+}
+
+async function target(scope: Scope, sessionId: string) {
+  const row = await agentConversations().findOne({
+    sessionId,
+    userId: scope.userId,
+    teamId: scope.teamId,
+    archivedAt: { $exists: false },
+    external: { $exists: false },
+  })
+
+  if (!row || !isBot(row) || row.parentSessionId) {
+    throw new AppError(409, 'berga_bot_unavailable', 'Choose one of your available bots.')
+  }
+
+  return row.title
+}
+
+export async function proposeBerga(
+  actor: ThreadActor & { originChannelId?: string },
+  turnKey: string,
+  action: Action,
+) {
+  const { userId, teamId, sessionId, locale } = actor
+  const filter = { teamId, userId, originSessionId: sessionId }
+  const _id = createHash('sha256')
+    .update(JSON.stringify([teamId, userId, sessionId, turnKey, action.kind]))
+    .digest('hex')
+
+  if (action.kind === 'handoff' && sessionId === action.botId) {
+    throw new AppError(409, 'berga_self', 'Choose another bot.')
+  }
+  const name = action.kind === 'bot' ? action.name : await target(actor, action.botId)
+  const proposal = await proposals().findOneAndUpdate(
+    { _id, ...filter },
+    {
+      $setOnInsert: {
+        ...filter,
+        ...(actor.originChannelId ? { originChannelId: actor.originChannelId } : {}),
+        locale,
+        action,
+        name,
+        newBotId: randomUUID(),
+        createdAt: new Date(),
+        expiresAt: new Date(Date.now() + 7 * 86400_000),
+      },
+    },
+    { upsert: true, returnDocument: 'after' },
+  )
+
+  if (
+    !proposal ||
+    JSON.stringify(proposal.action) !== JSON.stringify(action) ||
+    proposal.expiresAt <= new Date()
+  ) {
+    throw new AppError(409, 'berga_proposal_conflict', 'Start a new turn for a different proposal.')
+  }
+
+  return { ...card(proposal), decision: proposal.decision ?? 'pending' }
+}
+
+export async function listBergaProposals(scope: Scope) {
+  const rows = await proposals()
+    .find({
+      ...scope,
+      result: { $exists: false },
+      expiresAt: { $gt: new Date() },
+    })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .toArray()
+
+  return rows.map(card)
+}
+
+async function fulfill({
+  action,
+  userId,
+  teamId,
+  originSessionId,
+  originChannelId,
+  locale,
+  _id,
+  newBotId,
+  name,
+}: Proposal): Promise<Receipt> {
+  const actor = { userId, teamId, sessionId: originSessionId, locale, originChannelId }
+
+  if (action.kind === 'handoff') {
+    if ((await target(actor, action.botId)) !== name) {
+      throw new AppError(409, 'berga_bot_changed', 'The bot changed. Ask for a new proposal.')
+    }
+    const { dispatchBerga } = berga()
+    const { botId, title, prompt } = action
+    const request = await dispatchBerga(actor, _id, [{ botId, title, prompt }])
+
+    return { requestId: request.id }
+  }
+  // Recover a reply lost after the native insert without resetting later user edits.
+  const existing = await agentConversations().findOne({ teamId, userId, sessionId: newBotId })
+
+  if (!existing) {
+    const { createBot } = await import('@/lib/agent/bots')
+
+    await createBot(
+      userId,
+      teamId,
+      false,
+      {
+        title: name,
+        locale,
+        source: { via: 'new_bot' },
+        instructions: action.role,
+        credentialAccess: emptyBergaCredentials(userId),
+      },
+      newBotId,
+    )
+  }
+
+  return { sessionId: newBotId }
+}
+
+export async function answerBergaProposal(scope: Scope, id: string, accept: boolean) {
+  const now = new Date()
+  const key = { ...scope, _id: id, expiresAt: { $gt: now } }
+  const leaseUntil = new Date(now.getTime() + 120_000)
+  const decision: 'accept' | 'decline' = accept ? 'accept' : 'decline'
+  const claimed = await proposals().findOneAndUpdate(
+    {
+      ...key,
+      result: { $exists: false },
+      $or: [
+        { decision: { $exists: false } },
+        ...(accept ? [{ decision, leaseUntil: { $lt: now } }] : []),
+      ],
+    },
+    { $set: accept ? { decision, leaseUntil } : { decision, result: {} } },
+    { returnDocument: 'after' },
+  )
+
+  if (!claimed) {
+    const previous = await proposals().findOne(key)
+
+    if (!previous) throw new AppError(404, 'berga_proposal_missing', 'Proposal unavailable.')
+    if (previous.result && previous.decision === decision) return previous.result
+    throw new AppError(409, 'berga_proposal_answered', 'This proposal already has an answer.')
+  }
+  if (!accept) return {}
+  try {
+    const result = await fulfill(claimed)
+
+    await proposals().updateOne({ ...scope, _id: id, leaseUntil }, { $set: { result } })
+
+    return result
+  } catch (error) {
+    await proposals().updateOne(
+      { ...scope, _id: id, leaseUntil },
+      { $unset: { decision: '', leaseUntil: '' } },
+    )
+    throw error
+  }
+}

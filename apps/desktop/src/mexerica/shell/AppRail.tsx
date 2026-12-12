@@ -6,6 +6,7 @@ import { SidebarInvitations } from '../../components/sidebar/parts'
 import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
 import { SidebarStatsButton } from '../../components/sidebar/SidebarStatsButton'
 import { t } from '../../i18n'
+import { BERGA_TOWER_PAGE } from '../berga/page'
 
 import { RailButton } from './RailButton'
 import { SettingsMenu } from './SettingsMenu'
@@ -17,6 +18,7 @@ import type { SettingsMenuProps } from './SettingsMenu'
 import type { SidebarStatsButtonProps } from '../../components/sidebar/SidebarStatsButton'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
 import type { SidebarProps } from '../../components/sidebar/types'
+import type { ReactNode } from 'react'
 
 /** The rail's width in px; the list and its resize handle start after it. */
 export const RAIL_WIDTH = 52
@@ -39,6 +41,8 @@ export type AppRailProps = SettingsMenuProps &
       /** Whether the pages the tabs control are shown; not while a scope is. */
       panels?: boolean
     }
+    /** BERGA's fixed entry, above the tabs; left out where the server has no BERGA. */
+    berga?: ReactNode
     stats?: SidebarStatsButtonProps
     drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
@@ -53,6 +57,7 @@ export type AppRailProps = SettingsMenuProps &
  * controls the list's footer and tab row used to hold.
  */
 export function AppRail({
+  berga,
   tabs,
   stats,
   calendar,
@@ -75,12 +80,18 @@ export function AppRail({
       style={{ width: RAIL_WIDTH }}
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
+      {berga}
       {tabs && (
         <SidebarPageTabs
           orientation="vertical"
           {...tabs}
           panels={
-            stats?.active === 'team.home' || calendar?.active || drive?.active ? false : tabs.panels
+            stats?.active === 'team.home' ||
+            calendar?.active ||
+            drive?.active ||
+            stats?.active === BERGA_TOWER_PAGE
+              ? false
+              : tabs.panels
           }
         />
       )}

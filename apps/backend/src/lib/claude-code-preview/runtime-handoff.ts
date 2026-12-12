@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isBot } from '@/lib/agent/db/read-state'
 import { liveAttachment } from '@/lib/agent/db/shared'
@@ -10,6 +11,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
+import { isBerga } from '@/mexerica/berga/marker'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -136,6 +138,7 @@ export async function adoptRuntimeHandoff(handoff: RuntimeHandoff): Promise<void
       parentSessionId: conversation.parentSessionId,
       sessionHomeEpoch: conversation.sessionHomeEpoch,
       bot: isBot(conversation),
+      ...(isBerga(conversation) ? { coordinationOnly: true } : {}),
       agentRuntime: endpoint.provider,
       toolsVersion: await nuphosToolsVersion({
         userId: handoff.actorUserId,

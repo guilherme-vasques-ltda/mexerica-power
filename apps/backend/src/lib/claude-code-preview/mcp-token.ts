@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scoped bearer for the Claude Code runtime's MCP calls. The runtime endpoint
 // a conversation lands on is team-admin-configurable, so it must never see the
 // user's general session token: this HS256 JWT is accepted only by the
@@ -21,6 +22,7 @@ import {
 import { logEvent } from '@/lib/observability'
 
 const AUDIENCE = 'nuphos-preview-mcp'
+const COORDINATION = 'mexerica-coordination'
 const DEFAULT_TTL_SEC = 24 * 60 * 60
 
 /** RFC 8693 actor chain: the current actor, and whoever delegated to it. */
@@ -34,7 +36,7 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  aud: typeof AUDIENCE | [typeof AUDIENCE, ...string[]]
+  aud: typeof AUDIENCE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
   /** Execution actor. */
   sub: string
   /** Durable conversation owner. */
@@ -80,6 +82,7 @@ export async function mintPreviewMcpToken(args: {
   teamId: string
   apiOrigin: string
   ttlSec?: number
+  coordinationOnly?: boolean
   humanTurn?: boolean
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
   actor?: string | TokenActor
@@ -97,7 +100,11 @@ export async function mintPreviewMcpToken(args: {
   const actor = typeof args.actor === 'string' ? { sub: args.actor } : args.actor
   const claims: PreviewMcpClaims = {
     iss: internalTokenIssuer(),
-    aud: args.resources?.length ? [AUDIENCE, ...args.resources] : AUDIENCE,
+    aud: args.coordinationOnly
+      ? COORDINATION
+      : args.resources?.length
+        ? [AUDIENCE, ...args.resources]
+        : AUDIENCE,
     sub: args.userId,
     own: args.conversationOwnerUserId ?? args.userId,
     sid: args.sessionId,
@@ -211,13 +218,19 @@ export function redactSignedTokens(text: string): string {
 }
 
 /** Claims when the token is a valid, unexpired preview-MCP token; else null. */
-export function verifyPreviewMcpToken(token: string): PreviewMcpClaims | null {
+export function verifyPreviewMcpToken(token: string, toolsPath?: string): PreviewMcpClaims | null {
   const payload = signedPayload(token)
 
   if (!payload) return null
   const claims = payload as PreviewMcpClaims
 
-  if (Array.isArray(claims.aud) ? claims.aud[0] !== AUDIENCE : claims.aud !== AUDIENCE) return null
+  if (claims.aud === COORDINATION) {
+    // All other verifiers (including credential exchange) reject this audience by default.
+    const expected = `/${claims.sid}/teams/${claims.tid}/mcp-tools`
+
+    if (toolsPath !== expected && toolsPath !== `/agent-sessions${expected}`) return null
+  } else if (Array.isArray(claims.aud) ? claims.aud[0] !== AUDIENCE : claims.aud !== AUDIENCE)
+    return null
   if (claims.lim !== undefined && !validLimit(claims.lim)) return null
   if (typeof claims.sub !== 'string' || !claims.sub) return null
   // Tokens minted before the owner/actor split are same-principal tokens.

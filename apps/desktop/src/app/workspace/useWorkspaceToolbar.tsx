@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
 import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 
 import { computeIdentitySegment } from './identitySegment'
 import { computeRootIntegrations } from './rootIntegrations'
@@ -66,6 +67,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   'team.agent',
   'team.home',
   'team.schedule',
+  BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   // Cloudflare IAM is a status panel: summary card, warnings and granted-scope
   // chips, with no list to filter.

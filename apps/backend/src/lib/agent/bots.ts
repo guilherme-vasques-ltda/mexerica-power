@@ -19,6 +19,8 @@ import type { BotChangeSource } from './db/timeline-events'
 export type NewBot = {
   /** What is making it, for the record kept with its face. */
   source: BotChangeSource
+  /** Reviewed by the owner before creation. Only set on the initial insert. */
+  instructions?: string
   onboarding?: boolean
   starter?: 'coordinate'
   locale?: string
@@ -86,7 +88,11 @@ export async function createBot(
       ...(isPublic ? { public: true } : {}),
       change: botChange({ actorId: userId, ...source }, avatar),
     },
-    ...(bot.onboarding || bot.starter ? { instructions: botStarterInstructions(bot.starter) } : {}),
+    ...(bot.instructions
+      ? { instructions: bot.instructions }
+      : bot.onboarding || bot.starter
+        ? { instructions: botStarterInstructions(bot.starter) }
+        : {}),
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),
     agentRuntime,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { retryArchivedHomes, retryArchivedTaskTriggers } from '@/lib/agent/archive-cleanup'
 import {
@@ -10,6 +11,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { reclaimSessionHomes } from '@/lib/claude-code-preview/runtime-session-home'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
+import { NOT_BERGA } from '@/mexerica/berga/marker'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { Filter } from 'mongodb'
@@ -31,6 +33,7 @@ export function idleConversationFilter(now: Date, idleDays: number): Filter<Agen
     $and: [
       { $or: [{ avatar: { $exists: false } }, { messageCount: 0 }] },
       { $or: [{ archiveRestoredAt: { $exists: false } }, { archiveRestoredAt: { $lt: cutoff } }] },
+      NOT_BERGA,
     ],
   }
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Same init-order guard as the sibling route tests.
 import '@/routes/agent'
 
@@ -96,6 +97,7 @@ useDb({
   db: () =>
     ({
       collection: () => ({
+        findOne: () => Promise.resolve(null), // No protected coordinator session in this fixture.
         updateOne: async (filter: Record<string, unknown>) => {
           // A real write takes longer than the response's own microtasks.
           await new Promise((resolve) => setTimeout(resolve, 5))
