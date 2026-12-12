@@ -69,7 +69,7 @@ class SessionMentionTest {
     @Test fun aChatsOwnAgentIsPickedByNameAndAnyOtherAsItsLink() {
         val source = SessionMentionSource("team", chatAgentIds = setOf("pan-bot")) { emptyList() }
         assertNull(SessionMention.pickedLink(source, "pan-bot"))
-        assertEquals("https://nuphos.ai/teams/team/agent/review", SessionMention.pickedLink(source, "review"))
+        assertEquals("https://web.mexerica.app/teams/team/agent/review", SessionMention.pickedLink(source, "review"))
     }
 
     @Test fun picksAreSentAsTheirLinks() {

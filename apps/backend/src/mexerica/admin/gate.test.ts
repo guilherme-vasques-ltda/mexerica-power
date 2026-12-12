@@ -11,15 +11,16 @@ const user = { id: ADMIN, email: 'admin@example.com', name: 'Admin' }
 const previousTeam = config.admin.teamId
 
 config.admin.teamId = ADMIN_TEAM
+const identities: Record<string, { sessionId?: string; agentRun?: true }> = {
+  'person-session-token': { sessionId: 'session-1' },
+  'agent-run-token-value': { agentRun: true },
+}
+
 useIdentity({
   authenticateToken: async (token: string) =>
-    ({
-      'person-session-token': { user, sessionId: 'session-1' },
-      'agent-run-token-value': { user, agentRun: true },
-    })[token] as never,
-  // Cookie sign-in takes sign-in sessions only (#6777): a run token is never one.
+    (identities[token] ? { user, ...identities[token] } : null) as never,
   authenticateSession: async (token: string) =>
-    (token === 'person-session-token' ? { user, sessionId: 'session-1' } : null) as never,
+    (identities[token]?.sessionId ? { user, ...identities[token] } : null) as never,
   getTeamMembership: async (userId: string, teamId: string) =>
     (userId === ADMIN && teamId === ADMIN_TEAM ? { role: 'ADMINISTRATOR' } : null) as never,
 })

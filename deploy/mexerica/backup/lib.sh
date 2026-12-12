@@ -56,6 +56,12 @@ carregar_config() {
   ESTADO_DIR=${ESTADO_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mexerica-backup}
 }
 
+# Opcao de todo docker run que leva banco ou arquivos pela saida: sem ela, o
+# Podman sob o systemd (driver journald) grava essa saida no journal do servico,
+# o que deixa uma copia dos arquivos no journal e faz o journald descartar as
+# linhas do proprio backup (inclusive a do sha256) por excesso de mensagens.
+SEM_REGISTRO=(--log-driver none)
+
 # Comeco do nome do conteiner provisorio do mongo que a restauracao usa para
 # gravar o banco. O nome completo leva o identificador da execucao, que tambem
 # vai no rotulo ROTULO_EXECUCAO do conteiner.
@@ -208,6 +214,15 @@ listar_backups() {
   done | { grep -E "^${DESTINO_PREFIXO//./\\.}backup-[0-9]{8}T[0-9]{6}Z\.tar\.age$" || true; } | sort
 }
 
+# imagem_normal IMAGEM: a mesma imagem escrita de um jeito so, para comparar a
+# do manifesto (docker inspect; o Podman devolve docker.io/library/mongo:8.0.32)
+# com a da receita (mongo:8.0.32).
+imagem_normal() {
+  local imagem=${1#index.docker.io/}
+  imagem=${imagem#docker.io/}
+  printf '%s' "${imagem#library/}"
+}
+
 # volume_em CONTEINER CAMINHO: nome do volume montado nesse caminho do conteiner.
 volume_em() {
   docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$2\"}}{{.Name}}{{end}}{{end}}" "$1"
@@ -247,7 +262,7 @@ volume_bots() {
 # durante a leitura; isso nao e erro aqui.
 copiar_bots() {
   local volume=$1 imagem=$2 pasta=$3
-  docker run --rm --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
     'tar -C /origem --exclude=".*.partial" --warning=no-file-changed --warning=no-file-removed -cf - .; [ $? -le 1 ]' \
     </dev/null | gzip -1 >"$pasta/arquivos.tar.gz" || return 1
   conferir_tar "a copia dos arquivos dos bots ($volume)" -zf "$pasta/arquivos.tar.gz"
@@ -388,7 +403,7 @@ rclone_docker() {
     docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
     usuario=0:0
   fi
-  local opcoes=(--rm --user "$usuario" -e RCLONE_CONFIG=/dev/null)
+  local opcoes=(--rm "${SEM_REGISTRO[@]}" --user "$usuario" -e RCLONE_CONFIG=/dev/null)
   [ -z "$rede" ] || opcoes+=(--network "container:$rede")
   shift
   while [ $# -gt 0 ] && [ "$1" != -- ]; do

@@ -184,9 +184,7 @@ export async function attachRuntimeTunnel(
 
         return shut(TUNNEL_CLOSE_SUPERSEDED, 'Another connection took over this computer')
       case 'revoke':
-        shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
-
-        return
+        return shut(TUNNEL_CLOSE_REVOKED, 'This computer was disconnected from Mexerica')
       case 'recheck':
         return signIn.check()
       case 'revoke-actor': {
@@ -349,7 +347,10 @@ export async function attachRuntimeTunnel(
               .catch(() => {
                 recorded = undefined
               })
-          } else if (recoveredModels) void refreshPresence()
+          } else {
+            if (recoveredModels) void refreshPresence()
+            deps.settlePending?.(userId, deviceId, reported)
+          }
           break
         }
         case 'pong': // Answers the heartbeat; it counts as liveness like every other frame.

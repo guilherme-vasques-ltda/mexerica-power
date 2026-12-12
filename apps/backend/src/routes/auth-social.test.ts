@@ -695,7 +695,6 @@ test('device approval refuses other origins and anonymous posts', async () => {
   expect((await post({})).status).toBe(401)
 })
 test('device page and session lookup take a sign-in cookie, not a run token', async () => {
-  // A new account from Google needs a Gmail address (mexerica/google-signup).
   const { user } = await signInSocial('google', {
     sub: 'google-sub',
     email: 'person@gmail.com',
@@ -706,12 +705,13 @@ test('device page and session lookup take a sign-in cookie, not a run token', as
 
   expect(await authenticateToken(runToken)).not.toBeNull()
   expect((await app.request('/session', as(runToken))).status).toBe(401)
-  // The page names who is signed in, in the browser's language: the address is what to look for.
-  expect(await (await app.request('/device', as(runToken))).text()).not.toContain(user.email)
+  expect(await (await app.request('/device', as(runToken))).text()).not.toContain(
+    'person@gmail.com',
+  )
   const session = await createUserSession(user.id)
 
   expect((await app.request('/session', as(session))).status).toBe(200)
-  expect(await (await app.request('/device', as(session))).text()).toContain(user.email)
+  expect(await (await app.request('/device', as(session))).text()).toContain('person@gmail.com')
 })
 test('"Use another account" makes the provider ask again', async () => {
   const location = async (path: string) =>

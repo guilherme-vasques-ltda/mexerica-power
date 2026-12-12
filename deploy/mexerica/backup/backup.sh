@@ -198,10 +198,10 @@ if [ "$PAUSAR_ARQUIVOS" = 1 ]; then
   { printf '%s confirmada\n' "$RUSTFS" >"$ESTADO_DIR/pausado.tmp" &&
     mv -f "$ESTADO_DIR/pausado.tmp" "$ESTADO_DIR/pausado"; } || falha 4 "nao consegui confirmar o registro da pausa"
 fi
-docker run --rm --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint sh "$IMAGEM_MONGO" \
+docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'cd /origem && find . -type f -print0 | sort -z | xargs -0r sha256sum' \
   >"$PASTA/arquivos/arquivos.sha256" </dev/null || falha 4 "nao consegui somar os arquivos"
-docker run --rm --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint tar "$IMAGEM_MONGO" \
+docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint tar "$IMAGEM_MONGO" \
   -C /origem -cf - . </dev/null | gzip -1 >"$PASTA/arquivos/arquivos.tar.gz" || falha 4 "nao consegui copiar os arquivos"
 if [ "$PAUSADO" = 1 ]; then
   docker unpause "$RUSTFS" >/dev/null || falha 4 "nao consegui despausar o rustfs"

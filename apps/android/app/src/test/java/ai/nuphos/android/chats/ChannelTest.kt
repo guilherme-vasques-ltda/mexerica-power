@@ -727,7 +727,7 @@ class ChannelTest {
         testScheduler.advanceUntilIdle()
         assertTrue(session.sending.isEmpty())
         assertEquals(submission, session.unsent)
-        assertEquals("Synthetic post failure", session.sendError)
+        assertEquals("The server had a problem. Try again.", session.sendError)
         // A retry of the same content reuses the id, so a post that did land is not doubled.
         transport.failPost = false
         assertTrue(session.send(submission, "me", "Me", null, this) { "client-${++ids}" })

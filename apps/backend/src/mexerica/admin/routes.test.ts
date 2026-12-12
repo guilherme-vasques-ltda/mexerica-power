@@ -30,7 +30,10 @@ useIdentity({
       : null,
   authenticateSession: async (token: string) =>
     token === 'outsider-session-token'
-      ? ({ user: { id: OUTSIDER, email: 'outsider@example.com', name: 'Outsider' } } as never)
+      ? ({
+          user: { id: OUTSIDER, email: 'outsider@example.com', name: 'Outsider' },
+          sessionId: 'session-1',
+        } as never)
       : null,
   getTeamMembership: async () => null,
 })

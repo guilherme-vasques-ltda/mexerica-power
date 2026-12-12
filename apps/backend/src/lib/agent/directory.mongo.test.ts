@@ -18,7 +18,8 @@ const userId = USER.toHexString()
 const teamId = TEAM.toHexString()
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('agent directory', () => {
-  const client = new MongoClient(process.env.TEST_MONGODB_URI ?? '')
+  // Built even when the suite is skipped, so an empty URI would throw outside any test.
+  const client = new MongoClient(process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1')
   const oplog = () => client.db('local').collection<{ ts: Timestamp; ns: string }>('oplog.rs')
 
   /** The namespaces `run` wrote to in the test database. */

@@ -130,14 +130,14 @@ agent.post('/chat', async (c) => {
   if (!readOnlyResume) {
     // A runtime that does not answer cannot say what it waits for: a new message queues for it.
     // The queue holds on the same state (queued-turn.ts `ready`); keep the two in step.
-    const previewWait = await resolvePreviewWaitFromChat({
-      appClick: appClick(c.var, conversationForResume),
-      userId,
-      sessionId: id,
-      streamId,
-      body,
-      snapshot: runtimeSnapshot,
-    })
+    const previewWait =
+      runtimeSnapshot?.state === 'disconnected' && !body.resumeReason
+        ? null
+        : await resolvePreviewWaitFromChat({
+            ...resumeParams,
+            appClick: appClick(c.var, conversationForResume),
+            snapshot: runtimeSnapshot,
+          })
 
     if (previewWait) {
       const adopted = await awaitAdoptedPreviewRun(runOwnerUserId, streamId)

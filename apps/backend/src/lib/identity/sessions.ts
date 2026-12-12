@@ -133,8 +133,7 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
   const { deletedCount } = await userSessions().deleteOne({ _id: new ObjectId(id), userId })
 
   if (deletedCount !== 1) return false
-  await closeSessionTunnels(userId, [id])
-  await recheckTunnels(userId)
+  await Promise.all([closeSessionTunnels(userId, [id]), recheckTunnels(userId)])
 
   return true
 }
@@ -169,11 +168,11 @@ async function revokeSessions(userId: string, filter: Record<string, unknown>): 
 export async function revokeOtherUserSessions(userId: string, keepId: string): Promise<number> {
   if (!ObjectId.isValid(keepId)) return 0
 
-  const ended = await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
+  const deletedCount = await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
 
-  if (ended) await recheckTunnels(userId)
+  if (deletedCount) await recheckTunnels(userId)
 
-  return ended
+  return deletedCount
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {

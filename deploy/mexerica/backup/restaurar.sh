@@ -10,7 +10,7 @@
 #   restaurar.sh --listar
 #   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
 #   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
-#   restaurar.sh ... --ensaio                       (pilha isolada: sem as linhas ARQUIVOS_S3_ e sem o tunel do backup)
+#   restaurar.sh ... --ensaio                       (pilha isolada: sem o endereco e as chaves ARQUIVOS_S3_ e sem o tunel do backup)
 #   restaurar.sh ... --chaves-arquivos-da-pilha     (usa as linhas ARQUIVOS_S3_ do .env da pilha, nao as do backup)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
@@ -196,14 +196,16 @@ if [ "$CHAVES_DA_PILHA" = 1 ]; then
   log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
 fi
 
-# Ensaio: a pilha fica isolada da producao. Sem as linhas ARQUIVOS_S3_, os
-# arquivos de fora vao para o RustFS desta pilha, e sem a credencial do tunel
-# nada entra no endereco publico.
+# Ensaio: a pilha fica isolada da producao. Sem o endereco e as chaves
+# ARQUIVOS_S3_, os arquivos de fora vao para o RustFS desta pilha, e sem a
+# credencial do tunel nada entra no endereco publico. Os nomes dos buckets
+# (ARQUIVOS_S3_BALDE_*) ficam: o banco guarda o bucket de cada arquivo, e com
+# outro nome os anexos restaurados nao seriam achados.
 if [ "$ENSAIO" = 1 ]; then
-  { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
-    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar as linhas ARQUIVOS_S3_; nada foi alterado"
+  { { grep -Ev '^ARQUIVOS_S3_(ENDPOINT|CHAVE_ID|CHAVE_SECRETA)=' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
+    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar o endereco e as chaves ARQUIVOS_S3_; nada foi alterado"
   rm -rf "$C/configuracao/tunel"
-  log "ensaio: sem as linhas ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha"
+  log "ensaio: sem o endereco e as chaves ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha, com os mesmos nomes de bucket"
 fi
 
 campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
@@ -259,16 +261,19 @@ VOLUME_BANCO_CONFIG=$(montagem mongo /data/configdb)
 $RECEITA_HOJE
 A restauracao so sabe gravar nesse formato. Nada foi alterado"
 IMAGEM_RUSTFS_FINAL=$(jq -r '.services.rustfs.image // ""' <<<"$JSON_FINAL")
-[ "$IMAGEM_RUSTFS_FINAL" = "$(campo imagem_rustfs)" ] ||
+[ "$(imagem_normal "$IMAGEM_RUSTFS_FINAL")" = "$(imagem_normal "$(campo imagem_rustfs)")" ] ||
   falha 6 "o backup foi feito com o RustFS $(campo imagem_rustfs), e a pilha subiria com $IMAGEM_RUSTFS_FINAL. O volume do RustFS e copiado inteiro e so volta na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
 IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
-{ [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
+{ [ "$(imagem_normal "$IMAGEM_MONGO_FINAL")" = "$(imagem_normal "$(campo imagem_mongo)")" ] &&
+  [ "$(imagem_normal "$IMAGEM_MONGO_HOJE")" = "$(imagem_normal "$IMAGEM_MONGO_FINAL")" ]; } ||
   falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume do backend, gravado no passo 4.
 { BOTS_HOJE=$(volume_bots "$JSON_HOJE") && BOTS_FINAL=$(volume_bots "$JSON_FINAL"); } ||
   falha 6 "nao consegui ler na receita a pasta dos arquivos dos bots; nada foi alterado"
-[ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
+# Numa maquina limpa a receita de hoje ainda nao tem o override (vem do backup),
+# entao so a final diz onde ficam os arquivos dos bots.
+[ -z "$BOTS_HOJE" ] || [ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
   falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes na pasta dos arquivos dos bots do backend; ajuste .env ou override e rode de novo. Nada foi alterado"
 [ "$BOTS_FINAL" != "?" ] ||
   falha 6 "a pasta dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR) do backend nao e um volume nomeado; a restauracao so sabe gravar em volume. Nada foi alterado"
@@ -416,7 +421,7 @@ IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
   falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
 passo 4 "arquivos"
-docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
   set -e
   find /destino -mindepth 1 -delete
   gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
@@ -430,7 +435,7 @@ if [ -n "$VOLUME_BOTS" ]; then
     docker volume create --label "com.docker.compose.project=$PROJETO" \
       --label "com.docker.compose.volume=$CHAVE_VOLUME_BOTS" "$VOLUME_BOTS" >/dev/null </dev/null ||
     falha 7 "nao consegui criar o volume $VOLUME_BOTS dos arquivos dos bots"
-  docker run --rm --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
     set -e
     find /destino -mindepth 1 -delete
     gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
@@ -441,13 +446,13 @@ fi
 
 passo 5 "banco"
 BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
-docker run --rm --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
+docker run --rm "${SEM_REGISTRO[@]}" --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'find /data/db /data/configdb -mindepth 1 -delete' </dev/null || falha 8 "nao consegui limpar o volume do banco"
 # Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6. O
 # rotulo e a marca provam que ele e desta execucao, para a limpeza. A pilha so
 # sobe no passo 7.
 printf '%s\n' "$EXECUCAO" >"$ESTADO_DIR/mongo-provisorio"
-docker run -d --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
+docker run -d "${SEM_REGISTRO[@]}" --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
   -e GLIBC_TUNABLES=glibc.pthread.rseq=1 "$IMAGEM_MONGO" --bind_ip 127.0.0.1 >/dev/null </dev/null 9>&- ||
   falha 8 "nao consegui iniciar o mongo provisorio"
 for _ in $(seq 120); do
@@ -523,7 +528,9 @@ if [ "$ENSAIO" = 1 ]; then
   for pasta in "$C"/arquivos-fora/*/; do
     [ -d "$pasta" ] || continue
     loja=$(basename "$pasta")
-    rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}" ||
+    # O remoto pula a checagem do bucket (NO_CHECK_BUCKET), e com ela o mkdir nao
+    # cria nada: so aqui ela volta, para o bucket com o nome do backup nascer.
+    (export "RCLONE_CONFIG_${loja^^}_NO_CHECK_BUCKET=false" && rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}") ||
       falha 7 "nao consegui criar o bucket ${LOJA_BUCKET[$loja]} no RustFS da pilha"
     rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
       falha 7 "nao consegui gravar os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]}"
@@ -536,7 +543,7 @@ fi
 rm -f "$MARCA"
 PASSO=""
 if [ "$ENSAIO" = 1 ]; then
-  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem as linhas ARQUIVOS_S3_ nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
+  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem o endereco nem as chaves ARQUIVOS_S3_, nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
   exit 0
 fi
 log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose --env-file .env $arquivos up -d --build --wait --wait-timeout 600"

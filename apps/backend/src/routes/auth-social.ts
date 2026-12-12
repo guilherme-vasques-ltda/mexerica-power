@@ -5,7 +5,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
 import { AppError } from '@/lib/errors'
 import { emailOtpDeliveryAvailable } from '@/lib/email-otp'
-import { authenticateSession, authenticateToken } from '@/lib/identity/auth'
+import { authenticateSession } from '@/lib/identity/auth'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { config } from '@/config'
 import {

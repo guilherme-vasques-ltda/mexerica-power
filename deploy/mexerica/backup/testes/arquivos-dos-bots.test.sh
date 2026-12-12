@@ -38,6 +38,19 @@ erro() {
   falhas=$((falhas + 1))
 }
 
+# O Podman devolve o nome completo da imagem, e a receita traz o curto.
+normal=$(
+  # shellcheck source=SCRIPTDIR/../lib.sh
+  . "$AQUI/lib.sh"
+  for i in docker.io/library/mongo:8.0.32 mongo:8.0.32 index.docker.io/library/mongo:8.0.32 \
+    docker.io/rustfs/rustfs:1.0.0 rustfs/rustfs:1.0.0 ghcr.io/library/x:1; do imagem_normal "$i"; echo; done | tr '\n' ' '
+)
+if [ "$normal" = "mongo:8.0.32 mongo:8.0.32 mongo:8.0.32 rustfs/rustfs:1.0.0 rustfs/rustfs:1.0.0 ghcr.io/library/x:1 " ]; then
+  ok "imagem com e sem docker.io/library conta como a mesma"
+else
+  erro "imagem_normal: $normal"
+fi
+
 mkdir -p "$T/pilha" "$T/home"
 cat >"$T/pilha/docker-compose.yml" <<YML
 name: $ID
@@ -54,6 +67,14 @@ services:
       RUSTFS_ACCESS_KEY: \${S3_ACCESS_KEY}
       RUSTFS_SECRET_KEY: \${S3_SECRET_KEY}
     volumes: [rustfs-data:/data]
+volumes:
+  mongo-data:
+  mongo-config:
+  rustfs-data:
+YML
+# Como na producao, o backend e o volume dos bots vem do override.
+cat >"$T/pilha/docker-compose.override.yml" <<YML
+services:
   backend:
     image: $IMAGEM_PARADA
     command: ['sleep', '1d']
@@ -69,13 +90,10 @@ services:
       MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY: \${S3_SECRET_KEY}
     volumes: [bot-storage:/data/bot-storage]
 volumes:
-  mongo-data:
-  mongo-config:
-  rustfs-data:
   bot-storage:
     name: ${ID}_bot-storage
 YML
-printf 'S3_ACCESS_KEY=pilha%s\nS3_SECRET_KEY=pilha-segredo-%s\n' "$ID" "$RANDOM$RANDOM" >"$T/pilha/.env"
+printf 'S3_ACCESS_KEY=pilha%s\nS3_SECRET_KEY=pilha-segredo-%s\nARQUIVOS_S3_BALDE_TRANSF=nome-do-bucket\n' "$ID" "$RANDOM$RANDOM" >"$T/pilha/.env"
 chmod 600 "$T/pilha/.env"
 
 # Bucket de destino: um RustFS so para o teste, ouvindo so nesta maquina.
@@ -104,7 +122,16 @@ MANTER=14
 PAUSAR_ARQUIVOS=1
 CONF
 chmod 600 "$T/home/.config/mexerica-backup/backup.conf"
-rodar() { env -u ARQUIVOS_S3_ENDPOINT -u ARQUIVOS_S3_CHAVE_ID -u ARQUIVOS_S3_CHAVE_SECRETA -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME HOME="$T/home" "$@"; }
+# Toda chamada "docker run" dos scripts passa por este registro, para conferir
+# que nenhuma deixa a saida (banco e arquivos) ir para o registro do conteiner.
+mkdir -p "$T/bin"
+cat >"$T/bin/docker" <<SHIM
+#!/usr/bin/env bash
+[ "\${1:-}" != run ] || { printf '%s' "\$*" | tr '\\n' ' '; echo; } >>"$T/docker-run.txt"
+exec $(command -v docker) "\$@"
+SHIM
+chmod +x "$T/bin/docker"
+rodar() { env -u ARQUIVOS_S3_ENDPOINT -u ARQUIVOS_S3_CHAVE_ID -u ARQUIVOS_S3_CHAVE_SECRETA -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME PATH="$T/bin:$PATH" HOME="$T/home" "$@"; }
 dc() { (cd "$T/pilha" && docker compose --env-file .env "$@") </dev/null; }
 
 dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
@@ -134,8 +161,9 @@ else
 fi
 SOMA=$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\),.*/\1/p' "$T/backup.log" | tail -n1)
 
-# 2. Perde tudo: pilha e volumes apagados.
+# 2. Perde tudo, como numa maquina limpa: pilha, volumes, .env e override.
 dc down -v >/dev/null 2>&1
+rm -f "$T/pilha/.env" "$T/pilha/docker-compose.override.yml"
 docker volume rm -f "${ID}_bot-storage" >/dev/null 2>&1 || true
 if docker volume inspect "${ID}_bot-storage" >/dev/null 2>&1; then erro "o volume dos bots nao foi apagado"; else ok "volumes apagados antes da restauracao"; fi
 
@@ -165,6 +193,11 @@ if [ "$(dc exec -T mongo mongosh --quiet nuphos --eval 'print(db.conversas.count
 else
   erro "contagem do banco"
 fi
+if grep -qx 'ARQUIVOS_S3_BALDE_TRANSF=nome-do-bucket' "$T/pilha/.env" 2>/dev/null; then
+  ok "o ensaio mantem o nome dos buckets (ARQUIVOS_S3_BALDE_*) no .env"
+else
+  erro "o ensaio tirou o nome dos buckets do .env"
+fi
 if [ "$(docker volume inspect -f '{{index .Labels "com.docker.compose.project"}}' "${ID}_bot-storage" 2>/dev/null)" = "$ID" ]; then
   ok "o volume dos bots nasce com o rotulo do projeto do compose"
 else
@@ -184,6 +217,13 @@ if [ "$codigo" = 4 ] && grep -q 'arquivos dos bots.*tem link ou arquivo especial
 else
   erro "backup com link no volume dos bots (codigo $codigo, objetos $antes -> $depois)"
   sed 's/^/       /' "$T/backup-link.log"
+fi
+
+if [ -s "$T/docker-run.txt" ] && ! grep -v -- '--log-driver none' "$T/docker-run.txt" | grep -q .; then
+  ok "todo docker run dos scripts sai sem registro do conteiner ($(wc -l <"$T/docker-run.txt") chamadas)"
+else
+  erro "docker run sem --log-driver none"
+  grep -v -- '--log-driver none' "$T/docker-run.txt" 2>/dev/null | cut -c1-160 | sed 's/^/       /'
 fi
 
 [ "$falhas" = 0 ] || { echo "$falhas falha(s)"; exit 1; }

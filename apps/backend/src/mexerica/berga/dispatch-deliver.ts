@@ -20,7 +20,7 @@ async function botNames(doc: BergaRequestDoc) {
   const ids = [...new Set(doc.steps.map((step) => step.botId))]
   const bots = await Promise.all(ids.map((id) => getConversationBySessionId(id)))
 
-  return new Map(ids.map((id, i) => [id, bots[i]?.title ?? id]))
+  return new Map(ids.map((id, i) => [id, bots[i]?.title ?? 'Bot']))
 }
 
 /** The live origin chat a result may still go to, or null when it no longer may. */

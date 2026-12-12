@@ -51,7 +51,7 @@ export function resultText(
 ): string {
   const steps = (late ? [late] : doc.steps).map((step) => ({
     title: step.title,
-    bot: botNames.get(step.botId) ?? step.botId,
+    bot: botNames.get(step.botId) ?? 'Bot',
     status: step.status,
     ...(step.prepared ? { session_id: step.sessionId } : {}),
     ...(step.summary ? { summary: clip(step.summary, LIMITS.summary) } : {}),
