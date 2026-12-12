@@ -53,7 +53,7 @@ export type AppRailProps = SettingsMenuProps &
 /**
  * The column of icons left of the list, under the top bar. It stays when the
  * list collapses. On top: the page tabs and Stats. At the foot: Connectors,
- * Settings (with Archive and Help), pending invitations and the profile, the
+ * Settings, pending invitations and the profile, the
  * controls the list's footer and tab row used to hold.
  */
 export function AppRail({
@@ -121,7 +121,7 @@ export function AppRail({
           onClick={connectors.onOpen}
         />
       )}
-      <SettingsMenu {...settings} />
+      <SettingsMenu {...settings} onOpenUserSettings={onOpenUserSettings} />
       {pendingInvitations.length > 0 && (
         <SidebarInvitations
           invitations={pendingInvitations}

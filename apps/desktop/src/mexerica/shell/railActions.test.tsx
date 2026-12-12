@@ -22,7 +22,7 @@ for (const key of Object.getOwnPropertyNames(dom))
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 
-const { archiveOpener, railTabPicker } = await import('./railActions')
+const { railTabPicker } = await import('./railActions')
 const { useSidebarModeNavigation } =
   await import('../../components/sidebar/useSidebarModeNavigation')
 const { sidebarKeyTabUpdate } = await import('../../app/workspace/sidebarKeyTabUpdate')
@@ -112,17 +112,4 @@ test('from two levels into a scope, Inbox and an empty Tasks page land on the te
 
   assert.deepEqual(tasks.selected, ['team.agent'])
   assert.deepEqual(tasks.tab.scope, { kind: 'team', teamId: TEAM })
-})
-
-test('Archive opens the list popover only while the list is on screen', () => {
-  const calls: string[] = []
-  const show = () => calls.push('popover')
-  const onSelect = (key: string) => calls.push(key)
-
-  archiveOpener({ teamView: true, listHidden: false, show, onSelect })()
-  // Collapsed and not peeking: the popover would hang off an off-screen row.
-  archiveOpener({ teamView: true, listHidden: true, show, onSelect })()
-  // A scope in the list's place: the pages holding the popover are not there.
-  archiveOpener({ teamView: false, listHidden: false, show, onSelect })()
-  assert.deepEqual(calls, ['popover', 'team.archived-chats', 'team.archived-chats'])
 })

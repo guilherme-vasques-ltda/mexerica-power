@@ -57,22 +57,6 @@ async function render(props: AppRailProps) {
         id: tab.id,
         name: tab.getAttribute('aria-label'),
       })),
-    /** Opens the Settings menu and lists its items' text. */
-    settingsItems: async () => {
-      const gear = [...container.querySelectorAll('button')].find(
-        (button) => button.getAttribute('aria-label') === 'Settings',
-      )
-
-      assert.ok(gear, 'a Settings button')
-      await act(async () => {
-        gear.click()
-        await new Promise((resolve) => setTimeout(resolve, 30))
-      })
-
-      return [...dom.document.querySelectorAll('[role="menuitem"]')].map((item) =>
-        (item.textContent ?? '').trim(),
-      )
-    },
     unmount: () => act(() => root.unmount()),
   }
 }
@@ -81,10 +65,8 @@ const team = (calls: string[]): AppRailProps => ({
   tabs: { page: 0, onPage: (page) => calls.push(`page ${String(page)}`), counts: [2, 0, 0] },
   stats: { teamId: 't', active: 'team.agent', agentSessionId: null, onSelect: () => {} },
   connectors: { open: false, onOpen: () => calls.push('connectors') },
-  onOpenMyPreferences: () => calls.push('preferences'),
-  onOpenSettings: () => calls.push('settings'),
-  onOpenComputers: () => calls.push('computers'),
-  onOpenShortcutsHelp: () => calls.push('shortcuts'),
+  onOpenSettings: () => calls.push('team settings'),
+  onOpenUserSettings: () => calls.push('settings'),
   user: { ...user },
   onLogout: () => {},
 })
@@ -119,35 +101,20 @@ test('the rail has the three tabs, Stats, Connectors, Settings and the profile',
   }
 })
 
-test('Settings holds the team pages and Help, and Archive only when offered', async () => {
+test('the gear opens Settings itself, with no menu in between', async () => {
   const calls: string[] = []
-  const without = await render(team(calls))
+  const view = await render(team(calls))
 
   try {
-    const items = await without.settingsItems()
+    const gear = view.button('Settings')
 
-    assert.deepEqual(
-      items.map((item) => item.replace(/^(Team settings|Computers & runtimes).*/, '$1')),
-      ['My preferences', 'Team settings', 'Computers & runtimes', 'Help'],
-    )
+    assert.ok(gear, 'a Settings button')
+    assert.equal(gear.getAttribute('aria-haspopup'), null)
+    await act(() => gear.click())
+    assert.deepEqual(calls, ['settings'])
+    assert.equal(dom.document.querySelectorAll('[role="menuitem"]').length, 0)
   } finally {
-    await without.unmount()
-  }
-
-  const withArchive = await render({ ...team(calls), onOpenArchive: () => calls.push('archive') })
-
-  try {
-    const items = await withArchive.settingsItems()
-
-    assert.ok(items.includes('Archive'))
-    const archive = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
-      (item) => item.textContent?.trim() === 'Archive',
-    ) as HTMLElement | undefined
-
-    await act(() => archive?.click())
-    assert.deepEqual(calls, ['archive'])
-  } finally {
-    await withArchive.unmount()
+    await view.unmount()
   }
 })
 
