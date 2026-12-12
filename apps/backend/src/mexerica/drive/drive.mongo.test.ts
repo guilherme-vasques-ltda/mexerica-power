@@ -18,6 +18,7 @@ import { signNuphosToken } from '@/lib/identity/token'
 import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
 import { discordAgentThreads } from '@/lib/discord/store'
 import { slackAgentThreads } from '@/lib/slack/agent-bot/collections'
+import { whatsappAgents } from '@/lib/whatsapp/store'
 import { requireAuth } from '@/middleware/auth'
 
 import { storageContext } from '../bot-storage/context'
@@ -973,16 +974,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await conversation(chat, { kind: 'channel', agentSessionIds: [bot.sessionId] })
     expect(await internalBot(bot)).toBe(true)
     expect(await internalBot(bot, chat)).toBe(true)
-    const collection = larkAgentThreads() as unknown as Collection
+    for (const collection of [larkAgentThreads(), whatsappAgents()] as unknown as Collection[]) {
+      for (const sessionId of [chat, bot.sessionId]) {
+        const { insertedId } = await collection.insertOne({ sessionId })
 
-    for (const sessionId of [chat, bot.sessionId]) {
-      const { insertedId } = await collection.insertOne({ sessionId })
-
-      try {
-        expect(await internalBot(bot, chat)).toBe(false)
-        expect(await internalBot(bot)).toBe(sessionId === chat)
-      } finally {
-        await collection.deleteOne({ _id: insertedId })
+        try {
+          expect(await internalBot(bot, chat)).toBe(false)
+          expect(await internalBot(bot)).toBe(sessionId === chat)
+        } finally {
+          await collection.deleteOne({ _id: insertedId })
+        }
       }
     }
     await agentConversations().updateOne({ sessionId: chat }, { $set: { group: true } })

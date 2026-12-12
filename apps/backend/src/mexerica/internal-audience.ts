@@ -3,6 +3,7 @@ import { generalAccessOf, isBot } from '@/lib/agent/db/access'
 import { discordAgentThreads } from '@/lib/discord/store'
 import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
 import { LIVE_SLACK_THREAD, slackAgentThreads } from '@/lib/slack/agent-bot/collections'
+import { whatsappAgents } from '@/lib/whatsapp/store'
 
 import { isBerga } from './berga/marker'
 import { isPublicBot } from './public-bots'
@@ -17,6 +18,7 @@ export async function externalLinks(ids: string[]) {
     slackAgentThreads().distinct('sessionId', { ...filter, ...LIVE_SLACK_THREAD }),
     discordAgentThreads().distinct('sessionId', filter),
     larkAgentThreads().distinct('sessionId', filter),
+    whatsappAgents().distinct('sessionId', filter),
   ])
 
   return new Set(sources.flat())
