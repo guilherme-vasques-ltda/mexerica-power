@@ -3,4 +3,5 @@
 pub mod files;
 pub mod lang;
 pub mod private;
+pub mod projects;
 pub mod transcription;
