@@ -23,7 +23,7 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
-import { isAgentCaller } from '@/mexerica/berga/guard'
+import { personBypass } from '@/mexerica/berga/guard'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -283,11 +283,7 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   })
 
   if (importing && isNew && requestedPermissionMode) {
-    await initializeSessionBypass(
-      sessionId,
-      userId,
-      requestedPermissionMode === 'bypass' && !isAgentCaller(c),
-    )
+    await initializeSessionBypass(sessionId, userId, personBypass(c, requestedPermissionMode))
   }
 
   return c.json({ ok: true })
