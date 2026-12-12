@@ -112,7 +112,7 @@ O script tentou deixar a pilha parada, mas isso nao e garantido: a marca de
 restauracao incompleta so impede o backup.sh de rodar, nao impede o docker ou o
 reinicio automatico de subir servicos. Antes de retomar, confira com
 'docker compose ps' na pasta da pilha e pare o que estiver de pe.
-$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo e do rustfs ja foi apagado.")
+$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo, do rustfs e dos arquivos dos bots pode ja ter sido apagado.")
 $([ "$PASSO_NUMERO" -lt 2 ] || [ -z "$PACOTE_FORA" ] || [ "$ENSAIO" = 1 ] || echo "Os buckets de fora podem ter recebido arquivos do backup que faltavam neles; nada que ja estava la foi trocado ou apagado.")
 $config
 
@@ -186,6 +186,13 @@ diff <(cd "$C" && find . -type f ! -path ./SOMAS.sha256 | sort) <(sed 's/^[0-9a-
 { [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/configuracao/env" ]; } ||
   falha 4 "o backup esta incompleto"
 conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
+BOTS_NO_BACKUP=0
+if [ -e "$C/arquivos-bots" ]; then
+  { [ -f "$C/arquivos-bots/arquivos.tar.gz" ] && [ -f "$C/arquivos-bots/arquivos.sha256" ]; } ||
+    falha 4 "a copia dos arquivos dos bots esta incompleta; nada foi alterado"
+  conferir_tar "a copia dos arquivos dos bots" -zf "$C/arquivos-bots/arquivos.tar.gz"
+  BOTS_NO_BACKUP=1
+fi
 [ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] || [ "$ENSAIO" = 1 ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
 
@@ -271,6 +278,25 @@ IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
 IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
 { [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
   falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
+# Arquivos dos bots (MEXERICA_BOT_STORAGE): volume do backend, gravado no passo 4.
+{ BOTS_HOJE=$(volume_bots "$JSON_HOJE") && BOTS_FINAL=$(volume_bots "$JSON_FINAL"); } ||
+  falha 6 "nao consegui ler na receita a pasta dos arquivos dos bots; nada foi alterado"
+[ "$BOTS_HOJE" = "$BOTS_FINAL" ] ||
+  falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes na pasta dos arquivos dos bots do backend; ajuste .env ou override e rode de novo. Nada foi alterado"
+[ "$BOTS_FINAL" != "?" ] ||
+  falha 6 "a pasta dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR) do backend nao e um volume nomeado; a restauracao so sabe gravar em volume. Nada foi alterado"
+VOLUME_BOTS=${BOTS_FINAL%%$'\t'*}
+CHAVE_VOLUME_BOTS=${BOTS_FINAL#*$'\t'}
+if [ "$(campo arquivos_bots)" = sim ]; then
+  [ "$BOTS_NO_BACKUP" = 1 ] || falha 4 "o manifesto diz que o backup tem os arquivos dos bots, mas a copia deles nao esta no backup; nada foi alterado"
+  [ -n "$VOLUME_BOTS" ] ||
+    falha 6 "o backup tem os arquivos dos bots, mas a receita nao monta um volume na pasta MEXERICA_BOT_STORAGE_DIR do backend; nada foi alterado"
+else
+  [ "$BOTS_NO_BACKUP" = 0 ] || falha 4 "o backup tem uma copia dos arquivos dos bots fora do manifesto; nada foi alterado"
+  [ -z "$VOLUME_BOTS" ] ||
+    log "AVISO: este backup e de antes de os arquivos dos bots entrarem no backup; o volume $VOLUME_BOTS fica como esta"
+  VOLUME_BOTS=""
+fi
 lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda os arquivos; nada foi alterado"
 if [ "$ENSAIO" = 1 ] && [ "${#LOJAS_FORA[@]}" -gt 0 ]; then
   falha 2 "--ensaio: a receita final ainda manda ${LOJAS_FORA[*]} para fora do RustFS da pilha (o endereco vem do override ou da configuracao, nao do backup). Ajuste para http://rustfs:9000 e rode de novo. Nada foi alterado"
@@ -306,7 +332,9 @@ for pasta in "$C"/arquivos-fora/*/; do
   fi
 done
 volumes=""
-for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
+apagados=("rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG")
+[ -z "$VOLUME_BOTS" ] || apagados+=("backend:arquivos-dos-bots $VOLUME_BOTS")
+for v in "${apagados[@]}"; do
   nome=${v#* }
   if caminho=$(docker volume inspect -f '{{.Mountpoint}}' "$nome" 2>/dev/null); then
     volumes+="  - APAGAR todo o conteudo do volume $nome (${v%% *}), que existe hoje em $caminho"$'\n'
@@ -332,7 +360,7 @@ Backup decifrado e conferido.
 $DATA_ALERTA
   chave publica usada: $(campo chave_publica_id)
   imagens: $(campo imagem_mongo), $(campo imagem_rustfs)
-  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")
+  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")$([ "$BOTS_NO_BACKUP" = 0 ] || echo ", arquivos dos bots: $(wc -l <"$C/arquivos-bots/arquivos.sha256")")
 
 $([ "$SEM_SHA256" = 1 ] && echo "  ATENCAO: sem --sha256, nada prova que este arquivo foi feito pelo servidor." || echo "  o sha256 confere com o informado em --sha256")
 
@@ -408,6 +436,21 @@ docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/r
   cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
   falha 7 "nao consegui gravar ou conferir os arquivos"
 log "arquivos gravados e conferidos: $(wc -l <"$C/arquivos/arquivos.sha256")"
+if [ -n "$VOLUME_BOTS" ]; then
+  # O backend nao e criado aqui (pede a imagem dele): numa maquina limpa o volume
+  # nasce agora, com os rotulos do compose, para a pilha usa-lo ao subir.
+  docker volume inspect "$VOLUME_BOTS" >/dev/null 2>&1 </dev/null ||
+    docker volume create --label "com.docker.compose.project=$PROJETO" \
+      --label "com.docker.compose.volume=$CHAVE_VOLUME_BOTS" "$VOLUME_BOTS" >/dev/null </dev/null ||
+    falha 7 "nao consegui criar o volume $VOLUME_BOTS dos arquivos dos bots"
+  docker run --rm --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+    set -e
+    find /destino -mindepth 1 -delete
+    gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
+    cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+    falha 7 "nao consegui gravar ou conferir os arquivos dos bots"
+  log "arquivos dos bots gravados e conferidos: $(wc -l <"$C/arquivos-bots/arquivos.sha256")"
+fi
 
 passo 5 "banco"
 BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
