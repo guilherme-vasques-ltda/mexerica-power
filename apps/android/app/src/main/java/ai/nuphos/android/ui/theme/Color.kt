@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.theme
 
 import androidx.compose.ui.graphics.Color
@@ -33,6 +34,8 @@ val SurfaceLight = Color(0xFFFFF8EE)
 val SurfaceDark = Color(0xFF171A1D)
 val RaisedLight = Color(0xFFFFFDF9)
 val RaisedDark = Color(0xFF1D2024)
+val SunkenDark = Color(0xFF0B0D0F)
+val SurfaceLowDark = Color(0xFF1A1D21)
 /** iOS `Theme.chatCanvas` aliases `Theme.surface` (`surface.sheet`). */
 val ChatCanvasLight = SurfaceLight
 val ChatCanvasDark = SurfaceDark

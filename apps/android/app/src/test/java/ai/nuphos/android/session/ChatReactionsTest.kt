@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.mexerica.reactions.MexericaReactionCapabilities
+import ai.nuphos.android.mexerica.reactions.MexericaReactionsStore
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
@@ -17,7 +20,7 @@ import org.junit.Assert.*
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ChatReactionsTest {
     @Before fun setup() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
-    @After fun cleanup() { Dispatchers.resetMain() }
+    @After fun cleanup() { Dispatchers.resetMain(); MexericaReactionsStore.shared.announce("fixture", null) }
 
     private val ann = Reactor("user", "u-ann", "Ann")
     private fun user(id: String) = ChatMessage(id = id, role = ChatMessage.Role.User, parts = listOf(ChatPart.Text(text = "Ship it?")))
@@ -90,6 +93,7 @@ class ChatReactionsTest {
         var server = listOf(user("u1"), reply("a1"))
         val session = ChatSession("fixture", "team", readBypass = { _, _ -> false }, aiAllowed = { true },
             readDetail = { _, _, _ -> AgentConversationDetail(isOwner = true, messages = server) })
+        MexericaReactionsStore.shared.announce("fixture", MexericaReactionCapabilities(reactions = true))
         session.load()
         assertTrue(session.canReact)
         server = listOf(user("u1"), reply("a1").copy(reactions = listOf(MessageReaction("🎉", listOf(ann)))))
@@ -106,5 +110,14 @@ class ChatReactionsTest {
         assertFalse(session.canReact)
         assertFalse(session.react("a1", "👍", ann, add = true))
         assertEquals(emptyList<MessageReaction>(), session.reactionDrafts.shown("a1", emptyList()))
+    }
+
+    @Test fun aServerThatDoesNotAnnounceReactionsOffersNone() = runTest {
+        val session = ChatSession("fixture", "team", readBypass = { _, _ -> false }, aiAllowed = { true },
+            readDetail = { _, _, _ -> AgentConversationDetail(isOwner = true, messages = listOf(user("u1"), reply("a1"))) })
+        session.load()
+        assertFalse(session.canReact)
+        MexericaReactionsStore.shared.announce("fixture", MexericaReactionCapabilities(reactions = true))
+        assertTrue(session.canReact)
     }
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,37 +23,39 @@ class NuphosThemeTest {
 
     @Test
     fun lightSchemeMatchesWarmDesignTokens() {
-        assertEquals(Color(0xFFF5F4F2), LightScheme.background)
-        assertEquals(Color(0xFFFCFBF9), LightScheme.surface)
-        assertEquals(Color(0xFFFFFFFE), LightScheme.surfaceContainerLowest)
-        assertEquals(Color(0xFFEEECE8), LightScheme.surfaceVariant)
-        assertEquals(Color(0xFFEEECE8), LightScheme.surfaceContainerHigh)
-        assertEquals(Color(0xFF1C1A17), LightScheme.primary)
-        assertEquals(Color(0xFF1C1A17), LightScheme.onBackground)
-        assertEquals(Color(0xFF1C1A17), LightScheme.onSurface)
-        assertEquals(Color(0xFF5C5852), LightScheme.secondary)
-        assertEquals(Color(0xFF5C5852), LightScheme.onSurfaceVariant)
-        assertEquals(Color(0xFF69645D), LightScheme.outline)
-        assertEquals(Color(0xFFE2DFDA), LightScheme.outlineVariant)
+        assertEquals(Color(0xFFF3E9DA), LightScheme.background)
+        assertEquals(Color(0xFFFFF8EE), LightScheme.surface)
+        assertEquals(Color(0xFFFFFDF9), LightScheme.surfaceContainerLowest)
+        assertEquals(Color(0xFFF0E6D6), LightScheme.surfaceVariant)
+        assertEquals(Color(0xFFF0E6D6), LightScheme.surfaceContainerHigh)
+        assertEquals(Color(0xFFB4530A), LightScheme.primary)
+        assertEquals(Color(0xFF2A1C14), LightScheme.onBackground)
+        assertEquals(Color(0xFF2A1C14), LightScheme.onSurface)
+        assertEquals(Color(0xFF5E4E42), LightScheme.secondary)
+        assertEquals(Color(0xFF5E4E42), LightScheme.onSurfaceVariant)
+        assertEquals(Color(0xFF6B5A4D), LightScheme.outline)
+        assertEquals(Color(0xFFEADFCF), LightScheme.outlineVariant)
         assertEquals(Color(0xFFB91C1C), LightScheme.error)
         assertEquals(ChatCanvasLight, LightScheme.surface)
     }
 
     @Test
     fun darkSchemeMatchesWarmDesignTokensAndSeparatesSurfaceContainers() {
-        assertEquals(Color(0xFF141312), DarkScheme.background)
-        assertEquals(Color(0xFF1A1917), DarkScheme.surface)
-        assertEquals(Color(0xFF242321), DarkScheme.surfaceContainer)
-        assertEquals(Color(0xFF272624), DarkScheme.surfaceVariant)
-        assertEquals(Color(0xFF272624), DarkScheme.surfaceContainerHigh)
-        assertEquals(Color(0xFFF2F0EC), DarkScheme.primary)
-        assertEquals(Color(0xFFF2F0EC), DarkScheme.onBackground)
-        assertEquals(Color(0xFFF2F0EC), DarkScheme.onSurface)
-        assertEquals(Color(0xFFB8B4AD), DarkScheme.secondary)
-        assertEquals(Color(0xFFB8B4AD), DarkScheme.onSurfaceVariant)
-        assertEquals(Color(0xFFA09C95), DarkScheme.outline)
-        assertEquals(Color(0xFF33312E), DarkScheme.outlineVariant)
-        assertEquals(Color(0xFFEF6252), DarkScheme.error)
+        assertEquals(Color(0xFF0F1113), DarkScheme.background)
+        assertEquals(Color(0xFF171A1D), DarkScheme.surface)
+        assertEquals(Color(0xFF0B0D0F), DarkScheme.surfaceContainerLowest)
+        assertEquals(Color(0xFF1A1D21), DarkScheme.surfaceContainerLow)
+        assertEquals(Color(0xFF1D2024), DarkScheme.surfaceContainer)
+        assertEquals(Color(0xFF282C31), DarkScheme.surfaceVariant)
+        assertEquals(Color(0xFF23272B), DarkScheme.surfaceContainerHigh)
+        assertEquals(Color(0xFFF58A1F), DarkScheme.primary)
+        assertEquals(Color(0xFFF3F4F6), DarkScheme.onBackground)
+        assertEquals(Color(0xFFF3F4F6), DarkScheme.onSurface)
+        assertEquals(Color(0xFFAEB4BC), DarkScheme.secondary)
+        assertEquals(Color(0xFFAEB4BC), DarkScheme.onSurfaceVariant)
+        assertEquals(Color(0xFF9AA1AA), DarkScheme.outline)
+        assertEquals(Color(0xFF32373D), DarkScheme.outlineVariant)
+        assertEquals(Color(0xFFF06757), DarkScheme.error)
         assertEquals(ChatCanvasDark, DarkScheme.surface)
 
         // Regression guard: surface and surfaceContainer must stay visually distinct in dark mode

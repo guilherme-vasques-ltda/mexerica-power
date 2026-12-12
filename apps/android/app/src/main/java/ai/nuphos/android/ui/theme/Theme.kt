@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.theme
 
 import android.os.Build
@@ -84,8 +85,8 @@ internal val DarkScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFAEB4BC),
     outline = Color(0xFF9AA1AA),
     outlineVariant = Color(0xFF32373D),
-    surfaceContainerLowest = CanvasDark,
-    surfaceContainerLow = SurfaceDark,
+    surfaceContainerLowest = SunkenDark,
+    surfaceContainerLow = SurfaceLowDark,
     surfaceContainer = Color(0xFF1D2024),
     surfaceContainerHigh = Color(0xFF23272B),
     surfaceContainerHighest = Color(0xFF30353B),

@@ -35,6 +35,11 @@ class MexericaReactionsStore(
         if (announced[key] != read) announced[key] = read
     }
 
+    /** Tests only: stands in for the server's answer for [token]; null forgets it. */
+    internal fun announce(token: String, capabilities: MexericaReactionCapabilities?) {
+        if (capabilities == null) announced.remove(key(token)) else announced[key(token)] = capabilities
+    }
+
     /** The person's setting, or null when the server does not give it (no session, an older server, an error). */
     suspend fun botReactionsOrNull(token: String): Boolean? = try {
         botReactions(token)
