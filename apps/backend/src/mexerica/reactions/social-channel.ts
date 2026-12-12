@@ -3,6 +3,7 @@
 import { MongoError } from 'mongodb'
 
 import { isBotChat } from '@/lib/agent/db/archive'
+import { MAX_REMINDERS } from '@/lib/agent/channel-unanswered'
 import { isChannel } from '@/lib/agent/db/channels'
 import {
   isPersonMessage,
@@ -66,12 +67,17 @@ export async function readAndReact(index: number, args: ReactArgs): Promise<Reac
 
       result = refused ?? { ok: true, changed: !there }
       if (refused) return
-      const read = { [`agentReadIndex.${args.actor.id}`]: index }
-      const reminded = { [`agentRemindedIndex.${args.actor.id}`]: index }
+      const reminded = `agentReminders.${args.actor.id}`
 
       await agentConversations().updateOne(
         { sessionId: args.sessionId },
-        { $max: { ...read, ...reminded } },
+        { $max: { [`agentReadIndex.${args.actor.id}`]: index } },
+        { session },
+      )
+      // The post is answered: spent reminders keep the bot from being woken for it again.
+      await agentConversations().updateOne(
+        { sessionId: args.sessionId, [`${reminded}.index`]: { $not: { $gt: index } } },
+        { $set: { [reminded]: { index, count: MAX_REMINDERS } } },
         { session },
       )
       if (!there) {
@@ -113,7 +119,7 @@ export async function landed(index: number, args: ReactArgs) {
       {
         sessionId: args.sessionId,
         [`agentReadIndex.${args.actor.id}`]: { $gte: index },
-        [`agentRemindedIndex.${args.actor.id}`]: { $gte: index },
+        [`agentReminders.${args.actor.id}.index`]: { $gte: index },
       },
       { projection: { _id: 1 } },
     ),

@@ -4,7 +4,7 @@ import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
 
 import { PreconditionFailedError } from '@/lib/agent/skill-store/write-condition'
 import { byCodeUnit } from '@/lib/agent/sort-order'
@@ -132,6 +132,8 @@ useIdentity({
 // Match the relative specifiers used by the production modules. Bun 1.3.14
 // keeps module mocks in the process-wide cache and does not consistently
 // coalesce a tsconfig alias with a relative import during a full-suite run.
+const realSkillsS3 = { ...(await import('./skill-store/skills-s3')) }
+
 await mock.module('./skill-store/skills-s3', () => ({
   SkillsS3Client: {
     fromConfig: () => fakeS3Client,
@@ -139,6 +141,11 @@ await mock.module('./skill-store/skills-s3', () => ({
   getSkillsStore: () => fakeS3Client,
   isSkillsS3Configured: () => true,
 }))
+
+// The registry is process-wide: later files must get the real module back.
+afterAll(async () => {
+  await mock.module('./skill-store/skills-s3', () => realSkillsS3)
+})
 
 useSkillStoreMetadata({
   listSkillRecords: async () => [],
