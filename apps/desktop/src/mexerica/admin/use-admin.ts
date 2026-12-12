@@ -3,7 +3,14 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 
-import type { AdminOp, AdminResults, AuditEntry, FinopsRange } from './contract'
+import type {
+  AccountOrder,
+  AccountSort,
+  AdminOp,
+  AdminResults,
+  AuditEntry,
+  FinopsRange,
+} from './contract'
 
 const ACCESS_MS = 5 * 60 * 1000
 const FIGURES_MS = 60 * 1000
@@ -67,6 +74,25 @@ export function useAdminAudit() {
       queryFn: ({ pageParam }) => read<AuditEntry[]>({ kind: 'audit', before: pageParam }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (page) => (page.length >= 50 ? page.at(-1)?.id : undefined),
+      staleTime: FIGURES_MS,
+      retry: false,
+      enabled: Boolean(user?.id),
+    },
+    queryClient,
+  )
+}
+
+/** The accounts of this server, a page at a time; a new search or order starts again at the first. */
+export function useAdminAccounts(search: { q: string; sort: AccountSort; order: AccountOrder }) {
+  const user = useCurrentUser()
+
+  return useInfiniteQuery(
+    {
+      queryKey: ['user', user?.id, 'mexerica-admin', 'accounts', search] as const,
+      queryFn: ({ pageParam }) =>
+        read<AdminResults['accounts']>({ kind: 'accounts', ...search, cursor: pageParam }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (page) => page.nextCursor ?? undefined,
       staleTime: FIGURES_MS,
       retry: false,
       enabled: Boolean(user?.id),

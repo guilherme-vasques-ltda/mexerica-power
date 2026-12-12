@@ -34,7 +34,13 @@ useIdentity({
 const { requireAdmin } = await import('@/routes/admin/auth')
 const { registerMexericaAdminRoutes } = await import('./routes')
 
-const ROUTES = ['/mexerica/summary', '/mexerica/usage', '/mexerica/metering', '/mexerica/audit']
+const ROUTES = [
+  '/mexerica/summary',
+  '/mexerica/usage',
+  '/mexerica/metering',
+  '/mexerica/accounts',
+  '/mexerica/audit',
+]
 
 beforeEach(() => {
   written = []
@@ -117,4 +123,10 @@ test('a bad month or page size is refused before any read', async () => {
   expect((await admitted().request('/mexerica/metering?month=2026-00')).status).toBe(400)
   expect((await admitted().request('/mexerica/audit?limit=0')).status).toBe(400)
   expect((await admitted().request('/mexerica/audit?limit=abc')).status).toBe(400)
+})
+
+test('a bad sort or order for the accounts list is refused before any read', async () => {
+  expect((await admitted().request('/mexerica/accounts?sort=passwordHash')).status).toBe(400)
+  expect((await admitted().request('/mexerica/accounts?order=sideways')).status).toBe(400)
+  expect((await admitted().request('/mexerica/accounts?limit=0')).status).toBe(400)
 })

@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   adminPath,
+  parseAccounts,
   parseAudit,
   parseFinops,
   parsePerson,
@@ -12,7 +13,14 @@ import {
 import { parseMetering } from './metering-contract.ts'
 import { MANAGEMENT_SECTION, withManagementSettings } from './settings-nav.ts'
 import { serviceLabel, unitsLabel } from './metering-text.ts'
-import { ADMIN_TEXT_KEYS, ADMIN_TEXT_PT_BR, adminText } from './text.ts'
+import {
+  accountCountry,
+  ADMIN_TEXT_ES,
+  ADMIN_TEXT_KEYS,
+  ADMIN_TEXT_PT_BR,
+  adminText,
+  signInLabel,
+} from './text.ts'
 
 import type { SettingsNavGroup } from '../../views/settings/settingsNav.ts'
 
@@ -35,6 +43,74 @@ test('each read goes to one fixed admin route, and odd input never leaves the ap
   assert.throws(() => adminPath({ kind: 'person', userId: '../agent/conversations/x' }))
   assert.throws(() => adminPath({ kind: 'audit', before: 'x' }))
   assert.throws(() => adminPath({ kind: 'conversation' } as never))
+})
+
+test('the accounts list is read from one fixed route, with only its own fixed parameters', () => {
+  assert.equal(adminPath({ kind: 'accounts' }), '/admin/mexerica/accounts')
+  assert.equal(
+    adminPath({
+      kind: 'accounts',
+      q: ' ana@example.com ',
+      sort: 'lastUse',
+      order: 'asc',
+      cursor: '50',
+    }),
+    '/admin/mexerica/accounts?q=ana%40example.com&sort=lastUse&order=asc&cursor=50',
+  )
+  assert.equal(adminPath({ kind: 'accounts', q: '   ' }), '/admin/mexerica/accounts')
+  assert.throws(() => adminPath({ kind: 'accounts', sort: 'password' as 'email' }))
+  assert.throws(() => adminPath({ kind: 'accounts', order: 'up' as 'asc' }))
+  assert.throws(() => adminPath({ kind: 'accounts', cursor: '1&x=2' }))
+})
+
+test('an accounts answer reads field by field; a value of the wrong kind never reaches the screen', () => {
+  const page = parseAccounts({
+    accounts: [
+      {
+        id: ID,
+        email: 'ana@example.com',
+        name: 'Ana',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        signInMethods: ['google', 'email', 'carrier-pigeon'],
+        teams: [{ id: 'team-1', name: 'Acme' }, 'junk'],
+        lastUseAt: '2026-12-10T10:00:00.000Z',
+        signupCountry: 'BR',
+        lastCountry: '<script>',
+        secret: 'must-never-be-read',
+      },
+      { email: 'no-id@example.com' },
+    ],
+    total: 14,
+    nextCursor: '50',
+  })
+
+  assert.equal(page.accounts.length, 1)
+  assert.deepEqual(page.accounts[0], {
+    id: ID,
+    email: 'ana@example.com',
+    name: 'Ana',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    signInMethods: ['google', 'email'],
+    teams: [
+      { id: 'team-1', name: 'Acme' },
+      { id: '', name: '' },
+    ],
+    lastUseAt: '2026-12-10T10:00:00.000Z',
+    signupCountry: 'BR',
+    lastCountry: null,
+  })
+  assert.equal(page.total, 14)
+  assert.equal(page.nextCursor, '50')
+  assert.deepEqual(parseAccounts(null), { accounts: [], total: 0, nextCursor: null })
+})
+
+test('a country shows by name in the app language and an unknown one shows a dash', () => {
+  assert.equal(accountCountry(null), '—')
+  assert.equal(accountCountry('BR', 'pt-BR'), 'Brasil (BR)')
+  assert.equal(accountCountry('BR', 'es'), 'Brasil (BR)')
+  assert.equal(accountCountry('BR', 'en'), 'Brazil (BR)')
+  assert.equal(signInLabel('apple', 'pt-BR'), 'Apple')
+  assert.equal(signInLabel('oidc', 'es'), 'Acceso de la empresa')
 })
 
 // What the server of this version answers (apps/backend/src/mexerica/admin).
@@ -185,9 +261,12 @@ test('Management shows in Account only for a server admin', () => {
 test('every panel word exists in Portuguese and English', () => {
   for (const key of ADMIN_TEXT_KEYS) {
     assert.ok(ADMIN_TEXT_PT_BR[key].trim(), key)
+    assert.ok(ADMIN_TEXT_ES[key].trim(), key)
     assert.ok(adminText(key, 'en').trim(), key)
   }
   assert.equal(adminText('nav', 'pt-BR'), 'Gestão')
+  assert.equal(adminText('nav', 'es'), 'Gestión')
+  assert.equal(adminText('tabAccounts', 'es'), 'Registros')
   assert.equal(adminText('nav', 'fr'), 'Management')
 })
 
