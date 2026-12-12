@@ -110,8 +110,6 @@ import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalMuted
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
-import coil3.request.ImageRequest
-import coil3.size.Size as CoilSize
 import com.mikepenz.markdown.compose.LocalMarkdownDimens
 import com.mikepenz.markdown.compose.components.CurrentComponentsBridge
 import com.mikepenz.markdown.compose.components.MarkdownComponent
@@ -619,12 +617,7 @@ private fun NuphosMarkdownImage(url: String, alt: String, onLink: (String) -> Un
 private fun LoadedMarkdownImage(url: String, alt: String, onLink: (String) -> Unit) {
     var previewing by remember(url) { mutableStateOf(false) }
     val context = LocalContext.current
-    val request = remember(url, context) {
-        ImageRequest.Builder(context)
-            .data(url)
-            .size(CoilSize.ORIGINAL)
-            .build()
-    }
+    val request = remember(url, context) { messageImageRequest(context, url) }
     val painter = rememberAsyncImagePainter(model = request)
     val state by painter.state.collectAsState()
     val shape = RoundedCornerShape(MARKDOWN_IMAGE_RADIUS)
@@ -708,9 +701,7 @@ private fun MarkdownImagePreviewDialog(url: String, alt: String, onDismiss: () -
             onDispose {}
         }
         val context = LocalContext.current
-        val request = remember(url, context) {
-            ImageRequest.Builder(context).data(url).size(CoilSize.ORIGINAL).build()
-        }
+        val request = remember(url, context) { messageImageRequest(context, url) }
         val painter = rememberAsyncImagePainter(model = request)
         val state by painter.state.collectAsState()
         var scale by remember(url) { mutableFloatStateOf(1f) }

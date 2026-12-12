@@ -23,6 +23,17 @@ object ExternalImagePolicy {
         return serverOrigins.any { sameOrigin(target, it) } || isSignedAttachment(target)
     }
 
+    /**
+     * Whether a load of [original] may follow a redirect to [destination]: to our own server or a signed attachment
+     * link, or within the site the person chose. A redirect anywhere else would reach a site they were never shown.
+     */
+    fun followsRedirect(original: HttpUrl, destination: HttpUrl, serverOrigins: List<String> = serverOrigins()): Boolean {
+        if (autoLoads(destination.toString(), serverOrigins)) return true
+        val target = httpsTarget(destination.toString()) ?: return false
+        if (OriginHostGuard.blocks(target.host) || OriginHostGuard.blocksMarker(target)) return false
+        return original.scheme == "https" && target.host.trimEnd('.').equals(original.host.trimEnd('.'), ignoreCase = true)
+    }
+
     /** The domain a card names for [url], or null when the address can never be loaded, even on a tap. */
     fun cardHost(url: String): String? = httpsTarget(url)?.host?.trimEnd('.')?.takeIf { it.isNotEmpty() }
 

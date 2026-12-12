@@ -2,6 +2,8 @@ package ai.nuphos.android.ui.components
 
 import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.ExternalImagePolicy
+import ai.nuphos.android.mexerica.OriginHostGuard
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextMeasurer
@@ -33,6 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import coil3.compose.rememberAsyncImagePainter
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
+import coil3.size.Size as CoilSize
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.model.ImageData
 import com.mikepenz.markdown.model.ImageTransformer
@@ -46,6 +54,14 @@ internal object ExternalImageApprovals {
     /** Whether [url] may be fetched now: it loads on its own or the person asked for it. */
     fun loads(url: String): Boolean = ExternalImagePolicy.autoLoads(url) || url in approved
 }
+
+/** A message image's request: its redirects stay where [ExternalImagePolicy] allows, however it was reached. */
+internal fun messageImageRequest(context: Context, url: String): ImageRequest =
+    ImageRequest.Builder(context)
+        .data(url)
+        .size(CoilSize.ORIGINAL)
+        .httpHeaders(NetworkHeaders.Builder().set(OriginHostGuard.MESSAGE_IMAGE_HEADER, "1").build())
+        .build()
 
 private val CARD_SHAPE = RoundedCornerShape(12.dp)
 private val CARD_MIN_HEIGHT = 80.dp
@@ -71,13 +87,13 @@ internal fun ExternalImageCard(url: String, onLoad: () -> Unit) {
 }
 
 /**
- * Loads an image only when [ExternalImageApprovals.loads] says so. Any other https address, found by the
+ * Loads an image only when [ExternalImageApprovals.loads] says so (as the library's Coil transformer does, with [messageImageRequest]). Any other https address, found by the
  * renderer in a list, a quote or a reference link, shows the same card as a separate image; the rest shows nothing.
  */
 internal object GatedImageTransformer : ImageTransformer {
     @Composable
     override fun transform(link: String): ImageData? {
-        if (ExternalImageApprovals.loads(link)) return Coil3ImageTransformerImpl.transform(link)
+        if (ExternalImageApprovals.loads(link)) return ImageData(rememberAsyncImagePainter(model = messageImageRequest(LocalContext.current, link)))
         val host = ExternalImagePolicy.cardHost(link) ?: return null
         val label = stringResource(R.string.mexerica_external_image_tap, host)
         val measurer = rememberTextMeasurer()

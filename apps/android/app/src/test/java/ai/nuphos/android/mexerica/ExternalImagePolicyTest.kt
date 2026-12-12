@@ -4,6 +4,7 @@ import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.ui.components.ExternalImageApprovals
 import ai.nuphos.android.ui.components.MarkdownSegment
 import ai.nuphos.android.ui.components.splitMarkdownSegments
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -64,6 +65,19 @@ class ExternalImagePolicyTest {
         assertNull(ExternalImagePolicy.cardHost("http://example.com/a.png"))
         assertNull(ExternalImagePolicy.cardHost("file:///etc/hosts"))
         assertNull(ExternalImagePolicy.cardHost("https://user:pw@example.com/a.png"))
+    }
+
+    @Test fun redirectsStayOnOurServerOrTheChosenSite() {
+        fun follows(from: String, to: String) = ExternalImagePolicy.followsRedirect(from.toHttpUrl(), to.toHttpUrl(), server)
+        assertTrue(follows("https://api.example-server.test/a", "https://api.example-server.test/b"))
+        assertFalse(follows("https://api.example-server.test/a", "https://tracker.example.com/pixel.png"))
+        assertTrue(follows("https://tracker.example.com/a", "https://tracker.example.com/b"))
+        assertTrue(follows("https://Tracker.example.com./a", "https://tracker.example.com/b"))
+        assertFalse(follows("https://tracker.example.com/a", "https://other.example.com/b"))
+        assertFalse(follows("https://tracker.example.com/a", "http://tracker.example.com/b"))
+        assertFalse(follows("https://tracker.example.com/a", "https://cdn.nuphos.ai/b"))
+        assertTrue(follows("https://tracker.example.com/a", "https://api.example-server.test/b"))
+        assertTrue(follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"))
     }
 
     @Test fun aTapLoadsOnlyThatImage() {

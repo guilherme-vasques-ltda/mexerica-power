@@ -19,6 +19,9 @@ class BlockedHostException(host: String) : IOException("blocked host $host")
 object OriginHostGuard : Interceptor {
     private const val MAX_REDIRECTS = 5
 
+    /** Set on the requests of images from a message: their redirects must stay where [ExternalImagePolicy] allows. */
+    const val MESSAGE_IMAGE_HEADER = "X-Mexerica-Message-Image"
+
     fun blocks(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
         return h == "nuphos.ai" || h.endsWith(".nuphos.ai")
@@ -52,13 +55,16 @@ object OriginHostGuard : Interceptor {
     fun imageFetcher(): NetworkFetcher.Factory = OkHttpNetworkFetcherFactory(callFactory = { imageClient })
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        var request = chain.request()
+        val ruled = chain.request().header(MESSAGE_IMAGE_HEADER) != null
+        var request = chain.request().newBuilder().removeHeader(MESSAGE_IMAGE_HEADER).build()
+        val original = request.url
         repeat(MAX_REDIRECTS + 1) {
             if (blocks(request.url.host) || blocksMarker(request.url)) throw BlockedHostException(request.url.host)
             val response = chain.proceed(request)
             val location = response.header("Location")?.let { response.request.url.resolve(it) }
             if (!response.isRedirect || location == null) return response
             response.close()
+            if (ruled && !ExternalImagePolicy.followsRedirect(original, location)) throw BlockedHostException(location.host)
             request = request.newBuilder().url(location).apply {
                 if (response.code in 301..303 && request.method != "GET" && request.method != "HEAD") method("GET", null)
             }.build()

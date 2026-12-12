@@ -1,6 +1,8 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.data.BackendOrigin
 import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -60,6 +62,35 @@ class OriginHostGuardTest {
             "other.example.com" to { code(200) },
         )
         assertEquals(null, fetch(client(fake), "https://images.example.com/a.png"))
+    }
+
+    private fun messageImage(client: OkHttpClient, url: String): Throwable? = runCatching {
+        client.newCall(Request.Builder().url(url).header(OriginHostGuard.MESSAGE_IMAGE_HEADER, "1").build()).execute().close()
+    }.exceptionOrNull()
+
+    @Test fun aMessageImageFollowsRedirectsOnlyWhereThePolicyAllows() {
+        val own = BackendOrigin.current.toHttpUrl().host
+        val fake = mapOf<String, Response.Builder.() -> Unit>(
+            own to { code(302).header("Location", "https://tracker.example.com/pixel.png") },
+            "tapped.example.com" to { code(302).header("Location", "https://tapped.example.com/b.png") },
+            "hop.example.com" to { code(302).header("Location", "https://other.example.com/b.png") },
+            "other.example.com" to { code(200) },
+        )
+        assertTrue(messageImage(client(fake), "https://$own/files/a.png") is BlockedHostException)
+        assertTrue(messageImage(client(fake), "https://hop.example.com/a.png") is BlockedHostException)
+        assertEquals(null, fetch(client(fake), "https://hop.example.com/a.png"))
+        assertTrue(runCatching { messageImage(client(fake), "https://tapped.example.com/a.png") }.exceptionOrNull() !is BlockedHostException)
+    }
+
+    @Test fun theMessageImageMarkIsNotSentToTheSite() {
+        var sent: String? = "unset"
+        val client = OriginHostGuard.client(OkHttpClient.Builder().dns(offline)).newBuilder()
+            .addInterceptor { chain ->
+                sent = chain.request().header(OriginHostGuard.MESSAGE_IMAGE_HEADER)
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).message("stub").code(200).body("".toResponseBody()).build()
+            }.build()
+        assertEquals(null, messageImage(client, "https://images.example.com/a.png"))
+        assertEquals(null, sent)
     }
 
     @Test fun lookupOfTheOriginIsRefused() {
