@@ -2,6 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
+import { memoryPreloadApi } from './memory-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import { storagePreloadApi } from './storage-preload'
 
@@ -17,7 +18,6 @@ import type {
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
-import type { ProjectCommand, RecallMode } from '../../src/mexerica/project-memory/contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
@@ -33,10 +33,7 @@ const destinationsApi = {
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
-    projectMemory: (teamId: string, cmd: ProjectCommand) =>
-      ipcRenderer.invoke('mexerica:projectMemory', teamId, cmd),
-    personalRecall: (teamId: string, id: string, mode: RecallMode) =>
-      ipcRenderer.invoke('mexerica:personalRecall', teamId, id, mode),
+    ...memoryPreloadApi,
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
     atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>

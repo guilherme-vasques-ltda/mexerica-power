@@ -21,6 +21,8 @@ export function PersonalRecall({
 }) {
   const update = useMutation(
     {
+      networkMode: 'always',
+      gcTime: 0,
       mutationFn: (mode: RecallMode) => window.api.personalRecall(teamId, memory.id, mode),
       onSuccess: ({ recallMode }) => {
         onChange(recallMode)

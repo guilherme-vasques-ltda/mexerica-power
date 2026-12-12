@@ -17,13 +17,14 @@ import type { AgentMemoryPage, AgentMemoryItem, AgentMemoryScope } from '../../a
 import type { InfiniteData } from '@tanstack/react-query'
 
 type ListArgs = {
+  userId: string
+  scope: AgentMemoryScope
   teamId: string
   refreshKey: number
   onLoading?: (loading: boolean) => void
 }
 
-export function useMemoriesList({ teamId, refreshKey, onLoading }: ListArgs) {
-  const [scope, setScope] = useState<AgentMemoryScope>('personal')
+export function useMemoriesList({ teamId, userId, scope, refreshKey, onLoading }: ListArgs) {
   const [stateFilter, setStateFilter] = useState<'live' | 'removed'>('live')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedMemory, setSelectedMemory] = useState<AgentMemoryItem | null>(null)
@@ -39,6 +40,9 @@ export function useMemoriesList({ teamId, refreshKey, onLoading }: ListArgs) {
     setSelectedId(null)
     setSelectedMemory(null)
     setDetailLoading(false)
+    setMenu(null)
+    setConfirmDelete(null)
+    setDeleteReason('')
   })
   useEffect(() => {
     detailRequestRef.current += 1
@@ -46,10 +50,14 @@ export function useMemoriesList({ teamId, refreshKey, onLoading }: ListArgs) {
 
   const listState = stateFilter === 'removed' ? ('removed' as const) : undefined
   const client = useQueryClient()
-  const queryKey = queryKeys.memories(teamId, scope, stateFilter)
+  const queryKey = [...queryKeys.memories(teamId, scope, stateFilter), userId]
   const pollMs = useTabPollMs()
   const pages = useInfiniteQuery({
     queryKey,
+    networkMode: 'always',
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
     queryFn: ({ pageParam }) =>
       api.agentListMemories(pageParam, PAGE_SIZE, teamId, scope, listState),
     initialPageParam: undefined as string | undefined,
@@ -63,8 +71,8 @@ export function useMemoriesList({ teamId, refreshKey, onLoading }: ListArgs) {
 
   /** A memory removed or restored leaves this list at once. */
   const removeFromList = useCallback(
-    (id: string) => removeMemory(client, teamId, scope, stateFilter, id),
-    [client, teamId, scope, stateFilter],
+    (id: string) => removeMemory(client, { teamId, userId }, scope, stateFilter, id),
+    [client, teamId, scope, stateFilter, userId],
   )
   const { refetch, fetchNextPage } = pages
   const reload = useCallback(async () => {
@@ -80,8 +88,6 @@ export function useMemoriesList({ teamId, refreshKey, onLoading }: ListArgs) {
   const { isActive } = useWorkspaceTab()
 
   return {
-    scope,
-    setScope,
     stateFilter,
     setStateFilter,
     state,
@@ -113,13 +119,14 @@ function loadState({
   data?: InfiniteData<AgentMemoryPage>
   error: Error | null
 }): LoadState {
-  if (!data) return error ? { kind: 'error', message: error.message } : { kind: 'loading' }
+  if (!data || error) return error ? { kind: 'error', message: error.message } : { kind: 'loading' }
   const last = data.pages.at(-1)
+  const enabled = data.pages.every((page) => page.enabled)
 
   return {
     kind: 'ready',
-    enabled: data.pages[0]?.enabled ?? false,
-    memories: data.pages.flatMap((page) => page.memories),
+    enabled,
+    memories: enabled ? data.pages.flatMap((page) => page.memories) : [],
     nextCursor: last?.nextCursor ?? null,
     hasMore: last?.hasMore ?? false,
   }

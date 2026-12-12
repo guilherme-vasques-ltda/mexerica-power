@@ -11,15 +11,18 @@ export function useMemoryScorecard(teamId: string, rows: AgentMemoryItem[]) {
   const rowIdsKey = useMemo(() => rows.map((r) => r.id).join(','), [rows])
 
   useEffect(() => {
+    if (!rowIdsKey) return
     let cancelled = false
 
     void api
-      .agentGetMemoryScorecard(teamId, rowIdsKey ? rowIdsKey.split(',') : undefined)
+      .agentGetMemoryScorecard(teamId, rowIdsKey.split(','))
       .then((res) => {
         if (cancelled) return
         setScores((prev) => ({ ...prev, ...res.scores }))
       })
-      .catch(() => {})
+      .catch(() => {
+        // Scores are optional. Keep the table usable without them.
+      })
 
     return () => {
       cancelled = true

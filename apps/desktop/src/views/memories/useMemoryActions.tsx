@@ -41,15 +41,16 @@ export function useMemoryActions(args: ActionsArgs) {
   } = args
   const me = useCurrentUser()
   const role = useTeamRole(teamId)
+  const canManage = scope === 'personal' || role === 'ADMINISTRATOR' || role === 'EDITOR'
   // As the backend decides: your own memories are yours, a viewer changes no team memory, and a
   // removed team memory comes back only by whoever removed it or an administrator.
   const canAct = useCallback(
     (memory: AgentMemoryItem) =>
       scope === 'personal' ||
       (stateFilter === 'live'
-        ? role !== undefined && role !== 'VIEWER'
+        ? canManage
         : role === 'ADMINISTRATOR' || (me !== null && memory.disabledBy === me.id)),
-    [me, role, scope, stateFilter],
+    [canManage, me, role, scope, stateFilter],
   )
   const openMemory = useCallback(
     async (memory: AgentMemoryItem) => {
@@ -58,6 +59,7 @@ export function useMemoryActions(args: ActionsArgs) {
       detailRequestRef.current = requestId
       setSelectedId(memory.id)
       setSelectedMemory(memory)
+      if (stateFilter === 'removed') return
       setDetailLoading(true)
       try {
         const fresh = await api.agentGetMemory(memory.id, teamId, scope)
@@ -66,14 +68,28 @@ export function useMemoryActions(args: ActionsArgs) {
           setSelectedMemory(fresh)
         }
       } catch (err) {
-        console.warn('[memory] failed to load detail', err)
+        if (detailRequestRef.current === requestId) {
+          setSelectedId(null)
+          setSelectedMemory(null)
+          toast.apiError(t('Could not load this section.'), err)
+          void reload()
+        }
       } finally {
         if (detailRequestRef.current === requestId) {
           setDetailLoading(false)
         }
       }
     },
-    [scope, teamId, detailRequestRef, setDetailLoading, setSelectedId, setSelectedMemory],
+    [
+      scope,
+      teamId,
+      stateFilter,
+      reload,
+      detailRequestRef,
+      setDetailLoading,
+      setSelectedId,
+      setSelectedMemory,
+    ],
   )
 
   const deleteMemory = useCallback(
@@ -135,5 +151,5 @@ export function useMemoryActions(args: ActionsArgs) {
     [restoreMemory, stateFilter, setConfirmDelete],
   )
 
-  return { openMemory, deleteMemory, restoreMemory, buildMenu, canAct }
+  return { openMemory, deleteMemory, restoreMemory, buildMenu, canAct, canManage }
 }
