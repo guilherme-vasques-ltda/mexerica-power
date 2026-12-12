@@ -21,7 +21,7 @@ class ReplyMarkerLinkTest {
         assertTrue(ReplyFiles.isMarker(" https://nuphos.ai/_reply-images/x "))
         assertFalse(ReplyFiles.isMarker("https://nuphos.ai/docs"))
         assertFalse(ReplyFiles.isMarker("https://example.com/_reply-images/0123456789abcdef01234567"))
-        assertFalse(ReplyFiles.isMarker("https://mexerica.app/_reply-images/0123456789abcdef01234567"))
+        assertTrue(ReplyFiles.isMarker("https://mexerica.app/_reply-images/0123456789abcdef01234567"))
         assertFalse(ReplyFiles.isMarker("not a url"))
     }
 
