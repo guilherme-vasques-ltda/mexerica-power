@@ -7,6 +7,7 @@ import { cliTokenDenied } from '@/lib/identity/cli-token-access'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { isStepUpRoute, requireRecentVerification } from '@/lib/identity/step-up'
 import { runInTokenTeamScope } from '@/lib/identity/token-team-scope'
+import { adoptRequestLanguage } from '@/mexerica/language-adopt'
 
 import type { NuphosTeamRole } from '@/lib/identity'
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth/types'
@@ -63,10 +64,15 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     }
   }
 
+  const adopted = await adoptRequestLanguage(user, {
+    atlasLocale: c.req.header('X-Atlas-Locale'),
+    acceptLanguage: c.req.header('Accept-Language'),
+  })
+
   c.set('userId', user.id)
   c.set('userEmail', user.email)
   c.set('userName', user.name)
-  c.set('user', user)
+  c.set('user', adopted ? { ...user, language: adopted } : user)
   c.set('authToken', token)
   if ('sessionId' in result && result.sessionId) c.set('sessionId', result.sessionId)
   if (cliToken) c.set('cliToken', cliToken)
