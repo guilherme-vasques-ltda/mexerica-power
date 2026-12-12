@@ -46,12 +46,8 @@ class ExternalImagePolicyTest {
         assertFalse(loads("not a url"))
     }
 
-    @Test fun signedAttachmentLinksOnR2Load() {
-        assertTrue(loads("https://acct.r2.cloudflarestorage.com/bucket/obj.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc"))
-        assertFalse(loads("https://acct.r2.cloudflarestorage.com/bucket/obj.png"))
-        assertFalse(loads("https://r2.cloudflarestorage.com.evil.test/bucket/obj.png?X-Amz-Signature=abc"))
-        assertFalse(loads("https://evil.test/r2.cloudflarestorage.com/obj.png?X-Amz-Signature=abc"))
-        assertFalse(loads("http://acct.r2.cloudflarestorage.com/bucket/obj.png?X-Amz-Signature=abc"))
+    @Test fun aSignedLinkOnR2IsOnlyAnotherSiteSoItWaitsForATap() {
+        assertFalse(loads("https://acct.r2.cloudflarestorage.com/bucket/obj.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=abc"))
     }
 
     @Test fun theOriginHostAndReplyMarkersStayBlocked() {
@@ -77,7 +73,7 @@ class ExternalImagePolicyTest {
         assertFalse(follows("https://tracker.example.com/a", "http://tracker.example.com/b"))
         assertFalse(follows("https://tracker.example.com/a", "https://cdn.nuphos.ai/b"))
         assertTrue(follows("https://tracker.example.com/a", "https://api.example-server.test/b"))
-        assertTrue(follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"))
+        assertFalse(follows("https://tracker.example.com/a", "https://acct.r2.cloudflarestorage.com/b/o.png?X-Amz-Signature=abc"))
     }
 
     @Test fun aTapLoadsOnlyThatImage() {

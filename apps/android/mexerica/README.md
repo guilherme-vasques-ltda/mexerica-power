@@ -32,4 +32,4 @@ Os widgets da tela inicial mostram e leem (TalkBack) só o nome e o estado de ca
 
 ## Imagens externas no chat
 
-`ExternalImagePolicy.kt` e `ui/components/ExternalImage.kt` (MEP-479) decidem quais imagens do Markdown e do HTML das mensagens o app busca sozinho: só as do servidor configurado e as de anexo assinado (R2). Qualquer outra imagem https aparece como um cartão "Toque para carregar imagem de <domínio>" e só carrega depois do toque (a escolha vale até o app fechar); http, file, content e data nunca carregam. Pontos de ligação no código da origem: `ui/components/MarkdownText.kt` (o `imageTransformer` e `NuphosMarkdownImage`).
+`ExternalImagePolicy.kt` e `ui/components/ExternalImage.kt` (MEP-479) decidem quais imagens do Markdown e do HTML das mensagens o app busca sozinho: só as do servidor configurado. Qualquer outra imagem https aparece como um cartão "Toque para carregar imagem de <domínio>" e só carrega depois do toque (a escolha vale até o app fechar); http, file, content e data nunca carregam. Pontos de ligação no código da origem: `ui/components/MarkdownText.kt` (o `imageTransformer` e `NuphosMarkdownImage`).
