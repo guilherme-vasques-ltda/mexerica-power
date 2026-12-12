@@ -132,6 +132,10 @@ async function conversation(sessionId: string, options: Partial<AgentConversatio
   })
 }
 
+/** A comment's text is a file next to the revisions (MEP-427), so it takes room like one. */
+const commentBytes = (text: string, quote?: string) =>
+  Buffer.byteLength(JSON.stringify({ text, ...(quote ? { quote } : {}) }))
+
 async function usage(user: string, bytes: number, reserved = 0) {
   expect(await storageUsage().findOne({ _id: user })).toMatchObject({ bytes, reserved })
 }
@@ -375,7 +379,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     for (const action of ['publish', 'unpublish', 'archive', 'restore'] as const)
       await rejects(patch(viewer, key, 2, { action }), 403, 'drive_forbidden')
     await rejects(patch(viewer, key, 2, { action: 'share', grants: [] }), 403, 'drive_forbidden')
-    await usage(editor, Buffer.byteLength(fields.content) + 5)
+    await usage(editor, Buffer.byteLength(fields.content) + 5 + commentBytes('done'))
     expect(await storageUsage().findOne({ _id: viewer })).toBeNull()
     await change(editor, key, 2, { action: 'archive' })
     expect(await list(viewer)).toEqual([])
@@ -937,6 +941,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await hits('reunião contrato')).toEqual([])
   })
 
+  test('the database keeps no words of a document, its Wiki page or its comments', async () => {
+    const { id: key } = await create(editor, { scope: 'team', content: 'Palavra secreta abacaxi' })
+
+    await change(editor, key, 1, { action: 'comment', text: 'Nota jabuticaba', quote: 'abacaxi' })
+    await change(editor, key, 1, { action: 'publish' })
+    const row = JSON.stringify(await documents().findOne({ _id: key }))
+
+    for (const word of ['abacaxi', 'jabuticaba', 'secreta']) expect(row).not.toContain(word)
+    expect(row).not.toContain('publishedTerms')
+    // Still found and shown, read from where the document lives.
+    expect(
+      (await json<DriveEntry[]>(call(viewer, `${docs}?wiki=true&q=abacaxi`))).map(
+        (page) => page.id,
+      ),
+    ).toEqual([key])
+    expect((await read(viewer, key)).comments).toMatchObject([
+      { author: editor, text: 'Nota jabuticaba', quote: 'abacaxi' },
+    ])
+  })
+
   test('only an internal channel with a verified roster can read team knowledge', async () => {
     const room = crypto.randomUUID()
 
@@ -1217,7 +1241,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
 
     expect(saved.versions.map((v) => v.version)).toEqual([1, 3, 4, 5, 6, 7])
     expect((await read(viewer, `${key}?version=wiki`)).content).toBe('3')
-    await usage(editor, 6)
+    await usage(editor, 6 + commentBytes('Check', '4'))
     await rejects(call(editor, `${docs}/${key}?version=2`), 404, 'not_found')
   })
 
@@ -1305,17 +1329,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       origin: { kind: 'document', staged: true },
       trashedAt: expect.any(Date),
     })
-    await usage(editor, 7)
+    await usage(editor, 7 + commentBytes('kept'))
     await purgeExpiredTrash(ctx)
     await purgeExpiredTrash(ctx)
     expect(await ctx.provider.read(lost())).toBeNull()
-    expect(await storageFiles().countDocuments({ teamId: team })).toBe(1)
+    // The revision and the comment's text.
+    expect(await storageFiles().countDocuments({ teamId: team })).toBe(2)
     expect(await read(editor, key)).toMatchObject({
       content: 'one',
       version: 1,
       comments: [{ text: 'kept' }],
     })
-    await usage(editor, 3)
+    await usage(editor, 3 + commentBytes('kept'))
   })
 
   test('a crash after upload leaves a staged object, swept only after the grace period', async () => {

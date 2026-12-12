@@ -1,12 +1,11 @@
-import { createHash } from 'node:crypto'
-
 import { singularPortuguese } from '../portuguese-terms'
 
 import { missing, permissions } from './access'
-import { documents, ensureIndexes } from './storage'
+import { documents, ensureIndexes, readContent } from './storage'
 
 import type { Actor } from './access'
 import type { DriveEntry } from './contract'
+import type { BotStorageContext } from '../bot-storage/files'
 import type { DocumentRow, Revision } from './storage'
 
 export const readonly = { canManage: false, canEdit: false, canPublish: false }
@@ -37,9 +36,8 @@ export function summary(
   }
 }
 
-// Only published words are searchable. Avoid copying Markdown or private folder names
-// into the search projection. Neither a draft nor its attachments feed this index.
-export function wikiTerms(text: string) {
+/** The words of a text as the Wiki search compares them: no accents, lower case, singular. */
+export function words(text: string) {
   const tokens =
     text
       .normalize('NFD')
@@ -47,29 +45,59 @@ export function wikiTerms(text: string) {
       .toLowerCase()
       .match(/[\p{L}\p{N}]+/gu) ?? []
 
-  return [...new Set(tokens)].map((word) =>
-    createHash('sha256')
-      .update(singularPortuguese(word) ?? word)
-      .digest('base64url')
-      .slice(0, 16),
-  )
+  return new Set(tokens.map((word) => singularPortuguese(word) ?? word))
 }
 
-export async function listFor(actor: Actor, wiki: boolean, query = '') {
+/** How many published pages one search reads, and how many at once (MEP-427). */
+const WIKI_READS = 50
+const WIKI_PARALLEL = 8
+
+// The server keeps no words of the Wiki (MEP-427). A search matches the published title and then
+// reads the published text of the newest pages from where they live, without keeping it. A page
+// whose text is out of reach (a computer that is off) can still match by its title.
+async function wikiMatches(
+  ctx: BotStorageContext,
+  actor: Actor,
+  rows: DocumentRow[],
+  query: string,
+) {
+  const wanted = [...words(query)]
+  const has = (text: string) => {
+    const found = words(text)
+
+    return wanted.every((word) => found.has(word))
+  }
+  const titled = new Set(rows.filter((row) => has(row.published!.title)).map((row) => row._id))
+  const rest = rows
+    .filter((row) => !titled.has(row._id))
+    .sort((a, b) => b.published!.createdAt.localeCompare(a.published!.createdAt))
+    .slice(0, WIKI_READS)
+
+  for (let at = 0; at < rest.length; at += WIKI_PARALLEL)
+    await Promise.all(
+      rest.slice(at, at + WIKI_PARALLEL).map(async (row) => {
+        const text = await readContent(ctx, actor.teamId, row.published!).catch(() => '')
+
+        if (has(`${row.published!.title} ${text}`)) titled.add(row._id)
+      }),
+    )
+
+  return rows.filter((row) => titled.has(row._id))
+}
+
+export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolean, query = '') {
   await ensureIndexes()
   const check = permissions(actor)
-  const words = wiki && query.trim() ? wikiTerms(query) : []
 
-  if (wiki && query.trim() && !words.length) return []
-  const filter = listingFilter(actor, wiki, words)
-  const cursor = documents().find(
-    { teamId: actor.teamId, ...filter },
-    { projection: { history: 0, comments: 0, publishedTerms: 0 } },
-  )
+  if (wiki && query.trim() && !words(query).size) return []
+  const rows = await documents()
+    .find({ teamId: actor.teamId, ...listingFilter(actor, wiki) }, { projection: { history: 0 } })
+    .toArray()
+  const found = wiki && query.trim() ? await wikiMatches(ctx, actor, rows, query) : rows
   const entries: DriveEntry[] = []
   const terms = query.trim().toLowerCase().split(/\s+/u)
 
-  for await (const row of cursor) {
+  for (const row of found) {
     const rev = wiki ? row.published : row.head
 
     if (!rev) continue
@@ -84,13 +112,8 @@ export async function listFor(actor: Actor, wiki: boolean, query = '') {
   return entries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-function listingFilter(actor: Actor, wiki: boolean, words: string[]) {
-  if (wiki)
-    return {
-      archived: false,
-      published: { $exists: true },
-      ...(words.length ? { publishedTerms: { $all: words } } : {}),
-    }
+function listingFilter(actor: Actor, wiki: boolean) {
+  if (wiki) return { archived: false, published: { $exists: true } }
   if (actor.botId)
     return {
       $or: [
