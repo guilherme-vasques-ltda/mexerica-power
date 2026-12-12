@@ -2488,6 +2488,7 @@
   "Filter connectors": "筛选连接器",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "筛选模式，例如：ERROR、\"timed out\"、{ $.level = \"error\" }",
   "Filter repositories": "筛选仓库",
+  "Filter results": "筛选结果",
   "Filter sub-tasks by status": "按状态筛选子任务",
   "Filters": "筛选",
   "Filters hide {count} occurrences here": "筛选隐藏了此处的 {count} 次运行",

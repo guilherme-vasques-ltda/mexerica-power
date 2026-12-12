@@ -2488,6 +2488,7 @@
   "Filter connectors": "Filter konektor",
   "Filter pattern — e.g. ERROR, \"timed out\", { $.level = \"error\" }": "Pola filter — mis. ERROR, \"timed out\", { $.level = \"error\" }",
   "Filter repositories": "Saring repositori",
+  "Filter results": "Saring hasil",
   "Filter sub-tasks by status": "Filter subtugas menurut status",
   "Filters": "Filter",
   "Filters hide {count} occurrences here": "Filter menyembunyikan {count} kejadian di sini",

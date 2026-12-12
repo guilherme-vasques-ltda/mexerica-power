@@ -3,6 +3,9 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { t } from '../../i18n'
 import { isMac } from '../../lib/platform'
 import { searchKeyAction } from '../../lib/searchKeyboard'
+import { InboxResults } from '../../mexerica/search/InboxResults'
+import { openInboxQuestion, useInboxMatches } from '../../mexerica/search/inboxSearch'
+import { filterShows, splitSessions } from '../../mexerica/search/searchFilter'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { Avatar } from '../Avatar'
 import { ChatIcon } from '../channels/channelParts'
@@ -17,6 +20,7 @@ import { SearchResultRow } from './SearchResultRow'
 import { useSearchResults } from './useSearchResults'
 
 import type { SessionResult } from './useSearchResults'
+import type { SearchFilter } from '../../mexerica/search/searchFilter'
 import type { TeamMember } from '../../types'
 import type { RefObject } from 'react'
 
@@ -29,6 +33,7 @@ export function SearchResults({
   mode,
   query,
   owner,
+  filter = 'all',
   inputRef,
   pending,
   loadPeople,
@@ -44,6 +49,8 @@ export function SearchResults({
   mode: 'sessions' | 'people'
   query: string
   owner: TeamMember | null
+  /** Which kind of result to list; the Inbox's questions are found only in the unified search. */
+  filter?: SearchFilter
   inputRef: RefObject<HTMLInputElement | null>
   pending: boolean
   loadPeople: () => Promise<TeamMember[]>
@@ -59,13 +66,17 @@ export function SearchResults({
     [mode, owner, query, otherTeams],
   )
   // As the sidebar lists them: chats and Bots under Bots, everything else under Tasks.
-  const sessions = useMemo(() => {
-    const chats = results.sessions.filter(({ conversation }) => onBotsPage(conversation))
-    const tasks = results.sessions.filter(({ conversation }) => !onBotsPage(conversation))
-
-    return { chats, tasks, ordered: [...chats, ...tasks] }
-  }, [results.sessions])
-  const resultCount = mode === 'people' ? results.people.length : results.sessions.length
+  const sessions = useMemo(
+    () => splitSessions(results.sessions, filter, ({ conversation }) => onBotsPage(conversation)),
+    [results.sessions, filter],
+  )
+  const inbox = useInboxMatches(
+    teamId,
+    query,
+    mode === 'sessions' && !owner && filterShows(filter, 'inbox'),
+  )
+  const resultCount =
+    mode === 'people' ? results.people.length : sessions.ordered.length + inbox.length
   const busy = pending || results.loading
   // Commands are local, so they stay usable while only the sessions load.
   const count = commands.length + (busy ? 0 : resultCount)
@@ -93,6 +104,13 @@ export function SearchResults({
       } else if (mode === 'people') {
         trackOpened('person', selectedIndex, 'keyboard', query)
         onChoosePerson(results.people[selectedIndex])
+      } else if (selectedIndex - commands.length >= sessions.ordered.length) {
+        trackOpened('inbox', selectedIndex, 'keyboard', query)
+        openInboxQuestion(
+          teamId,
+          inbox[selectedIndex - commands.length - sessions.ordered.length],
+          onCommand,
+        )
       } else {
         const result = sessions.ordered[selectedIndex - commands.length]
 
@@ -122,6 +140,7 @@ export function SearchResults({
     query,
     results.people,
     sessions.ordered,
+    inbox,
     selectedIndex,
   ])
 
@@ -225,6 +244,20 @@ export function SearchResults({
         {!busy &&
           mode === 'sessions' &&
           sessions.tasks.map((result, index) => sessionRow(result, sessions.chats.length + index))}
+        {!busy && (
+          <InboxResults
+            listId={listId}
+            questions={inbox}
+            first={commands.length + sessions.ordered.length}
+            selectedIndex={selectedIndex}
+            query={query}
+            onSelect={setSelected}
+            onOpen={(question, at) => {
+              trackOpened('inbox', at, 'mouse', query)
+              openInboxQuestion(teamId, question, onCommand)
+            }}
+          />
+        )}
       </div>
       {busy && <ResultSkeleton />}
       <div role="status" className="px-4 text-sm text-secondary">
