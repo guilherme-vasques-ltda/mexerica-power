@@ -6238,6 +6238,7 @@
   "The sizes could not be loaded, so the new computer will be the smallest size.": "Ukuran tidak dapat dimuat, jadi komputer baru akan memakai ukuran terkecil.",
   "The skill pack changed or the review expired. Review it again.": "Paket skill berubah atau tinjauannya kedaluwarsa. Tinjau lagi.",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "Penyimpanan skill belum dikonfigurasi. Atur {name} dan kredensial S3 terkait di backend untuk mengaktifkan skill yang dibagikan tim.",
+  "The step stopped twice without a result, even after one automatic retry.": "Langkah berhenti dua kali tanpa hasil, bahkan setelah satu percobaan ulang otomatis.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "Permintaan penghentian tidak sampai ke server. Pesan Anda berikutnya mungkin ditolak selama giliran masih berjalan.",
   "The subscription you assigned the role on.": "Langganan tempat Anda menetapkan peran.",
   "The task could not be continued after running a local tool.": "Tugas tidak dapat dilanjutkan setelah menjalankan tool lokal.",

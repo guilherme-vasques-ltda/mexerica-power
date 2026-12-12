@@ -2,7 +2,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
-import { stepBrief } from './dispatch-brief'
+import { retryBrief, stepBrief } from './dispatch-brief'
 import {
   bergaDispatchDeps,
   botActor,
@@ -16,6 +16,7 @@ import {
 import { bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
+import type { AgentConversation } from '@/lib/agent/db'
 
 /** Moves one step on only from the state it was read in, so racing workers change it once. */
 export async function setStep(
@@ -171,14 +172,68 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
         ...(isTerminal(report.status) ? { [field('finishedAt')]: at } : {}),
         updatedAt: at,
       },
-      $unset: { [field('reason')]: '' },
+      $unset: { [field('reason')]: '', [field('reasonCode')]: '' },
     },
   )
 
   return result.modifiedCount > 0
 }
 
-/** A step whose report never came through the queue: read it, or say plainly that none came. */
+/** The one automatic retry of a stalled step: the same Task is asked again, never a new Task. */
+async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
+  const at = new Date()
+  // Only the worker that records the retry sends it, so a step is asked again once.
+  const claimed = await bergaRequests().updateOne(
+    {
+      _id: doc._id,
+      status: 'running',
+      [stepField(step.index, 'status')]: 'running',
+      [stepField(step.index, 'retriedAt')]: { $exists: false },
+    },
+    { $set: { [stepField(step.index, 'retriedAt')]: at, updatedAt: at } },
+  )
+
+  if (!claimed.modifiedCount) return false
+  try {
+    await bergaDispatchDeps.startTurn({
+      ...botActor(doc, step.botId),
+      targetSessionId: step.sessionId,
+      messageId: `delegation-${step.sessionId}-retry`,
+      prompt: retryBrief(step),
+    })
+    const now = await bergaRequests().findOne({ _id: doc._id }, { projection: { status: 1 } })
+
+    // A stop that landed while the retry was starting must still reach its Task.
+    if (now?.status === 'stopped') await stopTask(doc, step)
+  } catch (error) {
+    await setStep(doc, step, ['running'], { status: 'failed', reason: reasonOf(error) })
+    logError('berga.dispatch.step_retry_failed', error, { request_id: doc._id, step: step.index })
+  }
+
+  return true
+}
+
+/** Whether a step's Task has gone quiet: no run, question or queued message, and nothing new for the stall limit. */
+async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentConversation) {
+  const since = Math.max(
+    task.lastActiveAt.getTime(),
+    step.startedAt?.getTime() ?? 0,
+    step.retriedAt?.getTime() ?? 0,
+  )
+
+  if (Date.now() - since < LIMITS.stallMs) return false
+  const { openInputRequests } = await import('@/lib/agent/db/pending-decision')
+
+  if (openInputRequests(task).length) return false
+  const { hasPendingUserMessages } = await import('@/lib/agent/pending-messages')
+
+  if (await hasPendingUserMessages(doc.userId, step.sessionId)) return false
+  const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
+
+  return !(await getActiveAgentRunForSession(doc.userId, step.sessionId))
+}
+
+/** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
 export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   const task = await getConversationBySessionId(step.sessionId)
 
@@ -191,18 +246,12 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
   if (report && report.id !== step.reportId)
     return ingestReport(doc, step, { ...report, status: report.status })
-  const since = Math.max(task.lastActiveAt.getTime(), step.startedAt?.getTime() ?? 0)
-
-  if (step.status !== 'running' || Date.now() - since < LIMITS.idleMs) return false
-  const { openInputRequests } = await import('@/lib/agent/db/pending-decision')
-
-  if (openInputRequests(task).length) return false
-  const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
-
-  if (await getActiveAgentRunForSession(doc.userId, step.sessionId)) return false
+  if (step.status !== 'running' || !(await hasStopped(doc, step, task))) return false
+  if (!step.retriedAt) return retryStep(doc, step)
 
   return setStep(doc, step, ['running'], {
     status: 'failed',
-    reason: 'The Task stopped without reporting a result.',
+    reason: 'The Task stopped twice without reporting a result, even after one automatic retry.',
+    reasonCode: 'stalled_after_retry',
   })
 }

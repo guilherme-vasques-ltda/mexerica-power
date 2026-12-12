@@ -1,7 +1,13 @@
 import { locale, t } from '../../i18n/index.ts'
 
 import type { TowerTab } from './tower-model.ts'
-import type { AutonomyDecision, AutonomyRule, ReportDelivery, TowerStatus } from './types.ts'
+import type {
+  AutonomyDecision,
+  AutonomyRule,
+  BergaStep,
+  ReportDelivery,
+  TowerStatus,
+} from './types.ts'
 
 export function statusLabel(status: TowerStatus): string {
   switch (status) {
@@ -150,4 +156,12 @@ export function decisionTitle(decision: AutonomyDecision) {
     case 'revoke':
       return t('Revoke automatic approval?')
   }
+}
+
+/** Why a step failed: said in the person's language when the server named the reason, else as it wrote it. */
+export function stepReason(step: Pick<BergaStep, 'reason' | 'reasonCode'>): string | undefined {
+  if (step.reasonCode === 'stalled_after_retry')
+    return t('The step stopped twice without a result, even after one automatic retry.')
+
+  return step.reason
 }
