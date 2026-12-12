@@ -13,11 +13,14 @@ export function BotStartIntro({
   onCreate,
   onTemplate,
   onImport,
+  guide,
   visible = true,
   firstBot = false,
 }: {
   visible?: boolean
   firstBot?: boolean
+  /** The way to a first Bot while a step before it is open: it shows above the buttons. */
+  guide?: ReactNode
   onCreate: () => void
   onTemplate: () => void
   onImport: () => void
@@ -79,6 +82,7 @@ export function BotStartIntro({
         </p>
       </Line>
       <Line index={3}>
+        {guide}
         <div className="mt-8 flex flex-wrap items-center gap-2">
           <Button onClick={onCreate}>
             <Plus className="size-4" strokeWidth={1.8} />

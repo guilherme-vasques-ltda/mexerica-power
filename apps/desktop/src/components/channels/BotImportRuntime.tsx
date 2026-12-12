@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Monitor } from 'lucide-react'
 
 import { t } from '../../i18n'
 import { listedAgents } from '../../lib/agentName'
+import { openAgentSetup } from '../../views/onboarding/setup/agentSetupStore'
 import { agentDisplayName } from '../../views/settings/agentPresentation'
 import { pausedBoxLabel } from '../agent/panel/runtimeControlSignOut'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
+import { Button } from '../ui/button'
 import { StatusDot } from '../ui/status-dot'
 
 /**
@@ -26,12 +29,15 @@ export function useBotRuntimeCard(teamId: string, targetId?: string) {
       card: (
         <section
           role="status"
-          className="space-y-1 rounded-lg border border-status-warning p-3 text-sm"
+          className="space-y-2 rounded-lg border border-status-warning p-3 text-sm"
         >
-          <p className="font-medium">{t('No runtime yet')}</p>
+          <p className="font-medium">{t('No AI connected yet')}</p>
           <p className="text-secondary">
-            {t('A Bot needs a runtime to run on. Add a computer in Settings › Computers first.')}
+            {t('Your Bots need an AI to think with. Connect one to continue.')}
           </p>
+          <Button size="sm" onClick={() => openAgentSetup(teamId)}>
+            {t('Connect your AI')}
+          </Button>
         </section>
       ),
     }

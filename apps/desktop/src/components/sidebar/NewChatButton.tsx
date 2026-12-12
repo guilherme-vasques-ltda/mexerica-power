@@ -1,13 +1,21 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { Bot, Plus, Users } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { useStableCallback } from '../../hooks/useStableCallback'
 import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
+import {
+  clearConnectOnLanding,
+  clearFirstBotDraft,
+  peekFirstBotDraft,
+  wantsConnectOnLanding,
+} from '../../mexerica/first-use/firstBotDraft'
+import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
@@ -24,7 +32,7 @@ import {
   LazyBotImportDialog,
   LazyBotTemplateDialog,
   LazyBotTemplatePicker,
-  LazyLocalAgentSetupCards,
+  LazyConnectAiStep,
   LazyNewGroupChatDialog,
 } from './NewChatLazyDialogs'
 
@@ -44,12 +52,19 @@ export function NewChatButton({
   firstBot?: boolean
   onCreated: (sessionId: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const [connecting, setConnecting] = useState(false)
+  // A tour that ended without an AI lands here, on the first Bot, with "Connect your AI" open.
+  const [open, setOpen] = useState(() => empty && wantsConnectOnLanding())
+  const [connecting, setConnecting] = useState(() => empty && wantsConnectOnLanding())
+  // Counts the AIs that became ready while connecting, so the form goes on with the Bot it held.
+  const [connected, setConnected] = useState(0)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
+
+  useEffect(() => {
+    if (empty) clearConnectOnLanding()
+  }, [empty])
   const created = (sessionId: string) => {
     setOpen(false)
     onCreated(sessionId)
@@ -62,6 +77,15 @@ export function NewChatButton({
           firstBot={firstBot}
           visible={visible}
           onCreate={() => setOpen(true)}
+          guide={
+            <FirstUseGuide
+              teamId={teamId}
+              onConnectAi={() => {
+                setConnecting(true)
+                setOpen(true)
+              }}
+            />
+          }
           onTemplate={() => setPickerOpen(true)}
           onImport={() => setImportOpen(true)}
         />
@@ -89,7 +113,7 @@ export function NewChatButton({
       {open && (
         <Modal
           open
-          title={connecting ? t('Connect a runtime') : t('New Bot')}
+          title={connecting ? t('Connect your AI') : t('New Bot')}
           appearance="prompt"
           width={connecting ? 600 : 440}
           onClose={() => (connecting ? setConnecting(false) : setOpen(false))}
@@ -97,11 +121,11 @@ export function NewChatButton({
           <div className="titlebar-no-drag px-5 pt-1 pb-5">
             {connecting && (
               <div className="space-y-4 pt-3">
-                <LazyLocalAgentSetupCards
+                <LazyConnectAiStep
                   teamId={teamId}
-                  onCloud={() => {
+                  onReady={() => {
                     setConnecting(false)
-                    setOpen(false)
+                    setConnected((count) => count + 1)
                   }}
                 />
                 <div className="flex justify-end">
@@ -116,6 +140,7 @@ export function NewChatButton({
                 teamId={teamId}
                 onCreated={created}
                 onNeedRuntime={() => setConnecting(true)}
+                connected={connected}
               />
               <div className="mt-3 flex flex-wrap gap-1">
                 <Button
@@ -185,16 +210,21 @@ function NewBotForm({
   teamId,
   onCreated,
   onNeedRuntime,
+  connected,
 }: {
   teamId: string
   onCreated: (sessionId: string) => void
   onNeedRuntime: () => void
+  /** Goes up each time an AI was connected from here: the Bot is then made, as asked. */
+  connected: number
 }) {
   // A Mexeriquinha as the server would derive one, picked here and sent as the Bot's avatar, so
   // the face shown while the name is typed is the face the Bot has once it exists.
-  const [avatar, setAvatar] = useState(() => derivedMexeriquinha(crypto.randomUUID()))
+  const [avatar, setAvatar] = useState(
+    () => peekFirstBotDraft()?.avatar ?? derivedMexeriquinha(crypto.randomUUID()),
+  )
   const [background, setBackground] = useState<BotAvatarBackground>('none')
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => peekFirstBotDraft()?.name ?? '')
   const [busy, setBusy] = useState(false)
   const [coordinate, setCoordinate] = useState(false)
   // A new Bot is private until its maker makes it public.
@@ -212,6 +242,16 @@ function NewBotForm({
     runtimeInstancesLoading: loading,
     runtimeInstancesError: runtimeError,
   } = useNewConversationRuntime(teamId)
+
+  const resume = useStableCallback(() => void create())
+  const resumed = useRef(0)
+
+  // The AI is ready as soon as it is connected; its runtime lists a moment later.
+  useEffect(() => {
+    if (resumed.current === connected || !runtime || !usable(runtime) || runtime.deletion) return
+    resumed.current = connected
+    resume()
+  }, [connected, runtime, resume])
 
   async function create() {
     const title = name.trim()
@@ -247,6 +287,7 @@ function NewBotForm({
         }))
 
       setCreatedBot(bot)
+      clearFirstBotDraft()
       receiveAgentAvatars([bot], startedAt)
       // A Bot is talked to in its own chat: a channel with the Bot in it.
       channel.current ??= await createBotChannel(teamId, bot.sessionId)
