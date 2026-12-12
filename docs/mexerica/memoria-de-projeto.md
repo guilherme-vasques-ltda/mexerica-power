@@ -15,6 +15,16 @@ A memória é o que o Mexerica sabe sobre o projeto para ajudar nas próximas ta
 
 Desativar o uso da memória mantém o agrupamento, os vínculos e as anotações. Remove os resumos derivados locais. **Remover projeto** apaga do catálogo o agrupamento, as notas, os vínculos e as decisões. As tarefas, pastas e fontes originais continuam disponíveis. As tarefas existentes voltam a seguir o agrupamento por caminho.
 
+## Usar em outro computador ou com colegas
+
+Por padrão, agrupar pastas cria somente um projeto local. Para compartilhar uma parte dele, abra **Configurações → Memórias → Projetos → Criar projeto sincronizado**. Comece com um texto em branco ou use **Escolher texto local para copiar** para trazer um nome, uma nota ou uma decisão por vez. Revise o que será enviado e use **Salvar e sincronizar**. O primeiro registro só tem o proprietário. Acrescente leitores ou editores em **Quem tem acesso**. Só o proprietário gerencia permissões e exclui a cópia do servidor.
+
+Em cada computador, agrupe as pastas locais correspondentes e use **Vincular um projeto sincronizado** no editor do projeto. Assim, a API em um computador e a interface em outro podem consultar as mesmas decisões do Titanos. O vínculo usa um identificador e permissões próprios. Um nome igual, uma pasta ou o acesso ao Drive não dão acesso à memória compartilhada.
+
+Cada consulta elegível lê o texto vigente com a sessão da pessoa. Se o servidor estiver indisponível ou o acesso tiver sido retirado, o Desktop dispensa a parte compartilhada. Não existe cópia de contingência da nota sincronizada no catálogo local. Os caminhos, códigos, arquivos e rascunhos privados permanecem no dispositivo. O modelo selecionado ainda recebe os trechos autorizados da tarefa. Uma alteração concorrente exige reabrir o projeto e revisar a versão atual.
+
+Cada pessoa pode ter até 100 projetos sincronizados por equipe, com até 40 colaboradores por projeto, 800 caracteres de notas e 24 decisões de até 500 caracteres. Excluir a cópia sincronizada preserva os arquivos e as notas locais. Apagar o agrupamento local preserva a cópia no servidor. Para conhecer pausa, tarefas temporárias e outros escopos, veja [Memórias no Mexerica](memoria.md).
+
 ## O que se atualiza sozinho
 
 - O Desktop verifica as fontes ao salvar um projeto ativo, consultar as fontes e atender uma solicitação elegível. O resumo por pasta usa o primeiro parágrafo útil de `README.md` e uma projeção de `package.json` com nomes de pacotes, linguagem e bibliotecas reconhecidas. A impressão digital do conteúdo evita gerar o mesmo resumo novamente. A leitura é local, sem modelo adicional.

@@ -1,0 +1,74 @@
+{
+  "pessoa": [
+    ["Meu fuso horário é Recife", "time zone"],
+    ["Prefiro agendar reuniões de manhã", "meeting schedule"],
+    ["O idioma padrão dos relatórios é português", "report language"],
+    ["Minha função é gerente de vendas", "cargo comercial"],
+    ["Alergias não devem ser incluídas em notas gerais", "notes policy"],
+    ["Uso atalhos de teclado no editor", "atalhos"],
+    ["Meu endereço de entrega fica no escritório", "shipping destination"],
+    ["Escreva respostas curtas e objetivas", "respostas"],
+    ["Meu nome de exibição é Bia", "display name"],
+    ["As notificações chegam pelo aplicativo", "notificações"]
+  ],
+  "empresa": [
+    ["O plantão começa na sexta", "on call rotation"],
+    ["Integração de funcionários dura dois dias", "employee onboarding"],
+    ["A política de reembolso exige comprovante", "refund rules"],
+    ["A folha de pagamento fecha no dia vinte", "payroll"],
+    ["Preserve o histórico dos contratos", "legal agreements"],
+    ["As férias precisam de aprovação", "férias"],
+    ["O prazo de atendimento é de duas horas", "service response deadline"],
+    ["O orçamento anual inclui viagens", "orçamento"],
+    ["Training records are stored in the shared drive", "treinamento"],
+    ["O cadastro de fornecedores requer documento", "fornecedores"]
+  ],
+  "projeto": [
+    ["O banco de dados do site é PostgreSQL", "database"],
+    ["O procedimento de implantação usa a esteira automatizada", "deploy pipeline"],
+    ["A interface usa componentes React", "frontend"],
+    ["O serviço de pagamentos recebe eventos", "billing backend"],
+    ["O ambiente de homologação é isolado", "staging"],
+    ["A API de cadastro valida o formulário", "formulário"],
+    ["O aplicativo móvel usa Flutter", "mobile app"],
+    ["A compilação do desktop usa Vite", "compilação desktop"],
+    ["Publicamos versões por etapas", "release"],
+    ["A autenticação usa passkeys", "autenticação"]
+  ],
+  "bot": [
+    ["O robô confere faturas na segunda", "invoice check"],
+    ["A rotina de cobrança deve aguardar autorização", "billing approval"],
+    ["O estoque precisa de conferência diária", "inventory"],
+    ["O assistente registra falhas de conexão", "network errors"],
+    ["Gerar resumo da conversa no encerramento", "chat summary"],
+    ["A reconciliação bancária está pendente", "bancária"],
+    ["O agente seleciona pedidos em atraso", "late orders"],
+    ["Lembretes seguem o calendário local", "calendário"],
+    ["Backup copies must be verified weekly", "cópias de segurança"],
+    ["O robô acompanha tickets de suporte", "suporte"]
+  ],
+  "canal": [
+    ["A decisão do grupo foi lançar na terça", "group decision"],
+    ["A responsabilidade da revisão ficou com Lia", "review owner"],
+    ["O prazo da entrega mudou para janeiro", "deadline"],
+    ["A ata fica no espaço compartilhado", "meeting minutes"],
+    ["O canal de incidentes usa um formulário", "outage response"],
+    ["Ainda falta confirmar a sala do evento", "sala"],
+    ["O comitê votou a favor da expansão", "committee vote"],
+    ["Os avisos de manutenção são públicos", "manutenção"],
+    ["O parceiro pediu uma demonstração", "partner demo"],
+    ["A pauta inclui renegociação", "renegociação"]
+  ],
+  "global": [
+    ["Nunca divulgue credenciais de acesso", "credentials"],
+    ["Confirme antes de publicar arquivos", "file publishing"],
+    ["O guia de acessibilidade explica contraste", "accessibility guide"],
+    ["As instruções de segurança têm precedência", "safety instructions"],
+    ["A biblioteca de métodos é versionada", "method library"],
+    ["O assistente preserva a privacidade", "privacidade"],
+    ["As atualizações automáticas exigem verificação", "automatic updates"],
+    ["Os modelos suportam ferramentas", "ferramentas"],
+    ["A documentação inclui exemplos de uso", "usage examples"],
+    ["Uma ação irreversível pede confirmação", "confirmação"]
+  ]
+}
