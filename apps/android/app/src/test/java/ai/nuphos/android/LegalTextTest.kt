@@ -16,7 +16,7 @@ class LegalTextTest {
         "profile_deletion_body", "profile_deletion_request_note", "profile_deletion_saved", "profile_withdraw_body",
         "shell_voice_prompt_help",
     )
-    private val REVIEWED = setOf("values-zh-rTW", "values-zh-rCN", "values-pt-rBR")
+    private val REVIEWED = setOf("values-zh-rTW", "values-zh-rCN", "values-pt-rBR", "values-pt")
     private val values = File(System.getProperty("nuphos.strings")!!)
 
     @Test fun legalTextIsTranslatedOnlyInReviewedLanguages() {
