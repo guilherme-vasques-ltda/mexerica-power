@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup cifrado do servidor: banco (mongodump), arquivos do RustFS, o .env da
+# Backup cifrado do servidor: banco (mongodump), arquivos do RustFS e dos bots, o .env da
 # pilha e a credencial do tunel. Tudo vira um unico arquivo cifrado com a chave
 # publica do age, que vai para um bucket S3 compativel. Depois aplica a
 # retencao (guarda os MANTER mais novos). Passo a passo no README.md ao lado.
@@ -210,6 +210,19 @@ if [ "$PAUSADO" = 1 ]; then
 fi
 log "arquivos: $(wc -l <"$PASTA/arquivos/arquivos.sha256") arquivos, $(du -h "$PASTA/arquivos/arquivos.tar.gz" | cut -f1)"
 
+# Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio do backend, fora do
+# RustFS. Copiado sem pausar o backend; veja copiar_bots no lib.sh.
+ETAPA=arquivos-dos-bots
+BOTS=$(volume_bots "$JSON_PILHA") || falha 4 "nao consegui ler na receita a pasta dos arquivos dos bots"
+[ "$BOTS" != "?" ] || falha 4 "a pasta dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR) do backend nao e um volume nomeado; o backup so sabe copiar volume"
+VOLUME_BOTS=${BOTS%%$'\t'*}
+if [ -n "$VOLUME_BOTS" ]; then
+  docker volume inspect "$VOLUME_BOTS" >/dev/null 2>&1 </dev/null || falha 4 "nao achei o volume $VOLUME_BOTS dos arquivos dos bots"
+  mkdir -p "$PASTA/arquivos-bots"
+  copiar_bots "$VOLUME_BOTS" "$IMAGEM_MONGO" "$PASTA/arquivos-bots" || falha 4 "nao consegui copiar os arquivos dos bots ($VOLUME_BOTS)"
+  log "arquivos dos bots: $(wc -l <"$PASTA/arquivos-bots/arquivos.sha256") arquivos, $(du -h "$PASTA/arquivos-bots/arquivos.tar.gz" | cut -f1)"
+fi
+
 # Arquivos de transferencia e skills guardados fora da pilha (no R2): baixa
 # uma copia de cada bucket. O R2 nao guarda versoes, entao esta copia e a unica
 # volta para um arquivo apagado ou trocado la.
@@ -236,6 +249,7 @@ agora=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
   echo "oplog: ${oplog[*]:+sim}"
   echo "tunel: ${TUNEL_DIR:+sim}"
   echo "arquivos_fora: ${LOJAS_FORA[*]}"
+  echo "arquivos_bots: ${VOLUME_BOTS:+sim}"
   echo "chave_publica_id: $CHAVE_ID"
 } >"$PASTA/MANIFESTO.txt"
 (cd "$PASTA" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$TRABALHO_DIR/SOMAS.sha256"

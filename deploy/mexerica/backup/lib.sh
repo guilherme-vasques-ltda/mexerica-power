@@ -213,6 +213,50 @@ volume_em() {
   docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$2\"}}{{.Name}}{{end}}{{end}}" "$1"
 }
 
+# conferir_tar DESCRICAO OPCOES_DO_TAR...: recusa o pacote se ele tiver link,
+# arquivo especial, caminho absoluto ou "..". So le a lista; nao extrai nada.
+conferir_tar() {
+  local descricao=$1 tipos nomes
+  shift
+  tipos=$(tar -tv --quoting-style=escape "$@" | cut -c1 | sort -u | tr -d '\n') ||
+    falha 4 "nao consegui ler $descricao; nada foi alterado"
+  case $tipos in *[!d-]*) falha 4 "$descricao tem link ou arquivo especial; recusado, nada foi alterado" ;; esac
+  nomes=$(tar -t --quoting-style=escape "$@") || falha 4 "nao consegui ler $descricao; nada foi alterado"
+  ! grep -Eq '^/|(^|/)\.\.(/|$)' <<<"$nomes" ||
+    falha 4 "$descricao tem caminho absoluto ou com '..'; recusado, nada foi alterado"
+}
+
+# volume_bots JSON: volume e chave dele na receita (separados por tab) montado
+# na pasta dos arquivos dos bots do backend (MEXERICA_BOT_STORAGE_DIR). Vazio se
+# a receita nao tem essa pasta; "?" se a pasta nao e um volume nomeado.
+volume_bots() {
+  jq -r '. as $r | ($r.services.backend.environment.MEXERICA_BOT_STORAGE_DIR // "") as $d
+    | if $d == "" then "" else
+        ([($r.services.backend.volumes // [])[] | select(.target == $d)][0] // null) as $v
+        | if $v != null and $v.type == "volume" then "\($r.volumes[$v.source].name // $v.source)\t\($v.source)" else "?" end
+      end' <<<"$1"
+}
+
+# copiar_bots VOLUME IMAGEM PASTA: copia o volume dos arquivos dos bots para
+# PASTA/arquivos.tar.gz, sem os .<nome>.partial (envios ainda no meio; o backend
+# so troca um arquivo pronto por rename), e escreve PASTA/arquivos.sha256 a
+# partir da propria copia, para a soma valer para o que foi guardado mesmo com o
+# backend gravando ao lado. Para (codigo 4) antes de abrir a copia se ela tiver
+# link ou arquivo especial, que a restauracao recusaria: o backup falha no dia
+# dele, nao no dia de restaurar. O tar sai 1 quando um arquivo muda ou some
+# durante a leitura; isso nao e erro aqui.
+copiar_bots() {
+  local volume=$1 imagem=$2 pasta=$3
+  docker run --rm --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
+    'tar -C /origem --exclude=".*.partial" --warning=no-file-changed --warning=no-file-removed -cf - .; [ $? -le 1 ]' \
+    </dev/null | gzip -1 >"$pasta/arquivos.tar.gz" || return 1
+  conferir_tar "a copia dos arquivos dos bots ($volume)" -zf "$pasta/arquivos.tar.gz"
+  mkdir "$pasta/conferencia" || return 1
+  tar -C "$pasta/conferencia" --no-same-owner -xzf "$pasta/arquivos.tar.gz" || return 1
+  (cd "$pasta/conferencia" && find . -type f -print0 | sort -z | xargs -0r sha256sum) >"$pasta/arquivos.sha256" || return 1
+  chmod -R u+rwX "$pasta/conferencia" && rm -rf "$pasta/conferencia"
+}
+
 # contar_documentos COMANDO...: uma linha "banco.colecao quantidade" por
 # colecao, fora admin, local e config. COMANDO roda o mongosh dentro do mongo.
 contar_documentos() {
