@@ -1,0 +1,76 @@
+import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
+
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+
+import { bergaSupported, readBrief, readRoute, readTower } from './client'
+
+/** Every BERGA read is the viewer's own: under the team and the person, never shared between them. */
+export const bergaKeys = {
+  all: (teamId: string, userId: string) => [...queryKeys.team(teamId), 'berga', userId] as const,
+  capabilities: (teamId: string, userId: string) =>
+    [...bergaKeys.all(teamId, userId), 'capabilities'] as const,
+  tower: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'tower'] as const,
+  brief: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'brief'] as const,
+  route: (teamId: string, userId: string, botId: string) =>
+    [...bergaKeys.all(teamId, userId), 'route', botId] as const,
+}
+
+const POLL_MS = 30_000
+
+export const bergaCapabilitiesQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: bergaKeys.capabilities(teamId, userId),
+    queryFn: () => bergaSupported(teamId),
+    staleTime: 300_000,
+    refetchInterval: 300_000,
+    retry: false,
+  })
+
+export const towerQuery = (teamId: string, userId: string) =>
+  infiniteQueryOptions({
+    queryKey: bergaKeys.tower(teamId, userId),
+    queryFn: ({ pageParam }) => readTower(teamId, pageParam || undefined),
+    initialPageParam: '',
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    refetchInterval: POLL_MS,
+  })
+
+export const briefQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: bergaKeys.brief(teamId, userId),
+    queryFn: () => readBrief(teamId),
+    refetchInterval: 60_000,
+  })
+
+export const routeQuery = (teamId: string, userId: string, botId: string) =>
+  queryOptions({
+    queryKey: bergaKeys.route(teamId, userId, botId),
+    queryFn: () => readRoute(teamId, botId),
+  })
+
+/** Whether a notice may interrupt now, and whether focus holds the rest, for the rail's mark. */
+export function useBergaAttention(teamId: string, userId: string, enabled: boolean) {
+  const brief = useQuery({ ...briefQuery(teamId, userId), enabled }, queryClient)
+
+  return {
+    urgent: enabled && brief.data?.interrupt === true,
+    focus: enabled && brief.data?.preferences.focus === true,
+  }
+}
+
+/**
+ * Whether this team's server offers BERGA to the signed-in person. Old servers, signed-out
+ * windows and failed checks all say no, so nothing of BERGA shows.
+ */
+export function useBergaEnabled(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data === true
+}

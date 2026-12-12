@@ -15,11 +15,12 @@ import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { getAgentDevice } from '@/lib/agent/devices/store'
 import { getSystemPrompt } from '@/lib/agent/system-prompt'
-import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
+import { COMPUTER_CARDS } from '@/lib/agent/tools-skilled/decision-tools'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
+import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import {
   buildDiagramMessage,
@@ -46,6 +47,7 @@ import { runtimeLabel } from './runtime-provider'
 import type { OpenAbProvider } from './runtime-provider'
 
 export type PreviewPromptArgs = {
+  coordinationOnly?: boolean
   provider?: OpenAbProvider
   userId: string
   conversationOwnerUserId?: string
@@ -247,6 +249,11 @@ export async function withPageContext(
 
 /** The text appended to Claude Code's system prompt for one conversation. */
 export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
+  if (args.coordinationOnly) {
+    const preferences = await loadInstructionsBlock(args.teamId, args.userId)
+
+    return [preferences, bergaInstructions()].filter(Boolean).join('\n\n')
+  }
   const [base, cloudAccess, instructions, where, taskName, channels] = await Promise.all([
     getSystemPrompt(args.locale),
     credentialAndPermissionWallSections(args).catch(() => ({

@@ -1,0 +1,93 @@
+import { describe, expect, test } from 'bun:test'
+
+import { config } from '@/config'
+
+import { catalogBerga } from './routing'
+import { routingSources } from './routing-candidates'
+import { routePolicies } from './routing-policy'
+import { now, routingTeam } from './routing-test-support'
+
+import type { AgentConversation } from '@/lib/agent/db/shared'
+
+const publicBots = config.mexericaPublicBots.enabled
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA catalog in MongoDB', () => {
+  const { teamId, mateId, scope, bot } = routingTeam()
+
+  test('the catalog lists own Bots, and public ones only while public Bots are on, without private data', async () => {
+    let probed = 0
+
+    routingSources.fetchRuntimeQuota = () => {
+      probed++
+
+      return Promise.reject(new Error('the catalog must not read quotas through routing'))
+    }
+    const own = await bot({
+      title: 'Inbox',
+      avatar: 'pomarca',
+      credentialAccess: {
+        githubInstallationIds: ['inst-123'],
+        awsRoleIds: [],
+        personalCredentialIds: ['linear'],
+        mcpServerIds: ['srv-9'],
+      } as unknown as AgentConversation['credentialAccess'],
+      workspace: { kind: 'folder', path: '/Users/gui/secreto', runtimeId: 'cloud' },
+    })
+    const homeless = await bot({ title: 'Sem máquina', runtimeId: undefined })
+    const pub = await bot({ userId: mateId, title: 'Público', public: true })
+    const hidden = await bot({ userId: mateId, title: 'Privado do colega' })
+
+    await routePolicies().insertOne({
+      teamId,
+      userId: mateId,
+      botId: pub.sessionId,
+      summary: 'Atende clientes',
+      capabilities: ['atendimento'],
+      runtimeIds: ['segredo-do-colega'],
+      revision: 1,
+      updatedAt: now,
+      updatedBy: mateId,
+    })
+    const slack = await bot({ title: 'Do Slack', external: 'slack' })
+
+    expect((await catalogBerga(scope)).map((entry) => entry.botId)).not.toContain(pub.sessionId)
+    config.mexericaPublicBots.enabled = true
+    const catalog = await catalogBerga(scope).finally(() => {
+      config.mexericaPublicBots.enabled = publicBots
+    })
+    const byId = new Map(catalog.map((entry) => [entry.botId, entry]))
+    const text = JSON.stringify(catalog)
+
+    expect(byId.get(own.sessionId)).toMatchObject({
+      name: 'Inbox',
+      access: 'delegate',
+      owned: true,
+      runtimeId: 'cloud',
+      runtime: 'Nuvem do time',
+      provider: 'claude-code',
+      busy: false,
+      rule: 'Sem regra: usa a máquina e o modelo do próprio Bot.',
+    })
+    expect(byId.get(own.sessionId)?.capabilities).toEqual(
+      expect.arrayContaining(['pomarca', 'diretoria', 'github', 'linear', 'mcp', 'project-folder']),
+    )
+    expect(byId.get(own.sessionId)?.capabilities).not.toContain('aws')
+    expect(byId.get(homeless.sessionId)).toMatchObject({
+      ready: false,
+      unavailable: 'runtime_missing',
+    })
+    expect(byId.get(pub.sessionId)).toMatchObject({
+      access: 'group',
+      owned: false,
+      summary: 'Atende clientes',
+    })
+    expect(byId.get(pub.sessionId)?.capabilities).toContain('atendimento')
+    expect(byId.get(pub.sessionId)).not.toHaveProperty('runtimeId')
+    expect(byId.get(pub.sessionId)).not.toHaveProperty('rule')
+    expect(byId.has(hidden.sessionId)).toBe(false)
+    expect(byId.has(slack.sessionId)).toBe(false)
+    for (const secret of ['SEGREDO', 'inst-123', 'srv-9', '/Users/gui', 'segredo-do-colega'])
+      expect(text).not.toContain(secret)
+    expect(probed).toBe(0)
+  })
+})

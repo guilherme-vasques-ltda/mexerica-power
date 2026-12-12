@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -56,6 +57,7 @@ const TEAM = '64b5f1c2e4b0a1d2c3e4f5a6'
 const VIEWER = '642802f4c38340345aa2384d'
 // Every list keeps agents and channels apart; see conversations-list-kind.test.ts.
 const READABLE = {
+  'metadata.source': { $ne: 'agent.berga' },
   $and: [readableByFilter(VIEWER)],
   kind: { $ne: 'channel' },
   external: { $exists: false },

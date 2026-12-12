@@ -1,0 +1,626 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { agentTriggers } from '@/lib/agent/trigger-db'
+import { closeDb, connectDb } from '@/lib/db'
+import { personalCredentials } from '@/models'
+
+import { bergaBrief, setupBergaBrief, updateBergaBrief } from './brief'
+import { noteBergaComposioEvent, noteBergaResourceEvent } from './brief-signals'
+import { briefPreferences, briefSignals } from './brief-store'
+
+import type { BriefDeps } from './brief'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { PullHealth } from '@/lib/agent/github-pull-health'
+import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { ComposioTriggerEvent } from '@/lib/composio-triggers'
+import type { PersonalCredential } from '@/models/personal-credentials'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const otherTeam = new ObjectId().toHexString()
+const alice = new ObjectId().toHexString()
+const bob = new ObjectId().toHexString()
+const aliceScope = { teamId: team, userId: alice }
+const bobScope = { teamId: team, userId: bob }
+const account = 'ca_alice'
+// 14:00 in São Paulo, outside the default quiet hours.
+const t0 = new Date('2026-12-11T17:00:00Z')
+const at = (minutes: number) => new Date(t0.getTime() + minutes * 60_000)
+const aliceSession = `berga-brief-${team}-alice`
+const noGit: Partial<BriefDeps> = { gitResource: () => Promise.resolve(null) }
+
+async function credentialFor(userId: string, teamId: string) {
+  const _id = new ObjectId()
+
+  await personalCredentials().insertOne({
+    _id,
+    userId,
+    teamId,
+    composioAccountId: account,
+  } as unknown as PersonalCredential)
+
+  return String(_id)
+}
+
+async function triggerFor(
+  userId: string,
+  event: ComposioTriggerEvent,
+  config: Record<string, number | string> = {},
+  name = 'Agenda',
+): Promise<AgentTrigger> {
+  const trigger: AgentTrigger = {
+    _id: new ObjectId(),
+    userId,
+    teamId: team,
+    name,
+    triggerType: 'composio',
+    composio: {
+      event,
+      credentialId: await credentialFor(userId, team),
+      connectedAccountId: account,
+      config,
+      triggerInstanceId: `ti_${new ObjectId().toHexString()}`,
+    },
+    targetSessionId: aliceSession,
+    messageTemplate: '',
+    enabled: true,
+    createdAt: t0,
+    updatedAt: t0,
+  }
+
+  await agentTriggers().insertOne(trigger)
+
+  return trigger
+}
+
+const calendarOn = (scope = aliceScope) =>
+  updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+
+const event = (name: ComposioTriggerEvent, ids: Record<string, string>) => ({
+  event: name,
+  ...ids,
+})
+
+const briefAt = (minutes: number, scope = aliceScope, deps: Partial<BriefDeps> = noGit) =>
+  bergaBrief(scope, { now: at(minutes), deps })
+
+const meetings = async (minutes: number) =>
+  (await briefAt(minutes)).items.filter((item) => item.source === 'calendar')
+
+const meetingTitled = async (minutes: number, title: string) =>
+  (await meetings(minutes)).find((item) => item.title === title)
+
+describe.skipIf(!mongoEnabled)('BERGA brief in Mongo', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await setupBergaBrief()
+    await agentConversations().insertOne({
+      sessionId: aliceSession,
+      userId: alice,
+      teamId: team,
+      title: 'Agenda',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: t0,
+      lastActiveAt: t0,
+    })
+  })
+
+  afterAll(async () => {
+    for (const teamId of [team, otherTeam]) {
+      await briefSignals().deleteMany({ teamId })
+      await briefPreferences().deleteMany({ teamId })
+      await agentTriggers().deleteMany({ teamId })
+      await personalCredentials().deleteMany({ teamId })
+      await agentConversations().deleteMany({ teamId })
+    }
+    await closeDb()
+  })
+
+  test('nothing is kept from a source the person did not opt into', async () => {
+    const soon = await triggerFor(alice, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 15,
+    })
+
+    await noteBergaComposioEvent(
+      soon,
+      event('google-calendar.event_starting_soon', { event_id: 'no-consent' }),
+      t0,
+    )
+    expect(await briefSignals().countDocuments(aliceScope)).toBe(0)
+    const brief = await briefAt(0)
+
+    expect(brief.preferences.calendar).toBe(false)
+    expect(brief.preferencesSaved).toBe(false)
+    expect(brief.sources.calendar).toBe('off')
+    await agentTriggers().deleteOne({ _id: soon._id })
+  })
+
+  test('T-15 and T-4 alerts of one meeting share one card, deduplicated', async () => {
+    await calendarOn()
+    const fifteen = await triggerFor(alice, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 15,
+    })
+    const four = await triggerFor(alice, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 4,
+    })
+    const payload = event('google-calendar.event_starting_soon', {
+      event_id: 'm1',
+      calendar_id: 'primary',
+    })
+
+    await noteBergaComposioEvent(fifteen, payload, t0)
+    // A redelivery and the other Trigger's alert confirm the same start.
+    await noteBergaComposioEvent(fifteen, payload, at(0.5))
+    await noteBergaComposioEvent(four, payload, at(11))
+
+    const docs = await briefSignals()
+      .find({ ...aliceScope, source: 'calendar' })
+      .toArray()
+
+    expect(docs).toHaveLength(1)
+    expect([...(docs[0]?.leads ?? [])].sort((a, b) => a - b)).toEqual([4, 15])
+    const early = await meetings(1)
+
+    expect(early).toHaveLength(1)
+    expect(early[0]).toMatchObject({ kind: 'meeting', urgent: false, sessionId: aliceSession })
+    expect(early[0]?.title).toBe('Reunião às 14:15')
+    expect(early[0]?.suggestion).toContain('pauta')
+    expect(early[0]?.detail).toContain('pauta')
+    const late = await meetings(12)
+
+    expect(late[0]).toMatchObject({ urgent: true, held: false })
+    expect(late[0]?.suggestion).toBeUndefined()
+    expect(late[0]?.id).not.toBe(early[0]?.id)
+    expect((await briefAt(12)).interrupt).toBe(true)
+    expect(await meetings(15)).toHaveLength(0)
+
+    // Focus holds the alert: listed, never interrupting.
+    await updateBergaBrief(aliceScope, { preferences: { focus: true } }, { now: t0, deps: noGit })
+    expect((await meetings(12))[0]).toMatchObject({ urgent: false, held: true })
+    await updateBergaBrief(aliceScope, { preferences: { focus: false } }, { now: t0, deps: noGit })
+
+    // Dismissing the T-15 card does not hide the T-4 one.
+    await updateBergaBrief(aliceScope, { dismissId: early[0]!.id }, { now: at(1), deps: noGit })
+    expect(await meetings(1)).toHaveLength(0)
+    expect(await meetings(12)).toHaveLength(1)
+  })
+
+  test('a reschedule voids the old time and a cancellation silences late alerts', async () => {
+    await briefSignals().deleteMany({ ...aliceScope, source: 'calendar' })
+    const soon = await triggerFor(alice, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 15,
+    })
+    const updated = await triggerFor(alice, 'google-calendar.event_updated')
+    const canceled = await triggerFor(alice, 'google-calendar.event_canceled')
+    const ids = { event_id: 'm2' }
+
+    await noteBergaComposioEvent(soon, event('google-calendar.event_starting_soon', ids), t0)
+    await noteBergaComposioEvent(updated, event('google-calendar.event_updated', ids), at(2))
+    let cards = (await meetings(3)).filter((item) => item.id.includes('changed'))
+
+    expect(cards).toHaveLength(1)
+    expect(cards[0]?.urgent).toBe(false)
+    // The old start would have been imminent now; it is gone.
+    expect((await meetings(12)).some((item) => item.title.startsWith('Reunião em'))).toBe(false)
+
+    // The new start arrives as a new alert.
+    await noteBergaComposioEvent(soon, event('google-calendar.event_starting_soon', ids), at(30))
+    cards = await meetings(31)
+    expect(cards.some((item) => item.title === 'Reunião às 14:45')).toBe(true)
+
+    await noteBergaComposioEvent(canceled, event('google-calendar.event_canceled', ids), at(32))
+    await noteBergaComposioEvent(soon, event('google-calendar.event_starting_soon', ids), at(33))
+    expect((await meetings(34)).some((item) => item.title === 'Reunião às 14:45')).toBe(false)
+    expect((await briefSignals().findOne({ ...aliceScope, key: `cal:${account}:m2` }))?.kind).toBe(
+      'meeting_canceled',
+    )
+  })
+
+  test('a card drops once its Trigger or credential is gone, and says when paused', async () => {
+    const soon = await triggerFor(alice, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 30,
+    })
+
+    await noteBergaComposioEvent(
+      soon,
+      event('google-calendar.event_starting_soon', { event_id: 'm3' }),
+      t0,
+    )
+
+    expect(await meetingTitled(1, 'Reunião às 14:30')).toBeDefined()
+    await agentTriggers().updateOne({ _id: soon._id }, { $set: { enabled: false } })
+    expect((await meetingTitled(1, 'Reunião às 14:30'))?.unverified.join(' ')).toContain('pausado')
+    await personalCredentials().deleteOne({ _id: new ObjectId(soon.composio!.credentialId) })
+    expect(await meetingTitled(1, 'Reunião às 14:30')).toBeUndefined()
+  })
+
+  test('mail counts each message once and claims nothing about its content', async () => {
+    await updateBergaBrief(aliceScope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    const bills = await triggerFor(alice, 'gmail.new_message', {}, 'Faturas')
+
+    await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'x1' }), t0)
+    await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'x1' }), at(1))
+    let mail = (await briefAt(2)).items.filter((item) => item.source === 'email')
+
+    expect(mail).toHaveLength(1)
+    expect(mail[0]?.title).toBe('1 e-mail novo em “Faturas”')
+    expect(mail[0]?.unverified.join(' ')).toContain('vencimento')
+    await updateBergaBrief(aliceScope, { dismissId: mail[0]!.id }, { now: at(2), deps: noGit })
+    expect((await briefAt(2)).items.filter((item) => item.source === 'email')).toHaveLength(0)
+
+    await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'x2' }), at(3))
+    mail = (await briefAt(4)).items.filter((item) => item.source === 'email')
+    expect(mail[0]?.title).toBe('2 e-mails novos em “Faturas”')
+    // No serialized content of the event is kept.
+    const doc = await briefSignals().findOne({ ...aliceScope, source: 'email' })
+
+    expect(Object.keys(doc ?? {})).not.toContain('subject')
+    expect(doc?.messageIds).toEqual(['x1', 'x2'])
+  })
+
+  test('nobody else sees or dismisses another person’s cards', async () => {
+    const own = await briefAt(1)
+    const id = own.items.find((item) => item.id.startsWith('s.'))!.id
+
+    await calendarOn(bobScope)
+    expect((await briefAt(1, bobScope)).items.filter((item) => item.id.startsWith('s.'))).toEqual(
+      [],
+    )
+    expect(
+      (await briefAt(1, { teamId: otherTeam, userId: alice })).items.filter((item) =>
+        item.id.startsWith('s.'),
+      ),
+    ).toEqual([])
+    await expect(updateBergaBrief(bobScope, { dismissId: id }, { now: at(1) })).rejects.toThrow(
+      'Brief item not found',
+    )
+    expect((await briefAt(1)).items.some((item) => item.id === id)).toBe(true)
+  })
+
+  test('turning a source off removes what it left and rejects unknown fields', async () => {
+    await expect(
+      updateBergaBrief(aliceScope, { preferences: { calendar: true, slack: true } }),
+    ).rejects.toThrow()
+    await expect(
+      updateBergaBrief(aliceScope, { preferences: { timeZone: 'X/Y' } }),
+    ).rejects.toThrow()
+    const brief = await updateBergaBrief(
+      aliceScope,
+      { preferences: { calendar: false, quietStart: 60, quietEnd: 300 } },
+      { now: t0, deps: noGit },
+    )
+
+    expect(brief.preferences).toMatchObject({
+      calendar: false,
+      email: true,
+      quietStart: 60,
+      quietEnd: 300,
+    })
+    expect(brief.preferencesSaved).toBe(true)
+    expect(await briefSignals().countDocuments({ ...aliceScope, source: 'calendar' })).toBe(0)
+    expect(await briefSignals().countDocuments({ ...aliceScope, source: 'email' })).toBe(1)
+  })
+
+  test('GitHub events of one PR make one card, recovered once, blocked again as new', async () => {
+    const scope = { teamId: otherTeam, userId: alice }
+    const conversation = { sessionId: 'git-session', userId: alice, teamId: otherTeam }
+    const resource = { key: 'github/1/2/3', provider: 'github' as const }
+    let current: { title: string; state: string; health: PullHealth | null } = {
+      title: 'PR #3',
+      state: 'open',
+      health: 'checks_failed',
+    }
+    const deps: Partial<BriefDeps> = {
+      gitResource: () => Promise.resolve(current),
+      ownSessions: () => Promise.resolve(new Set(['git-session'])),
+    }
+
+    await noteBergaResourceEvent(conversation, { ...resource, health: 'checks_failed' }, t0)
+    expect(await briefSignals().countDocuments(scope)).toBe(0)
+    await updateBergaBrief(scope, { preferences: { git: true } }, { now: t0, deps })
+    for (const minute of [0, 1, 2])
+      await noteBergaResourceEvent(
+        conversation,
+        { ...resource, health: 'checks_failed' },
+        at(minute),
+      )
+    expect(await briefSignals().countDocuments(scope)).toBe(1)
+    let git = (await bergaBrief(scope, { now: at(3), deps })).items.filter((i) =>
+      i.kind.startsWith('git_'),
+    )
+
+    expect(git).toHaveLength(1)
+    expect(git[0]).toMatchObject({ kind: 'git_blocked', sessionId: 'git-session' })
+    const blockedId = git[0]!.id
+
+    await updateBergaBrief(scope, { dismissId: blockedId }, { now: at(3), deps })
+    current = { ...current, health: null }
+    await noteBergaResourceEvent(conversation, { ...resource, health: null }, at(4))
+    git = (await bergaBrief(scope, { now: at(5), deps })).items.filter((i) =>
+      i.kind.startsWith('git_'),
+    )
+    expect(git[0]?.kind).toBe('git_recovered')
+
+    current = { ...current, health: 'checks_failed' }
+    await noteBergaResourceEvent(conversation, { ...resource, health: 'checks_failed' }, at(6))
+    git = (await bergaBrief(scope, { now: at(7), deps })).items.filter((i) =>
+      i.kind.startsWith('git_'),
+    )
+    expect(git[0]?.kind).toBe('git_blocked')
+    expect(git[0]?.id).not.toBe(blockedId)
+  })
+
+  test('a consented source that cannot watch says so instead of “all clear”', async () => {
+    const brief = await updateBergaBrief(bobScope, { preferences: { email: true } }, { now: t0 })
+
+    expect(brief.sources.email).toBe('no_trigger')
+    expect(brief.items.some((item) => item.id === 'source.email.no_trigger')).toBe(true)
+  })
+
+  test('summary of visible Tasks, open decisions and an adaptive cadence', async () => {
+    const scope = { teamId: team, userId: bob }
+    const task = (id: string, userId: string, status: string, extra = {}) => ({
+      sessionId: `${team}-${id}`,
+      userId,
+      teamId: team,
+      title: id,
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: t0,
+      lastActiveAt: t0,
+      taskReport: { id, status, summary: 'private', at: at(-60) },
+      ...extra,
+    })
+
+    await agentConversations().insertMany([
+      task('own-blocked', bob, 'blocked'),
+      task('own-done', bob, 'done'),
+      task('alice-private', alice, 'failed'),
+      task('archived', bob, 'waiting', { archivedAt: t0 }),
+      {
+        ...task('asks', bob, 'waiting'),
+        inputRequests: [
+          { id: 'q1', askedAt: at(-5), status: 'open' },
+          { id: 'q2', askedAt: at(-4), status: 'open', snoozedUntil: at(600) },
+        ],
+      },
+      {
+        ...task('alice-asks', alice, 'waiting'),
+        inputRequests: [{ id: 'q3', askedAt: at(-3), status: 'open' }],
+      },
+    ] as never[])
+    const deps = { ...noGit, ownSessions: () => Promise.resolve(new Set<string>()) }
+    let brief = await bergaBrief(scope, { now: t0, deps })
+    const digest = brief.items.find((item) => item.kind === 'digest')
+
+    expect(digest?.detail).toBe(
+      '1 bloqueada, 1 aguardando, 1 concluída. Prontas e concluídas contam as últimas 24 h.',
+    )
+    expect(digest?.detail).not.toContain('private')
+    expect(brief.items.find((item) => item.kind === 'decisions')?.title).toBe(
+      '1 decisão aguarda você',
+    )
+
+    // Day 1 set aside, day 2 never acted on: the third summary waits two days.
+    await updateBergaBrief(scope, { dismissId: digest!.id }, { now: t0, deps })
+    brief = await bergaBrief(scope, { now: at(24 * 60), deps })
+    expect(brief.items.some((item) => item.kind === 'digest')).toBe(true)
+    brief = await bergaBrief(scope, { now: at(48 * 60), deps })
+    expect(brief.cadence).toEqual({ everyDays: 2, ignored: 2 })
+    expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+    brief = await bergaBrief(scope, { now: at(72 * 60), deps })
+    const third = brief.items.find((item) => item.kind === 'digest')
+
+    expect(third).toBeDefined()
+    // Opening it resets the cadence.
+    brief = await updateBergaBrief(scope, { openedId: third!.id }, { now: at(72 * 60), deps })
+    expect(brief.cadence).toEqual({ everyDays: 1, ignored: 0 })
+    expect(brief.items.some((item) => item.kind === 'digest')).toBe(false)
+  })
+
+  test('a guaranteed invoice filter suggests checking renewal and deadline, per config revision', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+
+    await updateBergaBrief(scope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    const bills = await triggerFor(
+      scope.userId,
+      'gmail.new_message',
+      { query: 'subject:fatura' },
+      'Contas',
+    )
+    const loose = await triggerFor(
+      scope.userId,
+      'gmail.new_message',
+      { query: '-subject:fatura' },
+      'Outros',
+    )
+
+    await noteBergaComposioEvent(bills, event('gmail.new_message', { message_id: 'f1' }), t0)
+    await noteBergaComposioEvent(loose, event('gmail.new_message', { message_id: 'o1' }), t0)
+    const mail = async () =>
+      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter((i) => i.kind === 'mail')
+    const [billCard, otherCard] = [
+      (await mail()).find((item) => item.title.includes('Contas')),
+      (await mail()).find((item) => item.title.includes('Outros')),
+    ]
+
+    expect(billCard?.suggestion).toContain('renovação')
+    expect(billCard?.detail).toContain('prazo')
+    expect(billCard?.detail).not.toMatch(/R\$|deve pagar|vence em/u)
+    expect(billCard?.unverified.join(' ')).toContain('Valor')
+    expect(otherCard?.suggestion).toBeUndefined()
+
+    // An edited Trigger no longer vouches for what the old query guaranteed.
+    await agentTriggers().updateOne({ _id: bills._id }, { $set: { configRevision: 2 } })
+    const edited = (await mail()).find((item) => item.title.includes('Contas'))
+
+    expect(edited).toBeDefined()
+    expect(edited?.suggestion).toBeUndefined()
+  })
+
+  test('past cards are filtered before the TTL monitor removes them', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+
+    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    const soon = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 30,
+    })
+
+    await noteBergaComposioEvent(
+      soon,
+      event('google-calendar.event_starting_soon', { event_id: 'ttl' }),
+      t0,
+    )
+    const cards = async () =>
+      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter(
+        (i) => i.kind === 'meeting',
+      )
+
+    expect(await cards()).toHaveLength(1)
+    await briefSignals().updateOne(
+      { ...scope, key: `cal:${account}:ttl` },
+      { $set: { expiresAt: at(0.5) } },
+    )
+    expect(await cards()).toHaveLength(0)
+    // A new alert does not inherit the expired card's state.
+    await briefSignals().updateOne(
+      { ...scope, key: `cal:${account}:ttl` },
+      { $set: { kind: 'meeting_canceled' } },
+    )
+    await noteBergaComposioEvent(
+      soon,
+      event('google-calendar.event_starting_soon', { event_id: 'ttl' }),
+      at(2),
+    )
+    expect(await cards()).toHaveLength(1)
+  })
+
+  test('a card links only an active, private conversation of its owner in the team', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+    const sessionId = `berga-brief-${scope.userId}`
+
+    await agentConversations().insertOne({
+      sessionId,
+      userId: scope.userId,
+      teamId: team,
+      title: 'Bot',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: t0,
+      lastActiveAt: t0,
+    })
+    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    const soon = {
+      ...(await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
+        minutesBeforeStart: 30,
+      })),
+      targetSessionId: sessionId,
+    }
+
+    await noteBergaComposioEvent(
+      soon,
+      event('google-calendar.event_starting_soon', { event_id: 'link' }),
+      t0,
+    )
+    const link = async () =>
+      (await bergaBrief(scope, { now: at(1) })).items.find((i) => i.kind === 'meeting')?.sessionId
+
+    expect(await link()).toBe(sessionId)
+    const changes: Partial<AgentConversation>[] = [
+      { external: 'slack' },
+      { kind: 'channel' },
+      { archivedAt: t0 },
+      { teamId: otherTeam },
+    ]
+
+    for (const change of changes) {
+      await agentConversations().updateOne({ sessionId }, { $set: change })
+      expect(await link()).toBeUndefined()
+      await agentConversations().updateOne(
+        { sessionId },
+        { $unset: Object.fromEntries(Object.keys(change).map((k) => [k, ''])) },
+      )
+      await agentConversations().updateOne({ sessionId }, { $set: { teamId: team } })
+    }
+    expect(await link()).toBe(sessionId)
+  })
+
+  test('a cancellation wins over a reminder arriving at the same time', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+
+    await updateBergaBrief(scope, { preferences: { calendar: true } }, { now: t0, deps: noGit })
+    const soon = await triggerFor(scope.userId, 'google-calendar.event_starting_soon', {
+      minutesBeforeStart: 30,
+    })
+    const canceled = await triggerFor(scope.userId, 'google-calendar.event_canceled')
+
+    for (let round = 0; round < 15; round++) {
+      const ids = { event_id: `race-${String(round)}` }
+      const reminder = () =>
+        noteBergaComposioEvent(soon, event('google-calendar.event_starting_soon', ids), t0)
+      const cancel = () =>
+        noteBergaComposioEvent(canceled, event('google-calendar.event_canceled', ids), t0)
+
+      await Promise.all(round % 2 ? [reminder(), cancel()] : [cancel(), reminder()])
+      // A late redelivery of the reminder changes nothing either.
+      await reminder()
+      expect(
+        (await briefSignals().findOne({ ...scope, key: `cal:${account}:${ids.event_id}` }))?.kind,
+      ).toBe('meeting_canceled')
+    }
+    expect(
+      (await bergaBrief(scope, { now: at(1), deps: noGit })).items.filter(
+        (i) => i.kind === 'meeting',
+      ),
+    ).toEqual([])
+  })
+
+  test('cards from before a revocation or a reconnection never reappear', async () => {
+    const scope = { teamId: team, userId: new ObjectId().toHexString() }
+    const mail = async () =>
+      (await bergaBrief(scope, { now: at(5), deps: noGit })).items.filter((i) => i.kind === 'mail')
+
+    await updateBergaBrief(scope, { preferences: { email: true } }, { now: t0, deps: noGit })
+    const inbox = await triggerFor(scope.userId, 'gmail.new_message', {}, 'Caixa')
+
+    // An event racing the revocation: whichever lands first, nothing survives it.
+    await Promise.all([
+      noteBergaComposioEvent(inbox, event('gmail.new_message', { message_id: 'r1' }), t0),
+      updateBergaBrief(scope, { preferences: { email: false } }, { now: t0, deps: noGit }),
+    ])
+    // Simulate the worst order: the in-flight write lands after the cleanup.
+    await briefSignals().insertOne({
+      ...scope,
+      key: `mail:${String(inbox._id)}:r0:2026-12-11`,
+      source: 'email',
+      kind: 'mail',
+      consentRevision: 0,
+      triggerId: String(inbox._id),
+      connectedAccountId: account,
+      credentialId: inbox.composio!.credentialId,
+      configRevision: 0,
+      messageIds: ['r1'],
+      count: 1,
+      receivedAt: t0,
+      updatedAt: t0,
+      expiresAt: at(60 * 24),
+    })
+    await updateBergaBrief(scope, { preferences: { email: true } }, { now: at(1), deps: noGit })
+    expect(await mail()).toEqual([])
+    // The next message starts a fresh count instead of adding to the revoked one.
+    await noteBergaComposioEvent(inbox, event('gmail.new_message', { message_id: 'r2' }), at(2))
+    expect((await mail()).map((item) => item.title)).toEqual(['1 e-mail novo em “Caixa”'])
+
+    // Reconnected through another credential: the old card stays gone.
+    const credentialId = await credentialFor(scope.userId, team)
+
+    await agentTriggers().updateOne(
+      { _id: inbox._id },
+      { $set: { 'composio.credentialId': credentialId } },
+    )
+    expect(await mail()).toEqual([])
+  })
+})

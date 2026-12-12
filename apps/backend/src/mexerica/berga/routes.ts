@@ -1,0 +1,116 @@
+import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+import { zv } from '@/lib/validate'
+
+import { bergaBrief, updateBergaBrief } from './brief'
+import {
+  deliverBergaReport,
+  dispatchBerga,
+  recoverBergaDispatch,
+  listBergaRequests,
+  stopBerga,
+} from './dispatch'
+import { registerBergaOpenWork } from './history'
+import { bindBerga } from './hooks'
+import { openBerga } from './identity'
+import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposals'
+import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
+import { towerPage } from './tower'
+
+import type { TeamAuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+type Env = { Variables: TeamAuthVariables }
+const scope = (c: Context<Env>) => ({ userId: c.get('userId'), teamId: c.get('teamId') })
+const chat = z
+  .object({
+    locale: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
+      .optional(),
+  })
+  .strict()
+const cursor = z
+  .string()
+  .max(64)
+  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z_[a-f0-9]{24}$/u)
+  .refine((value) => Number.isFinite(Date.parse(value.slice(0, 24))))
+const page = z.object({ cursor: cursor.optional() }).strict()
+const answer = z.object({ accept: z.boolean() }).strict()
+const record = z.record(z.string(), z.unknown())
+const id = z.string().regex(/^[\w.:-]{1,128}$/u)
+const resource = zv('param', z.object({ id }))
+const bot = zv('param', z.object({ botId: id }))
+
+export function registerBerga() {
+  bindBerga({
+    bergaBrief,
+    towerPage,
+    catalogBerga,
+    dispatchBerga,
+    listBergaRequests,
+    stopBerga,
+    recoverBergaDispatch,
+    deliverBergaReport,
+    proposeBerga,
+  })
+  registerBergaOpenWork(listBergaRequests)
+}
+
+export function createBergaRoutes() {
+  registerBerga()
+  const app = new Hono<Env>()
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'private, no-store')
+    if (
+      !c.get('sessionId') ||
+      c.get('cliToken') ||
+      c.get('agentRun') ||
+      c.get('previewConversationOwnerUserId')
+    ) {
+      throw new AppError(403, 'berga_sign_in_required', 'Sign in to open BERGA.')
+    }
+    await next()
+  })
+  app.use('*', bodyLimit({ maxSize: 32_768 }))
+
+  app.get('/capabilities', (c) => c.json({ berga: 1 }))
+  app.post('/chat', zv('json', chat), async (c) =>
+    c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
+  )
+  app.get('/tower', zv('query', page), async (c) => {
+    const owner = scope(c)
+    const [work, requests, bots, proposals] = await Promise.all([
+      towerPage(owner, c.req.valid('query').cursor),
+      listBergaRequests(owner),
+      catalogBerga(owner),
+      listBergaProposals(owner),
+    ])
+
+    return c.json({ ...work, requests, bots, proposals, asOf: new Date().toISOString() })
+  })
+  app.post('/requests/:id/stop', resource, zv('json', z.object({}).strict()), async (c) =>
+    c.json(await stopBerga(scope(c), c.req.valid('param').id)),
+  )
+  app.post('/proposals/:id/answer', resource, zv('json', answer), async (c) =>
+    c.json(
+      await answerBergaProposal(scope(c), c.req.valid('param').id, c.req.valid('json').accept),
+    ),
+  )
+  app.get('/brief', async (c) => c.json(await bergaBrief(scope(c))))
+  app.put('/brief', zv('json', record), async (c) =>
+    c.json(await updateBergaBrief(scope(c), c.req.valid('json'))),
+  )
+  app.get('/bots/:botId/route', bot, async (c) =>
+    c.json(await readBergaRoutePolicy(scope(c), c.req.valid('param').botId)),
+  )
+  app.put('/bots/:botId/route', bot, zv('json', record), async (c) =>
+    c.json(await updateBergaRoutePolicy(scope(c), c.req.valid('param').botId, c.req.valid('json'))),
+  )
+
+  return app
+}

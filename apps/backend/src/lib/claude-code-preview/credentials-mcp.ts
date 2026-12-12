@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Claude Code runtime's credentials MCP surface: list what the
 // conversation has selected, then fetch one value. The value fetch is injected
 // as `vend` (an internal dispatch to the existing per-provider vending routes)
@@ -5,13 +6,14 @@
 // is the gate.
 import { waitPastSessionCutoffs } from '@/lib/internal-token/revocation'
 import { selectedConversationMcpServers } from '@/lib/mcp/session-servers'
-import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
 
 import { listSelectedCredentials } from './credential-listing'
 import { hiddenSkills } from './hidden-skills'
 import { mintPreviewMcpToken } from './mcp-token'
 import { runtimeBackendUrl } from './runtime-backend-url'
 import { skillSyncEnv } from './runtime-skills-token'
+
+import type { PreviewSessionAccess } from '@/lib/mcp/session-servers'
 
 export {
   CREDENTIALS_MCP_SURFACE,
@@ -95,6 +97,7 @@ export function previewSessionActor(
 }
 
 export type PreviewSessionAccessOptions = {
+  coordinationOnly?: boolean
   external?: boolean
   backendUrl?: string
   /** The actor sent this turn's message; otherwise the turn acts as the session owner. */
@@ -124,7 +127,7 @@ export async function previewSessionAccess(
 
   // Cutoffs only move up, so a token minted in the second the session was
   // archived would stay revoked: mint past it. Best effort, it only costs a turn.
-  await waitPastSessionCutoffs([conversationId]).catch(() => undefined)
+  await waitPastSessionCutoffs([conversationId]).catch(() => {})
   const token = await mintPreviewMcpToken({
     userId,
     conversationOwnerUserId,
@@ -132,9 +135,30 @@ export async function previewSessionAccess(
     teamId,
     apiOrigin: base,
     humanTurn: options?.humanTurn,
+    coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),
   })
   const headers = [{ name: 'Authorization', value: `Bearer ${token}` }]
+
+  if (options?.coordinationOnly) {
+    const tools = options.toolsVersion ? `?tools=${options.toolsVersion}` : ''
+
+    return {
+      mcpServers: [
+        { name: 'nuphos-tools', type: 'http', url: `${mount}/mcp-tools${tools}`, headers },
+      ],
+      notices: [],
+      // The runtime's MCP bridge renews this tools-only bearer from the credential file.
+      runtimeEnv: {
+        NUPHOS_BACKEND_URL: base,
+        NUPHOS_TOKEN: token,
+        NUPHOS_TEAM_ID: teamId,
+        NUPHOS_SESSION_ID: conversationId,
+        NUPHOS_SESSION_HOME_EPOCH: String(options.sessionHomeEpoch ?? 0),
+        CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+      },
+    }
+  }
   const selected = await listSelectedCredentials(
     {
       userId,

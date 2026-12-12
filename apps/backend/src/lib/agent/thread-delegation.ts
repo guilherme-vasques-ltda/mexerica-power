@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomUUID } from 'node:crypto'
+
+import { isBergaStep } from '@/mexerica/berga/step-key'
 
 import { getSessionBypass, initializeSessionBypass } from './auto-mode/store'
 import {
@@ -39,7 +42,9 @@ export async function prepareThread(
       }
     : undefined
   const { getActiveAgentRunForSession, readRunChannels } = await import('./run-store')
-  const active = await getActiveAgentRunForSession(actor.userId, actor.sessionId)
+  // The specialist can be answering another channel. Its current audience did not ask for this Task.
+  const privateStep = isBergaStep(pick.requestId)
+  const active = !privateStep && (await getActiveAgentRunForSession(actor.userId, actor.sessionId))
   const originChannelIds = active ? await readRunChannels(actor.userId, active.streamId) : []
 
   const { isNew } = await upsertConversationShell({
@@ -56,7 +61,7 @@ export async function prepareThread(
     parentSessionId: actor.sessionId,
     delegation,
     originChannelIds,
-    parentGrants: source,
+    parentGrants: privateStep ? { generalAccess: 'none' } : source,
     workspace: source.workspace,
   })
 
@@ -86,7 +91,7 @@ export async function prepareThread(
   await initializeSessionBypass(
     threadId,
     actor.userId,
-    await getSessionBypass(actor.sessionId, actor.userId),
+    !privateStep && (await getSessionBypass(actor.sessionId, actor.userId)),
   )
   const { currentPick, setThreadModel } = await import('./thread-runtime')
   // With nothing picked, a thread on its parent's agent starts on the parent's model.

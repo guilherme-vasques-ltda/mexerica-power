@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -14,6 +15,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { claimRun, getRedis, redisEnabled } from '@/lib/redis'
+import { noteBergaComposioEvent } from '@/mexerica/berga/brief-signals'
 import { personalCredentials } from '@/models'
 import { deliverToTrigger, deliveryResponse, refuse } from '@/routes/webhook-delivery'
 
@@ -216,6 +218,10 @@ async function deliverEvent(
   }
   if (!matchesPayloadFilters(composioFilterView(binding.event, event.data), trigger.payloadFilters))
     return null
+  const payload = composioEventPayload(binding.event, event.data)
 
-  return deliverToTrigger(trigger, composioEventPayload(binding.event, event.data))
+  // Mexerica: the owner's private brief keeps the ids of an event that passed every check above.
+  await noteBergaComposioEvent(trigger, payload)
+
+  return deliverToTrigger(trigger, payload)
 }

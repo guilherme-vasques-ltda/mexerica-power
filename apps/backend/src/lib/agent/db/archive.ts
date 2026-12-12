@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { revokeSessionTokens } from '@/lib/internal-token/revocation'
+import { refuseBerga } from '@/mexerica/berga/marker'
 
 import { appendArchiveLog, pushArchiveLog } from './archive-log'
 import { conversationParticipantIds } from './participants'
@@ -17,11 +19,7 @@ const restore = (actor: ArchiveActor, via?: string) => ({
   $push: pushArchiveLog(false, actor, via),
 })
 
-/**
- * Archives a Task and queues its cleanup: the Trigger epoch advances so Triggers
- * created before it are removed, and the current home generation is queued for
- * reclaim on the runtime that holds it.
- */
+// Archive queues the current home for reclaim and retires Triggers from the previous epoch.
 export const archiveUpdate = (at: Date, actor: ArchiveActor, via?: string) => [
   {
     $set: {
@@ -139,6 +137,7 @@ export async function setConversationArchived(
   const conversation = await agentConversations().findOne({ sessionId }, { projection: ARCHIVABLE })
 
   if (!conversation) return { sessionIds: [] }
+  if (archived) await refuseBerga('archive', sessionId)
   const unit = await botUnit(conversation, archived)
 
   for (const id of unit.sessionIds)

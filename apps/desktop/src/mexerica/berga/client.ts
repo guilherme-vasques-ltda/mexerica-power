@@ -1,0 +1,92 @@
+import { parseBrief, parseRouteView, parseTower } from './contract.ts'
+
+import type { BergaOperation, BriefPreferences, ProposalAnswer, RoutePolicy } from './contract.ts'
+
+/** A refused request, with the HTTP status the server answered (0 when none). */
+export class BergaError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'BergaError'
+    this.status = status
+  }
+}
+
+async function request(teamId: string, op: BergaOperation): Promise<unknown> {
+  const response = await window.api.mexericaBerga(teamId, op)
+
+  if (!response.ok) throw new BergaError(response.message, response.status)
+
+  return response.value
+}
+
+/** BERGA on this server; an old one answers 404 and the app shows nothing of it. */
+export async function bergaSupported(teamId: string): Promise<boolean> {
+  try {
+    const value = (await request(teamId, { kind: 'capabilities' })) as { berga?: unknown } | null
+
+    return value?.berga === 1
+  } catch (error) {
+    if (error instanceof BergaError && error.status === 404) return false
+    throw error
+  }
+}
+
+/** The person's private BERGA conversation; a 409 says no computer can run it yet. */
+export async function openBergaChat(teamId: string, locale?: string) {
+  const value = (await request(teamId, { kind: 'chat', ...(locale ? { locale } : {}) })) as {
+    sessionId?: unknown
+  } | null
+
+  if (typeof value?.sessionId !== 'string' || !value.sessionId) throw new Error('No session')
+
+  return value.sessionId
+}
+
+export const readTower = async (teamId: string, cursor?: string) =>
+  parseTower(await request(teamId, { kind: 'tower', ...(cursor ? { cursor } : {}) }))
+
+export const stopRequest = (teamId: string, id: string) => request(teamId, { kind: 'stop', id })
+
+export async function answerProposal(
+  teamId: string,
+  id: string,
+  accept: boolean,
+): Promise<ProposalAnswer> {
+  const value = (await request(teamId, { kind: 'answer', id, accept })) as Record<
+    string,
+    unknown
+  > | null
+  const out: ProposalAnswer = {}
+
+  if (typeof value?.sessionId === 'string' && value.sessionId) out.sessionId = value.sessionId
+  if (typeof value?.requestId === 'string' && value.requestId) out.requestId = value.requestId
+
+  return out
+}
+
+export const readBrief = async (teamId: string) =>
+  parseBrief(await request(teamId, { kind: 'brief' }))
+
+export const dismissBrief = async (teamId: string, id: string) =>
+  parseBrief(await request(teamId, { kind: 'dismiss', id }))
+
+/** Opening a notice tells the server it was seen: the daily summary's pace restarts. */
+export const openedBrief = async (teamId: string, id: string) =>
+  parseBrief(await request(teamId, { kind: 'opened', id }))
+
+export const saveBriefPreferences = async (
+  teamId: string,
+  preferences: Partial<BriefPreferences>,
+) => parseBrief(await request(teamId, { kind: 'preferences', preferences }))
+
+export const readRoute = async (teamId: string, botId: string) =>
+  parseRouteView(await request(teamId, { kind: 'route', botId }))
+
+export const saveRoute = async (
+  teamId: string,
+  botId: string,
+  revision: number,
+  policy: RoutePolicy | null,
+) => parseRouteView(await request(teamId, { kind: 'setRoute', botId, revision, policy }))

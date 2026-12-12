@@ -20,8 +20,6 @@
     <string name="shell_link_retry">Não foi possível abrir este agente. Tente o link de novo.</string>
     <string name="shell_link_offline">Não foi possível abrir este agente. Verifique sua conexão e tente o link de novo.</string>
     <string name="shell_server_settings">Configurações do servidor</string>
-    <string name="shell_server_cloud_settings">Nuphos Cloud · Configurações do servidor</string>
-    <string name="shell_server_custom_settings">%1$s · Configurações do servidor</string>
     <string name="shell_server_body">Use o Nuphos Cloud ou informe o endereço HTTPS do seu backend autohospedado.</string>
     <string name="shell_server_address">Endereço do servidor</string>
     <string name="shell_use_nuphos_cloud">Usar o Nuphos Cloud</string>
@@ -32,7 +30,6 @@
     <string name="shell_two_factor_title">Autenticação em dois fatores</string>
     <string name="shell_two_factor_body">Digite o código de 6 dígitos do seu app autenticador.</string>
     <string name="shell_sign_in_expired">Este login expirou. Entre de novo.</string>
-    <string name="shell_back_to_sign_in">Voltar para o login</string>
     <string name="shell_email_invalid">Digite um endereço de e-mail válido.</string>
     <string name="shell_email_disposable">Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.</string>
     <string name="shell_email_too_many_codes">Muitos códigos solicitados. Aguarde e tente mais tarde.</string>

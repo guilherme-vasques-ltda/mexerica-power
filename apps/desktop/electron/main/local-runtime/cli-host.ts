@@ -10,6 +10,7 @@ import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
+import { botStorageHost } from '../../mexerica/bot-storage-host.ts'
 import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
 import {
   defaultDeviceLabel,
@@ -163,7 +164,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   createProcess: () => new OpenabProcess({ ownsMachine: ownsMachine(deviceCredential) }),
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
-    const [autoStatus, autoInstances] = autoUpdate.wrap(runtimeStatus, runtimeInstances)
+    const storage = botStorageHost(runtimeStatus)
+    const [autoStatus, autoInstances] = autoUpdate.wrap(storage.status, runtimeInstances)
     const guarded = memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances)
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
@@ -189,6 +191,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...access,
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
+      connectStorage: storage.connectStorage,
       ...whatsappBridgeStreams(
         path.join(dataDir, 'whatsapp-bridge', 'sessions'),
         path.join(dataDir, 'whatsapp-bridge', 'component'),

@@ -1,0 +1,71 @@
+// Shapes of the BERGA brief: what the API returns and the reads it is built from.
+import type { BriefPreferences, BriefSource } from './brief-policy'
+import type { BriefScope, BriefSignal } from './brief-store'
+import type { PullHealth } from '@/lib/agent/github-pull-health'
+
+export type BergaBriefItem = {
+  /** Stable per subject and revision: a new phase, count or state gets a new id. */
+  id: string
+  title: string
+  detail: string
+  sessionId?: string
+  at: string
+  /** Time-critical and allowed to interrupt now (outside quiet hours and focus). */
+  urgent: boolean
+  /** Time-critical but held by quiet hours or focus: listed, never interrupting. */
+  held: boolean
+  source: BriefSource | 'tasks' | 'decisions'
+  kind:
+    | 'meeting'
+    | 'meeting_changed'
+    | 'mail'
+    | 'git_blocked'
+    | 'git_recovered'
+    | 'digest'
+    | 'decisions'
+    | 'source_limit'
+  /** What the source confirmed. */
+  verified: string[]
+  /** What was not read or not confirmed, so the card claims nothing more. */
+  unverified: string[]
+  /** A next step to offer, already part of `detail`; never an action taken. */
+  suggestion?: string
+}
+
+export type BriefSourceState = 'off' | 'watching' | 'paused' | 'no_trigger' | 'no_links'
+
+export type BergaBrief = {
+  items: BergaBriefItem[]
+  preferences: BriefPreferences
+  /** Whether the person ever saved preferences; until then the defaults apply. */
+  preferencesSaved: boolean
+  /** Per source: off, watching, or why it cannot watch (never read as "nothing new"). */
+  sources: Record<BriefSource, BriefSourceState>
+  quiet: boolean
+  /** Whether any card may interrupt now. */
+  interrupt: boolean
+  /** Daily summary cadence: days between summaries and summaries ignored in a row. */
+  cadence: { everyDays: number; ignored: number }
+  generatedAt: string
+}
+
+export type TriggerCheck = { status: 'ok' | 'paused'; name: string; configRevision: number } | null
+export type GitResource = { title: string; state: string; health?: PullHealth | null }
+export type TaskCounts = Record<'waiting' | 'blocked' | 'failed' | 'ready' | 'done', number> & {
+  /** A blocked or failed Task to open first, else the latest one. */
+  sessionId?: string
+}
+export type Decisions = { count: number; sessionId?: string; latest?: Date }
+
+/** The reads behind the brief, injectable for tests. */
+export type BriefDeps = {
+  trigger(signal: BriefSignal, scope: BriefScope): Promise<TriggerCheck>
+  gitResource(signal: BriefSignal, scope: BriefScope): Promise<GitResource | null>
+  ownSessions(scope: BriefScope, sessionIds: string[]): Promise<Set<string>>
+  tasks(scope: BriefScope, now: Date): Promise<TaskCounts>
+  decisions(scope: BriefScope, now: Date): Promise<Decisions>
+  sources(scope: BriefScope, preferences: BriefPreferences): Promise<BergaBrief['sources']>
+}
+
+/** A card before quiet hours, focus and dismissals are applied. */
+export type Draft = Omit<BergaBriefItem, 'urgent' | 'held'> & { critical: boolean }

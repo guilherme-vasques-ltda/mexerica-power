@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentInputRequest } from './agent-input-request.ts'
 import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
@@ -87,7 +88,6 @@ export type AgentConversation = {
   group?: true
   groupPhoto?: string
   faces?: ChannelFace[]
-  /** A channel's agents, as their session ids. */
   agentSessionIds?: string[]
   runtimeState?: import('../lib/runtimeExecution').RuntimeExecution
   linkedResources?: SessionResource[]
@@ -98,7 +98,6 @@ export type AgentConversation = {
   avatar?: string
   /** The tint a Bot's face sits on, e.g. `sky`. Absent: none. */
   avatarBackground?: string
-  /** A Bot's current standing instructions, in full. */
   instructions?: string
   firstMessage: string
   messageCount: number
@@ -113,6 +112,7 @@ export type AgentConversation = {
   canManage?: boolean
   /** May archive it: the owner for everyone, a participant in a Task for themselves alone. */
   canArchive?: boolean
+  berga?: boolean
   owner?: AgentConversationPerson
   credentialAccess?: AgentCredentialAccess
   /** A Task under a Bot: the conversation whose credentials and computers it uses. */

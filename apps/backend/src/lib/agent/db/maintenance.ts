@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
+import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'
@@ -96,7 +97,7 @@ export async function claimBotAvatar(
   actorId: string,
 ): Promise<boolean> {
   const result = await agentConversations().updateOne(
-    { sessionId, avatar: { $exists: false } },
+    { sessionId, avatar: { $exists: false }, ...NOT_BERGA },
     // `botGreeting`: its first chat opens with a word from it, not blank (`greetFromTask`).
     {
       $set: { avatar, botGreeting: 'pending' },
@@ -167,6 +168,7 @@ export async function setConversationParent(
 ): Promise<'ok' | 'not_found' | 'invalid_parent'> {
   const filter = withTeamScope({ sessionId, userId }, teamId)
 
+  if (parentSessionId !== null) await refuseBerga('reparent', sessionId, parentSessionId)
   if (parentSessionId === null) {
     const result = await agentConversations().updateOne(filter, {
       $unset: { parentSessionId: '' },

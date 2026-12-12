@@ -1,0 +1,14 @@
+import { Suspense, lazy } from 'react'
+
+import type { ComponentProps } from 'react'
+
+const TowerInner = lazy(() => import('./TowerView').then((m) => ({ default: m.TowerView })))
+
+/** The Control tower, loaded on first open. */
+export function LazyTower(props: ComponentProps<typeof TowerInner>) {
+  return (
+    <Suspense fallback={<div className="h-full min-w-0 flex-1" />}>
+      <TowerInner {...props} />
+    </Suspense>
+  )
+}

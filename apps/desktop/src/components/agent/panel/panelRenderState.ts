@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { allCredentialAccess, credentialOptionsLoaded } from './credentialAccess'
 import { unseenCredentials } from './credentialFreshness'
+import { fileDropHandlers } from './fileDrop'
 import { HOME_TAB_ID } from './model'
 import { homeVisible } from './panelVisibility'
-import { fileDropHandlers } from './fileDrop'
 
 import type { CredentialSelectorControl } from './credentialSections'
 import type { PanelCtx, PanelRenderState } from './ctx'
@@ -76,15 +77,16 @@ export function computePanelRenderState(acc: Acc): PanelRenderState {
     depth: dragDepthRef,
     setDragging: setDraggingFiles,
   })
-  const credentialSelectorControl: CredentialSelectorControl | undefined = teamId
-    ? {
-        options: credentialOptions,
-        value: effectiveCredentialAccess,
-        saving: credentialsSaving || credentialsRefreshing,
-        onOpen: () => void refreshCredentialOptions(),
-        onChange: updateCredentialSelection,
-      }
-    : undefined
+  const credentialSelectorControl: CredentialSelectorControl | undefined =
+    teamId && !activeTab?.berga
+      ? {
+          options: credentialOptions,
+          value: effectiveCredentialAccess,
+          saving: credentialsSaving || credentialsRefreshing,
+          onOpen: () => void refreshCredentialOptions(),
+          onChange: updateCredentialSelection,
+        }
+      : undefined
   const visibleHomeCredentialSelector = !showingConversationPage
     ? credentialSelectorControl
     : undefined

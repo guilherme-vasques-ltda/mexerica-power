@@ -1,0 +1,201 @@
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+export type BergaScope = { teamId: string; userId: string }
+
+/** One unit of work for one of the person's own Bots. `dependsOn` holds earlier step indexes, from 0. */
+export type BergaStep = {
+  botId: string
+  title: string
+  prompt: string
+  runtimeId?: string
+  model?: string
+  effort?: string
+  dependsOn?: number[]
+}
+
+export type BergaStepStatus =
+  | 'pending'
+  | 'starting'
+  | 'running'
+  | 'waiting'
+  | 'ready'
+  | 'done'
+  | 'blocked'
+  | 'failed'
+  | 'stopped'
+  | 'skipped'
+export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
+export type BergaRoute = {
+  runtimeId?: string
+  model?: string
+  effort?: string
+  reason: string
+  receiptId?: string
+}
+
+export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' | 'dependsOn'>> &
+  Pick<BergaStep, 'runtimeId' | 'model' | 'effort'> & {
+    index: number
+    /** The native delegation request id: unguessable, so no agent can claim the Task first. */
+    key: string
+    /** Derived from `key` before anything runs, so the link is durable from the start. */
+    sessionId: string
+    status: BergaStepStatus
+    reason?: string
+    route?: BergaRoute
+    /** The exact brief the Task got; a retry must send the same one. Never listed. */
+    brief?: string
+    prepared?: boolean
+    reportId?: string
+    summary?: string
+    reportedAt?: Date
+    startingAt?: Date
+    startedAt?: Date
+    finishedAt?: Date
+  }
+
+export type BergaRequestDoc = {
+  _id: string
+  userId: string
+  teamId: string
+  originSessionId: string
+  originChannelId?: string
+  slot?: number
+  turnKey: string
+  stepsHash: string
+  locale: string
+  title: string
+  status: BergaRequestStatus
+  steps: StoredStep[]
+  createdAt: Date
+  updatedAt: Date
+  deadlineAt: Date
+  stopRequestedAt?: Date
+  delivery?: {
+    claimedAt?: Date
+    deliveredAt?: Date
+    droppedAt?: Date
+    via?: 'turn' | 'tool_result'
+    error?: string
+  }
+}
+
+export const bergaRequests = () => db().collection<BergaRequestDoc>('mexerica_berga_requests')
+
+export const LIMITS = {
+  steps: 6,
+  openRequests: 5,
+  title: 120,
+  prompt: 6000,
+  turnKey: 200,
+  summary: 1500,
+  reason: 300,
+  deadlineMs: 2 * 60 * 60_000,
+  startLeaseMs: 2 * 60_000,
+  deliveryLeaseMs: 5 * 60_000,
+  idleMs: 20 * 60_000,
+}
+
+const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
+  'ready',
+  'done',
+  'blocked',
+  'failed',
+  'stopped',
+  'skipped',
+])
+
+export const isTerminal = (status: BergaStepStatus) => TERMINAL.has(status)
+export const isSatisfied = (status: BergaStepStatus) => status === 'done' || status === 'ready'
+/** A step whose Task may be running now, and so may need a stop. */
+export const isLive = (step: StoredStep) =>
+  step.status === 'starting' || step.status === 'running' || step.status === 'waiting'
+
+export const clip = (text: string, max: number) =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text
+
+export async function setupBergaDispatch(): Promise<void> {
+  await bergaRequests().createIndexes([
+    { key: { userId: 1, teamId: 1, createdAt: -1 } },
+    { key: { 'steps.sessionId': 1 } },
+    { key: { status: 1, updatedAt: 1 } },
+    {
+      key: { teamId: 1, userId: 1, slot: 1 },
+      unique: true,
+      partialFilterExpression: { status: 'running', slot: { $exists: true } },
+    },
+  ])
+}
+
+// The partial index releases a slot as soon as the request finishes. Counting
+// and then inserting could let simultaneous turns exceed the owner's limit.
+export async function reserveRequest(doc: BergaRequestDoc) {
+  for (let slot = 0; slot < LIMITS.openRequests; slot++) {
+    try {
+      await bergaRequests().insertOne({ ...doc, slot })
+
+      return null
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error
+      const same = await bergaRequests().findOne({ _id: doc._id })
+
+      if (same) return same
+    }
+  }
+  throw new AppError(
+    429,
+    'berga_requests_limit',
+    `You already have ${String(LIMITS.openRequests)} BERGA requests running. Wait for one to finish or stop one.`,
+  )
+}
+
+export type BergaRequestView = {
+  id: string
+  title: string
+  status: BergaRequestStatus
+  createdAt: string
+  updatedAt: string
+  originSessionId: string
+  canStop: boolean
+  steps: {
+    index: number
+    botId: string
+    title: string
+    status: BergaStepStatus
+    sessionId?: string
+    reason?: string
+    route?: Omit<BergaRoute, 'receiptId'>
+  }[]
+}
+
+/** What a person or BERGA may read: no prompt, brief, report summary or delegation key. */
+export function requestView(doc: BergaRequestDoc): BergaRequestView {
+  return {
+    id: doc._id,
+    title: doc.title,
+    status: doc.status,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+    originSessionId: doc.originSessionId,
+    canStop: doc.status === 'running',
+    steps: doc.steps.map((step) => ({
+      index: step.index,
+      botId: step.botId,
+      title: step.title,
+      status: step.status,
+      ...(step.prepared ? { sessionId: step.sessionId } : {}),
+      ...(step.reason ? { reason: step.reason } : {}),
+      ...(step.route
+        ? {
+            route: {
+              ...(step.route.runtimeId ? { runtimeId: step.route.runtimeId } : {}),
+              ...(step.route.model ? { model: step.route.model } : {}),
+              ...(step.route.effort ? { effort: step.route.effort } : {}),
+              reason: step.route.reason,
+            },
+          }
+        : {}),
+    })),
+  }
+}

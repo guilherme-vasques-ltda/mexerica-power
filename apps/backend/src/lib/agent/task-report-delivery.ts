@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembership } from '@/lib/identity'
+import { berga } from '@/mexerica/berga/hooks'
 
 import { executeConversationTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -32,6 +34,16 @@ export async function deliverTaskReport(id: string) {
     await taskReports().updateOne({ _id: id }, { $set: { droppedAt: new Date() } })
 
     return
+  }
+  // Mexerica: a BERGA step reports into its request, which answers the chat that asked.
+  if (child.delegation?.requestId?.startsWith('berga:')) {
+    const { deliverBergaReport } = berga()
+
+    if (await deliverBergaReport(report, child, parent)) {
+      await taskReports().updateOne({ _id: id }, { $set: { deliveredAt: new Date() } })
+
+      return
+    }
   }
   await executeConversationTurn(
     {

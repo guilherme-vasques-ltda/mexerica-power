@@ -70,3 +70,29 @@ test('a staged bundle carries the guard, and adapters carry session-home and Cod
     'adapters/codex/dist/index.js: function nuphosCodexSessionConfig',
   ])
 })
+
+test('a shim import that was not staged is reported, wherever in the adapter it sits', () => {
+  const root = mkdtempSync(join(tmpdir(), 'bundle-'))
+  const adapters = { grok: { shim: true } }
+  const write = (file, text) => {
+    mkdirSync(join(root, file, '..'), { recursive: true })
+    writeFileSync(join(root, file), text)
+  }
+
+  write('runtime-guard.sh', 'if [ -n "${OPENAB_CREDENTIALS_DIR:-}" ]; then :; fi')
+  write('adapters/grok/session-home.mjs', 'export function nuphosSessionHomeEnv() {}')
+  write(
+    'adapters/grok/index.mjs',
+    "import { runShim } from './acp-shim.mjs'\nimport { helper } from './sub/helper.mjs'\n",
+  )
+  write('adapters/grok/sub/helper.mjs', "import { cmdShell } from '../cmd-shell.mjs'\n")
+  assert.deepEqual(findMissingShared(root, adapters), [
+    'adapters/grok/index.mjs: import ./acp-shim.mjs',
+    'adapters/grok/sub/helper.mjs: import ../cmd-shell.mjs',
+  ])
+
+  write('adapters/grok/acp-shim.mjs', 'export function runShim() {}\n')
+  write('adapters/grok/cmd-shell.mjs', 'export function cmdShell() {}\n')
+  write('adapters/grok/sub/helper.mjs', 'export function helper() {}\n')
+  assert.deepEqual(findMissingShared(root, adapters), [])
+})
