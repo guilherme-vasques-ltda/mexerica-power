@@ -10,6 +10,8 @@ import type { DocumentRow, StoredComment } from './storage'
 import type { BotStorageContext } from '../bot-storage/files'
 
 const COMMENT_READS = 8
+/** Only the newest comments are read at once; older ones come without their text. */
+const COMMENT_TEXTS = 100
 
 /** Adds a comment: its text goes to a file where the revisions are, its record to the document. */
 export async function writeComment(
@@ -54,10 +56,18 @@ export async function readComments(
 ): Promise<DriveComment[]> {
   const out: DriveComment[] = []
 
-  for (let at = 0; at < comments.length; at += COMMENT_READS)
+  const newest = comments.slice(-COMMENT_TEXTS)
+
+  for (const { fileId, text, quote, ...meta } of comments.slice(0, -COMMENT_TEXTS))
+    out.push(
+      fileId
+        ? { ...meta, text: '', unavailable: true }
+        : { ...meta, text: text ?? '', ...(quote ? { quote } : {}) },
+    )
+  for (let at = 0; at < newest.length; at += COMMENT_READS)
     out.push(
       ...(await Promise.all(
-        comments.slice(at, at + COMMENT_READS).map(async ({ fileId, text, quote, ...meta }) => {
+        newest.slice(at, at + COMMENT_READS).map(async ({ fileId, text, quote, ...meta }) => {
           if (!fileId) return { ...meta, text: text ?? '', ...(quote ? { quote } : {}) }
           try {
             const body = JSON.parse(await readText(ctx, teamId, fileId)) as {

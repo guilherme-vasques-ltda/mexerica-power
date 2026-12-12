@@ -961,6 +961,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     ])
   })
 
+  test('only the newest comments are read with their text', async () => {
+    const { id: key } = await create(editor, { content: 'texto' })
+    const row = await documents().findOne({ _id: key })
+    const old = Array.from({ length: 100 }, (_, i) => ({
+      id: `old-${String(i)}`,
+      author: editor,
+      version: 1,
+      createdAt: new Date(0).toISOString(),
+      fileId: `missing-${String(i)}`,
+    }))
+
+    await documents().updateOne({ _id: key }, { $set: { comments: [...old, ...row!.comments] } })
+    await change(editor, key, 1, { action: 'comment', text: 'recente' })
+    const { comments } = await read(editor, key)
+
+    expect(comments).toHaveLength(101)
+    expect(comments[0]).toMatchObject({ id: 'old-0', text: '', unavailable: true })
+    expect(comments.at(-1)).toMatchObject({ text: 'recente' })
+  })
+
   test('only an internal channel with a verified roster can read team knowledge', async () => {
     const room = crypto.randomUUID()
 

@@ -1,7 +1,6 @@
-import { singularPortuguese } from '../portuguese-terms'
-
 import { missing, permissions } from './access'
-import { documents, ensureIndexes, readContent } from './storage'
+import { documents, ensureIndexes } from './storage'
+import { wikiMatches, words } from './wiki-search'
 
 import type { Actor } from './access'
 import type { DriveEntry } from './contract'
@@ -34,55 +33,6 @@ export function summary(
     canPublish: rights.canPublish,
     canManage: rights.canManage,
   }
-}
-
-/** The words of a text as the Wiki search compares them: no accents, lower case, singular. */
-export function words(text: string) {
-  const tokens =
-    text
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .match(/[\p{L}\p{N}]+/gu) ?? []
-
-  return new Set(tokens.map((word) => singularPortuguese(word) ?? word))
-}
-
-/** How many published pages one search reads, and how many at once (MEP-427). */
-const WIKI_READS = 50
-const WIKI_PARALLEL = 8
-
-// The server keeps no words of the Wiki (MEP-427). A search matches the published title and then
-// reads the published text of the newest pages from where they live, without keeping it. A page
-// whose text is out of reach (a computer that is off) can still match by its title.
-async function wikiMatches(
-  ctx: BotStorageContext,
-  actor: Actor,
-  rows: DocumentRow[],
-  query: string,
-) {
-  const wanted = [...words(query)]
-  const has = (text: string) => {
-    const found = words(text)
-
-    return wanted.every((word) => found.has(word))
-  }
-  const titled = new Set(rows.filter((row) => has(row.published!.title)).map((row) => row._id))
-  const rest = rows
-    .filter((row) => !titled.has(row._id))
-    .sort((a, b) => b.published!.createdAt.localeCompare(a.published!.createdAt))
-    .slice(0, WIKI_READS)
-
-  for (let at = 0; at < rest.length; at += WIKI_PARALLEL)
-    await Promise.all(
-      rest.slice(at, at + WIKI_PARALLEL).map(async (row) => {
-        const text = await readContent(ctx, actor.teamId, row.published!).catch(() => '')
-
-        if (has(`${row.published!.title} ${text}`)) titled.add(row._id)
-      }),
-    )
-
-  return rows.filter((row) => titled.has(row._id))
 }
 
 export async function listFor(ctx: BotStorageContext, actor: Actor, wiki: boolean, query = '') {
