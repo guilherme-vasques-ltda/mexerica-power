@@ -51,6 +51,35 @@ export const compatibleHeaders = (
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
     : { authorization: `Bearer ${key}` }
 
+function leaksKey(text: string, key: string): boolean {
+  const forms = [
+    key,
+    JSON.stringify(key).slice(1, -1),
+    Array.from(key, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`).join(''),
+    Buffer.from(key).toString('base64'),
+    encodeURIComponent(key),
+    Array.from(key, (char) => `%${char.charCodeAt(0).toString(16)}`).join(''),
+  ]
+
+  return forms.some((form) => text.includes(form))
+}
+
+/** The provider's own reason for a refusal, short and free of the key, for the log only. */
+async function providerReason(upstream: Response, key: string): Promise<string> {
+  try {
+    const text = (await upstream.text()).slice(0, 4096)
+    const parsed: unknown = JSON.parse(text)
+    const error = (parsed as { error?: unknown })?.error
+    const message = typeof error === 'string' ? error : (error as { message?: unknown })?.message
+
+    if (typeof message !== 'string' || leaksKey(text, key) || leaksKey(message, key)) return ''
+
+    return message.replace(/\s+/gu, ' ').slice(0, 200)
+  } catch {
+    return ''
+  }
+}
+
 function fail(response: ServerResponse, status: number) {
   response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
   response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.' } }))
@@ -145,7 +174,13 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       !upstream.body ||
       (type !== 'text/event-stream' && type !== 'application/json')
     ) {
-      void upstream.body?.cancel().catch(() => {})
+      if (!upstream.ok) {
+        const reason = await providerReason(upstream, key)
+
+        const detail = reason ? `: ${reason}` : '.'
+
+        console.warn(`Compatible provider answered ${upstream.status}${detail}`)
+      } else void upstream.body?.cancel().catch(() => {})
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
     }
