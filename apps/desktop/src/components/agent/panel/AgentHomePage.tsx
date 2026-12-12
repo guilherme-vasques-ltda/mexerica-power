@@ -1,12 +1,10 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { projectName } from '../../../lib/taskProjects'
 
 import { Composer } from './Composer'
 import { useComposerOverlay } from './composerOverlay'
-import { successfulTurns } from './endEventEffects'
-import { StarStrip } from './hero'
 import { AgentHomeAnimation, DelayedPanelReveal } from './homeAnimation'
 import { HomeGithubButton } from './HomeGithubButton'
 import { homeGreeting } from './textUtils'
@@ -17,29 +15,6 @@ import type { AgentPromptSeed } from './model'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { LocalAgentSessionInfo } from '../../../api'
 import type { ReactNode } from 'react'
-
-// "Not now" has to stick, or a nudge becomes nagging.
-function useStickyDismiss(key: string | null) {
-  const [dismissed, setDismissed] = useState(() => {
-    if (!key) return false
-    try {
-      return localStorage.getItem(key) === '1'
-    } catch {
-      return false
-    }
-  })
-  const dismiss = useCallback(() => {
-    setDismissed(true)
-    if (!key) return
-    try {
-      localStorage.setItem(key, '1')
-    } catch {
-      // Storage unavailable — it just won't be remembered next launch.
-    }
-  }, [key])
-
-  return [dismissed, dismiss] as const
-}
 
 export function AgentHomePage({
   onSend,
@@ -103,10 +78,6 @@ export function AgentHomePage({
     if (shown && scrollRef.current) scrollRef.current.scrollTop = 0
   }, [shown, newChatRequest])
 
-  // Asked once the agent has finished a few turns cleanly. Starring and
-  // "not now" both retire it for good.
-  const [starDismissed, dismissStar] = useStickyDismiss('nuphos.agent.starStrip.dismissed')
-  const showStar = !starDismissed && successfulTurns() >= 5
   const onConnectAgent = runtimeControl?.onConnectAgent
 
   return (
@@ -134,22 +105,6 @@ export function AgentHomePage({
                 composer's bottom so only the part below shows. */}
             <div ref={setComposer} className="relative" style={{ marginTop: noticeRoom }}>
               <div className="relative z-10">
-                {/* Strip backing: an opaque fill in the composer's exact
-                    shape, so the composer composites over page colour
-                    instead of tinting the tray tucked behind it — and a soft
-                    shadow, carried here rather than by the Composer, so the
-                    composer visibly presses down on the tray. It starts
-                    below the hero's `pt-5` banner gap: covering that gap
-                    painted a band above the composer. In the corner notches
-                    the rounded backing doesn't reach, the tray shows: that's
-                    the emerging-from-behind look, not a leak. Only the star
-                    strip brings it. */}
-                {showStar && (
-                  <div
-                    aria-hidden
-                    className="absolute inset-x-0 bottom-0 top-5 -z-10 rounded-[24px] bg-agentCanvas shadow-[0_1px_2px_rgb(0_0_0_/_0.05),0_6px_18px_-6px_rgb(0_0_0_/_0.08)] [corner-shape:squircle]"
-                  />
-                )}
                 <Composer
                   variant="hero"
                   newChat
@@ -168,7 +123,6 @@ export function AgentHomePage({
                   mentionScope={teamId ? { teamId } : undefined}
                 />
               </div>
-              {showStar && <StarStrip onDone={dismissStar} />}
             </div>
           </DelayedPanelReveal>
         </div>
