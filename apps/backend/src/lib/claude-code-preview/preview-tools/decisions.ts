@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // Decision tools for the Claude Code runtime. request_user_decision asks and
 // returns at once; its card is the agent's own call. Client-side local tools
 // park the turn as BLOCKING MCP calls: each publishes its card frames,
