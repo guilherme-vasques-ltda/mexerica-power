@@ -13431,6 +13431,12 @@
     "Before you use AI agents" : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar agentes de IA"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -14498,6 +14504,12 @@
     "By continuing, you agree to our [Terms of Service](https://www.mexerica.app/terms) and [Privacy Policy](https://www.mexerica.app/privacy)." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al continuar, aceptas nuestros [Términos del servicio](https://www.mexerica.app/terms) y nuestra [Política de privacidad](https://www.mexerica.app/privacy)."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -54845,6 +54857,12 @@
     "Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission in Account → AI data sharing. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte solo información que tengas autorización para compartir. Puedes rechazar y seguir gestionando tu cuenta o solicitar su eliminación. Puedes retirar el permiso en Cuenta → Uso compartido de datos con IA. Retirarlo detiene los nuevos usos de IA desde esta app; no deshace las transferencias ya hechas ni detiene el trabajo en curso, incluido el iniciado en otros dispositivos o por agentes programados."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -80020,6 +80038,12 @@
     "The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La instrucción define el estilo de escritura y cómo se escriben los nombres que Whisper no conoce, como productos y servicios. La entrada de voz está incluida en la suscripción de Mexerica; OpenAI Whisper transcribe las grabaciones."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -85669,6 +85693,12 @@
     "This submits a deletion request; it does not instantly erase your account. You can continue using your account while the request is processed. Signing in again does not cancel the request." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esto envía una solicitud de eliminación; no borra tu cuenta al instante. Puedes seguir usando tu cuenta mientras se procesa la solicitud. Volver a iniciar sesión no cancela la solicitud."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -91795,6 +91825,12 @@
     "Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar un agente envía tus instrucciones, el historial de la conversación, las imágenes y archivos que subiste y los resultados relevantes de las herramientas conectadas a los proveedores necesarios para atender tu solicitud."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -93906,6 +93942,12 @@
     "We will permanently delete your account and associated personal data within 30 days. Our team will coordinate any workspace ownership and shared-data handling. Records required by law and data jointly held by your team may be retained where necessary." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminaremos de forma permanente tu cuenta y los datos personales asociados en un plazo de 30 días. Nuestro equipo se encargará de la titularidad de los espacios de trabajo y del tratamiento de los datos compartidos. Los registros exigidos por ley y los datos que tu equipo tenga en común pueden conservarse cuando sea necesario."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -95147,6 +95189,12 @@
     "Who receives this data" : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quién recibe estos datos"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -98188,6 +98236,12 @@
     "Your choice" : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu elección"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -98675,6 +98729,12 @@
     "Your request has been saved. You do not need to contact support to start deletion." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se guardó tu solicitud. No necesitas contactar con soporte para iniciar la eliminación."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -111615,6 +111675,12 @@
     "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider a Mexerica Engine runtime uses (Mexerica Engine when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
       "comment" : "Legal text",
       "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de Mexerica Engine (Mexerica Engine cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
