@@ -1479,6 +1479,22 @@ that cannot carry a notice:
 
 - apps/ios/whats-new.txt
 
+Modified paths for team projects with GitHub repositories, a branch each,
+instructions and who sees them, which tasks and Bots open in:
+
+- apps/desktop/electron/agent/chat-attempt.ts
+- apps/desktop/electron/agent/chat-shared.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/panelHomeView.tsx
+- apps/desktop/src/components/agent/panel/startChat.ts
+- apps/desktop/src/components/sidebar/chat-item.tsx
+- apps/desktop/src/components/sidebar/item-context-menu.tsx
+- apps/desktop/src/components/sidebar/project-actions.tsx
+- apps/desktop/src/components/sidebar/section-actions.tsx
+- apps/desktop/src/components/sidebar/types.tsx
+- apps/desktop/src/lib/taskProjects.test.ts
+- apps/desktop/src/lib/taskProjects.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
