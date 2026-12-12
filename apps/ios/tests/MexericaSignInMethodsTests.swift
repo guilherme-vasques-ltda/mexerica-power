@@ -45,8 +45,8 @@ enum MexericaSignInMethodsTests {
         // A change that needs a recent sign-in asks for one; everything else is a plain failure.
         check(Methods.failure(NuphosAPI.Failure.signInRequired) == .signInAgain, "reauth_required sign_in")
         check(Methods.failure(NuphosAPI.Failure.sessionRequired) == .signInAgain, "session_required")
-        check(Methods.failure(NuphosAPI.Failure.http(409, message: "last_sign_in_method")) == .failed, "409")
-        check(Methods.failure(NuphosAPI.Failure.http(404, message: nil)) == .failed, "404")
+        check(Methods.failure(NuphosAPI.Failure.http(409, message: "last_sign_in_method", serverCode: nil)) == .failed, "409")
+        check(Methods.failure(NuphosAPI.Failure.http(404, message: nil, serverCode: nil)) == .failed, "404")
         check(Methods.failure(Methods.Failure.cancelled) == .cancelled, "cancelled stays quiet")
         check(Methods.failure(URLError(.timedOut)) == .failed, "network")
 

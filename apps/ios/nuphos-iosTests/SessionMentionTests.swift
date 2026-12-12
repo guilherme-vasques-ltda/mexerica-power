@@ -71,7 +71,7 @@ enum SessionMentionTests {
         }
         let source = MentionSource(teamId: "t1", chatAgentIds: ["scribe"])
         #expect(SessionMention.link(for: row("scribe"), in: source) == nil)
-        #expect(SessionMention.link(for: row("notes"), in: source) == URL(string: "https://nuphos.ai/teams/t1/agent/notes"))
+        #expect(SessionMention.link(for: row("notes"), in: source) == URL(string: "https://web.mexerica.app/teams/t1/agent/notes"))
     }
 
     private static func sendsPickedNamesAsLinks() {
