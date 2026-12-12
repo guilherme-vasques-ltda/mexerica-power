@@ -93,7 +93,7 @@ volumes:
   bot-storage:
     name: ${ID}_bot-storage
 YML
-printf 'S3_ACCESS_KEY=pilha%s\nS3_SECRET_KEY=pilha-segredo-%s\n' "$ID" "$RANDOM$RANDOM" >"$T/pilha/.env"
+printf 'S3_ACCESS_KEY=pilha%s\nS3_SECRET_KEY=pilha-segredo-%s\nARQUIVOS_S3_BALDE_TRANSF=nome-do-bucket\n' "$ID" "$RANDOM$RANDOM" >"$T/pilha/.env"
 chmod 600 "$T/pilha/.env"
 
 # Bucket de destino: um RustFS so para o teste, ouvindo so nesta maquina.
@@ -192,6 +192,11 @@ if [ "$(dc exec -T mongo mongosh --quiet nuphos --eval 'print(db.conversas.count
   ok "banco volta com a mesma contagem"
 else
   erro "contagem do banco"
+fi
+if grep -qx 'ARQUIVOS_S3_BALDE_TRANSF=nome-do-bucket' "$T/pilha/.env" 2>/dev/null; then
+  ok "o ensaio mantem o nome dos buckets (ARQUIVOS_S3_BALDE_*) no .env"
+else
+  erro "o ensaio tirou o nome dos buckets do .env"
 fi
 if [ "$(docker volume inspect -f '{{index .Labels "com.docker.compose.project"}}' "${ID}_bot-storage" 2>/dev/null)" = "$ID" ]; then
   ok "o volume dos bots nasce com o rotulo do projeto do compose"

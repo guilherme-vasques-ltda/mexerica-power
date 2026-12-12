@@ -10,7 +10,7 @@
 #   restaurar.sh --listar
 #   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
 #   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
-#   restaurar.sh ... --ensaio                       (pilha isolada: sem as linhas ARQUIVOS_S3_ e sem o tunel do backup)
+#   restaurar.sh ... --ensaio                       (pilha isolada: sem o endereco e as chaves ARQUIVOS_S3_ e sem o tunel do backup)
 #   restaurar.sh ... --chaves-arquivos-da-pilha     (usa as linhas ARQUIVOS_S3_ do .env da pilha, nao as do backup)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
@@ -196,14 +196,16 @@ if [ "$CHAVES_DA_PILHA" = 1 ]; then
   log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
 fi
 
-# Ensaio: a pilha fica isolada da producao. Sem as linhas ARQUIVOS_S3_, os
-# arquivos de fora vao para o RustFS desta pilha, e sem a credencial do tunel
-# nada entra no endereco publico.
+# Ensaio: a pilha fica isolada da producao. Sem o endereco e as chaves
+# ARQUIVOS_S3_, os arquivos de fora vao para o RustFS desta pilha, e sem a
+# credencial do tunel nada entra no endereco publico. Os nomes dos buckets
+# (ARQUIVOS_S3_BALDE_*) ficam: o banco guarda o bucket de cada arquivo, e com
+# outro nome os anexos restaurados nao seriam achados.
 if [ "$ENSAIO" = 1 ]; then
-  { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
-    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar as linhas ARQUIVOS_S3_; nada foi alterado"
+  { { grep -Ev '^ARQUIVOS_S3_(ENDPOINT|CHAVE_ID|CHAVE_SECRETA)=' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
+    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar o endereco e as chaves ARQUIVOS_S3_; nada foi alterado"
   rm -rf "$C/configuracao/tunel"
-  log "ensaio: sem as linhas ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha"
+  log "ensaio: sem o endereco e as chaves ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha, com os mesmos nomes de bucket"
 fi
 
 campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
@@ -539,7 +541,7 @@ fi
 rm -f "$MARCA"
 PASSO=""
 if [ "$ENSAIO" = 1 ]; then
-  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem as linhas ARQUIVOS_S3_ nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
+  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem o endereco nem as chaves ARQUIVOS_S3_, nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
   exit 0
 fi
 log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose --env-file .env $arquivos up -d --build --wait --wait-timeout 600"
