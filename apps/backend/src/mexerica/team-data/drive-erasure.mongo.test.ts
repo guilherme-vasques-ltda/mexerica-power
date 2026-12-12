@@ -87,6 +87,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive erasure on MongoDB', () =>
       device: false,
       managed: null,
       s3: false,
+      // Revisions on the server's disk, as a self-hosted server may ask (MEP-427).
+      driveServerDisk: true,
     }
     ctx = storageContext()
   })

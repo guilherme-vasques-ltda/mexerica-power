@@ -1,0 +1,273 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
+import { closeDb, connectDb } from '@/lib/db'
+
+import { storageContext } from '../bot-storage/context'
+import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
+import {
+  storageConnectionHeads,
+  storageConnections,
+  storageFiles,
+  storageSpaces,
+} from '../bot-storage/store'
+
+import { placeDocument } from './place'
+import { readContent } from './storage'
+
+import type { DeviceDeps, HostState } from '../bot-storage/device'
+import type { BotStorageContext } from '../bot-storage/files'
+import type { DevicePlace, DeviceStorageSocket } from '../bot-storage/providers/device'
+import type { StorageConnection, StorageLocation, StorageSpace } from '../bot-storage/types'
+import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
+const PAYER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
+const BOT = `bot-${crypto.randomUUID()}`
+const disk = new Map<string, Buffer>()
+let hosts: Record<string, HostState> = {}
+let online = true
+
+/** The payer's computer, answering as the Desktop does. */
+function open(_place: DevicePlace): DeviceStorageSocket {
+  const listeners = new Map<string, ((event: { data?: unknown }) => void)[]>()
+  const emit = (type: string, data?: unknown) => {
+    for (const listener of listeners.get(type) ?? []) listener({ data })
+  }
+  const reply = (answer: object) => emit('message', JSON.stringify(answer))
+  let writing: { key: string; parts: Buffer[] } | undefined
+
+  return {
+    addEventListener: (type, listener) =>
+      listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+    send: (raw) => {
+      const message = JSON.parse(raw) as Record<string, string>
+
+      if (message.op === 'write') writing = { key: message.key!, parts: [] }
+      if (message.op === 'piece') writing!.parts.push(Buffer.from(message.data!, 'base64'))
+      if (message.op === 'end') {
+        disk.set(writing!.key, Buffer.concat(writing!.parts))
+        reply({ ok: true, size: disk.get(writing!.key)!.length })
+      }
+      if (message.op === 'read') {
+        const bytes = disk.get(message.key!)
+
+        if (!bytes) return reply({ error: 'missing' })
+        reply({ size: bytes.length })
+        reply({ data: bytes.toString('base64') })
+        reply({ end: true })
+      }
+    },
+    close: () => undefined,
+    connect: () => queueMicrotask(() => emit(online ? 'open' : 'close')),
+  }
+}
+
+const device: DeviceDeps = {
+  bot: async (sessionId) =>
+    sessionId === BOT
+      ? {
+          teamId: TEAM,
+          userId: PAYER,
+          bot: true,
+          runtimeId: localRuntimeId({ userId: PAYER, deviceId: 'vps', provider: 'claude-code' }),
+        }
+      : null,
+  documents: async (userId, deviceId) => (userId === PAYER ? (hosts[deviceId] ?? 'off') : 'off'),
+  devices: async (userId) => (userId === PAYER ? Object.keys(hosts) : []),
+  open,
+}
+const settings = (more: Partial<MexericaBotStorageSettings> = {}): MexericaBotStorageSettings => ({
+  enabled: true,
+  shared: true,
+  dir: '/nonexistent-mexerica-test',
+  maxFileBytes: 1024,
+  trashDays: 1,
+  concurrentUploads: 2,
+  s3: false,
+  s3Endpoints: [],
+  encryptionKeyId: 'v1',
+  managed: null,
+  freeBytes: null,
+  alertBytes: null,
+  device: true,
+  ...more,
+})
+const managed = { endpoint: 'https://bucket.example', bucket: 'ours', region: 'auto' }
+const space = (ref = crypto.randomUUID()) =>
+  ensureSpace({ teamId: TEAM, kind: 'document', ref, payerUserId: PAYER })
+const place = (target: StorageSpace, more?: Partial<MexericaBotStorageSettings>, bot?: string) =>
+  placeDocument(settings(more), target, bot ? { bot } : {}, undefined, device)
+const code = (promise: Promise<unknown>) =>
+  promise.then(
+    () => 'ok',
+    (error: { code?: string }) => error.code,
+  )
+
+async function revision(target: StorageSpace, ctx: BotStorageContext, text: string) {
+  const bytes = new TextEncoder().encode(text)
+  const pending = await createPendingFile(
+    { ...ctx, place: (s, session) => ctx.documentPlace!(s, {}, session) },
+    target,
+    {
+      folder: target.ref,
+      name: `${crypto.randomUUID()}.md`,
+      size: bytes.length,
+      contentType: 'text/markdown',
+      origin: { kind: 'document' },
+      createdBy: { userId: PAYER },
+    },
+  )
+
+  return receiveFile(ctx, pending._id, new Blob([bytes]).stream())
+}
+
+const revisionOf = (fileId: string) => ({
+  version: 1,
+  title: 't',
+  author: PAYER,
+  createdAt: new Date().toISOString(),
+  fileId,
+  folder: '',
+  template: false,
+})
+
+describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
+  beforeAll(connectDb)
+
+  beforeEach(async () => {
+    hosts = {}
+    online = true
+    await storageFiles().deleteMany({ teamId: TEAM })
+  })
+
+  afterAll(async () => {
+    await storageFiles().deleteMany({ teamId: TEAM })
+    await storageSpaces().deleteMany({ teamId: TEAM })
+    await storageConnections().deleteMany({ teamId: TEAM })
+    await storageConnectionHeads().deleteMany({ teamId: TEAM })
+    await closeDb()
+  })
+
+  test('with no own bucket and no computer, the server keeps nothing', async () => {
+    const target = await space()
+
+    expect(await code(place(target))).toBe('drive_no_place')
+    // Not even when the operator has a bucket of their own, unless it was contracted.
+    expect(
+      await code(
+        place(target, { managed: { ...managed, accessKeyId: 'a', secretAccessKey: 'b' } }),
+      ),
+    ).toBe('drive_no_place')
+  })
+
+  test('the operator decides on its bucket and its disk; neither is a silent fallback', async () => {
+    const target = await space()
+    const bucket = { ...managed, accessKeyId: 'a', secretAccessKey: 'b' }
+
+    expect(await place(target, { managed: bucket, driveManaged: true })).toEqual({
+      provider: 'managed',
+      ...managed,
+    })
+    expect(await place(target, { driveServerDisk: true })).toEqual({ provider: 'local' })
+  })
+
+  test("the payer's own bucket comes first, even over a computer", async () => {
+    const target = await space()
+    const connection = {
+      _id: crypto.randomUUID(),
+      teamId: TEAM,
+      userId: PAYER,
+      service: 'r2',
+      bucket: 'theirs',
+      region: 'auto',
+      accessKeyIdTail: 'abcd',
+      secret: {} as StorageConnection['secret'],
+      state: 'ok',
+      revision: 0,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as StorageConnection
+
+    hosts = { mac: 'ready' }
+    await storageConnections().insertOne(connection)
+    await storageConnectionHeads().insertOne({
+      _id: `${TEAM}:${PAYER}`,
+      teamId: TEAM,
+      userId: PAYER,
+      connectionId: connection._id,
+      updatedAt: new Date(),
+    })
+    try {
+      expect(await place(target, { s3: true })).toMatchObject({ provider: 's3', bucket: 'theirs' })
+      // A bucket that needs reconnecting is not used, and nothing else is picked in secret.
+      await storageConnections().updateOne(
+        { _id: connection._id },
+        { $set: { state: 'reconnect' } },
+      )
+      expect((await place(target, { s3: true })).provider).toBe('device')
+    } finally {
+      await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${PAYER}` })
+      await storageConnections().deleteOne({ _id: connection._id })
+    }
+  })
+
+  test('one computer is used; two need a choice; an old or off one is never swapped', async () => {
+    const target = await space()
+
+    hosts = { mac: 'ready' }
+    expect(await place(target)).toEqual({
+      provider: 'device',
+      teamId: TEAM,
+      spaceId: target._id,
+      userId: PAYER,
+      deviceId: 'mac',
+    })
+    hosts = { mac: 'ready', vps: 'ready' }
+    expect(await code(place(target))).toBe('drive_choose_host')
+    hosts = { mac: 'outdated' }
+    expect(await code(place(target))).toBe('drive_host_outdated')
+    hosts = { mac: 'off' }
+    expect(await code(place(target))).toBe('drive_host_offline')
+  })
+
+  test("a document stays on the payer's computer it already uses, even when another is on", async () => {
+    const ctx = storageContext(settings(), { device })
+    const first = await space()
+
+    hosts = { mac: 'ready' }
+    const kept = await revision(first, ctx, 'primeira versão')
+
+    expect(kept.location).toMatchObject({ provider: 'device', deviceId: 'mac' })
+    hosts = { mac: 'ready', vps: 'ready' }
+    expect(await place(first)).toMatchObject({ deviceId: 'mac' })
+    // A new document follows the payer's other documents in the team.
+    expect(await place(await space())).toMatchObject({ deviceId: 'mac' })
+    hosts = { mac: 'off', vps: 'ready' }
+    expect(await code(place(first))).toBe('drive_host_offline')
+  })
+
+  test("a bot's document goes to the computer the bot runs on", async () => {
+    const target = await space()
+
+    hosts = { mac: 'ready', vps: 'ready' }
+    expect(await place(target, {}, BOT)).toMatchObject({ provider: 'device', deviceId: 'vps' })
+    hosts = { mac: 'ready', vps: 'off' }
+    expect(await code(place(target, {}, BOT))).toBe('drive_host_offline')
+    expect(await code(place(target, {}, 'not-a-bot'))).toBe('drive_no_place')
+  })
+
+  test('a revision on a computer that is off reads as off, not as lost', async () => {
+    const ctx = storageContext(settings(), { device })
+    const target = await space()
+
+    hosts = { mac: 'ready' }
+    const file = await revision(target, ctx, 'texto só no host')
+
+    expect(disk.get(file.objectKey)?.toString()).toBe('texto só no host')
+    expect(await readContent(ctx, TEAM, revisionOf(file._id))).toBe('texto só no host')
+    online = false
+    expect(await code(readContent(ctx, TEAM, revisionOf(file._id)))).toBe('drive_host_offline')
+  })
+})

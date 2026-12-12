@@ -23,6 +23,12 @@ export type BotStorageContext = {
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
   place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
+  /** Where a Drive document's new revision goes; a bot's document goes to the bot's computer. */
+  documentPlace?: (
+    space: StorageSpace,
+    hint: { bot?: string },
+    session?: ClientSession,
+  ) => Promise<StorageLocation>
   /** The most a person may keep in the operator's places; none means no limit. */
   limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number

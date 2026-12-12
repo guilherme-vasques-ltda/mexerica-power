@@ -24,9 +24,17 @@ O Drive é o armazenamento do Power. Documentos é o editor de Markdown. A Wiki 
 
 Se o arquivo ficar indisponível e o servidor ainda responder, abra o documento. Ao lado da mensagem de erro, o dono pode **Revogar** uma concessão por vez e quem gerencia a publicação pode retirá-la da Wiki. Cada ação pede confirmação. O administrador também pode retirar uma página a partir da própria Wiki. Tente abrir de novo para voltar a editar quando o arquivo estiver disponível. Revogar o acesso ao documento e retirar a versão publicada são ações independentes.
 
+## Onde ficam os documentos
+
+Cada revisão fica no lugar de quem paga pelo espaço: o dono do documento pessoal, o dono do bot, o dono do grupo ou o dono da equipe. Primeiro vale o armazenamento próprio que essa pessoa conectou na equipe. Sem ele, a revisão vai para o computador dela que roda o Mexerica (Desktop ou CLI), na pasta `~/.mexerica/storage`. O documento de um bot vai para o computador em que o bot roda. Um documento continua no computador que já usa, e um documento novo segue os outros documentos da mesma pessoa na equipe. Se ela tiver mais de um computador ligado e nenhum documento ainda, o servidor pede para escolher e não adivinha.
+
+O servidor guarda só o catálogo: título, pasta, versões, autoria, permissões e onde está cada revisão. Ele não guarda o texto. O bucket gerenciado pelo operador só recebe documentos com `MEXERICA_DRIVE_MANAGED=true`, para quem contratou esse bucket. O disco do próprio servidor só recebe documentos com `MEXERICA_DRIVE_SERVER_DISK=true`, para servidor próprio. Sem armazenamento conectado e sem computador, criar ou salvar é recusado com `drive_no_place`.
+
+Quando o computador que guarda o documento está desligado, a lista continua aparecendo e abrir responde `drive_host_offline`. Um computador com versão antiga responde `drive_host_outdated`, e mais de um computador sem escolha responde `drive_choose_host`. O servidor anuncia esse comportamento com `driveOwnPlace: true`.
+
 ## Ativação e compatibilidade
 
-O servidor precisa de MongoDB com transações, armazenamento gravável e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.
+O servidor precisa de MongoDB com transações e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. Para guardar documentos no computador da pessoa, ligue também `MEXERICA_BOT_STORAGE_DEVICE=true`; para o armazenamento próprio, `MEXERICA_BOT_STORAGE_S3=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.
 
 Cada revisão íntegra consome cota. O histórico retido continua contando depois do arquivamento. O editor aceita 250.000 caracteres, título de 160 caracteres, oito níveis de pastas, 50 concessões e 500 comentários por documento. O Desktop envia arquivos de até 100 MiB, respeitando o limite do servidor e o espaço livre. Arquivos e regras de acesso privados ficam fora do ZIP da equipe.
 

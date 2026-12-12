@@ -192,6 +192,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
       device: false,
       managed: null,
       s3: false,
+      // This suite keeps revisions on the server's disk, as a self-hosted server may ask to.
+      driveServerDisk: true,
     }
     ctx = storageContext()
   })
