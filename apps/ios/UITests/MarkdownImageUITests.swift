@@ -57,6 +57,10 @@ final class MarkdownImageUITests: XCTestCase {
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch
         if allow.waitForExistence(timeout: 3) { allow.tap() }
+        // An image from another site waits for a tap before it is fetched.
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tap to load image from'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "The image from another site did not wait for a tap")
+        card.tap()
         XCTAssertTrue(app.buttons["remote shot"].waitForExistence(timeout: 30), "The reply's image never showed")
         return (app, link)
     }
