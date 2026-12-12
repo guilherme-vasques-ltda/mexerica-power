@@ -237,7 +237,18 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
 ## Runtimes
 
-Os runtimes já registrados seguem funcionando: o backend não confere de novo o endereço gravado. Um runtime novo do próprio servidor tem que ser registrado como `ws://runtime.mexerica.svc:8080/acp`. No perfil de produção o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
+A partir do servidor 0.184.0, o registro de runtime por endereço acabou: a rota responde 410, e o runtime entra como computador (`mexerica-admin join-token` e depois `mexerica agent --join`). Os runtimes registrados por endereço antes disso deixam de ser usados.
+
+Ao subir o backend 0.184.0 ou mais novo, **antes de atualizar os runtimes**, limpe os registros antigos (com a função `receita` de [No dia](#no-dia)):
+
+```sh
+receita exec -T backend mexerica-admin remove-registered-runtimes --dry-run
+receita exec -T backend mexerica-admin remove-registered-runtimes
+```
+
+O primeiro comando só mostra as contagens: runtimes registrados, reservas que apontam para eles e conversas presas a eles. Confira os números e rode o segundo. Ele apaga os registros, as reservas e esses vínculos das conversas. Depois disso, atualize os runtimes e ligue cada um de novo como computador.
+
+Num servidor ainda abaixo do 0.184.0, um runtime registrado como `ws://runtime.mexerica.svc:8080/acp` segue funcionando. No perfil de produção, o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
 
 ## Caminho de volta
 
