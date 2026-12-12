@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AdminOp } from './admin/contract'
 import type { BergaOperation, BergaResponse } from './berga/contract'
+import type { HomeOperation, HomeResponse } from './home/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
@@ -185,6 +186,7 @@ type MexericaBridge = {
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
+  mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,
