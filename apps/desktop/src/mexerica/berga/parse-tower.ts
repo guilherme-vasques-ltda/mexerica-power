@@ -62,6 +62,7 @@ function parseRequest(raw: Raw): BergaRequest | null {
           ...(isRaw(step.route) && text(step.route.reason)
             ? { routingReason: text(step.route.reason) }
             : {}),
+          ...(step.reasonCode === 'stalled_after_retry' ? { reasonCode: step.reasonCode } : {}),
           title: text(step.title) ?? '',
           status: text(step.status) ?? '',
         },

@@ -10,7 +10,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { stopRequest } from './client'
-import { anyStatusLabel, deliveryLabel, shortTime, statusLabel } from './labels'
+import { anyStatusLabel, deliveryLabel, shortTime, statusLabel, stepReason } from './labels'
 import { StatusIcon } from './StatusIcon'
 import { stepProgress } from './tower-model'
 
@@ -263,7 +263,7 @@ export function RequestDetail({
                       {step.summary}
                     </p>
                   )}
-                  {step.reason && <p className="mt-0.5 text-secondary">{step.reason}</p>}
+                  {stepReason(step) && <p className="mt-0.5 text-secondary">{stepReason(step)}</p>}
                 </div>
                 {sessionId && (
                   <Button size="xs" variant="ghost" onClick={() => common.onOpenSession(sessionId)}>

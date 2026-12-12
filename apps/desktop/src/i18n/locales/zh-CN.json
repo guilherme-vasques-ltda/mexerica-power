@@ -6238,6 +6238,7 @@
   "The sizes could not be loaded, so the new computer will be the smallest size.": "无法加载规格列表，新电脑将使用最小规格。",
   "The skill pack changed or the review expired. Review it again.": "技能包已更改或审核已过期。请重新审核。",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "技能存储未配置。请在后端设置 {name} 及相关 S3 凭据，以启用团队共享的技能。",
+  "The step stopped twice without a result, even after one automatic retry.": "该步骤两次停止且没有返回结果，即使已自动重试一次。",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "停止请求未送达服务器。在本轮结束前，你的下一条消息可能会被拒绝。",
   "The subscription you assigned the role on.": "你分配角色时所在的订阅。",
   "The task could not be continued after running a local tool.": "运行本地工具后，任务无法继续。",

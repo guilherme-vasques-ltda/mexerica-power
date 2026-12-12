@@ -25,6 +25,7 @@ export type BergaStepStatus =
   | 'failed'
   | 'stopped'
   | 'skipped'
+export type BergaReasonCode = 'stalled_after_retry'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -43,6 +44,10 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     sessionId: string
     status: BergaStepStatus
     reason?: string
+    /** Why the step failed when the app should say it in the person's language. */
+    reasonCode?: BergaReasonCode
+    /** When the one automatic retry of a stalled step began. */
+    retriedAt?: Date
     route?: BergaRoute
     /** The exact brief the Task got; a retry must send the same one. Never listed. */
     brief?: string
@@ -94,7 +99,8 @@ export const LIMITS = {
   deadlineMs: 2 * 60 * 60_000,
   startLeaseMs: 2 * 60_000,
   deliveryLeaseMs: 5 * 60_000,
-  idleMs: 20 * 60_000,
+  // A running step with no run, question, queued message or report this long has stopped.
+  stallMs: 5 * 60_000,
 }
 
 const TERMINAL: ReadonlySet<BergaStepStatus> = new Set([
@@ -165,6 +171,7 @@ export type BergaRequestView = {
     status: BergaStepStatus
     sessionId?: string
     reason?: string
+    reasonCode?: BergaReasonCode
     route?: Omit<BergaRoute, 'receiptId'>
   }[]
 }
@@ -186,6 +193,7 @@ export function requestView(doc: BergaRequestDoc): BergaRequestView {
       status: step.status,
       ...(step.prepared ? { sessionId: step.sessionId } : {}),
       ...(step.reason ? { reason: step.reason } : {}),
+      ...(step.reasonCode ? { reasonCode: step.reasonCode } : {}),
       ...(step.route
         ? {
             route: {
