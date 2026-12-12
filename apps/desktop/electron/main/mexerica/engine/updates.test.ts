@@ -133,10 +133,13 @@ test(
     assert.throws(() => requireExternal('pi', path.join(link, 'new-file')), /verify/)
     const modules = path.join(bin, 'node_modules')
 
-    symlinkSync(pkg, modules, 'dir')
     const shim = path.join(bin, 'pi.cmd')
 
+    writeFileSync(shim, '@echo off')
+    assert.throws(() => requireExternal('pi', shim), /verify/)
     writeFileSync(shim, '@echo off\n"%dp0%\\node_modules\\core.mjs" %*')
+    assert.doesNotThrow(() => requireExternal('pi', shim))
+    symlinkSync(pkg, modules, 'dir')
     assert.throws(() => requireExternal('pi', shim), /verify/)
     assert.throws(() => requireExternal('pi', path.join(root, 'pi.lnk')), /verify/)
     assert.doesNotThrow(() => requireExternal('pi', `${pkg}-external`))

@@ -41,7 +41,10 @@ function outside(file: string, root: string) {
 
   return (
     refs.length > 0 &&
-    refs.every(([, target]) => separate(path.join(path.dirname(file), ...target.split('\\')), root))
+    refs.every(
+      ([, target]) =>
+        target && separate(path.join(path.dirname(file), ...target.split('\\')), root),
+    )
   )
 }
 
