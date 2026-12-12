@@ -45,16 +45,11 @@ test('look-alike addresses are not our servers', () => {
     assert.equal(loads(src), false, src)
 })
 
-test('only signed attachment links on R2 load from there', () => {
-  const signed = 'https://acct.r2.cloudflarestorage.com/bucket/o.png?X-Amz-Signature=abc'
-
-  assert.equal(loads(signed), true)
-  assert.equal(loads('https://acct.r2.cloudflarestorage.com/bucket/o.png'), false)
+test('a signed attachment link on R2 is only another site, so it waits for a click', () => {
   assert.equal(
-    loads('https://r2.cloudflarestorage.com.evil.test/b/o.png?X-Amz-Signature=abc'),
+    loads('https://acct.r2.cloudflarestorage.com/bucket/o.png?X-Amz-Signature=abc'),
     false,
   )
-  assert.equal(loads(signed.replace('https:', 'http:')), false)
 })
 
 test('the origin host and unknown schemes never load', () => {

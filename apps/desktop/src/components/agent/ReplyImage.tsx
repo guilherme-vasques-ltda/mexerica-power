@@ -4,12 +4,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
-import {
-  approvedImages,
-  cardHost,
-  currentImageTrust,
-  loadsOnItsOwn,
-} from '../../mexerica/external-image-policy'
+import { currentImageTrust } from '../../mexerica/current-image-trust'
+import { approvedImages, cardHost, loadsOnItsOwn } from '../../mexerica/external-image-policy'
 import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { toast } from '../ui/toast'
 
