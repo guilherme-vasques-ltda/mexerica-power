@@ -1489,6 +1489,15 @@ Modified paths for team projects with GitHub repositories on Android:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chat/NewTaskSheet.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/chats/ChatsPage.kt
 
+Modified paths for team projects with GitHub repositories on iOS:
+
+- apps/ios/nuphos-ios/Models/AgentConversation.swift
+- apps/ios/nuphos-ios/Services/Chat/AgentChatAPI.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
+- apps/ios/nuphos-ios/Views/Home/AgentPage.swift
+- apps/ios/nuphos-ios/Views/Home/HomeView.swift
+- apps/ios/tests/run.sh
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

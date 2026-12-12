@@ -49,6 +49,9 @@ swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mex
 swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/Mexerica/Home/HomeSearch.swift nuphos-ios/Mexerica/Home/AutomationCalendar.swift nuphos-ios/Mexerica/Home/AutomationRule.swift \
   nuphos-ios/Mexerica/Home/MexericaHomeCapabilities.swift tests/support/LinuxLocalized.swift tests/MexericaHomeTests.swift -o "$test_dir/mexerica-home-tests"
 "$test_dir/mexerica-home-tests" Shared/Localizable.xcstrings
+# Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
+swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
+"$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
@@ -175,7 +178,7 @@ chat_sources=(
   nuphos-ios/Services/BotShareSuggestions.swift \
   nuphos-ios/Services/Chat/ChannelSession.swift)
 # A Bot the share sheet suggests, and a chat the share extension posts to (#5732).
-for chat_test in BotShareSuggestionTests CancelledLoadTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
+for chat_test in BotShareSuggestionTests CancelledLoadTests MexericaProjectChatTests ChannelOpenTests ChannelPosterTests ChannelPushTests ChannelWakeTests ExpiredFilesTests HeldFilesTests MexericaQueueTests MexericaReactionsTests QueueHoldTests StaleLinksTests TeamInvitationTests UploadProgressTests; do
   swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
     -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
     "${chat_sources[@]}" "tests/$chat_test.swift" -o "$test_dir/$chat_test"

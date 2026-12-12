@@ -194,6 +194,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
     var botOnboarding: String?
     /// A Bot's standing instructions, in full; its owner rewrites them in Edit Bot.
     var instructions: String?
+    /// The project a task or Bot is in (MEP-500); absent from a server without projects.
+    var mexericaProjectId: String?
 
     var id: String { sessionId }
 
@@ -277,6 +279,7 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         botOnboarding = try? c.decodeIfPresent(String.self, forKey: .botOnboarding)
         instructions = try? c.decodeIfPresent(String.self, forKey: .instructions)
         presence = try? c.decodeIfPresent(BotPresence.self, forKey: .presence)
+        mexericaProjectId = try? c.decodeIfPresent(String.self, forKey: .mexericaProjectId)
     }
 
     init(
