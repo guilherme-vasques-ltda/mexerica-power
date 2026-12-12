@@ -41,6 +41,7 @@ function singleFile(file: string) {
 export function verifiedProgram(file: string): Buffer {
   try {
     if (
+      !lstatSync(path.dirname(file)).isDirectory() ||
       !(enginePackage.targets as readonly string[]).includes(`${process.platform}-${process.arch}`)
     )
       throw new Error('Invalid engine identity.')

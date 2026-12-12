@@ -1,11 +1,15 @@
-/** Development artifact only. The same JS payload runs in the app's own Node process. */
+/** The same verified module runs on both Mac architectures using Electron. */
 export const engineProvider = 'mexerica-engine'
 export const enginePackage = {
   targets: ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'],
+  packaged: ['darwin-arm64', 'darwin-x64'],
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',
-  sha256: 'bb1ab2514b3003eb0b5f2514b6ade0ae0ea4030db07e3a8e66a94075ae49b248',
+  sha256: '8ebfc6ed314f6e15f2a77ff72e22832752a556852bea5f61507b558d47309697',
+  notices: 'THIRD-PARTY-NOTICES.txt',
+  noticesSha256: 'e5b5c7aa821772245220cb36bfa9aaa0adb6de9b7cdaf6e5bdee2988c8aab07d',
+  piLicenseSha256: '4780a6e9d4b2213784027092b8f305d49059728495fab1ddb93f3c6fb8b283c7',
   sources: {
     '@anthropic-ai/sdk': {
       version: '0.129.0',

@@ -10,6 +10,12 @@ const installerArt = (file) =>
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 
 export default {
+  async afterPack({ electronPlatformName, packager, appOutDir }) {
+    if (electronPlatformName !== 'darwin') return
+    const { checkMacEngine } = await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
+
+    checkMacEngine(packager.getResourcesDir(appOutDir))
+  },
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {
     name: identity.diskSlug,
@@ -48,6 +54,11 @@ export default {
       NSContactsUsageDescription: macUsageDescriptions.en.NSContactsUsageDescription,
     },
     extraResources: [
+      {
+        from: 'build/local-runtime/.cache/mexerica-engine/darwin-${arch}',
+        to: 'mexerica-engine',
+        filter: ['core.mjs', 'THIRD-PARTY-NOTICES.txt'],
+      },
       {
         from: fileURLToPath(new URL('./mac-info-plist', import.meta.url)),
         to: '.',

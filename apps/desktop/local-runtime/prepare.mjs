@@ -2,7 +2,7 @@
 // Stages what the Local runtime ships inside the app, per target:
 //   build/local-runtime/<platform>-<arch>/{openab[.exe], adapters/<agent>/, manifest.json}
 //
-//   node local-runtime/prepare.mjs [--targets darwin-arm64,darwin-x64] [--openab <binary> | --no-openab] [--require]
+//   node local-runtime/prepare.mjs [--targets darwin-arm64,darwin-x64] [--openab <binary> | --no-openab] [--require] [--unsigned-mac]
 //
 // The adapters are this repository's apps/runtime/image adapters, patched as
 // the image patches them.
@@ -262,7 +262,7 @@ function cuaDriverRelease(flavour) {
  * already builds per architecture. The helpers beside it in the Windows archive stay out: the
  * driver imports none of them, and its uiAccess worker is a default-off daemon-internal boundary.
  */
-function stageCuaDriver(out, target) {
+function stageCuaDriver(out, target, unsignedMac = false) {
   const arch = target.endsWith('arm64') ? 'arm64' : 'x86_64'
 
   if (target.startsWith('win32')) {
@@ -276,7 +276,7 @@ function stageCuaDriver(out, target) {
   const dir = cuaDriverRelease('darwin-universal')
 
   run('lipo', [join(dir, 'cua-driver'), '-thin', arch, '-output', join(out, 'cua-driver')])
-  run('codesign', ['--force', '--sign', '-', join(out, 'cua-driver')])
+  if (!unsignedMac) run('codesign', ['--force', '--sign', '-', join(out, 'cua-driver')])
   stageCuaDriverNotices(dir, out)
 }
 
@@ -329,7 +329,7 @@ function buildOpenab(target, revision) {
   return binary
 }
 
-export async function prepare({ targets, openab, skipOpenab, require }) {
+export async function prepare({ targets, openab, skipOpenab, require, unsignedMac }) {
   const adapters = {}
   const revision = openabRevision()
 
@@ -413,7 +413,10 @@ export async function prepare({ targets, openab, skipOpenab, require }) {
         desktopDir,
       )
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
-      stageCuaDriver(out, target)
+      stageCuaDriver(out, target, unsignedMac)
+      const { stageMacEngine } = await import('./mexerica/engine/mac.mjs')
+
+      await stageMacEngine(cache, target)
     }
     if (target.startsWith('win32')) stageCuaDriver(out, target)
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))
@@ -466,6 +469,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       targets: { type: 'string', default: `${process.platform}-${process.arch}` },
       openab: { type: 'string' },
       require: { type: 'boolean', default: false },
+      'unsigned-mac': { type: 'boolean', default: false },
       'no-openab': { type: 'boolean', default: false },
     },
   })
@@ -475,5 +479,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     openab: values.openab ?? process.env.NUPHOS_OPENAB_BINARY,
     skipOpenab: values['no-openab'],
     require: values.require,
+    unsignedMac: values['unsigned-mac'],
   })
 }

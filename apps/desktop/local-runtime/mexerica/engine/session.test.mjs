@@ -1,7 +1,7 @@
-// Run explicitly after the development build. No PATH lookup or package installation.
+// Run with Node after preparation, or with the installed Mac executable in Node mode and its arch.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -10,13 +10,37 @@ import { fileURLToPath } from 'node:url'
 
 import { EngineHost } from '../../../electron/main/mexerica/engine/host.ts'
 import { enginePackage, engineVersion } from '../../../electron/main/mexerica/engine/inventory.ts'
+import { engineDirectory } from '../../../electron/main/mexerica/engine/location.ts'
 import { ProjectCatalog } from '../../../electron/project-memory/catalog.ts'
 
+import { checkMacEngine } from './mac.mjs'
 import { connections, speak, watchProcess } from './test-connection.mjs'
 
-const file = fileURLToPath(
-  new URL('../../../node_modules/.cache/mexerica-engine/core.mjs', import.meta.url),
-)
+function testModule() {
+  const [app, arch] = process.argv.slice(2)
+  const isPackaged = Boolean(app || process.versions.electron)
+  const getAppPath = () => fileURLToPath(new URL('../../../', import.meta.url))
+  const resources = path.join(app ?? '', 'Contents', 'Resources')
+
+  if (isPackaged) {
+    assert.equal(process.platform, 'darwin')
+    assert.ok(process.versions.electron)
+    assert.equal(process.arch, arch)
+    assert.equal(
+      realpathSync(process.execPath),
+      realpathSync(path.join(app, 'Contents/MacOS/Mexerica')),
+    )
+    checkMacEngine(resources)
+  }
+
+  return path.join(
+    engineDirectory({ isPackaged, getAppPath }, resources, !isPackaged),
+    enginePackage.file,
+  )
+}
+
+const file = testModule()
+
 for (const [kind, protocol] of [
   ['direct', 'openai-chat'],
   ['direct', 'anthropic-messages'],

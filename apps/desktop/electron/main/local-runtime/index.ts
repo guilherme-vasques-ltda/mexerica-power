@@ -24,6 +24,7 @@ import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
+import { engineDirectory } from '../mexerica/engine/location.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
@@ -188,12 +189,14 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   log: logLocalTool,
 })
 
-// Development only. The local host has no entry in the CLI catalog or device tunnel.
-export const developmentEngine = !devBuild()
+// Reserve the local engine before starting any external updates, even if its file is missing.
+const engineDir = engineDirectory(app, process.resourcesPath, devBuild())
+
+export const embeddedEngine = !engineDir
   ? undefined
   : new EngineHost({
       root: dataDir(),
-      file: reserveEngine(path.join(app.getAppPath(), 'node_modules', '.cache', 'mexerica-engine')),
+      file: reserveEngine(engineDir),
       keys: providerKeys,
       cards: engineCards(dataDir(), providerKeys, (owner) =>
         authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
@@ -270,7 +273,7 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
-    developmentEngine?.close()
+    embeddedEngine?.close()
     mexericaAi.follow(account.token ? account.userId : null)
     void controller.setUser(userId)
   }
@@ -286,7 +289,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
-  developmentEngine?.close()
+  embeddedEngine?.close()
   mexericaAi.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()

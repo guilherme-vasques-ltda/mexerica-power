@@ -1,70 +1,84 @@
-// Explicit development build. Never imported by the app or the scheduler.
-import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+// Build step only. No package manager, lifecycle scripts or runtime downloads.
+import { copyFile, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { isBuiltin } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { build } from 'vite'
+
 import { enginePackage } from '../../../electron/main/mexerica/engine/inventory.ts'
 
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
-const desktop = fileURLToPath(new URL('../../../', import.meta.url))
-const staging = await mkdtemp(path.join(os.tmpdir(), 'mexerica-engine-'))
+import { checked, collectSources } from './archives.mjs'
 
-async function unpack(name, { version, sha256: expected }) {
-  const file = `${path.basename(name)}-${version}.tgz`
-  const response = await fetch(`https://registry.npmjs.org/${name}/-/${file}`, {
-    redirect: 'error',
-    signal: AbortSignal.timeout(60000),
+async function compile(root) {
+  const entry = path.join(root, 'worker.mjs')
+
+  await copyFile(new URL('./worker.mjs', import.meta.url), entry)
+  const result = await build({
+    root,
+    configFile: false,
+    envFile: false,
+    publicDir: false,
+    logLevel: 'error',
+    resolve: { conditions: ['node', 'import', 'production'], mainFields: ['module', 'main'] },
+    build: {
+      target: 'node24',
+      write: false,
+      minify: 'oxc',
+      emptyOutDir: false,
+      rolldownOptions: {
+        input: entry,
+        platform: 'node',
+        output: { format: 'es', codeSplitting: false },
+        external: /^node:/u,
+      },
+    },
   })
+  const outputs = [result].flat().flatMap((bundle) => bundle.output)
+  const [chunk] = outputs
 
-  if (!response.ok) throw new Error(`Could not fetch ${name}`)
-  const bytes = await response.arrayBuffer()
+  if (
+    outputs.length !== 1 ||
+    !chunk.isEntry ||
+    !chunk.imports.every(isBuiltin) ||
+    !chunk.dynamicImports.every((file) => file === chunk.fileName || isBuiltin(file))
+  )
+    throw new Error('Expected a standalone engine module')
 
-  if (sha256(Buffer.from(bytes)) !== expected) throw new Error(`Unexpected archive for ${name}`)
-  const entries = await new Bun.Archive(bytes).files()
-
-  for (const [entry, blob] of entries) {
-    if (!entry.startsWith('package/') || !/\.(?:m?js|cjs|json)$/u.test(entry)) continue
-    const components = entry.split('/').slice(1)
-
-    if (components.some((part) => !part || part === '..' || /[\\:]/u.test(part)))
-      throw new Error('Invalid archive path')
-    const target = path.join(staging, 'node_modules', name, ...components)
-
-    await mkdir(path.dirname(target), { recursive: true })
-    await writeFile(target, new Uint8Array(await blob.arrayBuffer()), { flag: 'wx' })
-  }
+  return Buffer.from(chunk.code)
 }
 
-// No package installation, lifecycle scripts, external modules or runtime downloads.
-try {
-  for (const [name, spec] of Object.entries(enginePackage.sources)) await unpack(name, spec)
-  const entry = path.join(staging, 'worker.mjs')
-
-  await writeFile(entry, await readFile(new URL('./worker.mjs', import.meta.url)))
-  const build = await Bun.build({ entrypoints: [entry], target: 'node', minify: true })
-
-  if (!build.success || build.outputs.length !== 1) throw new Error('Engine build failed')
-  const bytes = Buffer.from(await build.outputs[0].arrayBuffer())
-  const hash = sha256(bytes)
-
-  if (hash !== enginePackage.sha256) throw new Error(`Unexpected engine digest: ${hash}`)
-  const dir = path.join(desktop, 'node_modules', '.cache', 'mexerica-engine')
-  const target = path.join(dir, enginePackage.file)
-
-  await mkdir(dir, { recursive: true })
-  const temp = await mkdtemp(path.join(dir, 'prepare-'))
+export async function prepareEngine(directory) {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'mexerica-engine-'))
 
   try {
-    await writeFile(path.join(temp, 'output'), bytes, { mode: 0o400, flag: 'wx' })
-    await rename(path.join(temp, 'output'), target)
+    const notices = checked(await collectSources(root), enginePackage.noticesSha256)
+    const bytes = checked(await compile(root), enginePackage.sha256)
+
+    await mkdir(directory, { recursive: true })
+    const temp = await mkdtemp(path.join(directory, 'prepare-'))
+
+    try {
+      for (const [file, contents] of [
+        [enginePackage.notices, notices],
+        [enginePackage.file, bytes],
+      ]) {
+        await writeFile(path.join(temp, file), contents, { mode: 0o400, flag: 'wx' })
+        await rename(path.join(temp, file), path.join(directory, file))
+      }
+    } finally {
+      await rm(temp, { recursive: true, force: true })
+    }
+    console.log(
+      `Verified ${Object.keys(enginePackage.sources).length} archives, ${bytes.length} bytes, SHA-256 ${enginePackage.sha256}`,
+    )
   } finally {
-    await rm(temp, { recursive: true, force: true })
+    await rm(root, { recursive: true, force: true })
   }
-  console.log(
-    `Verified ${Object.keys(enginePackage.sources).length} archives, ${bytes.length} bytes, SHA-256 ${hash}`,
-  )
-} finally {
-  await rm(staging, { recursive: true, force: true })
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  await prepareEngine(
+    fileURLToPath(new URL('../../../node_modules/.cache/mexerica-engine', import.meta.url)),
+  )

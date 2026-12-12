@@ -143,9 +143,20 @@ export function openabRevision(dir = OPENAB_DIR) {
   }
 }
 
+export const ENGINE_SOURCES = [
+  '../electron/main/mexerica/engine/inventory.ts',
+  'mexerica/engine/archives.mjs',
+  'mexerica/engine/mac.mjs',
+  'mexerica/engine/prepare.mjs',
+  'mexerica/engine/query.mjs',
+  'mexerica/engine/worker.mjs',
+]
+
 /** What a bundle records as its stamp: the staging sources and the openab it carries. */
 export function stagedStamp() {
-  return `${bundleStamp()}-${openabRevision()}`
+  const engine = process.platform === 'darwin' ? digestOf(ENGINE_SOURCES) : ''
+
+  return `${bundleStamp()}${engine}-${openabRevision()}`
 }
 
 /** ready, missing (no usable bundle) or stale (staged from other sources). */
