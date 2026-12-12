@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError, logEvent } from '@/lib/observability'
 
 import { agentHostAway } from './openab-acp-connect'
@@ -5,9 +6,21 @@ import { OpenAbConnectionLostError } from './openab-acp-errors'
 
 import type {
   OpenAbPermissionHandler,
+  OpenAbPermissionOption,
   OpenAbPermissionOutcome,
-  OpenAbPermissionRequest,
 } from './openab-acp-session'
+
+export type OpenAbPermissionRequest = {
+  sessionId: string
+  toolCall: {
+    toolCallId: string
+    title: string
+    name?: string
+    rawInput?: unknown
+  }
+  rootTool?: boolean
+  options: OpenAbPermissionOption[]
+}
 
 type PermissionTarget = {
   sessionId?: string
@@ -41,20 +54,22 @@ function parsePermissionRequest(params: unknown): OpenAbPermissionRequest | null
       : []
   })
 
+  const call = toolCall as Record<string, unknown>
+  // Claude stamps a nested permission with _meta.claudeCode.parentToolUseId.
+  const rootTool =
+    call.kind === 'other' &&
+    call.status === 'pending' &&
+    call._meta === undefined &&
+    options.length === value.options.length
+
   return {
     sessionId: value.sessionId,
+    ...(rootTool ? { rootTool } : {}),
     toolCall: {
-      toolCallId: (toolCall as Record<string, unknown>).toolCallId as string,
-      title:
-        typeof (toolCall as Record<string, unknown>).title === 'string'
-          ? ((toolCall as Record<string, unknown>).title as string)
-          : 'OpenAB tool request',
-      ...(typeof (toolCall as Record<string, unknown>).name === 'string'
-        ? { name: (toolCall as Record<string, unknown>).name as string }
-        : {}),
-      ...((toolCall as Record<string, unknown>).rawInput === undefined
-        ? {}
-        : { rawInput: (toolCall as Record<string, unknown>).rawInput }),
+      toolCallId: call.toolCallId as string,
+      title: typeof call.title === 'string' ? call.title : 'OpenAB tool request',
+      ...(typeof call.name === 'string' ? { name: call.name } : {}),
+      ...(call.rawInput === undefined ? {} : { rawInput: call.rawInput }),
     },
     options,
   }

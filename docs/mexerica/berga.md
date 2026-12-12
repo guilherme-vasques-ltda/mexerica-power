@@ -18,6 +18,22 @@ A Torre reúne os pedidos e as tarefas que você já pode ver. Uma tarefa delega
 
 Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um repasse. Confira o destinatário e o texto antes de confirmar na Torre. A resposta só volta ao chat privado original enquanto ele continuar privado. Para envolver o bot de um colega, use uma conversa em grupo.
 
+## Aprovações automáticas
+
+> Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?
+
+Depois de cinco aprovações manuais consecutivas em até 30 dias, o BERGA sugere uma regra na Torre. **A quinta aprovação só gera a sugestão.** Até você aceitar, o BERGA continua perguntando.
+
+![Sugestão de repasse do Inbox para a Agenda na Torre, com dados de demonstração.](images/berga-autonomia.png)
+
+1. Em **Aprovações automáticas**, clique em **Revisar**. Confira a origem, o destino, o título, as instruções completas e as datas das decisões.
+2. Confirme se quiser automatizar o mesmo repasse na mesma conversa privada. Se o título ou as instruções mudarem, o BERGA volta a perguntar. Uma mudança nas permissões de conexão ou na configuração do especialista também exige nova confirmação.
+3. A regra vale por **10 usos ou 30 dias**, o que acontecer primeiro. Veja o uso e o vencimento na Torre. Você pode revogar a regra ali a qualquer momento. Uma recusa reinicia a sequência. Se dispensar a sugestão ou revogar a regra, o BERGA só volta a sugeri-la depois de cinco novas aprovações manuais.
+
+Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à pessoa e à equipe que a criou. Autorizar um repasse permite iniciar a tarefa. As permissões das ferramentas continuam valendo. A regra não concede acesso total, autorização para pagamentos, publicações ou envio de mensagens externas.
+
+No Claude via ACP, a Torre também pode sugerir uma regra para uma consulta interna específica na conversa privada, como ver a Torre, listar os bots ou listar os ambientes de execução. Quando o provedor não identifica a chamada de forma verificável, a aprovação continua manual. Isso inclui as consultas via Codex.
+
 ## Regras e limites
 
 - **Computador e regra** permite escolher máquinas, modelos, esforço e limites mensais para cada especialista. Uma alternativa automática precisa estar autorizada, usar o mesmo provedor e manter o mesmo tipo de hospedagem. Quando o custo de uma execução não é medido, prefira limitar o número de execuções.
