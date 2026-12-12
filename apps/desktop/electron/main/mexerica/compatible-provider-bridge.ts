@@ -72,7 +72,7 @@ async function providerReason(upstream: Response, key: string): Promise<string> 
     const error = (parsed as { error?: unknown })?.error
     const message = typeof error === 'string' ? error : (error as { message?: unknown })?.message
 
-    if (typeof message !== 'string' || leaksKey(text, key)) return ''
+    if (typeof message !== 'string' || leaksKey(text, key) || leaksKey(message, key)) return ''
 
     return message.replace(/\s+/gu, ' ').slice(0, 200)
   } catch {
