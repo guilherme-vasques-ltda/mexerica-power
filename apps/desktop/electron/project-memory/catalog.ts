@@ -4,11 +4,13 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { lstat, realpath } from 'node:fs/promises'
 import path from 'node:path'
 
+import { rankLocal } from './hybrid.ts'
 import { overview, projectContext, usefulRequest } from './recall.ts'
 import { projectSettings, remember } from './settings.ts'
 import { digest } from './sources-git.ts'
 import { scanProjectSources } from './sources.ts'
 
+import type { ProjectEncoder } from './hybrid.ts'
 import type { Evidence, Overview } from './recall.ts'
 import type { ProjectSource } from './sources.ts'
 import type {
@@ -243,6 +245,7 @@ export class ProjectCatalog {
     folder: string,
     query: string,
     readDrive: (p: MemoryProject) => Promise<ProjectSource[]>,
+    encoder?: ProjectEncoder,
   ) {
     if (!usefulRequest(query)) return
     const row = this.read(scope).find(
@@ -254,11 +257,14 @@ export class ProjectCatalog {
     const snapshot = await this.scan(scope, row, folder)
 
     if (snapshot?.evidence[0]?.folder !== folder) return
-    const drive = await readDrive(project)
+    const [drive, local] = await Promise.all([
+      readDrive(project),
+      rankLocal(project, query, snapshot.evidence, encoder),
+    ])
 
     if (!this.list(scope).some((p) => p.id === project.id && p.revision === project.revision))
       return
 
-    return projectContext(project, query, snapshot.evidence, drive)
+    return projectContext(project, query, snapshot.evidence, drive, local)
   }
 }

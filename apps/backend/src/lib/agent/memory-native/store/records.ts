@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { allows, lockedPreferences } from '@/mexerica/memory-control/settings'
@@ -179,7 +180,7 @@ export async function createMemoryRecord(input: Input): Promise<Result> {
           {
             $inc: { revision: 1 },
             $set: { disabledAt: now, disabledBy: actor, supersededBy: _id },
-            $unset: { profileSlot: '', recallTerms: '' },
+            $unset: { profileSlot: '', recallTerms: '', hybridVector: '' },
           },
           { session },
         )

@@ -2,11 +2,13 @@
 import { MongoServerError, ObjectId } from 'mongodb'
 
 import { recallAlternatives } from '@/mexerica/memory-guidance'
+import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
 import { segmentCjk } from '../search-text'
 
 import { availableTo } from './availability'
+import { recordText } from './search'
 import { agentMemories, findSecretBearingContent, LIVE_RECORD_FILTER } from './shared'
 
 import type { AgentMemoryRecord } from '../types'
@@ -190,22 +192,40 @@ export async function personalRecall(input: Owner & { query: string }) {
       .limit(SLOTS)
       .toArray(),
     words.length
-      ? agentMemories()
-          .aggregate<AgentMemoryRecord>(
-            [
-              { $match: { ...filter, recallTerms: { $in: words } } },
-              {
-                $project: {
-                  ...projection,
-                  hits: { $size: { $setIntersection: ['$recallTerms', words] } },
-                },
-              },
-              { $sort: { hits: -1, _id: -1 } },
-              { $limit: 2 },
-            ],
-            { maxTimeMS: 150, allowDiskUse: false },
-          )
-          .toArray()
+      ? searchHybrid<AgentMemoryRecord>({
+          collection: agentMemories(),
+          viewer: JSON.stringify([input.teamId, input.userId]),
+          query: input.query,
+          automatic: true,
+          limit: 2,
+          fields: { text: 1, title: 1 },
+          text: recordText,
+          projection: { ...projection, title: 1 },
+          scope: async () => ({
+            ...personal(input),
+            $and: [await availableTo(input.userId, input.teamId)],
+            recallTerms: { $exists: true },
+          }),
+          lexical: (current) =>
+            agentMemories()
+              .aggregate<AgentMemoryRecord>(
+                [
+                  { $match: { ...current, recallTerms: { $in: words } } },
+                  {
+                    $project: {
+                      ...projection,
+                      updatedAt: 1,
+                      revision: 1,
+                      hits: { $size: { $setIntersection: ['$recallTerms', words] } },
+                    },
+                  },
+                  { $sort: { hits: -1, _id: -1 } },
+                  { $limit: 2 },
+                ],
+                { maxTimeMS: 150, allowDiskUse: false },
+              )
+              .toArray(),
+        })
       : [],
   ])
 

@@ -77,7 +77,10 @@ export async function ensurePublishedMemory(
   if (supersedesId) {
     const retired = await teamMemories().updateOne(
       { _id: supersedesId, status: { $in: ['active', 'needs_review'] } },
-      { $set: { status: 'superseded', updatedBy: publisherUserId, updatedAt: new Date() } },
+      {
+        $set: { status: 'superseded', updatedBy: publisherUserId, updatedAt: new Date() },
+        $unset: { hybridVector: '' },
+      },
       { session },
     )
 

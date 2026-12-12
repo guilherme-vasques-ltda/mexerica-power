@@ -221,3 +221,19 @@ export function audienceOffer(grant: Grant, row: PriorAudience) {
 
   return { audience, readers: grant.readers.length }
 }
+
+export function visible(grant: Grant) {
+  // A model's answer can reach everyone in the room. One new human or bot
+  // means that old entry is no longer safe to return to this turn.
+  const audience = { $all: grant.source ? grant.readers : [grant.actor] }
+
+  return {
+    teamId: grant.teamId,
+    target: grant.target,
+    purged: { $ne: true },
+    ...(grant.excluded?.length ? { 'source.sessionId': { $nin: grant.excluded } } : {}),
+    // Entering an already team-readable room preserves continuous access.
+    // Once it closes, only the explicitly invited readers retain it.
+    $and: [{ $or: [{ publicEpoch: grant.publicEpoch, readers: audience }, { invited: audience }] }],
+  }
+}

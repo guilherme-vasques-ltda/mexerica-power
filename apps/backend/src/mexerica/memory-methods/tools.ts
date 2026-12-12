@@ -8,6 +8,8 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { privateTaskForTurn } from '@/lib/claude-code-preview/private-task'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { preferences } from '@/mexerica/memory-control/settings'
+import { methodMatches } from '@/mexerica/memory-hybrid/query'
+import { fuse } from '@/mexerica/memory-hybrid/rank'
 import { turnGrant } from '@/mexerica/notebooks/turn'
 
 import { verifiedProofs } from './evidence'
@@ -119,9 +121,24 @@ async function search(ctx: PreviewToolContext, args: Record<string, unknown>) {
       })
       .filter((hit) => hit.score > 0)
       .sort((a, b) => b.score - a.score)
+    const semantic =
+      query && !skill
+        ? await methodMatches(
+            query,
+            JSON.stringify([owner.teamId, owner.userId]),
+            [...live.values()].map(({ row, text }) => ({ id: row._id, text })),
+          )
+        : []
+    const order = fuse(
+      ranked.map(({ row }) => row._id),
+      semantic,
+      live.size,
+    )
     const selected = []
 
-    for (const { row, text } of ranked) {
+    for (const id of order) {
+      const { row, text } = live.get(id)!
+
       if ((await verifiedProofs(row, prefs, text)).length !== 3) continue
       selected.push(row)
       if (selected.length === 5) break

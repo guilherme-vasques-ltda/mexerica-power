@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -148,6 +149,7 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
         teamId: TEAM,
         type: 'fact',
         text: 'O cliente prefere boleto',
+        hybridVector: { model: 'test', hash: 'test', data: 'vector-sentinel' },
         categories: [],
         source: 'save_memory',
         conversationId: null,
@@ -314,6 +316,7 @@ describe.skipIf(!mongoEnabled)('a copy of a bot and of its conversations', () =>
     expect(copy).toMatchObject({ name: 'Ajudante de Vendas' })
     expect(copy!.memories).toHaveLength(2)
     expect(copy!.memories[0]).toBe('O cliente prefere boleto')
+    expect(JSON.stringify(archive.manifest)).not.toContain('vector-sentinel')
     expect(copy!.schedules).toEqual([
       expect.objectContaining({
         name: 'Resumo diário',

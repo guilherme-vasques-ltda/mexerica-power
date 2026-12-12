@@ -26,6 +26,8 @@ import { teams, users } from '@/lib/identity/shared'
 import { signNuphosToken } from '@/lib/identity/token'
 import * as channelRouter from '@/mexerica/channel-router'
 import { settings, updatePreferences } from '@/mexerica/memory-control/settings'
+import * as encoder from '@/mexerica/memory-hybrid/encoder'
+import { DIMENSIONS } from '@/mexerica/memory-hybrid/rank'
 import { NOTEBOOK_DATA } from '@/mexerica/team-data/notebook-data'
 import { agent } from '@/routes/agent'
 import { persistPreviewTurnContext } from '@/routes/agent/chat-preview-prepare'
@@ -156,6 +158,40 @@ async function handlers(channel?: string, live: Live = active(channel ? [channel
   const mod = await notebookToolModule(turn, live)
 
   return mod.handlers(turn)
+}
+
+const meetingQuery = 'Horário do encontro'
+const unrelated = 'Previsão tributária'
+
+async function withNotebookEncoder(
+  run: (encoded: string[]) => Promise<void>,
+  duringEncoding?: (texts: string[]) => Promise<void>,
+) {
+  const saved = config.memoryEncoderDir
+  const encoded: string[] = []
+  const spy = spyOn(encoder, 'localEncoder').mockReturnValue({
+    close: () => undefined,
+    async encode(texts: string[]) {
+      encoded.push(...texts)
+      await duringEncoding?.(texts)
+
+      return texts.map((text) => {
+        const vector = Array<number>(DIMENSIONS).fill(0)
+
+        vector[text === unrelated ? 1 : 0] = 1
+
+        return vector
+      })
+    },
+  })
+
+  try {
+    config.memoryEncoderDir = '/local/mock'
+    await run(encoded)
+  } finally {
+    spy.mockRestore()
+    config.memoryEncoderDir = saved
+  }
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB', () => {
@@ -611,6 +647,73 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     })
     expect(await list(room, owner)).toHaveLength(1)
   })
+  test('hybrid channel lookup encodes only visible entries and forget removes the cached vector', async () => {
+    const secret = 'Agenda confidencial do bot'
+    const privateEntry = await add(bot, owner, secret)
+    const shared = await add(room)
+    const search = (await handlers(room)).notebook_search!
+    const path = `${room}/${shared.id}`
+
+    await withNotebookEncoder(async (encoded) => {
+      const answer = await search({ query: meetingQuery })
+
+      expect(answer.structuredContent).toMatchObject({
+        items: [{ id: shared.id, text: record.text }],
+      })
+      expect(JSON.stringify(answer)).not.toContain('hybridVector')
+      expect(JSON.stringify(answer)).not.toContain(secret)
+      expect(encoded).toEqual([meetingQuery, record.text])
+      expect(await entries().findOne({ _id: privateEntry.id })).not.toHaveProperty('hybridVector')
+      const cached = await entries().findOne({ _id: shared.id })
+
+      expect(cached?.hybridVector?.data).toBeTruthy()
+      expect((await search({ query: unrelated })).structuredContent).toMatchObject({ items: [] })
+      expect(encoded).toEqual([meetingQuery, record.text, unrelated])
+      expect((await request(owner, `${path}?version=1`, 'DELETE')).status).toBe(200)
+      expect(await entries().findOne({ _id: shared.id })).not.toHaveProperty('hybridVector')
+      // Even if an old writer left a vector behind, it cannot be recalled or survive purge.
+      await entries().updateOne(
+        { _id: shared.id },
+        { $set: { hybridVector: cached!.hybridVector! } },
+      )
+      expect((await search({ query: meetingQuery })).structuredContent).toMatchObject({ items: [] })
+      expect((await request(owner, `${path}?version=2&purge=true`, 'DELETE')).status).toBe(200)
+      const tomb = await entries().findOne({ _id: shared.id })
+
+      expect(tomb?.purged).toBe(true)
+      expect(tomb).not.toHaveProperty('hybridVector')
+      expect(tomb).not.toHaveProperty('text')
+      expect((await search({ query: meetingQuery })).structuredContent).toMatchObject({ items: [] })
+      expect(encoded.filter((value) => value === record.text)).toHaveLength(1)
+      expect(encoded).not.toContain(secret)
+    })
+  })
+
+  test('a channel gaining a reader during encoding denies disclosure and the stale cache write', async () => {
+    const shared = await add(room)
+    const search = (await handlers(room)).notebook_search!
+
+    await withNotebookEncoder(
+      async (encoded) => {
+        const denied = await search({ query: meetingQuery })
+
+        expect(encoded).toContain(record.text)
+        expect(denied.isError).toBe(true)
+        expect(JSON.stringify(denied)).not.toContain(record.text)
+        const fresh = (await handlers(room)).notebook_search!
+
+        expect((await fresh({ query: meetingQuery })).structuredContent).toMatchObject({
+          items: [],
+        })
+        expect(encoded.filter((value) => value === record.text)).toHaveLength(1)
+        expect(await entries().findOne({ _id: shared.id })).not.toHaveProperty('hybridVector')
+      },
+      async (texts) => {
+        if (texts.includes(record.text)) await addConversationParticipants(room, [newcomer])
+      },
+    )
+  })
+
   test('bot removed and reinvited cannot read earlier channel entries', async () => {
     await add(room)
     await removeChannelAgent(room, bot)

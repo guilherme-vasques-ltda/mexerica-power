@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { app } from 'electron'
 
+import { localEncoder } from '../../../backend/src/mexerica/memory-hybrid/encoder.ts'
 import { driveRequest } from '../../src/mexerica/drive/paths.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
@@ -23,6 +24,13 @@ import type {
 } from '../../src/mexerica/project-memory/contract.ts'
 import type { SignedIn } from '../account-request.ts'
 import type { IpcMainInvokeEvent } from 'electron'
+
+// Read only the operator's process environment, never a project, shell profile or IPC command.
+const directory = process.env.MEXERICA_MEMORY_ENCODER_DIR
+const encoder = directory && path.isAbsolute(directory) ? () => localEncoder(directory) : undefined
+
+// Warm in parallel with app startup so the first project turn can benefit.
+if (encoder) void app.whenReady().then(encoder)
 
 let local: ProjectCatalog | undefined
 
@@ -149,6 +157,7 @@ export async function projectPromptMemory(input: {
     input.path,
     input.query,
     (project) => references(account, input.teamId, project),
+    encoder,
   )
 
   stillCurrent(account)

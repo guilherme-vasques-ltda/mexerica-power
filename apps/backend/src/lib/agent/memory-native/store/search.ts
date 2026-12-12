@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
+
+import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 
 import { expandSearchQuery } from '../search-text'
 
@@ -13,6 +16,25 @@ import {
 
 import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory, PlaybookStatus } from '../types'
+
+// Mongo interprets free text as OR. In hybrid mode avoid promoting rows
+// solely because a common Portuguese or English function word matched.
+const common = new Set(
+  'a as o os de da das do dos em no na nos nas um uma e é para como que qual quais quem onde the a an is are what which where how of on in to'.split(
+    ' ',
+  ),
+)
+
+function textQuery(query: string, hybrid?: boolean) {
+  if (!hybrid) return expandSearchQuery(query)
+  const words = query.split(/\s+/u).filter((word) => !common.has(word.toLowerCase()))
+
+  return expandSearchQuery(words.join(' ') || query)
+}
+
+export function recordText(row: AgentMemoryRecord) {
+  return row.title && row.title !== row.text ? [row.title, row.text].join(' ') : row.text
+}
 
 // Full-text search across every record the session may read (personal pool +
 // this team's team-scope records), ranked by relevance.
@@ -31,26 +53,35 @@ export async function searchMemoryRecords(
 
   if (!trimmed) return []
 
-  return agentMemories()
-    .find(
-      {
-        // expandSearchQuery appends dictionary-segmented CJK tokens so a
-        // Chinese query can match the textSearch shadow field (track A3).
-        $text: { $search: expandSearchQuery(trimmed) },
-        $and: [
-          memoryRecordAccessFilter(userId, teamId),
-          memorySessionAccessFilter(filters?.sessionId),
-          await availableTo(userId, teamId, filters?.sessionId),
-        ],
-        ...LIVE_RECORD_FILTER,
-        ...(filters?.tags?.length ? { categories: { $all: filters.tags } } : {}),
-        ...(filters?.scope ? { scope: filters.scope } : {}),
-      },
-      { projection: { score: { $meta: 'textScore' } } },
-    )
-    .sort({ score: { $meta: 'textScore' } })
-    .limit(limit)
-    .toArray() as Promise<(AgentMemoryRecord & { score: number })[]>
+  const collection = agentMemories()
+
+  return searchHybrid<AgentMemoryRecord>({
+    collection,
+    viewer: JSON.stringify([teamId, userId]),
+    query: trimmed,
+    limit,
+    fields: { text: 1, title: 1 },
+    text: recordText,
+    scope: async () => ({
+      $and: [
+        memoryRecordAccessFilter(userId, teamId),
+        memorySessionAccessFilter(filters?.sessionId),
+        await availableTo(userId, teamId, filters?.sessionId),
+      ],
+      ...LIVE_RECORD_FILTER,
+      ...(filters?.tags?.length ? { categories: { $all: filters.tags } } : {}),
+      ...(filters?.scope ? { scope: filters.scope } : {}),
+    }),
+    lexical: (scope, hybrid) =>
+      collection
+        .find<AgentMemoryRecord & { score: number }>(
+          { ...scope, $text: { $search: textQuery(trimmed, hybrid) } },
+          { projection: { hybridVector: 0, score: { $meta: 'textScore' } } },
+        )
+        .sort({ score: { $meta: 'textScore' } })
+        .limit(limit)
+        .toArray(),
+  }) as Promise<(AgentMemoryRecord & { score: number })[]>
 }
 
 export type PlaybookSearchHit = {
@@ -75,39 +106,45 @@ export async function searchTeamPlaybooks(
   const trimmed = query.trim()
 
   if (!trimmed) return []
-  const docs = (await teamMemories()
-    .find(
-      {
-        $text: { $search: expandSearchQuery(trimmed) },
-        ...(await playbookScope(teamId, viewer)),
-        status: { $in: ['active', 'needs_review'] },
-      },
-      {
-        projection: {
-          gene: 1,
-          status: 1,
-          'capsules.problem': 1,
-          'capsules.rootCause': 1,
-          searchText: 1,
-          score: { $meta: 'textScore' },
-        },
-      },
-    )
-    .sort({ score: { $meta: 'textScore' } })
-    .limit(limit)
-    .toArray()) as unknown as (Pick<
-    AgentTeamMemory,
-    '_id' | 'gene' | 'status' | 'capsules' | 'searchText'
-  > & {
-    score: number
-  })[]
+  const collection = teamMemories()
+  const projection = {
+    gene: 1,
+    status: 1,
+    'capsules.problem': 1,
+    'capsules.rootCause': 1,
+    searchText: 1,
+    updatedAt: 1,
+    revision: 1,
+  }
+  const docs = await searchHybrid<AgentTeamMemory>({
+    collection,
+    viewer: JSON.stringify([teamId, viewer.userId]),
+    query: trimmed,
+    limit,
+    fields: { 'gene.title': 1, 'gene.triggerSignals': 1 },
+    text: (row) => [row.gene.title, ...row.gene.triggerSignals].join(' '),
+    projection,
+    scope: async () => ({
+      ...(await playbookScope(teamId, viewer)),
+      status: { $in: ['active', 'needs_review'] },
+    }),
+    lexical: (scope, hybrid) =>
+      collection
+        .find<AgentTeamMemory & { score: number }>(
+          { ...scope, $text: { $search: textQuery(trimmed, hybrid) } },
+          { projection: { ...projection, score: { $meta: 'textScore' } } },
+        )
+        .sort({ score: { $meta: 'textScore' } })
+        .limit(limit)
+        .toArray(),
+  })
 
   return docs.map((d) => ({
     memoryId: d._id.toHexString(),
     title: d.gene.title,
     triggerSignals: d.gene.triggerSignals,
     status: d.status,
-    score: d.score,
+    score: d.score ?? 0,
     matchText: [
       ...(d.capsules ?? []).flatMap((c) => [c.problem, c.rootCause ?? '']),
       d.searchText ?? '',

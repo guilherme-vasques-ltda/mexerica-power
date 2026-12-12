@@ -14,6 +14,8 @@ import { closeDb, connectDb, db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 import { updatePreferences } from '@/mexerica/memory-control/settings'
+import * as encoder from '@/mexerica/memory-hybrid/encoder'
+import { DIMENSIONS } from '@/mexerica/memory-hybrid/rank'
 import { METHOD_DATA } from '@/mexerica/team-data/method-data'
 
 import { sweepPlaybookMethods } from './cleanup'
@@ -418,6 +420,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(files.size).toBe(0)
       expect((await read()).confirmed).toEqual([])
       expect((await search({ skill: promoted.skill })).structuredContent).toEqual({ methods: [] })
+    })
+
+    test('semantic methods need approval and fresh proof, and exact Skill names bypass the encoder', async () => {
+      const saved = config.memoryEncoderDir
+      const query = 'Consolidar balanços trimestrais'
+      const miss = 'Consolidar previsão anual'
+      const scores = new Map([
+        [query, 0.56],
+        [miss, 0.54],
+      ])
+      const encoded: string[] = []
+      let revokeProof = false
+      const spy = spyOn(encoder, 'localEncoder').mockReturnValue({
+        close: () => undefined,
+        async encode(texts: string[]) {
+          encoded.push(...texts)
+          if (revokeProof && texts.includes(query))
+            await db()
+              .collection('agent_token_usage')
+              .deleteOne({ ...owner, recordId: tasks[0]!.recordId })
+
+          return texts.map((value) => {
+            const vector = Array<number>(DIMENSIONS).fill(0)
+            const score = scores.get(value) ?? 1
+
+            vector[0] = score
+            vector[1] = Math.sqrt(1 - score ** 2)
+
+            return vector
+          })
+        },
+      })
+
+      try {
+        config.memoryEncoderDir = '/local/mock'
+        const search = await call()
+
+        expect((await search({ query })).structuredContent).toEqual({ methods: [] })
+        expect(encoded).toEqual([])
+        const approved = await approve()
+        const hit = await search({ query })
+
+        expect(hit.structuredContent).toEqual({
+          methods: [{ source: 'playbook', revision: 1, text: trial }],
+        })
+        expect(encoded).toContain(query)
+        expect(encoded).toContain(trial)
+        expect(encoded.join(' ')).not.toContain('hidden capsule')
+        expect((await search({ query: miss })).structuredContent).toEqual({ methods: [] })
+        expect((await request({ ...select(approved), kind: 'promote' })).status).toBe(200)
+        const { skill } = await read()
+
+        spy.mockClear()
+        expect((await search({ skill })).structuredContent).toEqual(hit.structuredContent)
+        expect(spy).not.toHaveBeenCalled()
+        revokeProof = true
+        expect((await search({ query })).structuredContent).toEqual({ methods: [] })
+        expect(
+          await db()
+            .collection('agent_token_usage')
+            .countDocuments({ ...owner, recordId: tasks[0]!.recordId }),
+        ).toBe(0)
+        spy.mockClear()
+        expect((await search({ skill })).structuredContent).toEqual({ methods: [] })
+        expect(spy).not.toHaveBeenCalled()
+      } finally {
+        spy.mockRestore()
+        config.memoryEncoderDir = saved
+      }
     })
 
     test('concurrent promotions retain one package and paused owners can still withdraw', async () => {

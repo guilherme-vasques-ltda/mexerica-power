@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -134,6 +135,7 @@ export function remapRecord(
       row.scope = 'team'
       break
     case memories:
+      delete row.hybridVector
       row._id = ids.object(part, `${String(row.kind)}:${String(source._id)}`)
       row.teamId = teamId
       if (row.kind === 'record') {

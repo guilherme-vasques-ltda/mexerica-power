@@ -54,7 +54,7 @@ async function scan(owner: Owner) {
           $nin: [...account.ignoredSources, ...account.temporaryTasks],
         },
       },
-      { maxTimeMS: 500, projection: { history: 0 } },
+      { maxTimeMS: 500, projection: { history: 0, hybridVector: 0 } },
     )
     .sort({ _id: -1 })
     .limit(PAGE)
@@ -130,7 +130,7 @@ async function scan(owner: Owner) {
 async function resolve(owner: Owner, prefs: Preferences, p: Proposal, session?: ClientSession) {
   const ids = [p.memoryId, ...(p.otherId ? [p.otherId] : [])].map((id) => new ObjectId(id))
   const rows = await agentMemories()
-    .find({ ...personal(owner), _id: { $in: ids } }, { session })
+    .find({ ...personal(owner), _id: { $in: ids } }, { session, projection: { hybridVector: 0 } })
     .toArray()
   const row = rows.find((r) => r._id.equals(ids[0]))
 

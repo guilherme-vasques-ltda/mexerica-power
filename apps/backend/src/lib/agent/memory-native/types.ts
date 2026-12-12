@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native team memory (Case/Playbook) — PoC types per docs/memory-poc-analysis.md §4.3–4.4, §17.3.
 // PR 1 scope: types + replay fixtures only. No production behavior change.
 
+import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { ObjectId } from 'mongodb'
 
 export type PlaybookStatus = 'active' | 'needs_review' | 'superseded' | 'rejected'
@@ -47,6 +49,7 @@ export type EmbeddedCase = {
 // migration PR — only the TypeScript vocabulary is Playbook/Case.
 export type AgentTeamMemory = {
   _id: ObjectId
+  hybridVector?: HybridVector
   teamId: string
   // Stable identity across revisions (review finding: lineage identity).
   // First revision: its own _id hex; later revisions copy it.
@@ -106,6 +109,7 @@ export type PriorRecord = { revision: number; text: string; at: Date; origin: Me
 
 export type AgentMemoryRecord = {
   _id: ObjectId
+  hybridVector?: HybridVector
   scope: 'personal' | 'team'
   ownerUserId: string | null // set for personal; null for team-scope legacy
   teamId: string | null // set for team-scope legacy and team-context personal

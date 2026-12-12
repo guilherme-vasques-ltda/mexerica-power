@@ -1,8 +1,6 @@
-// MUST be the first import: bootstrap.ts awaits telemetry setup at module
-// evaluation, before AWS / GCP / AI SDK imports can capture an unpatched fetch
-// and before any module caches a metric instrument from the no-op meter. It is
-// a bare import because import sorting moves named imports, and did: metrics
-// were never exported while this sat below '@/index-app'.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Keep this bare import first. Telemetry must initialize before SDKs cache
+// fetch or a no-op meter. Import sorting previously moved the named import.
 import '@/otel/bootstrap'
 
 import { config } from '@/config'
@@ -58,6 +56,7 @@ import { shutdownPostHog } from '@/lib/posthog'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
+import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
 import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import {
   setupIndexes,
@@ -68,9 +67,8 @@ import {
 import { shutdownTelemetry } from '@/otel/bootstrap'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
-// A killed terminal/launcher cannot run its normal process-group teardown.
-// Before startup completes SIGTERM exits directly; afterward it drains below
-// and stops reconciliation immediately, before the potentially long drain.
+// If the launcher dies, SIGTERM exits during startup or stops reconciliation
+// immediately before the normal shutdown drain.
 watchDevLauncher(config.devLauncherPid, () => {
   logEvent('warn', 'backend.dev_launcher.exited')
   process.kill(process.pid, 'SIGTERM')
@@ -132,6 +130,7 @@ if (await initJournalSealer()) {
 
 conversationAutoArchive.init()
 initMemoryRetentionRollup()
+localEncoder(config.memoryEncoderDir)
 startMemoryReview()
 logEvent('info', 'backend.memory_retention_rollup.ready')
 
@@ -227,6 +226,7 @@ async function shutdown(sig: string) {
   shutdownDiscordGateway()
   shutdownMemoryRetentionRollup()
   stopMemoryReview()
+  closeLocalEncoder()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
   stopBotImportCleanup()

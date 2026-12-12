@@ -8,10 +8,12 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { redactSecrets } from '@/lib/secrets/scan'
 import { digest, lockMemoryPreferences } from '@/mexerica/memory-control/settings'
+import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 import { singularPortuguese } from '@/mexerica/portuguese-terms'
 
-import { audienceOffer, confirmed, unavailable } from './access'
+import { audienceOffer, confirmed, unavailable, visible } from './access'
 
+import type { HybridVector } from '@/mexerica/memory-hybrid/rank'
 import type { Grant, Resolve } from './access'
 import type { ClientSession, Filter, UpdateFilter } from 'mongodb'
 
@@ -41,6 +43,7 @@ type Entry = Pick<Grant, 'teamId' | 'target' | 'readers' | 'invited' | 'publicEp
   forgottenAt: Date | null
   version: number
   purged?: boolean
+  hybridVector?: HybridVector
 }
 
 export const entries = () => db().collection<Entry>('mexerica_notebook_entries')
@@ -135,45 +138,41 @@ function summary(grant: Grant, row: Entry) {
   }
 }
 
-function visible(grant: Grant): Filter<Entry> {
-  // A model's answer can reach everyone in the room. One new human or bot
-  // means that old entry is no longer safe to return to this turn.
-  const audience = { $all: grant.source ? grant.readers : [grant.actor] }
-
-  return {
-    teamId: grant.teamId,
-    target: grant.target,
-    purged: { $ne: true },
-    ...(grant.excluded?.length ? { 'source.sessionId': { $nin: grant.excluded } } : {}),
-    // Entering an already team-readable room preserves continuous access.
-    // Once it closes, only the explicitly invited readers retain it.
-    $and: [{ $or: [{ publicEpoch: grant.publicEpoch, readers: audience }, { invited: audience }] }],
-  }
-}
-
 export async function search(resolve: Resolve, query = '', state: State = 'active') {
   const grant = await confirmed(resolve)
 
   if (grant.source && state !== 'active') denied()
-  const now = new Date()
-  const filter: Filter<Entry> = {
-    ...visible(grant),
-    ...(query.trim() ? { words: { $all: terms(query) } } : {}),
+  const limit = grant.source ? 5 : 100
+  const scope = async (refresh?: boolean): Promise<Filter<Entry>> => ({
+    ...visible(refresh ? await confirmed(resolve, grant) : grant),
     ...(state !== 'active' && !grant.owner ? { authorId: grant.userId } : {}),
     ...(state === 'forgotten'
       ? { forgottenAt: { $ne: null } }
       : {
           forgottenAt: null,
           ...(state === 'expired'
-            ? { expiresAt: { $lte: now } }
-            : { $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] }),
+            ? { expiresAt: { $lte: new Date() } }
+            : { $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }),
         }),
-  }
-  const found = await entries()
-    .find(filter)
-    .sort({ updatedAt: -1 })
-    .limit(grant.source ? 5 : 100)
-    .toArray()
+  })
+  const found = await searchHybrid<Entry>({
+    collection: entries(),
+    scope,
+    viewer: JSON.stringify([grant.teamId, grant.userId]),
+    limit,
+    query: state === 'active' ? query : '',
+    fields: { text: 1 },
+    text: (row) => row.text,
+    lexical: (filter) =>
+      entries()
+        .find(
+          { ...filter, ...(query.trim() ? { words: { $all: terms(query) } } : {}) },
+          { projection: { hybridVector: 0 } },
+        )
+        .sort({ updatedAt: -1 })
+        .limit(limit)
+        .toArray(),
+  })
 
   await confirmed(resolve, grant)
 
@@ -279,6 +278,8 @@ export async function change(
       update = { $set: { ...meta, readers, invited, publicEpoch } }
     } else
       update = { $set: await fields(grant, action), $addToSet: { hashes: hash(grant, action) } }
+    if (action === 'forget' || (typeof action === 'object' && 'text' in action))
+      update.$unset = { hybridVector: '' }
     const row = await entries().findOneAndUpdate(
       cas,
       { ...update, $inc: { version: 1 } },

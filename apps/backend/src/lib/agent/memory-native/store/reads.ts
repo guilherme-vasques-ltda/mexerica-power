@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { availableTo, playbookScope } from './availability'
@@ -11,6 +12,16 @@ import {
 
 import type { PlaybookViewer } from './availability'
 import type { AgentMemoryRecord, AgentTeamMemory } from '../types'
+import type { Filter } from 'mongodb'
+
+// Keep derived vectors inside the search index even when callers fetch raw rows.
+const view = { projection: { hybridVector: 0 } }
+
+export const recordRows = (filter: Filter<AgentMemoryRecord>) => agentMemories().find(filter, view)
+export const playbookRows = (filter: Filter<AgentTeamMemory>) => teamMemories().find(filter, view)
+export const recordRow = (filter: Filter<AgentMemoryRecord>) =>
+  agentMemories().findOne(filter, view)
+export const playbookRow = (filter: Filter<AgentTeamMemory>) => teamMemories().findOne(filter, view)
 
 export async function getTeamMemory(
   teamId: string,
@@ -22,7 +33,7 @@ export async function getTeamMemory(
   // Same visibility rule as searchTeamPlaybooks: a rejected or
   // superseded playbook must not be retrievable by remembered id (review).
   // Removed-items listing/restore in records-api use their own queries.
-  return teamMemories().findOne({
+  return playbookRow({
     _id: new ObjectId(memoryId),
     ...(await playbookScope(teamId, viewer)),
     status: { $in: ['active', 'needs_review'] },
@@ -37,7 +48,7 @@ export async function getMemoryRecord(
 ): Promise<AgentMemoryRecord | null> {
   if (!ObjectId.isValid(memoryId)) return null
 
-  return agentMemories().findOne({
+  return recordRow({
     _id: new ObjectId(memoryId),
     $and: [
       memoryRecordAccessFilter(userId, teamId),

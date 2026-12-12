@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 import { expect, test } from 'bun:test'
@@ -120,15 +121,18 @@ test('fresh import rewrites ids, assigns custody to importer and grants no sourc
       disabledAt: now,
       forgottenAt: now,
       history: [{ text: 'Removed' }],
+      hybridVector: { model: 'test', hash: 'test', data: 'vector-sentinel' },
       categories: [],
       conversationId: null,
       source: 'save_memory',
       createdAt: now,
       updatedAt: now,
     })
+
+    expect(scrubbed).not.toHaveProperty('hybridVector')
     const archived = remapRecord(
       'knowledge/memories.ndjson',
-      { kind: 'record', ...scrubbed },
+      { kind: 'record', ...scrubbed, hybridVector: { data: 'forged' } },
       ids,
       target,
       actor,
@@ -142,6 +146,7 @@ test('fresh import rewrites ids, assigns custody to importer and grants no sourc
       retiredHashes: ['b'.repeat(32)],
     })
     expect(archived).not.toHaveProperty('history')
+    expect(archived).not.toHaveProperty('hybridVector')
     const row = remapRecord(
       'conversations/sessions.ndjson',
       {

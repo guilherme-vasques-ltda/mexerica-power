@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -27,7 +28,7 @@ export function createMemoryGetTool(deps: {
   return tool({
     description:
       `Load a memory by \`memoryId\` (from an earlier search result) OR search the full memory pool by \`query\`. ` +
-      `Private tasks may include a few user-selected memories. When more relevant memory may exist, search with \`query\` (keyword full-text over every saved memory AND team experience entry you can read) instead of assuming none exists. ` +
+      `Private tasks may include a few user-selected memories. When more relevant memory may exist, search with \`query\` (text search with optional local semantic matches over saved memories AND team experience entries you can read) instead of assuming none exists. ` +
       `Memories have no names or keys: a name your instructions cite is only a keyword, so also search the concrete terms at hand (places, IPs, devices). ` +
       `Search in the language the user used. Keep exact identifiers, names and error strings. Include known English or original-language equivalents in the same query when useful. ${MEMORY_LOOKUP_DISCIPLINE}Team experience matches come back as one-line summaries — load the full strategy with memory_get(memoryId). ` +
       `Re-verify against live state before applying — it is historical experience, not current truth.`,
@@ -38,9 +39,7 @@ export function createMemoryGetTool(deps: {
         query: z
           .string()
           .optional()
-          .describe(
-            'Keyword search across the full readable memory pool. Omit when loading a known id.',
-          ),
+          .describe('Search across the full readable memory pool. Omit when loading a known id.'),
         limit: z
           .number()
           .int()

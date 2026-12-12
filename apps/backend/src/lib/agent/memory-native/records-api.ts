@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Native backing for the /memories* REST routes (c3). Serves flat records
 // (agent_memories) and Playbooks (agent_team_memories) through the EXACT wire
 // contract the desktop already speaks — frontend-zero-change surface #1. Spec:
@@ -15,8 +16,9 @@ import {
   recordToItem,
   VISIBLE_PLAYBOOK_STATUSES,
 } from './records-api-items'
-import { agentMemories, LIVE_RECORD_FILTER, memoryRecordAccessFilter, teamMemories } from './store'
+import { agentMemories, LIVE_RECORD_FILTER, memoryRecordAccessFilter } from './store'
 import { availableTo, playbookScope } from './store/availability'
+import { playbookRow, playbookRows, recordRow, recordRows } from './store/reads'
 import { memorySessionAccessFilter } from './store/shared'
 
 import type { NativeCursor } from './records-api-items'
@@ -59,18 +61,17 @@ export async function listAutoLearnedIngestItems(
     onlyMemoryId = eventId.slice(at + marker.length)
     if (!ObjectId.isValid(onlyMemoryId)) return []
   }
-  const rows = await agentMemories()
-    .find({
-      ...LIVE_RECORD_FILTER,
-      conversationId,
-      source: 'auto_ingest',
-      ...(onlyMemoryId ? { _id: new ObjectId(onlyMemoryId) } : {}),
-      $and: [
-        memoryRecordAccessFilter(userId, teamId),
-        memorySessionAccessFilter(conversationId),
-        await availableTo(userId, teamId, conversationId),
-      ],
-    })
+  const rows = await recordRows({
+    ...LIVE_RECORD_FILTER,
+    conversationId,
+    source: 'auto_ingest',
+    ...(onlyMemoryId ? { _id: new ObjectId(onlyMemoryId) } : {}),
+    $and: [
+      memoryRecordAccessFilter(userId, teamId),
+      memorySessionAccessFilter(conversationId),
+      await availableTo(userId, teamId, conversationId),
+    ],
+  })
     .sort({ createdAt: 1 })
     .limit(10)
     .toArray()
@@ -97,7 +98,7 @@ export async function getFlatMemoryIngestItemById(
   memoryId: string,
 ): Promise<MemoryIngestEventItem | null> {
   if (!ObjectId.isValid(memoryId)) return null
-  const row = await agentMemories().findOne({
+  const row = await recordRow({
     _id: new ObjectId(memoryId),
     ...LIVE_RECORD_FILTER,
     conversationId,
@@ -178,12 +179,11 @@ export async function listMemoryItems(
 
     // Playbooks first — the curated entries lead, like xtrace's shared pool did.
     if (!cursor.gd) {
-      const playbooks = await teamMemories()
-        .find({
-          ...(await playbookScope(opts.teamId, { userId }, 'manage')),
-          status: { $in: playbookStatusFilter },
-          ...keysetFilter('updatedAt', cursor.g),
-        })
+      const playbooks = await playbookRows({
+        ...(await playbookScope(opts.teamId, { userId }, 'manage')),
+        status: { $in: playbookStatusFilter },
+        ...keysetFilter('updatedAt', cursor.g),
+      })
         .sort({ updatedAt: -1, _id: -1 })
         .limit(limit)
         .toArray()
@@ -198,13 +198,12 @@ export async function listMemoryItems(
     const remaining = limit - items.length
 
     if (!cursor.rd && remaining > 0) {
-      const records = await agentMemories()
-        .find({
-          scope: 'team',
-          teamId: opts.teamId,
-          ...recordStateFilter,
-          ...keysetFilter('createdAt', cursor.r),
-        })
+      const records = await recordRows({
+        scope: 'team',
+        teamId: opts.teamId,
+        ...recordStateFilter,
+        ...keysetFilter('createdAt', cursor.r),
+      })
         .sort({ createdAt: -1, _id: -1 })
         .limit(remaining)
         .toArray()
@@ -234,11 +233,7 @@ export async function listMemoryItems(
     ...recordStateFilter,
     ...keysetFilter('createdAt', cursor.r),
   }
-  const records = await agentMemories()
-    .find(query)
-    .sort({ createdAt: -1, _id: -1 })
-    .limit(limit)
-    .toArray()
+  const records = await recordRows(query).sort({ createdAt: -1, _id: -1 }).limit(limit).toArray()
   const last = records[records.length - 1]
   const next: NativeCursor = {
     g: null,
@@ -267,7 +262,7 @@ export async function getMemoryItem(
 
   if (opts.scope === 'team') {
     if (!opts.teamId) return null
-    const record = await agentMemories().findOne({
+    const record = await recordRow({
       _id,
       scope: 'team',
       teamId: opts.teamId,
@@ -275,7 +270,7 @@ export async function getMemoryItem(
     })
 
     if (record) return recordToItem(record)
-    const playbook = await teamMemories().findOne({
+    const playbook = await playbookRow({
       _id,
       ...(await playbookScope(opts.teamId, { userId }, 'manage')),
       status: { $in: [...VISIBLE_PLAYBOOK_STATUSES] },
@@ -283,7 +278,7 @@ export async function getMemoryItem(
 
     return playbook ? playbookToItem(playbook, { includeCapsules: true }) : null
   }
-  const record = await agentMemories().findOne({
+  const record = await recordRow({
     _id,
     scope: 'personal',
     restrictedToSessionId: { $exists: false },

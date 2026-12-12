@@ -37,7 +37,7 @@ async function authorized(viewer: ControlViewer, session?: ClientSession) {
       restrictedToSessionId: { $exists: false },
       forgottenAt: { $exists: false },
     },
-    { session },
+    { session, projection: { hybridVector: 0 } },
   )
 
   if (!record) missing()
@@ -156,7 +156,7 @@ async function forgetCopies(
         { retiredHashes: { $in: [...hashes] } },
       ],
     },
-    { session },
+    { session, projection: { hybridVector: 0 } },
   )
 
   for await (const row of copies) {
@@ -223,6 +223,8 @@ export async function revise(
     delete row.recallTerms
     delete row.profileSlot
   }
+  // Every new revision invalidates derived data, including feedback and expiry changes.
+  delete row.hybridVector
   row.revision = change.revision + 1
   row.updatedAt = now
   const written = await agentMemories().replaceOne(

@@ -9,9 +9,12 @@ import {
   createMemoryRecord,
   agentMemories,
   getMemoryRecord,
+  getTeamMemory,
   searchMemoryRecords,
   memoryTextHash,
+  teamMemories,
 } from '@/lib/agent/memory-native/store'
+import { ensurePublishedMemory } from '@/lib/agent/memory-native/store/publish-revision'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import { ingestEventSnapshots } from '@/lib/agent/memory-slots/ingest-events'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -34,6 +37,7 @@ const userId = id()
 const sessionId = crypto.randomUUID()
 const second = crypto.randomUUID()
 const owner = { userId, teamId }
+const hybridVector = { model: 'test-model', hash: 'internal-hash', data: 'vector-sentinel' }
 const now = new Date()
 const app = new Hono().route('/agent', agent).onError(errorHandler)
 const records = getMemoryProvider('native')!.records!
@@ -167,6 +171,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
   })
   afterEach(async () => {
     await agentMemories().deleteMany({ teamId })
+    await teamMemories().deleteMany({ teamId })
     await agentMessages().deleteMany({ userId })
     await agentConversations().deleteMany({ userId })
     await settings().deleteMany({ userId })
@@ -214,9 +219,99 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     ).toBe(200)
     expect((await change(shared, 1, { action: 'forget' }, 'team')).status).toBe(200)
   })
+  test('vector stays internal on reads and is discarded on supersede', async () => {
+    const key = await fact('Old instructions', { hybridVector })
+    const row = await get(key)
+
+    expect(row?.text).toBe('Old instructions')
+    expect(row).not.toHaveProperty('hybridVector')
+    for (const path of ['memories', `memories/${key}`, `memories/${key}/history`]) {
+      const result = await call(path)
+
+      expect(result.status).toBe(200)
+      expect(await result.text()).not.toContain(hybridVector.data)
+    }
+    expect((await item(key))?.hybridVector).toEqual(hybridVector)
+    const result = await createMemoryRecord({
+      teamId,
+      scope: 'personal',
+      ownerUserId: userId,
+      type: 'fact',
+      source: 'save_memory',
+      text: 'New instructions',
+      conversationId: sessionId,
+      supersedes: key,
+    })
+
+    expect(result.ok).toBe(true)
+    expect(await item(key)).not.toHaveProperty('hybridVector')
+  })
+
+  test('team records and Playbooks drop the vector on removal, restoration and retirement', async () => {
+    const viewer = { ...owner, scope: 'team' as const }
+    const prior = new ObjectId()
+    const proposal = {
+      _id: new ObjectId(),
+      teamId,
+      userId,
+      conversationId: sessionId,
+      status: 'published' as const,
+      idempotencyKey: id(),
+      createdAt: now,
+      expiresAt: now,
+      draftGene: {
+        title: 'Release checklist',
+        triggerSignals: [],
+        investigationPath: [],
+        traps: [],
+        doNotUseWhen: [],
+      },
+      draftCapsule: {
+        problem: 'Release',
+        outcome: 'confirmed' as const,
+        actions: [],
+        verification: [],
+        conversationId: sessionId,
+        toolCallIds: [],
+        authorUserId: userId,
+        observedAt: now,
+      },
+    }
+
+    await ensurePublishedMemory(proposal, prior, userId)
+    await teamMemories().updateOne({ _id: prior }, { $set: { hybridVector } })
+    const playbook = await getTeamMemory(teamId, prior.toHexString(), { userId })
+
+    expect(playbook?.gene.title).toBe(proposal.draftGene.title)
+    expect(playbook).not.toHaveProperty('hybridVector')
+    const team = await fact('Team fact', { scope: 'team', ownerUserId: null, hybridVector })
+
+    for (const key of [team, prior.toHexString()]) {
+      const collection = db().collection(
+        key === team ? agentMemories().collectionName : teamMemories().collectionName,
+      )
+      const filter = { _id: new ObjectId(key) }
+      const detail = await call(`memories/${key}`, 'GET', undefined, token, 'team')
+
+      expect(detail.status).toBe(200)
+      expect(await detail.text()).not.toContain(hybridVector.data)
+      expect((await collection.findOne(filter))?.hybridVector).toEqual(hybridVector)
+      expect(await records.delete!(key, viewer)).toBe(true)
+      expect(await collection.findOne(filter)).not.toHaveProperty('hybridVector')
+      await collection.updateOne(filter, { $set: { hybridVector } })
+      expect(await records.restore!(key, viewer)).toBe(true)
+      expect(await collection.findOne(filter)).not.toHaveProperty('hybridVector')
+    }
+    await teamMemories().updateOne({ _id: prior }, { $set: { hybridVector } })
+    await ensurePublishedMemory({ ...proposal, supersedesMemoryId: prior }, new ObjectId(), userId)
+    expect((await teamMemories().findOne({ _id: prior }))?.status).toBe('superseded')
+    expect(await teamMemories().countDocuments({ teamId, hybridVector: { $exists: true } })).toBe(0)
+  })
+
   test('correction removes stale metadata, retains history, rejects stale saves and blocks reentry after purge', async () => {
     const key = await fact('Original wording', {
       title: 'Original',
+      hybridVector,
       keywords: ['original'],
       profileSlot: 0,
     })
@@ -228,6 +323,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     const edited = await item(key)
 
     expect(edited?.title).toBeUndefined()
+    expect(edited?.hybridVector).toBeUndefined()
     expect(edited?.profileSlot).toBeUndefined()
     expect(edited?.revision).toBe(1)
     expect(await (await call(`memories/${key}/history`)).json()).toMatchObject({
@@ -280,12 +376,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(edits.map((e) => e.status).sort((left, right) => left - right)).toEqual([200, 409])
   })
   test('an archived record can be restored or explicitly forgotten, never silently revived', async () => {
-    const key = await fact('Keep the team calendar', { profileSlot: 0 })
+    const key = await fact('Keep the team calendar', { profileSlot: 0, hybridVector })
     const viewer = { ...owner, scope: 'personal' as const }
 
     expect(await records.delete!(key, viewer, { reason: 'Private removal reason' })).toBe(true)
     expect((await change(key, 0, { action: 'forget' })).status).toBe(409)
+    expect(await item(key)).not.toHaveProperty('hybridVector')
+    await agentMemories().updateOne({ _id: new ObjectId(key) }, { $set: { hybridVector } })
     expect(await records.restore!(key, viewer)).toBe(true)
+    expect(await item(key)).not.toHaveProperty('hybridVector')
     expect((await item(key))?.profileSlot).toBeUndefined()
     expect(await records.delete!(key, viewer, { reason: 'Private removal reason' })).toBe(true)
     expect((await change(key, 3, { action: 'forget' })).status).toBe(200)
@@ -293,12 +392,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect(await records.restore!(key, viewer)).toBe(false)
   })
   test('purge removes legacy duplicates and snapshots, but never another scope', async () => {
-    const a = await fact('Repeated fact')
-    const b = await fact('Repeated   fact')
-    const c = await fact('repeated fact')
+    const a = await fact('Repeated fact', { hybridVector })
+    const b = await fact('Repeated   fact', { hybridVector })
+    const c = await fact('repeated fact', { hybridVector })
 
     await agentMemories().updateOne({ _id: new ObjectId(c) }, { $unset: { textHash: '' } })
-    const team = await fact('Repeated fact', { scope: 'team', ownerUserId: null })
+    const team = await fact('Repeated fact', { scope: 'team', ownerUserId: null, hybridVector })
 
     for (const memoryId of [a, b, c])
       await ingestEventSnapshots().insertOne({
@@ -315,9 +414,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
     expect((await change(a.toUpperCase(), 0, { action: 'forget' })).status).toBe(200)
     for (const key of [a, b, c]) {
       expect((await item(key))?.text).toBe('')
+      expect(await item(key)).not.toHaveProperty('hybridVector')
       expect(await get(key)).toBeNull()
     }
     expect(await get(team)).not.toBeNull()
+    expect((await item(team))?.hybridVector).toEqual(hybridVector)
     expect(
       await ingestEventSnapshots().countDocuments({ userId, 'saved.id': { $in: [a, b, c] } }),
     ).toBe(0)
@@ -359,7 +460,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
   })
 
   test('expiry and negative feedback precede search, direct reads and profile selection', async () => {
-    const key = await fact('Tools for coding', { profileSlot: 0 })
+    const key = await fact('Tools for coding', { profileSlot: 0, hybridVector })
 
     expect(await recall()).toHaveLength(1)
     expect(await search()).toHaveLength(1)
@@ -367,11 +468,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Native memory controls', () => {
       (await change(key, 0, { action: 'validity', validUntil: '2018-03-01T00:00:00Z' })).status,
     ).toBe(200)
     expect(await get(key)).toBeNull()
+    expect(await item(key)).not.toHaveProperty('hybridVector')
     expect(await search()).toEqual([])
     expect(await recall()).toEqual([])
     expect((await change(key, 1, { action: 'validity', validUntil: null })).status).toBe(200)
+    await agentMemories().updateOne({ _id: new ObjectId(key) }, { $set: { hybridVector } })
     expect(await get(key)).not.toBeNull()
     expect((await change(key, 2, { action: 'feedback', feedback: 'wrong' })).status).toBe(200)
+    expect(await item(key)).not.toHaveProperty('hybridVector')
     expect(await get(key)).toBeNull()
     expect(await (await call(`memories/${key}`)).json()).toMatchObject({
       governance: { revision: 3, confidence: 'contested' },
