@@ -48,10 +48,12 @@ export const entryPointScenarios: Scenario[] = [
 
       await workspace.waitFor({ timeout: 15_000 })
       await workspace.click()
-      const computers = page.getByRole('menuitem', { name: 'Computers & runtimes' })
+      // The menu keeps Team settings; Computers & runtimes is a section of Settings.
+      const settings = page.getByRole('menuitem', { name: /^Team settings/ })
 
-      await computers.waitFor({ timeout: 10_000 })
-      await computers.click()
+      await settings.waitFor({ timeout: 10_000 })
+      await settings.click()
+      await page.getByRole('button', { name: 'Computers & runtimes', exact: true }).click()
       await computersPage(page)
     },
   },

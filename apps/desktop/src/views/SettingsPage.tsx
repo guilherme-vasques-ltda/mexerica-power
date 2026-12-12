@@ -4,23 +4,16 @@ import { useEffect, useState } from 'react'
 
 import { HeaderEdge } from '../components/ui/header-edge'
 import { ManagementSection } from '../mexerica/admin/ManagementSection'
-import { MANAGEMENT_SECTION, withManagementSettings } from '../mexerica/admin/settings-nav'
-import { useAdminAccess } from '../mexerica/admin/use-admin'
-import { withDeviceAppsSettings } from '../mexerica/device-apps/settings-nav'
-import { withConnectAiSettings } from '../mexerica/connect-ai/settings-nav'
-import { withReactionSettings } from '../mexerica/reactions/settings-nav'
-import { useReactionCapabilities } from '../mexerica/reactions/state'
-import { useVoiceSettingsNav } from '../mexerica/voice/use-voice'
+import { MANAGEMENT_SECTION } from '../mexerica/admin/settings-nav'
+import { CONNECTORS_SECTION } from '../mexerica/settings/catalog'
+import { MexericaSettingsSection } from '../mexerica/settings/sections'
+import { useSettingsGroups } from '../mexerica/settings/use-settings-groups'
 
 import { ArchivedChatsSection } from './settings/ArchivedChatsSection'
 import { BillingSection } from './settings/BillingSection'
 import { ComputersSection } from './settings/ComputersSection'
 import { AuditSection, MembersSection } from './settings/personalSections'
-import {
-  TEAM_SETTINGS_DEFAULT_SECTION,
-  settingsNavGroups,
-  settingsScopeOf,
-} from './settings/settingsNav'
+import { TEAM_SETTINGS_DEFAULT_SECTION } from './settings/settingsNav'
 import { SettingsNav } from './settings/SettingsNavPanel'
 import { SettingsSectionBody } from './settings/SettingsSectionBody'
 import { MemoriesSection, NoTeam, SkillsSection } from './settings/TeamPageSections'
@@ -47,6 +40,10 @@ type Props = {
   initialSection?: string
   /** Search the landing section starts with (a skill deep link names its skill). */
   initialFilter?: string
+  /** Open Connectors and Mexerica Plugins (closes Settings first). */
+  onOpenConnectors?: () => void
+  /** Open the keyboard shortcuts (closes Settings first). */
+  onOpenShortcutsHelp?: () => void
 }
 
 /**
@@ -67,6 +64,8 @@ export function SettingsPage({
   onOpenAuditConversation,
   initialSection,
   initialFilter,
+  onOpenConnectors,
+  onOpenShortcutsHelp,
 }: Props) {
   const [section, setSection] = useState<string>(initialSection ?? TEAM_SETTINGS_DEFAULT_SECTION)
 
@@ -111,18 +110,9 @@ export function SettingsPage({
     ),
   }
   const fullHeightSection = fullHeightSections[section]
-  const scope = settingsScopeOf(section)
-  const navGroups = withManagementSettings(
-    withDeviceAppsSettings(
-      withConnectAiSettings(
-        withReactionSettings(
-          useVoiceSettingsNav(settingsNavGroups(scope), user.id),
-          useReactionCapabilities(),
-        ),
-      ),
-    ),
-    useAdminAccess(),
-  )
+  const navGroups = useSettingsGroups(user.id, team?.id)
+  const select = (key: string) =>
+    key === CONNECTORS_SECTION && onOpenConnectors ? onOpenConnectors() : setSection(key)
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col content-canvas text-main">
@@ -131,7 +121,7 @@ export function SettingsPage({
       <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />
 
       <div className="flex min-h-0 flex-1">
-        <SettingsNav groups={navGroups} section={section} onSelect={setSection} onBack={onClose} />
+        <SettingsNav groups={navGroups} section={section} onSelect={select} onBack={onClose} />
 
         <main className="flex flex-1 min-h-0 min-w-0 flex-col">
           {/* The settings page is one sheet, starting under the title-bar row. */}
@@ -139,15 +129,25 @@ export function SettingsPage({
             {fullHeightSection ?? (
               <HeaderEdge className="flex-1 overflow-y-auto scrollbar-thin">
                 <div className="max-w-[640px] mx-auto py-10 px-8">
-                  <SettingsSectionBody
+                  <MexericaSettingsSection
                     section={section}
-                    team={team}
-                    user={user}
-                    onUserUpdated={onUserUpdated}
-                    onTeamUpdated={onTeamUpdated}
-                    onTeamRemoved={onTeamRemoved}
-                    onSignOut={onSignOut}
+                    teamId={team?.id}
+                    userId={user.id}
+                    onSelect={setSection}
                     onOpenConversation={onOpenConversation}
+                    onOpenShortcutsHelp={onOpenShortcutsHelp}
+                    fallback={
+                      <SettingsSectionBody
+                        section={section}
+                        team={team}
+                        user={user}
+                        onUserUpdated={onUserUpdated}
+                        onTeamUpdated={onTeamUpdated}
+                        onTeamRemoved={onTeamRemoved}
+                        onSignOut={onSignOut}
+                        onOpenConversation={onOpenConversation}
+                      />
+                    }
                   />
                 </div>
               </HeaderEdge>

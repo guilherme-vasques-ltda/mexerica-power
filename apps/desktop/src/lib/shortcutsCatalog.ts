@@ -52,7 +52,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
         label: t('Back / forward'),
         combos: isMac ? ['mod+[', 'mod+]'] : ['alt+left', 'alt+right'],
       },
-      { label: t('User settings'), combos: ['mod+,'] },
+      { label: t('Settings'), combos: ['mod+,'] },
       { label: t('Team settings'), combos: ['mod+shift+,'] },
       {
         label: `${t('Bots')} / ${t('Tasks')} / ${t('Inbox')}`,

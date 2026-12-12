@@ -53,23 +53,3 @@ export function railTabPicker({
     changePage(next)
   }
 }
-
-/**
- * How the Settings menu's Archive item opens the archived chats: the list's
- * own popover while the team's pages are on screen, else the Archive page.
- * The popover hangs off the list, so with the list collapsed (and not peeking)
- * or a scope shown in its place there is nothing on screen to hang it from.
- */
-export function archiveOpener({
-  teamView,
-  listHidden,
-  show,
-  onSelect,
-}: {
-  teamView: boolean
-  listHidden: boolean
-  show: () => void
-  onSelect: (key: string) => void
-}): () => void {
-  return teamView && !listHidden ? show : () => onSelect('team.archived-chats')
-}
