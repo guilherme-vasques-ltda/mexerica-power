@@ -416,7 +416,7 @@ IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
   falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
 passo 4 "arquivos"
-docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
   set -e
   find /destino -mindepth 1 -delete
   gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
@@ -430,7 +430,7 @@ if [ -n "$VOLUME_BOTS" ]; then
     docker volume create --label "com.docker.compose.project=$PROJETO" \
       --label "com.docker.compose.volume=$CHAVE_VOLUME_BOTS" "$VOLUME_BOTS" >/dev/null </dev/null ||
     falha 7 "nao consegui criar o volume $VOLUME_BOTS dos arquivos dos bots"
-  docker run --rm --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
     set -e
     find /destino -mindepth 1 -delete
     gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
@@ -441,13 +441,13 @@ fi
 
 passo 5 "banco"
 BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
-docker run --rm --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
+docker run --rm "${SEM_REGISTRO[@]}" --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'find /data/db /data/configdb -mindepth 1 -delete' </dev/null || falha 8 "nao consegui limpar o volume do banco"
 # Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6. O
 # rotulo e a marca provam que ele e desta execucao, para a limpeza. A pilha so
 # sobe no passo 7.
 printf '%s\n' "$EXECUCAO" >"$ESTADO_DIR/mongo-provisorio"
-docker run -d --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
+docker run -d "${SEM_REGISTRO[@]}" --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
   -e GLIBC_TUNABLES=glibc.pthread.rseq=1 "$IMAGEM_MONGO" --bind_ip 127.0.0.1 >/dev/null </dev/null 9>&- ||
   falha 8 "nao consegui iniciar o mongo provisorio"
 for _ in $(seq 120); do

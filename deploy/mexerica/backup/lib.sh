@@ -56,6 +56,12 @@ carregar_config() {
   ESTADO_DIR=${ESTADO_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mexerica-backup}
 }
 
+# Opcao de todo docker run que leva banco ou arquivos pela saida: sem ela, o
+# Podman sob o systemd (driver journald) grava essa saida no journal do servico,
+# o que deixa uma copia dos arquivos no journal e faz o journald descartar as
+# linhas do proprio backup (inclusive a do sha256) por excesso de mensagens.
+SEM_REGISTRO=(--log-driver none)
+
 # Comeco do nome do conteiner provisorio do mongo que a restauracao usa para
 # gravar o banco. O nome completo leva o identificador da execucao, que tambem
 # vai no rotulo ROTULO_EXECUCAO do conteiner.
@@ -247,7 +253,7 @@ volume_bots() {
 # durante a leitura; isso nao e erro aqui.
 copiar_bots() {
   local volume=$1 imagem=$2 pasta=$3
-  docker run --rm --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
     'tar -C /origem --exclude=".*.partial" --warning=no-file-changed --warning=no-file-removed -cf - .; [ $? -le 1 ]' \
     </dev/null | gzip -1 >"$pasta/arquivos.tar.gz" || return 1
   conferir_tar "a copia dos arquivos dos bots ($volume)" -zf "$pasta/arquivos.tar.gz"
@@ -388,7 +394,7 @@ rclone_docker() {
     docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
     usuario=0:0
   fi
-  local opcoes=(--rm --user "$usuario" -e RCLONE_CONFIG=/dev/null)
+  local opcoes=(--rm "${SEM_REGISTRO[@]}" --user "$usuario" -e RCLONE_CONFIG=/dev/null)
   [ -z "$rede" ] || opcoes+=(--network "container:$rede")
   shift
   while [ $# -gt 0 ] && [ "$1" != -- ]; do
