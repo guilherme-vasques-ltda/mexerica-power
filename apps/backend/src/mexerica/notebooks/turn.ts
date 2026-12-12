@@ -48,7 +48,6 @@ export async function turnGrant(
         claudeCodePreviewContext: 1,
         archivedAt: 1,
         external: 1,
-        public: 1,
         parentSessionId: 1,
         webhookId: 1,
         delegation: 1,
@@ -67,7 +66,6 @@ export async function turnGrant(
     active.activeScheduledTriggerId ||
     bot.archivedAt ||
     bot.external ||
-    bot.public ||
     bot.parentSessionId ||
     bot.webhookId ||
     bot.delegation

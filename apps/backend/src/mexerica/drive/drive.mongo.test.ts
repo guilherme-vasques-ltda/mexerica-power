@@ -921,6 +921,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     expect(await internalBot(bot, chat)).toBe(false)
   })
 
+  test('public bot access follows the server switch for private Drive and group Wiki', async () => {
+    const saved = config.mexericaPublicBots.enabled
+    const room = crypto.randomUUID()
+
+    await conversation(bot.sessionId, { avatar: 'test', public: true })
+    await conversation(room, { kind: 'channel', group: true, agentSessionIds: [bot.sessionId] })
+    try {
+      for (const enabled of [true, false]) {
+        config.mexericaPublicBots.enabled = enabled
+        expect(await internalChannel(bot, room)).toBe(!enabled)
+        expect(await internalBot(bot)).toBe(!enabled)
+      }
+    } finally {
+      config.mexericaPublicBots.enabled = saved
+    }
+  })
+
   test('only an internal channel with a verified roster can read team knowledge', async () => {
     const room = crypto.randomUUID()
 

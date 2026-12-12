@@ -5,6 +5,7 @@ import { larkAgentThreads } from '@/lib/lark/agent-bot-store'
 import { LIVE_SLACK_THREAD, slackAgentThreads } from '@/lib/slack/agent-bot/collections'
 
 import { isBerga } from './berga/marker'
+import { isPublicBot } from './public-bots'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -21,19 +22,25 @@ export async function externalLinks(ids: string[]) {
   return new Set(sources.flat())
 }
 
-export function internal(room: AgentConversation, teamId: string, links: Set<string>) {
+export function internal(
+  room: AgentConversation,
+  teamId: string,
+  links: Set<string>,
+  mode: 'app' | 'cron' = 'app',
+) {
   return (
     !!room.sessionId &&
     room.teamId === teamId &&
     !room.archivedAt &&
     !room.external &&
-    !room.public &&
+    !(isBot(room) ? isPublicBot(room) : room.public) &&
     !room.webhookId &&
     !room.guestAgentIds?.length &&
     !links.has(room.sessionId) &&
     (!room.metadata?.source ||
       room.metadata.source === 'app' ||
-      (!room.kind && !isBot(room) && isBerga(room)))
+      (!room.kind && !isBot(room) && isBerga(room)) ||
+      (mode === 'cron' && !room.kind && room.metadata.source === 'agent.trigger'))
   )
 }
 

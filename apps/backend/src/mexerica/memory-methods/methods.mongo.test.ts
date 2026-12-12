@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, te
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { resolveRecordsProvider } from '@/lib/agent/memory-slots/records-wire'
 import * as admission from '@/lib/agent/run-admission'
 import { SkillsS3Client } from '@/lib/agent/skill-store/skills-s3'
@@ -359,6 +360,19 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const original = await conversations().findOne(filter)
 
       if (!original) throw new Error('test task missing')
+      const saved = config.mexericaPublicBots.enabled
+
+      try {
+        await conversations().updateOne(filter, { $set: { avatar: 'bot', public: true } })
+        config.mexericaPublicBots.enabled = true
+        expect((await search(request)).isError).toBe(true)
+        expect((await methodToolModule(ctx)).definitions).toEqual([])
+        config.mexericaPublicBots.enabled = false
+        expect(JSON.stringify(await search(request))).toContain('Quarterly report')
+      } finally {
+        config.mexericaPublicBots.enabled = saved
+        await conversations().replaceOne(filter, original)
+      }
       for (const fields of [
         { 'claudeCodePreviewContext.notebookSource': null },
         { 'claudeCodePreviewContext.notebookSource.streamId': 'next' },
@@ -366,7 +380,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         { 'claudeCodePreviewContext.notebookSource.channelId': 'room' },
         { external: 'slack' },
         { participantIds: ['other'] },
-        { avatar: 'bot', public: true },
         { avatar: 'bot', participantIds: ['other'] },
         { avatar: 'bot', metadata: { source: 'slack.agent' } },
       ]) {
@@ -509,6 +522,34 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await (await call())({ query: 'quarterly' })).structuredContent).toEqual({
         methods: [],
       })
+    })
+
+    test('Playbook sweep pages at 100, advances past a deleted cursor and wraps', async () => {
+      const key = (n: number) => `${teamId}-${String(n).padStart(3, '0')}`
+      const missing = new ObjectId().toHexString()
+
+      await decisions().insertMany(
+        Array.from({ length: 101 }, (_, n) => ({
+          ...owner,
+          _id: key(n),
+          source: 'playbook' as const,
+          memoryId: n < 99 ? book.toHexString() : missing,
+          sourceRevision: 1,
+          revision: randomUUID(),
+          proofs: [],
+          skill: { name: key(n), etag: randomUUID(), mutationId: key(n) },
+        })),
+      )
+      await sweepPlaybookMethods()
+      expect(await queue().distinct('_id', owner)).toEqual([key(99)])
+      await decisions().updateOne({ _id: key(0) }, { $set: { memoryId: missing } })
+      await sweepPlaybookMethods()
+      expect(await decisions().distinct('_id', { ...owner, memoryId: missing })).toEqual([key(0)])
+      expect(await queue().countDocuments(owner)).toBe(2)
+      await sweepPlaybookMethods()
+      expect(await queue().countDocuments(owner)).toBe(3)
+      expect(await decisions().countDocuments(owner)).toBe(98)
+      expect(await decisions().countDocuments({ ...owner, memoryId: book.toHexString() })).toBe(98)
     })
 
     test('pausing, ignoring a case or temporary review does not revoke a Playbook Skill', async () => {

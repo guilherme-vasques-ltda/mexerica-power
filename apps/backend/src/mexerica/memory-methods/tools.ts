@@ -52,7 +52,6 @@ async function allowed(ctx: PreviewToolContext) {
     !source.messageId ||
     task.userId !== userId ||
     task.teamId !== teamId ||
-    task.public ||
     task.kind ||
     task.participantIds?.length ||
     generalAccessOf(task) !== 'none' ||
@@ -72,7 +71,7 @@ async function allowed(ctx: PreviewToolContext) {
     streamId: source.streamId,
   })
 
-  if (!current || current.public) return false
+  if (!current) return false
   const active = current.claudeCodePreviewContext
 
   return (

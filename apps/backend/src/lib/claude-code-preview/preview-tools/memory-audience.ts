@@ -28,7 +28,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
     if (
       !conversation ||
       conversation.sessionId !== ctx.sessionId ||
-      !internal(conversation, ctx.teamId, links) ||
+      conversation.teamId !== ctx.teamId ||
       conversation.userId !== (ctx.conversationOwnerUserId ?? ctx.userId) ||
       conversation.claudeCodePreviewContext?.activeTurnKey !== ctx.turnKey ||
       !run ||
@@ -42,9 +42,11 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
 
     if (!channels || channels.length > 1 || ctx.slackThread) return null
     if (ctx.userId !== conversation.userId) return null
+    const scheduled = origin === 'trigger' && !channels.length
+    if (!internal(conversation, ctx.teamId, links, scheduled ? 'cron' : 'app')) return null
     if (conversation.kind === 'channel') {
       if (channels.length && channels[0] !== ctx.sessionId) return null
-      if (origin === 'trigger' && !channels.length) return null
+      if (scheduled) return null
       if (!isBotChat(conversation))
         return (await internalGroup(conversation, ctx.teamId)) ? 'team' : null
       const botId = conversation.agentSessionIds?.[0]
@@ -53,7 +55,7 @@ export async function memoryAudience(ctx: PreviewToolContext): Promise<MemoryAud
         ? 'private'
         : null
     }
-    if (origin === 'trigger' && !channels.length) {
+    if (scheduled) {
       // Trigger origin alone includes webhooks and external events. Only a
       // single server-stamped cron fire may read team memory, never save it.
       const id = conversation.claudeCodePreviewContext?.activeScheduledTriggerId

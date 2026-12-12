@@ -420,6 +420,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
     expect(await list(room, owner)).toEqual([])
     expect((await list(room, colleague))[0]?.canManage).toBe(true)
   })
+  test('notebook sweep pages at 200, advances past a deleted cursor and wraps', async () => {
+    const seed = await add(room)
+    const template = await entries().findOneAndDelete({ _id: seed.id })
+    const key = (n: number) => `${teamId}-${String(n).padStart(3, '0')}`
+    const missing = new ObjectId()
+
+    if (!template?.conversationObjectId) throw new Error('Missing notebook fixture')
+    const original = template.conversationObjectId
+
+    await entries().insertMany(
+      Array.from({ length: 201 }, (_, n) => ({
+        ...template,
+        _id: key(n),
+        hashes: [key(n)],
+        conversationObjectId: n < 199 ? original : missing,
+      })),
+    )
+    await sweepOrphanNotebooks()
+    expect(await entries().countDocuments({ teamId })).toBe(200)
+    expect(await entries().findOne({ _id: key(199) })).toBeNull()
+    await entries().updateOne({ _id: key(0) }, { $set: { conversationObjectId: missing } })
+    await sweepOrphanNotebooks()
+    expect(await entries().distinct('_id', { teamId, conversationObjectId: missing })).toEqual([
+      key(0),
+    ])
+    await sweepOrphanNotebooks()
+    expect(await entries().countDocuments({ teamId })).toBe(198)
+    expect(await entries().countDocuments({ teamId, conversationObjectId: original })).toBe(198)
+  })
   test('permanent deletion removes only the original room and bot entries, including purged ones', async () => {
     const original = await add(room)
     const tomb = await add(room, owner, 'tombstone')
@@ -615,8 +644,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in notebooks on MongoDB',
       )
     }
     await agentConversations().updateOne({ sessionId: bot }, { $set: { public: true } })
-    expect(await handlers()).toEqual({})
-    expect(await handlers(room)).toEqual({})
+    const saved = config.mexericaPublicBots.enabled
+
+    try {
+      config.mexericaPublicBots.enabled = true
+      expect(await handlers()).toEqual({})
+      expect(await handlers(room)).toEqual({})
+      config.mexericaPublicBots.enabled = false
+      expect((await handlers()).notebook_search).toBeFunction()
+      expect((await handlers(room)).notebook_search).toBeFunction()
+    } finally {
+      config.mexericaPublicBots.enabled = saved
+    }
   })
   test('read and staged write fail closed when the audience changes before disclosure', async () => {
     await add(room)

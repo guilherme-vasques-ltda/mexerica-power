@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import * as nativeStore from '@/lib/agent/memory-native/store'
 import { getMemoryProvider } from '@/lib/agent/memory-slots'
 import * as activity from '@/lib/agent/memory-slots/preview-activity-store'
@@ -19,6 +20,7 @@ import * as settings from '@/mexerica/memory-control/settings'
 import * as bridge from '../run-frame-bridge'
 
 import { previewAiSdkToolSets } from './index'
+import { memoryAudience } from './memory-audience'
 
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -276,6 +278,48 @@ test('a verified scheduled turn may search team memory only while its schedule i
   expect(await execute({ query: 'plan' }, options)).toMatchObject({ ok: false })
   expect(await execute({ query: 'plan' }, options)).toMatchObject({ ok: false })
   expect(executed).toHaveBeenCalledTimes(2)
+})
+
+test('automatically created sessions require an isolated live schedule, never a private grant', async () => {
+  delete conversation.avatar
+  conversation.metadata = { source: 'agent.trigger' } as AgentConversation['metadata']
+  const id = new ObjectId()
+
+  spies.push(
+    spyOn(identity, 'getTeamMembership').mockResolvedValue({ role: 'EDITOR' } as never),
+    spyOn(triggerDb, 'agentTriggers').mockReturnValue({
+      findOne: async () => ({ _id: id }),
+    } as never),
+  )
+  expect(await memoryAudience(ctx)).toBeNull()
+  conversation.claudeCodePreviewContext = {
+    activeTurnKey: 'turn',
+    activeTurnOrigin: 'trigger',
+    activeScheduledTriggerId: id.toHexString(),
+  }
+  expect(await memoryAudience(ctx)).toBe('team')
+  channels = ['bot']
+  expect(await memoryAudience(ctx)).toBeNull()
+  channels = []
+  conversation.metadata = { source: 'mcp' } as AgentConversation['metadata']
+  expect(await memoryAudience(ctx)).toBeNull()
+})
+
+test('legacy public marks follow the effective bot setting in a DM and a group', async () => {
+  const saved = config.mexericaPublicBots.enabled
+
+  conversation.public = true
+  try {
+    for (const enabled of [true, false]) {
+      config.mexericaPublicBots.enabled = enabled
+      channels = ['owner-dm']
+      expect(await memoryAudience(ctx)).toBe(enabled ? null : 'private')
+      channels = ['group']
+      expect(await memoryAudience(ctx)).toBe(enabled ? null : 'team')
+    }
+  } finally {
+    config.mexericaPublicBots.enabled = saved
+  }
 })
 
 test('shared native searches are team scoped; group wakes cannot save team memory', async () => {
