@@ -84,7 +84,8 @@ export function verifySlackSignature(
 }
 
 // Methods whose text people read in Slack: the brand name replaces the upstream product word.
-const SHOWN_TO_PEOPLE = /^(chat\.(postMessage|postEphemeral|update)|views\.(publish|open|update)|assistant\.threads\.set\w+)$/u
+const SHOWN_TO_PEOPLE =
+  /^(chat\.(postMessage|postEphemeral|update)|views\.(publish|open|update)|assistant\.threads\.set\w+)$/u
 
 export async function slackApi(
   token: string,
