@@ -736,7 +736,8 @@ describe.skipIf(!mongoEnabled)('Figma moves to the catalog as a team connection 
     try {
       const { status, deletes } = await disconnectOnOlder()
 
-      expect(status).toBe(204)
+      // The reconnect won: the disconnect reports the conflict, like every provider's.
+      expect(status).toBe(409)
       expect(deletes).not.toContain(NEW)
     } finally {
       spy.mockRestore()
