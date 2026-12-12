@@ -48,6 +48,7 @@ const redisUrl = process.env.TEST_REDIS_URL ?? 'redis://127.0.0.1:6379/5'
 const prefix = `berga-stall-${id()}`
 
 let activeRun = false
+const liveSessions = new Set<string>()
 let taskQueue: Queue | undefined
 const queueOf = () => taskQueue!
 const turns: { sessionId: string; messageId: string; text: string }[] = []
@@ -61,6 +62,20 @@ useAgentRunStore({
   getActiveAgentRunForSession: () =>
     Promise.resolve(
       activeRun ? { streamId: 's', startedAt: null, actorUserId: null, runtimeOwned: false } : null,
+    ),
+  getActiveAgentRunsForSessions: (sessions) =>
+    Promise.resolve(
+      sessions.map((session) =>
+        liveSessions.has(session.sessionId)
+          ? {
+              streamId: 's',
+              startedAt: null,
+              actorUserId: null,
+              runtimeOwned: false,
+              channelIds: [],
+            }
+          : null,
+      ),
     ),
   readRunChannels: () => Promise.resolve([]),
 })
@@ -207,6 +222,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
 
   beforeEach(async () => {
     activeRun = false
+    liveSessions.clear()
     for (const list of [turns, started, stopped]) list.length = 0
     await queue.drain(true)
     for (const name of ['agent_conversations', 'agent_task_reports'])
@@ -357,6 +373,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     await sweep(2)
     expect(started).toHaveLength(1)
     expect((await taskOf()).status).toBe('running')
+  })
+
+  test('a Task waiting on a thread it started, or one of that thread’s, is not stopped while that thread runs', async () => {
+    await dispatch('child-running')
+    const task = await taskOf()
+    const child = id()
+    const grandchild = id()
+
+    await agentConversations().insertMany([
+      conversation(child, { parentSessionId: task.sessionId, title: 'Child' }),
+      conversation(grandchild, { parentSessionId: child, title: 'Grandchild' }),
+    ])
+    await goQuiet()
+    liveSessions.add(child)
+    await sweep(3)
+    liveSessions.clear()
+    liveSessions.add(grandchild)
+    await sweep(3)
+    expect(started).toHaveLength(1)
+    expect((await taskOf()).retriedAt).toBeUndefined()
+    liveSessions.clear()
+    await sweep(3)
+    expect(started).toHaveLength(2)
+    expect((await taskOf()).retriedAt).toBeInstanceOf(Date)
+  })
+
+  test('a Bot that is no longer eligible gets no retry, and the step fails with why', async () => {
+    const view = await dispatch('bot-changed')
+
+    await agentConversations().updateOne({ sessionId: INBOX }, { $set: { archivedAt: new Date() } })
+    await goQuiet()
+    await sweep(3)
+    const doc = await requestOf()
+
+    expect(started).toHaveLength(1)
+    expect(doc.steps[0]).toMatchObject({
+      status: 'failed',
+      reason: expect.stringContaining('is archived'),
+    })
+    expect(turns).toEqual([
+      expect.objectContaining({ sessionId: BERGA, messageId: `berga-result-${view.id}` }),
+    ])
   })
 
   test('a report that arrived before the sweep is read instead of retrying', async () => {
