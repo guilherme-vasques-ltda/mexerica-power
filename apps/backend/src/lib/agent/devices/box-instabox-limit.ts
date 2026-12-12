@@ -204,6 +204,6 @@ export async function boxUsageView(teamId: string) {
     boxes: (usage?.machines ?? [])
       .filter((machine) => machine.state !== 'deleted')
       .map(({ sandboxId, state, vcpus }) => ({ sandboxId, vcpus, running: isRunning(state) })),
-    billingUrl: config.box.billingUrl ?? null,
+    billingUrl: (!config.box.teamAccountOnly && config.box.billingUrl) || null,
   }
 }

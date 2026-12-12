@@ -5,6 +5,7 @@ import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { useInstaboxOffered } from '../../mexerica/box-capability-query'
 import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
 
 import { AddIntegrationModal } from '../AddIntegrationModal'
@@ -16,7 +17,6 @@ import { BindTrelloDialog } from '../BindTrelloDialog'
 import { BindVercelDialog } from '../BindVercelDialog'
 import { BindWhatsAppDialog } from '../BindWhatsAppDialog'
 import { McpServerEditorDialog } from '../connector-info/McpServerEditorDialog'
-import { useBoxAvailable } from '../settings/useAgentDevices'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { isBindDialogKey } from './team-home-bind'
@@ -67,7 +67,7 @@ export const TeamHomeBindFlow = forwardRef<
   ref,
 ) {
   const [bindProvider, setBindProvider] = useState<BindProvider | null>(null)
-  const boxAvailable = useBoxAvailable()
+  const boxAvailable = useInstaboxOffered()
   const isAdmin = useTeamRole(teamId) === 'ADMINISTRATOR'
   const [bindGithubOpen, setBindGithubOpen] = useState(false)
   const [bindGitlabOpen, setBindGitlabOpen] = useState(false)

@@ -14,6 +14,7 @@ import {
 import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
+import { boxListFlags } from '@/mexerica/box-team-account'
 
 import { deviceView } from './device-view'
 import { readTeamIdCandidate } from './team-scope'
@@ -75,7 +76,7 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
     const demand = c.req.query('metrics') === 'true'
 
     return c.json({
-      boxAvailable: deps.box?.available() ?? false,
+      ...boxListFlags(deps.box?.available() ?? false),
       canCreateBox: role === 'ADMINISTRATOR',
       devices: (
         await Promise.all(

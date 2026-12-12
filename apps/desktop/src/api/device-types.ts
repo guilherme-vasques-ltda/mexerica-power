@@ -209,6 +209,8 @@ export type AgentDeviceList = {
   boxAvailable?: boolean
   /** Whether the viewer may create a Box in the team asked about: only its administrators. */
   canCreateBox?: boolean
+  /** Boxes here go only on the team's own instabox accounts; missing on older servers. */
+  boxTeamAccountOnly?: boolean
 }
 
 export type BoxSize = { vcpus: number; memMiB: number }

@@ -24,13 +24,15 @@ export type BoxConfig = {
   autoUpdate: boolean
   /** Makes each new account's free Box an OpenRouter key for its OpenCode; unset makes none. */
   openRouterManagementKey?: string
+  /** Boxes only on instabox accounts teams connect (MEXERICA_BOX_TEAM_ACCOUNT_ONLY). */
+  teamAccountOnly: boolean
 }
 
 export function boxConfig(): BoxConfig {
   const apiKey = optional('INSTABOX_API_KEY')
   const downloadUrl = optional('MEXERICA_BOX_DOWNLOAD_URL') ?? optional('BOX_DEV_DOWNLOAD_URL')
 
-  return {
+  return onlyTeamAccounts(bool('MEXERICA_BOX_TEAM_ACCOUNT_ONLY', false), {
     autoUpdate: bool('BOX_AUTO_UPDATE', true),
     ...(downloadUrl ? { downloadUrl } : {}),
     ...(optional('BOX_DEFAULT_VCPU_LIMIT')
@@ -52,5 +54,25 @@ export function boxConfig(): BoxConfig {
           ...(optional('INSTABOX_API_URL') ? { apiUrl: optional('INSTABOX_API_URL') } : {}),
         }
       : null,
+  })
+}
+
+/**
+ * Only team accounts hold Boxes: the deployment's key, the free Box and the vCPU defaults are
+ * dropped, so nothing runs on, or is billed to, the deployment's instabox account.
+ */
+function onlyTeamAccounts(
+  teamAccountOnly: boolean,
+  box: Omit<BoxConfig, 'teamAccountOnly'>,
+): BoxConfig {
+  if (!teamAccountOnly) return { ...box, teamAccountOnly }
+  const { autoUpdate, downloadUrl, billingUrl } = box
+
+  return {
+    autoUpdate,
+    ...(downloadUrl ? { downloadUrl } : {}),
+    ...(billingUrl ? { billingUrl } : {}),
+    instabox: null,
+    teamAccountOnly,
   }
 }
