@@ -67,4 +67,26 @@ describe('a channel reply that failed (#4179)', () => {
 
     expect(told).toEqual([])
   })
+
+  test('keeps why as a code, one record per Bot, and none of the error text (MEP-430)', async () => {
+    await seed('bot-c')
+    await noteReplyFailed('bot-c-channel', 'bot-c', offline(), () => {})
+    await noteReplyFailed(
+      'bot-c-channel',
+      'bot-c',
+      new Error('401 Unauthorized: invalid api key sk-not-a-real-key'),
+      () => {},
+    )
+    const channel = await agentConversations().findOne({ sessionId: 'bot-c-channel' })
+
+    expect(channel?.timelineEvents).toEqual([
+      {
+        kind: 'agent_reply_failed',
+        at: expect.any(Date),
+        actorId: 'system',
+        agentId: 'bot-c',
+        reason: 'auth',
+      },
+    ])
+  })
 })

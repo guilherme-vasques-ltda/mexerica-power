@@ -11,7 +11,7 @@ import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
 import { agentMessages, getConversationBySessionId } from './db'
 import { systemSender } from './message-metadata'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
-import { noteReplyFailed, usageResetsAtOf } from './reply-failed'
+import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
 import { recordFailedFires } from './trigger-failed-runs'
 import { recordFiresRan } from './trigger-missed-runs'
@@ -192,6 +192,7 @@ export async function runTurn(
       })
 
     if (!outcome) return
+    await noteIfComputerDropped(outcome.finishReason, fresh.map(channelIdOf), target.sessionId)
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
     await recordFiresRan(fresh)
