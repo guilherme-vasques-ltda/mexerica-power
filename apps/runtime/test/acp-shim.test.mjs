@@ -1682,6 +1682,75 @@ test('an opencode turn its provider refuses fails with OpenCode’s own error in
   )
 })
 
+// A native OpenCode stand-in whose new sessions report the given model as their current one.
+const opencodeOn = (model) => `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const options = [{ id: 'model', category: 'model', currentValue: ${JSON.stringify(model)}, options: [
+    { value: 'opencode/free-one' }, { value: 'mexerica-ai/mexerica' }] }]
+  const result = m.method === 'session/new'
+    ? { sessionId: 'ses_1', configOptions: options }
+    : m.method === 'session/set_config_option' ? { configOptions: options } : { ok: true }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+})
+`
+
+const hi = [{ type: 'text', text: 'hi' }]
+
+test('a new OpenCode session left on OpenCode’s own model asks for a choice before its first message', async () => {
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      const refused = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(refused.result, undefined)
+      assert.equal(refused.error.code, -32603)
+      assert.match(
+        refused.error.message,
+        /^Internal error: No model chosen: connect an AI or choose a model/u,
+      )
+      await call('session/set_config_option', {
+        sessionId: 'ses_1',
+        configId: 'model',
+        value: 'opencode/free-one',
+      })
+      const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+      assert.equal(answered.error, undefined, 'a model the person picked lets the session run')
+    },
+    opencodeOn('opencode/free-one'),
+  )
+})
+
+test('an OpenCode session on a model somebody chose is never held', async () => {
+  const defaults = (model) => ({
+    ...session('Be Nuphos.'),
+    _meta: { ...session('Be Nuphos.')._meta, 'ai.nuphos/runtimeDefaults': { model } },
+  })
+
+  for (const [saved, current] of [
+    [undefined, 'mexerica-ai/mexerica'],
+    [undefined, 'anthropic/claude-sonnet'],
+    ['opencode/free-one', 'opencode/free-one'],
+  ]) {
+    await withShim(
+      'opencode',
+      async ({ call }) => {
+        await call('initialize', { protocolVersion: 1 })
+        await call('session/new', saved ? defaults(saved) : session('Be Nuphos.'))
+        const answered = await call('session/prompt', { sessionId: 'ses_1', prompt: hi })
+
+        assert.equal(answered.error, undefined, `${saved ?? 'no saved model'} on ${current}`)
+      },
+      opencodeOn(current),
+    )
+  }
+})
+
 test('an opencode turn that answers is left alone', async () => {
   await withShim('opencode', async ({ call, notifications }) => {
     await call('initialize', { protocolVersion: 1 })

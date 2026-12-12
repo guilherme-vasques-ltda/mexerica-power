@@ -13,7 +13,7 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
-import type { ToolHandler } from '@/lib/mcp/protocol'
+import type { ToolHandler, ToolResult } from '@/lib/mcp/protocol'
 
 const noEdit = z.object({ label: z.string().max(200).optional() }).strict()
 const text = (max: number) => z.string().trim().min(1).max(max)
@@ -241,6 +241,14 @@ const decision = z
   })
   .strict()
 
+/** The decision card's own id is the server's: BERGA needs no handle to a question it only asked. */
+export function withoutRequestId(result: ToolResult): ToolResult {
+  if (result.isError || !result.structuredContent) return result
+  const { requestId: _id, ...structured } = result.structuredContent as Record<string, unknown>
+
+  return toolResult(structured)
+}
+
 export function onlyTool(module: PreviewToolModule, name: string): PreviewToolModule {
   const asks = name === 'request_user_decision'
   const original = module.definitions.filter(
@@ -268,7 +276,9 @@ export function onlyTool(module: PreviewToolModule, name: string): PreviewToolMo
             return toolError('Only ordinary decision cards are available here.')
           if (!(await privateTurn(ctx))) return toolError('A private owner turn is required.')
 
-          return allowed(args)
+          const result = await allowed(args)
+
+          return asks ? withoutRequestId(result) : result
         }
 
       return handlers

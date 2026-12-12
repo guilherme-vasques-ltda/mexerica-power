@@ -3868,6 +3868,7 @@
   "No metrics on this host": "ไม่มีเมตริกบนโฮสต์นี้",
   "No microphone was found.": "ไม่พบไมโครโฟน",
   "No milestone": "ไม่มีไมล์สโตน",
+  "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.": "ยังไม่ได้เลือกโมเดล เชื่อมต่อ AI หรือเลือกโมเดลสำหรับ Bot นี้ แล้วส่งข้อความอีกครั้ง",
   "No more repositories. Connect GitHub in Settings to see more.": "ไม่มีรีโพสิทอรีเพิ่มเติม เชื่อมต่อ GitHub ในการตั้งค่าเพื่อดูเพิ่มเติม",
   "No mutations in this window.": "ไม่มีการเปลี่ยนแปลงในช่วงนี้",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "จะไม่เริ่มขั้นตอนใหม่ และขอให้ขั้นตอนที่กำลังทำงานหยุด สิ่งที่เกิดขึ้นแล้วจะคงอยู่ตามเดิม",

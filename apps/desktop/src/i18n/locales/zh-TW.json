@@ -3868,6 +3868,7 @@
   "No metrics on this host": "此主機沒有指標資料",
   "No microphone was found.": "找不到麥克風。",
   "No milestone": "無里程碑",
+  "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.": "尚未選擇模型。請連接 AI 或為此 Bot 選擇模型，然後重新傳送訊息。",
   "No more repositories. Connect GitHub in Settings to see more.": "沒有更多儲存庫。在設定中連接 GitHub 以查看更多。",
   "No mutations in this window.": "此區間內沒有變更。",
   "No new step starts, and the running ones are asked to stop. What already happened stays as it is.": "不會開始新步驟，正在執行的步驟會被要求停止。已經發生的保持不變。",
