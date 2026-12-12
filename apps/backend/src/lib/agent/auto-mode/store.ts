@@ -109,5 +109,6 @@ export async function getSessionBypass(conversationId: string, userId: string): 
   // A switch stored before BERGA was protected never turns it on.
   if (!doc?.bypass || (await isBergaSession(source))) return false
   if (source === conversationId) return true
+
   return mayInheritFullAccess(conversationId, userId, source)
 }

@@ -36,7 +36,9 @@ useRuntimeModels({
 })
 useRuntimeCatalog({
   requireRuntimeInstance: () => Promise.resolve(target),
-  developmentRuntimeEndpoint: () => undefined,
+  developmentRuntimeEndpoint(): undefined {
+    // Only the registered team runtimes participate in this move.
+  },
 })
 useRuntimeRegistry({
   resolveTeamRuntimeEndpoints: () =>

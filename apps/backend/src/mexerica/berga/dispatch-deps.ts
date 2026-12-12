@@ -69,6 +69,7 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
   if (bot.archivedAt) throw refuseStep(`Bot ${botId} is archived.`)
   if (bot.botOnboarding === 'pending' || bot.botOnboarding === 'active')
     throw refuseStep(`Bot ${botId} is still being set up by its owner.`)
+
   return bot
 }
 
