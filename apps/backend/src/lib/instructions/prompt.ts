@@ -13,6 +13,7 @@ import {
   privateBotConsultNote,
 } from '@/mexerica/berga/prompt'
 import { coordinatorRole } from '@/mexerica/berga/role'
+import { languageBlockFor } from '@/mexerica/language-prompt'
 import { brandForModel } from '@/mexerica/model-brand'
 import { projectBlock } from '@/mexerica/projects/prompt'
 
@@ -117,10 +118,13 @@ async function renderFor(
     ? '\n\n<nuphos_task_reporting>\nYou are a delegated Task. Keep following the original request and its permission boundaries. Use report_task to report a useful result, readiness for review, or a material blocker to your current parent; routine progress needs no notification. Ask human questions through request_user_decision, never through an agent relay. Report ready while review is pending and done only after verification.\n</nuphos_task_reporting>'
     : ''
 
+  const language = await languageBlockFor(userId)
+  const languageSection = language ? `\n\n${language}` : ''
   const extra =
     worker +
     mexericaRole(conversation, teamOid.toHexString(), userId) +
-    (await projectBlock(conversation))
+    (await projectBlock(conversation)) +
+    languageSection
 
   return block || extra ? (block ?? '') + extra : null
 }
