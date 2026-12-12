@@ -2,7 +2,7 @@
 // Stages what the Local runtime ships inside the app, per target:
 //   build/local-runtime/<platform>-<arch>/{openab[.exe], adapters/<agent>/, manifest.json}
 //
-//   node local-runtime/prepare.mjs [--targets darwin-arm64,darwin-x64] [--openab <binary> | --no-openab] [--require] [--unsigned-mac]
+//   node local-runtime/prepare.mjs [--targets darwin-arm64,darwin-x64] [--openab <binary> | --no-openab] [--require] [--unsigned-mac] [--desktop-engine]
 //
 // The adapters are this repository's apps/runtime/image adapters, patched as
 // the image patches them.
@@ -329,7 +329,14 @@ function buildOpenab(target, revision) {
   return binary
 }
 
-export async function prepare({ targets, openab, skipOpenab, require, unsignedMac }) {
+export async function prepare({
+  targets,
+  openab,
+  skipOpenab,
+  require,
+  unsignedMac,
+  desktopEngine,
+}) {
   const adapters = {}
   const revision = openabRevision()
 
@@ -414,9 +421,11 @@ export async function prepare({ targets, openab, skipOpenab, require, unsignedMa
       )
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
       stageCuaDriver(out, target, unsignedMac)
-      const { stageMacEngine } = await import('./mexerica/engine/mac.mjs')
+      if (desktopEngine) {
+        const { stageMacEngine } = await import('./mexerica/engine/mac.mjs')
 
-      await stageMacEngine(cache, target)
+        await stageMacEngine(cache, target)
+      }
     }
     if (target.startsWith('win32')) stageCuaDriver(out, target)
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))
@@ -436,6 +445,7 @@ export async function prepare({ targets, openab, skipOpenab, require, unsignedMa
       `${JSON.stringify(
         {
           stamp: stagedStamp(),
+          ...(unsignedMac && target.startsWith('darwin') ? { unsignedMac: true } : {}),
           ...(revision ? { openabCommit: revision } : {}),
           adapters: Object.fromEntries(
             Object.entries(ADAPTERS).map(([provider, adapter]) => [
@@ -470,6 +480,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       openab: { type: 'string' },
       require: { type: 'boolean', default: false },
       'unsigned-mac': { type: 'boolean', default: false },
+      'desktop-engine': { type: 'boolean', default: false },
       'no-openab': { type: 'boolean', default: false },
     },
   })
@@ -480,5 +491,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     skipOpenab: values['no-openab'],
     require: values.require,
     unsignedMac: values['unsigned-mac'],
+    desktopEngine: values['desktop-engine'],
   })
 }

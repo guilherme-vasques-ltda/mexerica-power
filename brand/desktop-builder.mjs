@@ -10,6 +10,12 @@ const installerArt = (file) =>
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 
 export default {
+  async beforePack({ electronPlatformName, arch, packager }) {
+    if (electronPlatformName !== 'darwin') return
+    const { prepareMacApp } = await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
+
+    await prepareMacApp(packager.projectDir, arch)
+  },
   async afterPack({ electronPlatformName, packager, appOutDir }) {
     if (electronPlatformName !== 'darwin') return
     const { checkMacEngine } = await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
@@ -55,7 +61,7 @@ export default {
     },
     extraResources: [
       {
-        from: 'build/local-runtime/.cache/mexerica-engine/darwin-${arch}',
+        from: 'build/local-runtime/.cache/mexerica-engine',
         to: 'mexerica-engine',
         filter: ['core.mjs', 'THIRD-PARTY-NOTICES.txt'],
       },

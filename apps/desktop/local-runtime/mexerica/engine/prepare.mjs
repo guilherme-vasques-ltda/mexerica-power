@@ -1,59 +1,47 @@
 // Build step only. No package manager, lifecycle scripts or runtime downloads.
-import { copyFile, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { isBuiltin } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { build } from 'vite'
-
 import { enginePackage } from '../../../electron/main/mexerica/engine/inventory.ts'
 
-import { checked, collectSources } from './archives.mjs'
+import { buildTools, checked, collectSources } from './archives.mjs'
 
 async function compile(root) {
   const entry = path.join(root, 'worker.mjs')
 
   await copyFile(new URL('./worker.mjs', import.meta.url), entry)
-  const result = await build({
-    root,
-    configFile: false,
-    envFile: false,
-    publicDir: false,
-    logLevel: 'error',
-    resolve: { conditions: ['node', 'import', 'production'], mainFields: ['module', 'main'] },
-    build: {
-      target: 'node24',
-      write: false,
-      minify: 'oxc',
-      emptyOutDir: false,
-      rolldownOptions: {
-        input: entry,
-        platform: 'node',
-        output: { format: 'es', codeSplitting: false },
-        external: /^node:/u,
-      },
-    },
+  const { build, RUNTIME_MODULE_ID } = buildTools('rolldown')
+  const { output: outputs } = await build({
+    input: entry,
+    platform: 'node',
+    external: /^node:/u,
+    transform: { target: 'node24', define: { 'process.env.NODE_ENV': '"production"' } },
+    write: false,
+    output: { format: 'es', codeSplitting: false, minify: true },
   })
-  const outputs = [result].flat().flatMap((bundle) => bundle.output)
   const [chunk] = outputs
 
   if (
     outputs.length !== 1 ||
     !chunk.isEntry ||
+    chunk.code.includes('modulepreload') ||
+    !chunk.moduleIds.every((id) => id === RUNTIME_MODULE_ID || id.startsWith(root + path.sep)) ||
     !chunk.imports.every(isBuiltin) ||
     !chunk.dynamicImports.every((file) => file === chunk.fileName || isBuiltin(file))
   )
     throw new Error('Expected a standalone engine module')
 
   const notice =
-    '// OpenAI and Anthropic SDK query handling modified by Guilherme Vasques Ltda for Mexerica.'
+    '// SDK query handling and Anthropic partial JSON parsing modified by Guilherme Vasques Ltda for Mexerica.'
 
   return Buffer.from(notice + '\n' + chunk.code)
 }
 
 export async function prepareEngine(directory) {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'mexerica-engine-'))
+  const root = await mkdtemp(path.join(await realpath(os.tmpdir()), 'mexerica-engine-'))
 
   try {
     const notices = checked(await collectSources(root), enginePackage.noticesSha256)
