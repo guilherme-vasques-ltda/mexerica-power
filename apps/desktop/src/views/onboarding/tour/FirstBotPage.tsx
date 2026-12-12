@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../../components/ui/button'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
-import { rememberFirstBotDraft } from '../../../mexerica/first-use/firstBotDraft'
+import {
+  askConnectOnLanding,
+  rememberFirstBotDraft,
+} from '../../../mexerica/first-use/firstBotDraft'
 
 import { resolveOwnTeam, starterRuntime } from './claimComputer'
 import { FacePicker } from './ClaimParts'
@@ -72,8 +75,10 @@ export function FirstBotPage({
       )
 
       if (!startsBot) {
-        // No AI yet: the face and name wait for the New Bot form, which opens with them.
+        // No AI yet: the team opens on "Connect your AI", and the Bot is made once it is
+        // connected, with this face and name.
         rememberFirstBotDraft({ name: name.trim() || suggested, avatar: face })
+        askConnectOnLanding()
         if (!cancelled.current) onFinish(team.current)
 
         return
@@ -95,7 +100,7 @@ export function FirstBotPage({
     }
   }
 
-  const startLabel = startsBot ? t('Create') : t('Continue to your team')
+  const startLabel = startsBot ? t('Create') : t('Connect your AI')
   const idleLabel = error ? t('Retry') : startLabel
   const submitLabel = creating ? t('Setting up your Bot…') : idleLabel
 

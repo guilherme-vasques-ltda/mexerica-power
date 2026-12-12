@@ -9,7 +9,12 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
-import { clearFirstBotDraft, peekFirstBotDraft } from '../../mexerica/first-use/firstBotDraft'
+import {
+  clearConnectOnLanding,
+  clearFirstBotDraft,
+  peekFirstBotDraft,
+  wantsConnectOnLanding,
+} from '../../mexerica/first-use/firstBotDraft'
 import { FirstUseGuide } from '../../mexerica/first-use/FirstUseGuide'
 import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
@@ -47,14 +52,19 @@ export function NewChatButton({
   firstBot?: boolean
   onCreated: (sessionId: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const [connecting, setConnecting] = useState(false)
+  // A tour that ended without an AI lands here, on the first Bot, with "Connect your AI" open.
+  const [open, setOpen] = useState(() => empty && wantsConnectOnLanding())
+  const [connecting, setConnecting] = useState(() => empty && wantsConnectOnLanding())
   // Counts the AIs that became ready while connecting, so the form goes on with the Bot it held.
   const [connected, setConnected] = useState(0)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
   const [template, setTemplate] = useState<{ id: string; version: string } | null>(null)
+
+  useEffect(() => {
+    if (empty) clearConnectOnLanding()
+  }, [empty])
   const created = (sessionId: string) => {
     setOpen(false)
     onCreated(sessionId)

@@ -15,3 +15,16 @@ export const peekFirstBotDraft = () => draft
 export const clearFirstBotDraft = () => {
   draft = null
 }
+
+let connectOnLanding = false
+
+/** The tour ended without an AI: the first screen of the team opens "Connect your AI" itself. */
+export const askConnectOnLanding = () => {
+  connectOnLanding = true
+}
+
+export const wantsConnectOnLanding = () => connectOnLanding
+
+export const clearConnectOnLanding = () => {
+  connectOnLanding = false
+}

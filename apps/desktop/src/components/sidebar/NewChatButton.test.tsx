@@ -6,6 +6,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import { locale } from '../../i18n'
+import { askConnectOnLanding, clearConnectOnLanding } from '../../mexerica/first-use/firstBotDraft'
 import { MEXERIQUINHA_DEFAULTS } from '../../mexerica/mexeriquinhas'
 
 import type { RuntimeInstance } from '../../types/runtime'
@@ -293,6 +294,62 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
   } finally {
     runtime = null
     await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})
+
+test('a tour that ended without an AI lands on the first Bot with Connect your AI open, once', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const mount = async () => {
+    const container = dom.document.createElement('div')
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+
+    await act(() =>
+      root.render(
+        createElement(NewChatButton, { teamId: 'team', empty: true, onCreated: () => {} }),
+      ),
+    )
+
+    return { container, root }
+  }
+
+  runtime = null
+  askConnectOnLanding()
+  try {
+    const first = await mount()
+
+    assert.ok(first.container.querySelector('[data-modal="Connect your AI"]'))
+    await act(() => first.root.unmount())
+    const again = await mount()
+
+    assert.equal(again.container.querySelector('[data-modal]'), null, 'it asks only once')
+    await act(() => again.root.unmount())
+  } finally {
+    clearConnectOnLanding()
     await dom.happyDOM.close()
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)
