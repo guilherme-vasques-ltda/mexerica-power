@@ -35,4 +35,11 @@
     <string name="auto_mode">Auto Mode</string>
     <string name="bypass_permissions">Bypass Permissions</string>
     <string name="shell_desktop_trackpad">Drag to move the pointer. Tap to click, two fingers to scroll.</string>
+    <string name="reply_failed_tools">This model does not accept tools. Choose another model.</string>
+    <string name="reply_failed_offline">The bot’s computer is off or not connected.</string>
+    <string name="reply_failed_auth">The bot’s key or provider was refused.</string>
+    <string name="reply_failed_usage">The usage limit was reached.</string>
+    <string name="reply_failed_timeout">The bot took too long to reply.</string>
+    <string name="reply_failed_opencode_config">Mexerica on this computer is out of date for this bot. Update the app.</string>
+    <string name="reply_failed_unknown">The bot could not reply.</string>
 </resources>
