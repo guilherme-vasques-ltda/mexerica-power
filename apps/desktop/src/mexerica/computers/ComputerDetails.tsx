@@ -2,7 +2,6 @@ import clsx from 'clsx'
 import { Loader2 } from 'lucide-react'
 
 import { t } from '../../i18n'
-import { visibleAgent } from '../../views/settings/agentPresentation'
 import { deskReadings } from '../../views/settings/boxMetricsPresentation'
 import { AgentTile, LiveDot, NewAgentMenu } from '../../views/settings/BoxParts'
 
@@ -150,7 +149,7 @@ export function ComputerRuntimes({
         {t('Starting runtimes…')}
       </p>
     )
-  const visible = agents.filter(visibleAgent)
+  const visible = agents
 
   if (visible.length === 0 && (dim || (!canAdd && !ask))) return null
 

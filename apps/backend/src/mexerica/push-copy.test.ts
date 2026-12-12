@@ -8,7 +8,7 @@ describe('push templates (MEP-402)', () => {
       'MacBook ficou offline',
     )
     expect(fillTemplate(pushTemplate('pt-BR', 'signedOutBodySome'), { count: 3 })).toBe(
-      '3 conversas nele não rodam até você entrar de novo naquele computador.',
+      '3 conversas nele não rodam até você entrar de novo pela página Runtimes.',
     )
     expect(pushTemplate('pt-BR', 'botSignedOutTitle')).toBe('Bot sem login')
   })

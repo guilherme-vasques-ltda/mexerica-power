@@ -42,9 +42,10 @@ export type AgentDevice = DeviceAgentRecords & {
   userId: string
   deviceId: string
   label: string
-  /** Its switch for updating itself when idle, as it last reported it; the computer keeps it. */
+  /** Remote settings as last reported; the computer keeps them. */
   autoInstall?: boolean
   computerAccess?: { screen?: boolean; apps?: boolean; terminal?: boolean } // MEP-393; absent = all off
+  memoryProtection?: { enabled: boolean; stopDocker: boolean }
   platform: string
   /** The machine's model as the OS names it, e.g. "MacBook Pro"; absent for a Box. */
   model?: string

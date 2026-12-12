@@ -2447,6 +2447,7 @@ dependencies = [
  "async-trait",
  "axum",
  "clap",
+ "libc",
  "openab-core",
  "openab-gateway",
  "openab-mcp",

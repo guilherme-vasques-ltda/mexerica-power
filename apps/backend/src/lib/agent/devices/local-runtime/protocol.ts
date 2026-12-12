@@ -120,6 +120,9 @@ export const localAgentInstanceStatusSchema = localAgentStatusSchema.merge(agent
 export type LocalAgentInstanceStatus = z.infer<typeof localAgentInstanceStatusSchema>
 export const localRuntimeStatusSchema = z.object({
   agentInstances: z.boolean().optional(),
+  /** The computer's own agents it lists, each removable for good, running or not; it reports
+   *  only these. Without it, every installed CLI's default agent (#6501). */
+  agentInventory: z.array(z.string()).optional(),
   agentReset: z.boolean().optional(),
   instances: z
     .array(localAgentInstanceStatusSchema)

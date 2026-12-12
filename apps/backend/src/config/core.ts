@@ -6,6 +6,12 @@ import { PASSKEY_ORIGIN, PASSKEY_RP_ID } from '@/mexerica/product-urls'
 export type ClientIpSource =
   { kind: 'socket' } | { kind: 'cloudflare' } | { kind: 'forwarded'; hops: number }
 
+/**
+ * Parse CLIENT_IP_SOURCE. Anything unrecognised throws rather than falling back:
+ * a silent default would put a misconfigured deployment on a source it did not
+ * ask for, and the whole point of the setting is that the wrong source is what
+ * lets a caller reach the backend and forge its own address.
+ */
 export function parseClientIpSource(raw: string | undefined): ClientIpSource {
   const value = (raw ?? '').trim()
 
@@ -14,14 +20,20 @@ export function parseClientIpSource(raw: string | undefined): ClientIpSource {
 
   const forwarded = /^forwarded:(\d+)$/.exec(value)
 
-  if (forwarded) {
+  if (forwarded && Number.isSafeInteger(Number(forwarded[1]))) {
     const hops = Number(forwarded[1])
 
-    if (Number.isSafeInteger(hops) && hops > 0) return { kind: 'forwarded', hops }
+    if (hops < 1) {
+      throw new Error(
+        `CLIENT_IP_SOURCE=forwarded:<N> needs N to be at least 1 (got: ${JSON.stringify(raw)})`,
+      )
+    }
+
+    return { kind: 'forwarded', hops }
   }
 
   throw new Error(
-    'CLIENT_IP_SOURCE must be "socket", "cloudflare" or "forwarded:<N>" with N at least 1',
+    `CLIENT_IP_SOURCE must be "socket", "cloudflare" or "forwarded:<N>" (got: ${JSON.stringify(raw)})`,
   )
 }
 

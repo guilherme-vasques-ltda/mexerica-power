@@ -127,7 +127,12 @@ const liveBot: PrivateRoomDeps['bot'] = async (sessionId, userId) => {
 const liveDeps: PrivateRoomDeps = {
   settings: () => config.mexericaPrivateRooms,
   bot: liveBot,
-  vaultDevices: (userId) => listVaultDevices(userId),
+  vaultDevices: async (userId) =>
+    (await listVaultDevices(userId)).map(({ id, state, computerLink }) => ({
+      id,
+      state,
+      ...(computerLink ? { computer: computerLink } : {}),
+    })),
 }
 
 /** The signed-in routes, mounted under /mexerica-private. */

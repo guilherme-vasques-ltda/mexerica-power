@@ -78,7 +78,8 @@ data class ChannelPost(
     val isRecord: Boolean = false,
     /** The question card a person answered from the Inbox with this post (`answeredIn: "inbox"`), as on iOS. */
     val inboxRequest: String? = null,
-    val reactions: List<ai.nuphos.android.mexerica.reactions.MessageReaction>? = null,
+    /** The emoji people and agents reacted with, grouped by emoji in the order they were first used. */
+    val reactions: List<MessageReaction> = emptyList(),
 ) {
     fun isMine(viewerId: String?): Boolean = !isAgent && viewerId != null && senderId == viewerId
 

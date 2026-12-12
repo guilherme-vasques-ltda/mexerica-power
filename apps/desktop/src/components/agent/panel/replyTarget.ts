@@ -28,6 +28,8 @@ export type ReplyQuestion = {
   desktop?: AgentInputRequest['desktop']
   mexericaConnect?: AgentInputRequest['mexericaConnect']
   mexericaSettings?: AgentInputRequest['mexericaSettings']
+  /** When its owner snoozed it out of their Inbox until. */
+  snoozedUntil?: string
 }
 
 /** A question card as the transcript shows it. */
@@ -58,6 +60,7 @@ export function requestQuestion({
   desktop,
   mexericaConnect,
   mexericaSettings,
+  snoozedUntil,
 }: Pick<
   AgentInputRequest,
   | 'id'
@@ -75,6 +78,7 @@ export function requestQuestion({
   | 'desktop'
   | 'mexericaConnect'
   | 'mexericaSettings'
+  | 'snoozedUntil'
 >): ReplyQuestion {
   return {
     id,
@@ -91,6 +95,7 @@ export function requestQuestion({
     ...(category === 'computer' && desktop && { desktop }),
     ...(category === 'preference' && mexericaConnect && { mexericaConnect }),
     ...(category === 'preference' && mexericaSettings && { mexericaSettings }),
+    ...(snoozedUntil && { snoozedUntil }),
   }
 }
 

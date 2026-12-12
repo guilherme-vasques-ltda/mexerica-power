@@ -2,9 +2,7 @@ package ai.nuphos.android.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -19,14 +17,14 @@ val LocalChatCanvas = staticCompositionLocalOf { ChatCanvasLight }
 /** iOS `Theme.attention`: what waits on the reader, as a Bot's Task that needs input. */
 val LocalAttention = staticCompositionLocalOf { AttentionLight }
 
-val LocalAvatarForeground = androidx.compose.runtime.staticCompositionLocalOf { Color.White }
+val LocalAvatarForeground = staticCompositionLocalOf { Color.White }
 /** iOS `Theme.muted`: secondary words and marks, a step softer than `Theme.body` (the scheme's secondary). */
 val LocalMuted = staticCompositionLocalOf { MutedLight }
-val LocalAvatarGradient = androidx.compose.runtime.staticCompositionLocalOf { AvatarGradientLight }
+val LocalAvatarGradient = staticCompositionLocalOf { AvatarGradientLight }
 /** Whether `NuphosTheme` is dark, for the few colours that differ by theme without a scheme role. */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
-private val LightScheme = lightColorScheme(
+internal val LightScheme = lightColorScheme(
     primary = Color(0xFFB4530A),
     onPrimary = Color(0xFFFFF8EE),
     primaryContainer = Color(0xFFF9E8D2),
@@ -61,7 +59,7 @@ private val LightScheme = lightColorScheme(
     inversePrimary = Color(0xFFB4530A),
 )
 
-private val DarkScheme = darkColorScheme(
+internal val DarkScheme = darkColorScheme(
     primary = Color(0xFFF58A1F),
     onPrimary = Color(0xFF171A1D),
     primaryContainer = Color(0xFF4A2C0A),
@@ -97,11 +95,13 @@ private val DarkScheme = darkColorScheme(
 )
 
 /**
- * App theme. Brand colors are fixed so Android matches iOS and Desktop;
- * [dynamicColor] (Material You wallpaper colors) is opt-in, because on
- * Android 12+ it replaced the whole palette with the wallpaper's hue.
+ * Single Android app theme aligned with `packages/design-tokens` and iOS `Theme`.
+ *
+ * New screens should style directly with [MaterialTheme.colorScheme], [MaterialTheme.shapes], and
+ * [MaterialTheme.typography] so they automatically inherit the warm palette, corner radii, and
+ * typography scale. [dynamicColor] (Material You wallpaper colors) remains opt-in so Android
+ * stays visually consistent with iOS and Desktop by default.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NuphosTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -117,19 +117,20 @@ fun NuphosTheme(
         else -> LightScheme
     }
 
-    MaterialExpressiveTheme(
+    MaterialTheme(
         colorScheme = colorScheme,
-        motionScheme = MotionScheme.expressive(),
         typography = NuphosTypography,
         shapes = NuphosShapes,
-        content = { CompositionLocalProvider(
-            LocalAttention provides if (darkTheme) AttentionDark else AttentionLight,
-            LocalChatCanvas provides if (darkTheme) ChatCanvasDark else ChatCanvasLight,
-            LocalAvatarGradient provides if (darkTheme) AvatarGradientDark else AvatarGradientLight,
-            LocalAvatarForeground provides if (darkTheme) Color(0xFF1C1A17) else Color.White,
-            LocalMuted provides if (darkTheme) MutedDark else MutedLight,
-            LocalDarkTheme provides darkTheme,
-            content = content,
-        ) },
+        content = {
+            CompositionLocalProvider(
+                LocalAttention provides if (darkTheme) AttentionDark else AttentionLight,
+                LocalChatCanvas provides if (darkTheme) ChatCanvasDark else ChatCanvasLight,
+                LocalAvatarGradient provides if (darkTheme) AvatarGradientDark else AvatarGradientLight,
+                LocalAvatarForeground provides if (darkTheme) BrandLight else Color.White,
+                LocalMuted provides if (darkTheme) MutedDark else MutedLight,
+                LocalDarkTheme provides darkTheme,
+                content = content,
+            )
+        },
     )
 }

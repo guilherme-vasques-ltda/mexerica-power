@@ -31,7 +31,6 @@ import type { BreadcrumbSegment } from '../Toolbar'
  * edge, history buttons on the trailing one. Doubles as the window titlebar.
  */
 export function SidebarHeaderBar({
-  collapsed,
   onToggleCollapse,
   canGoBack,
   canGoForward,
@@ -43,7 +42,6 @@ export function SidebarHeaderBar({
   stats,
 }: {
   stats?: SidebarStatsButtonProps
-  collapsed: boolean
   onToggleCollapse?: () => void
   canGoBack: boolean
   canGoForward: boolean
@@ -59,9 +57,7 @@ export function SidebarHeaderBar({
       {/* On macOS the leading padding clears the traffic lights; elsewhere
         (Windows/Linux) there are none, so the toggle sits flush left. */}
       <div className="titlebar-no-drag flex items-center titlebar-lead-pad">
-        {onToggleCollapse && (
-          <SidebarToggleButton collapsed={collapsed} onClick={onToggleCollapse} />
-        )}
+        {onToggleCollapse && <SidebarToggleButton collapsed={false} onClick={onToggleCollapse} />}
         {onSearch && <SidebarSearchButton onSearch={onSearch} />}
         {stats && <SidebarStatsButton {...stats} />}
       </div>

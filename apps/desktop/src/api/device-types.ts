@@ -55,7 +55,7 @@ export type VaultTokens = {
 }
 
 export type DeviceAgentInstance = {
-  instanceId?: string // None for the computer's own Antigravity: installed, not added.
+  instanceId: string
   provider: LocalAgentProvider
   label: string
   runtimeId: string
@@ -80,6 +80,8 @@ export type AgentCliStatus =
 
 export type LocalAgentState = {
   available: boolean
+  /** This computer lists it; one it does not is only read, so its own sign-in can be offered. */
+  adopted: boolean
   online: boolean
   error?: string
   cli: AgentCliStatus | null
@@ -127,8 +129,8 @@ export type LocalRuntimeState = {
   machineDeviceIds?: string[]
 }
 
-/** The agents a custom provider can stand in for: the CLI sign-ins, and OpenCode per runtime. */
-export type CustomProviderAgent = CliLoginProvider | 'opencode'
+/** The agents a custom provider can stand in for: the CLI sign-ins, OpenCode and Antigravity. */
+export type CustomProviderAgent = CliLoginProvider | 'opencode' | 'antigravity'
 /** What Save and Test connection send; no key keeps the stored one. */
 export type CustomProviderInput = CustomProviderSaved & { apiKey?: string }
 
@@ -150,10 +152,8 @@ export type BoxState = 'creating' | 'connecting' | 'running' | 'paused' | 'error
 /** How far an owner lets teammates use their own computer's Local Agent. */
 export type LocalShareLevel = 'off' | 'approve' | 'full'
 
-/**
- * Who a computer is shared with in one team, and how far. `managerIds` also manage it; only its
- * owner sends them, and leaving them out keeps them.
- */
+/** Who a computer is shared with in one team, and how far. `managerIds` also manage it; only its
+ *  owner sends them, and leaving them out keeps them. */
 export type LocalShareInput = {
   level: LocalShareLevel
   everyone: boolean

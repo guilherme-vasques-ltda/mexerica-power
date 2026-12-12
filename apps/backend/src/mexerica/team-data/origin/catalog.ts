@@ -151,6 +151,7 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   vault_items: [none('Personal'), by('account-vault')],
   vault_locks: [none('Personal'), by('account-vault')],
   vercel_oauth_pending: [pending('Invalidate the state, then D(T)'), pending('D(requester U)')],
+  whatsapp_agents: [pending('D(T)'), pending('The person’s WhatsApp agent in each team')],
 }
 
 export const fateOf = (name: string, kind: Kind) => ORIGIN_CATALOG[name]?.[kind === 'team' ? 0 : 1]

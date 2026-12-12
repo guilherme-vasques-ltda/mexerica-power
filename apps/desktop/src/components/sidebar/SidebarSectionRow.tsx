@@ -201,7 +201,6 @@ export const SidebarSectionRow = memo(function SidebarSectionRow({
         time={twoLine ? item.time : undefined}
         animateLabel={chatRow}
         note={item.note}
-        badge={item.badge}
         trailing={trailing}
         edge={foldToggle}
         hoverActions={hoverActions}

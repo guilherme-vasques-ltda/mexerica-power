@@ -40,9 +40,11 @@ test('the model-facing catalog prompt uses the brand and retains the skill invoc
 })
 
 test.each([
+  'canva',
   'composio-catalog',
   'figma',
   'google-workspace',
+  'microsoft-365',
   'supabase',
   'trello',
   'triggers',

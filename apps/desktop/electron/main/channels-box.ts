@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import { appLink } from '../../../backend/src/mexerica/app-link.ts'
 
 import {
@@ -28,7 +29,11 @@ import {
   resumeBox,
 } from '../atlas/boxes.ts'
 import { deviceVaultTokens, setDeviceVaultToken } from '../atlas/device-vault-tokens.ts'
-import { setDeviceAutoInstall, setDeviceComputerAccess } from '../atlas/computer-settings.ts'
+import {
+  setDeviceAutoInstall,
+  setDeviceComputerAccess,
+  setDeviceMemoryProtection,
+} from '../atlas/computer-settings.ts'
 import {
   askRuntimeSignIn,
   decideShareApproval,
@@ -213,6 +218,14 @@ export const boxChannels = {
     setDeviceAutoInstall(string(deviceId), string(teamId), enabled === true),
   'box:computerAccess': (_e: unknown, deviceId: unknown, teamId: unknown, access: unknown) =>
     setDeviceComputerAccess(string(deviceId), string(teamId), computerAccessBody(access)),
+  'box:memoryProtection': (_e: unknown, deviceId: unknown, teamId: unknown, prefs: unknown) => {
+    const raw = (prefs ?? {}) as { enabled?: unknown; stopDocker?: unknown }
+
+    return setDeviceMemoryProtection(string(deviceId), string(teamId), {
+      enabled: raw.enabled === true,
+      stopDocker: raw.stopDocker === true,
+    })
+  },
   'box:join-token': () => boxJoinToken(),
   'box:setAccess': (_e: unknown, deviceId: unknown, teamId: unknown, access: unknown) =>
     setBoxAccess(string(deviceId), string(teamId), boxAccess(access)),

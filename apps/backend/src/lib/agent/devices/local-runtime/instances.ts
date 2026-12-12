@@ -6,7 +6,7 @@ import { runtimePresenceStore } from './presence'
 import { agentInstanceSchema } from './protocol'
 import { DeviceRuntimeSocket } from './socket'
 
-import type { AgentInstance, LocalAgentProvider, RemovableAgent } from './protocol'
+import type { AgentInstance, RemovableAgent } from './protocol'
 import type { DeviceRuntimeSocketDeps } from './socket'
 
 /** The Claude Code tokens a computer found among the items shared with it; never a value. */
@@ -53,6 +53,7 @@ const responseSchema = z.discriminatedUnion('ok', [
     instance: agentInstanceSchema.optional(),
     display: z.number().int().min(0).optional(),
     enabled: z.boolean().optional(),
+    stopDocker: z.boolean().optional(),
     vault: vaultTokensSchema.optional(),
     shared: vaultSharedSchema.optional(),
     path: z.string().max(4096).optional(),
@@ -81,6 +82,7 @@ export function requestInstances(
       | 'update'
       | 'autoInstall'
       | 'computerAccess'
+      | 'memoryProtection'
       | 'vaultTokens'
       | 'useVaultToken'
       | 'vaultList'

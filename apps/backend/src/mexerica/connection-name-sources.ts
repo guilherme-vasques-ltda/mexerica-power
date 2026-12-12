@@ -19,6 +19,10 @@ const personalServiceLabels = {
   gmail: 'Gmail',
   'google-drive': 'Google Drive',
   'google-calendar': 'Google Calendar',
+  outlook: 'Outlook',
+  'outlook-calendar': 'Outlook Calendar',
+  onedrive: 'OneDrive',
+  'microsoft-teams': 'Microsoft Teams',
 } satisfies Record<PersonalCredentialProvider, string>
 
 const teamBindings = {

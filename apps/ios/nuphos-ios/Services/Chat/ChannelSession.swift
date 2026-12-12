@@ -15,6 +15,8 @@ final class ChannelSession {
     private(set) var title: String
     /// The chat's icon: the members other than the viewer that it shows.
     var faces: [ChatFace] = []
+    /// The group's own photo, which its icon shows in place of the faces.
+    var groupPhoto: String?
     /// The Bot this is the 1:1 chat of; nil in a group chat, even one with only a Bot in it.
     var botId: String?
     /// The Bot whose questions this chat shows: the backend's choice, named chat or not.
@@ -54,8 +56,10 @@ final class ChannelSession {
     /// In a Bot's chat: the open questions of the Bot and of every agent under it.
     let questions: OpenQuestions
     /// The signed-in person: whose posts sit on the right.
-    var viewerId: String?
-    var me: ChatMessage.Sender?
+    var viewerId: String? { didSet { updateReactionViewer() } }
+    var me: ChatMessage.Sender? { didSet { updateReactionViewer() } }
+    /// The posts' reactions as shown, with the viewer's own changes while they save.
+    let reactions: MessageReactions
 
     private let token: String
     private(set) var revision: AgentConversationDetail.ChannelRevision?
@@ -68,6 +72,7 @@ final class ChannelSession {
         self.channelId = channelId
         self.title = title
         questions = OpenQuestions(token: token, teamId: teamId)
+        reactions = MessageReactions(token: token, teamId: teamId, sessionId: channelId)
         // The chat opens on its last read, as a messaging app does; `refresh` reads it again.
         if let detail = NuphosAPI.cachedConversationDetail(token: token, sessionId: channelId) {
             let agents = LaunchCache.chat(Self.agentsName(channelId), token: token)
@@ -170,7 +175,7 @@ final class ChannelSession {
                 changed = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: 1).channelRevision != revision
             }
             if changed {
-                let started = ReactionReads.shared.begin(channelId)
+                await MexericaReactions.shared.refresh(token: token, teamId: teamId)
                 let read = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: Self.tail)
                 // A post this device sent replaces its sending row with its files read, so they
                 // never drop out and come back; the rest show first and read theirs after.
@@ -181,7 +186,6 @@ final class ChannelSession {
                 lastApplied = ticket
                 apply(read, agents: people)
                 reads += 1
-                ReactionReads.shared.note(channelId, started: started)
             } else {
                 let people = try await listed
                 if people != agents { agents = people }
@@ -203,13 +207,20 @@ final class ChannelSession {
         // A teammate's Bot is in none of this viewer's lists: its face comes from the chat.
         for agent in listed { BotFaces.shared.learn(agent.sessionId, avatar: agent.avatar, background: agent.avatarBackground) }
         readOnly = detail.readOnly ?? false
+        updateReactionViewer()
         if let title = detail.title, !title.isEmpty { self.title = title }
         faces = detail.faces
+        groupPhoto = detail.groupPhoto
         botId = detail.botId
         questionsBotId = detail.questionsBotId ?? detail.botId
         revision = detail.channelRevision
         loadError = nil
         loaded = true
+    }
+
+    /// Anyone who may post here may react; a read-only viewer only sees the reactions.
+    private func updateReactionViewer() {
+        reactions.viewer = readOnly || !MexericaReactions.shared.capabilities(for: token).reactions ? nil : viewerId.map { MessageReaction.Reactor(type: "user", id: $0, name: me?.name ?? "") }
     }
 
     private func resolveFiles(of posts: [ChannelPost]) async {

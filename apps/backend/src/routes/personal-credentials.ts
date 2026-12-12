@@ -16,7 +16,6 @@ import {
   deletePersonalCredential,
   listPersonalCredentials,
   PERSONAL_CREDENTIAL_PROVIDERS,
-  googleCredentialFor,
   personalGoogleTokenOf,
   personalOwnToken,
   stagePersonalCredentialOAuth,
