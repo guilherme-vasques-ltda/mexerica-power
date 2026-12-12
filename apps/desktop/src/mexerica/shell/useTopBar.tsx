@@ -48,17 +48,24 @@ export function useTopBar(node: ReactNode, active = true): boolean {
  * The sidebar's header: handed to the window's top bar when there is one, and
  * the list card then starts with its search field; otherwise drawn at the top
  * of the list as before (the old 44px strip, with its search button, and the
- * team switcher under it). Returns what the list should draw.
+ * team switcher under it). BERGA's row, when there is one, comes first in the list card, above
+ * the search field. Returns what the list should draw.
  */
 export function useSidebarHeader(props: SidebarHeaderProps): ReactNode {
-  const { onSearch, ...bar } = props
+  const { onSearch, berga, ...bar } = props
   const topBar = useTopBar(<TopBar {...bar} />)
 
   return topBar ? (
-    <div className={clsx('flex-shrink-0', onSearch && 'px-2.5 pt-2.5 pb-1.5')}>
-      {onSearch && <ListSearchField onSearch={onSearch} />}
-    </div>
+    <>
+      {berga}
+      <div className={clsx('flex-shrink-0', onSearch && 'px-2.5 pt-2.5 pb-1.5')}>
+        {onSearch && <ListSearchField onSearch={onSearch} />}
+      </div>
+    </>
   ) : (
-    <SidebarOwnHeader {...props} />
+    <>
+      <SidebarOwnHeader {...bar} onSearch={onSearch} />
+      {berga}
+    </>
   )
 }

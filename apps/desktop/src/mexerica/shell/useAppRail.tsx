@@ -5,8 +5,9 @@ import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarMod
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { isDrivePage, isFullWidthTeamPage } from '../../lib/teamOverviewNav'
 import { BergaRail } from '../berga/BergaRail'
+import { BergaRow } from '../berga/BergaRow'
 import { BERGA_TOWER_PAGE } from '../berga/page'
-import { useBergaAttention, useBergaEnabled } from '../berga/queries'
+import { useBergaAttention, useBergaEnabled, useBergaPending } from '../berga/queries'
 import { useBergaSession } from '../berga/shell'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
 
@@ -80,6 +81,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const userId = useCurrentUser()?.id ?? ''
   const bergaSession = useBergaSession(teamId ?? '', userId)
   const attention = useBergaAttention(teamId ?? '', userId, bergaEnabled && Boolean(userId))
+  const pending = useBergaPending(teamId ?? '', userId, bergaEnabled && Boolean(userId))
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
   const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
@@ -101,12 +103,6 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             teamId={teamId}
             userId={userId}
             towerActive={active === BERGA_TOWER_PAGE}
-            chatActive={
-              props.chatShown !== false &&
-              Boolean(bergaSession) &&
-              props.agentSessionId === bergaSession
-            }
-            onOpenSession={(sessionId) => onSelect(`agent-session:${sessionId}`)}
             onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
@@ -143,5 +139,23 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     />
   )
 
-  return { rail, changePage, archive }
+  const berga =
+    bergaEnabled && teamId && userId ? (
+      <BergaRow
+        key={`${userId}:${teamId}`}
+        teamId={teamId}
+        userId={userId}
+        chatActive={
+          props.chatShown !== false &&
+          Boolean(bergaSession) &&
+          props.agentSessionId === bergaSession
+        }
+        pending={pending}
+        onOpenSession={(sessionId) => onSelect(`agent-session:${sessionId}`)}
+        onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
+        onOpenComputers={props.onOpenComputers}
+      />
+    ) : undefined
+
+  return { rail, berga, changePage, archive }
 }

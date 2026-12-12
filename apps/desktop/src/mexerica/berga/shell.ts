@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
+import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 
@@ -109,6 +110,8 @@ export function useOpenBergaChat(
       if (!live()) return 'stale'
       markNeedsComputer(teamId, userId, false)
       rememberSession(teamId, userId, sessionId)
+      // BERGA's chat is a Bot's: the list shows Bots with it selected, not the Inbox or Tasks.
+      setSidebarMode(teamId, 0)
       onSession(sessionId)
 
       return 'opened'
