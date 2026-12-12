@@ -137,6 +137,8 @@ test('the row is one line with BERGA’s name and its quiet state', async () => 
   assert.match(row.textContent ?? '', /BERGA/)
   assert.match(row.textContent ?? '', /Delegates work to your Bots/)
   assert.equal(row.querySelector('[aria-pressed="true"]'), null)
+  assert.ok(row.querySelector('.berga-row'))
+  assert.equal(row.querySelector('.berga-row[data-selected]'), null)
   await rail.unmount()
 })
 
@@ -145,6 +147,7 @@ test('the open conversation marks the row as pressed', async () => {
   const rail = await render('team1', { chatActive: true })
 
   assert.equal(rail.button('Chat with BERGA')?.getAttribute('aria-pressed'), 'true')
+  assert.ok(dom.document.querySelector('.berga-row[data-selected]'))
   await rail.unmount()
 })
 
