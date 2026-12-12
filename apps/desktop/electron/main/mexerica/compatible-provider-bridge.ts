@@ -177,9 +177,9 @@ export async function startCompatibleProviderBridge(connection: Connection) {
       if (!upstream.ok) {
         const reason = await providerReason(upstream, key)
 
-        console.warn(
-          `Compatible provider answered ${upstream.status}${reason ? `: ${reason}` : '.'}`,
-        )
+        const detail = reason ? `: ${reason}` : '.'
+
+        console.warn(`Compatible provider answered ${upstream.status}${detail}`)
       } else void upstream.body?.cancel().catch(() => {})
 
       return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)

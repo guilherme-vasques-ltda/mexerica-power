@@ -159,8 +159,10 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     assert(!(await error.text()).includes(key))
 
     const hex = (char: string) => char.charCodeAt(0).toString(16).padStart(4, '0')
-    const partialEscape = `${key.slice(0, 3)}${Array.from(key.slice(3), (c) => `\\u${hex(c)}`).join('')}`
-    const upperEscape = Array.from(key, (c) => `\\u${hex(c).toUpperCase()}`).join('')
+    const escape = (text: string, upper = false) =>
+      Array.from(text, (c) => `\\u${upper ? hex(c).toUpperCase() : hex(c)}`).join('')
+    const partialEscape = key.slice(0, 3) + escape(key.slice(3))
+    const upperEscape = escape(key, true)
     let leaked = ''
 
     mode = 'reason'
