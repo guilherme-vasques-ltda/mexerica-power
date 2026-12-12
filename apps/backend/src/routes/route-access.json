@@ -289,6 +289,7 @@
   "GET /agent/mexerica-transcription/keys": "user",
   "GET /agent/mexerica-transcription/usage": "user",
   "GET /agent/mexerica-transcription/bots/:botId/tools": "user",
+  "GET /teams/:teamId/berga/attention": "member",
   "GET /teams/:teamId/berga/bots/:botId/route": "member",
   "GET /teams/:teamId/berga/brief": "member",
   "GET /teams/:teamId/berga/capabilities": "member",

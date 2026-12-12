@@ -1,4 +1,4 @@
-import { parseBrief, parseRouteView, parseTower } from './contract.ts'
+import { parseAttention, parseBrief, parseRouteView, parseTower } from './contract.ts'
 
 import type {
   AutonomyDecision,
@@ -53,6 +53,16 @@ export async function openBergaChat(teamId: string, locale?: string) {
 
 export const readTower = async (teamId: string, cursor?: string) =>
   parseTower(await request(teamId, { kind: 'tower', ...(cursor ? { cursor } : {}) }))
+
+/** Failed Tasks and paused routines; a server that does not know them has none to show. */
+export async function readAttention(teamId: string) {
+  try {
+    return parseAttention(await request(teamId, { kind: 'attention' }))
+  } catch (error) {
+    if (error instanceof BergaError && error.status === 404) return []
+    throw error
+  }
+}
 
 export const stopRequest = (teamId: string, id: string) => request(teamId, { kind: 'stop', id })
 

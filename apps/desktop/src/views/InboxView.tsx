@@ -5,7 +5,9 @@ import { EmptyState } from '../components/EmptyState'
 import { toast } from '../components/ui/toast'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { useAttention } from '../mexerica/berga/useAttention'
 
+import { AttentionItems } from './inbox/AttentionItems'
 import { ChannelMentions } from './inbox/ChannelMentions'
 import { DecisionCard } from './inbox/DecisionCard'
 import { isToolApprovalRow, openQuestion, shownQuestions } from './inbox/inboxItems'
@@ -34,7 +36,8 @@ type Props = {
 }
 
 /**
- * Teammates asking to use the viewer's own computer and channel @mentions,
+ * Teammates asking to use the viewer's own computer, channel @mentions, and Tasks that failed or
+ * routines that were paused,
  * above one open question at a time, the one the sidebar's Inbox list opens:
  * only the matches of the search above that list.
  * Answering or dismissing it opens the next and wakes the agent that asked at once.
@@ -49,6 +52,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
   const selected = useInboxSelection(teamId)
   // An invite is only announced, never listed.
   const mentions = useChannelMentions(teamId)?.filter((mention) => !mention.invited) ?? []
+  const attention = useAttention(teamId)
   const search = useInboxSearch(teamId)
   const rows = all ? shownQuestions(all, search) : undefined
   const open = rows ? openQuestion(rows, selected) : undefined
@@ -105,7 +109,7 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
     )
   }
 
-  const caughtUp = all?.length === 0 && mentions.length === 0
+  const caughtUp = all?.length === 0 && mentions.length === 0 && !attention.items?.length
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -114,6 +118,11 @@ export function InboxView({ teamId, refreshKey, onCount, onLoading, onOpenConver
         onOpen={(sessionId) =>
           openListed(teamId, { sessionId, kind: 'channel' }, onOpenConversation)
         }
+      />
+      <AttentionItems
+        items={attention.items ?? []}
+        onOpen={(sessionId) => openListed(teamId, { sessionId }, onOpenConversation)}
+        onDismiss={attention.dismiss}
       />
       {caughtUp && (
         <EmptyState
