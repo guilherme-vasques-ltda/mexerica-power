@@ -10,10 +10,10 @@ import type { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
-import { consumePairQuota } from '@/lib/download-handoff-rate-limit'
 import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from '@/lib/email'
 import { AppError } from '@/lib/errors'
 import { signInWithVerifiedEmail } from '@/lib/identity'
+import { consumePairQuotaOrLocal } from '@/lib/local-quota'
 import { logError, logEvent } from '@/lib/observability'
 import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
 import { redisEnabled } from '@/lib/redis'
@@ -114,8 +114,8 @@ export async function requestEmailOtp(
 
   // Counted only once the cooldown let the request through, so rejected
   // retries never spend the daily quota. Without Redis (some self-hosted
-  // setups) the quota is unavailable; the cooldown and lockout still apply.
-  const quota = await consumePairQuota(
+  // setups) the same caps are counted in this process.
+  const quota = await consumePairQuotaOrLocal(
     {
       key: `email-otp:ip:${sha256(ip ?? 'unknown')}`,
       limit: IP_SENDS_PER_HOUR,
