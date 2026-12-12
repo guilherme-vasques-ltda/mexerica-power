@@ -33,4 +33,11 @@
     <string name="auto_mode">自動モード</string>
     <string name="bypass_permissions">権限確認をスキップ</string>
     <string name="shell_desktop_trackpad">ドラッグでポインタを移動。タップでクリック、2本指でスクロール。</string>
+    <string name="reply_failed_tools">このモデルはツールに対応していません。別のモデルを選んでください。</string>
+    <string name="reply_failed_offline">ボットのコンピューターの電源が切れているか、接続されていません。</string>
+    <string name="reply_failed_auth">ボットのキーまたはプロバイダーが拒否されました。</string>
+    <string name="reply_failed_usage">利用上限に達しました。</string>
+    <string name="reply_failed_timeout">ボットの返信に時間がかかりすぎました。</string>
+    <string name="reply_failed_opencode_config">このコンピューターの Mexerica はこのボットには古すぎます。アプリを更新してください。</string>
+    <string name="reply_failed_unknown">ボットは返信できませんでした。</string>
 </resources>

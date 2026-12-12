@@ -34,4 +34,11 @@
     <string name="auto_mode">Mode automatique</string>
     <string name="bypass_permissions">Ignorer les autorisations</string>
     <string name="shell_desktop_trackpad">Faites glisser pour déplacer le pointeur. Touchez pour cliquer, faites glisser à deux doigts pour défiler.</string>
+    <string name="reply_failed_tools">Ce modèle n’accepte pas les outils. Choisissez un autre modèle.</string>
+    <string name="reply_failed_offline">L’ordinateur du bot est éteint ou hors connexion.</string>
+    <string name="reply_failed_auth">La clé ou le fournisseur du bot a été refusé.</string>
+    <string name="reply_failed_usage">La limite d’utilisation est atteinte.</string>
+    <string name="reply_failed_timeout">Le bot a mis trop de temps à répondre.</string>
+    <string name="reply_failed_opencode_config">Mexerica sur cet ordinateur est trop ancien pour ce bot. Mettez l’app à jour.</string>
+    <string name="reply_failed_unknown">Le bot n’a pas pu répondre.</string>
 </resources>

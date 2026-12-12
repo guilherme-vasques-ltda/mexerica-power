@@ -34,4 +34,11 @@
     <string name="auto_mode">Modo automático</string>
     <string name="bypass_permissions">Ignorar permissões</string>
     <string name="shell_desktop_trackpad">Arraste para mover o ponteiro. Toque para clicar e use dois dedos para rolar.</string>
+    <string name="reply_failed_tools">Este modelo não aceita ferramentas. Escolha outro modelo.</string>
+    <string name="reply_failed_offline">O computador do bot está desligado ou sem conexão.</string>
+    <string name="reply_failed_auth">A chave ou o provedor do bot foi recusado.</string>
+    <string name="reply_failed_usage">O limite de uso foi atingido.</string>
+    <string name="reply_failed_timeout">O bot demorou demais para responder.</string>
+    <string name="reply_failed_opencode_config">O Mexerica neste computador está desatualizado para este bot. Atualize o app.</string>
+    <string name="reply_failed_unknown">O bot não conseguiu responder.</string>
 </resources>

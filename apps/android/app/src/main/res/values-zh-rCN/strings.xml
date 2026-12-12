@@ -33,4 +33,11 @@
     <string name="auto_mode">自动模式</string>
     <string name="bypass_permissions">绕过权限检查</string>
     <string name="shell_desktop_trackpad">拖动以移动指针。轻点即可单击，双指滑动即可滚动。</string>
+    <string name="reply_failed_tools">此模型不支持工具。请选择其他模型。</string>
+    <string name="reply_failed_offline">机器人的电脑已关机或未连接。</string>
+    <string name="reply_failed_auth">机器人的密钥或提供商被拒绝。</string>
+    <string name="reply_failed_usage">已达到使用上限。</string>
+    <string name="reply_failed_timeout">机器人回复耗时过长。</string>
+    <string name="reply_failed_opencode_config">此电脑上的 Mexerica 对该机器人来说版本过旧。请更新应用。</string>
+    <string name="reply_failed_unknown">机器人无法回复。</string>
 </resources>
