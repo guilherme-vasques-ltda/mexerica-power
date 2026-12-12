@@ -10,7 +10,8 @@ import type { StorageLocation, StorageSpace } from '../bot-storage/types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { ClientSession } from 'mongodb'
 
-export type DocumentHint = { bot?: string }
+/** A bot's document goes to its computer; `host` is the computer its payer chose for a first one. */
+export type DocumentHint = { bot?: string; host?: string }
 
 /** The place for a new revision, in order: own bucket, contracted bucket, own computer, disk. */
 export async function placeDocument(

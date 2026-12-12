@@ -24,7 +24,15 @@ export type DriveComment = {
   quote?: string
   createdAt: string
 }
+/** Where the open revision is kept, from a server that announces `driveOwnPlace`. */
+export type DrivePlace = 'own' | 'computer' | 'operator' | 'server'
+export type DriveHost = { id: string; label: string; state: 'ready' | 'outdated' | 'off' }
 export type DriveDoc = DriveEntry & {
+  place?: DrivePlace
+  /** The computer's name, when `place` is a computer. */
+  placeLabel?: string
+  /** The computer is the reader's own. */
+  placeMine?: true
   /** Present only on the current human document view. */
   sequence?: number
   /** Wiki-only capability for a team admin to withdraw this snapshot. */
@@ -39,6 +47,8 @@ export type DriveInput = DriveTarget & {
   content: string
   folder: string
   template: boolean
+  /** The payer's computer for their first document there, after `drive_choose_host`. */
+  host?: string
 }
 export type DriveAction =
   | {
@@ -75,6 +85,7 @@ export type DriveOperation =
   | { kind: 'access'; id: string; wiki: boolean }
   | { kind: 'capabilities' }
   | { kind: 'choices' }
+  | { kind: 'hosts' }
   | { kind: 'list'; wiki: boolean; query?: string }
   | { kind: 'read'; id: string; version?: number | 'wiki' }
   | { kind: 'create'; input: DriveInput }

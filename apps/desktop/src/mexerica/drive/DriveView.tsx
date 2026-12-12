@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { PageMeta } from '../../app/pageMeta'
 import { openBotChannel } from '../../components/channels/botChannel'
@@ -15,9 +15,11 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { AccessRecovery } from './AccessRecovery'
 import { driveChoices, readDocument } from './client'
 import { DriveLibrary } from './DriveLibrary'
+import { PlaceLine } from './DrivePlace'
 import { Editor } from './Editor'
 import { start } from './library'
-import { useDriveAvailability } from './useDriveEnabled'
+import { placeErrorOf, teamOnOwnComputer } from './place'
+import { useDriveAvailability, useDriveOwnPlace } from './useDriveEnabled'
 import { WikiWithdrawal } from './WikiWithdrawal'
 
 import type { DriveDoc } from './contract'
@@ -30,6 +32,18 @@ type Props = {
   documentId: string
   onNavigate: (key: DrivePage, id?: string) => void
   onOpenConversation: (id: string) => void
+}
+
+// The list has no place of its own: the last team document seen says where the team's are.
+const teamPlaceKey = (teamId: string, userId: string) => [
+  ...queryKeys.team(teamId),
+  'drive',
+  userId,
+  'team-on-own-computer',
+]
+
+function noteTeamPlace(teamId: string, userId: string, mine: boolean | undefined) {
+  if (mine !== undefined) queryClient.setQueryData(teamPlaceKey(teamId, userId), mine)
 }
 
 export function DriveView(props: Props) {
@@ -84,6 +98,19 @@ function DrivePageView({
   )
   const item = DRIVE_NAV_ITEMS.find((nav) => nav.key === page)!
   const close = () => onNavigate(page)
+  const ownPlace = useDriveOwnPlace()
+  const teamOnComputer = useQuery(
+    {
+      queryKey: teamPlaceKey(teamId, userId),
+      queryFn: () => false,
+      staleTime: Infinity,
+      gcTime: Infinity,
+    },
+    queryClient,
+  ).data
+  const seenTeamPlace = teamOnOwnComputer(doc.data)
+
+  useEffect(() => noteTeamPlace(teamId, userId, seenTeamPlace), [teamId, userId, seenTeamPlace])
 
   // Opening a Bot can create its first chat. Ignore late replies after leaving the document.
   const pendingAsk = useRef(0)
@@ -110,6 +137,7 @@ function DrivePageView({
   }
 
   function changed(next: DriveDoc) {
+    noteTeamPlace(teamId, userId, teamOnOwnComputer(next))
     void queryClient.invalidateQueries({ queryKey: [...key, 'list'] })
     if (next.id !== documentId) {
       const { scope, ref, folder } = next
@@ -131,6 +159,7 @@ function DrivePageView({
       return (
         <div role="alert" className="flex flex-col items-center gap-3 p-8 text-sm text-secondary">
           {t('Could not open this document.')}
+          {placeErrorOf(doc.error) && <p>{placeErrorOf(doc.error)}</p>}
           <AccessRecovery
             key={documentId}
             teamId={teamId}
@@ -165,12 +194,14 @@ function DrivePageView({
           onLocation={setLocation}
           onNavigate={onNavigate}
           onCreated={changed}
+          teamOnComputer={ownPlace && teamOnComputer === true}
         />
       )
     if (!doc.data) return <p className="p-6 text-sm text-secondary">{t('Loading…')}</p>
 
     return (
       <>
+        {ownPlace && !wiki && <PlaceLine doc={doc.data} />}
         {wiki && doc.data.withdrawKey && (
           <WikiWithdrawal
             key={JSON.stringify([documentId, doc.data.withdrawKey])}

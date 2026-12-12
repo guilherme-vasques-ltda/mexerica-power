@@ -29,13 +29,14 @@ export type DeviceDeps = {
   open?: OpenDeviceStorage
   /** Whether a computer keeps documents too: on, on but too old for them, or off (MEP-427). */
   documents?: (userId: string, deviceId: string) => Promise<HostState>
-  /** The computers a person signed in, by id. */
-  devices?: (userId: string) => Promise<string[]>
+  /** The computers a person signed in, with the name they gave each. */
+  devices?: (userId: string) => Promise<{ id: string; label: string }[]>
   /** Whether a person is still in the team. */
   member?: (userId: string, teamId: string) => Promise<boolean>
 }
 
 export type HostState = 'ready' | 'outdated' | 'off'
+export type DocumentHostView = { id: string; label: string; state: HostState }
 
 const liveBot: NonNullable<DeviceDeps['bot']> = async (sessionId) => {
   const found = await getConversationBySessionId(sessionId)
@@ -61,7 +62,23 @@ export const liveMember = async (userId: string, teamId: string) =>
 const liveDevices = async (userId: string) =>
   (await listAgentDevicesForUser(userId))
     .filter((device) => !device.box)
-    .map((device) => device.deviceId)
+    .map((device) => ({
+      id: device.deviceId,
+      label: device.label,
+    }))
+
+/** A person's own computers and whether each keeps documents now (MEP-427). */
+export async function documentHosts(
+  userId: string,
+  deps: DeviceDeps = {},
+): Promise<DocumentHostView[]> {
+  const state = deps.documents ?? liveDocuments
+  const devices = await (deps.devices ?? liveDevices)(userId)
+
+  return Promise.all(
+    devices.map(async ({ id, label }) => ({ id, label, state: await state(userId, id) })),
+  )
+}
 
 /** The tunnel's `storage` stream, as the computer's owner: it only ever reaches their own computer. */
 export const openDeviceStorage: OpenDeviceStorage = (place) =>
@@ -128,13 +145,13 @@ const hostOffline = () =>
 /**
  * The computer a document's new revision goes to (MEP-427), or null when its payer has none.
  * A bot's document goes to the computer the bot runs on. Any other goes where the payer's
- * documents in the team already are; a payer with no document on a computer yet gets the one
- * computer of theirs that keeps documents. Nothing is guessed: a computer that is off, or one too
+ * documents in the team already are; a payer with no document on a computer yet gets the computer
+ * they chose, or the one computer of theirs that keeps documents. Nothing is guessed: a computer that is off, or one too
  * old to keep documents, is an error, never a reason to pick another one.
  */
 export async function documentHost(
   space: StorageSpace,
-  hint: { bot?: string },
+  hint: { bot?: string; host?: string },
   deps: DeviceDeps = {},
 ): Promise<StorageLocation | null> {
   const state = deps.documents ?? liveDocuments
@@ -148,7 +165,9 @@ export async function documentHost(
   const devices = await (deps.devices ?? liveDevices)(space.payerUserId)
   const chosen = async (deviceId: string) => {
     // Only one of the payer's own computers, whichever way it was found.
-    const found = devices.includes(deviceId) ? await state(space.payerUserId, deviceId) : 'off'
+    const found = devices.some((device) => device.id === deviceId)
+      ? await state(space.payerUserId, deviceId)
+      : 'off'
 
     if (found === 'ready') return at(deviceId)
     if (found === 'outdated')
@@ -177,26 +196,25 @@ export async function documentHost(
   const kept = (await latest({ ...onComputer, spaceId: space._id })) ?? (await latest(onComputer))
 
   if (kept?.location.provider === 'device') return chosen(kept.location.deviceId)
-  const states = await Promise.all(
-    devices.map(async (id) => [id, await state(space.payerUserId, id)] as const),
-  )
-  const ready = states.filter(([, found]) => found === 'ready')
+  if (hint.host) return chosen(hint.host)
+  const states = await documentHosts(space.payerUserId, deps)
+  const ready = states.filter((host) => host.state === 'ready')
 
-  if (ready.length === 1) return at(ready[0]![0])
+  if (ready.length === 1) return at(ready[0]!.id)
   if (ready.length > 1)
     throw new BotStorageError(
       409,
       'drive_choose_host',
       'Choose which of your computers keeps your documents',
     )
-  if (states.some(([, found]) => found === 'outdated'))
+  if (states.some((host) => host.state === 'outdated'))
     throw new BotStorageError(
       503,
       'drive_host_outdated',
       'The computer that keeps documents needs an update',
     )
 
-  return devices.length ? Promise.reject(hostOffline()) : null
+  return states.length ? Promise.reject(hostOffline()) : null
 }
 
 export function deviceProvider(

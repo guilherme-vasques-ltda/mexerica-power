@@ -11,6 +11,7 @@ import { listFor, readonly, summary } from './catalog'
 import { readComments, writeComment } from './comments'
 import { retainRevision } from './retention'
 import { changeSchema, createSchema, withdrawalSchema } from './schema'
+import { placeOf } from './place-view'
 import { conflict, documents, ensureIndexes, readContent, writeContent } from './storage'
 
 import type { Actor } from './access'
@@ -81,8 +82,10 @@ async function metadata(
     return missing()
   // Published views cannot disclose private drafts, comments, collaborators, or history.
   const limited = wiki || Boolean(actor.botId)
+  const place = limited ? {} : await placeOf(actor.teamId, rev, actor.userId)
 
   return {
+    ...place,
     ...summary(row, rev, view === undefined ? rights : readonly, wiki),
     ...(!limited && view === undefined ? { sequence: row.sequence } : {}),
     ...(wiki && live.teamAdmin && !actor.botId ? { withdrawKey: row.publicationId } : {}),
@@ -133,7 +136,7 @@ function revision(
 }
 
 export async function createFor(ctx: BotStorageContext, actor: Actor, body: unknown) {
-  const input = parsed(createSchema, body)
+  const { host, ...input } = parsed(createSchema, body)
   const row: DocumentRow = {
     _id: randomUUID(),
     teamId: actor.teamId,
@@ -150,8 +153,10 @@ export async function createFor(ctx: BotStorageContext, actor: Actor, body: unkn
   const rights = await permissions(actor)(row)
 
   if (!rights?.canEdit) return denied()
+  // Only the payer picks their own computer, and only for a document they create themselves.
+  if (host && (actor.botId || rights.payer !== actor.userId)) return denied()
   await ensureIndexes()
-  await writeContent(ctx, actor, rights.payer, row, input.content)
+  await writeContent(ctx, actor, rights.payer, row, input.content, [], host)
 
   return describe(ctx, actor, row, undefined, input.content)
 }

@@ -32,6 +32,8 @@ Quem paga guarda o texto de todos que escrevem no espaço: o dono da equipe guar
 
 Quando o computador que guarda o documento está desligado, a lista continua aparecendo e abrir responde `drive_host_offline`. Um computador com versão antiga responde `drive_host_outdated`, e mais de um computador sem escolha responde `drive_choose_host`. O servidor anuncia esse comportamento com `driveOwnPlace: true`.
 
+No Desktop, com um servidor que anuncia `driveOwnPlace`, o documento aberto mostra uma linha discreta com o lugar (nuvem própria, computador e o nome dele, armazenamento do serviço ou este servidor). Ao criar o primeiro documento com mais de um computador ligado, o Desktop lista os computadores da pessoa (`GET /teams/:teamId/drive/hosts`) e repete a criação com o escolhido, sem perder o rascunho. Só o pagador escolhe, e a escolha vale enquanto ele não tiver documento em computador na equipe. Quando os documentos da equipe estão no computador do dono, a lista de Documentos avisa o dono para conectar uma nuvem. Com servidor antigo, nada disso aparece.
+
 ## Ativação e compatibilidade
 
 O servidor precisa de MongoDB com transações e das opções existentes `MEXERICA_BOT_STORAGE=true` e `MEXERICA_BOT_STORAGE_SHARED=true`. Para guardar documentos no computador da pessoa, ligue também `MEXERICA_BOT_STORAGE_DEVICE=true`; para o armazenamento próprio, `MEXERICA_BOT_STORAGE_S3=true`. O Desktop anuncia o recurso quando `GET /agent/mexerica-storage/capabilities` retorna `botStorageDocuments: true`. Atualize API e Desktop juntos. Desligar o compartilhamento oculta as entradas e bloqueia as rotas do Drive sem apagar dados. Isso também afeta o compartilhamento de arquivos já existente. Não há migração de dados externos ou instalação de um novo provedor.

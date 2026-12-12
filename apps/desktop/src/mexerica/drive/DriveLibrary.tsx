@@ -17,6 +17,7 @@ import { folderLabel } from '../files/labels'
 
 import { downloadDriveFile, listDocuments, listDriveFiles } from './client'
 import { CreateDocument } from './CreateDocument'
+import { TeamPlaceNotice } from './DrivePlace'
 import { browse, canListFiles, scopeOptions, targetKey } from './library'
 import { LibraryActions } from './LibraryActions'
 import { Empty, LibraryRows } from './LibraryRows'
@@ -36,6 +37,8 @@ type Props = {
   onLocation: (next: Location) => void
   onNavigate: (page: DrivePage, id?: string) => void
   onCreated: (doc: DriveDoc) => void
+  /** The team's documents are on this person's own computer (MEP-427). */
+  teamOnComputer?: boolean
 }
 
 function useLibrary({ teamId, userId, page, location }: Props) {
@@ -208,6 +211,8 @@ export function DriveLibrary(props: Props) {
   const { target, folder } = location
   const bot = page === 'team.drive' && target?.scope === 'bot' ? target.ref : undefined
   const empty = !rows.folders.length && !rows.files.length && !rows.docs.length
+  const teamNotice =
+    props.teamOnComputer && page === 'team.documents' && (!target || target.scope === 'team')
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto text-[13px]">
@@ -240,6 +245,7 @@ export function DriveLibrary(props: Props) {
             />
           )}
         </header>
+        {teamNotice && <TeamPlaceNotice />}
         <Filters {...props} />
         <div className="mt-5 flex items-center justify-between border-b border-line-control px-3 pb-2 text-xs text-secondary">
           <span>{wiki ? t('Published pages') : t('Name')}</span>

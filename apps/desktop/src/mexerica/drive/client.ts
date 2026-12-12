@@ -7,6 +7,7 @@ import type {
   DriveChoices,
   DriveDoc,
   DriveEntry,
+  DriveHost,
   DriveInput,
   DriveOperation,
   DriveRecovery,
@@ -30,6 +31,21 @@ export async function driveEnabled() {
   } catch {
     return false
   }
+}
+
+/** Whether the server keeps documents only in their payer's own place and says where (MEP-427). */
+export async function driveOwnPlace() {
+  try {
+    const flags = await request<{ driveOwnPlace?: boolean }>('', { kind: 'capabilities' })
+
+    return flags.driveOwnPlace === true
+  } catch {
+    return false
+  }
+}
+
+export async function driveHosts(teamId: string) {
+  return (await request<{ hosts: DriveHost[] }>(teamId, { kind: 'hosts' })).hosts
 }
 
 export function driveChoices(teamId: string) {

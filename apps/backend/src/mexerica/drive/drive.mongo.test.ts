@@ -425,6 +425,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Drive on MongoDB', () => {
     await rejects(patch(viewer, personalDoc.id, 1, { action: 'publish' }), 403, 'drive_forbidden')
   })
 
+  test('only the payer picks a computer for a document they create, and readers see its place', async () => {
+    expect(await create(editor)).toMatchObject({ place: 'server' })
+    // The team owner pays for a team document, so nobody else picks where it goes.
+    await rejects(
+      call(editor, docs, 'POST', { scope: 'team', ...fields, host: 'mac' }),
+      403,
+      'drive_forbidden',
+    )
+    await rejects(
+      call(editor, docs, 'POST', { scope: 'bot', ref: bot.sessionId, ...fields, host: 'mac' }),
+      400,
+      'invalid_request',
+    )
+    // A server that keeps documents on its own disk has no computer to pick.
+    expect(await create(owner, { scope: 'team', host: 'mac' })).toMatchObject({ place: 'server' })
+    const res = await call(owner, `${base}/drive/hosts`)
+
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(await res.json()).toEqual({ hosts: [] })
+    await rejects(call(outsider, `${base}/drive/hosts`), 404, 'not_found')
+  })
+
   test('Wiki exposes only the published snapshot, even to its author, and never indexes private metadata', async () => {
     await conversation(bot.sessionId, { avatar: 'a' })
     const first = await create(editor)

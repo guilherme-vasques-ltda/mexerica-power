@@ -6,6 +6,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { storageContext } from '../bot-storage/context'
 import { createPendingFile, ensureSpace, receiveFile } from '../bot-storage/files'
+import { documentHosts } from '../bot-storage/device'
 import {
   storageConnectionHeads,
   storageConnections,
@@ -16,8 +17,10 @@ import {
 import { documentHost } from '../bot-storage/device'
 
 import { placeDocument } from './place'
+import { placeOf } from './place-view'
 import { readContent } from './storage'
 
+import type { DocumentHint } from './place'
 import type { DeviceDeps, HostState } from '../bot-storage/device'
 import type { BotStorageContext } from '../bot-storage/files'
 import type { DevicePlace, DeviceStorageSocket } from '../bot-storage/providers/device'
@@ -79,7 +82,8 @@ const device: DeviceDeps = {
         }
       : null,
   documents: async (userId, deviceId) => (userId === PAYER ? (hosts[deviceId] ?? 'off') : 'off'),
-  devices: async (userId) => (userId === PAYER ? Object.keys(hosts) : []),
+  devices: async (userId) =>
+    userId === PAYER ? Object.keys(hosts).map((id) => ({ id, label: `Mac ${id}` })) : [],
   member: async (userId) => userId === PAYER && member,
   open,
 }
@@ -104,15 +108,22 @@ const space = (ref = crypto.randomUUID()) =>
   ensureSpace({ teamId: TEAM, kind: 'document', ref, payerUserId: PAYER })
 const place = (target: StorageSpace, more?: Partial<MexericaBotStorageSettings>, bot?: string) =>
   placeDocument(settings(more), target, bot ? { bot } : {}, undefined, device)
+const placeOn = (target: StorageSpace, host: string) =>
+  placeDocument(settings(), target, { host }, undefined, device)
 const code = (promise: Promise<unknown>) =>
   promise.then(
     () => 'ok',
     (error: { code?: string }) => error.code,
   )
 
-async function revision(target: StorageSpace, ctx: BotStorageContext, text: string) {
+async function revision(
+  target: StorageSpace,
+  ctx: BotStorageContext,
+  text: string,
+  hint: DocumentHint = {},
+) {
   const bytes = new TextEncoder().encode(text)
-  const pending = await createPendingFile({ ...ctx, place: ctx.documentPlace!({}) }, target, {
+  const pending = await createPendingFile({ ...ctx, place: ctx.documentPlace!(hint) }, target, {
     folder: target.ref,
     name: `${crypto.randomUUID()}.md`,
     size: bytes.length,
@@ -293,7 +304,13 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
       expect(await code(documentHost(target, {}, live))).toBe('drive_host_offline')
       // Not through a bot that runs on one either.
       expect(
-        await code(documentHost(target, { bot: BOT }, { ...live, devices: async () => ['mac'] })),
+        await code(
+          documentHost(
+            target,
+            { bot: BOT },
+            { ...live, devices: async () => [{ id: 'mac', label: 'Mac' }] },
+          ),
+        ),
       ).toBe('drive_host_offline')
     } finally {
       await agentDevices().deleteMany({ userId: PAYER })
@@ -311,5 +328,67 @@ describe.skipIf(!mongoEnabled)('where a document lives (MEP-427)', () => {
     expect(await readContent(ctx, TEAM, revisionOf(file._id))).toBe('texto só no host')
     online = false
     expect(await code(readContent(ctx, TEAM, revisionOf(file._id)))).toBe('drive_host_offline')
+  })
+
+  test('a first document goes to the computer its payer chose, and only while it is on', async () => {
+    const ctx = storageContext(settings(), { device })
+    const first = await space()
+
+    hosts = { mac: 'ready', vps: 'ready' }
+    expect(await code(place(first))).toBe('drive_choose_host')
+    expect(await placeOn(first, 'vps')).toMatchObject({ provider: 'device', deviceId: 'vps' })
+    hosts = { mac: 'ready', vps: 'off' }
+    expect(await code(placeOn(first, 'vps'))).toBe('drive_host_offline')
+    hosts = { mac: 'ready', vps: 'outdated' }
+    expect(await code(placeOn(first, 'vps'))).toBe('drive_host_outdated')
+    expect(await code(placeOn(first, 'someone-elses'))).toBe('drive_host_offline')
+    // Once the payer keeps documents on a computer, a new choice does not split them.
+    hosts = { mac: 'ready', vps: 'ready' }
+    const kept = await revision(first, ctx, 'no mac', { host: 'mac' })
+
+    expect(kept.location).toMatchObject({ deviceId: 'mac' })
+    expect(await placeOn(await space(), 'vps')).toMatchObject({ deviceId: 'mac' })
+  })
+
+  test("a person's computers list with their names and whether each keeps documents", async () => {
+    hosts = { mac: 'ready', vps: 'outdated', old: 'off' }
+    expect(await documentHosts(PAYER, device)).toEqual([
+      { id: 'mac', label: 'Mac mac', state: 'ready' },
+      { id: 'vps', label: 'Mac vps', state: 'outdated' },
+      { id: 'old', label: 'Mac old', state: 'off' },
+    ])
+    expect(await documentHosts('someone-else', device)).toEqual([])
+  })
+
+  test("a revision's place names the computer, never its ids", async () => {
+    const ctx = storageContext(settings(), { device })
+    const deviceId = `mac-${crypto.randomUUID()}`
+
+    hosts = { [deviceId]: 'ready' }
+    await agentDevices().insertOne({
+      userId: PAYER,
+      deviceId,
+      label: 'MacBook da Ana',
+      platform: 'darwin',
+      allowLocalExec: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as never)
+    try {
+      const file = await revision(await space(), ctx, 'onde estou')
+
+      expect(await placeOf(TEAM, revisionOf(file._id), PAYER)).toEqual({
+        place: 'computer',
+        placeLabel: 'MacBook da Ana',
+        placeMine: true,
+      })
+      // Another reader learns only that it is on a computer, never which one.
+      expect(await placeOf(TEAM, revisionOf(file._id), 'someone-else')).toEqual({
+        place: 'computer',
+      })
+      expect(await placeOf(TEAM, revisionOf('missing'), PAYER)).toEqual({})
+    } finally {
+      await agentDevices().deleteOne({ userId: PAYER, deviceId })
+    }
   })
 })
