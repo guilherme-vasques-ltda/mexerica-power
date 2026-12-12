@@ -140,6 +140,7 @@ async function stamp(channel?: string, signedIn = true, batch = false) {
     {
       sessionId: bot,
       userId: owner,
+      actorUserId: owner,
       teamId,
       humanTurn: !channel,
       signedIn,
