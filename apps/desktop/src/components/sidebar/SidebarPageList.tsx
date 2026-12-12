@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { BotSessionGroups } from '../../mexerica/home/BotSessionGroups'
+import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
 
 import { BOTS_SECTION, foldKey, unpinnedChatItems } from './chat-sections'
@@ -29,6 +31,7 @@ export function SidebarPageList({
   onScroll: UIEventHandler<HTMLElement>
 }) {
   const taskList = useRef<HTMLElement | null>(null)
+  const sessions = useBotSections(listProps.scope.teamId)
 
   useTaskReflow(taskList)
   const source = sections.filter((section) =>
@@ -65,7 +68,17 @@ export function SidebarPageList({
     toggleGroup: (section: Pick<Section, 'title' | 'defaultCollapsed'>) =>
       listProps.toggleGroup(scoped(section)),
   }
-  const list = <SidebarSectionList {...props} sections={visible} />
+  const list =
+    page === 0 && sessions.ready && !loading ? (
+      <BotSessionGroups
+        teamId={listProps.scope.teamId}
+        sections={visible}
+        listProps={props}
+        sessions={sessions}
+      />
+    ) : (
+      <SidebarSectionList {...props} sections={visible} />
+    )
   // The skeleton pulses until the first listing arrives, then cross-fades to the rows or the
   // empty message, so loading never reads as "nothing here".
   const content = (message: string, filled: boolean) => (

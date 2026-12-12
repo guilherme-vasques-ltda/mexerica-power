@@ -20,6 +20,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { openChangeBotAvatar } from '../../lib/changeBotAvatar'
 import { copyLinkWithFeedback } from '../../lib/copyLink'
+import { moveToItems } from '../../mexerica/home/moveToItems'
 import { leaveSession } from '../agent/channelPeople'
 import { agentSessionUrl } from '../agent/sessionUrl'
 import { makeBot } from '../channels/botChannel'
@@ -70,6 +71,7 @@ export function SidebarItemContextMenu({
   // A Bot's chat row stands for the Bot: its ID, name and face are the Bot's.
   const botId = menu.item.botChannelOf ?? sessionId
   const viewerId = useCurrentUser()?.id ?? ''
+  const moveTo = moveToItems(teamId, viewerId, menu.item)
 
   return (
     <ContextMenu
@@ -94,6 +96,7 @@ export function SidebarItemContextMenu({
                   },
             ]
           : []),
+        ...moveTo,
         ...(menu.item.key.startsWith('agent-session:')
           ? [
               {

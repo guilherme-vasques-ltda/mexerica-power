@@ -18,6 +18,7 @@ import {
   googleLinkStatus,
   removeAccountSocialLink,
 } from './google-link'
+import { homeChannels } from './home'
 import { privateRoomChannels } from './private-room-channels'
 import { voiceChannels } from './voice-realtime'
 
@@ -33,6 +34,7 @@ export const mexericaAppChannels = {
   ...voiceChannels,
   ...botStorageChannels,
   ...bergaChannels,
+  ...homeChannels,
   ...privateRoomChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
