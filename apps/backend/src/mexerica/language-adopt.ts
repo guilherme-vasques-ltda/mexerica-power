@@ -22,12 +22,17 @@ export function languageToAdopt(
   return seen === 'en' ? null : seen
 }
 
-/** The language now on the account, or null when nothing changed. Never throws. */
+/**
+ * The language now on the account, or null when nothing changed. Only a
+ * person's own session adopts: CLI tokens and agent runs speak for no one's app.
+ * Never throws.
+ */
 export async function adoptRequestLanguage(
   user: { id: string; language?: string },
   locale: { atlasLocale?: string | null; acceptLanguage?: string | null },
+  personSession: boolean,
 ): Promise<string | null> {
-  const language = languageToAdopt(user.language, locale)
+  const language = personSession ? languageToAdopt(user.language, locale) : null
 
   if (!language || !ObjectId.isValid(user.id)) return null
   try {

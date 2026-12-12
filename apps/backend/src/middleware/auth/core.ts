@@ -64,10 +64,14 @@ export const requireAuth: MiddlewareHandler<{ Variables: AuthVariables }> = asyn
     }
   }
 
-  const adopted = await adoptRequestLanguage(user, {
-    atlasLocale: c.req.header('X-Atlas-Locale'),
-    acceptLanguage: c.req.header('Accept-Language'),
-  })
+  const adopted = await adoptRequestLanguage(
+    user,
+    {
+      atlasLocale: c.req.header('X-Atlas-Locale'),
+      acceptLanguage: c.req.header('Accept-Language'),
+    },
+    !limited,
+  )
 
   c.set('userId', user.id)
   c.set('userEmail', user.email)

@@ -25,7 +25,13 @@ describe('languageToAdopt', () => {
 
   test('a malformed user id is left alone without a database', async () => {
     expect(
-      await adoptRequestLanguage({ id: 'x', language: 'en-US' }, { acceptLanguage: 'pt' }),
+      await adoptRequestLanguage({ id: 'x', language: 'en-US' }, { acceptLanguage: 'pt' }, true),
     ).toBeNull()
+  })
+
+  test('a CLI token or agent run never saves a language', async () => {
+    const valid = { id: '0123456789abcdef01234567', language: 'en-US' }
+
+    expect(await adoptRequestLanguage(valid, { acceptLanguage: 'pt-BR' }, false)).toBeNull()
   })
 })
