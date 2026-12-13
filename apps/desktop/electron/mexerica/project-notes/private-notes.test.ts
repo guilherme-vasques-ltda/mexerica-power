@@ -29,6 +29,10 @@ const backend = {
   notes: new Map<string, Sealed>(),
   /** Refuse the next sealed write once, as a rotation on another device would. */
   moveKeyOnce: false,
+  /** Drop the next note update, as a closed app or a lost network would. */
+  failPatch: false,
+  /** Drop the next move of the epoch, between the keyring write and the move. */
+  failEpochPut: false,
   calls: [] as string[],
 }
 let clock = 0
@@ -40,6 +44,11 @@ function route(method: string, url: string, body: Record<string, unknown>) {
   const { pathname, searchParams } = new URL(url, 'http://backend')
 
   if (pathname === '/vault/devices') return { devices: backend.devices }
+  if (pathname.startsWith('/vault/devices/') && method === 'DELETE') {
+    backend.devices = backend.devices.filter((d) => !pathname.endsWith(d.id))
+
+    return undefined
+  }
   if (pathname === '/vault/items')
     return {
       items: [...backend.items].map(([name, item]) => ({
@@ -62,22 +71,45 @@ function route(method: string, url: string, body: Record<string, unknown>) {
 
     return {}
   }
-  if (pathname === `${base}/notes/key` && method === 'GET') return { keyId: backend.epoch }
+  if (pathname === `${base}/notes/key` && method === 'GET') {
+    const entries: Record<string, number> = {}
+
+    for (const n of backend.notes.values()) entries[n.keyId] = (entries[n.keyId] ?? 0) + 1
+
+    return { keyId: backend.epoch, entries }
+  }
   if (pathname === `${base}/notes/key`) {
+    if (backend.failEpochPut) {
+      backend.failEpochPut = false
+      throw new Error('network')
+    }
     if (backend.epoch !== body.from) refuse('note_key_changed')
     backend.epoch = body.to as string
 
     return {}
   }
+  if (pathname === `${base}/notes/sealed` && method === 'DELETE') {
+    const keyId = searchParams.get('keyId')
+
+    if (keyId === backend.epoch) refuse('note_key_current')
+    for (const [id, n] of backend.notes) if (n.keyId === keyId) backend.notes.delete(id)
+
+    return { deleted: 0 }
+  }
   if (pathname === `${base}/notes/sealed`)
     return {
       items: [...backend.notes.values()].filter(
-        (n) => n.projectId === searchParams.get('projectId'),
+        (n) => !searchParams.get('projectId') || n.projectId === searchParams.get('projectId'),
       ),
     }
   if (backend.moveKeyOnce) {
     backend.moveKeyOnce = false
     refuse('note_key_changed')
+  }
+  if (body.keyId !== undefined && body.keyId !== backend.epoch) refuse('note_key_changed')
+  if (backend.failPatch && method === 'PATCH') {
+    backend.failPatch = false
+    throw new Error('network')
   }
   if (method === 'POST') {
     const id = body.id as string
@@ -150,7 +182,14 @@ function addDevice(extra: Partial<Device> = {}) {
 let self: ReturnType<typeof addDevice>
 
 beforeEach(() => {
-  Object.assign(backend, { devices: [], epoch: null, moveKeyOnce: false, calls: [] })
+  Object.assign(backend, {
+    devices: [],
+    epoch: null,
+    moveKeyOnce: false,
+    failPatch: false,
+    failEpochPut: false,
+    calls: [],
+  })
   backend.items.clear()
   backend.notes.clear()
   keychain.clear()
@@ -269,8 +308,151 @@ test('without this device in the vault, notes are listed as unreadable and write
   await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'x' }))
 })
 
-test('a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
+const ringOf = (privateKey: Buffer, deviceId: string) => {
+  const name = keyringName(TEAM)
+  const item = backend.items.get(name) as Item
+  const wrapped = item.keys.find((k) => k.deviceId === deviceId)?.wrapped as string
+
+  return JSON.parse(open(unwrap(wrapped, name, privateKey), name, item.ciphertext).toString()) as {
+    current: string
+    keys: Record<string, string>
+    readers: string[]
+  }
+}
+
+test('C2: a reader that left the vault turns the key, and every note moves to the new one', async () => {
+  const phone = addDevice({ name: 'phone' })
+  const other = '00000000-0000-4000-8000-0000000000bb'
+
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await notes.addPrivate(TEAM, other, { kind: 'decision', text: 'dois' })
+  await notes.trustPrivateDevice(
+    TEAM,
+    phone.device.id,
+    fingerprint(Buffer.from(phone.device.publicKey, 'base64')),
+  )
+  const before = backend.epoch
+
+  assert.deepEqual(
+    ringOf(self.privateKey, self.device.id).readers.sort(),
+    [self.device.id, phone.device.id].sort(),
+  )
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+  const ring = ringOf(self.privateKey, self.device.id)
+
+  assert.notEqual(backend.epoch, before)
+  assert.equal(ring.current, backend.epoch)
+  assert.deepEqual(Object.keys(ring.keys), [backend.epoch])
+  assert.deepEqual(ring.readers, [self.device.id])
+  assert.deepEqual(wrappedFor(), [self.device.id])
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === backend.epoch))
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.deepEqual(
+    (await notes.listPrivate(TEAM, other)).items.map((n) => n.text),
+    ['dois'],
+  )
+})
+
+test('C2: a rotation cut short keeps the old key until no note uses it, then finishes', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  await notes.trustPrivateDevice(
+    TEAM,
+    phone.device.id,
+    fingerprint(Buffer.from(phone.device.publicKey, 'base64')),
+  )
+  const old = backend.epoch as string
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  backend.failPatch = true
+  await notes.listPrivate(TEAM, PROJECT)
+  assert.notEqual(backend.epoch, old)
+  assert.ok(old in ringOf(self.privateKey, self.device.id).keys)
+  assert.ok([...backend.notes.values()].some((n) => n.keyId === old))
+
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.deepEqual(listed.items.map((n) => n.text).sort(), ['dois', 'um'])
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === backend.epoch))
+  assert.deepEqual(Object.keys(ringOf(self.privateKey, self.device.id).keys), [backend.epoch])
+})
+
+const trust = (d: Device) =>
+  notes.trustPrivateDevice(TEAM, d.id, fingerprint(Buffer.from(d.publicKey, 'base64')))
+
+test('C2: a rotation cut between the keyring and the epoch is finished on the next read', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch as string
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  backend.failEpochPut = true
+  await notes.listPrivate(TEAM, PROJECT)
+  const ring = ringOf(self.privateKey, self.device.id)
+
+  assert.equal(backend.epoch, old)
+  assert.notEqual(ring.current, old)
+  assert.deepEqual(wrappedFor(), [self.device.id])
+
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(backend.epoch, ring.current)
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === ring.current))
+  assert.deepEqual(Object.keys(ringOf(self.privateKey, self.device.id).keys), [ring.current])
+})
+
+test('C2: a new note is never sealed with a key a departed device holds', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  assert.notEqual(backend.epoch, old)
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === backend.epoch))
+})
+
+test('C2: letting one more device read keeps a departed reader until a rotation', async () => {
+  const phone = addDevice({ name: 'phone' })
+  const tablet = addDevice({ name: 'tablet' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  await trust(tablet.device)
+  assert.ok(ringOf(self.privateKey, self.device.id).readers.includes(phone.device.id))
+  await notes.listPrivate(TEAM, PROJECT)
+  assert.notEqual(backend.epoch, old)
+  assert.deepEqual(
+    ringOf(self.privateKey, self.device.id).readers.sort(),
+    [self.device.id, tablet.device.id].sort(),
+  )
+})
+
+/** This device without its kept copy of the keyring, as one that never wrote it. */
+const dropKeptCopy = () => {
+  for (const key of [...keychain.keys()]) if (key.includes('#project-notes')) keychain.delete(key)
+}
+
+test('without a kept copy, a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  dropKeptCopy()
   const name = keyringName(TEAM)
   const swappedKey = generateDeviceKey().privateKey
   const forged = {
@@ -311,6 +493,30 @@ test('the keyring stays out of the generic vault: not listed, read, shared or de
   await assert.rejects(vault.deleteItem(name))
   await assert.rejects(vault.setItem(name, 'x', [self.device.id], null))
   assert.ok(backend.items.has(name))
+})
+
+test('C2: a rotation retires the old key with its check, and the keyring still reads as ours', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch as string
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  await notes.listPrivate(TEAM, PROJECT)
+  const ring = ringOf(self.privateKey, self.device.id) as ReturnType<typeof ringOf> & {
+    retired: Record<string, string>
+  }
+
+  assert.ok(!(old in ring.keys))
+  assert.equal(typeof ring.retired[old], 'string')
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
 })
 
 /** What the server could hand a device it never talked to: a keyring of its own, wrapped for it. */
@@ -373,8 +579,9 @@ test('first contact: the code matches the one a device that holds the key shows,
   assert.notEqual((await notes.listPrivate(TEAM, PROJECT)).code, shown)
 })
 
-test('a corrupt keyring falls into the refusal, as unreadable bytes or as text that is not one', async () => {
+test('without a kept copy, a corrupt keyring falls into the refusal, as unreadable bytes or as text that is not one', async () => {
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  dropKeptCopy()
   const name = keyringName(TEAM)
   const item = backend.items.get(name) as Item
   const itemKey = unwrap(item.keys[0]?.wrapped as string, name, self.privateKey)
@@ -411,4 +618,125 @@ test('one look at the vault devices per operation', async () => {
   backend.calls = []
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
   assert.equal(backend.calls.filter((c) => c === 'GET /vault/devices').length, 1)
+})
+
+test('a keyring another client overwrote is written back from the copy this device kept', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const name = keyringName(TEAM)
+  const before = ringOf(self.privateKey, self.device.id)
+  const item = backend.items.get(name) as Item
+  const itemKey = randomBytes(32)
+
+  // A generic vault client saves some other value under the keyring's name, wrapped for this device.
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  assert.notEqual(backend.items.get(name)?.ciphertext, item.ciphertext)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  const after = ringOf(self.privateKey, self.device.id)
+
+  assert.equal(after.current, before.current)
+  assert.deepEqual(after.keys, before.keys)
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  assert.equal(backend.notes.size, 2)
+})
+
+test('a keyring another client removed is written back too', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const before = ringOf(self.privateKey, self.device.id)
+
+  backend.items.delete(keyringName(TEAM))
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.deepEqual(ringOf(self.privateKey, self.device.id).keys, before.keys)
+})
+
+test('C2 after an overwrite: a reader left, the keyring was overwritten, and the write-back still rotates', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.notEqual(backend.epoch, old)
+  assert.deepEqual(ringOf(self.privateKey, self.device.id).readers, [self.device.id])
+  assert.deepEqual(wrappedFor(), [self.device.id])
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === backend.epoch))
+})
+
+test('removing this device from the vault also removes the notes keys it kept', async () => {
+  const vault = await import('../../vault/vault.ts')
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  assert.ok([...keychain.keys()].some((k) => k.includes('#project-notes')))
+  await vault.removeDevice(self.device.id)
+  assert.ok(![...keychain.keys()].some((k) => k.includes('#project-notes')))
+})
+
+test('starting over: a new key, the unreadable old notes deleted, and new notes read again', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const old = backend.epoch
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  // Every device that held the key is gone: what is left cannot be opened here.
+  dropKeptCopy()
+  backend.items.set(name, {
+    ciphertext: randomBytes(64).toString('base64'),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'lost',
+  })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  await notes.privateOperation(TEAM, { kind: 'startPrivateOver' })
+  assert.notEqual(backend.epoch, old)
+  assert.equal(backend.notes.size, 0)
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'novo' })
+  assert.deepEqual(
+    (await notes.listPrivate(TEAM, PROJECT)).items.map((n) => n.text),
+    ['novo'],
+  )
 })

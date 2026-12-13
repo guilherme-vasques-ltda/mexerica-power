@@ -145,6 +145,10 @@ export async function trustPrivateDevice(teamId: string, device: PrivateDevice) 
   })
 }
 
+export async function startPrivateNotesOver(teamId: string) {
+  await request(teamId, { kind: 'startPrivateOver' })
+}
+
 export async function confirmPrivateKey(teamId: string, code: string) {
   await request(teamId, { kind: 'confirmPrivateKey', code })
 }
