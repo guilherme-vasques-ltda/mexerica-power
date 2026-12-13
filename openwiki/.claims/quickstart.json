@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e7d60999b1f6e4c31ab3eea08eceb48819339c592762be6fc678f2c104a96e56",
+  "pageVersion": "sha256:d0e3d083088a70e1b863fa6fa03f54543d9fa47a265314b2956ed530c8c75ca9",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md#L328-L339",
-          "version": "repo-lines-v1:sha256:78397fbba96502622a01e03b93a07d5c4f61a2343921779417f9d60b99400eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NmU1YWNmMGNmM2E1YjI5ZjlmYjllMzI1YTk5MmZhM2UxNjMzMDM5MTk2ZGU0ZDU5NDY3YzYzMzJjM2I4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzY2U5NTViYmExMDU0MjhmZDdlM2RiYTk4NDkwNzJiNDZlZDRlMWU1NjQzOTA5MWZkMTUxOGM2ZjYxYzU5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNTQyNTE2NjA2YWUyODAyYzYyMzBkOGRiNWIwZWJjN2Y1ZDkyMTM4YTVlNzNlNzJkYzE3Y2MyZjhmOWY2YjkifQ"
+          "version": "repo-lines-v1:sha256:78397fbba96502622a01e03b93a07d5c4f61a2343921779417f9d60b99400eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NmU1YWNmMGNmM2E1YjI5ZjlmYjllMzI1YTk5MmZhM2UxNjMzMDM5MTk2ZGU0ZDU5NDY3YzYzMzJjM2I4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzY2U5NTViYmExMDU0MjhmZDdlM2RiYTk4NDkwNzJiNDZlZDRlMWU1NjQzOTA5MWZkMTUxOGM2ZjYxYzU5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwMjU1OGRlZTM5YTBhNWJhOWZmZDhlYWYyN2YwNGE3NDNlMjFlYjc2NzM5OTM4ODk5MjE3MTkzMDQyYjQ3MGUifQ"
         }
       ]
     },
@@ -47,6 +47,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
           "version": "repo-file-v1:sha256:ddaa41379110ef92732cf6103c0ee6fa48c2f32f17934b53a05d73c53182bcbd"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd133fbcdc39883b61c492357201d33e",
+      "statement": "Desktop offers development plugin connections and task approval in private Bot chats.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
+          "version": "repo-file-v1:sha256:800fb5e401a681ec71f40fba2759e03e8572cba0a954db823d72c9d6980fd13b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
+          "version": "repo-file-v1:sha256:3db35dfdb51823da92e0e908704167fdc9425866e483f9d4f3a8d67c11066c1b"
         }
       ]
     }

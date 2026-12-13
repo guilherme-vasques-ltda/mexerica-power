@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:8f824e2639728326aff36099bd45c4a563e8c45dc183a043b2d1ed4339fa71d4"
+          "version": "repo-file-v1:sha256:53672396ebbfe89b585ff415836282384daa07a78666a3b59d50520f5b6be1ca"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:2d528849918429c544cc933e9d78de8dea576a2d7f08f5518856276de8b864bb"
+          "version": "repo-file-v1:sha256:f4e9e5beda56b75cbef28d3612842a87fb66071786a16bfef88f309dd479aeb8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
