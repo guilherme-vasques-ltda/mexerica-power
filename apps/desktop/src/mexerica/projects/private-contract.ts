@@ -11,6 +11,8 @@ export type PrivateOperation =
   | { kind: 'trustPrivate'; deviceId: string; fingerprint: string }
   /** The person compared the notes key code with another of their devices. */
   | { kind: 'confirmPrivateKey'; code: string }
+  /** A person who lost every device that read their notes: a new key, the old notes deleted. */
+  | { kind: 'startPrivateOver' }
 
 /** A "só eu" note opened on this device; `text` is null when no key here opens it. */
 export type PrivateNote = {

@@ -16,6 +16,7 @@ import { draftSteps } from './draft'
 import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
+import type { BotAudience } from './audience'
 import type {
   Audience,
   Connection,
@@ -33,6 +34,8 @@ export type Services = {
   available: (scope: Scope) => Provider[]
   identify: (scope: Scope, sessionId: string) => Promise<Audience>
   notify: (audience: Audience, id: string, text: string) => Promise<void>
+  /** Who else reads the Bot's chats; results go only to `owner` (see audience.ts). */
+  audience: (scope: Scope, botId: string) => Promise<BotAudience>
   /** One connect attempt for this person in this team; 'limited' once over the window. */
   connectQuota?: (scope: Scope) => Promise<'allowed' | 'limited'>
 }
