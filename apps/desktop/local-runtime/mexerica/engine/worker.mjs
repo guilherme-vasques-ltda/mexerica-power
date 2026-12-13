@@ -14,14 +14,21 @@ function call(name, args) {
   })
 }
 
-async function turn({ model, protocol, origin, tools }) {
+async function turn({ model, protocol, origin, tools, workspaceHash }) {
   if (protocol !== 'openai-chat' && protocol !== 'anthropic-messages')
     throw new Error('Invalid protocol')
   const names = tools.map((tool) => tool.name)
   const chatTools = ['channel_read', 'channel_post', 'request_user_decision', 'update_self']
   const fixture = names.length === 1 && names[0] === 'list_projects'
 
-  if (
+  if (workspaceHash !== undefined) {
+    if (
+      process.env.PI_OFFLINE !== '1' ||
+      !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
+      JSON.stringify(names) !== JSON.stringify(['read', 'ls', 'find', 'grep'])
+    )
+      throw new Error('Invalid workspace')
+  } else if (
     !fixture &&
     (new Set(names).size !== names.length || names.some((name) => !chatTools.includes(name)))
   )
@@ -84,6 +91,7 @@ async function turn({ model, protocol, origin, tools }) {
         baseUrl: selected.baseUrl,
         api: selected.api,
         tools: agent.state.tools.map((tool) => tool.name),
+        ...(workspaceHash && { workspaceHash, definitions: tools }),
       },
     })
   })

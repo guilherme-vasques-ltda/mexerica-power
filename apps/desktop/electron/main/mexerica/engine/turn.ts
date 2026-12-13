@@ -23,6 +23,7 @@ export type EngineTool = {
 }
 
 export type Turn = {
+  workspaceHash?: string
   conversation: string
   revision?: string
   tools?: readonly EngineTool[]
@@ -81,6 +82,7 @@ function startWorker({ home, box }: Launch) {
         UV_USE_IO_URING: '0',
       }),
       ELECTRON_RUN_AS_NODE: '1',
+      PI_OFFLINE: '1',
       HOME: home,
       USERPROFILE: home,
       TMPDIR: home,
@@ -102,7 +104,7 @@ type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge | typeof s
 function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   const { home, signal, tools, check, model, protocol } = launch
   const { origin } = bridge
-  const expected = expectedSettings(origin, protocol, model, tools)
+  const expected = expectedSettings(origin, protocol, model, tools, turn?.workspaceHash)
 
   signal.throwIfAborted()
   check()
@@ -126,7 +128,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
       switch (message.kind) {
         case 'text':
           if (typeof message.text !== 'string') return fail()
-          request.text(message.text)
+          if (!request.workspaceHash) request.text(message.text)
           break
         case 'tool': {
           check()
@@ -195,6 +197,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           stage = 'settings'
           child.send({
             origin,
+            workspaceHash: turn?.workspaceHash,
             protocol,
             model,
             tools: tools.map(({ name, description, parameters }) => ({

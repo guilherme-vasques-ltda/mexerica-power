@@ -9,25 +9,19 @@ import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 import { inspectWorker, runTurn } from './turn.ts'
+import { hostWorkspace } from './workspace-worker.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
-import type { Identity } from './profile.ts'
-import type { EngineTool, Turn } from './turn.ts'
+import type { Turn } from './turn.ts'
+import type { DesktopSelection } from './workspace-worker.ts'
 
 type Session = {
   histories: Map<string, unknown[]>
   tokens: number
   active: Map<string, AbortController>
 }
-type Options = Sources & {
-  root: string
-  file: string
-  identity: () => Identity | null
-  project?: (instanceId: string) => string | undefined
-  tools?: readonly EngineTool[]
-  box?: Parameters<typeof runTurn>[0]['box']
-}
+type Options = Sources & DesktopSelection
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
@@ -116,7 +110,7 @@ export class EngineHost {
   }
 
   async runtime(id: string) {
-    return runtimeBinding(await this.context(id))
+    return { ...runtimeBinding(await this.context(id)), workspace: hostWorkspace(this.options, id) }
   }
 
   private async ready(id: string, turn?: Turn) {
@@ -274,8 +268,8 @@ export class EngineHost {
           signal,
           key,
           box: this.options.box,
-          tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: session.histories.get(historyId),
+          tools: turn.tools ? checkedTools(turn.tools, turn.workspaceHash) : tools,
+          history: turn.workspaceHash ? undefined : session.histories.get(historyId),
           check: current,
         },
         connection.baseUrl,
@@ -283,7 +277,7 @@ export class EngineHost {
       )
 
       current()
-      session.histories.set(historyId, reply.history)
+      if (!turn.workspaceHash) session.histories.set(historyId, reply.history)
       session.tokens += reply.tokens
     } finally {
       session.active.delete(slot)
