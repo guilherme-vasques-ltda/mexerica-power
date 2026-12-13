@@ -59,6 +59,9 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   [/^PUT$/, /^\/agent\/auto-mode\/bypass\/?$/],
   [/^PATCH$/, /^\/agent\/conversations\/[^/]+\/credentials\/?$/],
   [/^POST$/, /^\/agent\/bot-imports\/[^/]+\/apply\/?$/],
+  // The vault's devices and items: an agent could enroll and approve its own key, or delete
+  // or overwrite what only the person's devices can open. Reading returns ciphertext only.
+  [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
 ]
 
 /**

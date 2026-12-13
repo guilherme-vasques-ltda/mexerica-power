@@ -1,0 +1,121 @@
+// Commands that reach a computer through a Mexerica tool (local_exec, the dock terminal,
+// file transfers) skip the agent's own shell, so its permission rules never see them.
+// An agent that asks before each tool call is answered by the permission bridge; for
+// the others the tool asks here: Full Access lets the call through, Auto Mode parks it
+// on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
+// Bots) is asked every time, so a tool cannot hand back the shell its runtime took away.
+import { getSessionBypass } from '@/lib/agent/auto-mode/store'
+
+import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
+
+import { askChatCard } from './access-card'
+
+import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
+
+/** Agents that send a permission request for each Mexerica tool call. Any other, or none known, is asked here. */
+const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'codex', 'antigravity'])
+
+/** Agents whose own shell the runtime denies (MEP-497). */
+const SHELL_DENIED: ReadonlySet<string> = new Set(['opencode'])
+
+export type CommandApproval = (device: LocalExecDevice, action: string) => Promise<string | null>
+
+export type CommandApprovalDeps = {
+  bypass: (conversationId: string, userId: string) => Promise<boolean>
+  ask: typeof askChatCard
+}
+
+const defaultDeps: CommandApprovalDeps = { bypass: getSessionBypass, ask: askChatCard }
+
+export const UNATTENDED_REFUSAL =
+  'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
+export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
+
+/**
+ * The tools' own approval, or undefined when the agent already asks for every tool call.
+ * Resolves null when the call may run, else the refusal the agent is told.
+ */
+export function commandApproval(
+  turn: LocalExecTurn,
+  agentRuntime: string | undefined,
+  deps: CommandApprovalDeps = defaultDeps,
+): CommandApproval | undefined {
+  if (agentRuntime && ASKS_PER_TOOL_CALL.has(agentRuntime)) return undefined
+  const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
+
+  return async (device, action) => {
+    const owner = turn.conversationOwnerUserId ?? turn.userId
+
+    if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
+    if (turn.origin !== 'user') return UNATTENDED_REFUSAL
+    const approved = await deps
+      .ask(
+        {
+          userId: turn.userId,
+          sessionId: turn.sessionId,
+          ...(turn.conversationOwnerUserId
+            ? { conversationOwnerUserId: turn.conversationOwnerUserId }
+            : {}),
+        },
+        {
+          toolName: 'local_exec',
+          line: `Allow on ${device.label}: ${action.slice(0, 500)}`,
+          deviceId: device.deviceId,
+          access: 'command',
+        },
+      )
+      .catch(() => false)
+
+    return approved ? null : NOT_APPROVED
+  }
+}
+
+type Input = Record<string, unknown>
+type Tool = { execute: (input: Input, options: unknown) => Promise<unknown> }
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '')
+
+/** What each tool that acts on a computer is about to do there, or null when it only reads its own state. */
+const ACTIONS: Record<string, (input: Input) => string | null> = {
+  local_exec: (input) => text(input.command),
+  local_terminal: (input) => (input.action === 'write' ? text(input.data) : null),
+  local_upload: (input) => `upload ${text(input.path)}`,
+  local_download: (input) => `save a file to ${text(input.path)}`,
+  vault_get: (input) => `open the Vault item ${text(input.owner)}/${text(input.item)}`,
+}
+
+/** The tools with the approval in front of each call that acts on a computer. */
+export function gateComputerTools(
+  tools: Record<string, unknown>,
+  devicesOf: (name: string) => LocalExecDevice[],
+  approve: CommandApproval | undefined,
+): Record<string, unknown> {
+  if (!approve) return tools
+
+  return Object.fromEntries(
+    Object.entries(tools).map(([name, tool]) => {
+      const describe = ACTIONS[name]
+
+      if (!describe || !tool) return [name, tool]
+      const inner = tool as Tool
+      const devices = devicesOf(name)
+
+      return [
+        name,
+        {
+          ...inner,
+          execute: async (input: Input, options: unknown) => {
+            const action = describe(input)
+            const device = devices.find(
+              (candidate) =>
+                candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
+            )
+            const refusal = action !== null && device ? await approve(device, action) : null
+
+            return refusal ? { error: refusal } : inner.execute(input, options)
+          },
+        },
+      ]
+    }),
+  )
+}
