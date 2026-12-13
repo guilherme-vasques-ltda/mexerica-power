@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
+import { readFileSync } from 'node:fs'
 import { before, beforeEach, mock, test } from 'node:test'
 
+import { themes } from '../../../packages/design-tokens/src/tokens.mjs'
+import { LOCALES } from '../src/i18n/languages.ts'
+
 import { appDialogHtml } from './app-dialog-html.ts'
+import { setActiveLocale, setMessages } from './main/i18n.ts'
+
+import type { Locale } from '../src/i18n/languages.ts'
 
 class FakeWindow extends EventEmitter {
   static readonly windows: FakeWindow[] = []
@@ -121,4 +128,58 @@ test('an informational dialog cannot approve an action', async () => {
   assert.equal(win.destroyed, false)
   navigate(win, 'https://nuphos-dialog.invalid/cancel')
   assert.equal(await result, false)
+})
+
+test('every color is a theme token, in the light and the dark theme', () => {
+  const html = appDialogHtml(opts)
+  const tokens = new Set(
+    [...Object.values(themes.light), ...Object.values(themes.dark)]
+      .filter((value): value is string => typeof value === 'string')
+      .map((value) => value.toLowerCase()),
+  )
+  const hexes = html.match(/#[0-9a-f]{3,8}\b/gi) ?? []
+
+  assert.ok(hexes.length > 0)
+  for (const hex of hexes) assert.ok(tokens.has(hex.toLowerCase()), `not a theme color: ${hex}`)
+  assert.ok(!/\b(rgb|rgba|hsl|hsla)\(/i.test(html))
+  assert.ok(!/#7c3aed|#a78bfa/i.test(html))
+  for (const theme of [themes.light, themes.dark]) {
+    assert.ok(html.includes(String(theme['action.primary'])))
+    assert.ok(html.includes(String(theme['line.focus'])))
+  }
+  assert.match(
+    html,
+    new RegExp(
+      `\\.confirm \\{ background: light-dark\\(${themes.light['action.primary']},${themes.dark['action.primary']}\\)`,
+    ),
+  )
+})
+
+test('the Cancel and OK buttons are translated in every language', () => {
+  const messages = Object.fromEntries(
+    LOCALES.filter(({ code }) => code !== 'en').map(({ code }) => [
+      code,
+      JSON.parse(
+        readFileSync(new URL(`../src/i18n/locales/${code}.json`, import.meta.url), 'utf8'),
+      ) as Record<string, string>,
+    ]),
+  )
+
+  try {
+    for (const [code, texts] of Object.entries(messages)) {
+      setMessages(texts)
+      setActiveLocale(code as Locale)
+      assert.ok(texts.Cancel && texts.OK, `${code}: Cancel and OK need a translation`)
+      assert.ok(appDialogHtml(opts).includes(`<button autofocus>${texts.Cancel}</button>`), code)
+      assert.ok(
+        appDialogHtml({ title: 'Update', message: 'Ready' }).includes(`>${texts.OK}</button>`),
+        code,
+      )
+      assert.ok(appDialogHtml(opts).includes(`<html lang="${code}">`), code)
+    }
+    assert.equal(messages['pt-BR'].Cancel, 'Cancelar')
+  } finally {
+    setMessages({})
+    setActiveLocale('en')
+  }
 })

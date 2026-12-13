@@ -4191,6 +4191,7 @@
   "OIDC Provider ARN": "OIDC 공급자 ARN",
   "OIDC Provider Name": "OIDC 공급자 이름",
   "OIDC provider name is required": "OIDC 공급자 이름은 필수입니다",
+  "OK": "확인",
   "OS": "OS",
   "OS Image": "OS 이미지",
   "Object": "오브젝트",
