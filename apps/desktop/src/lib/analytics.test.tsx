@@ -167,3 +167,21 @@ test('usage analytics stays off a self-hosted backend, and on Cloud sends only n
   assert.deepEqual(events, [])
   assert.deepEqual(requests, [])
 })
+
+test('a window without the preload API treats usage data as off', async () => {
+  const analytics = await import('./analytics')
+  const api = (dom as unknown as { api?: unknown }).api
+
+  usage = false
+  changed(false)
+  await settle()
+  Object.assign(dom, { api: undefined })
+  requests.length = 0
+  try {
+    analytics.initAnalytics()
+    await use(analytics)
+    assert.deepEqual(requests, [])
+  } finally {
+    Object.assign(dom, { api })
+  }
+})

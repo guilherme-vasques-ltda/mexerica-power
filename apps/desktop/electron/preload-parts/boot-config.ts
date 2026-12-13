@@ -17,8 +17,8 @@ const DEFAULT_CONFIG: PreloadBootConfig = {
   bootId: '',
   rev: 0,
   apiUrl: FALLBACK_API_URL,
-  sendDiagnostics: true,
-  sendUsageData: true,
+  sendDiagnostics: false,
+  sendUsageData: false,
 }
 
 function isBootConfig(value: unknown): value is PreloadBootConfig {

@@ -35,7 +35,7 @@ export function PrivacySection() {
           </div>
           <p className="mt-1 text-[12px] text-tertiary">
             {t(
-              'Helps us find and fix problems. Crash reports include the app version, system details and a snapshot of what the app was doing when it crashed, which can contain fragments of on-screen content. Usage data covers how features are used. Turning this off stops usage data right away. Crash reports stop being sent after Nuphos restarts; any sent before then are deleted without being stored. Saved on this computer only.',
+              'Off by default. Helps us find and fix problems. A crash report includes the app version, system details and a snapshot of the memory of the app when it crashed. That snapshot can contain environment variables from the terminal that opened the app, API keys, session tokens and fragments of conversations or on-screen content. Usage data covers how features are used. Turning this off stops usage data right away. Crash reports stop being sent after Nuphos restarts; any sent before then are discarded without being stored. Turning this on takes effect for crash reports after a restart. Saved on this computer only.',
             )}
           </p>
         </div>
