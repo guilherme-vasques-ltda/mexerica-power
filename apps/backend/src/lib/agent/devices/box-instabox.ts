@@ -48,6 +48,7 @@ export type { BoxState } from './box-instabox-state'
 /** What the device routes call on the Box provider. */
 export type BoxProvider = {
   create: typeof createBox
+  createIsolated?: typeof createBox
   pause: (userId: string, deviceId: string) => Promise<AgentDevice>
   resume: (userId: string, deviceId: string) => Promise<AgentDevice>
   /**

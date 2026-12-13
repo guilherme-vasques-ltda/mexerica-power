@@ -61,7 +61,8 @@ export function AddAgentDialog({
   const instaboxAccounts = instabox.accounts ?? []
   const [connecting, setConnecting] = useState(false)
   // Only administrators can rent a computer when this deployment offers Boxes.
-  const boxAvailable = (deploymentBoxes || teamAccountOnly) && devices.canCreateBox === true
+  const boxAvailable =
+    !devicesError && (deploymentBoxes || teamAccountOnly) && devices.canCreateBox === true
 
   useLayoutEffect(() => {
     rental.open()

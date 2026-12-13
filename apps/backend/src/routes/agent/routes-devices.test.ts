@@ -727,6 +727,41 @@ describe('agent device routes', () => {
     expect(calls).toEqual([])
   })
 
+  test('isolated Box creation is explicit, administrator-only and never falls back', async () => {
+    const calls: string[] = []
+    const box = fakeBox(calls)
+    const create = (app: ReturnType<typeof buildApp>) =>
+      app.request('/agent/devices/boxes/isolated', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ label: 'Isolated', teamId: 'team-1' }),
+      })
+
+    expect((await create(buildApp(box))).status).toBe(503)
+    expect(calls).toEqual([])
+    const app = buildApp({
+      ...box,
+      createIsolated: async (...args) => {
+        calls.push('isolated')
+        const device = await box.create(...args)
+
+        return { ...device, box: { ...device.box!, credentialScope: 'engine-restricted' } }
+      },
+    })
+    const listed = await app.request('/agent/devices?teamId=team-1')
+
+    expect(await listed.json()).toMatchObject({ boxCreationMode: 'isolated-v1' })
+    role = 'EDITOR'
+    expect((await create(app)).status).toBe(403)
+    expect(calls).toEqual([])
+    role = 'ADMINISTRATOR'
+    const made = await create(app)
+
+    expect(made.status).toBe(201)
+    expect(await made.json()).toMatchObject({ box: { mode: 'isolated-v1' } })
+    expect(calls[0]).toBe('isolated')
+  })
+
   test('POST /devices/boxes is 503 without a Box provider', async () => {
     const response = await buildApp().request('/agent/devices/boxes', {
       method: 'POST',
