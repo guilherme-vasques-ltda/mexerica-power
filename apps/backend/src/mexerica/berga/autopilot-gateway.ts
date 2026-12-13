@@ -113,6 +113,73 @@ const RUNTIME_ERROR_MAP: Record<string, { code: string; message: string }> = {
   runtime_gone: RUNTIME_REQUIRED_ERROR,
 }
 
+export const autopilotTimeoutError = () =>
+  new AppError(504, 'berga_autopilot_timeout', 'Diagnostic check timed out.')
+
+/** Runs async work under a strict wall-clock budget without starting work after expiry. */
+export function raceDeadline<T>(
+  work: () => Promise<T>,
+  remainingMs: number,
+  options: { onTimeout?: () => void; onLateResolve?: (value: T) => void } = {},
+): Promise<T> {
+  if (remainingMs <= 0) {
+    options.onTimeout?.()
+
+    return Promise.reject(autopilotTimeoutError())
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let timedOut = false
+  const task = work()
+
+  task.then(
+    (value) => {
+      if (timedOut) options.onLateResolve?.(value)
+    },
+    () => {
+      /* ignore late rejection after deadline timeout */
+    },
+  )
+
+  return Promise.race([
+    task,
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true
+        options.onTimeout?.()
+        reject(autopilotTimeoutError())
+      }, remainingMs)
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer)
+  })
+}
+
+/** Fires cleanup work and waits at most min(capMs, remainingMs) without exceeding the deadline. */
+export async function runBestEffort(
+  work: () => Promise<unknown>,
+  capMs: number,
+  remainingMs: number,
+): Promise<void> {
+  const cleanup = work().catch(() => {
+    /* best-effort cleanup */
+  })
+  const waitMs = Math.min(capMs, Math.max(0, remainingMs))
+
+  if (waitMs <= 0) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  try {
+    await Promise.race([
+      cleanup,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, waitMs)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 export function normalizeRuntimeError(error: unknown): AppError | null {
   if (isRuntimeAuthRequired(error)) {
     return new AppError(409, LOGIN_REQUIRED_ERROR.code, LOGIN_REQUIRED_ERROR.message, undefined, {

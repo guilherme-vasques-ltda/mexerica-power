@@ -431,6 +431,99 @@ describe('BERGA autopilot classifier parsing, isolation and deadlines', () => {
       }),
     ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
     expect(cancelledOnDeadline).toBe(true)
+
+    // Gateway ignoring AbortSignal still trips the deadline without falling back to ACP.
+    let gatewayAborted = false
+    let resolvedAfterGatewayTimeout = false
+
+    await expect(
+      classifyCandidate(scope, sampleCandidate, 'en', {
+        deadlineAt: Date.now() + 550,
+        completeViaGateway: (_s, _sys, _usr, signal) => {
+          signal.addEventListener('abort', () => {
+            gatewayAborted = true
+          })
+
+          return new Promise(() => {
+            /* intentionally unresolved to verify hard deadline */
+          })
+        },
+        resolveRuntime: () => {
+          resolvedAfterGatewayTimeout = true
+
+          return Promise.reject(new Error('should not run'))
+        },
+      }),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+    expect(gatewayAborted).toBe(true)
+    expect(resolvedAfterGatewayTimeout).toBe(false)
+
+    // Slow runtime resolution expiring budget must never start a connect call with negative budget.
+    let connectedAfterSlowResolve = false
+    let fakeClock = 1_000
+
+    await expect(
+      classifyCandidate(scope, sampleCandidate, 'en', {
+        now: () => new Date(fakeClock),
+        deadlineAt: 2_000,
+        completeViaGateway: () => Promise.resolve(null),
+        resolveRuntime: () => {
+          fakeClock = 2_500
+
+          return Promise.resolve({
+            endpoint: { url: 'wss://runtime.example', authKey: 'k' },
+            provider: 'claude-code',
+          })
+        },
+        connect: () => {
+          connectedAfterSlowResolve = true
+
+          return Promise.resolve(overflowClient)
+        },
+      }),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+    expect(connectedAfterSlowResolve).toBe(false)
+
+    // Hanging runtime resolution itself trips the absolute deadline.
+    await expect(
+      classifyCandidate(scope, sampleCandidate, 'en', {
+        deadlineAt: Date.now() + 550,
+        completeViaGateway: () => Promise.resolve(null),
+        resolveRuntime: () =>
+          new Promise(() => {
+            /* intentionally unresolved */
+          }),
+      }),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+  })
+
+  test('enforces absolute deadline on candidate selection and proposal listing', async () => {
+    await expect(
+      runAutopilotDiagnostic(scope, 'en', {
+        budgetMs: 80,
+        gate: {
+          findIdleCandidates: () =>
+            new Promise(() => {
+              /* intentionally unresolved */
+            }),
+        },
+      }),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+
+    await expect(
+      runAutopilotDiagnostic(scope, 'en', {
+        budgetMs: 80,
+        gate: {
+          findIdleCandidates: () => Promise.resolve([]),
+        },
+        store: {
+          listOpen: () =>
+            new Promise(() => {
+              /* intentionally unresolved */
+            }),
+        },
+      }),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
   })
 
   test('normalizes offline, login_required and not_installed runtime errors', () => {
@@ -471,6 +564,38 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
         scope.userId,
       ),
     ).toBeNull()
+    // Rejects a task whose latest input turn is an automatic event after an earlier human turn.
+    expect(
+      buildExcerpt(
+        [
+          validHuman,
+          msg(1, 'assistant', [{ type: 'text', text: 'Done.' }]),
+          resourceUserMsg,
+          msg(3, 'assistant', [{ type: 'text', text: 'Should I merge?' }]),
+        ],
+        scope.userId,
+      ),
+    ).toBeNull()
+    // Excludes earlier unverified automatic events from the excerpt when a later human turn exists.
+    expect(
+      buildExcerpt(
+        [
+          resourceUserMsg,
+          msg(1, 'assistant', [{ type: 'text', text: 'Webhook noted.' }]),
+          validHuman,
+          msg(3, 'assistant', [{ type: 'text', text: 'Should I run tests?' }]),
+        ],
+        scope.userId,
+      ),
+    ).toEqual({
+      lastHumanMessageId: 'human-1',
+      interruption: { cancelled: false, interrupted: false },
+      excerpt: [
+        { role: 'assistant', text: 'Webhook noted.' },
+        { role: 'user', text: 'Run checks' },
+        { role: 'assistant', text: 'Should I run tests?' },
+      ],
+    })
     expect(
       buildExcerpt(
         [validHuman, msg(1, 'assistant', [{ type: 'turn-interrupted', reason: 'socket closed' }])],
@@ -509,12 +634,31 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
     expect(
       await inspectActiveRuns(rows, () => Promise.resolve([[null, ['stream-1']]]), true),
     ).toEqual(['busy'])
+    // Rejects malformed HMGET shapes instead of treating them as idle.
+    for (const malformed of [
+      [[null, []]],
+      [[null, [undefined]]],
+      [[null, ['']]],
+      [[null, [0]]],
+      [[null, [null, null]]],
+      [[null]],
+    ]) {
+      expect(await inspectActiveRuns(rows, () => Promise.resolve(malformed), true)).toEqual([
+        'unavailable',
+      ])
+    }
     expect(await inspectQueueState(scope.userId, 'sess-1', () => Promise.resolve(0), true)).toBe(
       'idle',
     )
     expect(await inspectQueueState(scope.userId, 'sess-1', () => Promise.resolve(null), true)).toBe(
       'unavailable',
     )
+    expect(await inspectQueueState(scope.userId, 'sess-1', () => Promise.resolve(-1), true)).toBe(
+      'unavailable',
+    )
+    expect(
+      await inspectQueueState(scope.userId, 'sess-1', () => Promise.resolve(Number.NaN), true),
+    ).toBe('unavailable')
   })
 
   test('revalidates privacy before classifying and before persisting each candidate', async () => {

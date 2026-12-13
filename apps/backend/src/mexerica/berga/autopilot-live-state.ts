@@ -8,9 +8,16 @@ import { withRedis } from '@/lib/redis'
 export type LiveState = 'idle' | 'busy' | 'unavailable'
 
 function parseActiveRunEntry(entry: unknown): LiveState {
-  if (!Array.isArray(entry) || entry[0] !== null || !Array.isArray(entry[1])) return 'unavailable'
+  if (!Array.isArray(entry) || entry.length !== 2 || entry[0] !== null) return 'unavailable'
+  const fields: unknown = entry[1]
 
-  return entry[1][0] ? 'busy' : 'idle'
+  if (!Array.isArray(fields) || fields.length !== 1) return 'unavailable'
+  const streamId: unknown = fields[0]
+
+  if (streamId === null) return 'idle'
+  if (typeof streamId === 'string' && streamId.length > 0) return 'busy'
+
+  return 'unavailable'
 }
 
 /** Strict shared-run check: distinguishes confirmed idle, confirmed busy and Redis failure. */
@@ -61,7 +68,7 @@ export async function inspectQueueState(
   try {
     const length = await readLength(key)
 
-    if (length === null) return 'unavailable'
+    if (typeof length !== 'number' || !Number.isInteger(length) || length < 0) return 'unavailable'
 
     return length > 0 ? 'busy' : 'idle'
   } catch {

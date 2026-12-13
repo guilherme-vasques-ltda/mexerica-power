@@ -2,7 +2,13 @@
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 import { AppError } from '@/lib/errors'
 
-import { completeViaMexericaAi, normalizeRuntimeError } from './autopilot-gateway'
+import {
+  autopilotTimeoutError,
+  completeViaMexericaAi,
+  normalizeRuntimeError,
+  raceDeadline,
+  runBestEffort,
+} from './autopilot-gateway'
 import {
   buildClassifierPrompt,
   CLASSIFIER_SYSTEM_PROMPT,
@@ -85,8 +91,6 @@ const runtimeUnsupported = () =>
     'berga_runtime_unsupported',
     'BERGA Autopilot requires IA do Mexerica or an updated Claude Code runtime with tool-less isolation.',
   )
-const timedOutError = () =>
-  new AppError(504, 'berga_autopilot_timeout', 'Diagnostic check timed out.')
 
 async function liveResolveRuntime(scope: Scope): Promise<ResolvedClassifierRuntime> {
   const { resolveConversationChatRuntime } =
@@ -123,48 +127,6 @@ const defaultDeps: ClassifierDeps = {
   connect: liveConnect,
 }
 
-function raceDeadline<T>(
-  work: Promise<T>,
-  remainingMs: number,
-  onTimeout?: () => void,
-): Promise<T> {
-  if (remainingMs <= 0) {
-    onTimeout?.()
-
-    return Promise.reject(timedOutError())
-  }
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  return Promise.race([
-    work,
-    new Promise<T>((_, reject) => {
-      timer = setTimeout(() => {
-        onTimeout?.()
-        reject(timedOutError())
-      }, remainingMs)
-    }),
-  ]).finally(() => {
-    if (timer) clearTimeout(timer)
-  })
-}
-
-async function closeBestEffort(client: ClassifierClient, sessionId: string): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  try {
-    await Promise.race([
-      client.closeSession(sessionId).catch(() => {
-        /* best-effort session close */
-      }),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, CLOSE_SESSION_TIMEOUT_MS)
-      }),
-    ])
-  } finally {
-    if (timer) clearTimeout(timer)
-  }
-}
-
 async function runAcpClassification(
   client: ClassifierClient,
   provider: 'claude-code',
@@ -174,42 +136,51 @@ async function runAcpClassification(
   let sessionId: string | undefined
 
   try {
-    const init = await raceDeadline(client.initialize(), remaining())
+    const init = await raceDeadline(() => client.initialize(), remaining())
 
     if (!toollessTurnRuntime(init)) {
       throw runtimeUnsupported()
     }
     const created = await raceDeadline(
-      client.createSession('/workspace', [], CLASSIFIER_SYSTEM_PROMPT, {
-        provider,
-        env: { [TOOLLESS_TURN_ENV]: '1' },
-      }),
+      () =>
+        client.createSession('/workspace', [], CLASSIFIER_SYSTEM_PROMPT, {
+          provider,
+          env: { [TOOLLESS_TURN_ENV]: '1' },
+        }),
       remaining(),
+      {
+        onLateResolve: (late) => {
+          void runBestEffort(() => client.closeSession(late.sessionId), CLOSE_SESSION_TIMEOUT_MS, 0)
+        },
+      },
     )
 
     sessionId = created.sessionId
     const activeSessionId = created.sessionId
     const state = { output: '', overflowed: false }
     const result = await raceDeadline(
-      client.prompt(
-        activeSessionId,
-        prompt,
-        (delta) => {
-          if (state.overflowed) return
-          if (state.output.length + delta.length > MAX_OUTPUT_CHARS) {
-            state.overflowed = true
-            client.cancel(activeSessionId)
+      () =>
+        client.prompt(
+          activeSessionId,
+          prompt,
+          (delta) => {
+            if (state.overflowed) return
+            if (state.output.length + delta.length > MAX_OUTPUT_CHARS) {
+              state.overflowed = true
+              client.cancel(activeSessionId)
 
-            return
-          }
-          state.output += delta
-        },
-        undefined,
-        denyAllPermissions,
-      ),
+              return
+            }
+            state.output += delta
+          },
+          undefined,
+          denyAllPermissions,
+        ),
       remaining(),
-      () => {
-        client.cancel(activeSessionId)
+      {
+        onTimeout: () => {
+          client.cancel(activeSessionId)
+        },
       },
     )
     const stopReason = typeof result.stopReason === 'string' ? result.stopReason : undefined
@@ -223,7 +194,15 @@ async function runAcpClassification(
 
     return parsed
   } finally {
-    if (sessionId) await closeBestEffort(client, sessionId)
+    if (sessionId) {
+      const closingId = sessionId
+
+      await runBestEffort(
+        () => client.closeSession(closingId),
+        CLOSE_SESSION_TIMEOUT_MS,
+        remaining(),
+      )
+    }
     client.close()
   }
 }
@@ -235,24 +214,26 @@ async function tryGateway(
   remainingMs: number,
 ): Promise<AutopilotClassification | null> {
   const controller = new AbortController()
-  const timer = setTimeout(() => {
-    controller.abort()
-  }, remainingMs)
+  const text = await raceDeadline(
+    () =>
+      deps
+        .completeViaGateway(scope, CLASSIFIER_SYSTEM_PROMPT, prompt, controller.signal)
+        .catch(() => null),
+    remainingMs,
+    {
+      onTimeout: () => {
+        controller.abort()
+      },
+    },
+  )
 
-  try {
-    const text = await deps
-      .completeViaGateway(scope, CLASSIFIER_SYSTEM_PROMPT, prompt, controller.signal)
-      .catch(() => null)
+  if (controller.signal.aborted) throw autopilotTimeoutError()
+  if (text === null) return null
+  const parsed = parseClassification(text)
 
-    if (text === null) return null
-    const parsed = parseClassification(text)
+  if (!parsed) throw new Error('Classifier returned invalid JSON')
 
-    if (!parsed) throw new Error('Classifier returned invalid JSON')
-
-    return parsed
-  } finally {
-    clearTimeout(timer)
-  }
+  return parsed
 }
 
 /** Runs one ephemeral, strictly tool-less classification under an absolute wall-clock deadline. */
@@ -270,17 +251,30 @@ export async function classifyCandidate(
   )
   const remaining = () => deadlineAt - nowMs()
 
-  if (remaining() < MIN_REMAINING_MS) throw timedOutError()
+  if (remaining() < MIN_REMAINING_MS) throw autopilotTimeoutError()
   const prompt = buildClassifierPrompt(candidate, locale)
   const gatewayResult = await tryGateway(deps, scope, prompt, remaining())
 
   if (gatewayResult) return gatewayResult
-  if (remaining() < MIN_REMAINING_MS) throw timedOutError()
-  const target = await deps.resolveRuntime(scope)
+  const resolveBudget = remaining()
 
-  if (target.provider !== 'claude-code') throw runtimeUnsupported()
+  if (resolveBudget < MIN_REMAINING_MS) throw autopilotTimeoutError()
   try {
-    const client = await raceDeadline(deps.connect(target.endpoint, remaining()), remaining())
+    const target = await raceDeadline(() => deps.resolveRuntime(scope), resolveBudget)
+
+    if (target.provider !== 'claude-code') throw runtimeUnsupported()
+    const connectBudget = remaining()
+
+    if (connectBudget < MIN_REMAINING_MS) throw autopilotTimeoutError()
+    const client = await raceDeadline(
+      () => deps.connect(target.endpoint, connectBudget),
+      connectBudget,
+      {
+        onLateResolve: (late) => {
+          late.close()
+        },
+      },
+    )
 
     return await runAcpClassification(client, target.provider, prompt, remaining)
   } catch (error) {

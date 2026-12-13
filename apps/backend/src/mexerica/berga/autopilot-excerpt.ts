@@ -102,14 +102,13 @@ export function buildExcerpt(
   const interruption = inspectInterruption(last.parts)
 
   if (interruption.cancelled) return null
-  const lastHuman = [...messages]
-    .reverse()
-    .find((message) => isVerifiedOwnerHumanMessage(message, ownerUserId))
+  const lastInput = [...messages].reverse().find((message) => message.role !== 'assistant')
 
-  if (!lastHuman?.messageId) return null
+  if (!lastInput || !isVerifiedOwnerHumanMessage(lastInput, ownerUserId)) return null
   const excerpt: ExcerptLine[] = []
 
   for (const message of messages) {
+    if (message.role !== 'assistant' && !isVerifiedOwnerHumanMessage(message, ownerUserId)) continue
     const plain = clip(
       messageText({
         id: message.messageId,
@@ -130,5 +129,5 @@ export function buildExcerpt(
 
   if (!excerpt.length) return null
 
-  return { lastHumanMessageId: lastHuman.messageId, interruption, excerpt }
+  return { lastHumanMessageId: lastInput.messageId, interruption, excerpt }
 }

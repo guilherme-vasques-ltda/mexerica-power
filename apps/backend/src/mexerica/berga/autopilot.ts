@@ -8,6 +8,7 @@ import {
   selectDiagnosticCandidates,
   verifyCandidateLive,
 } from './autopilot-gate'
+import { raceDeadline, runBestEffort } from './autopilot-gateway'
 import {
   abortAutopilotAnalysis,
   claimAutopilotAnalysis,
@@ -28,7 +29,9 @@ import type {
 import type { Scope } from './proposal-store'
 
 export const DIAGNOSE_BUDGET_MS = 45_000
+const LIST_RESERVE_MS = 4_000
 const MIN_CANDIDATE_WINDOW_MS = 4_000
+const ABORT_TIMEOUT_MS = 2_000
 
 export type AutopilotDiagnoseResult = {
   checked: number
@@ -57,6 +60,7 @@ export type AutopilotStoreDeps = {
 
 export type AutopilotDeps = {
   now: () => Date
+  budgetMs?: number
   gate: Partial<GateDeps>
   store: Partial<AutopilotStoreDeps>
   classify: (
@@ -122,46 +126,70 @@ async function diagnoseOne(input: {
   scope: Scope
   candidate: DiagnosticCandidate
   locale: string
+  workDeadlineAt: number
   deadlineAt: number
   deps: AutopilotDeps
   store: AutopilotStoreDeps
   gateDeps: Partial<GateDeps>
 }): Promise<CandidateOutcome> {
-  const { scope, candidate, locale, deadlineAt, deps, store, gateDeps } = input
-  const claim = await store.claim(scope, candidate, deps.now())
+  const { scope, candidate, locale, workDeadlineAt, deadlineAt, deps, store, gateDeps } = input
+  const workRemaining = () => workDeadlineAt - deps.now().getTime()
+  const abortClaim = (id: string, leaseId: string) =>
+    runBestEffort(
+      () => store.abort(scope, id, leaseId),
+      ABORT_TIMEOUT_MS,
+      deadlineAt - deps.now().getTime(),
+    )
+  let claim: AutopilotClaim
 
+  try {
+    claim = await raceDeadline(() => store.claim(scope, candidate, deps.now()), workRemaining(), {
+      onLateResolve: (late) => {
+        if (late.claimed) void abortClaim(late.id, late.leaseId)
+      },
+    })
+  } catch (error) {
+    logError('mexerica.berga.autopilot_classify_failed', error, {
+      team_id: scope.teamId,
+      session_id: candidate.sessionId,
+    })
+
+    return { kind: 'failed' }
+  }
   if (!claim.claimed) return { kind: 'skipped' }
   try {
-    const liveBefore = await verifyCandidateLive(
-      scope,
-      candidate.sessionId,
-      candidate.lastHumanMessageId,
-      gateDeps,
+    const liveBefore = await raceDeadline(
+      () => verifyCandidateLive(scope, candidate.sessionId, candidate.lastHumanMessageId, gateDeps),
+      workRemaining(),
     )
 
     if (!liveBefore) {
-      await store.abort(scope, claim.id, claim.leaseId)
+      await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }
     }
-    const result = await deps.classify(scope, liveBefore, locale, { deadlineAt })
-    const liveAfter = await verifyCandidateLive(
-      scope,
-      candidate.sessionId,
-      candidate.lastHumanMessageId,
-      gateDeps,
+    const result = await raceDeadline(
+      () => deps.classify(scope, liveBefore, locale, { deadlineAt: workDeadlineAt }),
+      workRemaining(),
+    )
+    const liveAfter = await raceDeadline(
+      () => verifyCandidateLive(scope, candidate.sessionId, candidate.lastHumanMessageId, gateDeps),
+      workRemaining(),
     )
 
     if (!liveAfter) {
-      await store.abort(scope, claim.id, claim.leaseId)
+      await abortClaim(claim.id, claim.leaseId)
 
       return { kind: 'skipped' }
     }
-    const saved = await store.finish(scope, claim.id, claim.leaseId, result, deps.now())
+    const saved = await raceDeadline(
+      () => store.finish(scope, claim.id, claim.leaseId, result, deps.now()),
+      workRemaining(),
+    )
 
     return { kind: 'done', created: saved && result.verdict !== 'finished' }
   } catch (error) {
-    await store.abort(scope, claim.id, claim.leaseId)
+    await abortClaim(claim.id, claim.leaseId)
     logError('mexerica.berga.autopilot_classify_failed', error, {
       team_id: scope.teamId,
       session_id: candidate.sessionId,
@@ -171,6 +199,19 @@ async function diagnoseOne(input: {
       kind: 'failed',
       ...(isRuntimeConfigError(error) ? { runtimeError: error } : {}),
     }
+  }
+}
+
+function diagnoseBudget(deps: AutopilotDeps) {
+  const budgetMs = deps.budgetMs ?? DIAGNOSE_BUDGET_MS
+  const deadlineAt = deps.now().getTime() + budgetMs
+  const reserveMs = Math.min(LIST_RESERVE_MS, Math.floor(budgetMs / 4))
+
+  return {
+    deadlineAt,
+    workDeadlineAt: deadlineAt - reserveMs,
+    minWindowMs: Math.min(MIN_CANDIDATE_WINDOW_MS, Math.floor(budgetMs / 4)),
+    remaining: () => deadlineAt - deps.now().getTime(),
   }
 }
 
@@ -185,18 +226,12 @@ export async function runAutopilotDiagnostic(
 ): Promise<AutopilotDiagnoseResult> {
   const deps: AutopilotDeps = { ...defaultDeps, ...overrides }
   const store: AutopilotStoreDeps = { ...defaultStore, ...deps.store }
-  const deadlineAt = deps.now().getTime() + DIAGNOSE_BUDGET_MS
+  const { deadlineAt, workDeadlineAt, minWindowMs, remaining } = diagnoseBudget(deps)
   const gateDeps: Partial<GateDeps> = { ...deps.gate, now: deps.now }
-  const candidates = await selectDiagnosticCandidates(scope, gateDeps)
-
-  if (!candidates.length) {
-    return {
-      checked: 0,
-      created: 0,
-      failed: 0,
-      proposals: await listAutopilotProposals(scope, deps),
-    }
-  }
+  const candidates = await raceDeadline(
+    () => selectDiagnosticCandidates(scope, gateDeps),
+    remaining(),
+  )
   let checked = 0
   let succeeded = 0
   let created = 0
@@ -204,11 +239,12 @@ export async function runAutopilotDiagnostic(
   let firstRuntimeError: AppError | null = null
 
   for (const candidate of candidates) {
-    if (deadlineAt - deps.now().getTime() < MIN_CANDIDATE_WINDOW_MS) break
+    if (workDeadlineAt - deps.now().getTime() < minWindowMs) break
     const outcome = await diagnoseOne({
       scope,
       candidate,
       locale,
+      workDeadlineAt,
       deadlineAt,
       deps,
       store,
@@ -234,7 +270,7 @@ export async function runAutopilotDiagnostic(
     checked,
     created,
     failed,
-    proposals: await listAutopilotProposals(scope, deps),
+    proposals: await raceDeadline(() => listAutopilotProposals(scope, deps), remaining()),
   }
 }
 
