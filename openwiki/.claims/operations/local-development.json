@@ -1,18 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a2ae8f828e34a4ddbd11914cb6f3cfe4e77f2c3ac156116a0925ae47a059545f",
+  "pageVersion": "sha256:b045e3a7eb2bbff3ecc42c7ea603d04a4e252c6be12a9cc92c8eb481da2ebdf1",
   "claims": [
     {
       "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
       "statement": "bun run dev starts the local docker compose stack, the backend with hot reload and Desktop, enforces one launcher per instance, renders a dashboard with stall checks, and kills every process group it started on exit.",
       "evidence": [
         {
-          "resource": "repo://scripts/dev.ts#L1-L3",
-          "version": "repo-lines-v1:sha256:d53b338ee7645ecd09b8d12b470796b106d6491fb76e2176bceafe436fdb5a9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFmOWY3MjRkODZhNjI2OGFhNzJjOGExODcyNDhjMWQwNjkzNzUwMTc4NGRhNDAwYjVhMzE5OTI3MGJjM2M0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NlMDg0NzJjMTI2MTBjZDIwY2VlY2E0ODI5ZGM0N2IxYTFmNjI1MWNmMzJmZmFiNDdkMWIyNmMzMjg3NzU3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY0ZDVmODc5ODcwOWNlYTI4NzJiOWQ5MmIyNTllM2E3YjBiNzUwMDRhMDgwMjAyZjc5NmQzYmM0MTBlMDhjMiJ9"
-        },
-        {
-          "resource": "repo://scripts/dev.ts#L150-L229",
-          "version": "repo-lines-v1:sha256:f87e3f3706ddd724383224f75d413a72bc0fff2b03f09fa2d71bf7e8f1ea8ce2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1ODkxNjRiNGFkOTY4N2QyMzY2ZjJjNmNiNzIyNzg3YTNlNDAxMTBkMDAwNTgwNTVjNTRiNDM0YWMxOTk1MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNTI1MzBlZTQ3OWNhY2Y1ZWZiN2YxYmFmZTZjMmFkNGViYWI4OTFmMzZlYjExYjAwYjE5NmU3NDgxOTkwZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNWY1YjJiODlhMTQzNWZjNTBjMTYxYjc2ZDFmZmMzZWVjYmU4ZjFlM2NlNWQ4ODlhYmI3ZTRkY2VjZjZkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://scripts/dev.ts",
+          "version": "repo-file-v1:sha256:fd780f2541baba801c3145ff81a7dfc47ff5e1bb8c29134fe7ffe5be4aabc68c"
         }
       ]
     },
@@ -35,12 +31,8 @@
       "statement": "One launcher per instance key is enforced by a loopback listener lease that the OS releases on exit, and each instance writes a record used by dev:instances.",
       "evidence": [
         {
-          "resource": "repo://scripts/dev-instance.ts#L1-L3",
-          "version": "repo-lines-v1:sha256:908411d8686b8c26062b17180bc695407dc6616f277671834b6472910a0ed79d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyZjBkZGUyMmFkOWYwOWNiZjY5Y2U2NTM4Y2U3NmRiMmMyNzQ4NGE2ODMwOTY4MjQwMzRkNjZmMjg0NGU5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdmNjcyZmY1MjBmZjMyNWU0NzVmNWEyNDU2OThmYzBkM2QxYjlkYWM4NjRlYThkMDFiMjVlNWNjM2VkYzVlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYwMDY2ZDcwZmJmMDA3MmY0M2JhZDk0ZTA2ODhiYjViMmE5ZmRiZDA5MDRmMWRmNGIwNTA4MGE4YjI3NTM2NyJ9"
-        },
-        {
-          "resource": "repo://scripts/dev-instance.ts#L66-L140",
-          "version": "repo-lines-v1:sha256:d24072a4c4c5dc584518d64a6404623d6e05d2e0df6b41aa92a5999af66fe1cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmY2YxODFjMzdhMjdiMzk5ZGRmZDNhNGNjMzY0ZjFiNGU4MzkwN2UyNDQ2ZGNiZWJiZDEzMDUwZDU4MTg3ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNGI3MWZiNTBmZGMzZGUwMzk4NDYwYjg2NjFhNjA3MTdlNDJlNTY2NjJkNDk4YzI3N2IwZDM5ZTY0OGE4MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZjk1ZjJhMmZmNDU0NDJlMTM1ZDA0ZjY2ZmIyNTRiYTcwMTBlZTMyYmU4YjNhY2EwMDI3M2UxNzdkMDlmMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyOTIyOWU0NTFjZTFhYjhmMmRlYzUyZDgxN2I2YTRkOTBlNTY4NjRiOTAxYjY4MTE0MjdiMGE0ZTFjYTRhYTMifQ"
+          "resource": "repo://scripts/dev-instance.ts",
+          "version": "repo-file-v1:sha256:2d76cc026178e1ebbf7ad0d261d2de93e1adc7108f77e91b75a8e12d4d36266a"
         }
       ]
     },
@@ -49,7 +41,7 @@
       "statement": "Dev ports are reserved immediately with exclusive-create lock files so parallel worktrees never pick the same port, with stale locks stolen.",
       "evidence": [
         {
-          "resource": "repo://scripts/dev-ports.ts#L1-L15",
+          "resource": "repo://scripts/dev-ports.ts#L2-L16",
           "version": "repo-lines-v1:sha256:7a5bcedc0d0ee8f5c676d96d6a4e5baf46d91b9ddc5a522e62a891addacc3805:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWVlMTQ3OGVjNTIyZWNjYzA0YTUyZmY5MTJhZjM3ZWZiOGM5NDgzNmEzY2RiYjMzZjk4OWY3NWU1ZDE4MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMzAzNWI2YzM3MmYzNDE3MTRlOTEzYzMzY2QyNzMwMjM0NjAzODI5NjkxNGIzNTE0MmM4YWVlZjYyYmMzZjMifQ"
         }
       ]
@@ -79,8 +71,8 @@
       "statement": "Desktop is launched by the dev launcher with NUPHOS_API_URL set to the local backend.",
       "evidence": [
         {
-          "resource": "repo://scripts/dev-desktop.ts#L175-L185",
-          "version": "repo-lines-v1:sha256:39d7e831d984a1c13705a1b1cd6081b82a973b7f1d3c5edeb68108c26be7a61d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYzJjN2ViZjg4MjYwNDRjNzUzMjhkNjNiZDQ3MDQwNWI1OTVhMzU4OWEyYTBlOTU5MTZiN2EzYjVjNDU5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyOTk4NDhkMmNkZjliZDJmZmI0ZTI1ZjU5N2EwMjU2N2NkZjcwODEwOTE3NmVhNmFhNTVkMDg0NWEyMjg1OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0OWEzNzhiNzExZTg2ZjU5MmZlYWQ5MDAxNTAxMTMzOTZiZGZhOWRkNzJlYTZjZGM1ZGI1MGMxYzBhYTkwNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzOTZiNTQ4ZmQxZTk5OTliNjgzMTI3N2VlMDllMjFjMmYyN2Q0YjRhMmRmMDk1NWY1N2YzODBlNTA4MjI4N2UifQ"
+          "resource": "repo://scripts/dev-desktop.ts",
+          "version": "repo-file-v1:sha256:44d7cf126c25e36030af1ad7cc6270c6a00d3ae42b59c1a2552bae2cd6a0e569"
         }
       ]
     },
@@ -89,12 +81,12 @@
       "statement": "The dev-stack CLI provides stop, reset, logs, ps, login, runtime-password and instances commands.",
       "evidence": [
         {
-          "resource": "repo://package.json#L22-L28",
-          "version": "repo-lines-v1:sha256:ac8cafb74610ffeeba942f8d4c57f1c21b375ce5d9682b6e9ffe6cc2f3f66246:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjE3ZGFiYjI0NmZmMTEyNjBmOGI1OTY0YjkyMzE3MzBlYjlmNjc2OTgwNTRkZmNlYzRmNDFkZjgzNDU1MzBhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MTk4NzAyNDIyZmNlMjE5YmM4MWFhNGEyYWE1MTM0Y2JiYzE1ZTdlZTdkZjc0NzdjZTQ3NTM5YTQyZTY3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2NDFmY2JmNDhlNDkzODUyZWM4N2U5MzE3YzU3YjYxYTIyZGY1ZGRiNDUzOTUwMWI3NGQ5OTc2OTkzNzg3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjA4NzNlNDdiMzZhYWM5N2RhMzY3MzMxODYzMTBjYmZiYWQ4MTk5MzBiYzdhM2VjNGFmYmIxYTFlMjlkMjMzYiJ9"
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:896d1259175f1c9fb69f1bbda9b25a7a1b7e0017d8b02bdf4c4220c449b11102"
         },
         {
-          "resource": "repo://scripts/dev-stack-cli.ts#L1-L60",
-          "version": "repo-lines-v1:sha256:fee414cd32b58e055466b615af7df271bc4f0dc74adc72008c910f9effd6f53e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZjlmNzI0ZDg2YTYyNjhhYTcyYzhhMTg3MjQ4YzFkMDY5Mzc1MDE3ODRkYTQwMGI1YTMxOTkyNzBiYzNjNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZGI3NDYwODE4MmNiN2NhNGQ5ZmJhNDlhMzk0OTlhN2YzOTA3YjRlYTAzM2IxNDkyYWQ1Y2YwYmVlZWVjZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YjdkMDcyMGQ2MTk0ZmRmZDM2NTRmMTYwMTBlZTdmOGVmMDk3MjM1NWViZmI5MTAxN2JjOWU1NTZkYzdjNzgifQ"
+          "resource": "repo://scripts/dev-stack-cli.ts",
+          "version": "repo-file-v1:sha256:ae74500633cea252d1188fd1e723d2902ec2d9b964a301b742c852093c04a085"
         }
       ]
     }

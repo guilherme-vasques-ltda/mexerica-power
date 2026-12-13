@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">你已離線。請檢查連線後重試。</string>
     <string name="mx_server_error_timeout">伺服器響應逾時。請重試。</string>
     <string name="mx_server_error_unreachable">無法連線到伺服器。請重試。</string>
+    <string name="mx_server_error_credential_key_unavailable">此伺服器無法使用安全儲存空間。請告知管理員。</string>
 </resources>

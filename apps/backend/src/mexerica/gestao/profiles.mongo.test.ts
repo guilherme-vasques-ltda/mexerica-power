@@ -119,11 +119,18 @@ describe.skipIf(!mongoEnabled)('account and team records', () => {
       name: 'A. S.',
       plan: { kind: 'free', endsAt: null },
       secondFactor: { enabled: true, passkeys: 2 },
-      teams: [{ id: team.toHexString(), role: 'ADMINISTRATOR', joinedAt: ago(25).toISOString() }],
+      teams: [
+        {
+          id: team.toHexString(),
+          name: `E. ${tag[0]!.toUpperCase()}.`,
+          role: 'ADMINISTRATOR',
+          joinedAt: ago(25).toISOString(),
+        },
+      ],
       deletion: null,
       deletionDueAt: null,
     })
-    expect(text).not.toContain(`ana.${tag}`)
+    expect(text).not.toContain(tag)
     expect(text).not.toContain('Souza')
     expect(text).not.toContain(secret)
     expect(text).not.toContain('k1')
@@ -155,7 +162,9 @@ describe.skipIf(!mongoEnabled)('account and team records', () => {
       ['A. S.', 'ADMINISTRATOR'],
       ['B. L.', 'member'],
     ])
+    expect(profile?.name).toBe(`E. ${tag[0]!.toUpperCase()}.`)
     expect(JSON.stringify(profile)).not.toContain('example.com')
+    expect(JSON.stringify(profile)).not.toContain('Estúdio')
   })
 
   test('a deleted team, an unknown one or a malformed id has no record', async () => {

@@ -132,4 +132,5 @@
     <string name="account_delete_account">刪除帳號</string>
     <string name="profile_usage_data">傳送使用資料</string>
     <string name="profile_usage_data_help">此設定儲存在這台裝置上。Mexerica Android 版目前不會傳送使用資料。</string>
+    <string name="profile_two_factor_unavailable">此伺服器無法使用兩步驟驗證。請告知管理員。</string>
 </resources>

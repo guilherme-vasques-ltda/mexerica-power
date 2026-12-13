@@ -75,6 +75,8 @@ export async function mfaStatus(userId: string) {
 
   return {
     enabled: Boolean(mfa),
+    /** False when this server cannot store the secret, so apps offer no "turn on". */
+    available: sealers.mfa.available(),
     enabledAt: mfa?.enabledAt.toISOString() ?? null,
     recoveryCodesRemaining: mfa?.recoveryCodes.length ?? 0,
     passkeys: publicPasskeys(mfa?.passkeys),

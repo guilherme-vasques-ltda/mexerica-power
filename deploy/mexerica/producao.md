@@ -198,11 +198,16 @@ A entrada privada da gestão (MEP-557) só liga com estas condições, nesta ord
    receita exec -T runtime sh -c 'nc -z -w 3 backend-gestao 3010 || curl -sS -m 3 http://backend-gestao:3010/'
    ```
 2. **Chave do canal,** gerada no próprio servidor, sem imprimir. A mesma chave vai como segredo do Worker do painel, e cada servidor (ensaio e produção) tem a sua:
+
    ```sh
    umask 077; printf 'MEXERICA_GESTAO_CHANNEL_SECRET=%s\n' "$(openssl rand -hex 32)" >>.env
    receita exec -T backend sh -c 'printf %s "$MEXERICA_GESTAO_CHANNEL_SECRET" | wc -c'   # 64
    ```
+
    Para trocar a chave, a atual vai para `MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS` até o Worker receber a nova, e depois sai.
+
+   Opcional, e de preferência já no primeiro dia: `MEXERICA_GESTAO_AUDIT_TERM_KEY`, gerada do mesmo jeito, separada da chave do canal, para que o HMAC dos termos de busca na trilha não mude quando a chave do canal girar. Ao ligar essa chave depois, os HMACs antigos deixam de casar com os novos: o mesmo termo, antes e depois, aparece como dois. Uma chave malformada (menos de 32 bytes em hex) mantém a entrada fechada.
+
 3. **Origem e túnel:** `MEXERICA_GESTAO_ORIGIN=https://<endereço do painel>` no `.env`. No `config.yml` do túnel, uma regra de entrada para o endereço interno da entrada, com `service: http://backend-gestao:3010`, acima da regra 404.
 4. **Ligar:** `MEXERICA_GESTAO_ENABLED=true` e reinicie só o backend, como em [Ligar uma flag](#ligar-uma-flag-depois-da-troca). O log mostra `gestao.server.listening`. Se mostrar `gestao.server.not_started`, a rede ou o nome estão faltando.
 5. **Primeiro operador,** de dentro do backend, com registro na trilha:

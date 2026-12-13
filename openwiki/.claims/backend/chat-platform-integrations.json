@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de60d0f779ad736de90648a161bffb8064dfc72667de5d05d5f66d04deac7151",
+  "pageVersion": "sha256:8e969bc0b684678f314b29888b780e1003106976edc0de3e2857a0f95291c4a1",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -57,8 +57,8 @@
       "statement": "When used, the Discord gateway connection is held by a single backend instance via a 30-second Mongo lease that is renewed while connected.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/discord/gateway.ts#L28-L70",
-          "version": "repo-lines-v1:sha256:45feeac0bfaa0d7479623863f8953ba585192a49b180e15799c6231b049cdb8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMzE0YmM1ZGIxMjJkODQ3ZTMzNmFmMDkyYmJkZGFhMTFlMWQwMzY3Yjc0OWFmMTJjYTQ1ZmFjNzg0ZmU4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwZWJiYThlNDdlYTU1NzBkZGM2Y2E5NGEyY2E2NTkxYTU0ZjFlNDBkMjU0ZWZhZmY5MjNlZmRhZGExZjM2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNmU3ZGYwNzQxMTAzYzYxOTUwOWUxMDkxNjFmYzE0NTkxZGMwOGYyOTczOTZmZmUxZDA5MDNlZDQ5YjhkYjkifQ"
+          "resource": "repo://apps/backend/src/lib/discord/gateway.ts",
+          "version": "repo-file-v1:sha256:01a6db561416cbac8bb0eb98ffa19d70166757ba2a7bfc5de67802e86b638902"
         }
       ]
     },
@@ -89,6 +89,28 @@
         {
           "resource": "repo://apps/backend/src/lib/lark/agent-bot.ts#L252-L260",
           "version": "repo-lines-v1:sha256:a06b863ae81f5b7b3d359dc3617e7bd2dbed60329ef389c7a2e39c4f02f4e0a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjFhYzU4ZDEyYzMzMmIzY2M2Zjk3NDQ0OWM0MWU1ZDRmMjFkNmFkZDA2YWY2ZmFlY2FlZGIwMjQyZjc2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg3YmJkMGY5M2JjZjVmYTg4MDBiMWVhOTExMmNkMjE1ZDVlOThiZjJjZWVlMGQxYTMxOWY0YzVlMjkzNWIwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE4NTE1YmI3YzFhYmMxMzZkN2YzYjU3NDI0MmRhNTBmYTUwZDFmYjU3OTFiMDVhODJmOThlMWJhMTc2OGFjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJlYjFhMWQ4OTYyYTQyOGZjNWNmNGYwYjAyYjVjNDY3Y2UxOTA2NGRiODc1YjY2MjYyZGVkYTNlMzNiZWVjZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_268409096f6dad0f3cf2e90a762b04b8",
+      "statement": "The Desktop channel pane explains when a Bot needs a computer. The bridge handles the number and inbound messages. A wake uses the runtime pinned to the Bot's own conversation and checks that its owner can still use it. If the computer or sign-in is unavailable, check the number's status and reconnect that computer; the worker does not silently switch to another user's runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx",
+          "version": "repo-file-v1:sha256:be02d01837c5975cca4a16a2cf16cb7297b8fab3120796297eef4e4f054ba0a6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts",
+          "version": "repo-file-v1:sha256:621619da1e5231b7e0112d2afaaac34fb1e18ee06adf8a007343824bbd0c7975"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/turn-runtime.ts",
+          "version": "repo-file-v1:sha256:65d9a834754d5fe2e532fa88890f41522117dc046f2b063615c2234883be6372"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
+          "version": "repo-file-v1:sha256:bd0d8cfae046127ba7cdd56a5cdc2fedcbf3262161c657f091689ff769f88cd3"
         }
       ]
     }

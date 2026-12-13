@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">Tu es hors ligne. Vérifie ta connexion et réessaie.</string>
     <string name="mx_server_error_timeout">Le serveur a mis trop de temps à répondre. Réessaie.</string>
     <string name="mx_server_error_unreachable">Impossible de joindre le serveur. Réessaie.</string>
+    <string name="mx_server_error_credential_key_unavailable">Le stockage sécurisé n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.</string>
 </resources>

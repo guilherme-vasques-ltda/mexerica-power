@@ -23,6 +23,7 @@ export function setup(
     perMinute?: number
     signInPerAddress?: number
     searchesPer10Minutes?: number
+    readsPer10Minutes?: number
     data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
     sessions?: Record<string, LiveGestaoSession>
     grants?: Record<string, ActiveOperator>
@@ -64,6 +65,7 @@ export function setup(
       authorizeGestao(token, at, {
         findSession: (t) => Promise.resolve(t ? (sessions[t] ?? null) : null),
         findOperator: (userId) => Promise.resolve(grants[userId] ?? null),
+        touchSession: () => Promise.resolve({} as never),
       }),
     record: (entry) => {
       if (options.recordFails) return Promise.reject(new Error('write concern timeout'))
@@ -80,6 +82,7 @@ export function setup(
     now: () => NOW,
     perMinute: options.perMinute,
     searchesPer10Minutes: options.searchesPer10Minutes,
+    readsPer10Minutes: options.readsPer10Minutes,
     data: options.data,
   })
 
