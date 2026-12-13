@@ -4802,6 +4802,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "Se eliminarán el proyecto \"{name}\" y todos sus despliegues.",
   "Project ID": "ID del proyecto",
   "Project ID is required.": "El ID del proyecto es obligatorio.",
+  "Project ID or code": "ID o código del proyecto",
   "Project alias": "Project alias",
   "Project confirmed": "Proyecto confirmado",
   "Project created": "Proyecto creado",

@@ -4802,6 +4802,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "项目“{name}”及其所有部署将被删除。",
   "Project ID": "项目 ID",
   "Project ID is required.": "请输入项目 ID。",
+  "Project ID or code": "项目 ID 或代码",
   "Project alias": "Project alias",
   "Project confirmed": "项目已确认",
   "Project created": "项目已创建",

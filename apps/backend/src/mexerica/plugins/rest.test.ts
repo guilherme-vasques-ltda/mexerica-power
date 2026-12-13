@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { Rejected } from './adapter'
+import { Ambiguous, Mismatch, Rejected } from './adapter'
 import { createRestAdapters } from './rest'
 
 import type { Remote, Target } from './adapter'
@@ -189,6 +189,93 @@ describe('Capy REST', () => {
     await expect(h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token)).rejects.toThrow(
       'Captain não pertence ao projeto.',
     )
+  })
+  test('the Captain from another project is a mismatch', async () => {
+    const h = harness(
+      { id: 'project_1', visibility: 'org' },
+      { ...thread, id: 'captain_1', projectId: 'other', visibility: 'org' },
+    )
+
+    await expect(
+      h.capy.verify({ ...capyTarget, captain: 'captain_1' }, token),
+    ).rejects.toBeInstanceOf(Mismatch)
+  })
+  test('resolve keeps a project id the key reaches', async () => {
+    const h = harness({ id: 'project_1', visibility: 'org' })
+
+    expect(await h.capy.resolve!(capyTarget, token)).toEqual(capyTarget)
+    expect(h.calls).toHaveLength(1)
+  })
+  test('resolve turns the project code into its id', async () => {
+    const items = [
+      { id: 'project_9', name: 'Outro', code: 'other' },
+      { id: 'project_7', name: 'Mexerica', code: 'MEPO' },
+    ]
+    const h = harness(new Response(null, { status: 404 }), { items })
+
+    expect(await h.capy.resolve!({ ...capyTarget, project: 'mepo' }, token)).toEqual({
+      ...capyTarget,
+      project: 'project_7',
+    })
+    expect(h.calls.map((call) => call.url.split('/v1')[1])).toEqual(['/projects/mepo', '/projects'])
+    expect(h.calls.map((call) => call.init.method)).toEqual(['GET', 'GET'])
+  })
+  test('the code of one project and the name of another pick neither', async () => {
+    const items = [
+      { id: 'project_9', name: 'mepo', code: 'other' },
+      { id: 'project_7', name: 'Mexerica', code: 'MEPO' },
+    ]
+    const h = harness(new Response(null, { status: 404 }), { items })
+
+    await expect(h.capy.resolve!({ ...capyTarget, project: 'mepo' }, token)).rejects.toBeInstanceOf(
+      Ambiguous,
+    )
+  })
+  test('one project whose code and name both match is that project', async () => {
+    const items = [{ id: 'project_7', name: 'mepo', code: 'MEPO' }]
+    const h = harness(new Response(null, { status: 404 }), { items })
+
+    expect((await h.capy.resolve!({ ...capyTarget, project: 'mepo' }, token)).project).toBe(
+      'project_7',
+    )
+  })
+  test('resolve by exact name when no code matches', async () => {
+    const items = [{ id: 'project_7', name: 'Mexerica', code: 'MEPO' }]
+    const h = harness(new Response(null, { status: 404 }), { items })
+
+    expect((await h.capy.resolve!({ ...capyTarget, project: 'mexerica' }, token)).project).toBe(
+      'project_7',
+    )
+  })
+  test('resolve keeps the 404 when nothing matches', async () => {
+    const h = harness(new Response(null, { status: 404 }), { items: [] })
+    const error = await h.capy.resolve!({ ...capyTarget, project: 'dup' }, token).catch(
+      (e: unknown) => e,
+    )
+
+    expect(error).toBeInstanceOf(Rejected)
+    expect(error).not.toBeInstanceOf(Ambiguous)
+    expect((error as Rejected).status).toBe(404)
+  })
+  test('two projects with the same code are ambiguous', async () => {
+    const items = [
+      { id: 'project_1', name: 'A', code: 'dup' },
+      { id: 'project_2', name: 'B', code: 'DUP' },
+    ]
+    const h = harness(new Response(null, { status: 404 }), { items })
+
+    await expect(h.capy.resolve!({ ...capyTarget, project: 'dup' }, token)).rejects.toBeInstanceOf(
+      Ambiguous,
+    )
+  })
+  test('resolve does not list projects when the token is refused', async () => {
+    const h = harness(new Response(null, { status: 401 }))
+    const error = await h.capy.resolve!({ ...capyTarget, project: 'mepo' }, token).catch(
+      (e: unknown) => e,
+    )
+
+    expect((error as Rejected).status).toBe(401)
+    expect(h.calls).toHaveLength(1)
   })
   test('launch includes idempotency key and optional Captain', async () => {
     const h = harness(thread)
