@@ -629,7 +629,7 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   }
   await view.click('Check now')
   await settle()
-  assert.match(view.text(), /The computer running BERGA is offline\./)
+  assert.match(view.text(), /The computer running Berga is offline\./)
 
   // Concurrent 409 dismiss still triggers refresh without crashing.
   await view.click('Check now')

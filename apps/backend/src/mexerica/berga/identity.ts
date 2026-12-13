@@ -66,15 +66,22 @@ export async function setupBergaIdentity(): Promise<void> {
   } catch (error) {
     logError('mexerica.berga.identity_index_failed', error)
   }
-  await renameStoredTitles()
 }
 
-/** Chats created under the name's earlier spelling take the current one; only the title moves. */
+/** The title rename's filter, read through the identity index so it never scans every chat. */
+export const RENAME_FILTER = { 'metadata.source': BERGA_SOURCE, title: BERGA_TITLE.toUpperCase() }
+export const RENAME_HINT = INDEX_NAME
+
+/**
+ * Chats created under the name's earlier spelling take the current one; only the title moves.
+ * Run once at startup, after the identity index; without that index it only logs.
+ */
 export async function renameStoredTitles(): Promise<void> {
   try {
     await agentConversations().updateMany(
-      { 'metadata.source': BERGA_SOURCE, title: BERGA_TITLE.toUpperCase() },
+      RENAME_FILTER,
       { $set: { title: BERGA_TITLE } },
+      { hint: RENAME_HINT },
     )
   } catch (error) {
     logError('mexerica.berga.title_rename_failed', error)

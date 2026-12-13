@@ -28,6 +28,8 @@ import {
   BERGA_SOURCE,
   findBerga,
   openBerga,
+  RENAME_FILTER,
+  RENAME_HINT,
   renameStoredTitles,
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
@@ -156,6 +158,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
 
     expect((await findBerga(member))?.title).toBe('Berga')
     expect((await agentConversations().findOne({ sessionId: lookalike }))?.title).toBe('BERGA')
+  })
+
+  test('the title rename reads through the identity index instead of scanning every chat', async () => {
+    const plan = await db().command({
+      explain: {
+        update: agentConversations().collectionName,
+        updates: [
+          { q: RENAME_FILTER, u: { $set: { title: 'Berga' } }, multi: true, hint: RENAME_HINT },
+        ],
+      },
+      verbosity: 'queryPlanner',
+    })
+    const text = JSON.stringify(plan.queryPlanner?.winningPlan)
+
+    expect(text).toContain('IXSCAN')
+    expect(text).toContain(RENAME_HINT)
+    expect(text).not.toContain('COLLSCAN')
   })
 
   test('reopening keeps the history, and brings back one archived before it was protected', async () => {
