@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test'
 import {
   COMMAND_CARD_WAIT_MS,
   NOT_ANSWERED,
+  NOT_ANSWERED_UNATTENDED,
   NOT_APPROVED,
   SHOWN_COMMAND_CHARS,
   TOO_LONG,
@@ -31,7 +32,7 @@ function deps(
 
       return answer ? 'approved' : 'rejected'
     },
-    inOwnerBotChat: async () => ownerBotChat,
+    ownerBotChat: async () => (ownerBotChat ? {} : null),
   }
 }
 
@@ -122,7 +123,7 @@ test('any other automatic turn is refused at once: schedules, Slack, Discord, ot
   expect(await commandApproval(woken, 'hermes', deps(true, false))?.(mac, 'ls')).toBeNull()
   const lookupFails = {
     ...deps(false, true, asked),
-    inOwnerBotChat: async () => {
+    ownerBotChat: async () => {
       throw new Error('store down')
     },
   }
@@ -152,7 +153,7 @@ test('a failing card or mode lookup never lets the command through', async () =>
     ask: async () => {
       throw new Error('stream gone')
     },
-    inOwnerBotChat: async () => false,
+    ownerBotChat: async () => null,
   })
 
   expect(await approve?.(mac, 'ls')).toBe(NOT_APPROVED)
@@ -196,4 +197,68 @@ test('a card nobody answers ends before the agent’s 60 s tool timeout, and say
   expect(COMMAND_CARD_WAIT_MS).toBeLessThan(60_000)
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
   expect(NOT_ANSWERED).toContain('did not arrive in time')
+})
+
+test('a card from a scheduled turn names the schedule, so it is not taken for the owner’s own ask', async () => {
+  const asked: string[] = []
+  const bot = { ...turn, conversationOwnerUserId: 'owner', origin: 'trigger' as const }
+  const approve = commandApproval(bot, 'opencode', {
+    ...deps(true, true, asked),
+    ownerBotChat: async () => ({ schedule: 'Nightly cleanup' }),
+  })
+
+  expect(await approve?.(mac, 'ls')).toBeNull()
+  expect(asked).toEqual([
+    'Scheduled by "Nightly cleanup", not a message from you. Allow on Mac mini: ls',
+  ])
+})
+
+test('an automatic turn asks once for a command nobody answered, then refuses it at once', async () => {
+  const asked: string[] = []
+  const bot = {
+    ...turn,
+    conversationOwnerUserId: 'owner',
+    origin: 'trigger' as const,
+    turnKey: 'turn-1',
+  }
+  const approve = commandApproval(bot, 'opencode', {
+    ...deps(true, false, asked, true),
+    ask: async (_ctx, input) => {
+      asked.push(input.line)
+
+      return 'unanswered'
+    },
+  })
+
+  expect(await approve?.(mac, 'rm -rf /tmp/x')).toBe(NOT_ANSWERED_UNATTENDED)
+  expect(await approve?.(mac, 'rm -rf /tmp/x')).toBe(NOT_ANSWERED_UNATTENDED)
+  expect(asked).toHaveLength(1)
+  expect(NOT_ANSWERED_UNATTENDED).toContain('Do not ask for it again in this turn')
+  // Another command, or the next turn, is asked again.
+  await approve?.(mac, 'ls')
+  await commandApproval({ ...bot, turnKey: 'turn-2' }, 'opencode', {
+    ...deps(true, false, asked, true),
+    ask: async (_ctx, input) => {
+      asked.push(input.line)
+
+      return 'unanswered'
+    },
+  })?.(mac, 'rm -rf /tmp/x')
+  expect(asked).toHaveLength(3)
+})
+
+test('a person in the conversation is told to ask again, and may', async () => {
+  const asked: string[] = []
+  const approve = commandApproval({ ...turn, turnKey: 't' }, 'opencode', {
+    ...deps(true, false, asked),
+    ask: async (_ctx, input) => {
+      asked.push(input.line)
+
+      return 'unanswered'
+    },
+  })
+
+  expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
+  expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
+  expect(asked).toHaveLength(2)
 })

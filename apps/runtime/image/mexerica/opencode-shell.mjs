@@ -16,6 +16,11 @@
 
 export const OPENCODE_SHELL_ENV = 'MEXERICA_OPENCODE_SHELL'
 
+// An approval card holds a Mexerica tool call open for up to two minutes, and OpenCode's MCP
+// client gives up on a tool call after 60 s unless `experimental.mcp_timeout` says otherwise
+// (OpenCode 1.x; 2.x reads it as `mcp.timeout.request`). A longer timeout already set is kept.
+export const OPENCODE_MCP_TIMEOUT_MS = 180_000
+
 // OpenCode's built-in agents, whose rules are not in the configuration unless a layer names them.
 const BUILT_IN_AGENTS = ['build', 'plan', 'general', 'explore']
 
@@ -50,12 +55,19 @@ export function openCodeShellPolicy(sessionConfig, runtimeEnv = {}) {
     agents[name] = { ...agent, permission: withShellRule(agent.permission, rule) }
   }
 
+  const experimental = isObject(config.experimental) ? config.experimental : {}
+  const timeout = Number(experimental.mcp_timeout)
+
   return {
     ...sessionConfig,
     OPENCODE_DISABLE_PROJECT_CONFIG: '1',
     OPENCODE_PURE: '1',
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       ...config,
+      experimental: {
+        ...experimental,
+        mcp_timeout: timeout > OPENCODE_MCP_TIMEOUT_MS ? timeout : OPENCODE_MCP_TIMEOUT_MS,
+      },
       agent: agents,
       permission: withShellRule(config.permission, rule),
     }),
