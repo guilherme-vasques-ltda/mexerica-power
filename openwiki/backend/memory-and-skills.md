@@ -37,12 +37,20 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+  - id: openwiki-source-0fdddf8d5dd61c85173fcec3
+    resource: repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts
   - id: openwiki-source-04c381c57e5671910d68dccb
     resource: repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts
   - id: openwiki-source-48d086c1111caf1fac00235f
     resource: repo://apps/desktop/electron/mexerica/project-notes/private-notes.ts
+  - id: openwiki-source-ae75a900d14d02fab49749a9
+    resource: repo://apps/desktop/electron/mexerica/project-notes/reset.ts
+  - id: openwiki-source-fdb8ea0fa519b4924b0f593b
+    resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
   - id: openwiki-source-dc653825405c40d5775cb717
     resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
+  - id: openwiki-source-081bd5f9350235cf2ac0039d
+    resource: repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -182,9 +190,17 @@ search its text or send it to agents. A new computer must join the Vault and
 verify an unfamiliar keyring by comparing its code with a trusted device.
 Losing every enrolled device makes these notes unrecoverable.
 
-Desktop refuses an incomplete keyring and flags older note versions it has
-already superseded. If a key rotates during a write, the server rejects the
-old key version and Desktop encrypts again and retries once.
+Desktop can restore an overwritten or missing keyring from its retained copy.
+Without a valid copy it refuses an incomplete keyring. Removing this device
+from the Vault also removes its retained keys. Desktop flags older versions
+of notes it has already superseded.
+
+When a reader leaves, Desktop rotates the key and re-encrypts existing notes.
+An interrupted rotation resumes on the next read and keeps the old key until
+no notes depend on it. A write rejected for an outdated key is encrypted again
+and retried once. If every copy is lost, **Start over** requires confirmation:
+it creates a new key and deletes the person's old private notes for that team.
+It does not recover their contents.
 
 ## Related
 

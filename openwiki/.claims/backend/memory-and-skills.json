@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ce8a9221154ae674a730e92ed483598dd9a5b85496096e8f60ca267af5b727c",
+  "pageVersion": "sha256:e2e8c1fbcf7acadb6ee474127fcf394d7c7d7152b1348e3109926dd5d9083114",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -134,25 +134,57 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx",
-          "version": "repo-file-v1:sha256:389e8ac061b1a41066f4cc4ed2f4309451e79edefc5ca0af1039457c31c2a4ed"
+          "version": "repo-file-v1:sha256:c09ee5c25ca0a94b7da6c99239e618d92a3d391d34fcaa710ba4d11ced637305"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.ts",
-          "version": "repo-file-v1:sha256:21a4a36a2f6bb6f4d154507671849c143903b52b4f6aef3f03feb0539fb8ad0d"
+          "version": "repo-file-v1:sha256:b8fe2d247b33b4272c3c62c476979e4716c29b6fb5ffbc845e65f1e489bb0602"
         }
       ]
     },
     {
       "id": "claim_63ed0124d70f475385d02aa2fefdf0fc",
-      "statement": "Desktop rejects a keyring missing a known key, flags rollbacks and retries once after a key rotation conflict.",
+      "statement": "Without a retained copy Desktop rejects a keyring missing a known key. It flags rollbacks and retries once after a key rotation conflict.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
-          "version": "repo-file-v1:sha256:298efc8172911b4c07c9607339a12e38283930e95fff8b00e7c7429d6f0ecb0a"
+          "version": "repo-file-v1:sha256:83a579f46335e13be78ba1a4933cfa0217a25652e49eec2a028d24cb3d33ef62"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
           "version": "repo-file-v1:sha256:addb4819490c1a6364d0902c236a269ca866153d13e711333688e277114c061d"
+        }
+      ]
+    },
+    {
+      "id": "claim_a716f694517fe11aedffda96a3cc5090",
+      "statement": "A departing reader triggers resumable rotation. Desktop can restore a missing keyring from its retained copy, which is removed when the device leaves the Vault.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/rotation.ts",
+          "version": "repo-file-v1:sha256:e82b3ef0b2b0deb90b756cbbb8f94d37be839219390053b7aa8202425437ced8"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts",
+          "version": "repo-file-v1:sha256:75d43fd7f419630e2cfa801090336a7e599970ec18f5a173f09ec83306c12384"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
+          "version": "repo-file-v1:sha256:83a579f46335e13be78ba1a4933cfa0217a25652e49eec2a028d24cb3d33ef62"
+        }
+      ]
+    },
+    {
+      "id": "claim_871d1c6b5d3f3c37d27430484f51d5a2",
+      "statement": "Starting over creates a new key and deletes the person's previous private notes for that team after confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/reset.ts",
+          "version": "repo-file-v1:sha256:74e29c9dbbf26f7f2470e4e0d9cf4de272245c5f0fb5118dad4dd458e64b77a9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx",
+          "version": "repo-file-v1:sha256:4e6c2597203ab3c3b4cfd87b855087dd3bb8347269fc92a5dca2d02575b492a7"
         }
       ]
     }
