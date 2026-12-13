@@ -913,6 +913,7 @@
   "Capacity Providers": "Provedores de capacidade",
   "Capacity providers": "Provedores de capacidade",
   "Capacity unavailable": "Capacidade indisponível",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "Limitado a 1 resposta por dia com intervalo por tarefa, respeitando o horário de silêncio e o modo Foco. Você pode pausar ou desligar a qualquer momento.",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "Limitado a {limit} respostas por dia com intervalo por tarefa, respeitando o horário de silêncio e o modo Foco. Você pode pausar ou desligar a qualquer momento.",
   "Captain ID (optional)": "ID do Captain (opcional)",
   "Card categories": "Categorias de cartões",

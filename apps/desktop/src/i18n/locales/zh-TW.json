@@ -913,6 +913,7 @@
   "Capacity Providers": "容量提供者",
   "Capacity providers": "容量提供者",
   "Capacity unavailable": "容量不足",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "每天最多 1 次回覆並依任務設定冷卻時間，遵守靜音時段與專注模式。你可以隨時暫停或關閉。",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "每天最多 {limit} 次回覆並依任務設定冷卻時間，遵守靜音時段與專注模式。你可以隨時暫停或關閉。",
   "Captain ID (optional)": "Captain ID (optional)",
   "Card categories": "卡片類別",

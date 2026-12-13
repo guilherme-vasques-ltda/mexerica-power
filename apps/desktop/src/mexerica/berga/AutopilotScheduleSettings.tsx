@@ -127,7 +127,10 @@ export function AutopilotScheduleSettings({
         <div className="min-w-0 flex-1">
           <p className="font-medium text-primary">{t('Automatic checks')}</p>
           <p className="text-xs text-secondary">
-            {autoEnabled && settings.autonomousEnabled
+            {autoEnabled &&
+            settings.scheduleEnabled &&
+            settings.autonomousEnabled &&
+            !settings.paused
               ? t(
                   'Checks stalled private tasks in the background. Bounded automatic replies are on below.',
                 )

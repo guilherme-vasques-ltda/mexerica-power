@@ -262,6 +262,7 @@ export async function recheckAutoDeliveryAllowed(
   scope: Scope,
   proposal: AutopilotProposalDoc,
   now: Date,
+  consentAtMs: number,
 ): Promise<SafetyRefusal | null> {
   const paused = () =>
     policyError(
@@ -276,7 +277,11 @@ export async function recheckAutoDeliveryAllowed(
     readPreferences(scope),
   ])
 
-  if (!hasActiveAutoConsent(settings, brief, now)) return paused()
+  if (
+    !hasActiveAutoConsent(settings, brief, now) ||
+    settings.autonomousEnabledAt.getTime() !== consentAtMs
+  )
+    return paused()
   const eligible = evaluateAutoEligibility(proposal, settings.autonomousEnabledAt, {
     allowClaimedSending: true,
   })

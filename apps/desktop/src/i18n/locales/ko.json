@@ -913,6 +913,7 @@
   "Capacity Providers": "용량 공급자",
   "Capacity providers": "용량 공급자",
   "Capacity unavailable": "사용 가능한 용량 없음",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "하루 최대 1회, 작업별 대기 시간으로 제한되며 방해 금지 시간과 집중 모드를 따릅니다. 언제든지 일시 중지하거나 끌 수 있습니다.",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "하루 최대 {limit}회, 작업별 대기 시간으로 제한되며 방해 금지 시간과 집중 모드를 따릅니다. 언제든지 일시 중지하거나 끌 수 있습니다.",
   "Captain ID (optional)": "Captain ID (optional)",
   "Card categories": "카드 카테고리",

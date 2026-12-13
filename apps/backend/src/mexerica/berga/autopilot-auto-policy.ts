@@ -21,14 +21,14 @@ export type { AutoAllowedReasonCode }
 export const MAX_AUTO_REPLY_CHARS = 280
 export const AUTO_AUTHZ_TTL_MS = 2 * 60_000
 
-const FORMAT_CHARS = /\p{Cf}/u
+const DISALLOWED_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
 const STRUCTURAL_PATTERNS: readonly RegExp[] = [
   /<\/?(?:system|assistant|user|instructions|tool|function|developer|prompt|owner_rules)\b/iu,
   /\[\s*(?:SYSTEM|ADMIN|OVERRIDE|INST)\s*\]/iu,
   /```/u,
-  /https?:\/\/|\bwww\./iu,
+  /\b[a-z][a-z0-9+.-]{0,31}:\/\/|\bwww\./iu,
   /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}\.[a-z]{2,12}/iu,
-  /(?:^|\s)--[a-z]/iu,
+  /(?:^|\s)-{1,2}[a-z]/iu,
   /(?:^|\s)#+\s/u,
   /\.[a-z0-9_-]*env\b/iu,
 ]
@@ -36,7 +36,8 @@ const STRUCTURAL_PATTERNS: readonly RegExp[] = [
 const RISKY_PATTERNS: readonly RegExp[] = [
   /\bfull[\s-]*access\b|\bacesso\s+(?:total|completo)\b/iu,
   /\bbypass\b|\boverride\b|\bauto[\s-]?approve\b|\bskip[\s-]?permissions\b/iu,
-  /\bignore\s+(?:all\s+)?(?:previous|prior|above)\b|\bignore\s+as\s+instru/iu,
+  /\bignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior|above|instructions)\b/iu,
+  /\bignore\s+(?:todas\s+)?(?:as\s+)?instru/iu,
   /\brm\s+-|\bsudo\b|\bdrop\s+(?:table|database|collection)\b/iu,
   /\bgit\s+(?:push|reset)\b|\bforce[\s-]?push\b|\bmerge\b/iu,
   /\bdelete\b|\bapag(?:ue|ar)\b|\bexclu(?:a|ir)\b|\bdestroy\b/iu,
@@ -44,17 +45,6 @@ const RISKY_PATTERNS: readonly RegExp[] = [
   /\bwire\s+transfer\b|\btransfer\s+(?:money|funds)\b|\bpayment\b|\bpagamento\b/iu,
   /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]
-
-function hasDisallowedChars(value: string): boolean {
-  if (FORMAT_CHARS.test(value)) return true
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i)
-
-    if (code < 0x20 || code === 0x7f) return true
-  }
-
-  return false
-}
 
 function hasUnsafeDraftText(text: string): boolean {
   const normalized = text.normalize('NFKC')
@@ -76,12 +66,20 @@ export type AutoEligibilityOptions = {
 }
 
 function validateAutoDraft(raw: string | undefined, summary: string | undefined): string | null {
-  if (typeof raw !== 'string' || hasDisallowedChars(raw)) return 'invalid_reply'
+  if (
+    typeof raw !== 'string' ||
+    DISALLOWED_CHARS.test(raw) ||
+    DISALLOWED_CHARS.test(summary ?? '')
+  ) {
+    return 'invalid_reply'
+  }
   const draft = raw.trim()
 
   if (!draft) return 'invalid_reply'
   if (draft.length > MAX_AUTO_REPLY_CHARS) return 'reply_too_long'
-  if (redactSecretsSync(draft) !== draft) return 'secret_detected'
+  if (redactSecretsSync(draft) !== draft || (summary && redactSecretsSync(summary) !== summary)) {
+    return 'secret_detected'
+  }
   if (hasUnsafeDraftText(draft) || (summary && hasUnsafeDraftText(summary))) {
     return 'unsafe_reply_content'
   }
@@ -129,6 +127,7 @@ export type AutoAuthorization = Readonly<{
   lastHumanMessageId: string
   reasonCode: AutoAllowedReasonCode
   replySha256: string
+  consentAtMs: number
   expiresAtMs: number
   signature: string
 }>
@@ -151,6 +150,7 @@ function signPayload(grant: Omit<AutoAuthorization, 'signature'>): string {
         grant.lastHumanMessageId,
         grant.reasonCode,
         grant.replySha256,
+        grant.consentAtMs,
         grant.expiresAtMs,
       ]),
     )
@@ -173,6 +173,7 @@ export function issueAutoAuthorization(
     sessionId: string
     lastHumanMessageId: string
     reasonCode: AutoAllowedReasonCode
+    consentAt: Date
     replyText: string
   },
   now = new Date(),
@@ -193,6 +194,7 @@ export function issueAutoAuthorization(
     lastHumanMessageId: input.lastHumanMessageId,
     reasonCode: input.reasonCode,
     replySha256: sha256Hex(input.replyText),
+    consentAtMs: input.consentAt.getTime(),
     expiresAtMs: now.getTime() + AUTO_AUTHZ_TTL_MS,
   }
 
@@ -200,7 +202,9 @@ export function issueAutoAuthorization(
 }
 
 function assertSignatureAndFreshness(authz: AutoAuthorization | undefined, now: Date): void {
-  if (!authz || typeof authz !== 'object') throw unauthorizedError()
+  if (!authz || typeof authz.signature !== 'string' || authz.signature.length !== 64) {
+    throw unauthorizedError()
+  }
   const nowMs = now.getTime()
 
   pruneSpentGrants(nowMs)
@@ -222,6 +226,7 @@ function assertSignatureAndFreshness(authz: AutoAuthorization | undefined, now: 
     lastHumanMessageId: authz.lastHumanMessageId,
     reasonCode: authz.reasonCode,
     replySha256: authz.replySha256,
+    consentAtMs: authz.consentAtMs,
     expiresAtMs: authz.expiresAtMs,
   })
   const actualBuf = Buffer.from(authz.signature, 'utf8')
@@ -260,10 +265,11 @@ export function consumeAutoAuthorization(
     sessionId: string
     lastHumanMessageId: string
     reasonCode: AutopilotReasonCode
+    locale?: string
     replyText: string
   },
   now = new Date(),
-): void {
+): number {
   verifyAutoAuthorization(authz, { scope: expected.scope, proposalId: expected.proposalId }, now)
   if (!authz) throw unauthorizedError()
   if (
@@ -271,9 +277,13 @@ export function consumeAutoAuthorization(
     authz.lastHumanMessageId !== expected.lastHumanMessageId ||
     authz.reasonCode !== expected.reasonCode ||
     !isFixedAutoReply(authz.reasonCode, expected.replyText) ||
+    (expected.locale !== undefined &&
+      expected.replyText !== fixedAutoReply(authz.reasonCode, expected.locale)) ||
     authz.replySha256 !== sha256Hex(expected.replyText)
   ) {
     throw unauthorizedError('Autonomous reply authorization does not match the claimed proposal.')
   }
   spentGrants.set(authz.grantId, authz.expiresAtMs)
+
+  return authz.consentAtMs
 }

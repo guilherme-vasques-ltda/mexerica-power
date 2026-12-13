@@ -198,6 +198,7 @@ async function attemptProposal(
       lastHumanMessageId: proposal.lastHumanMessageId,
       reasonCode: proposal.reasonCode as 'awaiting_confirmation' | 'transient_failure',
       replyText: eligible.reply,
+      consentAt: consentedAt,
     },
     now,
   )

@@ -2,7 +2,7 @@
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
-import { autopilotSettings } from './autopilot-scheduler-store'
+import { applyAutopilotKillSwitch, autopilotSettings } from './autopilot-scheduler-store'
 import {
   DEFAULT_COOLDOWN_MINUTES,
   DEFAULT_DAILY_AUTO_SEND_LIMIT,
@@ -233,17 +233,18 @@ async function updateExistingSettings(
   patch: AutopilotSettingsPatch,
   now: Date,
 ): Promise<AutopilotSettingsDoc> {
-  const killSwitch = isRestrictiveKillSwitchPatch(patch)
-  const lookup = killSwitch
-    ? { teamId: scope.teamId, userId: scope.userId }
-    : { teamId: scope.teamId, userId: scope.userId, revision: patch.revision }
+  if (isRestrictiveKillSwitchPatch(patch)) {
+    const updated = await applyAutopilotKillSwitch(scope, patch, now)
 
+    if (!updated) throw conflictError()
+
+    return updated
+  }
   for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
-    const current = await autopilotSettings().findOne(lookup)
+    const current = await autopilotSettings().findOne({ ...scope, revision: patch.revision })
 
     if (!current) throw conflictError()
-    // Include revision, nextScanAt and scanLeaseId in the CAS filter so a concurrent update or
-    // scheduler claim cannot be overwritten silently; kill-switch patches retry against fresh state.
+    // A concurrent scheduler claim may have changed the lease without changing the revision.
     const casFilter = {
       teamId: scope.teamId,
       userId: scope.userId,

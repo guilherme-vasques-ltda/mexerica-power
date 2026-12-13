@@ -354,6 +354,7 @@ test('assisted requests send only the edited reply and locale to the proposal ro
     kind: 'autopilotSend',
     id,
     mode: 'auto',
+    authorization: { grantId: 'untrusted' },
     sender: { type: 'user', id: 'owner' },
     sessionId: 'other',
   } as const

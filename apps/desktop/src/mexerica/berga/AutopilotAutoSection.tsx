@@ -52,10 +52,14 @@ function AutoConsentBody({ limit }: { limit: number }) {
         )}
       </p>
       <p className="font-medium text-primary">
-        {t(
-          'Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.',
-          { limit },
-        )}
+        {limit === 1
+          ? t(
+              'Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.',
+            )
+          : t(
+              'Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.',
+              { limit },
+            )}
       </p>
     </div>
   )

@@ -913,6 +913,7 @@
   "Capacity Providers": "キャパシティープロバイダー",
   "Capacity providers": "キャパシティープロバイダー",
   "Capacity unavailable": "利用可能な容量なし",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "1日あたり最大1件、タスクごとのクールダウン付きで、おやすみ時間と集中モードを尊重します。いつでも一時停止またはオフにできます。",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "1日あたり最大{limit}件、タスクごとのクールダウン付きで、おやすみ時間と集中モードを尊重します。いつでも一時停止またはオフにできます。",
   "Captain ID (optional)": "Captain ID (optional)",
   "Card categories": "カードのカテゴリ",

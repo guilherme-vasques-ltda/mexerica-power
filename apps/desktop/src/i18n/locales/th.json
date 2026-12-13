@@ -913,6 +913,7 @@
   "Capacity Providers": "ผู้ให้บริการความจุ",
   "Capacity providers": "ผู้ให้บริการความจุ",
   "Capacity unavailable": "ความจุไม่พร้อมใช้งาน",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "จำกัดไม่เกิน 1 คำตอบต่อวันพร้อมระยะเว้นช่วงต่องาน โดยเคารพช่วงเวลาเงียบและโหมดโฟกัส คุณสามารถหยุดชั่วคราวหรือปิดได้ตลอดเวลา",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "จำกัดไม่เกิน {limit} คำตอบต่อวันพร้อมระยะเว้นช่วงต่องาน โดยเคารพช่วงเวลาเงียบและโหมดโฟกัส คุณสามารถหยุดชั่วคราวหรือปิดได้ตลอดเวลา",
   "Captain ID (optional)": "Captain ID (optional)",
   "Card categories": "หมวดหมู่การ์ด",

@@ -913,6 +913,7 @@
   "Capacity Providers": "Penyedia kapasitas",
   "Capacity providers": "Penyedia kapasitas",
   "Capacity unavailable": "Kapasitas tidak tersedia",
+  "Capped at 1 reply per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "Dibatasi hingga 1 balasan per hari dengan jeda per tugas, menghormati jam tenang dan mode Fokus. Anda dapat menjeda atau mematikannya kapan saja.",
   "Capped at {limit} replies per day with per-task cooldown, respecting quiet hours and Focus mode. You can pause or turn this off anytime.": "Dibatasi hingga {limit} balasan per hari dengan jeda per tugas, menghormati jam tenang dan mode Fokus. Anda dapat menjeda atau mematikannya kapan saja.",
   "Captain ID (optional)": "Captain ID (optional)",
   "Card categories": "Kategori kartu",

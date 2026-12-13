@@ -38,7 +38,7 @@ import type { AutoAuthorization } from './autopilot-auto-policy'
 import type { SafetyRefusal } from './autopilot-deliver-safety'
 import type { AutopilotSendResult, TurnLaunchDeps } from './autopilot-deliver-turn'
 import type { GateDeps } from './autopilot-gate'
-import type { AutopilotDeliveryMode, AutopilotProposalDoc } from './autopilot-store'
+import type { AutopilotDeliveryMode } from './autopilot-store'
 import type { Scope } from './proposal-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
 
@@ -58,11 +58,7 @@ export type DeliverDeps = TurnLaunchDeps & {
     scope: Scope,
     sessionId: string,
   ) => Promise<{ conversation: AgentConversation; messages: AgentMessage[] } | null>
-  recheckAutoAllowed: (
-    scope: Scope,
-    proposal: AutopilotProposalDoc,
-    now: Date,
-  ) => Promise<SafetyRefusal | null>
+  recheckAutoAllowed: typeof recheckAutoDeliveryAllowed
 }
 
 async function liveHasDeliveredMessage(
@@ -129,7 +125,7 @@ async function verifyClaimedHistory(input: {
   deps: DeliverDeps
   scope: Scope
   claim: SendClaim
-  mode: AutopilotDeliveryMode
+  consentAtMs?: number
   messageId: string
   gate: GateDeps
 }): Promise<HistoryCheck> {
@@ -156,8 +152,13 @@ async function verifyClaimedHistory(input: {
     proposal.lastHumanMessageId
   )
     return staleRefusal('This task has newer activity.')
-  if (input.mode === 'auto') {
-    const autoRefusal = await deps.recheckAutoAllowed(scope, proposal, deps.now())
+  if (input.consentAtMs !== undefined) {
+    const autoRefusal = await deps.recheckAutoAllowed(
+      scope,
+      proposal,
+      deps.now(),
+      input.consentAtMs,
+    )
 
     if (autoRefusal) return autoRefusal
   }
@@ -165,45 +166,34 @@ async function verifyClaimedHistory(input: {
   return { ok: true, history }
 }
 
-function consumeClaimedAutoGrant(input: {
+function resolveClaimedReply(input: {
   mode: AutopilotDeliveryMode
-  authorization: AutoAuthorization | undefined
+  authorization?: AutoAuthorization
   scope: Scope
   proposal: SendClaim['proposal']
-  replyText: string
+  reply?: string
+  locale?: string
   now: Date
-}): SafetyRefusal | null {
-  if (input.mode !== 'auto') return null
-  try {
-    const { _id: proposalId, sessionId, lastHumanMessageId, reasonCode } = input.proposal
+}): { ok: true; replyText: string; consentAtMs?: number } | SafetyRefusal {
+  if (input.mode === 'assisted') {
+    return { ok: true, replyText: normalizeReplyText(input.reply, input.proposal.suggestedReply) }
+  }
+  const { _id: proposalId, sessionId, lastHumanMessageId, reasonCode } = input.proposal
+  const { scope, locale } = input
+  const replyText = input.reply ?? ''
 
-    consumeAutoAuthorization(
+  try {
+    const consentAtMs = consumeAutoAuthorization(
       input.authorization,
-      {
-        scope: input.scope,
-        proposalId,
-        sessionId,
-        lastHumanMessageId,
-        reasonCode,
-        replyText: input.replyText,
-      },
+      { scope, proposalId, sessionId, lastHumanMessageId, reasonCode, replyText, locale },
       input.now,
     )
 
-    return null
+    return { ok: true, replyText, consentAtMs }
   } catch (error) {
-    const fallback = new AppError(
-      403,
-      'berga_autopilot_auto_unauthorized',
-      'Autonomous reply unauthorized.',
-    )
+    if (!(error instanceof AppError)) throw error
 
-    return {
-      ok: false,
-      outcome: 'refused_policy',
-      markStale: false,
-      error: error instanceof AppError ? error : fallback,
-    }
+    return { ok: false, outcome: 'refused_policy', markStale: false, error }
   }
 }
 
@@ -225,10 +215,10 @@ export async function deliverAutopilotReply(
   const deps: DeliverDeps = { ...defaultDeliverDeps, ...overrides }
   const gate: GateDeps = { ...defaultGateDeps, ...deps.gate, now: deps.now }
   const mode: AutopilotDeliveryMode = input.mode ?? 'assisted'
+  const { authorization, reply, locale } = input
 
-  if (mode === 'auto')
-    verifyAutoAuthorization(input.authorization, { scope, proposalId }, deps.now())
-  if (input.reply !== undefined) normalizeReplyText(input.reply, undefined)
+  if (mode === 'auto') verifyAutoAuthorization(authorization, { scope, proposalId }, deps.now())
+  else if (reply !== undefined) normalizeReplyText(reply, undefined)
   const claim = await deps.claimSend(scope, proposalId, deps.now())
   const { proposal, sendLeaseId } = claim
   let releaseRun: (() => void) | undefined
@@ -240,17 +230,18 @@ export async function deliverAutopilotReply(
   }
 
   try {
-    const replyText = normalizeReplyText(input.reply, proposal.suggestedReply)
-    const authRefusal = consumeClaimedAutoGrant({
+    const resolved = resolveClaimedReply({
       mode,
-      authorization: input.authorization,
+      authorization,
       scope,
       proposal,
-      replyText,
+      reply,
+      locale,
       now: deps.now(),
     })
 
-    if (authRefusal) return await refuse(authRefusal)
+    if (!resolved.ok) return await refuse(resolved)
+    const { replyText, consentAtMs } = resolved
     const messageId = autopilotMessageId(proposal._id)
 
     if (await deps.hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)) {
@@ -265,7 +256,14 @@ export async function deliverAutopilotReply(
 
     if (!acquired.ok) return await refuse(acquired)
     releaseRun = acquired.release
-    const verified = await verifyClaimedHistory({ deps, scope, claim, mode, messageId, gate })
+    const verified = await verifyClaimedHistory({
+      deps,
+      scope,
+      claim,
+      consentAtMs,
+      messageId,
+      gate,
+    })
 
     if (!verified.ok) {
       releaseRun()
@@ -281,7 +279,7 @@ export async function deliverAutopilotReply(
     settled = true
 
     return await startClaimedTurn(
-      { deps, scope, claim, mode, replyText, messageId, locale: input.locale, releaseRun },
+      { deps, scope, claim, mode, replyText, messageId, locale, releaseRun },
       verified.history,
     )
   } catch (error) {

@@ -5,6 +5,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'b
 import { Hono } from 'hono'
 import { Collection, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
@@ -23,6 +25,8 @@ import {
   releaseAutopilotSend,
   setupAutopilotAudit,
 } from './autopilot-audit'
+import { runAutonomousNudges } from './autopilot-auto'
+import { fixedAutoReply } from './autopilot-auto-policy'
 import { autopilotMessageId, deliverAutopilotReply } from './autopilot-deliver'
 import {
   CLAIM_LEASE_MS,
@@ -48,7 +52,8 @@ import {
   listOpenAutopilotDocs,
   setupAutopilot,
 } from './autopilot-store'
-import { MINUTE } from './brief-policy'
+import { localDay, MINUTE } from './brief-policy'
+import { briefPreferences } from './brief-store'
 import { createBergaRoutes } from './routes'
 
 import type { DeliverDeps } from './autopilot-deliver'
@@ -56,6 +61,7 @@ import type { AutopilotClassification } from './autopilot-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
+const testToken = () => 'test'
 const team = new ObjectId()
 const owner = new ObjectId()
 const otherOwner = new ObjectId()
@@ -571,26 +577,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
   })
 
   test.each([[true], [false]])(
-    'claim between PUT read and CAS, keeping schedule enabled = %j',
+    'claim immediately before PUT writes, keeping schedule enabled = %j',
     async (scheduleEnabled) => {
       await updateAutopilotSettings(scope, enabled, start)
-      const original = Reflect.get(Collection.prototype, 'findOne') as Collection['findOne']
+      const original = Reflect.get(
+        Collection.prototype,
+        'findOneAndUpdate',
+      ) as Collection['findOneAndUpdate']
       const leases: string[] = []
-      const intercept = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
-        this: Collection,
-        ...args: Parameters<Collection['findOne']>
-      ) {
-        const snapshot = await original.apply(this, args as never)
+      let claiming = false
+      const intercept = spyOn(Collection.prototype, 'findOneAndUpdate').mockImplementation(
+        async function (this: Collection, ...args: Parameters<Collection['findOneAndUpdate']>) {
+          if (this.collectionName === autopilotSettings().collectionName && !claiming) {
+            claiming = true
+            const claim = await claimDueAutopilotSchedule(due)
 
-        if (this.collectionName === autopilotSettings().collectionName && !leases.length) {
-          const claim = await claimDueAutopilotSchedule(due)
+            if (claim) leases.push(claim.scanLeaseId)
+          }
 
-          if (claim) leases.push(claim.scanLeaseId)
-        }
-
-        return snapshot
-      } as never)
-      // The PUT saw a future due time, which becomes stale before the write.
+          return original.apply(this, args as never)
+        } as never,
+      )
+      // A scheduler wins the lease immediately before the PUT writes.
       const putAt = new Date(due.getTime() - 1)
 
       try {
@@ -1021,4 +1029,323 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
       await hasRecentAutoSend(otherScope, sessionId, new Date(t0.getTime() - 60 * 60_000)),
     ).toBe(false)
   })
+
+  const autoPatch = {
+    revision: 0,
+    scheduleEnabled: true,
+    autonomousEnabled: true,
+    dailyAutoSendLimit: 3,
+  }
+  const at = new Date()
+  const consent = new Date(at.getTime() - MINUTE)
+
+  async function enableAuto() {
+    await briefPreferences().insertOne({ ...scope, quietStart: 0, quietEnd: 0, updatedAt: at })
+    await updateAutopilotSettings(scope, autoPatch, consent)
+
+    return openNudge(at)
+  }
+
+  test('concurrent restrictive writes never conflict or undo another switch', async () => {
+    await updateAutopilotSettings(scope, autoPatch, consent)
+    await updateAutopilotSettings(scope, { revision: 1, locale: 'es' }, at)
+    const switches = [{ paused: true }, { autonomousEnabled: false }, { scheduleEnabled: false }]
+    const writes = await Promise.allSettled(
+      Array.from({ length: 12 }, (_, i) =>
+        updateAutopilotSettings(padded, { revision: 1, ...switches[i % 3] }, at),
+      ),
+    )
+
+    expect(writes.filter((w) => w.status === 'rejected')).toHaveLength(0)
+    const stored = await autopilotSettings().findOne(scope)
+
+    expect(stored).toMatchObject({
+      paused: true,
+      scheduleEnabled: false,
+      autonomousEnabled: false,
+      revision: 14,
+      locale: 'es',
+    })
+    expect(stored?.autonomousEnabledAt).toBeUndefined()
+    expect(stored?.nextScanAt).toBeUndefined()
+  })
+
+  test('replicas share a local midnight, refund floor and exact consent even with budget left', async () => {
+    const zone = 'America/Sao_Paulo'
+    const before = new Date('2026-12-14T02:59:59.999Z')
+    const after = new Date(before.getTime() + 1)
+    const yesterday = localDay(before, zone)
+    const today = localDay(after, zone)
+    const fresh = new Date(after.getTime() + 1)
+
+    await updateAutopilotSettings(scope, autoPatch, before)
+    await updateAutopilotSettings(padded, { revision: 0, autonomousEnabled: false }, after)
+    expect((await autopilotSettings().findOne(scope))?.autonomousEnabledAt).toBeUndefined()
+    await updateAutopilotSettings(scope, { revision: 2, autonomousEnabled: true }, fresh)
+    expect(await reserveAutoSendSlot(scope, today, before, fresh)).toBe(false)
+    const race = async (day: string) =>
+      Promise.all(
+        Array.from({ length: 32 }, (_, i) =>
+          reserveAutoSendSlot(i % 2 ? padded : scope, day, fresh, fresh),
+        ),
+      )
+
+    expect((await race(yesterday)).filter(Boolean)).toHaveLength(3)
+    expect((await race(today)).filter(Boolean)).toHaveLength(3)
+    expect((await race(yesterday)).some(Boolean)).toBe(false)
+    await refundAutoSendSlot(scope, yesterday, fresh)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({
+      autoSendsDay: today,
+      autoSendsToday: 3,
+    })
+    await Promise.all(Array.from({ length: 16 }, () => refundAutoSendSlot(padded, today, fresh)))
+    expect((await readAutopilotSettings(scope, fresh)).autoSendsToday).toBe(0)
+    expect((await readAutopilotSettings(scope, fresh)).lastAutoSendAt).toBeUndefined()
+    await recordAutoSendSuccess(scope, fresh)
+    await recordAutoSendSuccess(padded, before)
+    expect((await readAutopilotSettings(scope, fresh)).lastAutoSendAt).toBe(fresh.toISOString())
+  })
+
+  for (const change of [
+    'pause',
+    'schedule',
+    'disable',
+    'focus',
+    'quiet',
+    'flag',
+    'reconsent',
+    'clock skew',
+  ] as const) {
+    test(`rechecks ${change} after reservation under lock and refunds the unlaunched turn`, async () => {
+      const { id } = await enableAuto()
+      const prevFlag = process.env.MEXERICA_BERGA_AUTOPILOT_AUTO
+      const previous = config.mexericaBergaAutopilot
+      const restoreFlag = () => {
+        config.mexericaBergaAutopilot = previous
+        if (prevFlag === undefined) delete process.env.MEXERICA_BERGA_AUTOPILOT_AUTO
+        else process.env.MEXERICA_BERGA_AUTOPILOT_AUTO = prevFlag
+      }
+      let releases = 0
+      const release = () => {
+        releases++
+      }
+      let launches = 0
+      let failure: unknown
+      const deps: Partial<DeliverDeps> = {
+        now: () => at,
+        claimSessionRun: async () => {
+          expect((await readAutopilotSettings(scope, at)).autoSendsToday).toBe(1)
+          if (change === 'pause')
+            await updateAutopilotSettings(scope, { revision: 0, paused: true }, at)
+          if (change === 'schedule')
+            await updateAutopilotSettings(scope, { revision: 0, scheduleEnabled: false }, at)
+          if (change === 'disable')
+            await updateAutopilotSettings(scope, { revision: 0, autonomousEnabled: false }, at)
+          if (change === 'focus')
+            await briefPreferences().updateOne(scope, { $set: { focus: true } })
+          if (change === 'quiet')
+            await briefPreferences().updateOne(scope, {
+              $set: {
+                quietStart: 0,
+                quietEnd: 1439,
+                timeZone: at.getUTCHours() === 23 ? 'Asia/Tokyo' : 'UTC',
+              },
+            })
+          if (change === 'flag') {
+            process.env.MEXERICA_BERGA_AUTOPILOT_AUTO = 'false'
+            config.mexericaBergaAutopilot = mexericaBergaAutopilotConfig()
+            expect((await readAutopilotSettings(padded, at)).autonomousEnabled).toBe(false)
+            expect((await autopilotSettings().findOne(scope))?.autonomousEnabled).toBe(true)
+          }
+          if (change === 'reconsent' || change === 'clock skew') {
+            await updateAutopilotSettings(scope, { revision: 0, autonomousEnabled: false }, at)
+            await updateAutopilotSettings(
+              scope,
+              { revision: 2, autonomousEnabled: true },
+              new Date(at.getTime() + (change === 'clock skew' ? -1 : 1)),
+            )
+          }
+
+          return release
+        },
+        signToken: testToken,
+        runTurn: () => {
+          launches++
+
+          return Promise.resolve({ status: 'failed' })
+        },
+      }
+
+      try {
+        const result = await runAutonomousNudges(padded, [id], 'en', {
+          now: () => at,
+          deliver: async (s, key, input) => {
+            try {
+              return await deliverAutopilotReply(s, key, input, deps)
+            } catch (error) {
+              failure = error
+              throw error
+            }
+          },
+        })
+
+        expect(result).toEqual({ sent: 0, refused: 1 })
+        expect(failure).toMatchObject({ status: 409, code: 'berga_autopilot_auto_paused' })
+        expect(launches).toBe(0)
+        expect(releases).toBe(1)
+        const proposal = await autopilotProposals().findOne({ _id: id })
+
+        expect(proposal?.status).toBe('open')
+        expect(proposal?.sendLeaseId).toBeUndefined()
+        const stored = await autopilotSettings().findOne(scope)
+
+        expect(stored?.autoSendsToday).toBe(0)
+        expect(stored?.lastAutoSendAt).toBeUndefined()
+        expect(await listAutopilotAudit(scope)).toMatchObject([
+          { mode: 'auto', outcome: 'refused_policy', detailCode: 'berga_autopilot_auto_paused' },
+        ])
+      } finally {
+        restoreFlag()
+      }
+    })
+  }
+
+  test('auto turn persists a server template, cannot start a second diagnostic, and survives lost audit', async () => {
+    const { id, sessionId } = await enableAuto()
+    const turns: Parameters<DeliverDeps['runTurn']>[0][] = []
+    const deps: Partial<DeliverDeps> = {
+      now: () => at,
+      signToken: testToken,
+      recordAudit: () => Promise.reject(new Error('audit unavailable')),
+      runTurn: async (params) => {
+        turns.push(params)
+        const message = params.messages.at(-1)!
+        const [ownerRow, assistant] = pair(sessionId, 'next', 'Continue again?')
+
+        await agentMessages().insertMany([
+          {
+            ...ownerRow!,
+            messageId: message.id,
+            parts: message.parts,
+            metadata: message.metadata as AgentMessage['metadata'],
+            index: 2,
+          },
+          { ...assistant!, index: 3 },
+        ])
+        params.frameSink?.frame('data: {"type":"phase","phase":"connecting-model"}\n\n')
+
+        return { status: 'completed' }
+      },
+    }
+    const run = (ids: string[]) =>
+      runAutonomousNudges(scope, ids, 'pt-BR', {
+        now: () => at,
+        deliver: (s, key, input) => deliverAutopilotReply(s, key, input, deps),
+      })
+
+    expect(await run([id])).toEqual({ sent: 1, refused: 0 })
+    expect(turns[0]).toMatchObject({ origin: 'trigger', source: 'agent.resource' })
+    expect(turns[0]?.messages.at(-1)).toMatchObject({
+      parts: [{ type: 'text', text: fixedAutoReply('awaiting_confirmation', 'pt-BR') }],
+      metadata: { source: 'agent.resource', sender: { id: 'berga-autopilot:auto' } },
+    })
+    expect((await readAutopilotSettings(scope, at)).lastAutoSendAt).toBe(at.toISOString())
+    expect(await listAutopilotAudit(scope)).toHaveLength(0)
+    expect(await hasRecentAutoSend(padded, sessionId, at)).toBe(true)
+    expect(await hasRecentAutoSend(otherScope, sessionId, at)).toBe(false)
+    expect(await hasRecentAutoSend({ ...scope, teamId: otherScope.userId }, sessionId, at)).toBe(
+      false,
+    )
+    expect(await hasRecentAutoSend(scope, randomUUID(), at)).toBe(false)
+    const created: string[] = []
+    const check = () =>
+      runAutopilotDiagnostic(scope, 'en', {
+        now: () => at,
+        classify: () => Promise.resolve(sampleNudge),
+        onCreated: (key) => created.push(key),
+      })
+
+    expect(await check()).toMatchObject({ checked: 0, created: 0, proposals: [] })
+    expect(await run(created)).toEqual({ sent: 0, refused: 0 })
+    expect(turns).toHaveLength(1)
+    const [human, reply] = pair(sessionId, 'verified', 'Run tests?')
+
+    await agentMessages().insertMany([
+      { ...human!, index: 4 },
+      { ...reply!, index: 5 },
+    ])
+    expect(await check()).toMatchObject({ checked: 1, created: 1 })
+    expect(await run(created)).toEqual({ sent: 0, refused: 1 })
+    expect(await listAutopilotAudit(scope)).toMatchObject([{ outcome: 'refused_cooldown' }])
+    expect(turns).toHaveLength(1)
+  })
+
+  test('a timed-out auto turn consumes budget and keeps cooldown even if the audit write fails', async () => {
+    const { id, sessionId } = await enableAuto()
+    const turn = Promise.withResolvers<{ status: 'completed' }>()
+    const cleaned = Promise.withResolvers<undefined>()
+    const deps: Partial<DeliverDeps> = {
+      now: () => at,
+      acceptTimeoutMs: 10,
+      signToken: testToken,
+      runTurn: () => turn.promise,
+      recordAudit: async (s, entry, now) => {
+        if (entry.outcome === 'timed_out') {
+          using insert = spyOn(Collection.prototype, 'insertOne').mockRejectedValueOnce(
+            new Error('audit unavailable'),
+          )
+          try {
+            await recordAutopilotAudit(s, entry, now)
+          } finally {
+            expect(insert).toHaveBeenCalledTimes(1)
+          }
+        } else {
+          await recordAutopilotAudit(s, entry, now)
+          cleaned.resolve(undefined)
+        }
+      },
+    }
+    const result = await runAutonomousNudges(scope, [id], 'en', {
+      now: () => at,
+      deliver: (s, key, input) => deliverAutopilotReply(s, key, input, deps),
+    }).finally(() => turn.resolve({ status: 'completed' }))
+
+    await cleaned.promise
+    expect(result).toEqual({ sent: 0, refused: 1 })
+    const settings = await readAutopilotSettings(scope, at)
+
+    expect(settings.autoSendsToday).toBe(1)
+    expect(settings.lastAutoSendAt).toBeUndefined()
+    expect(await listAutopilotAudit(scope)).toMatchObject([{ outcome: 'failed_delivery' }])
+    expect(await hasRecentAutoSend(padded, sessionId, at)).toBe(true)
+    expect(await hasRecentAutoSend(scope, sessionId, new Date(at.getTime() + 1))).toBe(false)
+    expect(await hasRecentAutoSend(otherScope, sessionId, at)).toBe(false)
+  })
+
+  for (const outcome of ['sent_auto', 'timed_out'] as const) {
+    test(`audit-only ${outcome} cooldown is scoped and expires`, async () => {
+      const sessionId = randomUUID()
+
+      await recordAutopilotAudit(
+        padded,
+        {
+          proposalId: randomUUID(),
+          sessionId,
+          lastHumanMessageId: 'human',
+          taskTitle: 'Auto',
+          mode: 'auto',
+          outcome,
+          reasonCode: 'transient_failure',
+        },
+        at,
+      )
+      expect(await hasRecentAutoSend(padded, sessionId, at)).toBe(true)
+      expect(await hasRecentAutoSend(otherScope, sessionId, at)).toBe(false)
+      expect(await hasRecentAutoSend({ ...scope, teamId: otherScope.userId }, sessionId, at)).toBe(
+        false,
+      )
+      expect(await hasRecentAutoSend(scope, randomUUID(), at)).toBe(false)
+      expect(await hasRecentAutoSend(scope, sessionId, new Date(at.getTime() + 1))).toBe(false)
+    })
+  }
 })

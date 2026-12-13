@@ -6,7 +6,11 @@ import { db } from '@/lib/db'
 import { DEFAULT_DAILY_AUTO_SEND_LIMIT, normalizeAutopilotScope } from './autopilot-settings-policy'
 import { MINUTE } from './brief-policy'
 
-import type { AutopilotSettingsDoc, AutopilotSkipReason } from './autopilot-settings-policy'
+import type {
+  AutopilotSettingsDoc,
+  AutopilotSettingsPatch,
+  AutopilotSkipReason,
+} from './autopilot-settings-policy'
 import type { Scope } from './proposal-store'
 
 export const CLAIM_LEASE_MS = 15 * MINUTE
@@ -27,6 +31,36 @@ export type FinishClaimInput = {
 
 export const autopilotSettings = () =>
   db().collection<AutopilotSettingsDoc>('mexerica_berga_autopilot_settings')
+
+// Only write restrictive fields. Concurrent pauses and revocations must compose without CAS retries.
+export async function applyAutopilotKillSwitch(
+  scope: Scope,
+  patch: AutopilotSettingsPatch,
+  now: Date,
+): Promise<AutopilotSettingsDoc | null> {
+  const disable = patch.scheduleEnabled === false
+  const pause = patch.paused === true
+  const revoke = disable || patch.autonomousEnabled === false
+
+  return autopilotSettings().findOneAndUpdate(
+    normalizeAutopilotScope(scope),
+    {
+      $set: {
+        ...(disable ? { scheduleEnabled: false } : {}),
+        ...(pause ? { paused: true } : {}),
+        ...(revoke ? { autonomousEnabled: false } : {}),
+        ...(patch.locale ? { locale: patch.locale } : {}),
+      },
+      $unset: {
+        ...(disable || pause ? { nextScanAt: '', scanLeaseId: '' } : {}),
+        ...(revoke ? { autonomousEnabledAt: '' } : {}),
+      },
+      $inc: { revision: 1 },
+      $max: { updatedAt: now },
+    },
+    { returnDocument: 'after' },
+  )
+}
 
 export async function claimDueAutopilotSchedule(now = new Date()): Promise<ClaimedSchedule | null> {
   const scanLeaseId = randomUUID()

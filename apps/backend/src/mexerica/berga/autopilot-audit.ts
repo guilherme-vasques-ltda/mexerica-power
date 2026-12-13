@@ -96,7 +96,7 @@ export async function recordAutopilotAudit(
 ): Promise<void> {
   const normalized = normalizeAutopilotScope(scope)
 
-  await autopilotAudit().insertOne({
+  const entry: AutopilotAuditDoc = {
     _id: randomUUID(),
     teamId: normalized.teamId,
     userId: normalized.userId,
@@ -112,7 +112,20 @@ export async function recordAutopilotAudit(
     ...(input.replyChars !== undefined ? { replyChars: input.replyChars } : {}),
     createdAt: now,
     purgeAt: new Date(now.getTime() + AUDIT_RETENTION_MS),
-  })
+  }
+
+  try {
+    await autopilotAudit().insertOne(entry)
+  } catch (error) {
+    // A timed-out turn has no sentAt receipt. Preserve its cooldown if the audit is lost.
+    if (input.mode === 'auto' && input.outcome === 'timed_out') {
+      await autopilotProposals().updateOne(
+        { ...normalized, _id: input.proposalId, sessionId: input.sessionId },
+        { $max: { autoTimedOutAt: now } },
+      )
+    }
+    throw error
+  }
 }
 
 export async function listAutopilotAudit(
@@ -168,8 +181,10 @@ export async function hasRecentAutoSend(
         teamId,
         userId,
         sessionId,
-        deliveryMode: 'auto',
-        sentAt: { $gte: since },
+        $or: [
+          { deliveryMode: 'auto', sentAt: { $gte: since } },
+          { autoTimedOutAt: { $gte: since } },
+        ],
       },
       { projection: { _id: 1 } },
     ),
