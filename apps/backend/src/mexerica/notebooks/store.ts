@@ -48,8 +48,14 @@ export type NotebookEntry = Pick<
   purged?: boolean
   hybridVector?: HybridVector
   /** A project's notebook (MEP-501): who reads it follows the project, not a reader snapshot. */
-  audience?: 'project'
+  audience?: 'project' | 'me'
   projectId?: string
+  /** A "só eu" note (MEP-501): AES-256-GCM on the author's device; `text` stays empty. */
+  sealed?: true
+  ciphertext?: string
+  nonce?: string
+  keyId?: string
+  alg?: string
 }
 
 export const entries = () => db().collection<NotebookEntry>('mexerica_notebook_entries')

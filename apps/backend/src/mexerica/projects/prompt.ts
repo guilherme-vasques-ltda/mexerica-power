@@ -12,8 +12,8 @@ import { noteTarget } from './notes'
 import { homeFolder, repoFolder } from './schema'
 import { mongoProjectStore } from './store'
 
-import type { ProjectDoc } from './schema'
 import type { Sharing } from './conversation'
+import type { ProjectDoc } from './schema'
 import type { ProjectStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -149,7 +149,7 @@ export async function projectBlock(
 
     if (!project || !canSeeProject(project, conversation.userId)) return ''
     // A project that stopped being the team's no longer reaches a chat others talk in.
-    if (project.visibility !== 'team' && othersTalkTo(conversation as Sharing)) return ''
+    if (project.visibility !== 'team' && othersTalkTo(conversation)) return ''
 
     const notes = await readNotes(conversation, project).catch(() => [])
 
