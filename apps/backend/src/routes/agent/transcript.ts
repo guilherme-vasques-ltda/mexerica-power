@@ -276,12 +276,10 @@ export function serializeConversationDoc(
     watcherIds: _watcherIds,
     memberArchivedAt: _memberArchivedAt,
     groupPhoto: _groupPhoto,
-    // Sent as the open requests only. pendingDecision is the field documents
-    // kept before inputRequests; it is no longer read or sent.
+    // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
-    // Read only by entity-ref resolve.
-    closedInputRequests: _closedInputRequests,
+    closedInputRequests: _closedInputRequests, // Only used to resolve entity references.
     // Sent as the line each answered card shows, never the answer it holds.
     waitingAnswers,
     ...rest
