@@ -97,7 +97,11 @@ useDb({
   db: () =>
     ({
       collection: () => ({
-        findOne: () => Promise.resolve(null), // No protected coordinator session in this fixture.
+        // The open request, read before it is closed; no protected coordinator session in this fixture.
+        findOne: async (filter: Record<string, unknown>) =>
+          filter['inputRequests.id']
+            ? { inputRequests: [{ id: filter['inputRequests.id'], question: 'Q' }] }
+            : null,
         updateOne: async (filter: Record<string, unknown>) => {
           // A real write takes longer than the response's own microtasks.
           await new Promise((resolve) => setTimeout(resolve, 5))

@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { getAgentStats, isTimeZone } from '@/lib/agent/agent-stats'
 import { boxUsageView } from '@/lib/agent/devices/box-instabox-limit'
 import { listBoxUsageHistory } from '@/lib/agent/devices/box-usage-history'
+import { entityRef, resolveEntityRefs } from '@/lib/agent/entity-refs'
 import { ACTIVITY_RANGES, getTeamActivity, withOwnTitles } from '@/lib/agent/team-activity'
 import { usageNames } from '@/lib/agent/usage-names'
 import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usage-query'
@@ -219,6 +221,18 @@ teamScoped.get(
     }),
   ),
   async (c) => c.json(await listBoxUsageHistory(c.get('teamId'), c.req.valid('query').range)),
+)
+// What the objects a message points to are now, for the viewer (#6602).
+teamScoped.post(
+  '/entity-refs/resolve',
+  zv('json', z.object({ refs: z.array(entityRef).max(50) }).strict()),
+  async (c) =>
+    c.json({
+      refs: await resolveEntityRefs(c.req.valid('json').refs, {
+        userId: c.get('userId'),
+        teamId: c.get('teamId'),
+      }),
+    }),
 )
 teamScoped.route('/favorites', sidebarFavoritesRoutes)
 teamScoped.route('/home-layout', homeLayoutRoutes)

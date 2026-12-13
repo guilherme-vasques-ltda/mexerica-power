@@ -13,6 +13,8 @@ export type ProviderDraft = {
   kind: ProviderKind
   baseUrl: string
   resource: string
+  project: string
+  location: string
   apiKey: string | null
   models: string
   name: string
@@ -65,13 +67,17 @@ export function providerDraft(
   openCode = false,
 ) {
   const azure = saved?.type === 'azure'
+  const cloud = saved?.type === 'google-cloud'
   const migrate = openCode && saved && (azure || (!saved.type && !isLoopbackUrl(saved.baseUrl)))
 
   return {
     kind: migrate ? 'openai-chat' : saved ? (saved.type ?? 'openai') : (kind ?? 'openai'),
-    baseUrl: saved && !azure ? saved.baseUrl : '',
+    baseUrl: saved && !azure && !cloud ? saved.baseUrl : '',
     resource: saved && azure ? new URL(saved.baseUrl).hostname.split('.')[0] : '',
-    apiKey: saved && !migrate ? null : '',
+    project: saved?.project ?? '',
+    location: saved?.location ?? 'global',
+    // Google Cloud keeps no key, so a switch back to the Gemini API asks for one.
+    apiKey: saved && !migrate && !cloud ? null : '',
     models: saved?.models.join('\n') ?? '',
     name: saved?.name ?? '',
   } satisfies ProviderDraft
@@ -80,6 +86,15 @@ export function providerDraft(
 /** What Save and Test connection send. */
 export function draftValue(draft: ProviderDraft): CustomProviderInput {
   const azure = draft.kind === 'azure'
+
+  if (draft.kind === 'google-cloud')
+    return {
+      baseUrl: '',
+      models: [],
+      type: 'google-cloud',
+      project: draft.project.trim(),
+      location: draft.location.trim(),
+    }
 
   return {
     baseUrl: azure ? `https://${draft.resource.trim()}.openai.azure.com` : draft.baseUrl.trim(),
@@ -95,14 +110,16 @@ export function draftValue(draft: ProviderDraft): CustomProviderInput {
 
 /** Nothing to send yet: the address is empty or breaks the rule shown under it. */
 export const draftIncomplete = (draft: ProviderDraft, forTest = false, openCode = false) =>
-  draft.kind === 'azure'
-    ? !draft.resource.trim() || resourceProblem(draft.resource) !== undefined
-    : !draft.baseUrl.trim() ||
-      urlProblem(draft.baseUrl, compatibleKind(draft.kind)) !== undefined ||
-      (openCode &&
-        draft.kind === 'openai' &&
-        (!isLoopbackUrl(draft.baseUrl) || !draft.models.trim())) ||
-      (compatibleKind(draft.kind) &&
-        (!draft.name.trim() ||
-          (draft.apiKey !== null && !draft.apiKey.trim()) ||
-          (!forTest && !draft.models.trim())))
+  draft.kind === 'google-cloud'
+    ? !draft.project.trim()
+    : draft.kind === 'azure'
+      ? !draft.resource.trim() || resourceProblem(draft.resource) !== undefined
+      : !draft.baseUrl.trim() ||
+        urlProblem(draft.baseUrl, compatibleKind(draft.kind)) !== undefined ||
+        (openCode &&
+          draft.kind === 'openai' &&
+          (!isLoopbackUrl(draft.baseUrl) || !draft.models.trim())) ||
+        (compatibleKind(draft.kind) &&
+          (!draft.name.trim() ||
+            (draft.apiKey !== null && !draft.apiKey.trim()) ||
+            (!forTest && !draft.models.trim())))
