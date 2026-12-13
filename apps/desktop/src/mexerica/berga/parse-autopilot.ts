@@ -3,9 +3,14 @@ import { isRaw, list, present, text } from './parse-raw.ts'
 import {
   AUTOPILOT_AUDIT_OUTCOMES,
   AUTOPILOT_CONFIDENCES,
+  AUTOPILOT_COOLDOWN_OPTIONS,
+  AUTOPILOT_DEFAULT_COOLDOWN_MINUTES,
+  AUTOPILOT_DEFAULT_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_DELIVERY_MODES,
   AUTOPILOT_INTERVAL_OPTIONS,
+  AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
+  AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
   AUTOPILOT_PROPOSAL_ID,
   AUTOPILOT_REASON_CODES,
@@ -142,17 +147,60 @@ function parseDailyScanLimit(value: unknown): number {
   return value
 }
 
+function parseAutoBounds(
+  raw: Raw,
+  scheduleEnabled: boolean,
+): Pick<
+  AutopilotSettings,
+  | 'autonomousEnabled'
+  | 'dailyAutoSendLimit'
+  | 'cooldownMinutes'
+  | 'autoSendsToday'
+  | 'autoSendsRemainingToday'
+> {
+  const limitRaw = raw.dailyAutoSendLimit
+  const dailyAutoSendLimit =
+    typeof limitRaw === 'number' &&
+    Number.isSafeInteger(limitRaw) &&
+    limitRaw >= AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT &&
+    limitRaw <= AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT
+      ? limitRaw
+      : AUTOPILOT_DEFAULT_DAILY_AUTO_SEND_LIMIT
+  const cooldownMinutes =
+    AUTOPILOT_COOLDOWN_OPTIONS.find((entry) => entry === raw.cooldownMinutes) ??
+    AUTOPILOT_DEFAULT_COOLDOWN_MINUTES
+  const autoSendsToday = nonNegativeInt(raw.autoSendsToday)
+  const rem = raw.autoSendsRemainingToday
+  const autoSendsRemainingToday =
+    typeof rem === 'number' && Number.isSafeInteger(rem) && rem >= 0
+      ? rem
+      : Math.max(0, dailyAutoSendLimit - autoSendsToday)
+
+  return {
+    autonomousEnabled: scheduleEnabled && raw.autonomousEnabled === true,
+    dailyAutoSendLimit,
+    cooldownMinutes,
+    autoSendsToday,
+    autoSendsRemainingToday,
+  }
+}
+
 function parseScheduleOptionalMeta(
   raw: Raw,
-): Pick<AutopilotSettings, 'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'> {
+): Pick<
+  AutopilotSettings,
+  'nextScanAt' | 'lastScanAt' | 'lastAutoSendAt' | 'lastSkipReason' | 'lastSkipAt'
+> {
   const nextScanAt = nonEmpty(raw.nextScanAt)
   const lastScanAt = nonEmpty(raw.lastScanAt)
+  const lastAutoSendAt = nonEmpty(raw.lastAutoSendAt)
   const lastSkipReason = AUTOPILOT_SKIP_REASONS.find((entry) => entry === raw.lastSkipReason)
   const lastSkipAt = nonEmpty(raw.lastSkipAt)
 
   return {
     ...(nextScanAt ? { nextScanAt } : {}),
     ...(lastScanAt ? { lastScanAt } : {}),
+    ...(lastAutoSendAt ? { lastAutoSendAt } : {}),
     ...(lastSkipReason ? { lastSkipReason } : {}),
     ...(lastSkipAt ? { lastSkipAt } : {}),
   }
@@ -183,6 +231,7 @@ export function parseAutopilotSettings(raw: unknown): AutopilotSettings {
     dailyScanLimit,
     scansToday,
     scansRemainingToday,
+    ...parseAutoBounds(raw, raw.scheduleEnabled),
     revision,
     quietNow: raw.quietNow === true,
     focusNow: raw.focusNow === true,

@@ -1,11 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
+import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
 
 import { privateAppTask } from '../internal-audience'
 
+import { evaluateAutoEligibility } from './autopilot-auto-policy'
 import { buildExcerpt } from './autopilot-excerpt'
 import { isBaseEligible } from './autopilot-gate'
+import { readAutopilotSettingsDoc } from './autopilot-settings'
+import { inQuietHours } from './brief-policy'
+import { readPreferences } from './brief-store'
 
 import type { AutopilotAuditOutcome, RecordAutopilotAuditInput, SendClaim } from './autopilot-audit'
 import type { GateDeps } from './autopilot-gate'
@@ -22,45 +28,39 @@ export type SafetyRefusal = {
   error: AppError
 }
 
-export const busyRefusal = (
-  detail = 'This task is busy or has queued messages.',
-): SafetyRefusal => ({
-  ok: false,
-  outcome: 'refused_busy',
-  markStale: false,
-  error: new AppError(409, 'berga_autopilot_busy', detail),
-})
+const makeRefusal = (
+  outcome: AutopilotAuditOutcome,
+  markStale: boolean,
+  error: AppError,
+): SafetyRefusal => ({ ok: false, outcome, markStale, error })
 
-export const unavailableRefusal = (): SafetyRefusal => ({
-  ok: false,
-  outcome: 'refused_unavailable',
-  markStale: false,
-  error: new AppError(
-    503,
-    'berga_autopilot_unavailable',
-    'Could not confirm this task is idle right now.',
-  ),
-})
+export const busyRefusal = (detail = 'This task is busy or has queued messages.') =>
+  makeRefusal('refused_busy', false, new AppError(409, 'berga_autopilot_busy', detail))
 
-export const privacyRefusal = (): SafetyRefusal => ({
-  ok: false,
-  outcome: 'refused_privacy',
-  markStale: true,
-  error: new AppError(
-    409,
-    'berga_autopilot_privacy_changed',
-    'This task is no longer private or has Full Access enabled.',
-  ),
-})
+export const unavailableRefusal = () =>
+  makeRefusal(
+    'refused_unavailable',
+    false,
+    new AppError(
+      503,
+      'berga_autopilot_unavailable',
+      'Could not confirm this task is idle right now.',
+    ),
+  )
 
-export const staleRefusal = (
-  detail = 'This task changed since the diagnostic check.',
-): SafetyRefusal => ({
-  ok: false,
-  outcome: 'refused_stale',
-  markStale: true,
-  error: new AppError(409, 'berga_autopilot_stale', detail),
-})
+export const privacyRefusal = () =>
+  makeRefusal(
+    'refused_privacy',
+    true,
+    new AppError(
+      409,
+      'berga_autopilot_privacy_changed',
+      'This task is no longer private or has Full Access enabled.',
+    ),
+  )
+
+export const staleRefusal = (detail = 'This task changed since the diagnostic check.') =>
+  makeRefusal('refused_stale', true, new AppError(409, 'berga_autopilot_stale', detail))
 
 export function normalizeReplyText(
   reply: string | undefined,
@@ -234,4 +234,63 @@ export async function inspectDeliverySafety(
     return staleRefusal('This task has newer activity.')
 
   return { ok: true, links }
+}
+
+const policyError = (status: 403 | 409, code: string, message: string) =>
+  makeRefusal('refused_policy', false, new AppError(status, code, message))
+
+function hasActiveAutoConsent(
+  settings: Awaited<ReturnType<typeof readAutopilotSettingsDoc>>,
+  brief: Awaited<ReturnType<typeof readPreferences>>,
+  now: Date,
+): settings is NonNullable<typeof settings> & { autonomousEnabledAt: Date } {
+  return Boolean(
+    settings?.scheduleEnabled &&
+    !settings.paused &&
+    settings.autonomousEnabled &&
+    settings.autonomousEnabledAt &&
+    !brief.preferences.focus &&
+    !inQuietHours(brief.preferences, now),
+  )
+}
+
+/**
+ * Final pre-launch check for `auto` mode after acquiring the session lock: ensures the kill-switch,
+ * global flag, quiet hours, Focus mode, consent timestamp, and hard eligibility still hold.
+ */
+export async function recheckAutoDeliveryAllowed(
+  scope: Scope,
+  proposal: AutopilotProposalDoc,
+  now: Date,
+  consentAtMs: number,
+): Promise<SafetyRefusal | null> {
+  const paused = () =>
+    policyError(
+      409,
+      'berga_autopilot_auto_paused',
+      'Bounded autonomous replies are no longer active.',
+    )
+
+  if (!config.mexericaBergaAutopilot.autonomousEnabled || isShuttingDown()) return paused()
+  const [settings, brief] = await Promise.all([
+    readAutopilotSettingsDoc(scope),
+    readPreferences(scope),
+  ])
+
+  if (
+    !hasActiveAutoConsent(settings, brief, now) ||
+    settings.autonomousEnabledAt.getTime() !== consentAtMs
+  )
+    return paused()
+  const eligible = evaluateAutoEligibility(proposal, settings.autonomousEnabledAt, {
+    allowClaimedSending: true,
+  })
+
+  return eligible.ok
+    ? null
+    : policyError(
+        403,
+        'berga_autopilot_auto_unauthorized',
+        'Proposal is not eligible for autonomous reply.',
+      )
 }

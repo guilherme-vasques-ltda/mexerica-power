@@ -1,7 +1,7 @@
 // Calendar, Reminders and Notes end to end on the server's side (MEP-194): the bot's tool, the
 // grant, the card, the idempotency key and the Mac's tunnel up to the frame the Desktop reads, with
 // fixtures.
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { attachRuntimeTunnel } from '@/lib/agent/devices/local-runtime/holder'
@@ -59,6 +59,13 @@ type Answer = (frame: Frame) => unknown
 /** An answer, the stream closed without one, or no answer at all. */
 type Reply = Answer | 'close' | 'silent'
 
+type OpenedTunnel = Awaited<ReturnType<typeof attachRuntimeTunnel>>
+const openedTunnels: OpenedTunnel[] = []
+
+afterEach(() => {
+  while (openedTunnels.length > 0) openedTunnels.pop()?.closed()
+})
+
 /**
  * A Mac on a real tunnel; its Desktop answers each call frame with `answer` (a list goes out as
  * one frame each), or not at all, and with `thenClose` closes the stream right after answering, as
@@ -68,7 +75,7 @@ async function mac(answer: Reply, thenClose = false, refuse?: { code?: number })
   const bus = createLocalTunnelBus()
   const presence = createMemoryPresenceStore()
   const sent: Frame[] = []
-  const holder: { tunnel?: Awaited<ReturnType<typeof attachRuntimeTunnel>> } = {}
+  const holder: { tunnel?: OpenedTunnel } = {}
   const reply = (frame: unknown) => holder.tunnel?.receive(JSON.stringify(frame))
   const onFrame = (frame: BackendFrame) => {
     const body = frame as { t: string; s?: string; d?: string }
@@ -104,6 +111,7 @@ async function mac(answer: Reply, thenClose = false, refuse?: { code?: number })
     { send: onFrame, close: () => null },
     { bus, presence, isMember: () => Promise.resolve(true), heartbeatMs: 60_000 },
   )
+  openedTunnels.push(holder.tunnel)
   holder.tunnel.receive(JSON.stringify({ t: 'status', status: { agents: {} } }))
   holder.tunnel.receive(JSON.stringify({ t: 'pong' }))
   await wait()

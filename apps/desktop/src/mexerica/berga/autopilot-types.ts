@@ -25,6 +25,9 @@ export const AUTOPILOT_AUDIT_OUTCOMES = [
   'refused_privacy',
   'refused_unavailable',
   'refused_duplicate',
+  'refused_policy',
+  'refused_cooldown',
+  'refused_budget',
   'failed_delivery',
 ] as const
 export type AutopilotAuditOutcome = (typeof AUTOPILOT_AUDIT_OUTCOMES)[number]
@@ -75,6 +78,13 @@ export type AutopilotIntervalMinutes = (typeof AUTOPILOT_INTERVAL_OPTIONS)[numbe
 export const AUTOPILOT_DAILY_SCAN_OPTIONS = [4, 8, 12, 24] as const
 export const AUTOPILOT_MIN_DAILY_SCAN_LIMIT = 1
 export const AUTOPILOT_MAX_DAILY_SCAN_LIMIT = 24
+export const AUTOPILOT_COOLDOWN_OPTIONS = [15, 30, 60, 120, 360] as const
+export type AutopilotCooldownMinutes = (typeof AUTOPILOT_COOLDOWN_OPTIONS)[number]
+export const AUTOPILOT_DEFAULT_COOLDOWN_MINUTES: AutopilotCooldownMinutes = 60
+export const AUTOPILOT_DAILY_AUTO_OPTIONS = [1, 3, 5, 10] as const
+export const AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT = 1
+export const AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT = 10
+export const AUTOPILOT_DEFAULT_DAILY_AUTO_SEND_LIMIT = 3
 export const AUTOPILOT_SKIP_REASONS = [
   'quiet_hours',
   'focus',
@@ -91,11 +101,17 @@ export type AutopilotSettings = {
   dailyScanLimit: number
   scansToday: number
   scansRemainingToday: number
+  autonomousEnabled: boolean
+  dailyAutoSendLimit: number
+  cooldownMinutes: AutopilotCooldownMinutes
+  autoSendsToday: number
+  autoSendsRemainingToday: number
   revision: number
   quietNow: boolean
   focusNow: boolean
   nextScanAt?: string
   lastScanAt?: string
+  lastAutoSendAt?: string
   lastSkipReason?: AutopilotSkipReason
   lastSkipAt?: string
 }
@@ -106,5 +122,8 @@ export type AutopilotSettingsPatch = {
   paused?: boolean
   intervalMinutes?: AutopilotIntervalMinutes
   dailyScanLimit?: number
+  autonomousEnabled?: boolean
+  dailyAutoSendLimit?: number
+  cooldownMinutes?: AutopilotCooldownMinutes
   locale?: string
 }

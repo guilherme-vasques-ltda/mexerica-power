@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
@@ -15,7 +16,11 @@ import {
   sendAutopilotReply,
 } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
-import { readAutopilotSettings, updateAutopilotSettings } from './autopilot-settings'
+import {
+  normalizeAutopilotScope,
+  readAutopilotSettings,
+  updateAutopilotSettings,
+} from './autopilot-settings'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -39,7 +44,8 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
-const scope = (c: Context<Env>) => ({ userId: c.get('userId'), teamId: c.get('teamId') })
+const scope = (c: Context<Env>) =>
+  normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
 const chat = z
   .object({
     locale: z
@@ -118,7 +124,13 @@ export function createBergaRoutes(options?: {
   app.use('*', bodyLimit({ maxSize: 32_768 }))
 
   app.get('/capabilities', (c) =>
-    c.json({ berga: 1, autopilot: 1, autopilotAssisted: 1, autopilotSchedule: 1 }),
+    c.json({
+      berga: 1,
+      autopilot: 1,
+      autopilotAssisted: 1,
+      autopilotSchedule: 1,
+      ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
+    }),
   )
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
