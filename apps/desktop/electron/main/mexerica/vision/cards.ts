@@ -10,6 +10,7 @@ import { credentialRef, isCompatibleConnection } from '../compatible-connection.
 
 import type { ConnectAiLink } from '../../../../src/mexerica/connect-ai/links.ts'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 
 export type VisionSession = {
   userId: string
@@ -39,22 +40,19 @@ function linkedCards(account: string) {
   return links.filter((link) => ready.some((item) => item.instanceId === link.instanceId))
 }
 
-function card(dir: string, session: VisionSession, keys: KeyStore, link?: ConnectAiLink) {
+function externalCard(dir: string, keys: KeyStore, link?: ConnectAiLink): ImageConnection[] {
   if (!localFile(dir, 'custom-providers.json')) return []
   const saved = readCustomProviders(dir).opencode
 
   if (!isCompatibleConnection(saved) || !saved[credentialRef] || !saved.name) return []
-  const { userId, api, epoch } = session
   const { name, models, type, baseUrl } = saved
-  const id = createHash('sha256')
-    .update(
-      JSON.stringify([userId, api, epoch, link, name, models, type, baseUrl, saved[credentialRef]]),
-    )
-    .digest('hex')
 
   return [
     {
-      provider: { id, name, models, host: new URL(baseUrl).host },
+      revision: JSON.stringify([link, saved[credentialRef]]),
+      sourceInstanceId: link?.instanceId,
+      name,
+      models,
       type,
       baseUrl,
       readKey: () => compatibleStore(keys, dir).read(saved),
@@ -63,20 +61,68 @@ function card(dir: string, session: VisionSession, keys: KeyStore, link?: Connec
 }
 
 // A removed card must never reappear as an independent connection.
-export function visionCards(directory: string, session: VisionSession, keys: KeyStore) {
-  const { userId } = session
-
-  if (!userId || ['.', '..'].includes(userId) || /[\\/:]/u.test(userId)) return []
+function externalCards(directory: string, userId: string, keys: KeyStore) {
   try {
     const root = realpathSync(directory)
     const account = userDir(root, userId)
-    const own = card(account, session, keys)
+    const own = externalCard(account, keys)
 
     return [
       ...own,
       ...linkedCards(account).flatMap((link) =>
-        card(userDir(path.join(root, 'instances', link.instanceId), userId), session, keys, link),
+        externalCard(userDir(path.join(root, 'instances', link.instanceId), userId), keys, link),
       ),
+    ]
+  } catch {
+    return []
+  }
+}
+
+function paired(external: ImageConnection, direct: ImageConnection) {
+  return (
+    external.sourceInstanceId !== undefined &&
+    external.sourceInstanceId === direct.sourceInstanceId &&
+    external.type === direct.type &&
+    external.baseUrl === direct.baseUrl &&
+    external.models.length === direct.models.length &&
+    external.models.every((model) => direct.models.includes(model))
+  )
+}
+
+function describe(session: VisionSession, origin: 'direct' | 'external', card: ImageConnection) {
+  const { userId, api, epoch } = session
+  const { revision, sourceInstanceId, name, models, type, baseUrl, readKey } = card
+  const identity = [userId, api, epoch, origin, revision, sourceInstanceId]
+  const id = createHash('sha256')
+    .update(JSON.stringify([...identity, name, models, type, baseUrl]))
+    .digest('hex')
+
+  return {
+    provider: { id, name, models: [...models], host: new URL(baseUrl).host },
+    type,
+    baseUrl,
+    readKey,
+  }
+}
+
+export function visionCards(
+  directory: string,
+  session: VisionSession,
+  keys: KeyStore,
+  connections?: ImageConnections,
+) {
+  const { userId, api } = session
+
+  if (!userId || ['.', '..'].includes(userId) || /[\\/:]/u.test(userId)) return []
+  try {
+    const direct = connections?.list?.(userId, api) ?? []
+    const external = externalCards(directory, userId, keys)
+
+    return [
+      ...direct.map((item) => describe(session, 'direct', item)),
+      ...external
+        .filter((item) => !direct.some((other) => paired(item, other)))
+        .map((item) => describe(session, 'external', item)),
     ]
   } catch {
     return []

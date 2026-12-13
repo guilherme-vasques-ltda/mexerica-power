@@ -6,11 +6,13 @@ import { requestDescription, validRequest } from './request.ts'
 import type { VisionSession } from './cards.ts'
 import type { VisionProvider, VisionResult } from '../../../../src/mexerica/vision/types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { ImageConnections } from '../image-connections.ts'
 
 type Pending = { requestId: string; providerId: string; cancel: AbortController }
 type Options = {
   root: string
   keys: KeyStore
+  connections?: ImageConnections
   session: () => VisionSession | null
   send?: typeof fetch
   timeoutMs?: number
@@ -40,6 +42,7 @@ function interruptible<T>(signal: AbortSignal, work: Promise<T>) {
 export function createVisionService({
   root,
   keys,
+  connections,
   session,
   send = fetch,
   timeoutMs = 60_000,
@@ -49,7 +52,7 @@ export function createVisionService({
   function catalog() {
     const owner = session()
 
-    return owner && !owner.signal.aborted ? visionCards(root, owner, keys) : []
+    return owner && !owner.signal.aborted ? visionCards(root, owner, keys, connections) : []
   }
 
   const find = (id: string) => catalog().find(({ provider }) => provider.id === id)
@@ -113,18 +116,21 @@ export function createVisionService({
     }
   }
 
+  function refresh() {
+    for (const pending of active.values()) {
+      if (!find(pending.providerId)) pending.cancel.abort()
+    }
+  }
+  if (connections) connections.changed = refresh
+
   return {
     providers,
     analyze,
+    refresh,
     cancel(windowId: number, requestId: unknown) {
       const pending = active.get(windowId)
 
       if (pending && requestId === pending.requestId) pending.cancel.abort()
-    },
-    refresh() {
-      for (const pending of active.values()) {
-        if (!find(pending.providerId)) pending.cancel.abort()
-      }
     },
     close() {
       for (const pending of active.values()) pending.cancel.abort()

@@ -52,6 +52,7 @@ import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
+import type { ImageConnections } from '../mexerica/image-connections.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -70,6 +71,7 @@ function bundleRoot(): string {
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
 // A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
+const imageConnections: ImageConnections = {}
 const providerKeys: KeyStore = secureStorageEnabled()
   ? keychainFor(PROVIDER_KEYCHAIN_SERVICE)
   : {
@@ -84,6 +86,7 @@ const providerKeys: KeyStore = secureStorageEnabled()
 const providers = localProviders(dataDir, providerKeys, () => controller)
 
 export const vision = createVisionService({
+  connections: imageConnections,
   root: dataDir(),
   keys: providerKeys,
   session: () => {
@@ -313,6 +316,7 @@ export async function setLocalCustomProvider(
   instanceId?: unknown,
 ): Promise<LocalRuntimeState> {
   await providers.set(provider, value, instanceId)
+
   vision.refresh()
 
   return getLocalRuntimeState()

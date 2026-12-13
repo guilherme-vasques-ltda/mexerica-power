@@ -14,6 +14,7 @@ import { createVisionService } from './service.ts'
 
 import type { VisionRequest } from '../../../../src/mexerica/vision/types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 import type { TestContext } from 'node:test'
 
 const key = 'fixture-vision-credential'
@@ -73,9 +74,11 @@ async function fixture(t: TestContext, timeoutMs?: number) {
   writeFileSync(links, JSON.stringify([{ instanceId, card: 'other', runtimeId: 'local-card' }]))
   const calls: { url: string; options: RequestInit }[] = []
   const stub = { respond: async (): Promise<Response> => ok() }
+  const connections: ImageConnections = {}
   const service = createVisionService({
     root,
     keys,
+    connections,
     timeoutMs,
     session: () => owner,
     send: async (url, options) => {
@@ -100,6 +103,8 @@ async function fixture(t: TestContext, timeoutMs?: number) {
 
   return {
     service,
+    connections,
+    instanceId,
     providers,
     input,
     keys,
@@ -112,6 +117,161 @@ async function fixture(t: TestContext, timeoutMs?: number) {
     store,
   }
 }
+
+function imageCard(): ImageConnection {
+  return {
+    name: 'Image analysis',
+    type: 'openai-chat',
+    baseUrl: 'https://image.example.test/v1',
+    models: ['alpha', 'beta'],
+    revision: randomUUID(),
+    readKey: async () => 'fixture-image-credential',
+  }
+}
+
+test('a direct card can analyze images without an OpenCode profile', async (t) => {
+  const { service, account, connections, owner, input, calls } = await fixture(t)
+  const card = imageCard()
+
+  rmSync(account, { recursive: true })
+  connections.list = (userId, api) => (userId === owner.userId && api === owner.api ? [card] : [])
+  const providers = await service.providers()
+
+  assert.equal(providers.length, 1)
+  const { id } = providers[0]
+
+  assert.deepEqual(providers, [
+    { id, name: card.name, models: card.models, host: 'image.example.test' },
+  ])
+  const request = { ...input, providerId: id }
+
+  assert.equal((await service.analyze(1, { ...request, confirmed: false })).ok, false)
+  assert.deepEqual(await service.analyze(1, { ...request, model: 'unknown' }), unavailable)
+  assert.equal(calls.length, 0)
+  assert.deepEqual(await service.analyze(1, request), { ok: true, text: 'Result' })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].url, `${card.baseUrl}/chat/completions`)
+  assert.equal(JSON.parse(String(calls[0].options.body)).model, input.model)
+  assert.equal(
+    new Headers(calls[0].options.headers).get('authorization'),
+    'Bearer fixture-image-credential',
+  )
+  connections.list = () => []
+  assert.deepEqual(await service.providers(), [])
+  assert.deepEqual(await service.analyze(1, request), unavailable)
+  assert.equal(calls.length, 1)
+})
+
+test('a direct choice expires with its account, session, revision or display metadata', async (t) => {
+  const { service, connections, owner, input, calls } = await fixture(t)
+  const card = imageCard()
+
+  connections.list = () => [card]
+  const selected = (await service.providers()).find(({ name }) => name === card.name)
+
+  assert.ok(selected)
+  const request = { ...input, providerId: selected.id }
+  const currentOwner = { ...owner }
+
+  for (const change of [{ userId: 'other' }, { api: 'https://api.example.test' }, { epoch: 2 }]) {
+    Object.assign(owner, change)
+    assert.deepEqual(await service.analyze(1, request), unavailable)
+    Object.assign(owner, currentOwner)
+  }
+  const changes: Partial<ImageConnection>[] = [
+    { revision: randomUUID() },
+    { sourceInstanceId: randomUUID() },
+    { baseUrl: 'https://image.example.test/other' },
+    { models: ['beta'] },
+    { type: 'anthropic-messages' },
+    { name: 'Replacement' },
+  ]
+
+  for (const change of changes) {
+    connections.list = () => [{ ...card, ...change }]
+    assert.deepEqual(await service.analyze(1, request), unavailable)
+  }
+  assert.equal(calls.length, 0)
+})
+
+test('the same paired card is shown once while distinct connections remain selectable', async (t) => {
+  const { service, connections, providers, instanceId, input, calls } = await fixture(t)
+  const card: ImageConnection = {
+    ...imageCard(),
+    sourceInstanceId: instanceId,
+    type: 'anthropic-messages',
+    baseUrl: linked.baseUrl,
+    models: linked.models,
+  }
+
+  connections.list = () => [card]
+  const paired = await service.providers()
+
+  assert.equal(paired.length, 2)
+  const direct = paired.find((item) => item.name === card.name)
+
+  assert.ok(direct)
+  assert.ok(paired.some((item) => item.id === providers[0].id))
+  const changes: Partial<ImageConnection>[] = [
+    { sourceInstanceId: randomUUID() },
+    { baseUrl: 'https://card.example.test/another' },
+    { type: 'openai-chat' },
+    { models: ['other', 'another'] },
+  ]
+
+  for (const change of changes) {
+    connections.list = () => [{ ...card, ...change }]
+    assert.equal((await service.providers()).length, 3)
+  }
+  connections.list = () => []
+  assert.deepEqual(await service.providers(), providers)
+  assert.deepEqual(
+    await service.analyze(1, { ...input, providerId: direct.id, model: 'other' }),
+    unavailable,
+  )
+  assert.equal(calls.length, 0)
+})
+
+test('changing a direct card interrupts its pending request and discards late answers', async (t) => {
+  const { service, connections, input, calls, stub } = await fixture(t)
+  const card = imageCard()
+  const saved = await card.readKey()
+  let credential = saved
+
+  card.readKey = async () => credential
+  connections.list = () => [card]
+  const selected = (await service.providers()).find(({ name }) => name === card.name)
+
+  assert.ok(selected)
+  const request = { ...input, providerId: selected.id }
+
+  stub.respond = async () => {
+    credential = null
+
+    return ok()
+  }
+  assert.deepEqual(await service.analyze(1, request), unavailable)
+  credential = saved
+  const started = deferred()
+
+  stub.respond = () => {
+    started.resolve()
+
+    return new Promise(() => {
+      /* Wait for cancellation. */
+    })
+  }
+  const pending = service.analyze(1, { ...request, requestId: randomUUID() })
+
+  await started.promise
+  const revision = randomUUID()
+
+  connections.list = () => [{ ...card, revision }]
+  assert.ok(connections.changed)
+  connections.changed()
+  assert.deepEqual(await pending, { ok: false, reason: 'cancelled' })
+  assert.ok(calls.at(-1)?.options.signal?.aborted)
+})
 
 test('lists local compatible connections without sending a request or revealing credentials', async (t) => {
   const { providers, service, links, store, calls } = await fixture(t)
