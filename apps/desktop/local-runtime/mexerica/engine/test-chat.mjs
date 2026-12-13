@@ -15,6 +15,7 @@ import {
   message,
   metadata,
 } from '../../../electron/main/mexerica/engine/test-transport.ts'
+import { CONNECT_AI_PROVIDERS } from '../../../src/mexerica/connect-ai/catalog.ts'
 
 import { connections, speak, watchProcess } from './test-connection.mjs'
 
@@ -26,7 +27,7 @@ const actions = {
   update_self: { instructions: 'Use short replies.' },
 }
 
-async function chat(t, file, kind) {
+async function chat(t, file, kind, scenario) {
   const root = mkdtempSync(path.join(tmpdir(), 'engine-chat-'))
   const identity = { owner: 'owner', device: 'device', server: '' }
   const store = new Map()
@@ -37,7 +38,7 @@ async function chat(t, file, kind) {
   }
   const watch = watchProcess(t, root)
   const fresh = () => ({ NUPHOS_TOKEN: watch.fresh(), MEXERICA_AI_TOKEN: watch.fresh() })
-  const route = connections(root, identity, keys, watch, kind)
+  const route = connections(root, identity, keys, watch, kind, scenario?.card)
   const host = new EngineHost({
     ...route.options,
     root,
@@ -46,13 +47,19 @@ async function chat(t, file, kind) {
     identity: () => identity,
   })
   const transport = engineTransport(host)
-  const anth = kind === 'card'
+  const protocol = scenario?.protocol ?? (kind === 'card' ? 'anthropic-messages' : 'openai-chat')
+  const anth = protocol === 'anthropic-messages'
+  const model = scenario?.model ?? 'local-demo'
+  const checkRefusals = kind === 'direct' || !!scenario
   let credentials = fresh()
   let calls = 0
   let models = 0
   let retries = 0
   let control, sessionId
   let failed
+  let providerRequests = 0
+  let offers = 0
+  let rejected = false
 
   const server = createServer((req, res) => {
     void handle(req, res).catch((error) => {
@@ -63,9 +70,11 @@ async function chat(t, file, kind) {
 
   async function handle(req, res) {
     if (route.managed && req.url === '/mexerica-ai/capabilities') {
+      offers++
+      assert.equal(req.method, 'GET')
       assert.ok(req.headers.authorization === 'Bearer ' + route.session)
       res.writeHead(200, { 'content-type': 'application/json' })
-      res.end(JSON.stringify({ mexericaAi: { version: 1, models: ['local-demo'] } }))
+      res.end(JSON.stringify({ mexericaAi: { version: 1, models: ['not-selected', model] } }))
       return
     }
 
@@ -85,7 +94,7 @@ async function chat(t, file, kind) {
         method: 'tools/call',
         params: { name, arguments: actions[name] },
       })
-      if (kind === 'direct' && retries === 2 && !models) {
+      if (checkRefusals && retries === 2 && !models) {
         res.writeHead(200, { 'content-type': 'application/json' })
         res.end(
           JSON.stringify({
@@ -121,11 +130,20 @@ async function chat(t, file, kind) {
     }
 
     const key = route.managed ? credentials.MEXERICA_AI_TOKEN : route.key()
-    const endpoint = anth ? '/v1/messages' : '/v1/chat/completions'
+    const endpoint =
+      (scenario?.expectedPrefix ?? '/v1') + (anth ? '/messages' : '/chat/completions')
+    providerRequests++
     assert.equal(req.url, (route.managed ? '/mexerica-ai' : '') + endpoint)
     assert.ok(
       anth ? req.headers['x-api-key'] === key : req.headers.authorization === 'Bearer ' + key,
     )
+    assert.equal(body.model, model)
+    assert.equal(body.stream, true)
+    if (rejected) {
+      res.writeHead(401, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ error: { message: key } }))
+      return
+    }
     assert.ok(!raw.includes('ignored.invalid'))
     assert.ok(raw.includes('Use short replies.'))
     assert.ok(raw.includes('Use only the four provided actions.'))
@@ -133,7 +151,7 @@ async function chat(t, file, kind) {
       body.tools.map((tool) => tool.name ?? tool.function.name),
       Object.keys(actions),
     )
-    if (kind === 'direct' && !models) {
+    if (checkRefusals && !models) {
       // A malformed argument and a declined call must both leave this turn usable.
       assert.ok(!raw.includes('internal refusal details'))
       assert.equal(raw.split('Action declined.').length - 1, retries)
@@ -160,25 +178,65 @@ async function chat(t, file, kind) {
   identity.server = 'http://localhost:' + server.address().port
   const { instanceId } = host.create()
   await route.connect(host, instanceId, {
-    protocol: anth ? 'anthropic-messages' : 'openai-chat',
-    baseUrl: identity.server + '/v1',
-    model: 'local-demo',
+    protocol,
+    baseUrl: identity.server + (scenario?.prefix ?? '/v1'),
+    model,
+    models: scenario ? ['not-selected', model] : undefined,
   })
   const client = await connect(transport, instanceId)
   control = await connect(transport, instanceId, 'control')
   const meta = metadata(credentials)
   sessionId = (await client.get('session/new', { _meta: meta })).sessionId
+  if (scenario) {
+    const previousOffers = offers
+    const missing = metadata({})
+    const wrongScope = metadata(credentials, 'other-team')
+    const wrongModel = { ...meta, 'ai.nuphos/runtimeDefaults': { model: 'not-selected' } }
+    const missingManagedGrant = metadata({ NUPHOS_TOKEN: credentials.NUPHOS_TOKEN })
+    for (const invalid of [
+      missing,
+      wrongScope,
+      wrongModel,
+      ...(route.managed ? [missingManagedGrant] : []),
+    ]) {
+      const reply = await client.call('session/prompt', message(sessionId, 'not allowed', invalid))
+      assert.ok(reply.error && watch.clean(JSON.stringify(reply)))
+    }
+    if (failed) throw failed
+    assert.equal(providerRequests, 0)
+    assert.equal(calls, 0)
+    assert.equal(offers, previousOffers)
+  }
   const result = await client.call('session/prompt', message(sessionId, 'chat ' + channelId, meta))
 
   if (failed) throw failed
   assert.deepEqual(result.result, { stopReason: 'end_turn' })
   assert.equal(calls, 4)
   assert.equal(models, 5)
+  assert.equal(providerRequests, checkRefusals ? 7 : 5)
   assert.ok(watch.clean(JSON.stringify(client.updates)))
   assert.deepEqual(
     client.updates.flatMap(({ params }) => params.update?.content?.text ?? []),
     ['alpha', 'beta'],
   )
+  if (scenario) {
+    const noCredentials = await client.call(
+      'session/prompt',
+      message(sessionId, 'cannot reuse the last turn', metadata({})),
+    )
+    assert.ok(noCredentials.error && watch.clean(JSON.stringify(noCredentials)))
+    assert.equal(providerRequests, 7)
+    rejected = true
+    const reply = await client.call(
+      'session/prompt',
+      message(sessionId, 'provider refused', metadata(credentials)),
+    )
+    if (failed) throw failed
+    assert.ok(reply.error && watch.clean(JSON.stringify(reply)))
+    assert.ok(watch.clean(JSON.stringify(client.updates)))
+    assert.equal(providerRequests, 8)
+    assert.equal(calls, 4)
+  }
   watch.verify()
   t.diagnostic('Verified chat worker SHA-256 ' + enginePackage.sha256)
 }
@@ -192,5 +250,41 @@ export function chatSessions(file) {
       'ACP ' + kind + ' streams with exactly four text actions and a credential renewal',
       { timeout: flowTimeout },
       (t) => chat(t, file, kind),
+    )
+
+  const cards = [
+    ['maritaca', '/api', 'S5-br-sp'],
+    ['fireworks', '/inference/v1', 'accounts/fixture/models/chat'],
+    ['kimi', '/v1', 'kimi-fixture'],
+    ['glm', '/api/paas/v4', 'glm-fixture'],
+    ['openrouter', '/api/v1', 'fixture/selected'],
+  ].map(([card, expectedPrefix, model]) => {
+    const preset = CONNECT_AI_PROVIDERS.find(({ id }) => id === card)
+    assert.equal(preset?.protocol, 'openai-chat', card)
+
+    return {
+      label: card,
+      card,
+      protocol: preset.protocol,
+      prefix: new URL(preset.baseUrl).pathname,
+      expectedPrefix,
+      model,
+    }
+  })
+  for (const scenario of [
+    ...cards,
+    { label: 'other Chat', card: 'other', protocol: 'openai-chat', model: 'chat-fixture' },
+    {
+      label: 'other Messages',
+      card: 'other',
+      protocol: 'anthropic-messages',
+      model: 'messages-fixture',
+    },
+    { label: 'managed Mexerica AI', protocol: 'openai-chat', model: 'managed-fixture' },
+  ])
+    test(
+      `ACP provider matrix: ${scenario.label}, selected model, turn authorization and refusals`,
+      { timeout: flowTimeout },
+      (t) => chat(t, file, scenario.card ? 'card' : 'managed', scenario),
     )
 }

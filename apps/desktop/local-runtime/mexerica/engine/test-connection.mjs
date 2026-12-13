@@ -55,7 +55,7 @@ export function watchProcess(t, root) {
   }
 }
 
-export function connections(root, identity, keys, watch, kind) {
+export function connections(root, identity, keys, watch, kind, card = 'other') {
   const { owner } = identity
   const instanceId = randomUUID()
   const account = userDir(root, owner)
@@ -65,7 +65,7 @@ export function connections(root, identity, keys, watch, kind) {
   let permission
   const managed = kind === 'managed'
   const linkCard = (enabled) => {
-    const links = enabled ? [{ instanceId, runtimeId: 'external', card: 'other' }] : []
+    const links = enabled ? [{ instanceId, runtimeId: 'external', card }] : []
     writeFileSync(path.join(account, 'mexerica-connect-ai.json'), JSON.stringify(links))
   }
   const issueGrant = (id) => {
@@ -108,7 +108,7 @@ export function connections(root, identity, keys, watch, kind) {
         type: config.protocol,
         name: 'Local',
         baseUrl: config.baseUrl,
-        models: [config.model],
+        models: config.models ?? [config.model],
         apiKey: key,
       })
       return host.connectCard(id, instanceId, config.model)
