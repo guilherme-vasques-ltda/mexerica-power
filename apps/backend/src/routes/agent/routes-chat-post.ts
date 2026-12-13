@@ -48,10 +48,9 @@ agent.post('/chat', async (c) => {
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId
-  const fromAgent = Boolean(c.get('agentRun')) || c.get('cliToken')?.kind === 'agent'
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
-    await initializeSessionBypass(id, userId, body.permissionMode === 'bypass' && !fromAgent)
+    await initializeSessionBypass(id, userId, body.permissionMode === 'bypass' && !isAgentCaller(c))
   }
   const readOnlyResume = body.resume === true && runOwnerUserId !== userId
   const clientView = await acceptClientTail(
@@ -138,7 +137,7 @@ agent.post('/chat', async (c) => {
             ...resumeParams,
             appClick: appClick(c.var, conversationForResume),
             snapshot: runtimeSnapshot,
-            fromAgent,
+            fromAgent: isAgentCaller(c),
           })
 
     if (previewWait) {
