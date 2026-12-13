@@ -1,8 +1,11 @@
 import {
   AUTONOMY_ID,
+  AUTOPILOT_COOLDOWN_OPTIONS,
   AUTOPILOT_INTERVAL_OPTIONS,
+  AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
   AUTOPILOT_MAX_REPLY_CHARS,
+  AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
   AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
   AUTOPILOT_PROPOSAL_ID,
   isMinute,
@@ -137,6 +140,13 @@ function sendAutopilotRequest(base: string, op: Op<'autopilotSend'>): BergaHttpR
 const LOCALE_ID = /^[a-zA-Z0-9_-]{1,35}$/u
 const INVALID_AUTOPILOT_SETTINGS = 'Invalid autopilot settings'
 
+function boundedInt(value: unknown, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max)
+    throw new Error(INVALID_AUTOPILOT_SETTINGS)
+
+  return value
+}
+
 function assignSettingsCadence(raw: Record<string, unknown>, out: AutopilotSettingsPatch): boolean {
   let changed = false
 
@@ -148,16 +158,26 @@ function assignSettingsCadence(raw: Record<string, unknown>, out: AutopilotSetti
     changed = true
   }
   if (raw.dailyScanLimit !== undefined) {
-    const limit = raw.dailyScanLimit
-
-    if (
-      typeof limit !== 'number' ||
-      !Number.isSafeInteger(limit) ||
-      limit < AUTOPILOT_MIN_DAILY_SCAN_LIMIT ||
-      limit > AUTOPILOT_MAX_DAILY_SCAN_LIMIT
+    out.dailyScanLimit = boundedInt(
+      raw.dailyScanLimit,
+      AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
+      AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
     )
-      throw new Error(INVALID_AUTOPILOT_SETTINGS)
-    out.dailyScanLimit = limit
+    changed = true
+  }
+  if (raw.dailyAutoSendLimit !== undefined) {
+    out.dailyAutoSendLimit = boundedInt(
+      raw.dailyAutoSendLimit,
+      AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
+      AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT,
+    )
+    changed = true
+  }
+  if (raw.cooldownMinutes !== undefined) {
+    const cooldown = AUTOPILOT_COOLDOWN_OPTIONS.find((entry) => entry === raw.cooldownMinutes)
+
+    if (!cooldown) throw new Error(INVALID_AUTOPILOT_SETTINGS)
+    out.cooldownMinutes = cooldown
     changed = true
   }
 
@@ -175,7 +195,7 @@ function autopilotSettingsBody(input: unknown): AutopilotSettingsPatch {
   const out: AutopilotSettingsPatch = { revision }
   let changed = assignSettingsCadence(raw, out)
 
-  for (const key of ['scheduleEnabled', 'paused'] as const) {
+  for (const key of ['scheduleEnabled', 'paused', 'autonomousEnabled'] as const) {
     if (raw[key] === undefined) continue
     if (typeof raw[key] !== 'boolean') throw new Error(INVALID_AUTOPILOT_SETTINGS)
     out[key] = raw[key]

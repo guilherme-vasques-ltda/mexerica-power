@@ -883,6 +883,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
+      autopilotAuto: 1,
     })
     expect((await app.request('/berga/autopilot/diagnose', post({ extra: true }))).status).toBe(400)
     expect((await app.request('/berga/autopilot/proposals/bad-id/dismiss', post({}))).status).toBe(

@@ -18,6 +18,14 @@ export const MIN_DAILY_SCAN_LIMIT = 1
 export const MAX_DAILY_SCAN_LIMIT = 24
 export const DEFAULT_DAILY_SCAN_LIMIT = 8
 
+export const AUTOPILOT_COOLDOWN_OPTIONS = [15, 30, 60, 120, 360] as const
+export type AutopilotCooldownMinutes = (typeof AUTOPILOT_COOLDOWN_OPTIONS)[number]
+export const DEFAULT_COOLDOWN_MINUTES: AutopilotCooldownMinutes = 60
+
+export const MIN_DAILY_AUTO_SEND_LIMIT = 1
+export const MAX_DAILY_AUTO_SEND_LIMIT = 10
+export const DEFAULT_DAILY_AUTO_SEND_LIMIT = 3
+
 export const AUTOPILOT_SKIP_REASONS = [
   'quiet_hours',
   'focus',
@@ -32,6 +40,13 @@ export type AutopilotSettingsDoc = Scope & {
   paused: boolean
   intervalMinutes: AutopilotIntervalMinutes
   dailyScanLimit: number
+  autonomousEnabled?: boolean
+  autonomousEnabledAt?: Date
+  dailyAutoSendLimit?: number
+  cooldownMinutes?: AutopilotCooldownMinutes
+  autoSendsDay?: string
+  autoSendsToday?: number
+  lastAutoSendAt?: Date
   locale: string
   scansDay?: string
   scansToday: number
@@ -51,16 +66,29 @@ export type AutopilotSettingsView = {
   dailyScanLimit: number
   scansToday: number
   scansRemainingToday: number
+  autonomousEnabled: boolean
+  dailyAutoSendLimit: number
+  cooldownMinutes: AutopilotCooldownMinutes
+  autoSendsToday: number
+  autoSendsRemainingToday: number
   revision: number
   quietNow: boolean
   focusNow: boolean
   nextScanAt?: string
   lastScanAt?: string
+  lastAutoSendAt?: string
   lastSkipReason?: AutopilotSkipReason
   lastSkipAt?: string
 }
 
 const intervalSchema = z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(120)])
+const cooldownSchema = z.union([
+  z.literal(15),
+  z.literal(30),
+  z.literal(60),
+  z.literal(120),
+  z.literal(360),
+])
 const localeSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,35}$/u)
 
 const settingsPatchSchema = z
@@ -70,16 +98,22 @@ const settingsPatchSchema = z
     paused: z.boolean().optional(),
     intervalMinutes: intervalSchema.optional(),
     dailyScanLimit: z.number().int().min(MIN_DAILY_SCAN_LIMIT).max(MAX_DAILY_SCAN_LIMIT).optional(),
+    autonomousEnabled: z.boolean().optional(),
+    dailyAutoSendLimit: z
+      .number()
+      .int()
+      .min(MIN_DAILY_AUTO_SEND_LIMIT)
+      .max(MAX_DAILY_AUTO_SEND_LIMIT)
+      .optional(),
+    cooldownMinutes: cooldownSchema.optional(),
     locale: localeSchema.optional(),
   })
   .strict()
   .refine(
     (value) =>
-      value.scheduleEnabled !== undefined ||
-      value.paused !== undefined ||
-      value.intervalMinutes !== undefined ||
-      value.dailyScanLimit !== undefined ||
-      value.locale !== undefined,
+      Object.entries(value as Record<string, unknown>).some(
+        ([key, val]) => key !== 'revision' && val !== undefined,
+      ),
     'At least one setting must be provided.',
   )
 
@@ -90,47 +124,88 @@ export const normalizeAutopilotScope = (scope: Scope): Scope => ({
   userId: normalizeId(scope.userId),
 })
 
+export function isRestrictiveKillSwitchPatch(patch: AutopilotSettingsPatch): boolean {
+  const restricts =
+    patch.paused === true || patch.autonomousEnabled === false || patch.scheduleEnabled === false
+  const expands =
+    patch.scheduleEnabled === true || patch.paused === false || patch.autonomousEnabled === true
+  const configures = [
+    patch.intervalMinutes,
+    patch.dailyScanLimit,
+    patch.dailyAutoSendLimit,
+    patch.cooldownMinutes,
+  ].some((value) => value !== undefined)
+
+  return restricts && !expands && !configures
+}
+
 export function parseAutopilotSettingsPatch(input: unknown): AutopilotSettingsPatch {
   const parsed = settingsPatchSchema.safeParse(input)
 
-  if (!parsed.success) {
-    throw new AppError(400, 'invalid_berga_autopilot_settings', 'Invalid scheduled check settings.')
-  }
-
-  return parsed.data
+  if (parsed.success) return parsed.data
+  throw new AppError(400, 'invalid_berga_autopilot_settings', 'Invalid scheduled check settings.')
 }
 
-export function effectiveScansToday(
+const effectiveDayCount = (
+  storedDay: string | undefined,
+  count: number | undefined,
+  day: string,
+) => (storedDay === day && typeof count === 'number' ? Math.max(0, Math.floor(count)) : 0)
+
+export const effectiveScansToday = (
   doc: Pick<AutopilotSettingsDoc, 'scansDay' | 'scansToday'> | null | undefined,
   day: string,
-): number {
-  if (doc?.scansDay !== day) return 0
+): number => effectiveDayCount(doc?.scansDay, doc?.scansToday, day)
 
-  return Math.max(0, Math.floor(doc.scansToday))
-}
+export const effectiveAutoSendsToday = (
+  doc: Pick<AutopilotSettingsDoc, 'autoSendsDay' | 'autoSendsToday'> | null | undefined,
+  day: string,
+): number => effectiveDayCount(doc?.autoSendsDay, doc?.autoSendsToday, day)
+
+type OptionalScheduleMeta = Pick<
+  AutopilotSettingsView,
+  'nextScanAt' | 'lastScanAt' | 'lastAutoSendAt' | 'lastSkipReason' | 'lastSkipAt'
+>
 
 function optionalScheduleMeta(
   doc: AutopilotSettingsDoc | null,
   active: boolean,
-): Pick<AutopilotSettingsView, 'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'> {
+): OptionalScheduleMeta {
   if (!doc) return {}
-  const out: Pick<
-    AutopilotSettingsView,
-    'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'
-  > = {}
+  const out: OptionalScheduleMeta = {}
 
   if (active && doc.nextScanAt) out.nextScanAt = doc.nextScanAt.toISOString()
   if (doc.lastScanAt) out.lastScanAt = doc.lastScanAt.toISOString()
+  if (doc.lastAutoSendAt) out.lastAutoSendAt = doc.lastAutoSendAt.toISOString()
   if (doc.lastSkipReason) out.lastSkipReason = doc.lastSkipReason
   if (doc.lastSkipAt) out.lastSkipAt = doc.lastSkipAt.toISOString()
 
   return out
 }
 
+function autoSettingsView(
+  doc: AutopilotSettingsDoc | null,
+  scheduleEnabled: boolean,
+  day: string,
+  autoFlagEnabled: boolean,
+) {
+  const dailyAutoSendLimit = doc?.dailyAutoSendLimit ?? DEFAULT_DAILY_AUTO_SEND_LIMIT
+  const autoSendsToday = effectiveAutoSendsToday(doc, day)
+
+  return {
+    autonomousEnabled: autoFlagEnabled && scheduleEnabled && doc?.autonomousEnabled === true,
+    dailyAutoSendLimit,
+    cooldownMinutes: doc?.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES,
+    autoSendsToday,
+    autoSendsRemainingToday: Math.max(0, dailyAutoSendLimit - autoSendsToday),
+  }
+}
+
 export function toSettingsView(
   doc: AutopilotSettingsDoc | null,
   briefPrefs: BriefPreferences,
   now: Date,
+  autoFlagEnabled = true,
 ): AutopilotSettingsView {
   const day = localDay(now, briefPrefs.timeZone)
   const scheduleEnabled = doc?.scheduleEnabled ?? false
@@ -145,6 +220,7 @@ export function toSettingsView(
     dailyScanLimit,
     scansToday,
     scansRemainingToday: Math.max(0, dailyScanLimit - scansToday),
+    ...autoSettingsView(doc, scheduleEnabled, day, autoFlagEnabled),
     revision: doc?.revision ?? 0,
     quietNow: inQuietHours(briefPrefs, now),
     focusNow: briefPrefs.focus,

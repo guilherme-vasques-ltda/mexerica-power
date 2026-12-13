@@ -4,7 +4,7 @@ import { t } from '../../i18n'
 import { BergaError } from './client'
 import { shortTime } from './labels'
 
-import type { AutopilotDiagnoseResult, AutopilotSettings } from './contract'
+import type { AutopilotAuditOutcome, AutopilotDiagnoseResult, AutopilotSettings } from './contract'
 
 export type AutopilotNotice = { kind: 'info' | 'success' | 'error'; text: string }
 
@@ -168,9 +168,49 @@ export function scheduleSummaryLine(
     settings.scansRemainingToday === 0
   )
     return scheduleStatusText(settings)
+  if (settings.autonomousEnabled) {
+    return t('Bounded automatic replies on · {used} of {limit} replies today', {
+      used: settings.autoSendsToday,
+      limit: settings.dailyAutoSendLimit,
+    })
+  }
 
   return t('Automatic checks on · {used} of {limit} today', {
     used: settings.scansToday,
     limit: settings.dailyScanLimit,
   })
+}
+
+export function autoSendStatusText(settings: AutopilotSettings): string | null {
+  if (!settings.scheduleEnabled || !settings.autonomousEnabled) return null
+  if (settings.autoSendsRemainingToday === 0) {
+    return t('Daily automatic reply limit reached ({used}/{limit}).', {
+      used: settings.autoSendsToday,
+      limit: settings.dailyAutoSendLimit,
+    })
+  }
+
+  return t('{used} of {limit} automatic replies today', {
+    used: settings.autoSendsToday,
+    limit: settings.dailyAutoSendLimit,
+  })
+}
+
+const AUDIT_OUTCOME_LABELS: Record<AutopilotAuditOutcome, () => string> = {
+  sent_assisted: () => t('Sent after review'),
+  sent_auto: () => t('Sent automatically'),
+  timed_out: () => t('Delivery timed out'),
+  refused_busy: () => t('Skipped: task busy'),
+  refused_stale: () => t('Skipped: task changed'),
+  refused_privacy: () => t('Skipped: privacy or Full Access'),
+  refused_unavailable: () => t('Skipped: task state unavailable'),
+  refused_duplicate: () => t('Skipped: already sent'),
+  refused_policy: () => t('Held for review'),
+  refused_cooldown: () => t('Skipped: cooldown active'),
+  refused_budget: () => t('Skipped: daily reply limit reached'),
+  failed_delivery: () => t('Delivery failed'),
+}
+
+export function auditOutcomeLabel(outcome: AutopilotAuditOutcome): string {
+  return AUDIT_OUTCOME_LABELS[outcome]()
 }
