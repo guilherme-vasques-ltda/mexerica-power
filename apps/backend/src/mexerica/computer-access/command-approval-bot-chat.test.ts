@@ -49,10 +49,11 @@ const ownerBotChat = async (args: {
 const { listPendingPreviewWaits, resetLocalPreviewWaits } =
   await import('@/lib/claude-code-preview/decision-waiter')
 const { resolvePreviewWaitFromChat } = await import('@/routes/agent/chat-preview-resume')
-const { askChatCard, defaultAccessCardDeps } = await import('./access-card')
+const { askChatCardOutcome, defaultAccessCardDeps } = await import('./access-card')
 
 await import('@/routes/agent')
 const {
+  NOT_ANSWERED,
   NOT_APPROVED,
   UNATTENDED_REFUSAL,
   commandApproval,
@@ -106,7 +107,7 @@ function localExec(): Tool {
     inOwnerBotChat: (sessionId, owner) => runInOwnerBotChat(sessionId, owner, ownerBotChat),
     bypass: async () => true,
     ask: (ctx, card) =>
-      askChatCard(ctx, card, {
+      askChatCardOutcome(ctx, card, {
         ...defaultAccessCardDeps,
         publish: async () => {},
         timeoutMs: 3_000,
@@ -160,7 +161,7 @@ test('a no, or no answer, runs nothing', async () => {
 
   expect((await decide((await pendingCard()).ref!, 'reject')).status).toBe(200)
   expect(await refused).toEqual({ error: NOT_APPROVED })
-  expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: NOT_APPROVED })
+  expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: NOT_ANSWERED })
   expect(ran).toEqual([])
 })
 
@@ -223,6 +224,28 @@ test('a turn woken anywhere else is refused at once, with no card to answer', as
   }
   agentRuns.clear()
   expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: UNATTENDED_REFUSAL })
+  expect(await listPendingPreviewWaits(OWNER, 'bot')).toEqual([])
+  expect(ran).toEqual([])
+})
+
+// A scheduled Trigger reaches a Bot one of two ways (trigger-executor.ts deliverToTargetSession).
+test('a schedule bound to the owner’s Bot chat posts there, so the owner is asked, on purpose', async () => {
+  // Its post wakes the Bot the way the owner's own post does: the turn answers the Bot chat.
+  wokenBy('bot-chat')
+  const call = localExec().execute({ command: 'rm -rf /tmp/probe' }, {})
+  const card = await pendingCard()
+
+  expect(card).toMatchObject({ userId: OWNER, kind: 'agent-permission' })
+  expect((await decide(card.ref!, 'allow')).status).toBe(200)
+  expect(await call).toMatchObject({ exitCode: 0 })
+})
+
+test('a schedule bound to the Bot itself answers no chat, so it is refused at once', async () => {
+  // startConversationTurn with no channel: the run carries no channels to ask in.
+  wokenBy()
+  expect(await localExec().execute({ command: 'rm -rf /tmp/probe' }, {})).toEqual({
+    error: UNATTENDED_REFUSAL,
+  })
   expect(await listPendingPreviewWaits(OWNER, 'bot')).toEqual([])
   expect(ran).toEqual([])
 })
