@@ -17,8 +17,11 @@ import {
   stopAutopilotScheduler,
 } from './autopilot-scheduler'
 import {
+  DEFAULT_COOLDOWN_MINUTES,
+  DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
+  effectiveAutoSendsToday,
   effectiveScansToday,
   nextScheduleDate,
   nextSkipScanAt,
@@ -63,6 +66,8 @@ function makeSchedulerHarness(
   const finished: FinishClaimInput[] = []
   const disabled: { teamId: string; userId: string; scanLeaseId: string }[] = []
   const diagnosed: { teamId: string; userId: string; locale: string }[] = []
+  const autoBatches: { teamId: string; userId: string; proposalIds: string[]; locale: string }[] =
+    []
   const briefPrefs: BriefPreferences = { ...DEFAULT_PREFERENCES }
   const deps: Partial<SchedulerDeps> = {
     now: () => daytime,
@@ -75,10 +80,16 @@ function makeSchedulerHarness(
       return Promise.resolve()
     },
     readBriefPrefs: () => Promise.resolve(briefPrefs),
-    runDiagnostic: (s, locale) => {
+    runDiagnostic: (s, locale, onCreated) => {
       diagnosed.push({ ...s, locale })
+      onCreated?.(`prop-${String(diagnosed.length)}`)
 
       return Promise.resolve({ checked: 1, created: 1, failed: 0 })
+    },
+    runAutoNudges: (s, proposalIds, locale) => {
+      autoBatches.push({ ...s, proposalIds, locale })
+
+      return Promise.resolve({ sent: 0, refused: 0 })
     },
     finishClaim: (input) => {
       finished.push(input)
@@ -88,7 +99,7 @@ function makeSchedulerHarness(
     ...overrides,
   }
 
-  return { deps, finished, disabled, diagnosed }
+  return { deps, finished, disabled, diagnosed, autoBatches }
 }
 
 describe('Berga autopilot assisted scheduler', () => {
@@ -110,12 +121,23 @@ describe('Berga autopilot assisted scheduler', () => {
       dailyScanLimit: DEFAULT_DAILY_SCAN_LIMIT,
       scansToday: 0,
       scansRemainingToday: DEFAULT_DAILY_SCAN_LIMIT,
+      autonomousEnabled: false,
+      dailyAutoSendLimit: DEFAULT_DAILY_AUTO_SEND_LIMIT,
+      cooldownMinutes: DEFAULT_COOLDOWN_MINUTES,
+      autoSendsToday: 0,
+      autoSendsRemainingToday: DEFAULT_DAILY_AUTO_SEND_LIMIT,
       revision: 0,
       quietNow: false,
       focusNow: false,
     })
     expect(effectiveScansToday({ scansDay: '2026-12-12', scansToday: 8 }, '2026-12-13')).toBe(0)
     expect(effectiveScansToday({ scansDay: '2026-12-13', scansToday: 5 }, '2026-12-13')).toBe(5)
+    expect(
+      effectiveAutoSendsToday({ autoSendsDay: '2026-12-12', autoSendsToday: 3 }, '2026-12-13'),
+    ).toBe(0)
+    expect(
+      effectiveAutoSendsToday({ autoSendsDay: '2026-12-13', autoSendsToday: 2 }, '2026-12-13'),
+    ).toBe(2)
 
     expect(
       parseAutopilotSettingsPatch({
@@ -123,6 +145,9 @@ describe('Berga autopilot assisted scheduler', () => {
         scheduleEnabled: true,
         intervalMinutes: 60,
         dailyScanLimit: 12,
+        autonomousEnabled: true,
+        dailyAutoSendLimit: 5,
+        cooldownMinutes: 120,
         locale: 'pt-BR',
       }),
     ).toEqual({
@@ -130,6 +155,9 @@ describe('Berga autopilot assisted scheduler', () => {
       scheduleEnabled: true,
       intervalMinutes: 60,
       dailyScanLimit: 12,
+      autonomousEnabled: true,
+      dailyAutoSendLimit: 5,
+      cooldownMinutes: 120,
       locale: 'pt-BR',
     })
 
@@ -140,11 +168,26 @@ describe('Berga autopilot assisted scheduler', () => {
       { revision: 0, intervalMinutes: 5 },
       { revision: 0, dailyScanLimit: 0 },
       { revision: 0, dailyScanLimit: 25 },
-      { revision: 0, scheduleEnabled: true, autonomousEnabled: true },
+      { revision: 0, dailyAutoSendLimit: 0 },
+      { revision: 0, dailyAutoSendLimit: 11 },
+      { revision: 0, cooldownMinutes: 10 },
+      { revision: 0, scheduleEnabled: true, fullAccess: true },
       { revision: 0, locale: 'bad locale!' },
     ]) {
       expect(() => parseAutopilotSettingsPatch(invalid)).toThrow(AppError)
     }
+  })
+
+  test('invokes bounded autonomous nudges only when autonomousEnabled is explicitly true', async () => {
+    const off = makeSchedulerHarness([baseAccount({ autonomousEnabled: false })])
+
+    expect(await scanDueAutopilot(off.deps)).toBe(1)
+    expect(off.autoBatches).toHaveLength(0)
+
+    const on = makeSchedulerHarness([baseAccount({ autonomousEnabled: true })])
+
+    expect(await scanDueAutopilot(on.deps)).toBe(1)
+    expect(on.autoBatches).toEqual([{ ...scope, proposalIds: ['prop-1'], locale: 'pt-BR' }])
   })
 
   test('skips focus mode, quiet hours, and exhausted daily limit without calling diagnostics or burning budget', async () => {

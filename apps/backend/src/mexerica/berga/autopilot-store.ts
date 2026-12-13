@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import {
   AUTOPILOT_CONFIDENCES,
   AUTOPILOT_REASON_CODES,
@@ -51,8 +52,10 @@ export function autopilotProposalId(
   sessionId: string,
   lastHumanMessageId: string,
 ): string {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
   return createHash('sha256')
-    .update(JSON.stringify([scope.teamId, scope.userId, sessionId, lastHumanMessageId]))
+    .update(JSON.stringify([teamId, userId, sessionId, lastHumanMessageId]))
     .digest('hex')
 }
 
@@ -71,6 +74,13 @@ export async function setupAutopilot(): Promise<void> {
   await Promise.all([
     autopilotProposals().createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 }),
     autopilotProposals().createIndex({ teamId: 1, userId: 1, status: 1, updatedAt: -1 }),
+    autopilotProposals().createIndex({
+      teamId: 1,
+      userId: 1,
+      sessionId: 1,
+      deliveryMode: 1,
+      sentAt: -1,
+    }),
   ])
 }
 
@@ -81,11 +91,12 @@ export async function existingAutopilotIds(
   now = new Date(),
 ): Promise<Set<string>> {
   if (!ids.length) return new Set()
+  const { teamId, userId } = normalizeAutopilotScope(scope)
   const rows = await autopilotProposals()
     .find(
       {
-        teamId: scope.teamId,
-        userId: scope.userId,
+        teamId,
+        userId,
         _id: { $in: ids },
         purgeAt: { $gt: now },
         $or: [{ status: { $ne: 'analyzing' } }, { status: 'analyzing', leaseUntil: { $gt: now } }],
@@ -103,15 +114,16 @@ export async function claimAutopilotAnalysis(
   input: { sessionId: string; lastHumanMessageId: string; taskTitle: string },
   now = new Date(),
 ): Promise<AutopilotClaim> {
-  const id = autopilotProposalId(scope, input.sessionId, input.lastHumanMessageId)
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+  const id = autopilotProposalId({ teamId, userId }, input.sessionId, input.lastHumanMessageId)
   const leaseId = randomUUID()
   const leaseUntil = new Date(now.getTime() + ANALYSIS_LEASE_MS)
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
   const reclaimed = await autopilotProposals().updateOne(
     {
       _id: id,
-      teamId: scope.teamId,
-      userId: scope.userId,
+      teamId,
+      userId,
       status: 'analyzing',
       leaseUntil: { $lte: now },
     },
@@ -122,8 +134,8 @@ export async function claimAutopilotAnalysis(
   try {
     await autopilotProposals().insertOne({
       _id: id,
-      teamId: scope.teamId,
-      userId: scope.userId,
+      teamId,
+      userId,
       sessionId: input.sessionId,
       lastHumanMessageId: input.lastHumanMessageId,
       taskTitle: input.taskTitle,
@@ -151,13 +163,14 @@ export async function finishAutopilotAnalysis(
   result: AutopilotClassification,
   now = new Date(),
 ): Promise<boolean> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
   const status: AutopilotProposalStatus = result.verdict === 'finished' ? 'no_action' : 'open'
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
   const updated = await autopilotProposals().updateOne(
     {
       _id: id,
-      teamId: scope.teamId,
-      userId: scope.userId,
+      teamId,
+      userId,
       status: 'analyzing',
       leaseId,
       leaseUntil: { $gt: now },
@@ -188,10 +201,12 @@ export async function abortAutopilotAnalysis(
   id: string,
   leaseId: string,
 ): Promise<void> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
   await autopilotProposals().deleteOne({
     _id: id,
-    teamId: scope.teamId,
-    userId: scope.userId,
+    teamId,
+    userId,
     status: 'analyzing',
     leaseId,
   })
@@ -201,10 +216,12 @@ export async function listOpenAutopilotDocs(
   scope: Scope,
   now = new Date(),
 ): Promise<AutopilotProposalDoc[]> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
   return autopilotProposals()
     .find({
-      teamId: scope.teamId,
-      userId: scope.userId,
+      teamId,
+      userId,
       ...openOrExpiredSending(now),
       purgeAt: { $gt: now },
     })
@@ -219,8 +236,10 @@ export async function markAutopilotStale(
   now = new Date(),
 ): Promise<void> {
   if (!ids.length) return
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
   await autopilotProposals().updateMany(
-    { _id: { $in: ids }, teamId: scope.teamId, userId: scope.userId, ...openOrExpiredSending(now) },
+    { _id: { $in: ids }, teamId, userId, ...openOrExpiredSending(now) },
     { $set: { status: 'stale', updatedAt: now }, $unset: { sendLeaseId: '', sendLeaseUntil: '' } },
   )
 }
@@ -251,7 +270,8 @@ export async function dismissAutopilotProposal(
   id: string,
   now = new Date(),
 ): Promise<{ ok: true }> {
-  const filter = { _id: id, teamId: scope.teamId, userId: scope.userId }
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+  const filter = { _id: id, teamId, userId }
   const current = await autopilotProposals().findOne(filter, {
     projection: { status: 1, sendLeaseUntil: 1 },
   })

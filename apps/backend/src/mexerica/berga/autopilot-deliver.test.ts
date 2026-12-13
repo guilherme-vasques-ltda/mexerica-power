@@ -7,6 +7,7 @@ import { resourceInstructions } from '@/lib/agent/resource-instructions'
 import { turnRunner } from '@/lib/agent/turn-runner'
 import { AppError, errorHandler } from '@/lib/errors'
 
+import { AUTO_AUTHZ_TTL_MS, fixedAutoReply, issueAutoAuthorization } from './autopilot-auto-policy'
 import { autopilotMessageId, deliverAutopilotReply, MAX_REPLY_CHARS } from './autopilot-deliver'
 import { buildExcerpt, isVerifiedOwnerHumanMessage } from './autopilot-excerpt'
 import { autopilotProposalId } from './autopilot-store'
@@ -134,6 +135,7 @@ function makeHarness(overrides: Partial<DeliverDeps> = {}) {
 
       return Promise.resolve()
     },
+    recheckAutoAllowed: () => Promise.resolve(null),
     hasDeliveredMessage: () => Promise.resolve(false),
     claimSessionRun: () =>
       Promise.resolve(() => {
@@ -177,6 +179,140 @@ function appFor(deps: Partial<DeliverDeps>, auth: Partial<TeamAuthVariables> = {
 
   return app
 }
+
+function automaticInput() {
+  const reply = fixedAutoReply('awaiting_confirmation', 'pt-BR')
+  const authorization = issueAutoAuthorization(
+    {
+      consentAt: idleAt,
+      scope,
+      proposalId,
+      sessionId: 'sess-1',
+      lastHumanMessageId: 'h-1',
+      reasonCode: 'awaiting_confirmation',
+      replyText: reply,
+    },
+    now,
+  )
+
+  return { mode: 'auto' as const, locale: 'pt-BR', reply, authorization }
+}
+
+describe('BERGA automatic delivery', () => {
+  const denied = { status: 403, code: 'berga_autopilot_auto_unauthorized' }
+
+  test('rejects invalid signatures and expiry before claiming a proposal', async () => {
+    const input = automaticInput()
+    const h = makeHarness()
+
+    using claim = spyOn(h.deps, 'claimSend')
+
+    for (const signature of ['0'.repeat(64), '', undefined]) {
+      const authorization = { ...input.authorization, signature } as typeof input.authorization
+
+      await expect(
+        deliverAutopilotReply(scope, proposalId, { ...input, authorization }, h.deps),
+      ).rejects.toMatchObject(denied)
+    }
+    h.deps.now = () => new Date(now.getTime() + AUTO_AUTHZ_TTL_MS)
+    await expect(deliverAutopilotReply(scope, proposalId, input, h.deps)).rejects.toMatchObject(
+      denied,
+    )
+    expect(claim).not.toHaveBeenCalled()
+  })
+
+  test('never trims a modified automatic reply or falls back to classifier text', async () => {
+    const input = automaticInput()
+    const h = makeHarness({
+      claimSend: () =>
+        Promise.resolve({
+          proposal: { ...baseProposal(), suggestedReply: input.reply },
+          sendLeaseId: 'lease-1',
+        }),
+    })
+
+    await expect(
+      deliverAutopilotReply(scope, proposalId, { ...input, locale: 'es' }, h.deps),
+    ).rejects.toMatchObject(denied)
+    for (const reply of [baseProposal().suggestedReply, `${input.reply} `, undefined]) {
+      await expect(
+        deliverAutopilotReply(scope, proposalId, { ...input, reply }, h.deps),
+      ).rejects.toMatchObject(denied)
+    }
+    expect(h.capturedTurns).toHaveLength(0)
+  })
+
+  test('only one concurrent consumer launches even when both pass pre-claim verification', async () => {
+    const h = makeHarness()
+    const input = automaticInput()
+    const send = () =>
+      deliverAutopilotReply(
+        scope,
+        proposalId,
+        { ...input, authorization: { ...input.authorization } },
+        h.deps,
+      )
+    const results = await Promise.allSettled([send(), send()])
+
+    h.finishTurn()
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({ reason: denied })
+    await expect(send()).rejects.toMatchObject(denied)
+    expect(h.releasedStatuses).toEqual(['open'])
+    expect(h.capturedTurns).toHaveLength(1)
+    expect(h.capturedTurns[0]?.messages.at(-1)?.parts).toEqual([
+      { type: 'text', text: input.reply },
+    ])
+  })
+
+  test('POST refuses even a genuine grant and cannot select auto via query parameters', async () => {
+    const h = makeHarness()
+    const input = automaticInput()
+    const app = appFor(h.deps)
+    const url = `/berga/autopilot/proposals/${proposalId}/send`
+
+    for (const body of [
+      input,
+      { authorization: input.authorization },
+      { mode: 'auto', reply: input.reply },
+    ]) {
+      expect((await app.request(url, postJson(body))).status).toBe(400)
+    }
+    expect(h.capturedTurns).toHaveLength(0)
+    const response = await app.request(`${url}?mode=auto`, postJson({ reply: input.reply }))
+
+    h.finishTurn()
+    expect(await response.json()).toMatchObject({ mode: 'assisted' })
+    expect(h.capturedTurns[0]?.messages.at(-1)?.metadata).toMatchObject({
+      sender: { id: 'berga-autopilot:assisted' },
+    })
+  })
+
+  for (const field of ['activeRuns', 'queueState'] as const) {
+    test(`refuses newly busy ${field} under the session lock`, async () => {
+      let locked = false
+      const h = makeHarness({
+        gate: {
+          activeRuns: () => Promise.resolve([locked && field === 'activeRuns' ? 'busy' : 'idle']),
+          queueState: () => Promise.resolve(locked && field === 'queueState' ? 'busy' : 'idle'),
+        },
+      })
+      const acquire = h.deps.claimSessionRun
+
+      h.deps.claimSessionRun = (...args) => {
+        locked = true
+
+        return acquire(...args)
+      }
+      await expect(
+        deliverAutopilotReply(scope, proposalId, automaticInput(), h.deps),
+      ).rejects.toMatchObject({ status: 409, code: 'berga_autopilot_busy' })
+      expect(h.releasedStatuses).toEqual(['open'])
+      expect(h.runClaimReleased()).toBe(1)
+      expect(h.capturedTurns).toHaveLength(0)
+    })
+  }
+})
 
 describe('BERGA autopilot assisted delivery', () => {
   test('delivers exclusively on connecting-model acceptance with agent.resource attribution and holds run lock until turn ends', async () => {
@@ -309,36 +445,41 @@ describe('BERGA autopilot assisted delivery', () => {
     ['newer activity', { lastActiveAt: new Date(analyzedAt.getTime() + 1) }, false],
     ['archived', { archivedAt: now }, false],
   ] satisfies [string, Partial<AgentConversation>, boolean][]) {
-    test(`rechecks after claiming the session: ${label}`, async () => {
-      const h = makeHarness()
-      const claim = h.deps.claimSessionRun
-      let claimed = false
+    for (const mode of ['assisted', 'auto'] as const)
+      test(`${mode} rechecks after claiming the session: ${label}`, async () => {
+        const h = makeHarness()
+        const claim = h.deps.claimSessionRun
+        let claimed = false
 
-      h.deps.claimSessionRun = async (...args) => {
-        const release = await claim(...args)
+        h.deps.claimSessionRun = async (...args) => {
+          const release = await claim(...args)
 
-        claimed = true
+          claimed = true
 
-        return release
-      }
-      h.deps.gate = {
-        ...h.deps.gate,
-        findConversation: () =>
-          Promise.resolve({ ...baseConversation(), ...(claimed ? change : {}) }),
-        externalLinks: () =>
-          Promise.resolve(new Set(claimed && label === 'external bridge' ? ['sess-1'] : [])),
-        hasFullAccess: () => Promise.resolve(claimed && label === 'Full Access'),
-      }
+          return release
+        }
+        h.deps.gate = {
+          ...h.deps.gate,
+          findConversation: () =>
+            Promise.resolve({ ...baseConversation(), ...(claimed ? change : {}) }),
+          externalLinks: () =>
+            Promise.resolve(new Set(claimed && label === 'external bridge' ? ['sess-1'] : [])),
+          hasFullAccess: () => Promise.resolve(claimed && label === 'Full Access'),
+        }
 
-      await expect(deliverAutopilotReply(scope, proposalId, {}, h.deps)).rejects.toMatchObject({
-        status: 409,
-        code: privacy ? 'berga_autopilot_privacy_changed' : 'berga_autopilot_stale',
+        await expect(
+          deliverAutopilotReply(scope, proposalId, mode === 'auto' ? automaticInput() : {}, h.deps),
+        ).rejects.toMatchObject({
+          status: 409,
+          code: privacy ? 'berga_autopilot_privacy_changed' : 'berga_autopilot_stale',
+        })
+        expect(h.capturedTurns).toHaveLength(0)
+        expect(h.runClaimReleased()).toBe(1)
+        expect(h.releasedStatuses).toEqual(['stale'])
+        expect(h.audits).toMatchObject([
+          { mode, outcome: privacy ? 'refused_privacy' : 'refused_stale' },
+        ])
       })
-      expect(h.capturedTurns).toHaveLength(0)
-      expect(h.runClaimReleased()).toBe(1)
-      expect(h.releasedStatuses).toEqual(['stale'])
-      expect(h.audits).toMatchObject([{ outcome: privacy ? 'refused_privacy' : 'refused_stale' }])
-    })
   }
 
   test('refuses an already shared task before reserving a session', async () => {

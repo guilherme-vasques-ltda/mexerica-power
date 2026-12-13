@@ -811,6 +811,11 @@ test('schedule opt-in, conflict refresh, pause and cadence use the latest revisi
     dailyScanLimit: 8,
     scansToday: 0,
     scansRemainingToday: 8,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     revision: 0,
     quietNow: false,
     focusNow: false,
@@ -936,6 +941,11 @@ test('schedule summary and details reflect quiet, focus, cap and offline respons
     dailyScanLimit: 4,
     scansToday: 4,
     scansRemainingToday: 0,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     revision: 3,
     quietNow: true,
     focusNow: true,
@@ -970,4 +980,269 @@ test('schedule summary and details reflect quiet, focus, cap and offline respons
   assert.match(view.text(), /0 of 4 checks today/)
   assert.ok(!calls.some((op) => op.kind === 'autopilotSetSettings'))
   await act(() => view.root.unmount())
+})
+
+const autoSettings: AutopilotSettings = {
+  scheduleEnabled: true,
+  paused: false,
+  intervalMinutes: 30,
+  dailyScanLimit: 8,
+  scansToday: 1,
+  scansRemainingToday: 7,
+  autonomousEnabled: false,
+  dailyAutoSendLimit: 3,
+  cooldownMinutes: 60,
+  autoSendsToday: 1,
+  autoSendsRemainingToday: 2,
+  revision: 2,
+  quietNow: false,
+  focusNow: false,
+}
+
+test('bounded autonomous replies require explicit consent, offer instant pause, and show activity receipts', async () => {
+  const proposalId = 'ab'.repeat(32)
+  const savedPatches: Extract<BergaOperation, { kind: 'autopilotSetSettings' }>[] = []
+  let currentSettings = autoSettings
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return {
+        ok: true,
+        value: {
+          berga: 1,
+          autopilot: 1,
+          autopilotAssisted: 1,
+          autopilotSchedule: 1,
+          autopilotAuto: 1,
+        },
+      }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: currentSettings }
+    if (op.kind === 'autopilotAudit')
+      return {
+        ok: true,
+        value: {
+          entries: [
+            {
+              id: 'aud-1',
+              proposalId,
+              sessionId: 'sess-auto-1',
+              taskTitle: 'Auto continued task',
+              mode: 'auto',
+              outcome: 'sent_auto',
+              reasonCode: 'awaiting_confirmation',
+              messageId: `berga-autopilot-${proposalId}`,
+              createdAt: '2026-12-13T14:00:00Z',
+            },
+          ],
+        },
+      }
+    if (op.kind === 'autopilotSetSettings') {
+      savedPatches.push(op)
+      currentSettings = {
+        ...currentSettings,
+        ...op.settings,
+        revision: currentSettings.revision + 1,
+      }
+
+      return { ok: true, value: currentSettings }
+    }
+
+    return serve(op)
+  }
+
+  const view = await render()
+
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Bounded automatic replies/)
+
+  // Flipping the switch opens the explicit consent dialog without saving yet.
+  const autoSwitch = view.container.querySelector(
+    'button[role="switch"][aria-label="Bounded automatic replies"]',
+  ) as HTMLButtonElement | null
+
+  assert.ok(autoSwitch)
+  await act(async () => {
+    autoSwitch.click()
+  })
+  await settle()
+  assert.equal(savedPatches.length, 0)
+  assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
+  assert.match(dom.document.body.textContent ?? '', /fixed safe continuation or retry message/)
+  assert.match(dom.document.body.textContent ?? '', /never sends AI-written instructions/)
+  assert.match(dom.document.body.textContent ?? '', /3 replies per day/)
+  assert.match(dom.document.body.textContent ?? '', /Full Access/)
+
+  // Confirming consent saves autonomousEnabled: true and stops claiming nothing is sent automatically.
+  const confirmButton = [...dom.document.querySelectorAll('button')].find(
+    (btn) => btn.textContent?.trim() === 'Turn on automatic replies',
+  ) as HTMLButtonElement | undefined
+
+  assert.ok(confirmButton)
+  await act(async () => {
+    confirmButton.click()
+  })
+  await settle()
+  assert.deepEqual(savedPatches, [
+    { kind: 'autopilotSetSettings', settings: { revision: 2, locale, autonomousEnabled: true } },
+  ])
+  assert.match(view.text(), /1 of 3 automatic replies today/)
+  assert.match(view.text(), /Bounded automatic replies are on below\./)
+  assert.match(view.text(), /No proposals waiting for review\. Bounded automatic replies are on/)
+  assert.doesNotMatch(view.text(), /Nothing is sent automatically\./)
+
+  await view.click('Daily automatic reply limit')
+  const options = [...dom.document.querySelectorAll('[role="option"]')]
+  const singular = options.find((item) => item.textContent === '1 reply per day')
+
+  assert.ok(singular)
+  assert.ok(options.some((item) => item.textContent === '3 replies per day'))
+  await act(() => singular.click())
+  await settle()
+  assert.match(view.text(), /1 reply per day/)
+
+  // Collapsing settings surfaces the 1-click Pause kill-switch button right in the panel.
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Bounded automatic replies on · 1 of 1 replies today/)
+  await view.click('Pause')
+  await settle()
+  assert.deepEqual(savedPatches.at(-1), {
+    kind: 'autopilotSetSettings',
+    settings: { revision: 4, locale, paused: true },
+  })
+  assert.match(view.text(), /Automatic checks are paused/)
+  assert.match(view.text(), /Nothing is sent automatically\./)
+
+  // Opening Activity shows recent audit receipts with an Open task action.
+  await view.click('Activity')
+  await settle()
+  assert.match(view.text(), /Auto continued task/)
+  assert.match(view.text(), /Sent automatically/)
+  await view.click('Open task')
+  assert.deepEqual(view.opened, ['sess-auto-1'])
+  await act(() => view.root.unmount())
+})
+
+test('a schedule-only server can still pause checks without exposing autonomy', async () => {
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotSchedule: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings' || op.kind === 'autopilotSetSettings')
+      return {
+        ok: true,
+        value: {
+          scheduleEnabled: true,
+          paused: op.kind === 'autopilotSetSettings',
+          revision: 2,
+          intervalMinutes: 30,
+          dailyScanLimit: 8,
+        },
+      }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Schedule')
+  assert.doesNotMatch(view.text(), /Bounded automatic replies/)
+  assert.equal(view.button('Pause'), undefined)
+  await view.click('Pause automatic checks')
+  assert.match(view.text(), /Automatic checks are paused/)
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'autopilotSetSettings'),
+    [{ kind: 'autopilotSetSettings', settings: { revision: 2, locale, paused: true } }],
+  )
+  await act(() => view.root.unmount())
+})
+
+for (const [code, notice] of [
+  ['berga_autopilot_auto_disabled', 'Bounded automatic replies are disabled on this server.'],
+  ['berga_autopilot_settings_conflict', 'Settings changed elsewhere. Refreshed.'],
+] as const) {
+  test(`cancel never saves and ${code} refreshes while keeping consent open with the error`, async () => {
+    let revision = 2
+
+    answer = (op) => {
+      if (op.kind === 'capabilities')
+        return {
+          ok: true,
+          value: { berga: 1, autopilot: 1, autopilotSchedule: 1, autopilotAuto: 1 },
+        }
+      if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+      if (op.kind === 'autopilotSettings') return { ok: true, value: { ...autoSettings, revision } }
+      if (op.kind === 'autopilotSetSettings') {
+        revision++
+
+        return { ok: false, status: 409, code, message: 'Consent refused' }
+      }
+
+      return serve(op)
+    }
+    const view = await render()
+    const writes = () => calls.filter((op) => op.kind === 'autopilotSetSettings')
+
+    await view.click('Schedule')
+    await view.click('Bounded automatic replies')
+    await view.click('Cancel')
+    assert.equal(writes().length, 0)
+    assert.equal(view.button('Turn on automatic replies'), undefined)
+    await view.click('Bounded automatic replies')
+    await view.click('Turn on automatic replies')
+    await settle()
+    assert.equal(writes().length, 1)
+    assert.equal(calls.filter((op) => op.kind === 'autopilotSettings').length, 2)
+    assert.ok(view.text().includes(notice))
+    assert.ok(view.button('Turn on automatic replies'))
+    assert.match(
+      dom.document.querySelector('[role="alertdialog"]')?.textContent ?? '',
+      /Consent refused/,
+    )
+    await view.click('Turn on automatic replies')
+    assert.equal(writes()[1]?.settings.revision, 3)
+    await view.click('Cancel')
+    await act(() => view.root.unmount())
+  })
+}
+
+test('singular consent and paused or disabled copy stay consistent with the empty list', async () => {
+  let settings = { ...autoSettings, dailyAutoSendLimit: 1 }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotSchedule: 1, autopilotAuto: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: settings }
+    if (op.kind === 'autopilotSetSettings') {
+      settings = { ...settings, ...op.settings, revision: settings.revision + 1 }
+
+      return { ok: true, value: settings }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Schedule')
+  await view.click('Bounded automatic replies')
+  const consent = dom.document.querySelector('[role="alertdialog"]')?.textContent
+
+  await view.click('Turn on automatic replies')
+  assert.doesNotMatch(view.text(), /Nothing is sent automatically\./)
+  await view.click('Pause')
+  const paused = view.text()
+
+  await view.click('Pause automatic checks')
+  assert.doesNotMatch(view.text(), /Nothing is sent automatically\./)
+  await view.click('Bounded automatic replies')
+  const disabled = view.text()
+
+  await act(() => view.root.unmount())
+  for (const copy of [paused, disabled]) {
+    assert.doesNotMatch(copy, /Bounded automatic replies are on/)
+    assert.equal(copy.match(/Nothing is sent automatically\./gu)?.length, 2)
+  }
+  assert.match(consent ?? '', /1 reply per day/)
 })
