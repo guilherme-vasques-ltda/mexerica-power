@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
@@ -118,7 +119,13 @@ export function createBergaRoutes(options?: {
   app.use('*', bodyLimit({ maxSize: 32_768 }))
 
   app.get('/capabilities', (c) =>
-    c.json({ berga: 1, autopilot: 1, autopilotAssisted: 1, autopilotSchedule: 1 }),
+    c.json({
+      berga: 1,
+      autopilot: 1,
+      autopilotAssisted: 1,
+      autopilotSchedule: 1,
+      ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
+    }),
   )
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),

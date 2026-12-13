@@ -12,6 +12,7 @@ import {
   recordAutopilotAudit,
   releaseAutopilotSend,
 } from './autopilot-audit'
+import { consumeAutoAuthorization, verifyAutoAuthorization } from './autopilot-auto-policy'
 import {
   busyRefusal,
   conversationRefusal,
@@ -32,6 +33,7 @@ import { buildExcerpt } from './autopilot-excerpt'
 import { defaultGateDeps } from './autopilot-gate'
 
 import type { SendClaim } from './autopilot-audit'
+import type { AutoAuthorization } from './autopilot-auto-policy'
 import type { SafetyRefusal } from './autopilot-deliver-safety'
 import type { AutopilotSendResult, TurnLaunchDeps } from './autopilot-deliver-turn'
 import type { GateDeps } from './autopilot-gate'
@@ -150,6 +152,49 @@ async function verifyClaimedHistory(input: {
   return { ok: true, history }
 }
 
+function consumeClaimedAutoGrant(input: {
+  mode: AutopilotDeliveryMode
+  authorization: AutoAuthorization | undefined
+  scope: Scope
+  proposal: SendClaim['proposal']
+  replyText: string
+  now: Date
+}): SafetyRefusal | null {
+  const { mode, authorization, scope, proposal, replyText, now } = input
+
+  if (mode !== 'auto') return null
+  try {
+    consumeAutoAuthorization(
+      authorization,
+      {
+        scope,
+        proposalId: proposal._id,
+        sessionId: proposal.sessionId,
+        lastHumanMessageId: proposal.lastHumanMessageId,
+        reasonCode: proposal.reasonCode,
+        replyText,
+      },
+      now,
+    )
+
+    return null
+  } catch (error) {
+    return {
+      ok: false,
+      outcome: 'refused_policy',
+      markStale: false,
+      error:
+        error instanceof AppError
+          ? error
+          : new AppError(
+              403,
+              'berga_autopilot_auto_unauthorized',
+              'Autonomous reply unauthorized.',
+            ),
+    }
+  }
+}
+
 /**
  * Exclusive, idempotent, zero-enqueue delivery of one approved (or bounded-auto) autopilot reply.
  * Refuses immediately if the task is busy, queued, uncertain, no longer private, Full Access, or changed.
@@ -157,13 +202,20 @@ async function verifyClaimedHistory(input: {
 export async function deliverAutopilotReply(
   scope: Scope,
   proposalId: string,
-  input: { reply?: string; locale?: string; mode?: AutopilotDeliveryMode } = {},
+  input: {
+    reply?: string
+    locale?: string
+    mode?: AutopilotDeliveryMode
+    authorization?: AutoAuthorization
+  } = {},
   overrides: Partial<DeliverDeps> = {},
 ): Promise<AutopilotSendResult> {
   const deps: DeliverDeps = { ...defaultDeliverDeps, ...overrides }
   const gate: GateDeps = { ...defaultGateDeps, ...deps.gate, now: deps.now }
   const mode: AutopilotDeliveryMode = input.mode ?? 'assisted'
 
+  if (mode === 'auto')
+    verifyAutoAuthorization(input.authorization, { scope, proposalId }, deps.now())
   if (input.reply !== undefined) normalizeReplyText(input.reply, undefined)
   const claim = await deps.claimSend(scope, proposalId, deps.now())
   const { proposal, sendLeaseId } = claim
@@ -172,6 +224,20 @@ export async function deliverAutopilotReply(
 
   try {
     const replyText = normalizeReplyText(input.reply, proposal.suggestedReply)
+    const authRefusal = consumeClaimedAutoGrant({
+      mode,
+      authorization: input.authorization,
+      scope,
+      proposal,
+      replyText,
+      now: deps.now(),
+    })
+
+    if (authRefusal) {
+      settled = true
+
+      return await refuseClaimed(deps, scope, claim, mode, authRefusal)
+    }
     const messageId = autopilotMessageId(proposal._id)
 
     if (await deps.hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)) {

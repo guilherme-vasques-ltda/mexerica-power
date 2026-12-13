@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import { autopilotProposals, openOrExpiredSending } from './autopilot-store'
 
 import type {
@@ -22,6 +23,9 @@ export const AUTOPILOT_AUDIT_OUTCOMES = [
   'refused_privacy',
   'refused_unavailable',
   'refused_duplicate',
+  'refused_policy',
+  'refused_cooldown',
+  'refused_budget',
   'failed_delivery',
 ] as const
 export type AutopilotAuditOutcome = (typeof AUTOPILOT_AUDIT_OUTCOMES)[number]
@@ -68,6 +72,7 @@ export async function setupAutopilotAudit(): Promise<void> {
     autopilotAudit().createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 }),
     autopilotAudit().createIndex({ teamId: 1, userId: 1, createdAt: -1 }),
     autopilotAudit().createIndex({ teamId: 1, userId: 1, proposalId: 1, createdAt: -1 }),
+    autopilotAudit().createIndex({ teamId: 1, userId: 1, sessionId: 1, mode: 1, createdAt: -1 }),
   ])
 }
 
@@ -89,10 +94,12 @@ export async function recordAutopilotAudit(
   input: RecordAutopilotAuditInput,
   now = new Date(),
 ): Promise<void> {
+  const normalized = normalizeAutopilotScope(scope)
+
   await autopilotAudit().insertOne({
     _id: randomUUID(),
-    teamId: scope.teamId,
-    userId: scope.userId,
+    teamId: normalized.teamId,
+    userId: normalized.userId,
     proposalId: input.proposalId,
     sessionId: input.sessionId,
     lastHumanMessageId: input.lastHumanMessageId,
@@ -112,8 +119,9 @@ export async function listAutopilotAudit(
   scope: Scope,
   now = new Date(),
 ): Promise<AutopilotAuditView[]> {
+  const normalized = normalizeAutopilotScope(scope)
   const rows = await autopilotAudit()
-    .find({ teamId: scope.teamId, userId: scope.userId, purgeAt: { $gt: now } })
+    .find({ teamId: normalized.teamId, userId: normalized.userId, purgeAt: { $gt: now } })
     .sort({ createdAt: -1 })
     .limit(MAX_AUDIT_LISTED)
     .toArray()
@@ -130,6 +138,28 @@ export async function listAutopilotAudit(
     ...(row.messageId ? { messageId: row.messageId } : {}),
     createdAt: row.createdAt.toISOString(),
   }))
+}
+
+/** True when an autonomous reply was sent or timed out in-flight for this task since `since`. */
+export async function hasRecentAutoSend(
+  scope: Scope,
+  sessionId: string,
+  since: Date,
+): Promise<boolean> {
+  const normalized = normalizeAutopilotScope(scope)
+  const existing = await autopilotAudit().findOne(
+    {
+      teamId: normalized.teamId,
+      userId: normalized.userId,
+      sessionId,
+      mode: 'auto',
+      outcome: { $in: ['sent_auto', 'timed_out'] },
+      createdAt: { $gte: since },
+    },
+    { projection: { _id: 1 } },
+  )
+
+  return existing !== null
 }
 
 export type SendClaim = { proposal: AutopilotProposalDoc; sendLeaseId: string }

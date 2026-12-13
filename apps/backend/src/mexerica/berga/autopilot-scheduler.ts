@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { runAutopilotDiagnostic } from './autopilot'
+import { runAutonomousNudges } from './autopilot-auto'
 import {
   claimDueAutopilotSchedule,
   disableDepartedAccount,
@@ -46,7 +47,13 @@ export type SchedulerDeps = {
   runDiagnostic: (
     scope: Scope,
     locale: string,
+    onCreated?: (proposalId: string) => void,
   ) => Promise<{ checked: number; created: number; failed: number }>
+  runAutoNudges: (
+    scope: Scope,
+    proposalIds: string[],
+    locale: string,
+  ) => Promise<{ sent: number; refused: number }>
   finishClaim: (input: FinishClaimInput) => Promise<void>
 }
 
@@ -58,8 +65,11 @@ const defaultDeps: SchedulerDeps = {
     membershipIn(await teamMembers(scope.teamId), scope.userId).state,
   disableEndedMember: disableDepartedAccount,
   readBriefPrefs: async (scope) => (await readPreferences(scope)).preferences,
-  // Proposals only: scheduled ticks never deliver or auto-send replies.
-  runDiagnostic: (scope, locale) => runAutopilotDiagnostic(scope, locale),
+  // Diagnostic stays proposals-only; autonomous nudges only run through autopilot-auto.ts
+  // with explicit member opt-in, fresh kill-switch check, and server-issued scoped grants.
+  runDiagnostic: (scope, locale, onCreated) =>
+    runAutopilotDiagnostic(scope, locale, onCreated ? { onCreated } : {}),
+  runAutoNudges: (scope, proposalIds, locale) => runAutonomousNudges(scope, proposalIds, locale),
   finishClaim: finishScheduledClaim,
 }
 
@@ -77,6 +87,30 @@ function preScanSkipReason(
   if (usedToday >= dailyLimit) return 'daily_limit'
 
   return null
+}
+
+async function maybeRunAutoNudges(
+  account: ClaimedSchedule['account'],
+  scope: Scope,
+  createdIds: string[],
+  deps: SchedulerDeps,
+): Promise<void> {
+  if (
+    account.autonomousEnabled !== true ||
+    !config.mexericaBergaAutopilot.autonomousEnabled ||
+    createdIds.length === 0 ||
+    deps.isShuttingDown()
+  ) {
+    return
+  }
+  try {
+    await deps.runAutoNudges(scope, createdIds, account.locale)
+  } catch (error) {
+    logError('mexerica.berga.autopilot_auto_nudge_batch_failed', error, {
+      team_id: scope.teamId,
+      user_id: scope.userId,
+    })
+  }
 }
 
 async function processClaimedAccount(
@@ -126,9 +160,10 @@ async function processClaimedAccount(
     return false
   }
   let result: Awaited<ReturnType<SchedulerDeps['runDiagnostic']>>
+  const createdIds: string[] = []
 
   try {
-    result = await deps.runDiagnostic(scope, account.locale)
+    result = await deps.runDiagnostic(scope, account.locale, (id) => createdIds.push(id))
   } catch (error) {
     const end = deps.now()
     const runtimeDown = isRuntimeUnavailableError(error)
@@ -156,6 +191,7 @@ async function processClaimedAccount(
   }
   // A lost write acknowledgement is not a diagnostic failure. Finishing twice
   // would also charge the fallback budget after the first write released the lease.
+  await maybeRunAutoNudges(account, scope, createdIds, deps)
   const end = deps.now()
   const consumedBudget = result.checked > 0
   const allFailed = result.checked > 0 && result.failed === result.checked

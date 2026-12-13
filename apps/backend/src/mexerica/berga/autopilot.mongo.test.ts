@@ -17,6 +17,7 @@ import { dismissAutopilot, listAutopilotProposals, runAutopilotDiagnostic } from
 import {
   claimAutopilotSend,
   completeAutopilotSend,
+  hasRecentAutoSend,
   listAutopilotAudit,
   recordAutopilotAudit,
   releaseAutopilotSend,
@@ -32,11 +33,14 @@ import {
 import {
   autopilotSettings,
   readAutopilotSettings,
+  refundAutoSendSlot,
+  reserveAutoSendSlot,
   setupAutopilotSettings,
   updateAutopilotSettings,
 } from './autopilot-settings'
 import {
   abortAutopilotAnalysis,
+  autopilotProposalId,
   autopilotProposals,
   claimAutopilotAnalysis,
   finishAutopilotAnalysis,
@@ -884,5 +888,96 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     )
     expect(doc?.scansDay).toBe(nextDay)
     expect(doc?.scansToday).toBe(2)
+  })
+
+  test('bounded autonomy enforces schedule dependency, atomic concurrent daily caps, refunds, and per-task cooldown', async () => {
+    const t0 = new Date('2026-12-13T14:00:00Z')
+    const day = '2026-12-13'
+    const nextDay = '2026-12-14'
+
+    // Cannot enable autonomous replies while automatic checks are off.
+    await expect(
+      updateAutopilotSettings(scope, { revision: 0, autonomousEnabled: true }, t0),
+    ).rejects.toMatchObject({ status: 400, code: 'invalid_berga_autopilot_settings' })
+
+    // Enable schedule + bounded autonomy with dailyAutoSendLimit = 2.
+    const autoSettings = await updateAutopilotSettings(
+      scope,
+      {
+        revision: 0,
+        scheduleEnabled: true,
+        autonomousEnabled: true,
+        dailyAutoSendLimit: 2,
+        cooldownMinutes: 60,
+      },
+      t0,
+    )
+
+    expect(autoSettings).toMatchObject({
+      scheduleEnabled: true,
+      autonomousEnabled: true,
+      dailyAutoSendLimit: 2,
+      cooldownMinutes: 60,
+      autoSendsToday: 0,
+      autoSendsRemainingToday: 2,
+      revision: 1,
+    })
+
+    // 5 concurrent slot reservations with dailyAutoSendLimit = 2: exactly 2 succeed.
+    const raced = await Promise.all(
+      Array.from({ length: 5 }, () => reserveAutoSendSlot(scope, day, t0)),
+    )
+
+    expect(raced.filter(Boolean)).toHaveLength(2)
+    expect((await readAutopilotSettings(scope, t0)).autoSendsToday).toBe(2)
+
+    // Refund returns one slot cleanly and never drops below zero.
+    await refundAutoSendSlot(scope, day, t0)
+    expect((await readAutopilotSettings(scope, t0)).autoSendsToday).toBe(1)
+    await refundAutoSendSlot(scope, day, t0)
+    await refundAutoSendSlot(scope, day, t0)
+    expect((await readAutopilotSettings(scope, t0)).autoSendsToday).toBe(0)
+
+    // New local day rolls over atomically; stale day never rolls back a newer day.
+    expect(await reserveAutoSendSlot(scope, nextDay, t0)).toBe(true)
+    expect(await reserveAutoSendSlot(scope, day, t0)).toBe(false)
+
+    // Disabling schedule auto-revokes autonomousEnabled and clears autonomousEnabledAt.
+    const disabled = await updateAutopilotSettings(
+      scope,
+      { revision: 1, scheduleEnabled: false },
+      t0,
+    )
+
+    expect(disabled.autonomousEnabled).toBe(false)
+    expect(await reserveAutoSendSlot(scope, nextDay, t0)).toBe(false)
+    const stored = await autopilotSettings().findOne({ teamId: scope.teamId, userId: scope.userId })
+
+    expect(stored?.autonomousEnabled).toBe(false)
+    expect(stored?.autonomousEnabledAt).toBeUndefined()
+
+    // Per-task cooldown checks sent_auto and timed_out in auto mode across id casings.
+    const sessionId = randomUUID()
+
+    await recordAutopilotAudit(
+      { teamId: scope.teamId.toUpperCase(), userId: scope.userId.toUpperCase() },
+      {
+        proposalId: autopilotProposalId(scope, sessionId, 'h-auto-1'),
+        sessionId,
+        lastHumanMessageId: 'h-auto-1',
+        taskTitle: 'Cooldown check',
+        mode: 'auto',
+        outcome: 'timed_out',
+        reasonCode: 'awaiting_confirmation',
+      },
+      t0,
+    )
+    expect(await hasRecentAutoSend(scope, sessionId, new Date(t0.getTime() - 60 * 60_000))).toBe(
+      true,
+    )
+    expect(await hasRecentAutoSend(scope, sessionId, new Date(t0.getTime() + 1_000))).toBe(false)
+    expect(
+      await hasRecentAutoSend(otherScope, sessionId, new Date(t0.getTime() - 60 * 60_000)),
+    ).toBe(false)
   })
 })

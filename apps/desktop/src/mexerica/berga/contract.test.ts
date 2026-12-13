@@ -530,6 +530,11 @@ test('autopilot schedule settings validate bounds, revisions and parse defensive
     dailyScanLimit: 8,
     scansToday: 3,
     scansRemainingToday: 5,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     revision: 2,
     quietNow: false,
     focusNow: true,
@@ -583,6 +588,11 @@ test('schedule IPC passes only writable fields and handles missing counters and 
     scheduleEnabled: true,
     scansToday: 3,
     scansRemainingToday: 0,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     quietNow: true,
     focusNow: false,
     lastSkipAt: raw.lastSkipAt,
@@ -600,4 +610,85 @@ test('schedule IPC passes only writable fields and handles missing counters and 
       () => parseAutopilotSettings({ ...raw, ...invalid }),
       /Invalid autopilot settings/,
     )
+})
+
+test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal outcomes', () => {
+  const autoPatch = {
+    revision: 4,
+    autonomousEnabled: true,
+    dailyAutoSendLimit: 5,
+    cooldownMinutes: 120 as const,
+  }
+
+  assert.deepEqual(scheduleWrite(autoPatch), {
+    method: 'PUT',
+    path: `/teams/${team}/berga/autopilot/settings`,
+    body: autoPatch,
+  })
+  for (const bad of [
+    { revision: 1, autonomousEnabled: 'yes' },
+    { revision: 1, dailyAutoSendLimit: 0 },
+    { revision: 1, dailyAutoSendLimit: 11 },
+    { revision: 1, cooldownMinutes: 45 },
+  ])
+    assert.throws(() => scheduleWrite(bad), /Invalid autopilot settings/)
+
+  // If scheduleEnabled is false, parser forces autonomousEnabled false defensively.
+  assert.equal(
+    parseAutopilotSettings({
+      scheduleEnabled: false,
+      paused: false,
+      intervalMinutes: 30,
+      dailyScanLimit: 8,
+      autonomousEnabled: true,
+      dailyAutoSendLimit: 5,
+      cooldownMinutes: 120,
+      autoSendsToday: 2,
+      autoSendsRemainingToday: 3,
+      revision: 1,
+    }).autonomousEnabled,
+    false,
+  )
+
+  const id = 'ab'.repeat(32)
+  const parsedAudit = parseAutopilotAudit({
+    entries: [
+      {
+        id: 'aud-1',
+        proposalId: id,
+        sessionId: 'sess-1',
+        taskTitle: 'Task 1',
+        mode: 'auto',
+        outcome: 'refused_policy',
+        reasonCode: 'needs_decision',
+        detailCode: 'reason_not_allowed',
+        createdAt: '2026-12-13T14:00:00Z',
+      },
+      {
+        id: 'aud-2',
+        proposalId: id,
+        sessionId: 'sess-2',
+        taskTitle: 'Task 2',
+        mode: 'auto',
+        outcome: 'refused_cooldown',
+        reasonCode: 'awaiting_confirmation',
+        createdAt: '2026-12-13T14:01:00Z',
+      },
+      {
+        id: 'aud-3',
+        proposalId: id,
+        sessionId: 'sess-3',
+        taskTitle: 'Task 3',
+        mode: 'auto',
+        outcome: 'refused_budget',
+        reasonCode: 'transient_failure',
+        createdAt: '2026-12-13T14:02:00Z',
+      },
+    ],
+  })
+
+  assert.deepEqual(
+    parsedAudit.map((entry) => entry.outcome),
+    ['refused_policy', 'refused_cooldown', 'refused_budget'],
+  )
 })

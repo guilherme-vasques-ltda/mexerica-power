@@ -46,6 +46,7 @@ export type BergaCapabilities = {
   autopilot: boolean
   autopilotAssisted: boolean
   autopilotSchedule: boolean
+  autopilotAuto: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -56,19 +57,28 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilot?: unknown
       autopilotAssisted?: unknown
       autopilotSchedule?: unknown
+      autopilotAuto?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
+    const autopilotSchedule = autopilot && value.autopilotSchedule === 1
 
     return {
       berga,
       autopilot,
       autopilotAssisted: autopilot && value.autopilotAssisted === 1,
-      autopilotSchedule: autopilot && value.autopilotSchedule === 1,
+      autopilotSchedule,
+      autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
-      return { berga: false, autopilot: false, autopilotAssisted: false, autopilotSchedule: false }
+      return {
+        berga: false,
+        autopilot: false,
+        autopilotAssisted: false,
+        autopilotSchedule: false,
+        autopilotAuto: false,
+      }
     throw error
   }
 }

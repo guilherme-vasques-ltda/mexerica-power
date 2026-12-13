@@ -2,12 +2,13 @@
 import { bool } from './env'
 
 /**
- * Berga Autopilot background scheduler. The server loop is enabled by default while each
- * member's schedule remains opt-in; setting this flag to false stops scheduled ticks globally
- * without affecting manual checks or settings management.
+ * Berga Autopilot background scheduler and bounded autonomous nudges. Both server capabilities
+ * are enabled by default while each member's schedule and autonomous mode remain strictly opt-in;
+ * setting either flag to false acts as a process-wide kill switch.
  */
 export function mexericaBergaAutopilotConfig() {
   return {
     schedulerEnabled: bool('MEXERICA_BERGA_AUTOPILOT_SCHEDULER', true),
+    autonomousEnabled: bool('MEXERICA_BERGA_AUTOPILOT_AUTO', true),
   }
 }

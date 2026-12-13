@@ -134,6 +134,7 @@ export function AutopilotProposalCard({
       onSettled: async () => {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: bergaKeys.autopilot(teamId, userId) }),
+          queryClient.invalidateQueries({ queryKey: bergaKeys.autopilotAudit(teamId, userId) }),
           queryClient.invalidateQueries({ queryKey: bergaKeys.tower(teamId, userId) }),
         ])
       },

@@ -811,6 +811,11 @@ test('schedule opt-in, conflict refresh, pause and cadence use the latest revisi
     dailyScanLimit: 8,
     scansToday: 0,
     scansRemainingToday: 8,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     revision: 0,
     quietNow: false,
     focusNow: false,
@@ -936,6 +941,11 @@ test('schedule summary and details reflect quiet, focus, cap and offline respons
     dailyScanLimit: 4,
     scansToday: 4,
     scansRemainingToday: 0,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 0,
+    autoSendsRemainingToday: 3,
     revision: 3,
     quietNow: true,
     focusNow: true,
@@ -969,5 +979,129 @@ test('schedule summary and details reflect quiet, focus, cap and offline respons
   assert.match(view.text(), /Last check skipped: computer or AI account unavailable/)
   assert.match(view.text(), /0 of 4 checks today/)
   assert.ok(!calls.some((op) => op.kind === 'autopilotSetSettings'))
+  await act(() => view.root.unmount())
+})
+
+test('bounded autonomous replies require explicit consent, offer instant pause, and show activity receipts', async () => {
+  const proposalId = 'ab'.repeat(32)
+  const savedPatches: Extract<BergaOperation, { kind: 'autopilotSetSettings' }>[] = []
+  let currentSettings: AutopilotSettings = {
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    scansToday: 1,
+    scansRemainingToday: 7,
+    autonomousEnabled: false,
+    dailyAutoSendLimit: 3,
+    cooldownMinutes: 60,
+    autoSendsToday: 1,
+    autoSendsRemainingToday: 2,
+    revision: 2,
+    quietNow: false,
+    focusNow: false,
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return {
+        ok: true,
+        value: {
+          berga: 1,
+          autopilot: 1,
+          autopilotAssisted: 1,
+          autopilotSchedule: 1,
+          autopilotAuto: 1,
+        },
+      }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: currentSettings }
+    if (op.kind === 'autopilotAudit')
+      return {
+        ok: true,
+        value: {
+          entries: [
+            {
+              id: 'aud-1',
+              proposalId,
+              sessionId: 'sess-auto-1',
+              taskTitle: 'Auto continued task',
+              mode: 'auto',
+              outcome: 'sent_auto',
+              reasonCode: 'awaiting_confirmation',
+              messageId: `berga-autopilot-${proposalId}`,
+              createdAt: '2026-12-13T14:00:00Z',
+            },
+          ],
+        },
+      }
+    if (op.kind === 'autopilotSetSettings') {
+      savedPatches.push(op)
+      currentSettings = {
+        ...currentSettings,
+        ...op.settings,
+        revision: currentSettings.revision + 1,
+      }
+
+      return { ok: true, value: currentSettings }
+    }
+
+    return serve(op)
+  }
+
+  const view = await render()
+
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Bounded automatic replies/)
+
+  // Flipping the switch opens the explicit consent dialog without saving yet.
+  const autoSwitch = view.container.querySelector(
+    'button[role="switch"][aria-label="Bounded automatic replies"]',
+  ) as HTMLButtonElement | null
+
+  assert.ok(autoSwitch)
+  await act(async () => {
+    autoSwitch.click()
+  })
+  await settle()
+  assert.equal(savedPatches.length, 0)
+  assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
+  assert.match(dom.document.body.textContent ?? '', /Full Access/)
+
+  // Confirming consent saves autonomousEnabled: true.
+  const confirmButton = [...dom.document.querySelectorAll('button')].find(
+    (btn) => btn.textContent?.trim() === 'Turn on automatic replies',
+  ) as HTMLButtonElement | undefined
+
+  assert.ok(confirmButton)
+  await act(async () => {
+    confirmButton.click()
+  })
+  await settle()
+  assert.deepEqual(savedPatches, [
+    { kind: 'autopilotSetSettings', settings: { revision: 2, locale, autonomousEnabled: true } },
+  ])
+  assert.match(view.text(), /1 of 3 automatic replies today/)
+
+  // Collapsing settings surfaces the 1-click Pause kill-switch button right in the panel.
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Bounded automatic replies on · 1 of 3 replies today/)
+  await view.click('Pause')
+  await settle()
+  assert.deepEqual(savedPatches[1], {
+    kind: 'autopilotSetSettings',
+    settings: { revision: 3, locale, paused: true },
+  })
+  assert.match(view.text(), /Automatic checks are paused/)
+
+  // Opening Activity shows recent audit receipts with an Open task action.
+  await view.click('Activity')
+  await settle()
+  assert.match(view.text(), /Auto continued task/)
+  assert.match(view.text(), /Sent automatically/)
+  await view.click('Open task')
+  assert.deepEqual(view.opened, ['sess-auto-1'])
   await act(() => view.root.unmount())
 })
