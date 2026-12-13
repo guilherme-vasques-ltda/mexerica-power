@@ -7,7 +7,7 @@ import { db } from '@/lib/db'
 
 import type { GestaoRole } from './contract'
 
-export type GestaoAuditTarget = { kind: 'account' | 'team'; id: string }
+export type GestaoAuditTarget = { kind: 'account' | 'team' | 'operator'; id: string }
 
 export type GestaoAuditEntry = {
   _id?: ObjectId

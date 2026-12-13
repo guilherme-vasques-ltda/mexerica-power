@@ -1,25 +1,38 @@
-// Starts the management area's private entry on its own port, only when the server turns it on.
+// Starts the management area's private entry on its own port and its own address, only when the
+// server turns it on. The address is a name of a network only the tunnel shares with the backend,
+// so nothing else in the stack (the runtime that runs agents included) can reach the port.
 import { config } from '@/config'
-import { logEvent } from '@/lib/observability'
+import { logError, logEvent } from '@/lib/observability'
 
 import { createGestaoApp } from './app'
 
-export function startGestaoServer(listen: { hostname?: string; idleTimeout?: number }) {
+export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   const settings = config.mexericaGestao
 
   if (!settings.enabled) return
-  const app = createGestaoApp({ settings: () => config.mexericaGestao.access })
-  const server = Bun.serve({
-    hostname: listen.hostname,
-    idleTimeout: listen.idleTimeout,
-    port: settings.port,
-    fetch: (req) => app.fetch(req),
-  })
+  if (!settings.listenHost) {
+    logEvent('error', 'gestao.server.not_started', { reason: 'listen-host-missing' })
 
-  logEvent('info', 'gestao.server.listening', {
-    port: settings.port,
-    access_configured: settings.access !== null,
-  })
+    return
+  }
+  const { app } = createGestaoApp({ settings: () => config.mexericaGestao.entry })
 
-  return server
+  try {
+    const server = Bun.serve({
+      hostname: settings.listenHost,
+      idleTimeout: listen.idleTimeout,
+      port: settings.port,
+      fetch: (req) => app.fetch(req),
+    })
+
+    logEvent('info', 'gestao.server.listening', {
+      port: server.port,
+      entry_configured: settings.entry !== null,
+    })
+
+    return server
+  } catch (error) {
+    // The rest of the server keeps running: the management area just stays closed.
+    logError('gestao.server.not_started', error)
+  }
 }

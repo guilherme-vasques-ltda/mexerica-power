@@ -13,17 +13,45 @@ afterEach(() => {
 test('off by default: no listener is opened', () => {
   config.mexericaGestao.enabled = false
 
-  expect(startGestaoServer({ hostname: '127.0.0.1' })).toBeUndefined()
+  expect(startGestaoServer()).toBeUndefined()
 })
 
-test('on, it listens on its own port and refuses a request without the Access proofs', async () => {
-  Object.assign(config.mexericaGestao, { enabled: true, port: 0, access: null })
-  const server = startGestaoServer({ hostname: '127.0.0.1' })
+test('on, but without its own address, it does not open on every interface', () => {
+  Object.assign(config.mexericaGestao, {
+    enabled: true,
+    port: 0,
+    listenHost: undefined,
+    entry: null,
+  })
+
+  expect(startGestaoServer()).toBeUndefined()
+})
+
+test('an address that does not resolve leaves the area closed without stopping the server', () => {
+  Object.assign(config.mexericaGestao, {
+    enabled: true,
+    port: 0,
+    listenHost: 'gestao-network-missing.invalid',
+    entry: null,
+  })
+
+  expect(startGestaoServer()).toBeUndefined()
+})
+
+test('on, it listens only on its own address and refuses an unsigned request', async () => {
+  Object.assign(config.mexericaGestao, {
+    enabled: true,
+    port: 0,
+    listenHost: '127.0.0.1',
+    entry: null,
+  })
+  const server = startGestaoServer()
 
   try {
+    expect(server?.hostname).toBe('127.0.0.1')
     const response = await fetch(`http://127.0.0.1:${String(server?.port)}/v1/me`)
 
-    expect(response.status).toBe(403)
+    expect(response.status).toBe(404)
     expect(response.headers.get('Cache-Control')).toBe('no-store')
   } finally {
     await server?.stop(true)

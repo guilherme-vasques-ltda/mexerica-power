@@ -1,35 +1,40 @@
-// The management area's private entry: a Hono app of its own, served on its own port and never
-// mounted on the public API. Every request needs both Access proofs and a live grant, is limited
-// per operator, and is recorded before anything is answered.
+// The management area's private entry: a Hono app of its own, on its own port, never mounted on
+// the public API. In order, every request must carry the panel Worker's signature (checked before
+// the body or the database), name an operation from the closed list, hold a live session of an
+// account with a live grant and the operation's capability, stay under the operator's limit, and
+// be recorded before anything is answered.
 import { Hono } from 'hono'
 
 import { logError } from '@/lib/observability'
 
 import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
+import { bodyMatches, NonceMemory, verifyChannel } from './channel'
 import { gestaoMe } from './contract'
+import { endGestaoSession } from './sessions'
 
 import type { GestaoAuditEntry } from './audit'
+import type { GestaoDecision } from './authorize'
 import type { GestaoCapability } from './contract'
-import type { GestaoAccessSettings } from '@/config/mexerica-gestao'
+import type { GestaoEntrySettings } from '@/config/mexerica-gestao'
 import type { Context } from 'hono'
 
-/** Set by Access on every request it lets through to the entry: the service token's proof. */
-export const SERVICE_PROOF_HEADER = 'Cf-Access-Jwt-Assertion'
-/** Set by the panel's Worker: the operator's proof from the panel's own Access application. */
-export const OPERATOR_PROOF_HEADER = 'X-Mexerica-Gestao-Operator'
+type Allowed = Extract<GestaoDecision, { ok: true }>
 
-type Operation = { action: string; capability: GestaoCapability }
-
-/** The closed list of what the entry answers; anything else is a 404 before any check. */
-const OPERATIONS: Record<string, Operation> = {
-  'GET /v1/me': { action: 'me.read', capability: 'self.read' },
+type Operation = {
+  action: string
+  capability: GestaoCapability
+  run: (input: { decision: Allowed; token: string; now: Date }) => Promise<unknown>
 }
 
+const MAX_BODY = 8 * 1024
+
 type Deps = {
-  settings: () => GestaoAccessSettings | null
+  settings: () => GestaoEntrySettings | null
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
+  endSession?: typeof endGestaoSession
+  nonces?: NonceMemory
   now?: () => Date
   /** Requests per operator per minute. */
   perMinute?: number
@@ -46,9 +51,27 @@ const NO_STORE = {
 export function createGestaoApp(deps: Deps) {
   const authorize = deps.authorize ?? authorizeGestao
   const record = deps.record ?? recordGestaoEntry
+  const endSession = deps.endSession ?? endGestaoSession
+  const nonces = deps.nonces ?? new NonceMemory()
   const now = deps.now ?? (() => new Date())
   const perMinute = deps.perMinute ?? 120
   const windows = new Map<string, { start: number; count: number }>()
+  /** Requests turned away at the channel: counted here, never written to the database. */
+  const unsigned = { count: 0 }
+
+  /** The closed list. Keys are method and exact path; nothing else is served. */
+  const operations: Record<string, Operation> = {
+    'GET /v1/me': {
+      action: 'me.read',
+      capability: 'self.read',
+      run: ({ decision }) => Promise.resolve(gestaoMe(decision.operator)),
+    },
+    'POST /v1/session/logout': {
+      action: 'session.end',
+      capability: 'self.read',
+      run: async ({ token, now: at }) => ({ ended: await endSession(token, at) }),
+    },
+  }
 
   const overLimit = (operatorId: string, at: number) => {
     const window = windows.get(operatorId)
@@ -66,19 +89,19 @@ export function createGestaoApp(deps: Deps) {
   const app = new Hono<{ Variables: Vars }>()
 
   const refuse = async (
-    c: Context,
-    status: 401 | 403 | 404 | 429 | 503,
-    entry: Omit<GestaoAuditEntry, 'at' | 'correlationId' | 'outcome'> | null,
+    c: Context<{ Variables: Vars }>,
+    status: 400 | 401 | 403 | 429,
+    entry: Omit<GestaoAuditEntry, 'at' | 'correlationId' | 'outcome'>,
     code: string,
   ) => {
-    const correlationId = c.get('correlationId') as string
-
-    if (entry)
-      await record({ ...entry, at: now(), correlationId, outcome: 'refused' }).catch(
-        (error: unknown) => {
-          logError('gestao.audit.refusal_not_recorded', error)
-        },
-      )
+    await record({
+      ...entry,
+      at: now(),
+      correlationId: c.get('correlationId'),
+      outcome: 'refused',
+    }).catch((error: unknown) => {
+      logError('gestao.audit.refusal_not_recorded', error)
+    })
 
     return c.json({ error: { code } }, status)
   }
@@ -91,17 +114,43 @@ export function createGestaoApp(deps: Deps) {
   })
 
   app.all('*', async (c) => {
-    const operation = OPERATIONS[`${c.req.method} ${c.req.path}`]
+    const settings = deps.settings()
+    const url = new URL(c.req.url)
+    const channel = settings
+      ? verifyChannel(
+          {
+            method: c.req.method,
+            target: url.pathname + url.search,
+            header: (n) => c.req.header(n),
+          },
+          settings.channelKeys,
+          nonces,
+          now().getTime(),
+        )
+      : null
 
-    if (!operation) return refuse(c, 404, null, 'not_found')
-    const decision = await authorize(
-      {
-        service: c.req.header(SERVICE_PROOF_HEADER),
-        operator: c.req.header(OPERATOR_PROOF_HEADER),
-      },
-      deps.settings(),
-    )
+    if (!channel?.ok) {
+      unsigned.count += 1
+
+      return c.json({ error: { code: 'not_found' } }, 404)
+    }
+    const operation = url.search ? undefined : operations[`${c.req.method} ${url.pathname}`]
+
+    if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
+    if (c.req.method !== 'GET') {
+      const type = c.req.header('Content-Type') ?? ''
+      const length = Number(c.req.header('Content-Length') ?? '0')
+
+      if (!type.startsWith('application/json') || !(length <= MAX_BODY))
+        return c.json({ error: { code: 'bad_request' } }, 400)
+      const body = new Uint8Array(await c.req.arrayBuffer())
+
+      if (body.byteLength > MAX_BODY || !bodyMatches(body, channel.bodyHash))
+        return c.json({ error: { code: 'bad_request' } }, 400)
+    }
+    const at = now()
     const base = { action: operation.action }
+    const decision = await authorize(channel.session, at)
 
     if (!decision.ok)
       return refuse(
@@ -114,13 +163,13 @@ export function createGestaoApp(deps: Deps) {
 
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-    if (overLimit(decision.operator.id, now().getTime()))
+    if (overLimit(decision.operator.id, at.getTime()))
       return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     try {
       await record({
         ...base,
         ...who,
-        at: now(),
+        at,
         correlationId: c.get('correlationId'),
         outcome: 'allowed',
       })
@@ -130,8 +179,8 @@ export function createGestaoApp(deps: Deps) {
       return c.json({ error: { code: 'audit_unavailable' } }, 503)
     }
 
-    return c.json(gestaoMe(decision.operator))
+    return c.json(await operation.run({ decision, token: channel.session ?? '', now: at }))
   })
 
-  return app
+  return { app, unsigned }
 }
