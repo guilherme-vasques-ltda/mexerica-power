@@ -49,4 +49,14 @@
     <string name="mexerica_catalog_grid_manage">Kelola</string>
     <string name="mexerica_catalog_grid_add_another">Tambah akun lain</string>
     <string name="mexerica_catalog_grid_search">Cari konektor</string>
+    <string name="mexerica_catalog_grid_social">Media sosial</string>
+    <string name="mexerica_catalog_grid_line_social">Jejaring sosial dan unggahan.</string>
+    <string name="mexerica_catalog_grid_media">Video dan media</string>
+    <string name="mexerica_catalog_grid_line_media">Video, audio, dan musik.</string>
+    <string name="mexerica_catalog_grid_maps">Peta dan tempat</string>
+    <string name="mexerica_catalog_grid_line_maps">Peta, tempat, dan cuaca.</string>
+    <string name="mexerica_catalog_grid_finance">Keuangan</string>
+    <string name="mexerica_catalog_grid_line_finance">Pembayaran dan akuntansi.</string>
+    <string name="mexerica_catalog_grid_ai">AI dan alat</string>
+    <string name="mexerica_catalog_grid_line_ai">Model AI dan alat.</string>
 </resources>

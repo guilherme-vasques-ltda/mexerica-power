@@ -49,4 +49,14 @@
     <string name="mexerica_catalog_grid_manage">จัดการ</string>
     <string name="mexerica_catalog_grid_add_another">เพิ่มบัญชีอื่น</string>
     <string name="mexerica_catalog_grid_search">ค้นหาตัวเชื่อมต่อ</string>
+    <string name="mexerica_catalog_grid_social">โซเชียลมีเดีย</string>
+    <string name="mexerica_catalog_grid_line_social">เครือข่ายสังคมและโพสต์</string>
+    <string name="mexerica_catalog_grid_media">วิดีโอและสื่อ</string>
+    <string name="mexerica_catalog_grid_line_media">วิดีโอ เสียง และเพลง</string>
+    <string name="mexerica_catalog_grid_maps">แผนที่และสถานที่</string>
+    <string name="mexerica_catalog_grid_line_maps">แผนที่ สถานที่ และสภาพอากาศ</string>
+    <string name="mexerica_catalog_grid_finance">การเงิน</string>
+    <string name="mexerica_catalog_grid_line_finance">การชำระเงินและบัญชี</string>
+    <string name="mexerica_catalog_grid_ai">AI และเครื่องมือ</string>
+    <string name="mexerica_catalog_grid_line_ai">โมเดล AI และเครื่องมือ</string>
 </resources>

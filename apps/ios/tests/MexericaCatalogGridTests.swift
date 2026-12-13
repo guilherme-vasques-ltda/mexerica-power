@@ -70,6 +70,23 @@ enum MexericaCatalogGridTests {
         check(Dictionary(uniqueKeysWithValues: placed.map { ($0.slug, $0.place) }) == ["zoom": .meetings, "some_new_service": .more],
               "an unknown service goes to More services")
 
+        // The server's filing wins; the table is for a server that sends none (MEP-534).
+        func filed(_ slug: String, _ category: String?) -> Catalog.Entry {
+            var e = entry(slug); e.category = category; return e
+        }
+        let byServer = Grid.cards(services: [filed("linkedin", "social"), filed("hubspot", "finance"), filed("zoom", nil), filed("quantum", "nonsense"),
+                                             filed("postgres_x", "databases")], rows: [], query: "")
+        check(Dictionary(uniqueKeysWithValues: byServer.map { ($0.slug, $0.place) })
+              == ["linkedin": .social, "hubspot": .finance, "zoom": .meetings, "quantum": .more, "postgres_x": .research],
+              "a service sits where the server files it, else by the table, else in More services")
+        let categoryPage = Catalog.parsePage(JSONValue.parse(#"{"items":[{"slug":"reddit","name":"Reddit","description":"d","authState":"composio_managed","category":"social"}]}"#))
+        check(categoryPage.items.first?.category == "social", "the page keeps the server's category")
+        for id in ["messaging", "project-management", "document", "design", "source-control", "infrastructure", "observability", "databases",
+                   "meetings", "sales", "research", "social", "media", "maps", "finance", "ai"] {
+            check(Grid.place(serverCategory: id) != nil, "\(id) has a place")
+        }
+        check(Grid.place(serverCategory: "nonsense") == nil && Grid.place(serverCategory: nil) == nil, "an unknown id has no place")
+
         // Our categories follow the native ones, in order; off, the list is the native one.
         let native = Connector.Category.allCases.map(Grid.Place.native)
         check(Grid.order(enabled: false) == native, "the catalog off leaves the native order")
@@ -78,6 +95,9 @@ enum MexericaCatalogGridTests {
         check(order.firstIndex(of: .native(.projectManagement))! + 1 == order.firstIndex(of: .meetings)!, "meetings follow projects")
         check(order.firstIndex(of: .native(.document))! + 1 == order.firstIndex(of: .sales)!, "sales follow documents")
         check(order.firstIndex(of: .native(.design))! + 1 == order.firstIndex(of: .research)!, "search follows design")
+        check(order.firstIndex(of: .native(.email))! + 1 == order.firstIndex(of: .social)!, "social media follows messages")
+        check(order.firstIndex(of: .sales)! + 1 == order.firstIndex(of: .finance)!, "finance follows sales")
+        check(Array(order[(order.firstIndex(of: .native(.design))! + 1)...].prefix(4)) == [.research, .media, .maps, .ai], "search, media, maps and AI follow design")
         check(!order.contains(.more), "More services is drawn apart, last")
         check(Grid.title(.more, enabled: true) == "More services" && !Grid.title(.more, enabled: true).contains("Plugins"),
               "More services carries no catalog name")
