@@ -31,7 +31,15 @@ useIdentity({
   },
 })
 
-const view = { id: ID, revision: 1, summary: 'c3U=', body: 'Ym8=', keys: [], updatedAt: 'now' }
+const view = {
+  id: ID,
+  revision: 1,
+  summary: 'c3U=',
+  body: 'Ym8=',
+  keys: [],
+  rekey: false,
+  updatedAt: 'now',
+}
 const routes = new Hono()
   .route(
     '/mexerica-vault',

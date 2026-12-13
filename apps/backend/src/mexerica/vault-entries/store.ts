@@ -8,7 +8,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
 
-import { countVaultHoldings } from './count'
+import { countVaultHoldings } from './legacy-link'
 
 import type { VaultKey } from '@/lib/vault'
 import type { Collection } from 'mongodb'
@@ -20,6 +20,8 @@ export type VaultEntryDoc = {
   summary: string
   body: string
   keys: VaultKey[]
+  /** A device that held its key left: the next device to open it seals it again. */
+  rekey?: boolean
   createdAt: Date
   updatedAt: Date
 }
@@ -37,6 +39,7 @@ export function entryView(doc: VaultEntryDoc) {
     summary: doc.summary,
     body: doc.body,
     keys: doc.keys,
+    rekey: doc.rekey === true,
     updatedAt: doc.updatedAt.toISOString(),
   }
 }
@@ -57,6 +60,7 @@ export async function listVaultEntries(userId: string) {
     revision: doc.revision,
     summary: doc.summary,
     keys: doc.keys,
+    rekey: doc.rekey === true,
     updatedAt: doc.updatedAt.toISOString(),
   }))
 }
@@ -107,7 +111,14 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
     }
     const now = new Date()
     const next = (current?.revision ?? 0) + 1
-    const fields = { summary: write.summary, body: write.body, keys: write.keys, revision: next }
+    // A write seals under a new key, so it settles a pending rekey.
+    const fields = {
+      summary: write.summary,
+      body: write.body,
+      keys: write.keys,
+      revision: next,
+      rekey: false,
+    }
 
     if (current) {
       const done = await entries().findOneAndUpdate(

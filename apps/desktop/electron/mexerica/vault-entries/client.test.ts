@@ -13,6 +13,7 @@ type Stored = {
   summary: string
   body: string
   keys: Key[]
+  rekey?: boolean
   updatedAt: string
 }
 
@@ -61,6 +62,7 @@ async function route(method: string, url: string, body?: Record<string, unknown>
       summary: body!.summary as string,
       body: body!.body as string,
       keys: body!.keys as Key[],
+      rekey: false,
       updatedAt: 'now',
     }
 
@@ -130,6 +132,7 @@ test('an entry round-trips, normalised, and the server holds only ciphertext', a
       revision: 1,
       updatedAt: 'now',
       deviceIds: [laptop.id],
+      rekey: false,
       shown: { type: 'site', title: 'Banco X' },
     },
   ])
@@ -290,4 +293,49 @@ test('typed entries are offered only when the server announces version 2', async
   assert.equal(await client.available(), true)
   server.capabilities = { vaultEntries: { version: 3 } }
   assert.equal(await client.available(), false)
+})
+
+test('an entry a departed device held is sealed again under a new key, for the same devices', async () => {
+  const shared = await clientAs(laptop).save(bank, { deviceIds: [phone.id] })
+  const other = await createEntryClient({
+    ...clientDeps(),
+    newId: () => 'dddddddd-e89b-42d3-a456-426614174000',
+  }).save({
+    ...bank,
+    title: 'Outro',
+  })
+  const before = server.entries.get(shared.id)!
+
+  server.entries.set(shared.id, { ...before, rekey: true })
+  const keyOf = (id: string) =>
+    unwrapEntryKey(
+      server.entries.get(id)!.keys[0]!.wrapped,
+      { userId: 'u1', id },
+      laptop.privateKey,
+    )
+  const oldKey = keyOf(shared.id)
+  const untouched = server.entries.get(other.id)!
+
+  assert.equal(await clientAs(laptop).rotateLeft(), 1)
+  const after = server.entries.get(shared.id)!
+
+  assert.equal(after.revision, 2)
+  assert.equal(after.rekey, false)
+  assert.ok(!keyOf(shared.id).equals(oldKey))
+  assert.deepEqual(
+    after.keys.map((key) => key.deviceId),
+    [laptop.id, phone.id],
+  )
+  assert.equal((await clientAs(phone).read(shared.id)).entry.title, 'Banco X')
+  assert.equal(server.entries.get(other.id), untouched)
+  // Nothing left to rotate.
+  assert.equal(await clientAs(laptop).rotateLeft(), 0)
+})
+
+test('an entry this device cannot open is left for a device that can', async () => {
+  const saved = await clientAs(laptop).save(bank)
+
+  server.entries.set(saved.id, { ...server.entries.get(saved.id)!, rekey: true })
+  assert.equal(await clientAs(phone).rotateLeft(), 0)
+  assert.equal(server.entries.get(saved.id)!.revision, 1)
 })
