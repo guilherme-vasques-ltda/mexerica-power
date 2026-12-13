@@ -94,9 +94,17 @@ describe('Box isolation command contract', () => {
         expect(parsed.status).toBe(0)
       }
     }
-    const snippets = [...proof.matchAll(/<<'(BOX_QUOTA|BOX_PROBE)'\n([\s\S]+?)\n\1/gu)]
+    const snippets = [...proof.matchAll(/<<'(BOX_[A-Z_]+)'\n([\s\S]+?)\n\1/gu)]
 
-    expect(snippets).toHaveLength(2)
+    expect(new Set(snippets.map(([, name]) => name))).toEqual(
+      new Set([
+        'BOX_QUOTA',
+        'BOX_PROBE',
+        'BOX_WRITES_PROBE',
+        'BOX_BACKING_PROBE',
+        'BOX_VOLUME_RECEIPT',
+      ]),
+    )
     for (const [, , snippet] of snippets) {
       const parsed = spawnSync(
         '/usr/bin/python3',
@@ -115,10 +123,17 @@ describe('Box isolation command contract', () => {
     expect(provision).toContain(
       'if getent passwd "$account" || getent group "$account"; then exit 1; fi',
     )
-    expect(provision).toContain('useradd --system --no-create-home --home-dir /data/mexerica-work')
-    expect(provision).toContain('setquota -u mexerica-work 0 4194304 0 262144 /data')
+    expect(provision).toContain(
+      'useradd --system --no-create-home --home-dir /srv/mexerica-box/mexerica-work',
+    )
+    expect(provision).toContain('setquota -u mexerica-work 0 4194304 0 262144 /srv/mexerica-box')
+    expect(provision).toContain('if command -v quotaon >/dev/null && quotaon')
+    expect(provision).toContain('BOX_VOLUME_RECEIPT')
     expect(provision).not.toMatch(/systemctl (start|enable|restart|daemon-reload)/u)
     expect(BOX_ISOLATION_FILES[WORK_UNIT]).toContain('User=mexerica-work')
+    expect(BOX_ISOLATION_FILES[WORK_UNIT]).toContain('BindsTo=data.mount')
+    expect(BOX_ISOLATION_FILES[WORK_UNIT]).toContain('ConditionPathIsMountPoint=/srv/mexerica-box')
+    expect(BOX_ISOLATION_FILES[WORK_UNIT]).toContain('PrivateTmp=yes')
     expect(BOX_ISOLATION_FILES[HOST_UNIT]).toContain('User=mexerica-engine')
     expect(BOX_ISOLATION_FILES[PI_UNIT]).toContain('User=mexerica-pi')
     expect(BOX_ISOLATION_FILES[PI_UNIT]).toContain('PrivateNetwork=yes')
@@ -153,11 +168,18 @@ describe('Box isolation command contract', () => {
       /MainPID|\/proc\/1\/comm|\/proc\/\$pid\/(?:status|limits|cgroup)|nsenter/u,
     )
     expect(proof).toContain('memory.max')
+    expect(proof).toContain('memory.min')
+    expect(proof).toContain('memory.low')
     expect(proof).toContain('libc.quotactl')
-    expect(proof).toContain('findmnt -nro TARGET --target /data/mexerica-work')
+    expect(proof).toContain('fs_blocks * block_bytes <= volume_bytes')
+    expect(proof).toContain('nosuid nodev')
+    expect(proof).toContain('blockdev --getsize64')
+    expect(proof).toContain('BOX_BACKING_PROBE')
+    expect(proof).not.toMatch(/(?:^|\s)(?:fallocate|mkfs\.ext4|dd|logger)\b/mu)
+    expect(proof).toContain('findmnt -nro TARGET --target /srv/mexerica-box/mexerica-work')
     expect(proof).toContain('GetConnectionUnixUser string:org.freedesktop.secrets')
     expect(proof).toContain('start_fixture mexerica-engine\nstart_fixture mexerica-pi')
-    expect(proof).toContain('check.py" inside "${fixture_pids[@]}"')
+    expect(proof).toContain('check.py" inside "$2" "$3"')
     expect(proof).toContain('check.py" outside "${fixture_pids[@]}"')
     expect(proof).toContain('check.py" pi "${fixture_pids[@]}"')
     expect(proof).toContain(`-S ${HOST_SOCKET}`)
@@ -165,7 +187,7 @@ describe('Box isolation command contract', () => {
     expect(proof).toContain('connection.connect(path)')
     expect(proof).toContain('errno.EACCES, errno.EPERM')
     expect(proof).toContain('os.access(path, requested)')
-    expect(proof).not.toMatch(/(?:open|read_bytes|read_text)\(/u)
+    expect(proof).not.toMatch(/(?:open|read_bytes|read_text)\(.*\/proc\/(?!self\/mountinfo)/u)
     expect(proof).not.toMatch(/systemctl (start|enable|restart)|setquota -u|useradd --system/u)
   })
 
@@ -213,7 +235,7 @@ describe('Box isolation command contract', () => {
       '    def settimeout(self, _): pass',
       '    def connect(self, path):',
       `        if (scenario, path) in (("socket", "${HOST_SOCKET}"), ("bus", "${HOST_BUS}")): return`,
-      '        if scenario == "missing": raise OSError(errno.ENOENT, "missing")',
+      '        if scenario in ("inside-hidden", "outside-missing"): raise OSError(errno.ENOENT, "missing")',
       '        raise OSError(errno.EACCES, "denied")',
       'socket.socket = lambda *_: Socket()',
       'sys.modules["socket"] = socket',
@@ -236,7 +258,8 @@ describe('Box isolation command contract', () => {
       'system-bus',
       'socket',
       'bus',
-      'missing',
+      'inside-hidden',
+      'outside-missing',
     ]) {
       const result = spawnSync('/usr/bin/python3', [
         '-I',
@@ -248,7 +271,7 @@ describe('Box isolation command contract', () => {
 
       expect(result.stderr.toString()).toBe('')
       expect(result.status, scenario).toBe(
-        ['isolated', 'outside-isolated', 'pi-own'].includes(scenario) ? 0 : 1,
+        ['isolated', 'outside-isolated', 'inside-hidden', 'pi-own'].includes(scenario) ? 0 : 1,
       )
     }
   })
