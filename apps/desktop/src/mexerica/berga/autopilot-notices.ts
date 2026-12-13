@@ -99,10 +99,16 @@ const SEND_CONFLICT_MESSAGES: Partial<Record<string, () => string>> = {
 
 export function sendErrorNotice(error: unknown): AutopilotNotice {
   if (error instanceof BergaError) {
-    if (error.status === 504 && error.code === 'berga_autopilot_timeout') {
+    // The backend maps gateway timeouts to 503 at the HTTP boundary.
+    if (
+      (error.status === 503 || error.status === 504) &&
+      error.code === 'berga_autopilot_timeout'
+    ) {
       return {
         kind: 'info',
-        text: t('Sending is taking longer than expected. Open the task to check before trying again.'),
+        text: t(
+          'Sending is taking longer than expected. Open the task to check before trying again.',
+        ),
       }
     }
     if (error.status === 503 && error.code === 'berga_autopilot_unavailable') {
