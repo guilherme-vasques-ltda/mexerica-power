@@ -10,11 +10,9 @@
 // wildcard such as `*` that would otherwise decide it. On the compatible provider path the
 // effective configuration is also checked for the denial.
 //
-// A plugin runs inside OpenCode and can change any of this. OpenCode 1.x skips every plugin it
-// would load from a configuration (OPENCODE_PURE, the variable --pure sets). 2.x has no such
-// switch, so it does not start while its global configuration names or holds a plugin.
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+// A plugin runs inside OpenCode and can change any of this: OpenCode 1.x skips every plugin it
+// would load from a configuration (OPENCODE_PURE, the variable --pure sets), and the global
+// configuration it reads holds none (mexerica/opencode-config-home.mjs).
 
 export const OPENCODE_SHELL_ENV = 'MEXERICA_OPENCODE_SHELL'
 
@@ -57,36 +55,4 @@ export function openCodeShellPolicy(sessionConfig, runtimeEnv = {}) {
       permission: withShellRule(config.permission, rule),
     }),
   }
-}
-
-const PLUGIN_DIRS = ['plugin', 'plugins']
-const CONFIG_FILES = ['opencode.json', 'opencode.jsonc', 'config.json']
-
-/** Throws when OpenCode's global configuration names a plugin or holds one in its plugin folder. */
-export function assertNoGlobalOpenCodePlugins(env) {
-  const dirs = [
-    join(env.XDG_CONFIG_HOME || join(env.HOME ?? '', '.config'), 'opencode'),
-    ...(env.OPENCODE_CONFIG_DIR ? [env.OPENCODE_CONFIG_DIR] : []),
-  ]
-  const found = dirs.some(
-    (dir) =>
-      PLUGIN_DIRS.some((name) => {
-        try {
-          return readdirSync(join(dir, name)).length > 0
-        } catch {
-          return existsSync(join(dir, name))
-        }
-      }) ||
-      CONFIG_FILES.some((name) => {
-        try {
-          return /"plugins?"\s*:/u.test(readFileSync(join(dir, name), 'utf8'))
-        } catch {
-          return false
-        }
-      }),
-  )
-  if (found)
-    throw new Error(
-      'OpenCode 2.x cannot start for a Bot while its global configuration has plugins. Remove them, or use OpenCode 1.x.',
-    )
 }

@@ -36,7 +36,8 @@ import {
   needsModelChoice,
   NO_MODEL_CHOSEN,
 } from './mexerica/opencode-model-choice.mjs'
-import { assertNoGlobalOpenCodePlugins, openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
+import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
+import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -133,7 +134,9 @@ export const PROVIDERS = {
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
     // directories stays the conversation's own, as for every other tool.
-    shared: [join('.local', 'share', 'opencode'), join('.config', 'opencode')],
+    // Mexerica: the configuration is not shared; each start reads only the runtime's
+    // provider settings (mexerica/opencode-config-home.mjs).
+    shared: [join('.local', 'share', 'opencode')],
     // No system prompt parameter over ACP: the instructions lead the first prompt.
     instruct: null,
     // A prompt sent while a turn runs joins that turn instead of starting its own.
@@ -496,12 +499,13 @@ export function runShim({
     const originalEnv = env
     const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
     // Mexerica: OpenCode 2.x has neither --pure nor the status endpoint (--hostname, --port):
-    // a turn it refuses is not read from its status there. An unknown version is taken as 1.x.
+    // a turn it refuses is not read from its status there. An unknown version is taken as 2.x.
     const openCode1 =
       provider === 'opencode' &&
       (await acceptsPure(childEnv.NUPHOS_AGENT_EXECUTABLE || spec.command[0], childEnv))
-    // Mexerica: 2.x cannot skip plugins, so it refuses them (mexerica/opencode-shell.mjs).
-    if (provider === 'opencode' && !openCode1) assertNoGlobalOpenCodePlugins(childEnv)
+    // Mexerica: OpenCode starts under a private configuration home (mexerica/opencode-config-home.mjs).
+    const configHome =
+      provider === 'opencode' ? openCodeConfigHome(childEnv, runtimeEnv) : undefined
     if (openCode1 && !withoutStatus) {
       try {
         endpoint = await openCodeEndpoint()
@@ -509,9 +513,15 @@ export function runShim({
         // A missing status endpoint must not prevent an otherwise normal turn.
       }
     }
-    const compatible = compatibleBridge
-      ? await openCodeCompatibleSession(compatibleBridge, childEnv)
-      : { env: childEnv }
+    let compatible
+    try {
+      compatible = compatibleBridge
+        ? await openCodeCompatibleSession(compatibleBridge, configHome?.env ?? childEnv)
+        : { env: configHome?.env ?? childEnv }
+    } catch (error) {
+      configHome?.close()
+      throw error
+    }
 
     env = compatible.env
     // Mexerica: IA do Mexerica through a loopback relay, only in an image that asks for it.
@@ -523,6 +533,7 @@ export function runShim({
     const closeProviders = () => {
       compatible.close?.()
       ours?.close()
+      configHome?.close()
     }
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
     // A computer running the agent locally names its own CLI, which may be off PATH.

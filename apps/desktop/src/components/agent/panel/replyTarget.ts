@@ -17,6 +17,7 @@ export type ReplyQuestion = {
   questions?: AgentInputRequest['questions']
   secret?: true
   secretName?: string
+  secretDestination?: AgentInputRequest['secretDestination']
   /** The details a secure card asks for together, and the site they are entered on. */
   fields?: AgentInputRequest['fields']
   site?: string
@@ -53,6 +54,7 @@ export function requestQuestion({
   questions,
   category,
   secretName,
+  secretDestination,
   fields,
   site,
   providers,
@@ -71,6 +73,7 @@ export function requestQuestion({
   | 'questions'
   | 'category'
   | 'secretName'
+  | 'secretDestination'
   | 'fields'
   | 'site'
   | 'providers'
@@ -89,6 +92,7 @@ export function requestQuestion({
     ...(questions?.length && { questions }),
     ...(category === 'credential' && { secret: true as const }),
     ...(secretName && { secretName }),
+    ...(secretName && secretDestination && { secretDestination }),
     ...(secretName && fields?.length && site && { fields, site }),
     ...(category === 'integration' && providers?.length && { providers }),
     ...(category === 'integration' && credentials?.length && { credentials }),

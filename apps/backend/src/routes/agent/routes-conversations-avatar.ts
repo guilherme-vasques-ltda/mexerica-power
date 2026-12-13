@@ -30,6 +30,7 @@ import {
 import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
+import { isAgentCaller } from '@/mexerica/berga/guard'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
 
@@ -199,7 +200,7 @@ agent.post('/bots', async (c) => {
 
   return c.json(
     // A Bot works on its own, so it starts in full access, as a new chat would set it.
-    await createBot(c.get('userId'), teamId, true, {
+    await createBot(c.get('userId'), teamId, !isAgentCaller(c), {
       source: { via: 'new_bot' },
       onboarding: body.data.onboarding,
       starter: body.data.starter,

@@ -83,6 +83,7 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-model-choice.mjs',
   'mexerica/opencode-v2-config.mjs',
   'mexerica/opencode-shell.mjs',
+  'mexerica/opencode-config-home.mjs',
   'mexerica/mexerica-ai.mjs',
   'pi-session.mjs',
   'process-death.mjs',
