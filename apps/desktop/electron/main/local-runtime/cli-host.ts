@@ -21,6 +21,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { boxWorkerJoin, imageOnlyUpdates } from '../mexerica/engine/box-join.ts'
 import { isBoxHostCredential, isBoxHostLaunch, runBoxHost } from '../mexerica/engine/vps-box.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
@@ -67,8 +68,19 @@ import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
 const vaultCli = cli && path.isAbsolute(cli) ? cli : undefined
+const workerJoin = process.argv[4] === '--box-worker-join-stdin'
+const isolatedWorker = workerJoin || process.argv[4] === '--box-worker'
 
-if (isBoxHostLaunch(dataDir)) {
+if (
+  isolatedWorker &&
+  (process.platform !== 'linux' || process.argv[3] !== '--verified-linux-engine')
+)
+  process.exit(1)
+
+const isolatedHost = process.argv[4] === '--box-host-only'
+
+if (isolatedHost !== isBoxHostLaunch(dataDir)) process.exit(1)
+if (isolatedHost) {
   try {
     process.exit(await runBoxHost(dataDir, bundleRoot, vaultCli, apiUrl()))
   } catch {
@@ -130,12 +142,17 @@ const deviceCredential = await deviceCredentialFor({
   dataDir,
   apiUrl: apiUrl(),
   label: device.label,
-  joinToken: process.env.NUPHOS_JOIN_TOKEN?.trim() || undefined,
+  joinToken: workerJoin
+    ? await boxWorkerJoin(process.stdin)
+    : isolatedWorker
+      ? undefined
+      : process.env.NUPHOS_JOIN_TOKEN?.trim() || undefined,
   headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE },
-  vaultCli,
+  vaultCli: isolatedWorker ? undefined : vaultCli,
 })
 
-if (isBoxHostCredential(deviceCredential)) process.exit(1)
+if (isBoxHostCredential(deviceCredential) || (isolatedWorker && !deviceCredential?.box))
+  process.exit(1)
 const deviceId = deviceCredential?.deviceId ?? device.deviceId
 // Signed out or signed in again since (the token changed): the agents stop.
 const signedIn = deviceCredential ? null : currentToken()
@@ -164,7 +181,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   dataDir: () => dataDir,
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
-  ...agentHostDeps(deviceCredential, vaultCli),
+  ...agentHostDeps(deviceCredential, isolatedWorker ? undefined : vaultCli),
   probeCli: probeAgentCli,
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),
@@ -271,8 +288,10 @@ const macScreen = enableMacScreen(
 )
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
 // Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
-const autoUpdate = cliAutoUpdate(apiUrl, sendStatus)
-const agentUpdates = npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
+const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, isolatedWorker ? {} : process.env)
+const agentUpdates = isolatedWorker
+  ? imageOnlyUpdates
+  : npmAgentUpdate(deps.ownsMachine, deps.userEnv, controller, sendStatus)
 const memoryGuard = hostMemoryProtection(() => dataDir, sendStatus, {
   ownsMachine: ownsMachine(deviceCredential),
   log,
