@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The vault's rules against a real MongoDB: every item is wrapped only for enrolled
 // devices, at least one per item, one write at a time, within each user's vault.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
@@ -336,6 +337,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
       vaults: [],
       items: [],
     })
+  })
+
+  test('the private notes keyring is rewritten, never deleted, listed or read by a computer (MEP-538)', async () => {
+    const user = randomUUID()
+    const box = { userId: randomUUID(), deviceId: randomUUID() }
+    const keyring = `mexerica.project-notes.${randomUUID()}`
+    const laptop = await addVaultDevice(user, 'laptop', KEY)
+    const added = await addVaultDevice(user, 'box', KEY, box)
+
+    await approveVaultDevice(user, added.id)
+    // Even wrapped for the computer, which the app never does: a computer reaches it no way.
+    await put(user, keyring, 'k1', [...keysFor(laptop.id), ...keysFor(added.id)])
+    await put(user, 'token', 'c1', [...keysFor(laptop.id), ...keysFor(added.id)])
+    expect((await vaultItemsSharedWithComputer(box)).items.map((item) => item.item)).toEqual([
+      'token',
+    ])
+    expect(await fails(getVaultItemForComputer(user, box, keyring))).toMatchObject({
+      status: 404,
+    })
+    // The app rewrites it, and its owner's own devices read it.
+    await put(user, keyring, 'k2', keysFor(laptop.id))
+    expect((await getVaultItem(user, keyring)).ciphertext).toBe('k2')
+    expect(await fails(deleteVaultItem(user, keyring))).toMatchObject({
+      status: 403,
+      code: 'vault_item_kept',
+    })
+    expect((await getVaultItem(user, keyring)).ciphertext).toBe('k2')
   })
 
   test('Desktop reads what its owner and others share with its computer, with its one key', async () => {
