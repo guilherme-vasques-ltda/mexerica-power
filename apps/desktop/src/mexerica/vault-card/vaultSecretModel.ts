@@ -20,6 +20,14 @@ export function vaultSavedReply(name: string): string {
   return `${secretSavedReply(name)}the Vault`
 }
 
+/** The Vault item a card's name already holds, which saving replaces on all of its devices. */
+export function existingVaultItem(
+  items: readonly VaultItemSummary[],
+  name: string,
+): VaultItemSummary | undefined {
+  return items.find((item) => item.name === name)
+}
+
 /**
  * The devices the item is shared with once saved, and the version it replaces: an item of
  * that name keeps its devices; a new one is this computer's, where the agent opens it.
@@ -29,7 +37,7 @@ export function vaultSaveTarget(
   items: readonly VaultItemSummary[],
   name: string,
 ): { deviceIds: string[]; updatedAt: string | null } | null {
-  const existing = items.find((item) => item.name === name)
+  const existing = existingVaultItem(items, name)
 
   if (existing) return { deviceIds: existing.deviceIds, updatedAt: existing.updatedAt }
 

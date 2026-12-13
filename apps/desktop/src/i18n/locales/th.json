@@ -157,6 +157,7 @@
   "A reviewer requested changes.": "ผู้รีวิวขอให้แก้ไข",
   "A runtime is the AI tool a Bot works with, like Claude Code or Codex. Here’s what this computer has.": "รันไทม์คือเครื่องมือ AI ที่ Bot ใช้ทำงาน เช่น Claude Code หรือ Codex นี่คือสิ่งที่คอมพิวเตอร์เครื่องนี้มี",
   "A runtime loads at most {files} files and {mb} MB of personal skills, so the smallest skills go first and the rest stay on this computer. Edit synced skills in their folder: the next sync overwrites changes made in Nuphos.": "รันไทม์โหลดทักษะส่วนตัวได้สูงสุด {files} ไฟล์และ {mb} MB จึงเลือกทักษะที่เล็กที่สุดก่อน ส่วนที่เหลือจะอยู่บนคอมพิวเตอร์นี้ ควรแก้ไขทักษะที่ซิงค์แล้วในโฟลเดอร์ของทักษะนั้น เพราะการซิงค์ครั้งถัดไปจะเขียนทับการเปลี่ยนแปลงที่ทำใน Nuphos",
+  "A secret with this name already exists; saving replaces its value on all of its devices.": "มีความลับชื่อนี้อยู่แล้ว การบันทึกจะแทนที่ค่าของมันในทุกอุปกรณ์ของมัน",
   "A shared place for your team’s Bots and work.": "พื้นที่ร่วมสำหรับบอทและการทำงานของทีม",
   "A shared space for your Bots.": "พื้นที่ร่วมกันสำหรับบอทของคุณ",
   "A short label, e.g. prod or staging": "ป้ายกำกับสั้นๆ เช่น prod หรือ staging",
