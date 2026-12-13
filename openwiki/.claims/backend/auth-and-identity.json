@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6cbd332dbe402919dab1d25acf3aa672bd974da51ba045ac1ecfeeb7f6fc800d",
+  "pageVersion": "sha256:ca5c3b5fb267a6cfb744bdc248f587b704b171a14c806d26becf8d161838f87b",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/token.ts#L18-L86",
-          "version": "repo-lines-v1:sha256:98c70fe20c0178d1c1ccf11d14e7f370c7436f23f5d8d63cf71e068a32a8ac77:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNzZkODg3NDcwMGNmOGE3MmM2NDcyZGJmY2U5ZmQ2YTUxMTMzNDEzNjA1ZGEzNzdiYWJlZjNjOGE2MzZlMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNzU5YjU2YzgzMTYzYmQxOGMwZDMzODc4MWVhMGNkZDFjMjZmYWY5MmZlNGYyOWIzODk4MWQ3ZjAxYTE3NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMTI0MTFiYmNhM2ViOWQxYjRjYmVhZTFmZjA2Yzg1ZDA4ODc1YmNiYTNmMTY5ZTMzMDY0MjNhOTNmMzZhOTYifQ"
+          "version": "repo-lines-v1:sha256:98c70fe20c0178d1c1ccf11d14e7f370c7436f23f5d8d63cf71e068a32a8ac77:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNzZkODg3NDcwMGNmOGE3MmM2NDcyZGJmY2U5ZmQ2YTUxMTMzNDEzNjA1ZGEzNzdiYWJlZjNjOGE2MzZlMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNzU5YjU2YzgzMTYzYmQxOGMwZDMzODc4MWVhMGNkZDFjMjZmYWY5MmZlNGYyOWIzODk4MWQ3ZjAxYTE3NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA2ZjVlZTQ1MTY5MTdiZGYwZmVlMjUyNTZiMTE4YjRkNDllZTgzMzZiYTc0Y2NmNTc4ZDU1YTc0Njk0NmZmN2QifQ"
         }
       ]
     },
@@ -111,6 +111,24 @@
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa-codes.ts",
           "version": "repo-file-v1:sha256:a9c120d7fa6959ecf21e8a33e0a7300cc82f39e4350bdd93f803df2f5cea15ac"
+        }
+      ]
+    },
+    {
+      "id": "claim_11cc9057b96c3c27459470540b13af1b",
+      "statement": "Desktop and mobile clients allow missing MFA availability for older servers, but disable enrollment on explicit unavailability or a storage refusal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/twoFactorAvailability.test.ts",
+          "version": "repo-file-v1:sha256:c3ae853dc73be5d764854f4c15e6daf5156700a7dfc94d6d8124addf30fd23d2"
+        },
+        {
+          "resource": "repo://apps/ios/tests/MexericaTwoFactorAvailabilityTests.swift",
+          "version": "repo-file-v1:sha256:06c0331ec7bf5abf15a0b9eeb4aa989e780b656115702f6aa0d79818be048fb9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt",
+          "version": "repo-file-v1:sha256:a5d1e501abe467c3241d421909518559a12ec6f41d2b94abc33ba0e848922053"
         }
       ]
     }
