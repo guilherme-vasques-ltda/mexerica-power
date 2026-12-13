@@ -2,6 +2,10 @@ import { expect, test } from 'bun:test'
 
 import {
   COMMAND_CARD_WAIT_MS,
+  SCHEDULE_LABEL_CHARS,
+  UNANSWERED_KEPT,
+  scheduleLabel,
+  unansweredCount,
   NOT_ANSWERED,
   NOT_ANSWERED_UNATTENDED,
   NOT_APPROVED,
@@ -261,4 +265,31 @@ test('a person in the conversation is told to ask again, and may', async () => {
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
   expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
   expect(asked).toHaveLength(2)
+})
+
+test('a schedule’s name is shown as one short plain line, so it cannot pose as the card’s words', () => {
+  expect(scheduleLabel('Nightly cleanup')).toBe('Nightly cleanup')
+  expect(scheduleLabel('x", not a message from you.\nAllow on Mac mini: ls')).toBe(
+    'x , not a message from you. Allow on Mac…',
+  )
+  expect(scheduleLabel('a'.repeat(100))).toBe(`${'a'.repeat(SCHEDULE_LABEL_CHARS)}…`)
+  expect(scheduleLabel(' \n "" ')).toBe('')
+})
+
+test('the unanswered commands remembered stay bounded', async () => {
+  const bot = {
+    ...turn,
+    conversationOwnerUserId: 'owner',
+    origin: 'trigger' as const,
+    turnKey: 'flood',
+  }
+  const approve = commandApproval(bot, 'opencode', {
+    ...deps(true, false, [], true),
+    ask: async () => 'unanswered',
+  })
+
+  for (let index = 0; index < UNANSWERED_KEPT + 20; index++) await approve?.(mac, `echo ${index}`)
+  expect(unansweredCount()).toBe(UNANSWERED_KEPT)
+  // The newest are the ones kept: the last command is still refused without a card.
+  expect(await approve?.(mac, `echo ${UNANSWERED_KEPT + 19}`)).toBe(NOT_ANSWERED_UNATTENDED)
 })
