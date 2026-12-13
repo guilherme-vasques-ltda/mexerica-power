@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test'
 
 import {
+  COMMAND_CARD_WAIT_MS,
+  NOT_ANSWERED,
   NOT_APPROVED,
   SHOWN_COMMAND_CHARS,
   TOO_LONG,
@@ -27,7 +29,7 @@ function deps(
       asked.push(input.line)
       askedAs.push(ctx.userId)
 
-      return answer
+      return answer ? 'approved' : 'rejected'
     },
     inOwnerBotChat: async () => ownerBotChat,
   }
@@ -183,4 +185,15 @@ test('the Vault card names the item and the computer', async () => {
 
   expect(await gated.execute({ owner: 'alice', item: 'api-key' }, {})).toEqual({ error: 'no' })
   expect(asked).toEqual(['Mac mini: open the Vault item alice/api-key'])
+})
+
+test('a card nobody answers ends before the agent’s 60 s tool timeout, and says so', async () => {
+  const approve = commandApproval(turn, 'opencode', {
+    ...deps(true, false),
+    ask: async () => 'unanswered',
+  })
+
+  expect(COMMAND_CARD_WAIT_MS).toBeLessThan(60_000)
+  expect(await approve?.(mac, 'ls')).toBe(NOT_ANSWERED)
+  expect(NOT_ANSWERED).toContain('did not arrive in time')
 })

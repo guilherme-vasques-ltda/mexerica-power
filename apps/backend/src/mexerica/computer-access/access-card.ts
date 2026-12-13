@@ -92,14 +92,28 @@ export type AccessCardFn = (args: AccessCardArgs) => Promise<boolean>
  */
 export async function askChatCard(
   ctx: CardCtx,
-  input: {
-    toolName: string
-    line: string
-    deviceId: string
-    access: AccessKind | 'command'
-  },
+  input: CardInput,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
+  return (await askChatCardOutcome(ctx, input, deps)) === 'approved'
+}
+
+export type CardInput = {
+  toolName: string
+  line: string
+  deviceId: string
+  access: AccessKind | 'command'
+}
+
+/** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
+export type CardOutcome = 'approved' | 'rejected' | 'unanswered'
+
+/** The same card, telling a no apart from no answer, so the agent can be told which. */
+export async function askChatCardOutcome(
+  ctx: CardCtx,
+  input: CardInput,
+  deps: AccessCardDeps = defaultAccessCardDeps,
+): Promise<CardOutcome> {
   // One wait per question: a reused id would resurrect the last answer for up to
   // six hours after the owner switched access off or stopped the turn.
   const waitId = `nuphos-${randomUUID()}`
@@ -152,7 +166,9 @@ export async function askChatCard(
   // The answer belongs to this question only: drop the wait so nothing can replay it.
   await deps.expire({ userId: ctx.userId, sessionId: ctx.sessionId, waitId }).catch(() => {})
 
-  return approved
+  if (approved) return 'approved'
+
+  return outcome.status === 'unanswered' ? 'unanswered' : 'rejected'
 }
 
 /** The standing-access question: one card per access kind and computer. */
