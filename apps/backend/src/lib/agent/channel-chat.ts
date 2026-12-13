@@ -12,8 +12,8 @@ import { isPublicBot } from '@/mexerica/public-bots'
 import { guestBotsOpen } from '@/mexerica/public-bots-state'
 import { reactedInChannel } from '@/mexerica/reactions/social-channel'
 
+import { externalPost } from './channel-external-post'
 import { replyQuote } from './channel-reply'
-import { slackPost } from './channel-slack-post'
 import { channelNoticeSender, steerQueuedNotice, steerRunningTurn } from './channel-wake'
 import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
 import { assertGuestPostAllowed, assertNotGuestChat, guestOf } from './db/bot-guests'
@@ -168,12 +168,11 @@ export async function postAsAgent(
   const quote = await replyQuote(channel, replyTo)
   // Under the newest post a quote only repeats it. Slack threads by the quote, so keeps it.
   const later = { sessionId: channel.sessionId, userId: channel.userId, index: { $gt: replyTo } }
-  const shown = quote && (channel.external === 'slack' || (await agentMessages().findOne(later)))
-  // A Slack channel's people are in Slack: the post is a Slack message, or nothing.
-  const id =
-    channel.external === 'slack'
-      ? await slackPost(channel, agent, text, files, quote)
-      : randomUUID()
+  const shown = quote && (channel.external || (await agentMessages().findOne(later)))
+  // An external chat's people are in Slack or Telegram: the post is a message there, or nothing.
+  const { id, telegramThreadId } = channel.external
+    ? await externalPost(channel, agent, text, files, quote)
+    : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 
   await postChannelMessage(
@@ -190,6 +189,7 @@ export async function postAsAgent(
           ...(agent.agentRuntime ? { agentRuntime: agent.agentRuntime } : {}),
         },
         source: 'agent.thread',
+        ...(telegramThreadId ? { telegramThreadId } : {}),
         sourceSessionId: via ?? agent.sessionId,
         sentAt: new Date().toISOString(),
         ...(shown ? { replyTo: quote } : {}),
@@ -253,7 +253,9 @@ export async function notifyAgent(
 export const wakeName = (channel: AgentConversation) =>
   channel.external === 'slack'
     ? `Slack #${(channel.title ?? '').replace(/^#/, '')}`
-    : chatName(channel) || `${BRAND_NAME} channel`
+    : channel.external === 'telegram'
+      ? `Telegram ${channel.title ?? 'chat'}`
+      : chatName(channel) || `${BRAND_NAME} channel`
 
 /** Starts the notice's turn, or queues it: the id of a queued notice. */
 async function startNotice(

@@ -16,6 +16,7 @@ import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-route
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
+import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
@@ -58,6 +59,7 @@ import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
+import { telegramRoutes } from '@/routes/telegram'
 import { whatsappRoutes } from '@/routes/whatsapp'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
@@ -194,6 +196,7 @@ app.route('/discord-app', discordAppRoutes)
 app.route('/discord', discordRoutes)
 app.route('/slack', slackRoutes)
 app.route('/lark', larkRoutes)
+if (UPSTREAM_TELEGRAM_ENABLED) app.route('/telegram', telegramRoutes)
 if (UPSTREAM_WHATSAPP_ENABLED) app.route('/whatsapp', whatsappRoutes)
 app.route('/admin', adminRoutes)
 

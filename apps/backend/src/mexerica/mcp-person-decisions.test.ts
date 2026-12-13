@@ -110,7 +110,8 @@ describe('switching Full Access over REST', () => {
 
 describe('answering a pending request with nuphos_ask', () => {
   const args = { session_id: 's1', team_id: 't1', prompt: 'approve', request_id: 'call-1' }
-  const refusal = 'Only the person answers this request'
+  // The origin's own guard (#6815) refuses first; ours stays under it for the paths it does not cover.
+  const refusal = 'cannot answer its person’s questions or tool approvals'
 
   for (const [who, token] of agents) {
     test(`is refused to ${who}`, async () => {
@@ -126,7 +127,8 @@ describe('answering a pending request with nuphos_ask', () => {
 
 describe('switching Full Access with nuphos_update_session', () => {
   const args = { session_id: 's1', full_access: true }
-  const refusal = 'Only the person changes Full Access'
+  // The origin's own guard (#6815) refuses first.
+  const refusal = 'Only its person changes Full Access'
 
   for (const [who, token] of agents) {
     test(`is refused to ${who}`, async () => {

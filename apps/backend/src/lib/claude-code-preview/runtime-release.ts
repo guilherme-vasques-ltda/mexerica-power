@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { NPM_AGENT_PACKAGES } from '@/lib/agent/devices/box-instabox-client'
 import { logEvent } from '@/lib/observability'
 
 import { IMAGE_PROVIDERS } from './runtime-provider'
@@ -55,6 +56,7 @@ const lastKnown = new Map<OpenAbProvider, RuntimeRelease>()
 export function resetRuntimeReleaseCache(): void {
   cached = undefined
   cliCached = undefined
+  npmCached = undefined
   lastKnown.clear()
 }
 
@@ -168,4 +170,29 @@ export function latestCliRelease(): Promise<RuntimeRelease | null> {
   })
 
   return entry.result
+}
+
+type NpmAgent = keyof typeof NPM_AGENT_PACKAGES
+let npmCached: { expires: number; result: Promise<Partial<Record<NpmAgent, string>>> } | undefined
+
+/** The latest stable release of each agent a Box installs from npm; a package that cannot be read is left out. */
+export function latestAgentCliVersions(): Promise<Partial<Record<NpmAgent, string>>> {
+  if (!npmCached || npmCached.expires <= Date.now())
+    npmCached = {
+      expires: Date.now() + 10 * 60_000,
+      result: Promise.all(
+        Object.entries(NPM_AGENT_PACKAGES).map(([provider, name]) =>
+          fetch(`https://registry.npmjs.org/${name}/latest`, { signal: AbortSignal.timeout(5_000) })
+            .then(async (response) =>
+              response.ok ? ((await response.json()) as { version?: unknown }) : {},
+            )
+            .then(({ version }): [string, string][] =>
+              stableRuntimeVersion(version) ? [[provider, version]] : [],
+            )
+            .catch((): [string, string][] => []),
+        ),
+      ).then((entries) => Object.fromEntries(entries.flat())),
+    }
+
+  return npmCached.result
 }

@@ -67,7 +67,6 @@
     <string name="chats_members_add_bot">Adicionar Bot</string>
     <string name="chats_members_your_bots">Seus Bots</string>
     <string name="chats_members_add_bot_note">Ao adicionar seu Bot, todos aqui poderão conversar com ele. O que precisar de aprovação continua esperando por você no chat dele.</string>
-    <string name="chats_members_owner_only">Só o dono pode adicionar pessoas.</string>
     <string name="chats_members_you">%1$s (você)</string>
     <string name="chats_members_add">Adicionar %1$s</string>
     <string name="chats_members_leave">Sair do chat</string>
