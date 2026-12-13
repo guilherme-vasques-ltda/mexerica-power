@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "실행 중인 컴퓨터가 요금제의 vCPU 한도에 도달해도 계속 실행되지만, 컴퓨터를 일시 중지하거나 업그레이드하기 전까지는 한도를 넘는 컴퓨터를 시작하거나 재개할 수 없습니다.",
   "When the bot wakes": "봇이 깨어나는 시점",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "이 런타임의 사용량이 부족하거나, 오프라인이거나, 턴이 실패하면 대화가 여기서 고른 런타임으로 옮겨지고, 이어서 그 런타임의 대체로 넘어갑니다. 대화 기록은 항상 옮겨지지만, 이 런타임 작업 디렉터리의 파일은 남아 있을 수 있습니다.",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "보관함에서 기기를 제거하면 비공개 메모가 새 키로 옮겨집니다. 그 기기가 이미 읽은 내용은 그 기기에 남습니다.",
   "When {name} cannot run a turn": "{name}이(가) 턴을 실행할 수 없을 때",
   "Where Frida works": "Frida가 일하는 곳",
   "Where do I get the key?": "키는 어디서 받나요?",

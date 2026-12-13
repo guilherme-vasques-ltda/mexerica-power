@@ -17,8 +17,11 @@ import { newKeyId, newNoteKey } from './seal.ts'
 import type { PrivateKeyState } from '../../../src/mexerica/projects/private-contract.ts'
 import type { RemoteDevice } from '../../vault/vault.ts'
 
-/** Every key the person ever used here, so a rotation never strands a note. */
-export type Keyring = { current: string; keys: Record<string, string> }
+/**
+ * Every key still in use, so a rotation never strands a note, and the devices it was wrapped for:
+ * sealed with it, so the server cannot hide that one of them left.
+ */
+export type Keyring = { current: string; keys: Record<string, string>; readers?: string[] }
 
 type Read =
   | { state: Exclude<PrivateKeyState, 'ready'> }
@@ -73,7 +76,11 @@ function parseKeyring(raw: string): Keyring {
   )
     throw fail('Your private notes key could not be read.')
 
-  return { current: ring.current, keys: { ...keys } }
+  const readers = Array.isArray(ring.readers)
+    ? ring.readers.filter((id): id is string => typeof id === 'string')
+    : undefined
+
+  return { current: ring.current, keys: { ...keys }, ...(readers ? { readers } : {}) }
 }
 
 async function mine() {
@@ -141,7 +148,11 @@ export async function writeKeyring(teamId: string, ring: Keyring, seen: string |
     'PUT',
     `/vault/items/${name}`,
     {
-      ciphertext: seal(itemKeyBytes, name, Buffer.from(JSON.stringify(ring))),
+      ciphertext: seal(
+        itemKeyBytes,
+        name,
+        Buffer.from(JSON.stringify({ ...ring, readers: keys.map((k) => k.deviceId) })),
+      ),
       keys,
       updatedAt: seen,
     },
@@ -149,8 +160,13 @@ export async function writeKeyring(teamId: string, ring: Keyring, seen: string |
   )
 }
 
-const epoch = async (teamId: string) =>
-  (await call<{ keyId: string | null }>('GET', `${notesBase(teamId)}/notes/key`)).keyId
+/** The server's current key and how many of the person's sealed notes each key still opens. */
+export const keyState = (teamId: string) =>
+  call<{ keyId: string | null; entries: Record<string, number> }>(
+    'GET',
+    `${notesBase(teamId)}/notes/key`,
+  )
+const epoch = async (teamId: string) => (await keyState(teamId)).keyId
 
 /**
  * The key to seal with now: the server's current epoch, from the keyring. The first private note

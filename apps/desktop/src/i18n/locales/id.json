@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Saat komputer yang berjalan mencapai batas vCPU paket, komputer tersebut tetap berjalan; memulai atau melanjutkan komputer yang tidak muat akan ditolak sampai Anda menjeda komputer atau meng-upgrade paket.",
   "When the bot wakes": "Kapan bot bangun",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "Saat penggunaan runtime ini hampir habis, runtime ini offline, atau sebuah giliran gagal, percakapannya pindah ke runtime yang dipilih di sini, lalu ke cadangan runtime tersebut. Riwayat percakapan selalu ikut pindah; file di direktori kerja runtime ini mungkin tertinggal.",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "Saat Anda menghapus perangkat dari brankas, catatan pribadi Anda pindah ke kunci baru. Apa yang sudah dibaca perangkat itu tetap ada padanya.",
   "When {name} cannot run a turn": "Saat {name} tidak dapat menjalankan giliran",
   "Where Frida works": "Tempat Frida bekerja",
   "Where do I get the key?": "Di mana saya mendapatkan kunci?",

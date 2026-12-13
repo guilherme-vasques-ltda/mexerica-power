@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "執行中的電腦達到方案的 vCPU 上限時仍會繼續執行；但在你暫停電腦或升級方案前，無法啟動或繼續超出額度的電腦。",
   "When the bot wakes": "機器人何時喚醒",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "當這個執行環境用量不足、離線或回合失敗時，它的對話會移到這裡選的執行環境，再依序交給那個執行環境的備援。對話紀錄一定會一起移動；這個執行環境工作目錄裡的檔案可能會留在原處。",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "當你從保險庫中移除一台裝置時，你的私密筆記會換用新的金鑰。那台裝置已經讀過的內容仍會留在它上面。",
   "When {name} cannot run a turn": "當 {name} 無法執行回合時",
   "Where Frida works": "Frida 的工作位置",
   "Where do I get the key?": "在哪裡取得金鑰？",

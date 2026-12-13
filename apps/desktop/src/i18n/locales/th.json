@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "เมื่อคอมพิวเตอร์ที่กำลังทำงานใช้ vCPU ถึงขีดจำกัดของแพ็กเกจ เครื่องเหล่านั้นจะยังทำงานต่อ แต่จะเริ่มหรือเริ่มต่อคอมพิวเตอร์ที่เกินโควตาไม่ได้จนกว่าคุณจะหยุดคอมพิวเตอร์บางเครื่องชั่วคราวหรืออัปเกรด",
   "When the bot wakes": "เวลาที่บอทตื่น",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "เมื่อรันไทม์นี้ใช้งานใกล้หมด ออฟไลน์ หรือเทิร์นล้มเหลว บทสนทนาจะย้ายไปยังรันไทม์ที่เลือกไว้ที่นี่ แล้วต่อไปยังรันไทม์สำรองของรันไทม์นั้น ประวัติการสนทนาจะย้ายไปด้วยเสมอ แต่ไฟล์ในไดเรกทอรีทำงานของรันไทม์นี้อาจยังอยู่ที่เดิม",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "เมื่อคุณนำอุปกรณ์ออกจากตู้นิรภัย บันทึกส่วนตัวจะย้ายไปใช้กุญแจใหม่ สิ่งที่อุปกรณ์นั้นอ่านไปแล้วยังคงอยู่ในอุปกรณ์นั้น",
   "When {name} cannot run a turn": "เมื่อ {name} ทำงานรอบนี้ไม่ได้",
   "Where Frida works": "ที่ที่ Frida ทำงาน",
   "Where do I get the key?": "รับคีย์ได้ที่ไหน",

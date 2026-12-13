@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Quand les ordinateurs en cours d’exécution atteignent les vCPU du forfait, ils continuent de tourner ; démarrer ou reprendre un ordinateur qui dépasse la limite est refusé tant que vous n’en mettez pas un en pause ou ne passez pas à un forfait supérieur.",
   "When the bot wakes": "Quand le bot se réveille",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "Quand cet environnement d’exécution manque de quota, est hors ligne ou échoue sur un tour, ses conversations passent à l’environnement d’exécution choisi ici, puis à son propre environnement de secours. L’historique des conversations est toujours transféré ; les fichiers du répertoire de travail de cet environnement d’exécution peuvent rester sur place.",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "Quand vous retirez un appareil de votre coffre, vos notes privées passent à une nouvelle clé. Ce que cet appareil a déjà lu reste sur lui.",
   "When {name} cannot run a turn": "Quand {name} ne peut pas exécuter un tour",
   "Where Frida works": "Où Frida travaille",
   "Where do I get the key?": "Où obtenir la clé ?",

@@ -17,32 +17,17 @@ import {
 } from './keyring.ts'
 import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 
-import { NOTE_ALG, openNote, sealNote } from './seal.ts'
+import { rotateIfReaderLeft } from './rotation.ts'
+import { openRow, sealedRows } from './rows.ts'
+import { sealNote } from './seal.ts'
 
-import type {
-  NoteDraft,
-  NoteKind,
-  ProjectOperation,
-} from '../../../src/mexerica/projects/contract.ts'
+import type { NoteDraft, ProjectOperation } from '../../../src/mexerica/projects/contract.ts'
 import type {
   PrivateDevice,
   PrivateNote,
   PrivateNotes,
   PrivateOperation,
 } from '../../../src/mexerica/projects/private-contract.ts'
-import type { NoteBinding } from './seal.ts'
-
-type ServerSealed = {
-  id: string
-  projectId: string
-  kind: NoteKind
-  ciphertext: string
-  nonce: string
-  keyId: string
-  alg: string
-  version: number
-  updatedAt: string
-}
 
 const ID = /^[a-f0-9-]{36}$/u
 
@@ -69,28 +54,16 @@ function checkDraft(draft: unknown): NoteDraft {
 
 export async function listPrivate(teamId: string, projectId: string): Promise<PrivateNotes> {
   checkId(projectId)
-  const rows = (
-    await call<{ items: ServerSealed[] }>(
-      'GET',
-      `${notesBase(teamId)}/notes/sealed?projectId=${projectId}`,
-    )
-  ).items.filter((row) => row.projectId === projectId)
+  // A device that left the person's vault since the key was wrapped: rotate first (C2).
+  await rotateIfReaderLeft(teamId).catch(() => null)
+  const rows = await sealedRows(teamId, projectId)
   const read = await readKeyring(teamId)
+  const ring = read.state === 'ready' ? read.ring : null
   const local = await localState()
   const seen = { ...local.seen }
   let rolledBack = false
   const items = rows.map((row): PrivateNote => {
-    const key = read.state === 'ready' ? read.ring.keys[row.keyId] : undefined
     const at = `${teamId}:${row.id}`
-    const binding: NoteBinding = {
-      teamId,
-      projectId,
-      entryId: row.id,
-      authorId: local.userId,
-      version: row.version,
-      keyId: row.keyId,
-      kind: row.kind,
-    }
 
     if ((seen[at] ?? 0) > row.version) rolledBack = true
     else seen[at] = row.version
@@ -100,7 +73,7 @@ export async function listPrivate(teamId: string, projectId: string): Promise<Pr
       kind: row.kind,
       version: row.version,
       updatedAt: row.updatedAt,
-      text: key && row.alg === NOTE_ALG ? openNote(Buffer.from(key, 'base64'), binding, row) : null,
+      text: openRow(ring, teamId, local.userId, row),
     }
   })
 

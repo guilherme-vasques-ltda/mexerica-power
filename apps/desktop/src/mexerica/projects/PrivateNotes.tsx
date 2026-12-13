@@ -101,7 +101,16 @@ export function PrivateNotes({
           </Button>
         </div>
       ))}
-      {data?.key === 'ready' && <PrivateNoteDevices teamId={teamId} />}
+      {data?.key === 'ready' && (
+        <>
+          <p className="text-[12px] text-secondary">
+            {t(
+              'When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.',
+            )}
+          </p>
+          <PrivateNoteDevices teamId={teamId} />
+        </>
+      )}
     </div>
   )
 }

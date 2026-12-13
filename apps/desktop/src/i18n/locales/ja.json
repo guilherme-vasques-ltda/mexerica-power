@@ -7038,6 +7038,7 @@
   "When running computers reach the plan's vCPU, they keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "実行中のコンピュータがプランの vCPU に達しても、実行中のものはそのまま動作します。コンピュータを一時停止するかアップグレードするまで、収まらないコンピュータの起動・再開はできません。",
   "When the bot wakes": "ボットが起動するタイミング",
   "When this runtime is low on usage, offline, or fails a turn, its conversations move to the runtime chosen here, then on to that runtime’s fallback. The conversation history always moves; files in this runtime’s working directory may stay behind.": "このランタイムの使用量が少なくなったとき、オフラインのとき、またはターンが失敗したとき、会話はここで選んだランタイムに移り、さらにそのランタイムのフォールバックへと続きます。会話履歴は必ず移りますが、このランタイムの作業ディレクトリにあるファイルは残る場合があります。",
+  "When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.": "保管庫からデバイスを外すと、プライベートメモは新しい鍵に移ります。そのデバイスがすでに読んだ内容は、そのデバイスに残ります。",
   "When {name} cannot run a turn": "{name} がターンを実行できないとき",
   "Where Frida works": "Frida の作業場所",
   "Where do I get the key?": "キーはどこで入手しますか？",
