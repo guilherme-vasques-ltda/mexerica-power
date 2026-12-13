@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a client sees of a Box's machine, inside its device.
 
 import type { BoxState } from './device-types.ts'
