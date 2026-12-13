@@ -7,6 +7,7 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
+import { localizedServerError } from '../serverErrors'
 
 import { BotGrants, ConnectForm } from './ConnectForm'
 import { targetText, providerNames } from './model'
@@ -16,6 +17,7 @@ import { PluginTask } from './Task'
 import './plugins.css'
 
 import type { OwnedBot } from './ConnectForm'
+import type { SaveRefusal } from './save-error'
 import type { Destination, PluginOp } from './contract'
 
 function Service({
@@ -144,13 +146,42 @@ function Service({
   )
 }
 
+/** A list that did not load reads as a connection problem; a save the server refused, as its reason. */
+function PluginsAlert({
+  listError,
+  saveError,
+  refusal,
+  onRetry,
+}: {
+  listError: unknown
+  saveError: boolean
+  refusal: SaveRefusal
+  onRetry: () => void
+}) {
+  if (refusal && !listError)
+    return (
+      <p role="alert" className="text-sm text-error">
+        {localizedServerError(refusal.code, refusal.message)}
+      </p>
+    )
+  if (!listError && !saveError) return null
+
+  return (
+    <p role="alert" className="text-sm text-error">
+      {t('Could not update Plugins. Check your connection and try again.')}{' '}
+      <button className="underline" onClick={onRetry}>
+        {t('Try again')}
+      </button>
+    </p>
+  )
+}
+
 export function PluginsPage({ teamId }: { teamId: string }) {
   const plugins = usePlugins(teamId)
   const rows = useAgentSessions(teamId).data ?? []
   const bots = rows.filter((row) => row.isOwner && isBotRow(row))
   const [adding, setAdding] = useState(false)
   const snapshot = plugins.data
-  const error = plugins.error || plugins.mutation.error
   const operate = (op: PluginOp) => plugins.mutation.mutateAsync(op)
 
   return (
@@ -178,14 +209,12 @@ export function PluginsPage({ teamId }: { teamId: string }) {
         <div className="plugin-notice">
           {t('You confirm each external action in the chat. New Bots start with no access.')}
         </div>
-        {error && (
-          <p role="alert" className="text-sm text-error">
-            {t('Could not update Plugins. Check your connection and try again.')}{' '}
-            <button className="underline" onClick={() => void plugins.refetch()}>
-              {t('Try again')}
-            </button>
-          </p>
-        )}
+        <PluginsAlert
+          listError={plugins.error}
+          saveError={plugins.mutation.error}
+          refusal={plugins.mutation.refusal}
+          onRetry={() => void plugins.refetch()}
+        />
         {plugins.isPending && <p role="status">{t('Loading…')}</p>}
         {snapshot && !snapshot.providers.length && (
           <p role="status">
