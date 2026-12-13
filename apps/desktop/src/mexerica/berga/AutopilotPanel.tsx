@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { Search, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '../../components/ui/button'
@@ -8,14 +8,21 @@ import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { diagnoseErrorNotice, diagnoseSuccessNotice } from './autopilot-notices'
+import {
+  diagnoseErrorNotice,
+  diagnoseSuccessNotice,
+  scheduleSummaryLine,
+} from './autopilot-notices'
 import { AutopilotProposalCard } from './AutopilotProposalCard'
+import { AutopilotScheduleSettings } from './AutopilotScheduleSettings'
 import { runAutopilotDiagnose } from './client'
 import {
   autopilotProposalsQuery,
+  autopilotSettingsQuery,
   bergaKeys,
   useBergaAutopilotAssistedEnabled,
   useBergaAutopilotEnabled,
+  useBergaAutopilotScheduleEnabled,
 } from './queries'
 
 import type { AutopilotNotice } from './autopilot-notices'
@@ -113,8 +120,14 @@ function showDiagnoseNotice(notice: AutopilotNotice) {
 export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   const enabled = useBergaAutopilotEnabled(teamId)
   const assistedEnabled = useBergaAutopilotAssistedEnabled(teamId)
+  const scheduleSupported = useBergaAutopilotScheduleEnabled(teamId)
   const list = useQuery({ ...autopilotProposalsQuery(teamId, userId), enabled }, queryClient)
+  const settings = useQuery(
+    { ...autopilotSettingsQuery(teamId, userId), enabled: enabled && scheduleSupported },
+    queryClient,
+  )
   const [statusMessage, setStatusMessage] = useState('')
+  const [showSettings, setShowSettings] = useState(false)
   const diagnose = useMutation(
     {
       mutationFn: () => runAutopilotDiagnose(teamId, locale),
@@ -138,6 +151,7 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
 
   if (!enabled) return null
   const proposals = list.data ?? []
+  const summaryLine = scheduleSummaryLine(settings.data, scheduleSupported && !showSettings)
 
   return (
     <section aria-label={t('Stalled tasks')} className="flex flex-col gap-2">
@@ -150,16 +164,41 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
             </span>
           )}
         </h2>
-        <Button
-          size="xs"
-          variant="secondary"
-          disabled={diagnose.isPending}
-          onClick={() => diagnose.mutate()}
-        >
-          <Search aria-hidden className="size-3.5" />
-          {diagnose.isPending ? t('Checking…') : t('Check now')}
-        </Button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {scheduleSupported && (
+            <Button
+              size="xs"
+              variant="secondary"
+              aria-expanded={showSettings}
+              onClick={() => setShowSettings((open) => !open)}
+            >
+              <SlidersHorizontal aria-hidden className="size-3.5" />
+              {t('Schedule')}
+            </Button>
+          )}
+          <Button
+            size="xs"
+            variant="secondary"
+            disabled={diagnose.isPending}
+            onClick={() => diagnose.mutate()}
+          >
+            <Search aria-hidden className="size-3.5" />
+            {diagnose.isPending ? t('Checking…') : t('Check now')}
+          </Button>
+        </div>
       </div>
+      {summaryLine && <p className="text-xs text-secondary">{summaryLine}</p>}
+      {scheduleSupported && showSettings && (
+        <AutopilotScheduleSettings
+          teamId={teamId}
+          userId={userId}
+          settings={settings.data}
+          isPending={settings.isPending}
+          isError={settings.isError}
+          onRetry={() => void settings.refetch()}
+          onStatus={setStatusMessage}
+        />
+      )}
       {statusMessage && (
         <p role="status" aria-live="polite" className="sr-only">
           {statusMessage}

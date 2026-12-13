@@ -79,12 +79,16 @@ async function drainAs(
 
   await drainRunsUntilForcePause<string>({
     listInFlight: () => (now >= finishesAtMs ? [] : ['run-a']),
-    forcePause: () => {},
+    forcePause: (run) => {
+      expect(run).toBe('run-a')
+    },
     forcePauseAtMs: waitMs,
     pollIntervalMs: 250,
     now: () => now,
-    sleep: async (ms) => {
+    sleep: (ms) => {
       now += ms
+
+      return Promise.resolve()
     },
     onForcePause: (_count, waitedMs) => {
       pausedAtMs = waitedMs
@@ -175,6 +179,7 @@ test('loops stop before the drain and storage closes right before exit', () => {
     'stopBotImportCleanup()',
     'stopFreeBoxSweep()',
     'stopWebhookDelivery()',
+    'stopMexericaJobs()',
     'shutdownJournalSealer()',
     'quiesceAgentWorkers()',
   ]) {
@@ -189,9 +194,10 @@ test('loops stop before the drain and storage closes right before exit', () => {
   // Device tunnels never end on their own, so the HTTP drain waits for them to close.
   expect(at('closeTunnelsForRestart()')).toBeGreaterThan(at('drainInFlightAgentRuns('))
   expect(at('closeTunnelsForRestart()')).toBeLessThan(drain)
-  expect(SHUTDOWN_BODY.slice(drain, SHUTDOWN_BODY.indexOf('\n  )', drain))).toContain(
-    'tunnelsClosed',
-  )
+  const pending = SHUTDOWN_BODY.slice(drain, SHUTDOWN_BODY.indexOf('\n  )', drain))
+
+  expect(pending).toContain('tunnelsClosed')
+  expect(pending).toContain('mexericaStopped')
 
   const closeDb = at('closeDb()')
 

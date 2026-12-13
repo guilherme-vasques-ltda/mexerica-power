@@ -10,4 +10,5 @@ export {
   parseAutopilotProposal,
   parseAutopilotProposals,
   parseAutopilotSend,
+  parseAutopilotSettings,
 } from './parse-autopilot.ts'
