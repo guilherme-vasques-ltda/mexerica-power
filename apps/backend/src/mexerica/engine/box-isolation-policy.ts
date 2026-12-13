@@ -13,6 +13,8 @@ export const WORK_SLICE = 'mexericawork.slice'
 export const HOST_SLICE = 'mexericahost.slice'
 export const BUS = 'mexerica-box-bus.service'
 export const SECRET_SERVICE = 'mexerica-box-secrets.service'
+export const UNLOCK_DIR = '/run/mexerica-box-unlock'
+export const UNLOCK_FIFO = `${UNLOCK_DIR}/input`
 export const WORK_UNIT = 'mexerica-box-work.service'
 export const HOST_UNIT = 'mexerica-box-engine.service'
 export const PI_UNIT = 'mexerica-box-pi@.service'
@@ -161,11 +163,17 @@ export const BOX_ISOLATION_FILES = {
     service(
       HOST,
       HOST_SLICE,
-      `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} /usr/bin/gnome-keyring-daemon --foreground --components=secrets`,
+      `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} /usr/bin/gnome-keyring-daemon --foreground --components=secrets --unlock`,
       [
         privateTemps,
         blockSystemSockets,
         `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`,
+        'Type=exec',
+        'TimeoutStartSec=12s',
+        'Restart=no',
+        `StandardInput=file:${UNLOCK_FIFO}`,
+        `ExecStopPost=+/usr/bin/rm -f -- ${UNLOCK_FIFO}`,
+        `ExecStopPost=-+/usr/bin/rmdir -- ${UNLOCK_DIR}`,
         'StandardOutput=null',
         'StandardError=null',
       ],
