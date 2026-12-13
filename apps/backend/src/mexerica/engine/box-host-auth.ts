@@ -101,7 +101,7 @@ function bindingOf(device: AgentDevice | null, credentialHash: string) {
 async function runningNow(box: AgentDeviceBox, sandboxId: string): Promise<boolean> {
   return Promise.race([
     boxConnection(box, STATE_TIMEOUT_MS)
-      .then((conn) => confirmEngineIsolation(conn, sandboxId))
+      .then((conn) => confirmEngineIsolation(conn, sandboxId, box.engineHost!.installationId))
       .catch(() => false),
     sleep(STATE_TIMEOUT_MS, false, { ref: false }),
   ])
