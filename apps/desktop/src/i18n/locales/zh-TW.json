@@ -4805,6 +4805,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "將刪除專案「{name}」及其所有部署。",
   "Project ID": "專案 ID",
   "Project ID is required.": "請輸入專案 ID。",
+  "Project ID or code": "專案 ID 或代碼",
   "Project alias": "Project alias",
   "Project confirmed": "專案已確認",
   "Project created": "專案已建立",

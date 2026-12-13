@@ -4805,6 +4805,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "プロジェクト「{name}」とそのすべてのデプロイが削除されます。",
   "Project ID": "プロジェクト ID",
   "Project ID is required.": "プロジェクト ID は必須です。",
+  "Project ID or code": "プロジェクト ID またはコード",
   "Project alias": "Project alias",
   "Project confirmed": "プロジェクトを確認済み",
   "Project created": "プロジェクトを作成しました",

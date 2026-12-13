@@ -4805,6 +4805,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "Proyek \"{name}\" dan semua deployment-nya akan dihapus.",
   "Project ID": "ID proyek",
   "Project ID is required.": "ID proyek wajib diisi.",
+  "Project ID or code": "ID atau kode proyek",
   "Project alias": "Project alias",
   "Project confirmed": "Proyek dikonfirmasi",
   "Project created": "Proyek dibuat",

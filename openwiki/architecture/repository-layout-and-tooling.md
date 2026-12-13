@@ -117,7 +117,9 @@ this for every non-merge commit in a range and runs as the `dco` job of both
 
 The active pull-request workflow is `mexerica-pr-checks.yml`. It checks
 sign-offs and formatting, selects scripts, backend and Desktop jobs by changed
-paths, and collects the required results in `Mexerica PR checks ok`. Heavy tests
+paths, and collects the required results in `Mexerica PR checks ok`. Selected
+backend and Desktop jobs include unit tests; Desktop also runs component tests.
+The additional `heavy-tests` suites
 are conditional, limited to same-repository PRs and outside that verdict.
 `mexerica-pr-verdict.yml` handles the follow-up verdict. Do not infer coverage
 from inherited `ci.yml` alone. See [Testing](../testing/testing-strategy.md)

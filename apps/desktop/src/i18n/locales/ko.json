@@ -4805,6 +4805,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "프로젝트 \"{name}\" 및 모든 배포가 삭제됩니다.",
   "Project ID": "프로젝트 ID",
   "Project ID is required.": "프로젝트 ID는 필수입니다.",
+  "Project ID or code": "프로젝트 ID 또는 코드",
   "Project alias": "Project alias",
   "Project confirmed": "프로젝트 확인됨",
   "Project created": "프로젝트를 만들었습니다",

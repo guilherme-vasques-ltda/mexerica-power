@@ -48,7 +48,10 @@ export function createRestAdapters(transport: RestTransport = (url, init) => fet
       if (!response.ok) {
         await response.body?.cancel()
         if ([400, 401, 402, 403, 404, 409, 410, 422, 429].includes(response.status))
-          throw new Rejected(`Serviço recusou a operação (HTTP ${String(response.status)}).`)
+          throw new Rejected(
+            `Serviço recusou a operação (HTTP ${String(response.status)}).`,
+            response.status,
+          )
         throw new Error('Serviço indisponível; resultado da operação incerto.')
       }
       if (!response.headers.get('content-type')?.toLowerCase().includes('application/json'))
