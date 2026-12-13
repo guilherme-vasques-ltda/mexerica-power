@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
