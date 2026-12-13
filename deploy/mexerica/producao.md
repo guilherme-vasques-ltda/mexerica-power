@@ -246,6 +246,20 @@ receita exec -T backend printenv MEXERICA_<NOME>
 
 Volta: tire a linha do `.env` e reinicie o backend do mesmo jeito.
 
+## WhatsApp no computador do bot (modo host)
+
+O número do WhatsApp conecta no computador do Bot, nunca no servidor: a ponte é um componente que o Mexerica Desktop baixa e confere pelo hash fixado no app. O runtime do servidor não abre a ponte (`MEXERICA_WHATSAPP_BRIDGE=off` na imagem).
+
+1. **Parear:** no `.env`, `MEXERICA_WHATSAPP=true` e `MEXERICA_WHATSAPP_HOST=true`, sem o `whatsapp.compose.yml`. Reinicie só o backend (como em [Ligar uma flag](#ligar-uma-flag-depois-da-troca)). O dono move o Bot para um computador com o Desktop aberto e pareia pelo painel do WhatsApp.
+2. **Turnos (o bot responder):** gere a chave no próprio servidor, sem imprimir:
+   ```sh
+   umask 077; printf 'MEXERICA_WHATSAPP_SESSION_KEY=%s\n' "$(openssl rand -hex 32)" >>.env
+   ```
+   Ponha `MEXERICA_WHATSAPP_MCP_URL` (endereço público `https://` de `/mexerica-whatsapp-turn/mcp`) e `MEXERICA_WHATSAPP_TURN_TEAMS` (ids da equipe piloto) e suba com `-f ../mexerica/whatsapp-turns.compose.yml` depois do override. `MEXERICA_WHATSAPP_RUN_TURNS` continua `false` nesse arquivo; só a equipe piloto roda turnos.
+3. **Conferir sem mostrar o valor:** `receita exec -T backend sh -c 'printf %s "$MEXERICA_WHATSAPP_SESSION_KEY" | wc -c'` tem de dar 64.
+
+Trocar a chave: a atual vai para `MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS` e uma nova entra no lugar. As credenciais de turno duram no máximo 8 minutos, então a anterior pode sair depois disso.
+
 ## Runtimes
 
 A partir do servidor 0.184.0, o registro de runtime por endereço acabou: a rota responde 410, e o runtime entra como computador (`mexerica-admin join-token` e depois `mexerica agent --join`). Os runtimes registrados por endereço antes disso deixam de ser usados.
