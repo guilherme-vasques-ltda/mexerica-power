@@ -72,7 +72,8 @@ describe('Box isolation integration gate', () => {
           artifacts,
         ),
       ).rejects.toThrow(`Box isolation was not confirmed (${stage}).`)
-      expect(commands).toEqual([proof])
+      expect(commands).toEqual([stage === 'offer' ? proofCommand(artifacts, true) : proof])
+      expect(commands[0]?.includes('engine-proof.sock')).toBe(stage === 'offer')
     }
   })
 

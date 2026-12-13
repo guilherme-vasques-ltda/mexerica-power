@@ -45,5 +45,5 @@ export function proveBoxIsolation(
   stage: Exclude<BoxIsolationStage, 'provision'>,
   artifacts: BoxIsolationArtifacts,
 ): Promise<void> {
-  return checked(execute, stage, proofCommand(artifacts))
+  return checked(execute, stage, proofCommand(artifacts, stage === 'offer'))
 }
