@@ -44,8 +44,8 @@ export function BotRuntimeSection({
   )
   const provider = runtime?.value?.provider ?? listed?.agentRuntime
   const card = useConnectAiCard(listed?.runtimeId)
-
   const runtimeId = runtime?.value?.id ?? listed?.runtimeId
+
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (

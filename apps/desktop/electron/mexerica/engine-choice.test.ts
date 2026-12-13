@@ -37,6 +37,7 @@ const declared = {
     ) => {
       assert.equal(id, 'engine-one')
       sourceInstanceId = await create({ label: 'Demo', card: 'mexerica' })
+
       return sourceInstanceId
     },
     connect: (_setup: unknown, model: string, id: string) => {
@@ -74,6 +75,7 @@ mock.module('../atlas/boxes.ts', {
   namedExports: {
     createDeviceAgent: async () => {
       assert.ok(installing)
+
       return { instanceId, runtimeId: source }
     },
     removeDeviceAgent: assert.fail,
@@ -170,6 +172,7 @@ test('first-time OpenCode setup waits for both profiles before asking the server
   capabilities = 1
   installing = true
   const before = posts.length
+
   try {
     await engineChannels['agent:engineChange'](event, {
       teamId: 'team',
