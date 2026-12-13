@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
-
-import { BrowserWindow } from 'electron'
+import { createRequire } from 'node:module'
 
 import { localTerminals } from '../local-terminal.ts'
 import { LocalExecStream } from '../main/local-runtime/exec-stream.ts'
@@ -61,6 +60,9 @@ export async function runDockTerminal(raw: string, options: { sessionId?: string
     let result: unknown
 
     if (request.action === 'open') {
+      const { BrowserWindow } = createRequire(import.meta.url)(
+        'electron',
+      ) as typeof import('electron')
       const id = `tab-${randomUUID()}`
 
       result = await new Promise((resolve, reject) => {
