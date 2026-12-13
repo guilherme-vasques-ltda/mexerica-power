@@ -99,6 +99,8 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/teams\/[^/]+\/avatar$/ },
   // Per-bot storage checks the exact declared size of each file itself.
   { method: 'PUT', path: /^\/mexerica-storage\/objects\/[^/]+$/ },
+  // A sealed typed-Vault file: 10 MiB with its nonce and tag (vault-entries/files.ts).
+  { method: 'PUT', path: /^\/mexerica-vault\/files\/[^/]+$/, maxMiB: 11 },
 ]
 
 function matchesConversationDispatch(method: string, path: string): boolean {

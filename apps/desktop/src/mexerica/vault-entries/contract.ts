@@ -26,6 +26,8 @@ export type EntryView = {
   shown: Partial<Record<string, string>>
   /** The masked fields this entry holds, without their values. */
   masked: string[]
+  /** A document's file, by name only: its bytes and key stay in the main process. */
+  file?: { name: string; mime: string; size: number }
 }
 
 /** What the form sends. A masked field left `null` on an edit keeps its saved value. */
@@ -34,6 +36,8 @@ export type EntryForm = {
   title: string
   alias?: string
   fields: Record<string, string | null>
+  /** A document's file: a token from vaultEntryPickFile, or null on an edit to keep the saved one. */
+  file?: { token: string } | null
 }
 
 export type EntryError = { field: string; code: string }
@@ -43,6 +47,8 @@ export type EntrySaved =
 /** The typed-entry part of window.api (electron/mexerica/vault-entries/preload.ts). */
 export type VaultEntriesWindowApi = {
   vaultEntriesAvailable(): Promise<boolean>
+  /** Whether this server keeps document files (durable storage of the Vault's own). */
+  vaultEntriesDocuments(): Promise<boolean>
   vaultEntriesList(): Promise<EntrySummary[]>
   vaultEntryOpen(id: string): Promise<EntryView>
   vaultEntryReveal(id: string, field: string): Promise<string>
@@ -54,4 +60,9 @@ export type VaultEntriesWindowApi = {
   vaultEntryRemove(id: string, revision: number): Promise<void>
   vaultEntryFromLegacy(name: string, title: string): Promise<EntrySaved>
   vaultEntriesRotate(): Promise<number>
+  vaultEntryPickFile(): Promise<PickedFile | { refused: 'too_large' | 'unsupported' } | null>
+  vaultEntrySaveFileCopy(id: string): Promise<boolean>
 }
+
+/** A file chosen for a document, sealed and uploaded already; the token names it to the save. */
+export type PickedFile = { token: string; name: string; mime: string; size: number }

@@ -27,6 +27,8 @@ declare -A fora=(
 declare -A segredo=(
   [MEXERICA_BOX_TEAM_ACCOUNT_ONLY]='LINODE_BYOK_ENCRYPTION_KEY CLOUDFLARE_BYOK_ENCRYPTION_KEY'
   [MEXERICA_WHATSAPP_RUN_TURNS]='MEXERICA_WHATSAPP_SESSION_KEY'
+  # Os Documentos do Cofre precisam de armazenamento duravel proprio (pasta em volume ou balde).
+  [MEXERICA_VAULT_ENTRIES]='MEXERICA_VAULT_FILES_DIR MEXERICA_VAULT_FILES_S3_BUCKET'
 )
 
 # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
