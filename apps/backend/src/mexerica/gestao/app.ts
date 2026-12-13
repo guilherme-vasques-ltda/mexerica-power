@@ -141,7 +141,7 @@ export function createGestaoApp(deps: Deps) {
       const type = c.req.header('Content-Type') ?? ''
       const length = Number(c.req.header('Content-Length') ?? '0')
 
-      if (!type.startsWith('application/json') || !(length <= MAX_BODY))
+      if (!type.startsWith('application/json') || !Number.isFinite(length) || length > MAX_BODY)
         return c.json({ error: { code: 'bad_request' } }, 400)
       const body = new Uint8Array(await c.req.arrayBuffer())
 
