@@ -3,6 +3,8 @@ import { mock, test } from 'node:test'
 
 import { draftSteps, readPlan } from '../../src/mexerica/task-plan/contract.ts'
 
+import type { IpcMainInvokeEvent } from 'electron'
+
 class AtlasHttpError extends Error {
   status: number
 
@@ -31,7 +33,41 @@ mock.module('../agent/http.ts', {
   },
 })
 
-const { requestTaskPlan } = await import('./task-plan.ts')
+const sender = {
+  getType: () => 'window',
+  mainFrame: { url: 'app://./index.html' },
+}
+
+mock.module('electron', {
+  namedExports: { BrowserWindow: { fromWebContents: (contents: unknown) => contents === sender } },
+})
+
+const { requestTaskPlan, taskPlanChannels } = await import('./task-plan.ts')
+
+test('task plan reads and edits belong to the desktop main frame', async () => {
+  const invoke = taskPlanChannels['agent:mexericaTaskPlan']
+  const change = { action: 'approve' as const, revision: 2 }
+  const frame = sender.mainFrame
+  const event = { sender, senderFrame: frame } as unknown as IpcMainInvokeEvent
+  const denied = async (source: unknown) => {
+    assert.equal(await invoke(source as IpcMainInvokeEvent, scope), 'unavailable')
+    assert.equal(await invoke(source as IpcMainInvokeEvent, scope, change), 'unavailable')
+  }
+
+  await denied({ sender, senderFrame: null })
+  await denied({ sender, senderFrame: { ...frame } })
+  await denied({ sender: { ...sender }, senderFrame: frame })
+  for (const url of ['https://other.example.test/index.html', 'app://./other.html']) {
+    frame.url = url
+    await denied(event)
+  }
+  assert.deepEqual(calls, [])
+  frame.url = process.env.VITE_DEV_SERVER_URL ?? 'app://./index.html'
+  assert.deepEqual(await invoke(event, scope), received)
+  assert.deepEqual(await invoke(event, scope, change), received)
+  assert.equal(calls.length, 2)
+  calls.length = 0
+})
 
 test('a pasted list stays as text on the task route for this account', async () => {
   const steps = draftSteps('  First step  \r\n\n 2. Check <image> \n')

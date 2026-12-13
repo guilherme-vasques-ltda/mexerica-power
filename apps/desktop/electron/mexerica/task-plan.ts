@@ -2,7 +2,10 @@ import { isNetworkError } from '../../src/api/errors.ts'
 import { readPlan } from '../../src/mexerica/task-plan/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
+import { appWindow } from './app-window.ts'
+
 import type { PlanRequest } from '../../src/mexerica/task-plan/contract.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
 const segment = (id: string) => {
   if (typeof id !== 'string' || !/^[\w:-][\w.:-]{0,127}$/u.test(id)) throw new Error('Invalid task')
@@ -33,6 +36,6 @@ export const requestTaskPlan: PlanRequest = async ({ userId, teamId, sessionId }
 }
 
 export const taskPlanChannels = {
-  'agent:mexericaTaskPlan': (_event: unknown, ...args: Parameters<PlanRequest>) =>
-    requestTaskPlan(...args),
+  'agent:mexericaTaskPlan': async (event: IpcMainInvokeEvent, ...args: Parameters<PlanRequest>) =>
+    appWindow(event) ? requestTaskPlan(...args) : 'unavailable',
 }
