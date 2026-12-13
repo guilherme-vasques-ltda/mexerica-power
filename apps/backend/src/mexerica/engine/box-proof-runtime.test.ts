@@ -45,7 +45,7 @@ test.skipIf(process.platform !== 'linux' || !process.getuid?.())(
       'no-pi',
       'wrong-type',
     ]) {
-      const result = spawnSync('python3', ['-I', '-S', '-c', fixture, mode], {
+      const result = spawnSync('/usr/bin/python3', ['-I', '-S', '-c', fixture, mode], {
         input: verifyLiveRuntime.join('\n'),
         timeout: 5000,
       })

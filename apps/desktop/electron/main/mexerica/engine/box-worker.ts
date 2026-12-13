@@ -62,6 +62,27 @@ globalThis.fetch = async (input, init) => {
     else client.end()
   })
 }
+
+process.send({ kind: 'box-proof', version: 1 })
 `
 
 export const boxWorkerPreload = `data:text/javascript;base64,${Buffer.from(preload).toString('base64')}`
+
+export const boxWorkerEntry = `
+import { readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+const url = new URL('./[stdin]', import.meta.url).href
+const hooks = registerHooks({
+  resolve: (specifier, context, next) =>
+    specifier === url ? { url, shortCircuit: true } : next(specifier, context),
+  load: (requested, context, next) =>
+    requested === url
+      ? { format: 'module', source: readFileSync(0), shortCircuit: true }
+      : next(requested, context),
+})
+try {
+  await import(url)
+} finally {
+  hooks.deregister()
+}
+`
