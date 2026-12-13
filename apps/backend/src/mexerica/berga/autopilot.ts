@@ -73,6 +73,7 @@ export type AutopilotDeps = {
     locale: string,
     options?: { deadlineAt?: number },
   ) => Promise<AutopilotClassification>
+  onCreated?: (proposalId: string) => void
 }
 
 const defaultStore: AutopilotStoreDeps = {
@@ -123,7 +124,7 @@ function isRuntimeConfigError(error: unknown): error is AppError {
 
 type CandidateOutcome =
   | { kind: 'skipped' }
-  | { kind: 'done'; created: boolean }
+  | { kind: 'done'; created: boolean; proposalId?: string }
   | { kind: 'failed'; runtimeError?: AppError }
 
 async function diagnoseOne(input: {
@@ -191,7 +192,9 @@ async function diagnoseOne(input: {
       workRemaining(),
     )
 
-    return { kind: 'done', created: saved && result.verdict !== 'finished' }
+    const created = saved && result.verdict !== 'finished'
+
+    return { kind: 'done', created, ...(created ? { proposalId: claim.id } : {}) }
   } catch (error) {
     await abortClaim(claim.id, claim.leaseId)
     logError('mexerica.berga.autopilot_classify_failed', error, {
@@ -259,7 +262,10 @@ export async function runAutopilotDiagnostic(
     checked += 1
     if (outcome.kind === 'done') {
       succeeded += 1
-      if (outcome.created) created += 1
+      if (outcome.proposalId) {
+        created += 1
+        deps.onCreated?.(outcome.proposalId)
+      }
       continue
     }
     failed += 1

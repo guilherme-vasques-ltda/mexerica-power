@@ -82,9 +82,10 @@ export function parseClassification(rawText: string): AutopilotClassification | 
   return {
     verdict: data.verdict,
     reasonCode: data.reasonCode,
-    summary: clip(data.summary, 240),
+    // Keep line breaks intact for the autonomous policy. The schema already bounds both fields.
+    summary: data.summary,
     ...(data.verdict === 'nudge' && data.suggestedReply
-      ? { suggestedReply: clip(data.suggestedReply, 500) }
+      ? { suggestedReply: data.suggestedReply }
       : {}),
     confidence: data.confidence,
   }
