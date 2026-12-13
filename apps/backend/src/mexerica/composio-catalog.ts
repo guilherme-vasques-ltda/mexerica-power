@@ -73,7 +73,7 @@ const toolSchema = z.object({
   input_parameters: z.record(z.string(), z.unknown()),
 })
 
-const pageSchema = <T>(item: z.ZodType<T>, limit: number) =>
+const pageSchema = <T>(item: z.ZodType<T, z.ZodTypeDef, unknown>, limit: number) =>
   z.object({
     items: z.array(item).max(limit),
     next_cursor: cursorSchema.nullish().transform((value) => value ?? null),

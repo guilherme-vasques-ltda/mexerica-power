@@ -1,4 +1,4 @@
-import { ImagePlus, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Modal } from '../../components/Modal'
@@ -9,73 +9,11 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { Field } from '../connect-ai/ConnectAiParts'
 
-import { MAX_VISION_BYTES, MAX_VISION_INSTRUCTION } from './types'
+import { ImagePicker } from './ImagePicker'
+import { MAX_VISION_INSTRUCTION } from './types'
 
-import type { VisionProvider, VisionRequest } from './types'
-
-const formats = ['image/png', 'image/jpeg', 'image/webp']
-
-function isImage(file: File): file is File & { type: VisionRequest['mime'] } {
-  return formats.includes(file.type) && file.size > 0 && file.size <= MAX_VISION_BYTES
-}
-
-function ImagePicker({
-  file,
-  select,
-  busy,
-}: {
-  file?: File
-  select: (file?: File) => void
-  busy: boolean
-}) {
-  const input = useRef<HTMLInputElement>(null)
-  const preview = useRef<HTMLImageElement>(null)
-
-  useEffect(() => {
-    if (!file || !preview.current) return
-    const url = URL.createObjectURL(file)
-
-    preview.current.src = url
-
-    return () => URL.revokeObjectURL(url)
-  }, [file])
-
-  return (
-    <div className="flex items-center gap-3 rounded-xl border border-dashed border-line-control p-3">
-      <input
-        ref={input}
-        type="file"
-        accept={formats.join(',')}
-        hidden
-        disabled={busy}
-        onChange={(event) => {
-          const picked = event.target.files?.[0]
-
-          event.target.value = ''
-          if (!picked) return
-          if (!isImage(picked)) {
-            select(undefined)
-
-            return toast.error(t('Choose a PNG, JPEG or WebP image up to 5 MB.'))
-          }
-          select(picked)
-        }}
-      />
-      {file ? (
-        <img alt="" ref={preview} className="size-14 rounded-lg bg-surface-sunken object-contain" />
-      ) : (
-        <ImagePlus aria-hidden className="mx-2 size-6 shrink-0 text-tertiary" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-[13px] font-medium text-main">{file?.name ?? t('Image')}</div>
-        <div className="text-xs text-tertiary">PNG · JPEG · WebP · 5 MB</div>
-      </div>
-      <Button size="sm" variant="secondary" disabled={busy} onClick={() => input.current?.click()}>
-        {file ? t('Change') : t('Choose')}
-      </Button>
-    </div>
-  )
-}
+import type { VisionFile } from './ImagePicker'
+import type { VisionProvider } from './types'
 
 export function VisionDialog({
   onClose,
@@ -87,14 +25,14 @@ export function VisionDialog({
   const [providers, setProviders] = useState<VisionProvider[]>()
   const [providerId, chooseProvider] = useState('')
   const [model, chooseModel] = useState('')
-  const [file, select] = useState<File>()
+  const [file, select] = useState<VisionFile>()
   const [instruction, setInstruction] = useState(t('Describe this image.'))
   const [answer, setAnswer] = useState<string>()
   const [confirmed, confirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const active = useRef<string | null>(null)
   const provider = providers?.find((item) => item.id === providerId)
-  const ready = file && isImage(file) && instruction.trim() && provider?.models.includes(model)
+  const ready = file && instruction.trim() && provider?.models.includes(model)
   const title = t('Analyze an image')
 
   useEffect(() => {
@@ -121,7 +59,7 @@ export function VisionDialog({
   }, [onClose])
 
   async function analyze() {
-    if (active.current || !ready || !confirmed || !file || !isImage(file)) return
+    if (active.current || !ready || !confirmed) return
     const requestId = crypto.randomUUID()
 
     active.current = requestId

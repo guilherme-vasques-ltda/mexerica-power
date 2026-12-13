@@ -276,6 +276,39 @@ test('an invalid replacement clears the previously selected image', async () => 
   assert.deepEqual(requests, [])
 })
 
+test('only the current file draws a thumbnail and both decoded images are released', async () => {
+  const drawn: number[] = []
+  const closed: number[] = []
+  const bitmap = (width: number) => ({ width, height: 48, close: () => closed.push(width) })
+  let release!: () => void
+  const pending = new Promise<ReturnType<typeof bitmap>>((resolve) => {
+    release = () => resolve(bitmap(96))
+  })
+  const surface = dom.HTMLCanvasElement.prototype
+  const saved = surface.getContext
+  const decode = globalThis.createImageBitmap
+
+  Reflect.set(surface, 'getContext', () => ({
+    clearRect: () => undefined,
+    drawImage: (pic: { width: number }) => drawn.push(pic.width),
+  }))
+  Reflect.set(globalThis, 'createImageBitmap', async (file: File) =>
+    file === image ? pending : bitmap(48),
+  )
+  try {
+    await show()
+    await attach(image)
+    await attach(new File([image], 'next.jpg', { type: 'image/jpeg' }))
+    await act(async () => release())
+    assert.deepEqual(drawn, [48])
+    assert.deepEqual(closed, [48, 96])
+    assert.equal(requests.length, 0)
+  } finally {
+    Reflect.set(surface, 'getContext', saved)
+    Reflect.set(globalThis, 'createImageBitmap', decode)
+  }
+})
+
 test('no saved provider means no image picker or analysis request', async () => {
   await show([])
   assert.equal(body.querySelector('input[type="file"]'), null)

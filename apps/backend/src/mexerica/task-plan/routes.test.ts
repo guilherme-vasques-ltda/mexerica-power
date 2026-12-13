@@ -185,6 +185,6 @@ test('malformed drafts and concurrent requests cannot insert, replace or skip ev
 
   const statuses = results.map((result) => result.status)
 
-  expect(statuses.sort((a, b) => a - b)).toEqual([200, 409])
+  expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409])
   expect((await post({ ...evidence, revision: 3 })).status).toBe(409)
 })
