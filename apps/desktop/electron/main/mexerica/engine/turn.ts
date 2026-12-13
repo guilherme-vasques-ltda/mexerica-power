@@ -5,7 +5,8 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
-import { startBoxBridge } from './box-bridge.ts'
+import { relayBoxWorker, startBoxBridge } from './box-bridge.ts'
+import { boxConfinementFile } from './box-confinement.ts'
 import { boxWorkerPreload } from './box-worker.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
@@ -73,6 +74,11 @@ function startWorker({ home, box }: Launch) {
     cwd: home,
     env: {
       ...(process.platform === 'win32' && { SystemRoot: process.env.SystemRoot }),
+      ...(box && {
+        LD_PRELOAD: boxConfinementFile,
+        MEXERICA_BOX_PI_BOOTSTRAP: '1',
+        UV_USE_IO_URING: '0',
+      }),
       ELECTRON_RUN_AS_NODE: '1',
       HOME: home,
       USERPROFILE: home,
@@ -84,7 +90,7 @@ function startWorker({ home, box }: Launch) {
       XDG_CACHE_HOME: path.join(home, 'cache'),
       XDG_STATE_HOME: path.join(home, 'state'),
     },
-    stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
+    stdio: box ? ['pipe', 'ignore', 'ignore', 'ipc', 'pipe'] : ['pipe', 'ignore', 'ignore', 'ipc'],
     windowsHide: true,
   })
 }
@@ -99,6 +105,14 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
 
   check()
   const child = startWorker(launch)
+  let closeRelay: (() => void) | undefined
+
+  try {
+    if ('worker' in bridge) closeRelay = relayBoxWorker(child.stdio[4], bridge.worker)
+  } catch {
+    child.kill('SIGKILL')
+    throw failed()
+  }
   let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
@@ -175,7 +189,6 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           stage = 'settings'
           child.send({
             origin,
-            ...('worker' in bridge ? { box: bridge.worker } : {}),
             protocol,
             model,
             tools: tools.map(({ name, description, parameters }) => ({
@@ -221,7 +234,8 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   return result.finally(() => {
     clearTimeout(timer)
     signal.removeEventListener('abort', abort)
-    child.kill()
+    child.kill(launch.box ? 'SIGKILL' : undefined)
+    closeRelay?.()
   })
 }
 

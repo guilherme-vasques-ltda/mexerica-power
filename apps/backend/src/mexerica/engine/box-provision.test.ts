@@ -4,7 +4,12 @@ import { enrollIsolatedBox, resumeIsolatedBox } from './box-provision'
 
 const image = {
   template: 'sn_fixture',
-  artifacts: { worker: '1'.repeat(64), engineHost: '2'.repeat(64), piChild: '3'.repeat(64) },
+  artifacts: {
+    worker: '1'.repeat(64),
+    engineHost: '2'.repeat(64),
+    piChild: '3'.repeat(64),
+    confinement: '4'.repeat(64),
+  },
 }
 const device = {
   userId: 'owner',

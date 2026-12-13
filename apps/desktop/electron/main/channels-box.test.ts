@@ -111,6 +111,7 @@ test('Box IPC channels add every agent a Box offers', async () => {
 
 test('isolated Box creation checks the current team and never falls back on a missing route', async (t) => {
   const previousList = deviceList
+
   t.after(() => {
     deviceList = previousList
     isolatedFailure = undefined
@@ -156,6 +157,7 @@ test('isolated Box creation checks the current team and never falls back on a mi
 
 test('isolated Box creation refuses missing mode, removed permission and malformed IPC input', async (t) => {
   const previousList = deviceList
+
   t.after(() => {
     deviceList = previousList
   })

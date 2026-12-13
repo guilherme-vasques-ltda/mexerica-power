@@ -34,12 +34,12 @@ export type BoxConfig = {
 
 export type IsolatedBoxImage = {
   template: string
-  artifacts: { worker: string; engineHost: string; piChild: string }
+  artifacts: { worker: string; engineHost: string; piChild: string; confinement: string }
 }
 
 export function isolatedImage(value: string | undefined): IsolatedBoxImage | undefined {
   if (!value) return
-  const [template, worker, engineHost, piChild, ...rest] = value.split(':')
+  const [template, worker, engineHost, piChild, confinement, ...rest] = value.split(':')
 
   if (
     !template ||
@@ -47,12 +47,13 @@ export function isolatedImage(value: string | undefined): IsolatedBoxImage | und
     !worker ||
     !engineHost ||
     !piChild ||
+    !confinement ||
     rest.length ||
-    ![worker, engineHost, piChild].every((digest) => /^[a-f0-9]{64}$/u.test(digest))
+    ![worker, engineHost, piChild, confinement].every((digest) => /^[a-f0-9]{64}$/u.test(digest))
   )
     throw new Error('Invalid isolated Box image manifest')
 
-  return { template, artifacts: { worker, engineHost, piChild } }
+  return { template, artifacts: { worker, engineHost, piChild, confinement } }
 }
 
 export function boxConfig(): BoxConfig {

@@ -18,6 +18,10 @@ use crate::protected_paths::mexerica_path;
 #[path = "mexerica/agent_archive.rs"]
 mod agent_archive;
 
+#[cfg(target_os = "linux")]
+#[path = "mexerica/box_local.rs"]
+pub(crate) mod box_local;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MIN_NODE: u64 = 22;
 

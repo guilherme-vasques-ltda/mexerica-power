@@ -72,9 +72,11 @@ export function readVpsVault(
   return (access, signal) =>
     new Promise<Offer>((resolve, reject) => {
       const socket = randomBytes(32).toString('hex')
-      const endpoint = boxDir === undefined ? '\0mexerica-' + socket : path.join(boxDir, socket)
+      const endpoint = boxDir === undefined ? `\0mexerica-${socket}` : path.join(boxDir, socket)
+
       if (boxDir !== undefined) {
         const dir = lstatSync(boxDir)
+
         if (
           !process.getuid?.() ||
           realpathSync(boxDir) !== boxDir ||

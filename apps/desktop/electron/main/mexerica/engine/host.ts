@@ -4,6 +4,7 @@ import { rmSync } from 'node:fs'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
+import { requireProtectedBoxHost } from './box-confinement.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
@@ -30,12 +31,14 @@ type Options = Sources & {
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
+  static readonly boxConfinementVersion = 1
   private readonly options: Options
   private readonly sessions = new Map<string, Session>()
   private readonly changing = new Set<string>()
   private epoch = 0
 
   constructor(options: Options) {
+    if (options.box) requireProtectedBoxHost()
     this.options = options
   }
 
@@ -145,7 +148,7 @@ export class EngineHost {
   }
 
   private async change(
-    { account, check, folder }: ReturnType<EngineHost['profile']>,
+    { account, check }: ReturnType<EngineHost['profile']>,
     operation: (account: string) => Promise<unknown>,
   ) {
     if (this.changing.has(account)) throw unavailable()
@@ -155,8 +158,6 @@ export class EngineHost {
     try {
       await operation(account)
       check()
-
-      return folder
     } finally {
       this.changing.delete(account)
     }
@@ -200,11 +201,10 @@ export class EngineHost {
   }
 
   async remove(id: string) {
-    const folder = await this.change(this.verified(id), (account) =>
-      this.options.keys.delete(account),
-    )
+    const profile = this.verified(id)
 
-    rmSync(folder, { recursive: true })
+    await this.change(profile, (account) => this.options.keys.delete(account))
+    rmSync(profile.folder, { recursive: true })
   }
 
   async restart(id: string) {

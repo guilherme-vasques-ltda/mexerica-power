@@ -57,6 +57,12 @@ struct Args {
 enum Command {
     #[cfg(target_os = "linux")]
     #[command(hide = true)]
+    EngineBoxLocal {
+        #[command(subcommand)]
+        command: agent::box_local::Local,
+    },
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
     EngineVault,
     #[cfg(target_os = "linux")]
     #[command(hide = true)]
@@ -160,6 +166,12 @@ enum Command {
         /// runs need neither.
         #[arg(long, value_name = "TOKEN")]
         join: Option<String>,
+        #[cfg(target_os = "linux")]
+        #[arg(long, hide = true, conflicts_with = "box_worker")]
+        box_host: bool,
+        #[cfg(target_os = "linux")]
+        #[arg(long, hide = true)]
+        box_worker: bool,
     },
     /// Sign in, from Mexerica Desktop's sign-in when there is one, else through the browser,
     /// or with a code approved on another device when there is no browser here.
@@ -360,6 +372,19 @@ async fn main() {
     }
     let args = Args::parse();
     #[cfg(target_os = "linux")]
+    if let Some(Command::EngineBoxLocal { command }) = &args.command {
+        std::process::exit(i32::from(agent::box_local::dispatch(command).await.is_err()));
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(Command::Agent { join, box_host, box_worker }) = &args.command {
+        if *box_host || *box_worker {
+            let allowed = args.account.is_none() && args.team.is_none() && !args.json;
+            std::process::exit(i32::from(
+                !allowed || agent::box_local::run_agent(*box_host, join.as_deref()).is_err(),
+            ));
+        }
+    }
+    #[cfg(target_os = "linux")]
     if matches!(args.command, Some(Command::EngineVault)) {
         if !mexerica::engine::ENABLED {
             std::process::exit(1);
@@ -433,7 +458,7 @@ async fn run(args: Args) -> Result<i32> {
             return mexerica::transcription::command(&sign_in(false).await?.0, command, args.json).await
         }
         Some(Command::Auth { command }) => return auth(command, args.json).await,
-        Some(Command::Agent { join }) => {
+        Some(Command::Agent { join, .. }) => {
             agent::validate_paths()?;
             let join = agent::join_token(join.as_deref())?;
             // A joined computer has its own credential; only the session needs signing in.
@@ -559,6 +584,8 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
         #[cfg(target_os = "linux")]
         Some(Command::EngineBoxBridge { .. }) => unreachable!("handled before sign-in"),
+        #[cfg(target_os = "linux")]
+        Some(Command::EngineBoxLocal { .. }) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(

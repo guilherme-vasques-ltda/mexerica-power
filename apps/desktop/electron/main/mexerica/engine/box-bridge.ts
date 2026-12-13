@@ -1,5 +1,7 @@
+import { spawn } from 'node:child_process'
 import { accessSync, chmodSync, constants, lstatSync, mkdtempSync, rmSync, statSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
+import { Duplex } from 'node:stream'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
@@ -10,6 +12,32 @@ import type { Server } from 'node:http'
 export type BoxTransport = { cli: string; socketDir: string }
 
 const failed = () => new Error('Box provider bridge could not start.')
+
+export function relayBoxWorker(
+  pair: unknown,
+  { cli, socket, pid, uid }: { cli: string; socket: string; pid: number; uid: number },
+) {
+  if (!(pair instanceof Duplex)) throw failed()
+  const relay = spawn(cli, ['engine-box-bridge', socket, String(pid), String(uid)], {
+    stdio: ['pipe', 'pipe', 'ignore'],
+    env: {},
+  })
+  const close = () => {
+    pair.destroy()
+    relay.kill()
+  }
+
+  pair.once('error', close)
+  pair.once('close', close)
+  relay.once('error', close)
+  relay.once('exit', close)
+  relay.stdin.once('error', close)
+  relay.stdout.once('error', close)
+  pair.pipe(relay.stdin)
+  relay.stdout.pipe(pair)
+
+  return close
+}
 
 function listen(server: Server, socket: string) {
   return new Promise<void>((resolve, reject) => {
@@ -66,7 +94,7 @@ export async function startBoxBridge(
 
     return {
       ...bridge,
-      worker: { cli: box.cli, socket, pid: process.pid, uid, origin: bridge.origin },
+      worker: { cli: box.cli, socket, pid: process.pid, uid },
       close: () => {
         try {
           bridge.close()

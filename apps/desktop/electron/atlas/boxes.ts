@@ -8,11 +8,9 @@ import { desktopPath } from '../runtime-desktop-path.ts'
 import { call } from './client.ts'
 import { buildAtlasError } from './error.ts'
 
-import type { BoxMode } from '../../src/api/box-types.ts'
 import type {
   AgentDevice,
   BillingSummary,
-  BoxAccess,
   BoxSize,
   BoxUsage,
   BoxUsageHistory,
@@ -22,44 +20,13 @@ import type {
 } from '../../src/api/device-types.ts'
 import type { SignedIn } from '../account-request.ts'
 
-export { listAgentDevices } from '../mexerica/box-availability.ts'
+export { createBox, listAgentDevices } from '../mexerica/box-availability.ts'
 
 // Boxes belong to a team: every Box route is scoped to the page's team.
 const deviceRoute = (deviceId: string, teamId: string) =>
   `/agent/devices/${encodeURIComponent(deviceId)}?teamId=${encodeURIComponent(teamId)}`
 const box = (deviceId: string, action: string, teamId: string) =>
   `/agent/devices/${encodeURIComponent(deviceId)}/box${action}?teamId=${encodeURIComponent(teamId)}`
-
-export async function createBox(
-  label?: string,
-  teamId?: string,
-  vcpus?: number,
-  access?: BoxAccess,
-  instaboxAccountId?: string,
-  creationMode?: BoxMode,
-): Promise<AgentDevice> {
-  const isolated = creationMode === 'isolated-v1'
-
-  return call(
-    'POST',
-    isolated ? '/agent/devices/boxes/isolated' : '/agent/devices/boxes',
-    {
-      ...(label ? { label } : {}),
-      ...(teamId ? { teamId } : {}),
-      ...(vcpus ? { vcpus } : {}),
-      ...(access ? { access } : {}),
-      ...(instaboxAccountId ? { instaboxAccountId } : {}),
-    },
-    // As long as the proxy in front of the backend waits: the create reads instabox, then waits
-    // up to 10 s for it to accept or refuse the order. Giving up sooner could hide a Box it made.
-    {
-      account: await requireBoxes(isolated ? { isolatedTeamId: teamId } : undefined),
-      retry: false,
-      timeoutMs: 60_000,
-      noRedirect: true,
-    },
-  )
-}
 
 // A team's own instabox accounts, which bill the Boxes made on them.
 const instabox = (teamId: string, accountId?: string) => {

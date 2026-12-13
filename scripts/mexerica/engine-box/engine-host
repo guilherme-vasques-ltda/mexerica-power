@@ -1,0 +1,13 @@
+#!/bin/bash -p
+set -euo pipefail
+umask 077
+case $#:${1-} in
+  0:)
+    exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C HOME=/var/lib/mexerica-engine \
+      XDG_RUNTIME_DIR=/run/mexerica-host DBUS_SESSION_BUS_ADDRESS=unix:path=/run/mexerica-host/bus \
+      /opt/mexerica-box/mexerica engine-box-local host </dev/null
+    ;;
+  1:enroll) exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C /opt/mexerica-box/mexerica engine-box-local enroll ;;
+  1:activate) exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C /opt/mexerica-box/mexerica engine-box-local activate </dev/null ;;
+  *) exit 1 ;;
+esac
