@@ -199,6 +199,8 @@ data class InputRequest(
     /** A web form's details asked together in that card, and the site they are entered on. */
     val fields: List<FormField>? = null,
     val site: String? = null,
+    /** Mexerica: `vault` when its card saves the secret to the person's Vault (MEP-529). */
+    val secretDestination: String? = null,
     /** Any number of [options] may be picked. */
     val multiSelect: Boolean? = null,
     /** Related questions answered together; [question] is their headline. */
