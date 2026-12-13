@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url'
 
 import yaml from 'js-yaml'
 
+import { hasAcpGateway, openabInArchive } from './openab-acp.mjs'
 import { keychainKey, signatures } from './release-signature.mjs'
 
 export const WHATSAPP_BRIDGE_PREFIX = 'whatsapp-bridge'
@@ -53,6 +54,9 @@ export const CLI_TARGETS = [
   'aarch64-unknown-linux-musl',
   'x86_64-unknown-linux-musl',
 ]
+
+/** The local runtime `mexerica agent` downloads beside the CLI (a Box has no other). */
+export const AGENT_PLATFORMS = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64']
 
 const fail = (message) => {
   throw new Error(message)
@@ -146,6 +150,18 @@ export function cliPlan(dir, version, installScript) {
   const missing = CLI_TARGETS.filter((target) => !archives.includes(`nuphos-${target}.tar.gz`))
 
   if (missing.length) fail(`missing archives for ${missing.join(', ')} in ${dir}`)
+  const noRuntime = AGENT_PLATFORMS.filter(
+    (platform) => !archives.includes(`nuphos-agent-${platform}.tar.gz`),
+  )
+
+  if (noRuntime.length) fail(`missing local runtimes for ${noRuntime.join(', ')} in ${dir}`)
+  // A runtime whose openab lacks the ACP gateway starts no agent (it exits at once).
+  for (const platform of AGENT_PLATFORMS) {
+    const name = `nuphos-agent-${platform}.tar.gz`
+
+    if (!hasAcpGateway(openabInArchive(join(dir, name))))
+      fail(`${name}: its openab has no ACP gateway (build it with --features unified)`)
+  }
   const files = []
 
   for (const name of archives) {

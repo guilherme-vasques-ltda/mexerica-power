@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { spawnSync } from 'node:child_process'
 
 import {
+  AGENT_PLATFORMS,
   announcementState,
   CLI_TARGETS,
   cliPlan,
@@ -103,7 +104,18 @@ test('a Desktop feed naming a missing, foreign or unsafe file is refused', () =>
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
-function cliRelease(targets = CLI_TARGETS) {
+/** A local runtime archive whose `openab` has the ACP gateway's names, or a build without them. */
+function runtimeArchive(dir, platform, openab = 'OPENAB_ACP_ENABLED acp_server') {
+  const name = `nuphos-agent-${platform}.tar.gz`
+  const staged = mkdtempSync(join(tmpdir(), 'publicar-runtime-'))
+
+  writeFileSync(join(staged, 'openab'), openab)
+  spawnSync('tar', ['-czf', join(dir, name), '-C', staged, '.'])
+  rmSync(staged, { recursive: true, force: true })
+  writeFileSync(join(dir, `${name}.sha256`), `${sha256(readFileSync(join(dir, name)))}  ${name}\n`)
+}
+
+function cliRelease(targets = CLI_TARGETS, platforms = AGENT_PLATFORMS) {
   const dir = mkdtempSync(join(tmpdir(), 'publicar-cli-'))
 
   writeFileSync(join(dir, 'install.sh'), '#!/bin/sh\n')
@@ -113,6 +125,7 @@ function cliRelease(targets = CLI_TARGETS) {
     writeFileSync(join(dir, name), target)
     writeFileSync(join(dir, `${name}.sha256`), `${sha256(target)}  ${name}\n`)
   }
+  for (const platform of platforms) runtimeArchive(dir, platform)
 
   return dir
 }
@@ -122,7 +135,8 @@ test('a CLI release needs all four archives, each with a matching checksum', () 
   const plan = cliPlan(dir, '0.36.3', join(dir, 'install.sh'))
   const linux = 'nuphos-x86_64-unknown-linux-musl.tar.gz'
 
-  assert.equal(plan.files.length, 9)
+  // Four CLI archives and four local runtimes, each with its checksum, and the install script.
+  assert.equal(plan.files.length, 17)
   assert.ok(plan.files.some((f) => f.key === `cli/v0.36.3/${linux}` && !f.signed))
   assert.ok(plan.files.some((f) => f.key === `cli/v0.36.3/${linux}.sha256` && f.signed))
   assert.ok(plan.files.some((f) => f.key === 'cli/v0.36.3/install.sh' && f.signed))
@@ -149,9 +163,6 @@ test('the local runtime beside a CLI release goes up with its checksum signed fo
   const raw = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')
   const dir = cliRelease()
   const runtime = 'nuphos-agent-linux-x64.tar.gz'
-
-  writeFileSync(join(dir, runtime), 'runtime')
-  writeFileSync(join(dir, `${runtime}.sha256`), `${sha256('runtime')}  ${runtime}\n`)
   const plan = withSignatures(cliPlan(dir, '0.39.1', join(dir, 'install.sh')), privateKey, raw)
   const file = (key) => plan.files.find((f) => f.key === key)
   // The name the CLI checks the signature for (apps/cli/src/agent.rs, runtime_checksum).
@@ -166,6 +177,25 @@ test('the local runtime beside a CLI release goes up with its checksum signed fo
       Buffer.from(String(file(`${key}.sig`).bytes), 'base64'),
     ),
   )
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('a CLI release needs every local runtime, each with an openab that has the ACP gateway', () => {
+  const noLinux = cliRelease(CLI_TARGETS, AGENT_PLATFORMS.slice(0, 3))
+
+  assert.throws(
+    () => cliPlan(noLinux, '0.39.4', join(noLinux, 'install.sh')),
+    /missing local runtimes for linux-x64/u,
+  )
+  const dir = cliRelease()
+
+  // A default-features openab (no `acp`) exits with "no adapter configured" and starts no agent.
+  runtimeArchive(dir, 'linux-x64', 'openab without the gateway')
+  assert.throws(
+    () => cliPlan(dir, '0.39.4', join(dir, 'install.sh')),
+    /nuphos-agent-linux-x64\.tar\.gz: its openab has no ACP gateway/u,
+  )
+  rmSync(noLinux, { recursive: true, force: true })
   rmSync(dir, { recursive: true, force: true })
 })
 
