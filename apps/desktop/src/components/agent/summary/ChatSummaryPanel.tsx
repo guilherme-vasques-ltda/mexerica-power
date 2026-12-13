@@ -54,6 +54,8 @@ type Props = {
   requestsFailed: boolean
   /** Drawn first, above everything the chat did: a Bot chat's card of the Bot. With it, no Changes. */
   lead?: ReactNode
+  /** With a lead, still shows a Task's Triggers and Changes: BERGA's chat is a Task. */
+  keepTaskSections?: boolean
   /** Drawn after the Task actions: what the Bot may use. */
   access?: ReactNode
   /** The panel's accessible name; by default "Task summary". */
@@ -121,6 +123,7 @@ function SummaryBody({
   requestsLoaded,
   requestsFailed,
   lead,
+  keepTaskSections = false,
   access,
   label,
   onClose: close,
@@ -129,6 +132,7 @@ function SummaryBody({
   motion,
 }: Props & { onClose: () => void; onDismiss: () => void; motion: Motion }) {
   const closing = motion === 'out'
+  const taskSections = !lead || keepTaskSections
   const paneId = usePaneId()
   const rootRef = useRef<HTMLElement>(null)
   const frameRef = useRef<HTMLSpanElement>(null)
@@ -196,7 +200,7 @@ function SummaryBody({
                 content: <BackgroundTasksSection shells={background} />,
               },
               // A Bot's instructions and Triggers are edited in Edit Bot, by its owner only.
-              !lead && {
+              taskSections && {
                 id: 'triggers',
                 title: t('Triggers'),
                 content: (
@@ -210,7 +214,7 @@ function SummaryBody({
                 ),
               },
               changes.length > 0 &&
-                !lead && {
+                taskSections && {
                   id: 'changes',
                   title: t('Changes'),
                   content: (

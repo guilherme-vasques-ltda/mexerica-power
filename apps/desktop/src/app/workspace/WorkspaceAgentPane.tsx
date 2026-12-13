@@ -17,7 +17,7 @@ import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { useOpenedConversation } from '../../lib/openedConversation'
-import { BergaFace } from '../../mexerica/berga/Welcome'
+import { BergaFace, bergaSummary } from '../../mexerica/berga/summary'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { PaneCloseButton } from './PaneCloseButton'
@@ -290,6 +290,7 @@ export function WorkspaceAgentPane({
               requests={inputQueue.requests}
               requestsLoaded={inputQueue.loaded}
               requestsFailed={inputQueue.failed}
+              {...(berga && bergaSummary(teamId, savedSessionId, user))}
             />
           )}
         </HeaderEdge>
