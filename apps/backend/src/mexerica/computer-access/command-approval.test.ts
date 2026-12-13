@@ -1,11 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import {
-  NOT_APPROVED,
-  UNATTENDED_REFUSAL,
-  commandApproval,
-  gateComputerTools,
-} from './command-approval'
+import { NOT_APPROVED, commandApproval, gateComputerTools } from './command-approval'
 
 import type { CommandApprovalDeps } from './command-approval'
 
@@ -71,19 +66,14 @@ test('an agent whose shell the runtime denies is asked even in Full Access', asy
   expect(await commandApproval(turn, 'opencode', deps(true, true))?.(mac, 'ls')).toBeNull()
 })
 
-test('an automatic turn is refused at once instead of waiting on a card', async () => {
+test('a turn a channel woke, such as a Bot chat, asks too, and the person’s yes runs it', async () => {
   const asked: string[] = []
-  const approve = commandApproval(
-    { ...turn, origin: 'trigger' },
-    'opencode',
-    deps(true, true, asked),
-  )
+  const bot = { ...turn, origin: 'trigger' as const }
 
-  expect(await approve?.(mac, 'ls')).toBe(UNATTENDED_REFUSAL)
-  expect(asked).toEqual([])
-  expect(
-    await commandApproval({ ...turn, origin: 'trigger' }, 'hermes', deps(true, false))?.(mac, 'ls'),
-  ).toBeNull()
+  expect(await commandApproval(bot, 'opencode', deps(true, true, asked))?.(mac, 'ls')).toBeNull()
+  expect(asked).toEqual(['Allow on Mac mini: ls'])
+  expect(await commandApproval(bot, 'opencode', deps(true, false))?.(mac, 'ls')).toBe(NOT_APPROVED)
+  expect(await commandApproval(bot, 'hermes', deps(true, false))?.(mac, 'ls')).toBeNull()
 })
 
 test('a failing card or mode lookup never lets the command through', async () => {

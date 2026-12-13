@@ -27,8 +27,6 @@ export type CommandApprovalDeps = {
 
 const defaultDeps: CommandApprovalDeps = { bypass: getSessionBypass, ask: askChatCard }
 
-export const UNATTENDED_REFUSAL =
-  'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
 
 /**
@@ -47,7 +45,6 @@ export function commandApproval(
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
     if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
-    if (turn.origin !== 'user') return UNATTENDED_REFUSAL
     const approved = await deps
       .ask(
         {
