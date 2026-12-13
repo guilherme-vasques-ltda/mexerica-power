@@ -34,3 +34,51 @@ credential. No supervisor writes a persistent local activation flag.
 
 `pi-child` deliberately rejects direct launches; it is not a way to start Pi
 outside the runtime's separately verified confinement mechanism.
+
+## Qualifying a disposable image
+
+The infrastructure provisioner owns this procedure. Never run it on a user
+machine, a provisioned Box, a shared volume or the production host. Use a new
+disposable image, **before** enrolling it. Run tests with synthetic data only.
+The test volume must be a separate ext4 loop volume at `/srv/mexerica-box`,
+backed by a fully reserved file at `/data/mexerica-box-volumes/work.ext4`.
+Set `nosuid,nodev`; the mount point must be root-owned and unwritable when
+unmounted. The collector refuses more than 64 MiB or 2,048 inodes. Do not
+extrapolate the results to larger volumes or other images.
+
+1. Export the policy with `bun scripts/mexerica/engine-box/qualify.ts policy`.
+   Use the output from the same source revision as the image. In a private,
+   root-owned `/var/lib/mexerica-box-lab` directory (0700), place the policy
+   as `policy.json` with the measured `EXPECT_BYTES` and `EXPECT_INODES`
+   added, and save its original `policy` field separately in `policy.sha256`.
+   The `LAB-ONLY` marker must contain `mexerica-box-lab`. Use 0600 for files.
+2. Install a root-owned `smoke` executable (0700) which completes a real
+   fixture turn over the tunnel, using the disposable credential store.
+   It must return zero and print exactly `turn=ok tunnel=ok vault=ok` only
+   after checking all three. Never use a stub that returns success.
+3. Run `volume-cells.sh --phase <phase>` once for each real transition:
+   `initial`, `restart` (system reboot), `paused-resume`, `auto-paused-resume`
+   and `update`. The provisioner performs the transition, waits for the
+   matching installation to return, then runs the collector. A missing
+   transition invalidates the run. The collector checks block and inode
+   pressure, bounded temporary filesystems and logging, permitted writes,
+   missing mount and backing allocation. It appends only numerical checks
+   and verdicts to `evidence.jsonl`.
+4. On the trusted build machine, compare the approved snapshot and four
+   digests in `manifest.txt` (the `MEXERICA_BOX_ENGINE_IMAGE` format) with
+   independent measurements in `measured.json`: `cleanImage`, `kernel`,
+   `artifacts` (`worker`, `engineHost`, `piChild`, `confinement`) and `volume`
+   (`bytes`, `blockBytes`, `blocks`, `inodes`, `backing`). Use the measured
+   kernel release, file digests, filesystem geometry and backing type, not
+   values copied from the expected manifest.
+5. Run `bun scripts/mexerica/engine-box/qualify.ts receipt <evidence-directory>`.
+   It writes `volume-proof.json` only after 50 distinct measured successes;
+   it never replaces an existing receipt. Only the provisioner installs it
+   beside the verified entrypoints, outside every agent-writable path.
+   Destroy the temporary machine and credentials even on failure.
+
+Requalify after any image, kernel, executable, geometry or policy change.
+At runtime, recheck the receipt and live service policy before enrollment,
+after restart or resume, and on every new authorization. Never run the
+pressure tests on the user's data. A missing receipt is not a reason to
+disable verification.
