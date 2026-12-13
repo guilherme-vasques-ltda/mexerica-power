@@ -27,6 +27,8 @@ export function ChatSummaryTaskActions({
   const canArchive =
     conversation.canArchive ?? (conversation.isOwner !== false || conversation.canManage)
 
+  if (!canArchive) return null
+
   async function archive() {
     setArchiving(true)
     try {
