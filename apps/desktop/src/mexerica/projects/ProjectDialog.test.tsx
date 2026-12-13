@@ -34,6 +34,8 @@ const saved: ServerProject = {
   revision: 4,
 }
 const calls: ProjectOperation[] = []
+/** What the dialog asked of the server, past the capabilities check every screen makes. */
+const sent = () => calls.filter((op) => op.kind !== 'capabilities')
 const messages: string[] = []
 let closed = false
 
@@ -123,7 +125,7 @@ test('a new project is created with its name, and the team sees it by default', 
   assert.equal(button('Create project').disabled, true)
   await type('input', 'Loja nova')
   await click('Create project')
-  assert.deepEqual(calls, [
+  assert.deepEqual(sent(), [
     {
       kind: 'create',
       project: {
@@ -143,7 +145,7 @@ test('a branch is changed over the revision it was read at', async () => {
   await render(saved)
   await type('input[aria-label="Branch of acme/loja"]', 'release')
   await click('Save')
-  assert.deepEqual(calls, [
+  assert.deepEqual(sent(), [
     {
       kind: 'update',
       id: saved.id,
@@ -163,7 +165,7 @@ test('a branch git would refuse never leaves the app', async () => {
   await render(saved)
   await type('input[aria-label="Branch of acme/loja"]', 'a..b')
   await click('Save')
-  assert.deepEqual(calls, [])
+  assert.deepEqual(sent(), [])
   assert.deepEqual(messages, ['Check the branch names.'])
   assert.equal(closed, false)
 })

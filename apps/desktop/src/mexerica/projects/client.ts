@@ -1,6 +1,12 @@
-import { parseProject } from './contract.ts'
+import { parseNotes, parseProject } from './contract.ts'
 
-import type { ProjectDraft, ProjectOperation, ServerProject } from './contract.ts'
+import type {
+  NoteDraft,
+  ProjectDraft,
+  ProjectNote,
+  ProjectOperation,
+  ServerProject,
+} from './contract.ts'
 
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class ProjectError extends Error {
@@ -33,15 +39,67 @@ function project(value: unknown): ServerProject {
  * Whether this team's server keeps projects. An old one answers 404 and reads as no, so the app
  * keeps its local folders only.
  */
-export async function projectsSupported(teamId: string): Promise<boolean> {
-  try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as { projects?: unknown } | null
+export type ProjectCapabilities = { projects: boolean; notes: boolean }
 
-    return value?.projects === 1
+export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
+  try {
+    const value = (await request(teamId, { kind: 'capabilities' })) as {
+      projects?: unknown
+      projectNotes?: unknown
+    } | null
+
+    return { projects: value?.projects === 1, notes: value?.projectNotes === 1 }
   } catch (error) {
-    if (error instanceof ProjectError && error.status === 404) return false
+    if (error instanceof ProjectError && error.status === 404)
+      return { projects: false, notes: false }
     throw error
   }
+}
+
+export async function projectsSupported(teamId: string): Promise<boolean> {
+  return (await projectCapabilities(teamId)).projects
+}
+
+export async function listNotes(
+  teamId: string,
+  projectId: string,
+  state: 'active' | 'forgotten' = 'active',
+): Promise<ProjectNote[]> {
+  return parseNotes(await request(teamId, { kind: 'notes', projectId, state }))
+}
+
+export async function addNote(teamId: string, projectId: string, note: NoteDraft) {
+  await request(teamId, { kind: 'addNote', projectId, note })
+}
+
+export async function editNote(
+  teamId: string,
+  projectId: string,
+  saved: ProjectNote,
+  note: NoteDraft,
+) {
+  await request(teamId, {
+    kind: 'editNote',
+    projectId,
+    noteId: saved.id,
+    version: saved.version,
+    note,
+  })
+}
+
+export async function dropNote(
+  teamId: string,
+  projectId: string,
+  saved: ProjectNote,
+  purge = false,
+) {
+  await request(teamId, {
+    kind: 'dropNote',
+    projectId,
+    noteId: saved.id,
+    version: saved.version,
+    purge,
+  })
 }
 
 export async function listProjects(teamId: string): Promise<ServerProject[]> {

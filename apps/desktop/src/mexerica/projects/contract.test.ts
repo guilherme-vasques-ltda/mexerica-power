@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { isBranchName, parseProject, projectRequest } from './contract.ts'
+import { isBranchName, parseNotes, parseProject, projectRequest } from './contract.ts'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const draft = {
@@ -131,8 +131,65 @@ test('every route the app asks for is one the server declares', async () => {
     projectRequest('t1', { kind: 'moveBot', sessionId: 's1', projectId: id }),
   ].map(
     ({ method, path }) =>
-      `${method} ${path.replace('/teams/t1/', '/teams/:teamId/').replace(id, ':projectId').replace('/bots/s1', '/bots/:sessionId')}`,
+      `${method} ${path
+        .replace('/teams/t1/', '/teams/:teamId/')
+        .split('?')[0]
+        .replace(`/notes/${id}`, '/notes/:noteId')
+        .replace(id, ':projectId')
+        .replace('/bots/s1', '/bots/:sessionId')}`,
   )
 
   for (const route of asked) assert.ok(route in declared, route)
+})
+
+test('project notes travel only checked, and read back without anything extra', () => {
+  const base = `/teams/t1/mexerica-projects/${id}/notes`
+
+  assert.deepEqual(projectRequest('t1', { kind: 'notes', projectId: id, state: 'forgotten' }), {
+    method: 'GET',
+    path: `${base}?state=forgotten`,
+  })
+  assert.deepEqual(
+    projectRequest('t1', { kind: 'dropNote', projectId: id, noteId: id, version: 3, purge: false }),
+    { method: 'DELETE', path: `${base}/${id}?version=3` },
+  )
+  const add = (note: unknown) =>
+    projectRequest('t1', { kind: 'addNote', projectId: id, note } as never)
+
+  assert.deepEqual(add({ kind: 'decision', text: '  A API calcula.  ' }).body, {
+    kind: 'decision',
+    text: 'A API calcula.',
+  })
+  assert.throws(() => add({ kind: 'decision', text: 'x'.repeat(501) }))
+  assert.throws(() => add({ kind: 'summary', text: 'x' }))
+  assert.throws(() => add({ kind: 'note', text: '   ' }))
+  assert.throws(() =>
+    projectRequest('t1', {
+      kind: 'dropNote',
+      projectId: id,
+      noteId: '../x',
+      version: 1,
+      purge: true,
+    }),
+  )
+  assert.deepEqual(
+    parseNotes({
+      items: [
+        { id, kind: 'note', text: 'a', version: 1, canManage: true, sealed: true },
+        { id, kind: 'summary', text: 'b', version: 1 },
+      ],
+    }),
+    [
+      {
+        id,
+        kind: 'note',
+        text: 'a',
+        version: 1,
+        authorId: '',
+        updatedAt: '',
+        forgottenAt: null,
+        canManage: true,
+      },
+    ],
+  )
 })
