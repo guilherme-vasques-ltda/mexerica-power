@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Save a secret to the Vault</string>
+    <string name="mexerica_vault_card_requested_in">Requested in %1$s</string>
+    <string name="mexerica_vault_card_saves">Saves to your Vault, encrypted on this phone.</string>
+    <string name="mexerica_vault_card_who_new">Who can use it: you, and Bots on %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Who can use it: the devices it is already shared with.</string>
+    <string name="mexerica_vault_card_placeholder">Paste the value</string>
+    <string name="mexerica_vault_card_reveal">Reveal values</string>
+    <string name="mexerica_vault_card_hide">Hide values</string>
+    <string name="mexerica_vault_card_exists">A secret with this name already exists; saving replaces its value on all of its devices.</string>
+    <string name="mexerica_vault_card_no_target">Turn on the Vault on the computer this Bot runs on, in the Desktop app\'s Settings › Vault, then try again.</string>
+    <string name="mexerica_vault_card_footer">Never shown in the chat or to the AI.</string>
+    <string name="mexerica_vault_card_cancel">Cancel</string>
+    <string name="mexerica_vault_card_save">Save</string>
+    <string name="mexerica_vault_card_replace">Replace</string>
+    <string name="mexerica_vault_card_saving">Saving…</string>
+    <string name="mexerica_vault_card_failed">Could not save it to the Vault: %1$s</string>
+    <string name="mexerica_vault_card_saved">Saved to the Vault.</string>
+    <string name="mexerica_vault_card_dismissed">Dismissed. It carries on without an answer.</string>
+    <string name="mexerica_vault_card_closed">This request is closed. Ask for the secret again in the chat.</string>
+</resources>
