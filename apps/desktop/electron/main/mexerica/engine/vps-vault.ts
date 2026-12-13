@@ -1,6 +1,8 @@
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { chmodSync, lstatSync, realpathSync } from 'node:fs'
 import { createServer } from 'node:net'
+import path from 'node:path'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
@@ -61,10 +63,28 @@ export function checkedOffer(value: unknown, access?: Access): Offer {
 
 // Per-call private Linux channel. Rust checks the peer PID. No stdout, command-line
 // secrets or inherited worker descriptors. Reject partial replies and failed exits.
-export function readVpsVault(cli: string, root: string, identity: Identity): ReadVault {
+export function readVpsVault(
+  cli: string,
+  root: string,
+  identity: Identity,
+  boxDir?: string,
+): ReadVault {
   return (access, signal) =>
     new Promise<Offer>((resolve, reject) => {
       const socket = randomBytes(32).toString('hex')
+      const endpoint = boxDir === undefined ? '\0mexerica-' + socket : path.join(boxDir, socket)
+      if (boxDir !== undefined) {
+        const dir = lstatSync(boxDir)
+        if (
+          !process.getuid?.() ||
+          realpathSync(boxDir) !== boxDir ||
+          !dir.isDirectory() ||
+          dir.uid !== process.getuid() ||
+          (dir.mode & 0o777) !== 0o700 ||
+          Buffer.byteLength(endpoint) > 107
+        )
+          throw unavailable()
+      }
       const challenge = randomBytes(32).toString('hex')
       const controller = new AbortController()
       const stop = AbortSignal.any([
@@ -118,8 +138,15 @@ export function readVpsVault(cli: string, root: string, identity: Identity): Rea
         { once: true },
       )
       server.once('error', fail)
-      server.listen('\0mexerica-' + socket, () => {
+      server.listen(endpoint, () => {
         if (stop.aborted) return
+        if (boxDir !== undefined) {
+          try {
+            chmodSync(endpoint, 0o600)
+          } catch {
+            return fail()
+          }
+        }
         const { HOME, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS, XDG_DATA_HOME, XDG_CONFIG_HOME } =
           process.env
         const child = spawn(cli, ['engine-vault'], {
@@ -143,7 +170,7 @@ export function readVpsVault(cli: string, root: string, identity: Identity): Rea
           exited = true
           complete()
         })
-        child.stdin.end(JSON.stringify({ ...identity, socket, challenge, access }))
+        child.stdin.end(JSON.stringify({ ...identity, socket, challenge, access, box_dir: boxDir }))
       })
     })
 }
