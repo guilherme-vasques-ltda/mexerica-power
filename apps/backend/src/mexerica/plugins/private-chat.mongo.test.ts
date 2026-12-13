@@ -100,6 +100,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in private plugin chat', 
           ...services.adapters,
           capy: {
             ...services.adapters.capy,
+            resolve: async (target) => target,
             verify: async () => 'Private',
             launch: async () => {
               launched.push('sent')
