@@ -4,6 +4,8 @@ import { useErrorShake } from '../hooks/useErrorShake'
 import { useStableCallback } from '../hooks/useStableCallback'
 import { t } from '../i18n'
 import { CODE_LENGTH, completesCode, singleFlight } from '../lib/codeEntry'
+import { passkeyFailureText } from '../lib/passkeyFailure'
+import { PASSKEYS_ENABLED } from '../mexerica/availability'
 
 import { CodeInput, codeInputClasses } from './CodeInput'
 import { Button } from './ui/button'
@@ -61,7 +63,7 @@ export function MfaCodeForm({
       await onPasskey()
     } catch (e) {
       toast.apiError(t('That passkey didn’t work'), e, {
-        fallback: t('Check your internet connection and try again.'),
+        fallback: passkeyFailureText(e) ?? t('Check your internet connection and try again.'),
       })
     } finally {
       setBusy(false)
@@ -126,7 +128,7 @@ export function MfaCodeForm({
       >
         {recovery ? t('Use your authenticator app') : t('Use a recovery code')}
       </Button>
-      {onPasskey && (
+      {onPasskey && PASSKEYS_ENABLED && (
         <Button
           type="button"
           variant="ghost"
