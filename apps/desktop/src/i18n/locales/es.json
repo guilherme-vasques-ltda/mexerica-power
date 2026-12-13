@@ -7218,6 +7218,7 @@
   "Your personal account": "Tu cuenta personal",
   "Your plan runs up to {limit} vCPU of computers. Their current use could not be read.": "Tu plan admite hasta {limit} vCPU de computadoras. No se pudo leer su uso actual.",
   "Your private notes key is on another of your devices. Open this project there and let this computer read them.": "La clave de tus notas privadas está en otro de tus dispositivos. Abre este proyecto allí y deja que este ordenador las lea.",
+  "Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.": "El llavero de tus notas privadas perdió una clave que este ordenador ya había visto, así que no lo hicieron tus dispositivos. No se cifra nada con él.",
   "Your reply goes to this task only.": "Tu respuesta solo llega a esta tarea.",
   "Your running computers can use {n} vCPU in total. Paused computers use none.": "Tus computadoras en ejecución pueden usar {n} vCPU en total. Las computadoras en pausa no usan ninguna.",
   "Your running computers use {used} of {limit} vCPU. They keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Tus computadoras en ejecución usan {used} de {limit} vCPU. Siguen funcionando, pero no se podrá iniciar ni reanudar una computadora que no quepa hasta que pauses otra o mejores tu plan.",

@@ -7218,6 +7218,7 @@
   "Your personal account": "Akun pribadi Anda",
   "Your plan runs up to {limit} vCPU of computers. Their current use could not be read.": "Paket Anda menjalankan komputer hingga {limit} vCPU. Penggunaan saat ini tidak dapat dibaca.",
   "Your private notes key is on another of your devices. Open this project there and let this computer read them.": "Kunci catatan pribadi Anda ada di perangkat Anda yang lain. Buka proyek ini di sana dan izinkan komputer ini membacanya.",
+  "Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.": "Gantungan kunci catatan pribadi Anda kehilangan kunci yang sudah pernah dilihat komputer ini, jadi itu tidak dibuat oleh perangkat Anda. Tidak ada yang dienkripsi dengannya.",
   "Your reply goes to this task only.": "Balasan Anda hanya dikirim ke tugas ini.",
   "Your running computers can use {n} vCPU in total. Paused computers use none.": "Komputer Anda yang berjalan dapat memakai total {n} vCPU. Komputer yang dijeda tidak memakai sama sekali.",
   "Your running computers use {used} of {limit} vCPU. They keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "Komputer Anda yang berjalan memakai {used} dari {limit} vCPU. Komputer tersebut tetap berjalan; memulai atau melanjutkan komputer yang tidak muat akan ditolak sampai Anda menjeda komputer atau meng-upgrade paket.",

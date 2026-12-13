@@ -7218,6 +7218,7 @@
   "Your personal account": "你的个人账号",
   "Your plan runs up to {limit} vCPU of computers. Their current use could not be read.": "你的套餐最多可运行 {limit} vCPU 的电脑。无法读取当前用量。",
   "Your private notes key is on another of your devices. Open this project there and let this computer read them.": "你的私密笔记密钥在你的另一台设备上。在那台设备上打开这个项目，并允许这台电脑读取。",
+  "Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.": "你的私密笔记钥匙串缺少了这台电脑已经见过的密钥，因此它不是由你的设备创建的。不会用它加密任何内容。",
   "Your reply goes to this task only.": "你的回复只会发给这个任务。",
   "Your running computers can use {n} vCPU in total. Paused computers use none.": "运行中的电脑总共可使用 {n} vCPU，已暂停的电脑不占用。",
   "Your running computers use {used} of {limit} vCPU. They keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "运行中的电脑已使用 {used}/{limit} vCPU。它们会继续运行，但在你暂停某台电脑或升级套餐之前，无法启动或恢复超出额度的电脑。",

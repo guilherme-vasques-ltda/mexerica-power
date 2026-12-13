@@ -20,7 +20,7 @@ export type PrivateNote = {
 }
 
 /** Whether this device holds the person's notes key, and why not when it does not. */
-export type PrivateKeyState = 'ready' | 'none' | 'noDevice' | 'notShared'
+export type PrivateKeyState = 'ready' | 'none' | 'noDevice' | 'notShared' | 'changed'
 
 export type PrivateNotes = {
   key: PrivateKeyState

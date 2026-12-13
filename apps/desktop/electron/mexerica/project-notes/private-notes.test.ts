@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { beforeEach, mock, test } from 'node:test'
 
 import { buildAtlasError } from '../../atlas/error.ts'
-import { fingerprint, generateDeviceKey, open, unwrap } from '../../vault/crypto.ts'
+import { fingerprint, generateDeviceKey, open, seal, unwrap, wrap } from '../../vault/crypto.ts'
 
 type Device = {
   id: string
@@ -263,4 +263,48 @@ test('without this device in the vault, notes are listed as unreadable and write
   backend.devices = backend.devices.filter((d) => d.id !== self.device.id)
   assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'noDevice')
   await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'x' }))
+})
+
+test('a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const name = keyringName(TEAM)
+  const swappedKey = generateDeviceKey().privateKey
+  const forged = {
+    current: 'forged-key-01',
+    keys: { 'forged-key-01': swappedKey.toString('base64') },
+  }
+  const itemKey = randomBytes(32)
+
+  // The server, with only public keys, wraps a keyring of its own for this device.
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from(JSON.stringify(forged))),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'forged',
+  })
+  backend.epoch = 'forged-key-01'
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' }))
+  assert.equal(backend.notes.size, 1)
+})
+
+test('the keyring stays out of the generic vault: not listed, read, shared or deleted there', async () => {
+  const vault = await import('../../vault/vault.ts')
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const name = keyringName(TEAM)
+
+  assert.deepEqual(
+    (await vault.items()).map((i) => i.name),
+    [],
+  )
+  await assert.rejects(vault.getItem(name))
+  await assert.rejects(vault.shareItem(name, [self.device.id], 'x'))
+  await assert.rejects(vault.deleteItem(name))
+  await assert.rejects(vault.setItem(name, 'x', [self.device.id], null))
+  assert.ok(backend.items.has(name))
 })
