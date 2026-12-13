@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bff995aaee07d891249e123a66ee2abf80975eebeb0e9ea092a2138fef167e19",
+  "pageVersion": "sha256:acadac9e815b38f301f68406f9e6ed174983d94f2de8126756b2ce36559847bd",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -159,6 +159,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
           "version": "repo-file-v1:sha256:4f282aa15c83c7ecfec12b163f1adf1515bb24951288630ce175a5d8d3dbda2a"
+        }
+      ]
+    },
+    {
+      "id": "claim_edf90213fe56b4afe80e8d0851dc2401",
+      "statement": "Desktop enables passkeys through the system browser while adding a computer in Settings remains disabled.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:928f2f27beba6d7d5ec106c7ed5dbe2643221a908fb78d36b41208be710416da"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey.ts",
+          "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
         }
       ]
     }
