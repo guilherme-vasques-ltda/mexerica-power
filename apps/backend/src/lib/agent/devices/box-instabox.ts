@@ -13,6 +13,8 @@ import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import { boxConnection } from './box-instabox-account'
 import {
@@ -179,6 +181,7 @@ export async function runOnBox(
 export async function killBox(userId: string, deviceId: string): Promise<void> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
 
+  await detachBoxVaultDevice(userId, deviceId)
   await killBoxMachine(
     await boxConnection(device.box, QUICK_TIMEOUT_MS),
     device.box.sandboxId,
@@ -189,14 +192,15 @@ export async function killBox(userId: string, deviceId: string): Promise<void> {
 /**
  * Deletes the machine and its disks; the caller then removes the device row. A row that
  * never got its machine id (the backend went away mid-create) may still own a
- * machine: it is found by the device id in its metadata. Only a pause still under way
- * keeps a computer from being deleted: any other kill that fails (an expired key, an account
- * no longer connected, instabox down) is logged with the machine to clean up by hand.
+ * machine: it is found by the device id in its metadata. The Vault can refuse to detach
+ * its last reader. A pause still under way keeps the computer for a retry; any other failed
+ * kill is logged and the machine's reference is kept before the row can go.
  * False when the machine may still be running on the team's own instabox account.
  */
 export async function destroyBox(userId: string, deviceId: string): Promise<boolean> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
 
+  await detachBoxVaultDevice(userId, deviceId)
   try {
     const conn = await boxConnection(device.box, QUICK_TIMEOUT_MS)
 
@@ -212,6 +216,7 @@ export async function destroyBox(userId: string, deviceId: string): Promise<bool
       sandbox_id: device.box.sandboxId ?? null,
       instabox_account_id: device.box.accountId ?? null,
     })
+    if (!(await keepBoxDeparture(device))) throw unavailable('Could not delete the computer', error)
 
     // Only a team's own account is the team's to clean up; the deployment's is Nuphos's, from the log.
     return !device.box.accountId

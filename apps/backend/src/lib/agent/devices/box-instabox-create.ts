@@ -11,6 +11,8 @@ import { Sandbox } from '@insforge/instabox-sdk'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { requireTeamAccount } from '@/mexerica/box-team-account'
+import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import { boxConnection, findInstaboxAccount } from './box-instabox-account'
 import {
@@ -241,7 +243,7 @@ async function keepOn(userId: string, deviceId: string, sandbox: Sandbox): Promi
   })
 }
 
-/** Nothing half-made stays: no machine to bill and no row to confuse. */
+/** A failed order drops its row only after Vault detachment and confirmed or recorded cleanup. */
 async function discard(
   userId: string,
   { deviceId, box }: Registration,
@@ -249,11 +251,22 @@ async function discard(
   error: unknown,
 ): Promise<void> {
   logError('agent.box.provision_failed', error, { user_id: userId, device_id: deviceId })
-  // A create that timed out on our side may still have produced a machine: it is
-  // found by the device id in its metadata.
-  await boxConnection(box, QUICK_TIMEOUT_MS)
-    .then((conn) => killBoxMachine(conn, sandboxId, deviceId))
-    .catch(() => {})
+  try {
+    await detachBoxVaultDevice(userId, deviceId)
+  } catch (detachError) {
+    logError('agent.box.vault_detach_failed', detachError, { user_id: userId, device_id: deviceId })
+
+    return
+  }
+  try {
+    await killBoxMachine(await boxConnection(box, QUICK_TIMEOUT_MS), sandboxId, deviceId)
+  } catch (killError) {
+    logError('agent.box.kill_failed', killError, { user_id: userId, device_id: deviceId })
+    if (
+      !(await keepBoxDeparture({ userId, deviceId, box: sandboxId ? { ...box, sandboxId } : box }))
+    )
+      return
+  }
   await deleteAgentDevice(userId, deviceId).catch(() => {})
   noteBoxUsage(box.teamId)
 }

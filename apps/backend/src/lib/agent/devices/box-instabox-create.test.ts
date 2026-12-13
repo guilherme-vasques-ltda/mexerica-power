@@ -15,6 +15,7 @@ import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
+import * as vault from '@/mexerica/box-vault'
 
 import { createBox } from './box-instabox'
 import { BOX_INSTALL_COMMAND } from './box-instabox-client'
@@ -71,6 +72,7 @@ const saved = config.agent.publicBackendUrl
 const savedInstabox = config.box.instabox
 
 beforeEach(() => {
+  spies.push(spyOn(vault, 'detachBoxVaultDevice').mockResolvedValue(undefined))
   deleted.length = 0
   killed.length = 0
   config.agent.publicBackendUrl = 'https://api.example.test'

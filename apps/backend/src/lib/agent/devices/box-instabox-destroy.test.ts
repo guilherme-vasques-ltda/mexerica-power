@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 
@@ -5,12 +6,15 @@ import { config } from '@/config'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
+import * as vault from '@/mexerica/box-vault'
+import * as departures from '@/mexerica/team-data/origin/box-departures'
 
 import { destroyBox } from './box-instabox'
 
 import type { AgentDevice } from './store'
 
 const box = {
+  userId: 'u1',
   deviceId: 'd1',
   box: {
     provider: 'instabox',
@@ -26,13 +30,19 @@ const installAccount = useBoxInstaboxAccount({})
 useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 
 const saved = config.box.instabox
+let detach: ReturnType<typeof spyOn<typeof vault, 'detachBoxVaultDevice'>>
+let keep: ReturnType<typeof spyOn<typeof departures, 'keepBoxDeparture'>>
 
 beforeEach(() => {
   config.box.instabox = { apiKey: 'test' }
+  detach = spyOn(vault, 'detachBoxVaultDevice').mockResolvedValue(undefined)
+  keep = spyOn(departures, 'keepBoxDeparture').mockResolvedValue(true)
 })
 
 afterEach(() => {
   config.box.instabox = saved
+  detach.mockRestore()
+  keep.mockRestore()
 })
 
 test('a machine instabox will not kill never keeps its computer from being deleted', async () => {

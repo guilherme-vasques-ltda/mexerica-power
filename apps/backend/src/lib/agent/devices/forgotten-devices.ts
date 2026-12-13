@@ -1,11 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person's computer that was forgotten keeps until it registers again: who signed its
 // agents in, and the resets they still owe, so a sign-in that ended stays ended.
 import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 
 import type { AgentDevice } from './store'
-import type { Collection } from 'mongodb'
+import type { ClientSession, Collection } from 'mongodb'
 
-type ForgottenDevice = Pick<AgentDevice, 'userId' | 'deviceId' | 'signIns' | 'pendingResets'>
+type ForgottenDevice = Pick<AgentDevice, 'userId' | 'deviceId' | 'signIns' | 'pendingResets'> & {
+  vaultRetired?: true
+}
 
 const forgottenDevices = (): Collection<ForgottenDevice> =>
   db().collection<ForgottenDevice>('agent_devices_forgotten')
@@ -23,9 +27,9 @@ export async function keep(device: AgentDevice | null): Promise<boolean> {
   const { userId, deviceId, box, signIns = [], pendingResets = [] } = device
 
   if (!box && (signIns.length || pendingResets.length))
-    await forgottenDevices().replaceOne(
+    await forgottenDevices().updateOne(
       { userId, deviceId },
-      { userId, deviceId, signIns, pendingResets },
+      { $set: { signIns, pendingResets } },
       { upsert: true },
     )
 
@@ -35,7 +39,7 @@ export async function keep(device: AgentDevice | null): Promise<boolean> {
 /** What a computer registering again kept when it was forgotten, if anything. */
 export async function kept(userId: string, deviceId: string) {
   const found = await forgottenDevices().findOne(
-    { userId, deviceId },
+    { userId, deviceId, vaultRetired: { $ne: true } },
     { projection: { _id: 0, signIns: 1, pendingResets: 1 } },
   )
 
@@ -44,5 +48,24 @@ export async function kept(userId: string, deviceId: string) {
 
 /** Once it registered again with them. */
 export async function drop(userId: string, deviceId: string): Promise<void> {
-  await forgottenDevices().deleteOne({ userId, deviceId })
+  await forgottenDevices().deleteOne({ userId, deviceId, vaultRetired: { $ne: true } })
+}
+
+export async function retireBoxFromVault(
+  { userId, deviceId }: Pick<AgentDevice, 'userId' | 'deviceId'>,
+  session?: ClientSession,
+) {
+  await forgottenDevices().updateOne(
+    { userId, deviceId },
+    { $set: { vaultRetired: true } },
+    { upsert: true, session },
+  )
+}
+
+export async function refuseRetiredComputer({
+  userId,
+  deviceId,
+}: Pick<AgentDevice, 'userId' | 'deviceId'>) {
+  if (await forgottenDevices().findOne({ userId, deviceId, vaultRetired: true }))
+    throw new AppError(409, 'vault_computer_retired', 'This computer was removed from the vault')
 }

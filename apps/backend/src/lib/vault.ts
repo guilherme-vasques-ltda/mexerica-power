@@ -5,19 +5,18 @@
 // least one device, so it can always be shared again or rotated.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
+import { refuseRetiredComputer } from '@/lib/agent/devices/forgotten-devices'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { exclusive } from '@/lib/vault-lock'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
-import type { Collection } from 'mongodb'
+import type { ClientSession, Collection } from 'mongodb'
 
 export const MAX_DEVICES = 50
 export const MAX_ITEMS = 1000
-/** Longer than any write here takes; a crashed holder frees the vault after it. */
-const LOCK_MS = 30_000
+export { exclusive }
 
 export type VaultDeviceState = 'pending' | 'enrolled'
 
@@ -57,33 +56,6 @@ type VaultItemDoc = {
 
 export const devices = (): Collection<VaultDeviceDoc> => db().collection('vault_devices')
 export const items = (): Collection<VaultItemDoc> => db().collection('vault_items')
-const locks = (): Collection<{ _id: string; token: string; until: Date }> =>
-  db().collection('vault_locks')
-
-/** One write of a user's vault at a time: each checks the devices or items it writes against. */
-export async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
-  const token = randomUUID()
-  const now = new Date()
-
-  try {
-    // Matches only an expired lock; a held one makes the upsert collide on _id.
-    await locks().updateOne(
-      { _id: userId, until: { $lt: now } },
-      { $set: { token, until: new Date(now.getTime() + LOCK_MS) } },
-      { upsert: true },
-    )
-  } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) {
-      throw new AppError(409, 'vault_busy', 'Another change to this vault is in progress; retry')
-    }
-    throw error
-  }
-  try {
-    return await body()
-  } finally {
-    await locks().deleteOne({ _id: userId, token })
-  }
-}
 
 export async function setupVaultIndexes(): Promise<void> {
   await Promise.all([
@@ -127,8 +99,8 @@ export function distinctWithin(given: string[], allowed: string[]): boolean {
 /** Now, or just after `previous`: a write always moves `updatedAt`, which `seen` compares. */
 const later = (previous?: Date) => new Date(Math.max(Date.now(), (previous?.getTime() ?? 0) + 1))
 
-async function enrolled(userId: string) {
-  return devices().find({ userId, state: 'enrolled' }).toArray()
+async function enrolled(userId: string, session?: ClientSession) {
+  return devices().find({ userId, state: 'enrolled' }, { session }).toArray()
 }
 
 export async function listVaultDevices(userId: string) {
@@ -145,6 +117,7 @@ export function addVaultDevice(
   computer?: Computer,
 ) {
   return exclusive(userId, async () => {
+    if (computer) await refuseRetiredComputer(computer)
     const linked = computer && (await devices().findOne({ userId, computer }))
 
     if (linked?.publicKey === publicKey) return deviceView(linked)
@@ -181,6 +154,7 @@ export function linkVaultDevice(userId: string, id: string, deviceId: string) {
   const computer: Computer = { userId, deviceId }
 
   return exclusive(userId, async () => {
+    await refuseRetiredComputer(computer)
     if (!(await devices().findOne({ _id: id, userId })))
       throw new AppError(404, 'not_found', 'Device not found')
     await devices().updateMany(
@@ -217,17 +191,42 @@ export function removeVaultDevice(userId: string, deviceId: string): Promise<voi
     const device = await devices().findOne({ _id: deviceId, userId })
 
     if (!device) throw new AppError(404, 'not_found', 'Device not found')
-    const others = (await enrolled(userId)).map((doc) => doc._id).filter((id) => id !== deviceId)
-
-    // `$nin` on an array matches an item none of whose keys is for another device.
-    if (await items().countDocuments({ userId, 'keys.deviceId': { $nin: others } }, { limit: 1 })) {
-      throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
-    }
-    await entries.refuseLastReader(userId, others)
-    await devices().deleteOne({ _id: deviceId, userId })
-    await items().updateMany({ userId }, { $pull: { keys: { deviceId } } })
-    await entries.dropEntryKeys(userId, deviceId)
+    await removeVaultDevicesLocked(userId, [deviceId])
   })
+}
+
+export async function removeVaultDevicesLocked(
+  userId: string,
+  ids: string[],
+  beforeDrop?: () => Promise<void>,
+  session?: ClientSession,
+) {
+  if (ids.length) await refuseLastReader(userId, ids, session)
+  await beforeDrop?.()
+  for (const deviceId of ids) {
+    await items().updateMany(
+      { userId, 'keys.deviceId': deviceId },
+      { $pull: { keys: { deviceId } } },
+      { session },
+    )
+    await entries.dropEntryKeys(userId, deviceId, session)
+    await devices().deleteOne({ _id: deviceId, userId }, { session })
+  }
+}
+
+async function refuseLastReader(userId: string, leaving: string[], session?: ClientSession) {
+  const others = (await enrolled(userId, session))
+    .map((doc) => doc._id)
+    .filter((id) => !leaving.includes(id))
+
+  if (
+    await items().countDocuments(
+      { userId, 'keys.deviceId': { $nin: others } },
+      { limit: 1, session },
+    )
+  )
+    throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
+  await entries.refuseLastReader(userId, others, session)
 }
 
 export async function listVaultItems(userId: string) {
