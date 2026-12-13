@@ -7,6 +7,7 @@ import {
   parseAutopilotDiagnose,
   parseAutopilotProposals,
   parseAutopilotSend,
+  parseAutopilotSettings,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -457,4 +458,146 @@ test('assisted receipts require all fields and audit entries reject unknown valu
   assert.deepEqual(audit[2], duplicate)
   assert.equal(audit[0].outcome, 'sent_assisted')
   assert.equal(audit[1].outcome, 'timed_out')
+})
+
+test('autopilot schedule settings validate bounds, revisions and parse defensively', () => {
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotSettings' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/settings`,
+  })
+  assert.deepEqual(
+    bergaRequest(team, {
+      kind: 'autopilotSetSettings',
+      settings: {
+        revision: 0,
+        scheduleEnabled: true,
+        intervalMinutes: 60,
+        dailyScanLimit: 12,
+        locale: 'pt-BR',
+        extra: 'dropped',
+      } as never,
+    }),
+    {
+      method: 'PUT',
+      path: `/teams/${team}/berga/autopilot/settings`,
+      body: {
+        revision: 0,
+        scheduleEnabled: true,
+        intervalMinutes: 60,
+        dailyScanLimit: 12,
+        locale: 'pt-BR',
+      },
+    },
+  )
+  for (const bad of [
+    null,
+    {},
+    { revision: 0 },
+    { revision: -1, scheduleEnabled: true },
+    { revision: 0, scheduleEnabled: 'yes' },
+    { revision: 0, intervalMinutes: 10 },
+    { revision: 0, dailyScanLimit: 0 },
+    { revision: 0, dailyScanLimit: 25 },
+    { revision: 0, locale: 'bad locale!' },
+  ]) {
+    assert.throws(() =>
+      bergaRequest(team, {
+        kind: 'autopilotSetSettings',
+        settings: bad,
+      } as unknown as BergaOperation),
+    )
+  }
+
+  const parsed = parseAutopilotSettings({
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    scansToday: 3,
+    scansRemainingToday: 5,
+    revision: 2,
+    quietNow: false,
+    focusNow: true,
+    nextScanAt: '2026-12-13T14:30:00Z',
+    lastSkipReason: 'focus',
+    extra: 'ignored',
+  })
+
+  assert.deepEqual(parsed, {
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    scansToday: 3,
+    scansRemainingToday: 5,
+    revision: 2,
+    quietNow: false,
+    focusNow: true,
+    nextScanAt: '2026-12-13T14:30:00Z',
+    lastSkipReason: 'focus',
+  })
+  assert.throws(() =>
+    parseAutopilotSettings({ scheduleEnabled: true, paused: false, intervalMinutes: 5 }),
+  )
+})
+
+const scheduleWrite = (settings: unknown) =>
+  bergaRequest(team, { kind: 'autopilotSetSettings', settings } as BergaOperation)
+
+test('schedule IPC passes only writable fields and handles missing counters and future skip reasons', () => {
+  const patch = { revision: 3, paused: false, intervalMinutes: 120, dailyScanLimit: 1 }
+
+  assert.deepEqual(
+    scheduleWrite({
+      ...patch,
+      userId: 'other',
+      teamId: 'other',
+      scansToday: 0,
+      scanLeaseId: 'lease',
+      autoSend: true,
+    }).body,
+    patch,
+  )
+  for (const invalid of [
+    { revision: 1, autoSend: true },
+    { revision: 0, paused: 1 },
+    { revision: 1.5, paused: false },
+    { revision: Number.MAX_SAFE_INTEGER + 1, paused: true },
+    { revision: 1, dailyScanLimit: 4.5 },
+    { revision: 0, intervalMinutes: '15' },
+  ])
+    assert.throws(() => scheduleWrite(invalid), /Invalid autopilot settings/)
+
+  const raw = {
+    ...patch,
+    scheduleEnabled: true,
+    scansToday: 3,
+    quietNow: true,
+    focusNow: 'false',
+    lastSkipReason: 'future',
+    lastSkipAt: '2026-03-08T07:00:00Z',
+  }
+
+  assert.deepEqual(parseAutopilotSettings(raw), {
+    ...patch,
+    scheduleEnabled: true,
+    scansToday: 3,
+    scansRemainingToday: 0,
+    quietNow: true,
+    focusNow: false,
+    lastSkipAt: raw.lastSkipAt,
+  })
+  for (const invalid of [
+    { paused: null },
+    { scheduleEnabled: 1 },
+    { revision: -1 },
+    { revision: 0.1 },
+    { intervalMinutes: '30' },
+    { dailyScanLimit: 25 },
+    { dailyScanLimit: 1.5 },
+  ])
+    assert.throws(
+      () => parseAutopilotSettings({ ...raw, ...invalid }),
+      /Invalid autopilot settings/,
+    )
 })

@@ -69,3 +69,42 @@ export type AutopilotAuditEntry = {
   messageId?: string
   createdAt: string
 }
+
+export const AUTOPILOT_INTERVAL_OPTIONS = [15, 30, 60, 120] as const
+export type AutopilotIntervalMinutes = (typeof AUTOPILOT_INTERVAL_OPTIONS)[number]
+export const AUTOPILOT_DAILY_SCAN_OPTIONS = [4, 8, 12, 24] as const
+export const AUTOPILOT_MIN_DAILY_SCAN_LIMIT = 1
+export const AUTOPILOT_MAX_DAILY_SCAN_LIMIT = 24
+export const AUTOPILOT_SKIP_REASONS = [
+  'quiet_hours',
+  'focus',
+  'daily_limit',
+  'runtime_unavailable',
+  'scan_error',
+] as const
+export type AutopilotSkipReason = (typeof AUTOPILOT_SKIP_REASONS)[number]
+
+export type AutopilotSettings = {
+  scheduleEnabled: boolean
+  paused: boolean
+  intervalMinutes: AutopilotIntervalMinutes
+  dailyScanLimit: number
+  scansToday: number
+  scansRemainingToday: number
+  revision: number
+  quietNow: boolean
+  focusNow: boolean
+  nextScanAt?: string
+  lastScanAt?: string
+  lastSkipReason?: AutopilotSkipReason
+  lastSkipAt?: string
+}
+
+export type AutopilotSettingsPatch = {
+  revision: number
+  scheduleEnabled?: boolean
+  paused?: boolean
+  intervalMinutes?: AutopilotIntervalMinutes
+  dailyScanLimit?: number
+  locale?: string
+}

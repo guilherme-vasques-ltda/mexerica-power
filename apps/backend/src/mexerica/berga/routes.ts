@@ -15,6 +15,7 @@ import {
   sendAutopilotReply,
 } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
+import { readAutopilotSettings, updateAutopilotSettings } from './autopilot-settings'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -32,6 +33,8 @@ import { towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
 import type { DeliverDeps } from './autopilot-deliver'
+import type { AutopilotSettingsView } from './autopilot-settings'
+import type { Scope } from './proposal-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -92,6 +95,10 @@ export function registerBerga() {
 export function createBergaRoutes(options?: {
   autopilot?: Partial<AutopilotDeps>
   autopilotDeliver?: Partial<DeliverDeps>
+  autopilotSettings?: {
+    read?: (scope: Scope) => Promise<AutopilotSettingsView>
+    update?: (scope: Scope, patch: unknown) => Promise<AutopilotSettingsView>
+  }
 }) {
   registerBerga()
   const app = new Hono<Env>()
@@ -110,7 +117,9 @@ export function createBergaRoutes(options?: {
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
 
-  app.get('/capabilities', (c) => c.json({ berga: 1, autopilot: 1, autopilotAssisted: 1 }))
+  app.get('/capabilities', (c) =>
+    c.json({ berga: 1, autopilot: 1, autopilotAssisted: 1, autopilotSchedule: 1 }),
+  )
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )
@@ -172,6 +181,17 @@ export function createBergaRoutes(options?: {
   )
   app.get('/autopilot/audit', async (c) =>
     c.json({ entries: await listAutopilotHistory(scope(c)) }),
+  )
+  app.get('/autopilot/settings', async (c) =>
+    c.json(await (options?.autopilotSettings?.read ?? readAutopilotSettings)(scope(c))),
+  )
+  app.put('/autopilot/settings', zv('json', record), async (c) =>
+    c.json(
+      await (options?.autopilotSettings?.update ?? updateAutopilotSettings)(
+        scope(c),
+        c.req.valid('json'),
+      ),
+    ),
   )
   app.get('/brief', async (c) => {
     const member = scope(c)

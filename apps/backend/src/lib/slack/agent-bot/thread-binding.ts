@@ -1,4 +1,5 @@
 import { clipTranscriptText } from '@/lib/agent/thread-transcript'
+import { guardExternalLink } from '@/mexerica/plugins/private-bots'
 import {
   LEGACY_SELF_BINDING,
   LIVE_SLACK_THREAD,
@@ -31,6 +32,8 @@ export async function bindSlackAgentThread(data: {
   // sessionId is a fresh fork that has no transcript to read from.
   notificationContext?: string
 }): Promise<SlackAgentThread> {
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardExternalLink(data.sessionId)
   const rootKey = {
     slackWorkspaceId: data.slackWorkspaceId,
     slackChannelId: data.slackChannelId,

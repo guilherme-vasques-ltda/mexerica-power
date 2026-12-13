@@ -2,8 +2,9 @@
 import { t } from '../../i18n'
 
 import { BergaError } from './client'
+import { shortTime } from './labels'
 
-import type { AutopilotDiagnoseResult } from './contract'
+import type { AutopilotDiagnoseResult, AutopilotSettings } from './contract'
 
 export type AutopilotNotice = { kind: 'info' | 'success' | 'error'; text: string }
 
@@ -126,4 +127,50 @@ export function sendErrorNotice(error: unknown): AutopilotNotice {
   }
 
   return { kind: 'error', text: t('Could not send this reply.') }
+}
+
+export function scheduleStatusText(settings: AutopilotSettings): string | null {
+  if (!settings.scheduleEnabled) return null
+  if (settings.paused) return t('Automatic checks are paused.')
+  if (settings.focusNow) return t('Waiting for Focus mode to end.')
+  if (settings.quietNow) return t('Waiting for quiet hours to end.')
+  if (settings.scansRemainingToday === 0) {
+    return t('Daily check limit reached ({used}/{limit}).', {
+      used: settings.scansToday,
+      limit: settings.dailyScanLimit,
+    })
+  }
+  const nextTime = settings.nextScanAt ? shortTime(settings.nextScanAt) : ''
+
+  if (nextTime) {
+    return t('{used} of {limit} checks today · Next check {time}', {
+      used: settings.scansToday,
+      limit: settings.dailyScanLimit,
+      time: nextTime,
+    })
+  }
+
+  return t('{used} of {limit} checks today', {
+    used: settings.scansToday,
+    limit: settings.dailyScanLimit,
+  })
+}
+
+export function scheduleSummaryLine(
+  settings: AutopilotSettings | undefined,
+  visible: boolean,
+): string | null {
+  if (!visible || !settings?.scheduleEnabled) return null
+  if (
+    settings.paused ||
+    settings.focusNow ||
+    settings.quietNow ||
+    settings.scansRemainingToday === 0
+  )
+    return scheduleStatusText(settings)
+
+  return t('Automatic checks on · {used} of {limit} today', {
+    used: settings.scansToday,
+    limit: settings.dailyScanLimit,
+  })
 }

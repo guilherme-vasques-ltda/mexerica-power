@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://scripts/dev-ports.ts#L2-L16",
-          "version": "repo-lines-v1:sha256:7a5bcedc0d0ee8f5c676d96d6a4e5baf46d91b9ddc5a522e62a891addacc3805:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWVlMTQ3OGVjNTIyZWNjYzA0YTUyZmY5MTJhZjM3ZWZiOGM5NDgzNmEzY2RiYjMzZjk4OWY3NWU1ZDE4MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMzAzNWI2YzM3MmYzNDE3MTRlOTEzYzMzY2QyNzMwMjM0NjAzODI5NjkxNGIzNTE0MmM4YWVlZjYyYmMzZjMifQ"
+          "version": "repo-lines-v1:sha256:7a5bcedc0d0ee8f5c676d96d6a4e5baf46d91b9ddc5a522e62a891addacc3805:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWVlMTQ3OGVjNTIyZWNjYzA0YTUyZmY5MTJhZjM3ZWZiOGM5NDgzNmEzY2RiYjMzZjk4OWY3NWU1ZDE4MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMzAzNWI2YzM3MmYzNDE3MTRlOTEzYzMzY2QyNzMwMjM0NjAzODI5NjkxNGIzNTE0MmM4YWVlZjYyYmMzZjMifQ"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:896d1259175f1c9fb69f1bbda9b25a7a1b7e0017d8b02bdf4c4220c449b11102"
+          "version": "repo-file-v1:sha256:cf8d1d0dcde16f1f01a433a7ca968e22099ea77a39d3963ad2f28d66911f0f9c"
         },
         {
           "resource": "repo://scripts/dev-stack-cli.ts",

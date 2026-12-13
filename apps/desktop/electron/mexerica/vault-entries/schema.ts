@@ -173,7 +173,8 @@ function checkAlias(type: EntryType, input: unknown, errors: EntryError[]) {
 }
 
 function checkOne(spec: FieldSpec, raw: unknown, today: string): FieldResult | null {
-  if (raw === undefined) return null
+  // An empty or blank field is an absent one, whatever its kind: a form sends every field.
+  if (raw === undefined || (typeof raw === 'string' && raw.trim() === '')) return null
   if (typeof raw === 'string' && LONE_SURROGATE.test(raw)) return { error: 'invalid_text' }
   const checked = typeof raw === 'string' ? checkField(spec, raw, today) : { error: 'not_a_string' }
 

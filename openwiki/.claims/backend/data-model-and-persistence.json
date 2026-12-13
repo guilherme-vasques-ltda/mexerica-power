@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b02f610a1b7d2ecef118e0a5afbaa4ddd558f27ba5bc573412494772609ac7b0",
+  "pageVersion": "sha256:f02eddd43a56858a119110500ac77f5a772f17295592d38addfe0e08f1bea304",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -203,6 +203,20 @@
         {
           "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
           "version": "repo-file-v1:sha256:3a530cca04c4979e35dab6d40d3c38ffb97777b16c8e57b60da9a4996f08ad91"
+        }
+      ]
+    },
+    {
+      "id": "claim_9be93ee4d4de3bfcf740c62ca6720534",
+      "statement": "Desktop exposes typed entries in Vault settings on supported servers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
+          "version": "repo-file-v1:sha256:2f23453e04bbb0606013d867f9e4acc454520849ae241b03a0309a08bb5ecb8d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
+          "version": "repo-file-v1:sha256:356795bdb499754a5b1e37f4ece13a4abf5689d02210be4f8f423ba8037420d7"
         }
       ]
     }

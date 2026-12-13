@@ -13,6 +13,7 @@ import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
 
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
@@ -64,6 +65,12 @@ const post = (body: unknown) => ({
 })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native stores', () => {
+  // The team provider alone cannot place a new conversation without a signed-in computer.
+  useConversationChatRoute({
+    resolveNewConversationRuntime: () =>
+      Promise.resolve({ agentRuntime: 'codex', runtimeId: 'rt_test', runtimeLabel: 'Test' }),
+  })
+
   beforeAll(async () => {
     await connectDb()
     await setupBergaIndexes()
@@ -100,12 +107,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const ready = await app.request('/berga/capabilities')
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')
-    expect(await ready.json()).toEqual({ berga: 1, autopilot: 1, autopilotAssisted: 1 })
+    expect(await ready.json()).toEqual({
+      berga: 1,
+      autopilot: 1,
+      autopilotAssisted: 1,
+      autopilotSchedule: 1,
+    })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)
     expect(
       (await app.request('/berga/autopilot/proposals/not-a-digest/dismiss', post({}))).status,
     ).toBe(400)
+  })
+
+  test('settings PUT returns the canonical conflict and GET refreshes the winning revision', async () => {
+    const path = '/berga/autopilot/settings'
+    const save = (revision: number) =>
+      app.request(path, { ...post({ revision, paused: true }), method: 'PUT' })
+
+    for (const revision of [0, 1]) {
+      const responses = await Promise.all([save(revision), save(revision)])
+
+      expect(responses.map((response) => response.status).sort((a, b) => a - b)).toEqual([200, 409])
+      const conflict = responses.find((response) => response.status === 409)
+
+      expect(await conflict?.json()).toMatchObject({
+        error: { code: 'berga_autopilot_settings_conflict' },
+      })
+      expect(await (await app.request(path)).json()).toMatchObject({
+        revision: revision + 1,
+        paused: true,
+        scheduleEnabled: false,
+      })
+      expect(await (await appFor(other).request(path)).json()).toMatchObject({
+        revision: 0,
+        paused: false,
+      })
+    }
   })
 
   test('the native personal conversation opens without a bot and is not a task', async () => {
