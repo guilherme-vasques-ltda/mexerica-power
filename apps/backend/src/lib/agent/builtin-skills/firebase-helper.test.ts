@@ -67,10 +67,10 @@ def called(url, token):
 os.environ.pop('NUPHOS_BACKEND_URL', None)
 with patch.dict(os.environ, {'NUPHOS_TOKEN':'fixture', 'OPENAB_CREDENTIALS_DIR':''}), patch.object(m,'get_json',called), patch.object(sys,'argv',['inspect.py','team','bound-project','binding','project']):
     try: m.main()
-    except ValueError as e: assert 'NUPHOS_BACKEND_URL is not set' in str(e)
+    except SystemExit as e: assert e.code == 1
     else: raise AssertionError('expected a missing backend URL to stop the helper')
 `, helper])
 
-  expect(result.stderr.toString()).toBe('')
+  expect(result.stderr.toString()).toBe('NUPHOS_BACKEND_URL is not set\n')
   expect(result.exitCode).toBe(0)
 })

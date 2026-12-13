@@ -263,7 +263,9 @@ describe('skill scripts call only the backend the runtime names', () => {
       expect(captured.match(/https?:\/\/\S+/gu) ?? []).toEqual([])
       expect(captured).toBe('')
       expect(code).not.toBe(0)
-      expect(stderr).toContain('NUPHOS_BACKEND_URL is not set')
+      expect(stderr).toMatch(
+        /NUPHOS_BACKEND_URL is not set|Set NUPHOS_BACKEND_URL or NUPHOS_API_URL/u,
+      )
     })
   }
 
