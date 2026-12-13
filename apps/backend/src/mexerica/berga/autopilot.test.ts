@@ -99,6 +99,7 @@ const sampleCandidate: DiagnosticCandidate = {
 
 const toollessInit = {
   agentCapabilities: {
+    mcpCapabilities: { http: true },
     _meta: {
       'dev.openab/permissionRelay': true,
       'dev.openab/adapterVersion': `claude-agent-acp@0.74.0+${TOOLLESS_TURN_MARK}`,
@@ -214,6 +215,22 @@ describe('BERGA autopilot classifier parsing, isolation and deadlines', () => {
     expect(
       toollessTurnRuntime({
         agentCapabilities: {
+          mcpCapabilities: { http: false },
+          _meta: toollessInit.agentCapabilities._meta,
+        },
+      }),
+    ).toBe(false)
+    expect(
+      toollessTurnRuntime({
+        agentCapabilities: {
+          _meta: toollessInit.agentCapabilities._meta,
+        },
+      }),
+    ).toBe(false)
+    expect(
+      toollessTurnRuntime({
+        agentCapabilities: {
+          mcpCapabilities: { http: true },
           _meta: {
             'dev.openab/permissionRelay': true,
             'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1',
@@ -224,6 +241,7 @@ describe('BERGA autopilot classifier parsing, isolation and deadlines', () => {
     expect(
       toollessTurnRuntime({
         agentCapabilities: {
+          mcpCapabilities: { http: true },
           _meta: {
             'dev.openab/permissionRelay': true,
             'dev.openab/adapterVersion': `codex-acp@1.1.4+${TOOLLESS_TURN_MARK}`,
@@ -326,30 +344,41 @@ describe('BERGA autopilot classifier parsing, isolation and deadlines', () => {
     ).rejects.toMatchObject({ status: 409, code: 'berga_runtime_unsupported' })
     expect(connectedCodex).toBe(false)
 
-    // Refuses outdated Claude Code image lacking toolless mark before createSession.
-    let openedSession = false
+    // Refuses outdated or metadata-dropping Claude Code runtimes before createSession.
+    for (const badInit of [
+      { agentCapabilities: { _meta: {} } },
+      {
+        agentCapabilities: {
+          mcpCapabilities: { http: false },
+          _meta: toollessInit.agentCapabilities._meta,
+        },
+      },
+      { agentCapabilities: { _meta: toollessInit.agentCapabilities._meta } },
+    ]) {
+      let openedSession = false
 
-    await expect(
-      classifyCandidate(scope, sampleCandidate, 'en', {
-        completeViaGateway: () => Promise.resolve(null),
-        resolveRuntime: () =>
-          Promise.resolve({
-            endpoint: { url: 'wss://runtime.example', authKey: 'k' },
-            provider: 'claude-code',
-          }),
-        connect: () =>
-          Promise.resolve({
-            ...fakeClient,
-            initialize: () => Promise.resolve({ agentCapabilities: { _meta: {} } }),
-            createSession: () => {
-              openedSession = true
+      await expect(
+        classifyCandidate(scope, sampleCandidate, 'en', {
+          completeViaGateway: () => Promise.resolve(null),
+          resolveRuntime: () =>
+            Promise.resolve({
+              endpoint: { url: 'wss://runtime.example', authKey: 'k' },
+              provider: 'claude-code',
+            }),
+          connect: () =>
+            Promise.resolve({
+              ...fakeClient,
+              initialize: () => Promise.resolve(badInit),
+              createSession: () => {
+                openedSession = true
 
-              return Promise.resolve({ sessionId: 'bad' })
-            },
-          }),
-      }),
-    ).rejects.toMatchObject({ status: 409, code: 'berga_runtime_unsupported' })
-    expect(openedSession).toBe(false)
+                return Promise.resolve({ sessionId: 'bad' })
+              },
+            }),
+        }),
+      ).rejects.toMatchObject({ status: 409, code: 'berga_runtime_unsupported' })
+      expect(openedSession).toBe(false)
+    }
   })
 
   test('rejects overflowed output, abnormal stopReason and wall-clock deadline timeout', async () => {
