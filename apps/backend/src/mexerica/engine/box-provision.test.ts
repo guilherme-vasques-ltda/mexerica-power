@@ -35,6 +35,7 @@ function fixture(failure = '') {
           visit('enroll')
         } else if (script.includes('BOX_PROBE')) visit('proof')
         else if (script.includes('useradd --system')) visit('install')
+        else if (script.endsWith('engine-host activate')) visit('enable')
         else visit('start')
 
         return { exitCode: 0, stdout: input ? Buffer.alloc(32, 1).toString('base64') : '' }
@@ -51,6 +52,9 @@ function fixture(failure = '') {
       },
       activate: async () => {
         visit('activate')
+      },
+      deactivate: async () => {
+        visit('revoke')
       },
       joined: async () => {
         visit('joined')
@@ -73,6 +77,7 @@ test('only a proven isolated host receives enrollment material and becomes avail
     'joined',
     'proof',
     'activate',
+    'enable',
   ])
 })
 
@@ -97,4 +102,11 @@ test('resume validates the live service again before permitting any read', async
 
   await expect(resumeIsolatedBox(image, 'installation', deps)).rejects.toThrow()
   expect(steps).toEqual(['start', 'proof'])
+})
+
+test('an unconfirmed local activation withdraws the new grant', async () => {
+  const { deps, steps } = fixture('enable')
+
+  await expect(resumeIsolatedBox(image, 'installation', deps)).rejects.toThrow()
+  expect(steps).toEqual(['start', 'proof', 'activate', 'enable', 'revoke'])
 })

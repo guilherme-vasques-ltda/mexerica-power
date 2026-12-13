@@ -24,6 +24,12 @@ export function isEngineHostBearer(header: string | undefined): boolean {
   return tokenOf(header)?.startsWith(PREFIX) ?? false
 }
 
+export function engineHostBearerHash(header: string | undefined): string | undefined {
+  const token = tokenOf(header)
+
+  return token && /^mxe_[A-Za-z0-9_-]{43}$/.test(token) ? hashDeviceSecret(token) : undefined
+}
+
 export function createEngineHostCredential() {
   const credential = `${PREFIX}${randomBytes(32).toString('base64url')}`
 
@@ -105,10 +111,9 @@ export async function authenticateEngineHost(
   header: string | undefined,
   expected: EngineHostBinding = {},
 ): Promise<EngineHostIdentity> {
-  const token = tokenOf(header)
+  const credentialHash = engineHostBearerHash(header)
 
-  if (!token || !/^mxe_[A-Za-z0-9_-]{43}$/.test(token)) throw invalid()
-  const credentialHash = hashDeviceSecret(token)
+  if (!credentialHash) throw invalid()
   const lookup = () => agentDevices().findOne({ 'box.engineHost.credentialHash': credentialHash })
   const { identity, box, sandboxId } = bindingOf(await lookup(), credentialHash)
   const { ownerId, teamId, computer } = identity

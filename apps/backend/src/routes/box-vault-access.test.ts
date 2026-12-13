@@ -285,7 +285,8 @@ test('the valid engine host bearer has no other Vault access or enrollment', asy
   ] as const) {
     expect([method, path, (await request(path, HOST, method)).status]).toEqual([method, path, 403])
   }
-  expect((await request(`/agent/devices/${DEVICE}/runtime-tunnel`, HOST)).status).toBe(401)
+  expect((await request(`/agent/devices/${DEVICE}/runtime-tunnel`, HOST)).status).toBe(204)
+  expect((await request('/agent/devices/other-fixture/runtime-tunnel', HOST)).status).toBe(401)
   expect(calls).toEqual([])
 })
 

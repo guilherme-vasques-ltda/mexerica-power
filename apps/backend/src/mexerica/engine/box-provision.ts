@@ -17,6 +17,7 @@ type Services = {
   bind: (record: NonNullable<AgentDeviceBox['engineHost']>) => Promise<void>
   joined: () => Promise<void>
   activate: (id: string, publicKey?: string) => Promise<void>
+  deactivate: (id: string) => Promise<void>
 }
 
 const start = `systemctl daemon-reload && systemctl start ${HOST_UNIT} ${WORK_UNIT}`
@@ -24,6 +25,20 @@ const unavailable = () => new AppError(503, 'box_unavailable', 'Isolated compute
 
 async function startServices(execute: Services['execute']) {
   if ((await execute(start)).exitCode !== 0) throw unavailable()
+}
+
+async function activate(
+  deps: Pick<Services, 'activate' | 'deactivate' | 'execute'>,
+  installationId: string,
+  publicKey?: string,
+) {
+  await deps.activate(installationId, publicKey)
+  try {
+    if ((await deps.execute(`${IMAGE}/engine-host activate`)).exitCode !== 0) throw unavailable()
+  } catch {
+    await deps.deactivate(installationId)
+    throw unavailable()
+  }
 }
 
 export async function enrollIsolatedBox(image: IsolatedBoxImage, target: Target, deps: Services) {
@@ -46,15 +61,15 @@ export async function enrollIsolatedBox(image: IsolatedBoxImage, target: Target,
     throw unavailable()
   await deps.joined()
   await proveBoxIsolation(deps.execute, 'enrollment', image.artifacts)
-  await deps.activate(installationId, publicKey)
+  await activate(deps, installationId, publicKey)
 }
 
 export async function resumeIsolatedBox(
   image: IsolatedBoxImage,
   installationId: string,
-  deps: Pick<Services, 'execute' | 'activate'>,
+  deps: Pick<Services, 'execute' | 'activate' | 'deactivate'>,
 ) {
   await startServices(deps.execute)
   await proveBoxIsolation(deps.execute, 'resume', image.artifacts)
-  await deps.activate(installationId)
+  await activate(deps, installationId)
 }

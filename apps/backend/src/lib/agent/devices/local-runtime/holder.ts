@@ -145,9 +145,21 @@ export async function attachRuntimeTunnel(
     end()
     connection.close(code, reason)
   }
-  const signIn = signInCheck(deps.signedIn, () => shut(TUNNEL_CLOSE_REVOKED, 'Signed out'))
+  const signIn = signInCheck(
+    deps.signedIn,
+    () => shut(TUNNEL_CLOSE_REVOKED, 'Signed out'),
+    deps.signInCheckMs,
+  )
 
   const openStream = async (message: Extract<HolderMessage, { t: 'open' }>) => {
+    if (deps.allowStream && !deps.allowStream(message)) {
+      await toStream(message.s, {
+        t: 'close',
+        reason: 'This runtime is not available on this connection',
+      })
+
+      return
+    }
     // The person acting must still be in the team and still be allowed on this computer;
     // the owner's membership is irrelevant. Both fail closed: an open already authorized
     // cannot outlive a removal that lands while it is being registered. The opening stays
@@ -331,7 +343,9 @@ export async function attachRuntimeTunnel(
           deps.recordMetrics?.(userId, deviceId, frame.metrics)
           break
         case 'status': {
-          const reported = frame.status
+          const reported = deps.omitEngineStatus
+            ? { ...frame.status, mexericaEngine: undefined }
+            : frame.status
           const atOnce = publishAtOnce(status, reported)
 
           status = reported
@@ -349,7 +363,7 @@ export async function attachRuntimeTunnel(
                 recorded = undefined
               })
           } else {
-            if (atOnce) void refreshPresence()
+            if (atOnce || deps.publishStatusImmediately) void refreshPresence()
             deps.settlePending?.(userId, deviceId, reported)
           }
           break

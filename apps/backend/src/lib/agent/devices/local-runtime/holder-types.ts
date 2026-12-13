@@ -1,7 +1,7 @@
 import type { BoxMetrics } from '../metrics-schema'
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresenceStore } from './presence'
-import type { BackendFrame, LocalRuntimeStatus } from './protocol'
+import type { BackendFrame, HolderMessage, LocalRuntimeStatus } from './protocol'
 import type { RequestOrigin } from '@/lib/request-origin'
 
 export type TunnelConnection = {
@@ -15,6 +15,9 @@ export type TunnelHolderDeps = {
   bus: TunnelBus
   presence: LocalRuntimePresenceStore
   isMember: (userId: string, teamId: string) => Promise<boolean>
+  allowStream?: (message: Extract<HolderMessage, { t: 'open' }>) => boolean
+  omitEngineStatus?: boolean
+  publishStatusImmediately?: boolean
   /** Current permission of this actor on this computer in this team. Checked again at registration, fail closed on error. */
   canOpen?: (
     ownerUserId: string,
@@ -42,6 +45,7 @@ export type TunnelHolderDeps = {
   recordMetrics?: (userId: string, deviceId: string, metrics: BoxMetrics) => void
   /** Whether what this tunnel signed in with is still good; false closes it. */
   signedIn?: () => Promise<boolean>
+  signInCheckMs?: number
 }
 
 export type RuntimeTunnel = {
