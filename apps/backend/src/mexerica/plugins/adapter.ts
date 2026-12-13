@@ -50,3 +50,5 @@ export class Rejected extends Error {
 }
 // The destination exists but does not fit the rest of the target (Capy Captain outside the project).
 export class Mismatch extends Rejected {}
+// What the person typed matches more than one destination; nothing is chosen.
+export class Ambiguous extends Rejected {}

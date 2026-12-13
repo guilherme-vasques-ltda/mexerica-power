@@ -10,11 +10,11 @@ import { resourceInstructions } from '@/lib/agent/resource-instructions'
 
 import { ERROR_COPY } from '../error-copy'
 
-import { Mismatch, Rejected } from './adapter'
+import { Ambiguous, Mismatch, Rejected } from './adapter'
 import { operation, providers } from './contract'
 import { requirePerson } from './routes'
 import { attestedDirect } from './runtime'
-import { verificationError } from './verification'
+import { connectQuota, tooFast, verificationError } from './verification'
 
 test('management and approval require a signed-in human session', () => {
   expect(() => requirePerson({ sessionId: 'human' })).not.toThrow()
@@ -126,6 +126,7 @@ test('a refused verification keeps a stable code and a translated text, never th
     [new Rejected('HTTP 403', 403), 'plugin_credential_rejected'],
     [new Rejected('HTTP 404', 404), 'plugin_target_not_found'],
     [new Mismatch('Captain não pertence ao projeto.'), 'plugin_target_mismatch'],
+    [new Ambiguous('Mais de um projeto corresponde.', 404), 'plugin_target_ambiguous'],
     [new Rejected('Configuração ou entrada inválida do plugin.'), 'plugin_target_invalid'],
     [new Rejected('HTTP 429', 429), 'plugin_verification'],
     [new Error('Serviço indisponível; resultado da operação incerto.'), 'plugin_verification'],
@@ -140,4 +141,18 @@ test('a refused verification keeps a stable code and a translated text, never th
     expect(ERROR_COPY[code]?.en).toBe(refused.message)
     expect(ERROR_COPY[code]?.['pt-BR']).toBeTruthy()
   }
+})
+
+test('connect attempts are limited to ten a minute per person in a team', async () => {
+  const scope = { teamId: `team-${crypto.randomUUID()}`, userId: `user-${crypto.randomUUID()}` }
+  const answers: string[] = []
+
+  for (let i = 0; i < 11; i++) answers.push(await connectQuota(scope))
+  expect(answers.slice(0, 10).every((a) => a === 'allowed')).toBe(true)
+  expect(answers[10]).toBe('limited')
+  expect(await connectQuota({ ...scope, teamId: `team-${crypto.randomUUID()}` })).toBe('allowed')
+  const refused = tooFast()
+
+  expect(refused.status).toBe(429)
+  expect(ERROR_COPY[refused.code]?.en).toBe(refused.message)
 })

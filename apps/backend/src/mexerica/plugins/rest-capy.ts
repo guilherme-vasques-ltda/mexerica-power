@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { Ambiguous, Mismatch, Rejected } from './adapter'
 import {
   capyThread,
   id,
@@ -14,8 +15,6 @@ import {
   text,
   validate,
 } from './rest-shared'
-
-import { Mismatch, Rejected } from './adapter'
 
 import type { Adapter, Remote, Target } from './adapter'
 import type { ApiRequest } from './rest-shared'
@@ -44,8 +43,8 @@ export function createCapy(request: ApiRequest): Adapter {
     validate: (target) => {
       validate(target, 'capy')
     },
-    // Capy names a project by its id; people know its short code. A code (or exact name) that
-    // matches exactly one project the key reaches becomes that project's id.
+    // Capy names a project by its id; people know its short code. A code or exact name that
+    // matches exactly one project the key reaches becomes that project's id; two never pick one.
     async resolve(target, token) {
       validate(target, 'capy')
       try {
@@ -59,14 +58,18 @@ export function createCapy(request: ApiRequest): Adapter {
           await request('capy', token, '/projects'),
         )
         const wanted = target.project.toLowerCase()
-        const byCode = items.filter((item) => item.code.toLowerCase() === wanted)
-        const matches = byCode.length
-          ? byCode
-          : items.filter((item) => item.name.toLowerCase() === wanted)
+        const ids = new Set(
+          items
+            .filter((item) => [item.code, item.name].some((v) => v.toLowerCase() === wanted))
+            .map((item) => item.id),
+        )
 
-        if (matches.length !== 1) throw error
+        if (ids.size > 1) throw new Ambiguous('Mais de um projeto corresponde.', 404)
+        const [only] = ids
 
-        return { ...target, project: matches[0]!.id }
+        if (!only) throw error
+
+        return { ...target, project: only }
       }
     },
     async verify(target, token) {

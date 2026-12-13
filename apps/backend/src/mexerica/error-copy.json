@@ -376,6 +376,32 @@
       "th": "ไม่สามารถตรวจสอบบริการได้ ตรวจสอบโทเค็น โปรเจกต์ และสิทธิ์",
       "zh-Hans": "无法验证该服务。请检查令牌、项目和权限。",
       "zh-Hant": "無法驗證該服務。請檢查權杖、專案和權限。"
+    },
+    "plugin_target_ambiguous": {
+      "match": "exact",
+      "en": "More than one project matches this name or code. Use the project ID.",
+      "pt-BR": "Mais de um projeto corresponde a este nome ou código. Use o ID do projeto.",
+      "es": "Más de un proyecto coincide con este nombre o código. Usa el ID del proyecto.",
+      "fr": "Plusieurs projets correspondent à ce nom ou à ce code. Utilisez l'identifiant du projet.",
+      "id": "Lebih dari satu proyek cocok dengan nama atau kode ini. Gunakan ID proyek.",
+      "ja": "この名前またはコードに一致するプロジェクトが複数あります。プロジェクト ID を使ってください。",
+      "ko": "이 이름 또는 코드와 일치하는 프로젝트가 둘 이상입니다. 프로젝트 ID를 사용하세요.",
+      "th": "มีโปรเจกต์มากกว่าหนึ่งรายการที่ตรงกับชื่อหรือรหัสนี้ ใช้ ID ของโปรเจกต์",
+      "zh-Hans": "有多个项目与此名称或代码匹配。请使用项目 ID。",
+      "zh-Hant": "有多個專案與此名稱或代碼相符。請使用專案 ID。"
+    },
+    "plugin_connect_rate_limited": {
+      "match": "exact",
+      "en": "Too many attempts to connect a service. Wait a minute and try again.",
+      "pt-BR": "Muitas tentativas de conectar um serviço. Espere um minuto e tente de novo.",
+      "es": "Demasiados intentos de conectar un servicio. Espera un minuto e inténtalo de nuevo.",
+      "fr": "Trop de tentatives de connexion d'un service. Attendez une minute et réessayez.",
+      "id": "Terlalu banyak percobaan menghubungkan layanan. Tunggu satu menit lalu coba lagi.",
+      "ja": "サービスの接続の試行が多すぎます。1 分待ってからもう一度お試しください。",
+      "ko": "서비스 연결 시도가 너무 많습니다. 1분 후에 다시 시도하세요.",
+      "th": "พยายามเชื่อมต่อบริการหลายครั้งเกินไป รอหนึ่งนาทีแล้วลองอีกครั้ง",
+      "zh-Hans": "连接服务的尝试次数过多。请等待一分钟后再试。",
+      "zh-Hant": "連接服務的嘗試次數過多。請等待一分鐘後再試。"
     }
   },
   "forbiddenRoles": {

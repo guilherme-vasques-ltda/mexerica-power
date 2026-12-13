@@ -13,7 +13,7 @@ import {
   publicPlan,
 } from './contract'
 import { draftSteps } from './draft'
-import { verificationError } from './verification'
+import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
 import type {
@@ -33,6 +33,8 @@ export type Services = {
   available: (scope: Scope) => Provider[]
   identify: (scope: Scope, sessionId: string) => Promise<Audience>
   notify: (audience: Audience, id: string, text: string) => Promise<void>
+  /** One connect attempt for this person in this team; 'limited' once over the window. */
+  connectQuota?: (scope: Scope) => Promise<'allowed' | 'limited'>
 }
 
 const busy = () => new AppError(409, 'plugin_limit', 'Conclua ou cancele os pedidos anteriores.')
@@ -88,6 +90,8 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     throw conflict()
   if (connections.length >= 100) throw busy()
   await checkGrants(deps, scope, grants)
+  // Each attempt can call the service up to three times with the person's token.
+  if ((await (deps.connectQuota ?? connectQuota)(scope)) === 'limited') throw tooFast()
   let detail: string
   let checked = target
 
