@@ -37,7 +37,8 @@ function main() {
 
     return
   }
-  if (command !== 'receipt' || !folder || extra.length) throw new Error()
+  if (command !== 'receipt' || !folder || extra.length)
+    throw new Error('Expected a receipt directory')
   const read = (name: string) => readFileSync(join(folder, name), 'utf8').trim()
   const manifest = isolatedImage(read('manifest.txt'))
   const measured: unknown = JSON.parse(read('measured.json'))
@@ -45,7 +46,8 @@ function main() {
     .split(/\r?\n/u)
     .map((line): unknown => JSON.parse(line))
 
-  if (!manifest || read('policy.sha256') !== VOLUME_POLICY) throw new Error()
+  if (!manifest || read('policy.sha256') !== VOLUME_POLICY)
+    throw new Error('Unexpected image policy')
   publishVolumeProof(join(folder, 'volume-proof.json'), manifest.artifacts, measured, evidence)
 }
 

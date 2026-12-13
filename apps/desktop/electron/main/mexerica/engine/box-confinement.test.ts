@@ -7,9 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import type { TestContext } from 'node:test'
-
 import { testBoxGuard as artifact } from './test-box-guard.ts'
+
+import type { TestContext } from 'node:test'
 
 const skip = process.platform !== 'linux' && 'The Box process policy requires Linux seccomp.'
 const idle = `
