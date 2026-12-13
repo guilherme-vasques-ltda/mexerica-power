@@ -186,7 +186,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -216,13 +216,42 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
         run: bun run lint
+      # The suites that need no MongoDB, Redis or runtime: the same split ci.yml uses, so
+      # a suite that mocks a contended module keeps its own process. The *.mongo.test.ts
+      # suites and the Redis-only suite are not run here.
+      - name: Unit tests
+        working-directory: apps/backend
+        run: |
+          CONTENDED='@/routes/agent|@/lib/identity|@/lib/agent/db|@/models|@/lib/slack/api|@/lib/slack/agent-bot|@/middleware/auth'
+          isolated=$(grep -rlE "mock\.module\('($CONTENDED)'|import\('@/index-app'\)" src --include='*.test.ts' --exclude='*.mongo.test.ts' | sort)
+          shared=$(find src -name '*.test.ts' ! -name '*.mongo.test.ts' | sort | comm -23 - <(echo "$isolated"))
+          dir="$RUNNER_TEMP/suites"
+          mkdir -p "$dir"
+          for i in 0 1 2 3; do awk -v i="$i" 'NR % 4 == i' <<< "$shared" > "$dir/shared-$i"; done
+          pids=()
+          for i in 0 1 2 3; do
+            bun test $(cat "$dir/shared-$i") > "$dir/out-$i.txt" 2>&1 &
+            pids+=($!)
+          done
+          failed=0
+          for i in 0 1 2 3; do
+            wait "${pids[$i]}" || failed=1
+            echo "::group::Unit tests ($((i + 1))/4)"; tail -n 40 "$dir/out-$i.txt"; echo "::endgroup::"
+            grep -E '^\(fail\)' "$dir/out-$i.txt" | sort -u || true
+          done
+          for suite in $isolated; do
+            echo "::group::$suite"
+            bun test "$suite" || { failed=1; echo "::error::$suite failed"; }
+            echo "::endgroup::"
+          done
+          exit "$failed"
 
   desktop:
     name: Desktop (typecheck + lint)
     needs: changes
     if: needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -248,6 +277,16 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm lint
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Unit tests
+        working-directory: apps/desktop
+        run: pnpm test
+      - name: Component tests
+        working-directory: apps/desktop
+        run: pnpm test:ui
 
   # The one check to require on main. It passes only when changes, dco, format
   # and scripts succeeded, each changed area succeeded, and only unchanged areas
