@@ -56246,6 +56246,35 @@
         }
       }
     },
+    "Notes and decisions you wrote in projects are deleted with your account, including the ones your team uses. To keep one for the team, ask a teammate to write it again before you delete your account." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas y decisiones que escribiste en proyectos se eliminan con tu cuenta, incluidas las que usa tu equipo. Para conservar una para el equipo, pide a un compañero que la vuelva a escribir antes de eliminar tu cuenta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notas e decisões que você escreveu em projetos são apagadas junto com a sua conta, inclusive as que a sua equipe usa. Para manter uma para a equipe, peça a um colega que a escreva de novo antes de excluir a conta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在项目中写下的备注和决定会随账号一起删除，包括团队正在使用的内容。如需为团队保留，请在删除账号前请队友重新写一遍。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你在專案中寫下的備註和決定會隨帳號一起刪除，包括團隊正在使用的內容。如需為團隊保留，請在刪除帳號前請隊友重新寫一遍。"
+          }
+        }
+      }
+    },
     "Notes" : {
       "localizations" : {
         "es" : {
