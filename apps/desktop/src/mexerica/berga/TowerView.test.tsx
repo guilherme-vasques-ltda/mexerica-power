@@ -4,7 +4,7 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { BergaOperation, BergaResponse } from './contract'
+import type { AutopilotSettings, BergaOperation, BergaResponse } from './contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -151,6 +151,7 @@ Object.assign(dom, {
 
 const { locale } = await import('../../i18n')
 const { TowerView } = await import('./TowerView')
+const { bergaKeys } = await import('./queries')
 const { shortTime } = await import('./labels')
 const { queryClient } = await import('../../lib/query/client')
 const { createRoot } = await import('react-dom/client')
@@ -782,12 +783,31 @@ test('assisted replies require an explicit nonblank edit or suggestion and retai
   await act(() => view.root.unmount())
 })
 
-test('assisted schedule settings stay hidden on older servers and toggle opt-in with quiet/conflict states', async () => {
+test('an assisted server without schedule capability never receives a settings request', async () => {
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotAssisted: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.ok(view.button('Check now'))
+  assert.equal(view.button('Schedule'), undefined)
+  assert.equal(view.button('Automatic checks'), undefined)
+  assert.ok(
+    !calls.some((op) => op.kind === 'autopilotSettings' || op.kind === 'autopilotSetSettings'),
+  )
+  await act(() => view.root.unmount())
+})
+
+test('schedule opt-in, conflict refresh, pause and cadence use the latest revision without sending', async () => {
   const savedPatches: BergaOperation[] = []
-  let currentSettings = {
+  let currentSettings: AutopilotSettings = {
     scheduleEnabled: false,
     paused: false,
-    intervalMinutes: 30 as const,
+    intervalMinutes: 30,
     dailyScanLimit: 8,
     scansToday: 0,
     scansRemainingToday: 8,
@@ -809,6 +829,7 @@ test('assisted schedule settings stay hidden on older servers and toggle opt-in 
       savedPatches.push(op)
       if (conflictOnce) {
         conflictOnce = false
+        currentSettings = { ...currentSettings, revision: 4, paused: true, dailyScanLimit: 7 }
 
         return {
           ok: false,
@@ -822,7 +843,7 @@ test('assisted schedule settings stay hidden on older servers and toggle opt-in 
         ...op.settings,
         revision: currentSettings.revision + 1,
         scansToday: 2,
-        scansRemainingToday: 6,
+        scansRemainingToday: (op.settings.dailyScanLimit ?? currentSettings.dailyScanLimit) - 2,
       }
 
       return { ok: true, value: currentSettings }
@@ -849,7 +870,9 @@ test('assisted schedule settings stay hidden on older servers and toggle opt-in 
     enableSwitch.click()
   })
   await settle()
-  assert.equal(savedPatches.length, 1)
+  assert.deepEqual(savedPatches, [
+    { kind: 'autopilotSetSettings', settings: { revision: 0, locale, scheduleEnabled: true } },
+  ])
   assert.match(view.text(), /2 of 8 checks today/)
 
   // Optimistic revision conflict refreshes cleanly and surfaces info notice.
@@ -865,9 +888,86 @@ test('assisted schedule settings stay hidden on older servers and toggle opt-in 
   await settle()
   assert.match(view.text(), /Settings changed elsewhere\. Refreshed\./)
 
-  // Collapsing schedule settings shows 1-line summary when active.
+  assert.equal(calls.filter((op) => op.kind === 'autopilotSettings').length, 2)
+  assert.equal(pauseSwitch.getAttribute('aria-checked'), 'true')
+  assert.match(view.text(), /Automatic checks are paused/)
+  assert.match(view.text(), /7 per day/)
+  await view.click('Pause automatic checks')
+  assert.match(view.text(), /2 of 7 checks today/)
+  const select = async (label: string, value: string) => {
+    await view.click(label)
+    const option = [...dom.document.querySelectorAll('[role="option"]')].find(
+      (item) => item.textContent === value,
+    )
+
+    assert.ok(option, value)
+    await act(() => option.click())
+    await settle()
+  }
+
+  await select('Check every', 'Every 2 hours')
+  await select('Daily check limit', '24 per day')
+  await view.click('Pause automatic checks')
+  assert.match(view.text(), /Automatic checks are paused/)
+  assert.deepEqual(
+    savedPatches.slice(1),
+    [
+      { revision: 1, locale, paused: true },
+      { revision: 4, locale, paused: false },
+      { revision: 5, locale, intervalMinutes: 120 },
+      { revision: 6, locale, dailyScanLimit: 24 },
+      { revision: 7, locale, paused: true },
+    ].map((settings) => ({ kind: 'autopilotSetSettings', settings })),
+  )
+  assert.ok(!calls.some((op) => op.kind === 'autopilotSend' || op.kind === 'autopilotDiagnose'))
+  await view.click('Pause automatic checks')
+
   await view.click('Schedule')
   await settle()
-  assert.match(view.text(), /Automatic checks on · 2 of 8 today/)
+  assert.match(view.text(), /Automatic checks on · 2 of 24 today/)
+  await act(() => view.root.unmount())
+})
+
+test('schedule summary and details reflect quiet, focus, cap and offline responses', async () => {
+  const settings: AutopilotSettings = {
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 15,
+    dailyScanLimit: 4,
+    scansToday: 4,
+    scansRemainingToday: 0,
+    revision: 3,
+    quietNow: true,
+    focusNow: true,
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotSchedule: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: settings }
+
+    return serve(op)
+  }
+  const view = await render()
+  const refresh = async (patch: Partial<AutopilotSettings>) => {
+    Object.assign(settings, patch)
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: bergaKeys.autopilotSettings('team1', 'u1') })
+    })
+    await settle()
+  }
+
+  assert.match(view.text(), /Waiting for Focus mode to end/)
+  await refresh({ focusNow: false })
+  assert.match(view.text(), /Waiting for quiet hours to end/)
+  await view.click('Schedule')
+  assert.match(view.text(), /Waiting for quiet hours to end/)
+  await refresh({ quietNow: false })
+  assert.match(view.text(), /Daily check limit reached \(4\/4\)/)
+  await refresh({ scansToday: 0, scansRemainingToday: 4, lastSkipReason: 'runtime_unavailable' })
+  assert.match(view.text(), /Last check skipped: computer or AI account unavailable/)
+  assert.match(view.text(), /0 of 4 checks today/)
+  assert.ok(!calls.some((op) => op.kind === 'autopilotSetSettings'))
   await act(() => view.root.unmount())
 })

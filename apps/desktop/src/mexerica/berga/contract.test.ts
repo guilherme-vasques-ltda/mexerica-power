@@ -540,3 +540,64 @@ test('autopilot schedule settings validate bounds, revisions and parse defensive
     parseAutopilotSettings({ scheduleEnabled: true, paused: false, intervalMinutes: 5 }),
   )
 })
+
+const scheduleWrite = (settings: unknown) =>
+  bergaRequest(team, { kind: 'autopilotSetSettings', settings } as BergaOperation)
+
+test('schedule IPC passes only writable fields and handles missing counters and future skip reasons', () => {
+  const patch = { revision: 3, paused: false, intervalMinutes: 120, dailyScanLimit: 1 }
+
+  assert.deepEqual(
+    scheduleWrite({
+      ...patch,
+      userId: 'other',
+      teamId: 'other',
+      scansToday: 0,
+      scanLeaseId: 'lease',
+      autoSend: true,
+    }).body,
+    patch,
+  )
+  for (const invalid of [
+    { revision: 1, autoSend: true },
+    { revision: 0, paused: 1 },
+    { revision: 1.5, paused: false },
+    { revision: Number.MAX_SAFE_INTEGER + 1, paused: true },
+    { revision: 1, dailyScanLimit: 4.5 },
+    { revision: 0, intervalMinutes: '15' },
+  ])
+    assert.throws(() => scheduleWrite(invalid), /Invalid autopilot settings/)
+
+  const raw = {
+    ...patch,
+    scheduleEnabled: true,
+    scansToday: 3,
+    quietNow: true,
+    focusNow: 'false',
+    lastSkipReason: 'future',
+    lastSkipAt: '2026-03-08T07:00:00Z',
+  }
+
+  assert.deepEqual(parseAutopilotSettings(raw), {
+    ...patch,
+    scheduleEnabled: true,
+    scansToday: 3,
+    scansRemainingToday: 0,
+    quietNow: true,
+    focusNow: false,
+    lastSkipAt: raw.lastSkipAt,
+  })
+  for (const invalid of [
+    { paused: null },
+    { scheduleEnabled: 1 },
+    { revision: -1 },
+    { revision: 0.1 },
+    { intervalMinutes: '30' },
+    { dailyScanLimit: 25 },
+    { dailyScanLimit: 1.5 },
+  ])
+    assert.throws(
+      () => parseAutopilotSettings({ ...raw, ...invalid }),
+      /Invalid autopilot settings/,
+    )
+})
