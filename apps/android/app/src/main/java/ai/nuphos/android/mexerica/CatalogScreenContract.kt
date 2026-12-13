@@ -11,6 +11,8 @@ data class CatalogEntry(
     val description: String,
     val logoUrl: String?,
     val authState: String,
+    /** Where the server files the service; null on a server that sends none. */
+    val category: String? = null,
 )
 
 /** A page of the catalog: its services and the cursor of the next page, null on the last one. */
@@ -40,7 +42,7 @@ object CatalogScreenContract {
             val name = row["name"]?.stringValue ?: return@mapNotNull null
             val description = row["description"]?.stringValue ?: return@mapNotNull null
             val auth = row["authState"]?.stringValue?.takeIf { it in AUTH_STATES } ?: return@mapNotNull null
-            CatalogEntry(slug, PluginsCopy.errorMessage(name), PluginsCopy.errorMessage(description), httpsLogo(row["logoUrl"]?.stringValue), auth)
+            CatalogEntry(slug, PluginsCopy.errorMessage(name), PluginsCopy.errorMessage(description), httpsLogo(row["logoUrl"]?.stringValue), auth, row["category"]?.stringValue)
         }
         return CatalogPage(items, json["nextCursor"]?.stringValue)
     }

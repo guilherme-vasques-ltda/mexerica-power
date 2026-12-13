@@ -25,6 +25,7 @@ import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
+import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
@@ -64,6 +65,7 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
+  mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaSkillPacks: mexericaSkillPacksConfig(),

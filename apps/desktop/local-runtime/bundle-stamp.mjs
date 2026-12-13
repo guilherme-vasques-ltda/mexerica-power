@@ -34,8 +34,10 @@ export const RUNTIME_DIR = join(here, '../../runtime/image')
 /** The openab source the runtime image and the Local runtime both build. */
 export const OPENAB_DIR = join(here, '../../runtime/openab')
 export const RUNTIME_SOURCES = [
+  'patch-session.mjs',
   'runtime-defaults.mjs',
   'cmd-shell.mjs',
+  'network-env.mjs',
   'claude-login.mjs',
   'codex-login.mjs',
   'panel-job.mjs',
@@ -48,6 +50,8 @@ export const RUNTIME_SOURCES = [
   'mexerica/opencode-shell.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/vault-mask.mjs',
+  'mexerica/vault-mask-filter.mjs',
   'mexerica/whatsapp-turn-profile.mjs',
   'dsh-login.mjs',
   'dsh-sign-in.mjs',

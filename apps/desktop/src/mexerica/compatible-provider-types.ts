@@ -5,6 +5,12 @@ export type CompatibleProtocol = 'openai-chat' | 'anthropic-messages'
 export type CustomProviderSaved = {
   baseUrl: string
   models: string[]
-  type?: 'azure' | CompatibleProtocol
+  /**
+   * `azure`: an Azure OpenAI resource at `https://<resource>.openai.azure.com`; Codex and OpenCode.
+   * `google-cloud`: Antigravity on a Google Cloud project, with this computer's gcloud sign-in.
+   */
+  type?: 'azure' | 'google-cloud' | CompatibleProtocol
+  project?: string
+  location?: string
   name?: string
 }

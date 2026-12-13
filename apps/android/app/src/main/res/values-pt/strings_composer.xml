@@ -50,7 +50,6 @@
     <string name="composer_clear">Limpar</string>
     <string name="composer_retry">Tentar de novo</string>
     <string name="composer_loading_iam">Carregando IAM…</string>
-    <string name="composer_no_computers">Nenhum computador disponível. Conecte um computador no Nuphos para usá-lo aqui.</string>
     <string name="composer_no_computers_or_iam">Nenhum computador ou IAM disponível. Conecte um computador ou uma conta na nuvem no Nuphos para usá-los aqui.</string>
     <string name="composer_allow_computers">Permitir que este agente opere os computadores que você selecionar.</string>
     <string name="composer_permission_mode">Modo de permissão</string>
@@ -131,4 +130,10 @@
     <string name="composer_queued_message_row">Mensagem na fila %1$d: %2$s</string>
     <string name="composer_edit_in_composer">Editar no campo de mensagem</string>
     <string name="composer_take_back">Retirar</string>
+    <string name="composer_switch_runtime_label">Trocar runtime, %1$s</string>
+    <string name="composer_no_computers_connected">Nenhum computador conectado</string>
+    <string name="composer_no_credentials_connected">Nenhuma credencial conectada</string>
+    <string name="composer_connect_computer">Conecte um computador à sua equipe no Mexerica para usá-lo aqui.</string>
+    <string name="composer_connect_credentials">Conecte contas na nuvem e integrações no Mexerica para usá-las aqui.</string>
+    <string name="composer_loading_credentials">Carregando credenciais…</string>
 </resources>

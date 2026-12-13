@@ -44,6 +44,14 @@ const page: CatalogPage = {
       authState: 'composio_managed',
     },
     {
+      slug: 'chirp',
+      name: 'Chirp',
+      description: 'Chirp is a social network.',
+      logoUrl: null,
+      authState: 'composio_managed',
+      category: 'social',
+    },
+    {
       slug: 'someservice',
       name: 'Some Service',
       description: 'Some Service needs a key.',
@@ -217,6 +225,12 @@ test('a member sees the catalog in the grid, once per service, in their language
   assert.ok(section('sales').includes('Sales & CRM'), 'HubSpot gets a sales category')
   assert.ok(section('sales').includes('HubSpot'))
   assert.ok(section('sales').includes('Contacts, deals and marketing.'))
+  assert.ok(
+    section('social').includes('Social media'),
+    'the server filing makes a category of its own',
+  )
+  assert.ok(section('social').includes('Chirp'), 'a service sits where the server files it')
+  assert.ok(!text.includes('Chirp is a social network.'), 'the catalog text is never shown')
   assert.ok(text.includes('More services'), 'a service with no category falls to the rest')
   assert.ok(text.includes('Acme App'))
   assert.ok(!text.includes('Mexerica Plugins)'))

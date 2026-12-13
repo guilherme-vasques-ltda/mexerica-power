@@ -5,23 +5,24 @@
 import { call } from '../../atlas/client.ts'
 
 import {
+  deviceView,
   errorCode,
   keyCheck,
   keyState,
-  localState,
   notesBase,
-  readers,
   readKeyring,
   writeKeyring,
 } from './keyring.ts'
+import { localState } from './local-state.ts'
 import { openRow, rowBinding, sealedRows } from './rows.ts'
 import { newKeyId, newNoteKey, sealNote } from './seal.ts'
 
-import type { Keyring } from './keyring.ts'
+import type { DeviceView, Keyring } from './keyring.ts'
 
 /** Rotates when a reader sealed into the keyring is no longer one of the person's devices. */
-export async function rotateIfReaderLeft(teamId: string): Promise<void> {
-  const read = await readKeyring(teamId)
+export async function rotateIfReaderLeft(teamId: string, given?: DeviceView | null): Promise<void> {
+  const view = given === undefined ? await deviceView() : given
+  const read = await readKeyring(teamId, view)
 
   if (read.state !== 'ready') return
   const epoch = (await keyState(teamId)).keyId
@@ -43,11 +44,8 @@ export async function rotateIfReaderLeft(teamId: string): Promise<void> {
 
     return
   }
-  const { trusted, userId } = await localState()
-  const to = await readers(trusted, userId)
-
-  if (!to) return
-  const live = new Set(to.devices.map((d) => d.id))
+  if (!view) return
+  const live = new Set(view.devices.map((d) => d.id))
 
   if ((read.ring.readers ?? []).some((id) => !live.has(id)))
     await rotate(teamId, read.ring, read.updatedAt)
@@ -65,7 +63,7 @@ export async function rotate(teamId: string, ring: Keyring, seen: string): Promi
 
   try {
     // The keyring first: a key the server names is always one some device of the person holds.
-    await writeKeyring(teamId, next, seen, true)
+    await writeKeyring(teamId, next, seen, undefined, true)
     await call(
       'PUT',
       `${notesBase(teamId)}/notes/key`,

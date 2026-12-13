@@ -5,6 +5,7 @@
 // the turn runs too long, the turn is cancelled and its credential stops working. A runtime that
 // does not report the profile, with permission relay and MCP over HTTP, gets no credential and no
 // prompt, and the owner is told to update it.
+import { isLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { isRuntimeAuthRequired } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
@@ -49,10 +50,16 @@ export function turnMcpUrlOk(mcpUrl: string): boolean {
   }
 }
 
-/** The turn's two hops carry its keys, and both are encrypted: wss:// and https://. */
+/**
+ * The turn's two hops carry its keys, and both are encrypted: wss:// (or the tunnel a computer
+ * holds open to this server) and https://.
+ */
 export function turnTransportOk(runtimeUrl: string, mcpUrl: string): boolean {
   try {
-    return new URL(runtimeUrl).protocol === 'wss:' && turnMcpUrlOk(mcpUrl)
+    return (
+      (isLocalRuntimeUrl(runtimeUrl) || new URL(runtimeUrl).protocol === 'wss:') &&
+      turnMcpUrlOk(mcpUrl)
+    )
   } catch {
     return false
   }

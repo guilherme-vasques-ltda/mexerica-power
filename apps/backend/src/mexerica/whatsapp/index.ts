@@ -254,6 +254,9 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
     replyList: mongoReplyList(),
     pictures: pictureReader(settings),
     ownBot: ownBotOf,
+    hostReady: whatsappHostService(settings)
+      ? async (bot) => (await whatsappHostService(settings)?.hostReady(bot)) === true
+      : undefined,
   })
 
   if (!settings.host) {

@@ -144,6 +144,31 @@ test('a CLI release needs all four archives, each with a matching checksum', () 
   assert.throws(() => cliPlan(dir, '0.36.3', join(dir, 'install.sh')), /does not match/u)
 })
 
+test('the local runtime beside a CLI release goes up with its checksum signed for that version', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  const raw = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')
+  const dir = cliRelease()
+  const runtime = 'nuphos-agent-linux-x64.tar.gz'
+
+  writeFileSync(join(dir, runtime), 'runtime')
+  writeFileSync(join(dir, `${runtime}.sha256`), `${sha256('runtime')}  ${runtime}\n`)
+  const plan = withSignatures(cliPlan(dir, '0.39.1', join(dir, 'install.sh')), privateKey, raw)
+  const file = (key) => plan.files.find((f) => f.key === key)
+  // The name the CLI checks the signature for (apps/cli/src/agent.rs, runtime_checksum).
+  const key = `cli/v0.39.1/${runtime}.sha256`
+
+  assert.ok(file(`cli/v0.39.1/${runtime}`))
+  assert.ok(
+    verify(
+      null,
+      signedMessage(key, file(key).bytes),
+      publicKeyOf(raw),
+      Buffer.from(String(file(`${key}.sig`).bytes), 'base64'),
+    ),
+  )
+  rmSync(dir, { recursive: true, force: true })
+})
+
 test('every file that announces a release goes up with its signatures', () => {
   const { privateKey, publicKey } = generateKeyPairSync('ed25519')
   const raw = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')

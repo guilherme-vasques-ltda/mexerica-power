@@ -18,6 +18,7 @@ import type * as dbActual from '@/lib/db'
 let lastQuery: Record<string, unknown> | undefined
 
 const collection = {
+  distinct: () => Promise.resolve([]),
   find(query: Record<string, unknown>) {
     lastQuery = query
 

@@ -108,36 +108,6 @@ pub fn build_permission_response(params: Option<&Value>) -> Value {
     }
 }
 
-/// Decline a permission request no client was asked to decide: the agent's
-/// `reject_once` option when it offers one, so the turn goes on with the refusal,
-/// otherwise a cancel.
-pub fn build_rejection_response(params: Option<&Value>) -> Value {
-    let rejected = params
-        .and_then(|p| p.get("options"))
-        .and_then(Value::as_array)
-        .and_then(|options| {
-            options
-                .iter()
-                .find(|option| option.get("kind").and_then(Value::as_str) == Some("reject_once"))
-        })
-        .and_then(|option| option.get("optionId"))
-        .and_then(Value::as_str);
-
-    match rejected {
-        Some(option_id) => json!({
-            "outcome": {
-                "outcome": "selected",
-                "optionId": option_id
-            }
-        }),
-        None => json!({
-            "outcome": {
-                "outcome": "cancelled"
-            }
-        }),
-    }
-}
-
 fn expand_env(val: &str) -> String {
     if val.starts_with("${") && val.ends_with('}') {
         let key = &val[2..val.len() - 1];
@@ -1616,8 +1586,8 @@ impl Drop for AcpConnection {
 #[cfg(test)]
 mod tests {
     use super::{
-        build_agent_env, build_permission_response, build_rejection_response, pick_best_option,
-        session_load_params, session_new_params,
+        build_agent_env, build_permission_response, pick_best_option, session_load_params,
+        session_new_params,
     };
     use serde_json::json;
 
@@ -1802,36 +1772,6 @@ mod tests {
             response,
             json!({"outcome": {"outcome": "selected", "optionId": "allow_always"}})
         );
-    }
-
-    #[test]
-    fn rejection_picks_reject_once() {
-        let response = build_rejection_response(Some(&json!({
-            "options": [
-                {"kind": "allow_always", "optionId": "always"},
-                {"kind": "allow_once", "optionId": "once"},
-                {"kind": "reject_once", "optionId": "reject"}
-            ]
-        })));
-
-        assert_eq!(
-            response,
-            json!({"outcome": {"outcome": "selected", "optionId": "reject"}})
-        );
-    }
-
-    #[test]
-    fn rejection_cancels_without_a_reject_option() {
-        for params in [
-            None,
-            Some(json!({"toolCall": {"title": "legacy"}})),
-            Some(json!({"options": [{"kind": "allow_always", "optionId": "always"}]})),
-        ] {
-            assert_eq!(
-                build_rejection_response(params.as_ref()),
-                json!({"outcome": {"outcome": "cancelled"}})
-            );
-        }
     }
 
     #[test]

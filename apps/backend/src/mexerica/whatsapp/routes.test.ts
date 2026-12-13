@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { BridgeError } from './bridge-client'
 import { memoryNumberStore } from './numbers'
 import { DEFAULT_REPLY_LIMITS } from './reply-limits'
 import { createMexericaWhatsappRoutes, stillAllowedOf } from './routes'
@@ -43,14 +44,24 @@ const on: MexericaWhatsappSettings = {
 const bot = new ObjectId().toHexString()
 const base = `/${team}/bots/${bot}`
 
-function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') }) {
+function setup(
+  settings = on,
+  clock = { now: new Date('2026-12-05T12:00:00Z') },
+  host?: { ready: boolean; asked: unknown[] },
+) {
   members.clear()
   members.add(owner)
   members.add(stranger)
   const numbers = memoryNumberStore()
   const calls: string[] = []
   const listeners = new Set<(event: PairingEvent) => void>()
-  const bridge: { connected: boolean; unlinked: boolean; owns: boolean; allow?: () => boolean } = {
+  const bridge: {
+    connected: boolean
+    unlinked: boolean
+    owns: boolean
+    allow?: () => boolean
+    pairFails?: string
+  } = {
     connected: true,
     unlinked: true,
     owns: true,
@@ -59,6 +70,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
     connected: () => bridge.connected,
     async startPairing(number) {
       calls.push('pair')
+      if (bridge.pairFails) throw new BridgeError(bridge.pairFails, 'no answer')
 
       return (await numbers.update(number.botId, {
         state: 'pairing',
@@ -94,6 +106,15 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
     ownBot,
     stillAllowed: async (access) =>
       bridge.allow ? bridge.allow() : stillAllowedOf(ownBot)(access),
+    ...(host
+      ? {
+          hostReady: async (who: unknown) => {
+            host.asked.push(who)
+
+            return host.ready
+          },
+        }
+      : {}),
     now: () => clock.now,
   }).onError(errorHandler)
   const call = async (method: string, path: string, token = 'owner', body?: unknown) => {
@@ -207,6 +228,37 @@ describe('WhatsApp routes', () => {
     expect((await numbers.get(bot))?.risk?.acceptedAt).toBeInstanceOf(Date)
     expect((await call('POST', `${base}/pair`)).body.state).toBe('pairing')
     expect(calls).toEqual(['pair'])
+  })
+
+  test('with the bridge on the bot computer, the number says whether that computer runs it', async () => {
+    const host = { ready: false, asked: [] as unknown[] }
+    const { call } = setup(on, undefined, host)
+
+    expect((await call('GET', base)).body.hostReady).toBe(false)
+    host.ready = true
+    expect((await call('GET', base)).body.hostReady).toBe(true)
+    expect(host.asked).toEqual([
+      { botId: bot, ownerId: owner, teamId: team },
+      { botId: bot, ownerId: owner, teamId: team },
+    ])
+    expect((await setup().call('GET', base)).body).not.toHaveProperty('hostReady')
+  })
+
+  test('a bot computer away or without the bridge is told apart from a bridge that failed', async () => {
+    const { call, bridge } = setup()
+
+    await call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })
+    for (const code of ['host_offline', 'capability_missing']) {
+      bridge.pairFails = code
+      const answer = await call('POST', `${base}/pair`)
+
+      expect(answer.status).toBe(409)
+      expect(answer.body.error.code).toBe('whatsapp_host_unavailable')
+    }
+    bridge.pairFails = 'timeout'
+    const failed = await call('POST', `${base}/pair`)
+
+    expect(failed.body.error.code).toBe('whatsapp_failed')
   })
 
   test('a pairing code only while pairing, for a well-formed number', async () => {

@@ -51,7 +51,7 @@ const LAYOUT: { title: string; keys: string[] }[] = [
   { title: t('Computers'), keys: ['device.localExec', 'device.deviceApps', 'workspace.computers'] },
   {
     title: t('Connections'),
-    keys: [CONNECTORS_SECTION, 'workspace.mcpServers', 'workspace.webhooks'],
+    keys: [CONNECTORS_SECTION, 'workspace.webhooks'],
   },
   {
     title: t('Privacy and security'),

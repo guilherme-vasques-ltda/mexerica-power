@@ -6,10 +6,18 @@ import { call } from '../../atlas/client.ts'
 import { fingerprint } from '../../vault/crypto.ts'
 import { fail } from '../../vault/vault.ts'
 
-import { errorCode, localState, notesBase, readers, readKeyring, writeKeyring } from './keyring.ts'
+import { currentKey } from './current-key.ts'
+import {
+  confirmKeyring,
+  deviceView,
+  errorCode,
+  notesBase,
+  readKeyring,
+  writeKeyring,
+} from './keyring.ts'
+import { localState } from './local-state.ts'
 import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 
-import { currentKey } from './current-key.ts'
 import { rotateIfReaderLeft } from './rotation.ts'
 import { openRow, sealedRows } from './rows.ts'
 import { sealNote } from './seal.ts'
@@ -47,18 +55,20 @@ function checkDraft(draft: unknown): NoteDraft {
 
 export async function listPrivate(teamId: string, projectId: string): Promise<PrivateNotes> {
   checkId(projectId)
-  // A device that left the person's vault since the key was wrapped: rotate first (C2).
-  await rotateIfReaderLeft(teamId).catch(() => null)
-  const rows = await sealedRows(teamId, projectId)
-  const read = await readKeyring(teamId)
-  const ring = read.state === 'ready' ? read.ring : null
   const local = await localState()
-  const seen = { ...local.seen }
+  const view = await deviceView(local)
+
+  // A device that left the person's vault since the key was wrapped: rotate first (C2).
+  await rotateIfReaderLeft(teamId, view).catch(() => null)
+  const rows = await sealedRows(teamId, projectId)
+  const read = await readKeyring(teamId, view)
+  const ring = read.state === 'ready' ? read.ring : null
+  const seen: Record<string, number> = {}
   let rolledBack = false
   const items = rows.map((row): PrivateNote => {
     const at = `${teamId}:${row.id}`
 
-    if ((seen[at] ?? 0) > row.version) rolledBack = true
+    if ((local.seen[at] ?? 0) > row.version) rolledBack = true
     else seen[at] = row.version
 
     return {
@@ -72,7 +82,12 @@ export async function listPrivate(teamId: string, projectId: string): Promise<Pr
 
   await local.save({ seen })
 
-  return { key: read.state, items, rolledBack }
+  return {
+    key: read.state,
+    items,
+    rolledBack,
+    ...(read.state === 'ready' || read.state === 'unverified' ? { code: read.code } : {}),
+  }
 }
 
 /** One write, sealed again under the newest key when a rotation elsewhere moved it (409). */
@@ -80,10 +95,12 @@ async function sealedWrite(
   teamId: string,
   write: (keyId: string, key: Buffer) => Promise<unknown>,
 ) {
+  const view = await deviceView()
+
   // Never seal a new note with a key a departed device still holds (C2).
-  await rotateIfReaderLeft(teamId)
+  await rotateIfReaderLeft(teamId, view)
   for (let attempt = 0; ; attempt++) {
-    const { keyId, key } = await currentKey(teamId)
+    const { keyId, key } = await currentKey(teamId, attempt === 0 ? view : undefined)
 
     try {
       return await write(keyId, key)
@@ -165,18 +182,17 @@ export async function dropPrivate(teamId: string, noteId: string) {
 
 /** The person's own devices that may hold the notes key, and which hold it now. */
 export async function privateDevices(teamId: string): Promise<PrivateDevice[]> {
-  const { trusted, userId } = await localState()
-  const to = await readers(trusted, userId)
-  const read = await readKeyring(teamId)
+  const view = await deviceView()
 
-  if (!to) return []
+  if (!view) return []
+  const read = await readKeyring(teamId, view)
   const holding = read.state === 'ready' ? read.deviceIds : []
 
-  return to.devices.map((d) => ({
+  return view.devices.map((d) => ({
     id: d.id,
     name: d.name,
     fingerprint: fingerprint(Buffer.from(d.publicKey, 'base64')),
-    thisDevice: d.id === to.own.deviceId,
+    thisDevice: d.id === view.own.deviceId,
     reads: holding.includes(d.id),
   }))
 }
@@ -187,15 +203,15 @@ export async function privateDevices(teamId: string): Promise<PrivateDevice[]> {
  */
 export async function trustPrivateDevice(teamId: string, deviceId: string, confirmed: string) {
   const local = await localState()
-  const to = await readers(local.trusted, local.userId)
-  const target = to?.devices.find((d) => d.id === deviceId)
+  const target = (await deviceView(local))?.devices.find((d) => d.id === deviceId)
 
   if (!target || fingerprint(Buffer.from(target.publicKey, 'base64')) !== confirmed)
     throw fail('That device’s key changed since you compared it. Nothing was shared.')
-  await local.save({ trusted: [...new Set([...local.trusted, confirmed])] })
-  const read = await readKeyring(teamId)
+  await local.save({ trusted: [confirmed] })
+  const view = await deviceView()
+  const read = await readKeyring(teamId, view)
 
-  if (read.state === 'ready') await writeKeyring(teamId, read.ring, read.updatedAt)
+  if (read.state === 'ready') await writeKeyring(teamId, read.ring, read.updatedAt, view)
 }
 
 const PRIVATE_KINDS = new Set<string>([
@@ -205,6 +221,7 @@ const PRIVATE_KINDS = new Set<string>([
   'dropPrivate',
   'privateDevices',
   'trustPrivate',
+  'confirmPrivateKey',
 ] satisfies PrivateOperation['kind'][])
 
 /** The "só eu" operations main answers itself, or null for any other. */
@@ -226,6 +243,8 @@ function runPrivate(teamId: string, op: PrivateOperation): Promise<unknown> {
       return addPrivate(teamId, op.projectId, op.note)
     case 'editPrivate':
       return editPrivate(teamId, op.projectId, op.noteId, op.version, op.note)
+    case 'confirmPrivateKey':
+      return confirmKeyring(teamId, op.code)
     case 'dropPrivate':
       return dropPrivate(teamId, op.noteId)
     case 'privateDevices':

@@ -81,6 +81,8 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
     var inboxRequest: String?
     /// The emoji people and agents reacted with, under the post.
     var reactions: [MessageReaction] = []
+    /// The Nuphos objects it names, shown under it as live cards (#6602).
+    var refs: [EntityRef] = []
 
     init(id: String, senderId: String, isAgent: Bool, name: String, avatar: URL? = nil, runtime: String? = nil,
          text: String, uploads: [TransferUpload] = [], downloads: [String] = [], sentAt: Date?,
@@ -118,8 +120,12 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
             guard case .text(let value) = part, TransferUpload(part) == nil else { return nil }
             return value.text
         }.joined(separator: "\n")
-        guard !text.isEmpty || !uploads.isEmpty || !downloads.isEmpty else { return nil }
-        let sentAt = metadata?["sentAt"]?.stringValue.flatMap(Self.parseDate) ?? message.createdAt
+        let refs = message.parts.compactMap { part -> EntityRef? in
+            guard case .other(let json) = part else { return nil }
+            return EntityRef(part: json)
+        }
+        guard !text.isEmpty || !uploads.isEmpty || !downloads.isEmpty || !refs.isEmpty else { return nil }
+        let sentAt = metadata?["sentAt"]?.stringValue.flatMap(NuphosAPI.parseDate) ?? message.createdAt
         let reply = metadata?["replyTo"]
         let replyTo = reply?["authorName"]?.stringValue.flatMap { name in
             reply?["text"]?.stringValue.map { ChannelReply(id: reply?["id"]?.stringValue, authorName: name, text: $0) }
@@ -130,6 +136,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
         isRecord = type == "system"
         inboxRequest = metadata?["answeredIn"]?.stringValue == "inbox" ? metadata?["requestId"]?.stringValue : nil
         reactions = message.reactions
+        self.refs = refs
     }
 
     /// The senders of the records Nuphos leaves in a chat: an answer to a
@@ -220,7 +227,7 @@ extension ChannelPost {
         }
         // A question sits where it was asked, as on the desktop.
         for question in questions {
-            let at = question.request.askedAt.flatMap(parseDate) ?? .distantPast
+            let at = question.request.askedAt.flatMap(NuphosAPI.parseDate) ?? .distantPast
             rows.append((at: at, id: "question.\(question.id)", item: ChannelItem.question(question)))
         }
         for (at, card) in cards { rows.append((at: at, id: "card.\(card.id)", item: ChannelItem.card(card))) }

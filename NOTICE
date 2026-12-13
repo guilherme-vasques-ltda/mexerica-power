@@ -1513,6 +1513,11 @@ Modified paths for team projects with GitHub repositories on iOS:
 - apps/ios/nuphos-ios/Views/Home/HomeView.swift
 - apps/ios/tests/run.sh
 
+Modified paths for keeping Bots and tasks off vault writes:
+
+- apps/backend/src/lib/identity/cli-token-access.ts
+- apps/backend/src/lib/identity/device-login.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

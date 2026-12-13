@@ -124,7 +124,7 @@ async function fallBack(
       (instance) => instance.id === id && usableBy(instance, conversation, options.actorId),
     ),
   )
-  const quotas = await listRuntimeQuotas(teamId, listed)
+  const quotas = await listRuntimeQuotas(listed)
   const failed = recentlyFailed(conversation)
   const skipped: { label: string; reason: string }[] = []
 
@@ -208,7 +208,7 @@ async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFall
     // Any other refusal is the turn's to report when it resolves its runtime.
     return runtimeFailed(error) && !current[0]?.local?.box ? 'offline' : null
   }
-  const [quota] = await listRuntimeQuotas(conversation.teamId, current)
+  const [quota] = await listRuntimeQuotas(current)
 
   return lowOnUsage(quotaSpentByTurn(quota, conversation)) ? 'quota' : null
 }

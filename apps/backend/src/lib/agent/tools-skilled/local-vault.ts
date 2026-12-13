@@ -54,7 +54,7 @@ export function createVaultTools(devices: LocalExecDevice[], turn: LocalExecTurn
         description:
           'Open one Vault item shared with a conversation-selected computer, with that computer’s own key, into a file only its OS user can read. ' +
           'Returns {path} on that computer, never the value: use it there (for example `export TOKEN="$(cat <path>)"` in local_exec, or in your own shell when you run on that computer). ' +
-          'Never print the value. Pass owner and item as vault_list lists them.',
+          'Run the commands that use it with local_exec, whose output comes back with the value masked as [vault:NAME]; never print it, nor read it in your own shell. Pass owner and item as vault_list lists them.',
         execute: ({ device: id, owner, item }: { device?: string; owner: string; item: string }) =>
           onComputer(id, `vault_get ${owner}/${item}`, 'vault_get_failed', (deviceId, actorId) =>
             readLocalVaultItem(computer(deviceId, actorId), { owner, item })

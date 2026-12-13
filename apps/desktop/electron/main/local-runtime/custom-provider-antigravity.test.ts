@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -5,12 +6,23 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
+import { googleCloudSwitch } from '../mexerica/antigravity-google-cloud.ts'
+
 import { prepareIsolatedAgentHome } from './agent-home.ts'
 import { antigravitySettings, applyAntigravityProvider } from './custom-provider-antigravity.ts'
-import { checkCustomProvider, customProviderLaunch, saveCustomProvider } from './custom-provider.ts'
+import {
+  checkCustomProvider,
+  customProviderLaunch,
+  parseCustomProvider,
+  providerAccount,
+  saveCustomProvider,
+} from './custom-provider.ts'
 
 import type { KeyStore } from './custom-provider.ts'
 import type { AddressInfo } from 'node:net'
+
+// The origin's suite runs with the option on; mexerica/antigravity-google-cloud.test.ts covers it off.
+googleCloudSwitch.enabled = true
 
 function memoryStore(): KeyStore {
   const items = new Map<string, string>()
@@ -119,4 +131,83 @@ test('Test connection lists the Gemini API models with the key in its own header
     ms: undefined,
     failure: { reason: 'api', request: 'GET /v1beta/models → 404 Not Found' },
   })
+})
+
+test('a Google Cloud project is named by its ID and a location, and only for Antigravity', () => {
+  const cloud = { type: 'google-cloud', project: ' my-project ' }
+
+  assert.deepEqual(parseCustomProvider(cloud, 'antigravity'), {
+    baseUrl: 'https://aiplatform.googleapis.com',
+    models: [],
+    type: 'google-cloud',
+    project: 'my-project',
+    location: 'global',
+  })
+  assert.equal(
+    parseCustomProvider({ ...cloud, location: 'us-central1' }, 'antigravity').baseUrl,
+    'https://us-central1-aiplatform.googleapis.com',
+  )
+  for (const project of ['', 'My-Project', 'abc', 'my-project-', 'a'.repeat(31)])
+    assert.throws(() => parseCustomProvider({ ...cloud, project }, 'antigravity'), /project ID/u)
+  assert.throws(
+    () => parseCustomProvider({ ...cloud, location: 'us central1' }, 'antigravity'),
+    /location/u,
+  )
+  assert.throws(() => parseCustomProvider(cloud, 'codex'))
+})
+
+test('Google Cloud runs on this computer’s gcloud sign-in, with no key and no switch', async (t) => {
+  const dir = tempDir(t)
+  const gcloud = path.join(path.dirname(dir), 'gcloud')
+  const adc = path.join(gcloud, 'application_default_credentials.json')
+  const store = memoryStore()
+  const before = process.env.CLOUDSDK_CONFIG
+  const cloud = { type: 'google-cloud', project: 'my-project', location: 'us-central1' }
+
+  process.env.CLOUDSDK_CONFIG = gcloud
+  t.after(() => {
+    if (before === undefined) delete process.env.CLOUDSDK_CONFIG
+    else process.env.CLOUDSDK_CONFIG = before
+  })
+  mkdirSync(dir, { recursive: true })
+
+  // Not signed in to gcloud: nothing is saved, and Save says what to run.
+  await assert.rejects(
+    saveCustomProvider(store, dir, 'antigravity', cloud),
+    /gcloud auth application-default login/u,
+  )
+  assert.equal(existsSync(path.join(dir, 'custom-providers.json')), false)
+
+  // A Gemini API key saved before is dropped, and the home loses the switch to the Gemini API.
+  await saveCustomProvider(store, dir, 'antigravity', {
+    baseUrl: 'https://generativelanguage.googleapis.com',
+    apiKey: 'gm-secret',
+  })
+  const home = prepareIsolatedAgentHome('antigravity', dir, dir) ?? ''
+
+  mkdirSync(gcloud, { recursive: true })
+  writeFileSync(adc, '{}')
+  await saveCustomProvider(store, dir, 'antigravity', cloud)
+  prepareIsolatedAgentHome('antigravity', dir, dir)
+  assert.deepEqual(JSON.parse(readFileSync(antigravitySettings(home), 'utf8')), {})
+  assert.equal(await store.get(providerAccount(dir, 'antigravity')), null)
+  assert.deepEqual(await customProviderLaunch(store, 'antigravity', home), {
+    models: [],
+    env: {
+      AGY_ADC_AUTH: 'true',
+      GOOGLE_CLOUD_PROJECT: 'my-project',
+      GOOGLE_CLOUD_LOCATION: 'us-central1',
+      GOOGLE_APPLICATION_CREDENTIALS: adc,
+    },
+  })
+
+  // Nothing to test without a key; the agent's own sign-in is the test.
+  await assert.rejects(checkCustomProvider(store, dir, 'antigravity', cloud), /no key to test/u)
+
+  // Signed out of gcloud later: the agent does not start signed out of its project.
+  rmSync(adc)
+  await assert.rejects(
+    customProviderLaunch(store, 'antigravity', home),
+    /gcloud auth application-default login/u,
+  )
 })

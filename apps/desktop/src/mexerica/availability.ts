@@ -1,6 +1,7 @@
 // What this build keeps off until this product has what each one needs. The
-// main process refuses both on its own (electron/atlas/boxes.ts and
-// electron/auth/passkey.ts), so neither depends on what a window shows.
+// main process refuses them on its own (electron/atlas/boxes.ts,
+// electron/auth/passkey.ts and electron/main/mexerica/antigravity-google-cloud.ts),
+// so none depends on what a window shows.
 
 /**
  * Adding your own computer, by SSH or with the one-time command. Both run an
@@ -25,3 +26,19 @@ export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.
  * (apps/backend/src/mexerica/public-bots.ts), so the app offers no switch for them either.
  */
 export const PUBLIC_BOTS_ENABLED = false as boolean
+
+/**
+ * Antigravity on a Google Cloud project (the upstream option in a custom provider). It runs on
+ * this computer's gcloud sign-in and is kept hidden until it is reviewed for this product.
+ */
+export const ANTIGRAVITY_GOOGLE_CLOUD_ENABLED = false as boolean
+
+export const ANTIGRAVITY_GOOGLE_CLOUD_UNAVAILABLE =
+  'Antigravity on Google Cloud is not available in this app yet.'
+
+/**
+ * Files an agent attaches to its question (MEP-481). The server keeps them off
+ * (MEXERICA_DECISION_FILES) and refuses them in the tool, so the transcript card,
+ * which reads the call as the agent made it, does not draw them either.
+ */
+export const DECISION_FILES_ENABLED = false as boolean

@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">ผู้ให้บริการไม่ยอมรับคีย์ของคุณ ตรวจสอบได้ที่การตั้งค่า &gt; เสียง</string>
     <string name="mexerica_live_error_model">โมเดลนี้ใช้ไม่ได้กับบัญชีของคุณ เลือกโมเดลอื่นในการตั้งค่า &gt; เสียง</string>
     <string name="mexerica_live_error_voice">เสียงนี้ใช้ไม่ได้ เลือกเสียงอื่นในการตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_error_call_active">วางสายปัจจุบันก่อนเริ่มการโทรใหม่</string>
     <string name="mexerica_live_error_calls_limited">มีการโทรมากเกินไปในตอนนี้ ลองใหม่ภายหลัง</string>
     <string name="mexerica_live_error_provider_limited">ผู้ให้บริการไม่ว่างหรือเครดิตของคุณหมด ลองใหม่ภายหลัง</string>
     <string name="mexerica_live_error_unreachable">ติดต่อผู้ให้บริการเสียงไม่ได้ ลองอีกครั้ง</string>

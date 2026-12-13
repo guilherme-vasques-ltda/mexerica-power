@@ -9,6 +9,8 @@ export type PrivateOperation =
   | { kind: 'dropPrivate'; noteId: string }
   | { kind: 'privateDevices' }
   | { kind: 'trustPrivate'; deviceId: string; fingerprint: string }
+  /** The person compared the notes key code with another of their devices. */
+  | { kind: 'confirmPrivateKey'; code: string }
 
 /** A "só eu" note opened on this device; `text` is null when no key here opens it. */
 export type PrivateNote = {
@@ -20,13 +22,15 @@ export type PrivateNote = {
 }
 
 /** Whether this device holds the person's notes key, and why not when it does not. */
-export type PrivateKeyState = 'ready' | 'none' | 'noDevice' | 'notShared' | 'changed'
+export type PrivateKeyState = 'ready' | 'none' | 'noDevice' | 'notShared' | 'changed' | 'unverified'
 
 export type PrivateNotes = {
   key: PrivateKeyState
   items: PrivateNote[]
   /** The server sent an older version of a note than this app already saw. */
   rolledBack: boolean
+  /** The notes key code to compare between devices, when this device opens the keyring. */
+  code?: string
 }
 
 /** One of the person's own devices that may read their private notes. */

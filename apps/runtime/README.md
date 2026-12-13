@@ -94,8 +94,8 @@ until someone re-reviews the patch.
 
 | Path in the image                           | What it does                                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.341), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
-| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.177.1), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
+| `/opt/nuphos-claude-agent-acp`              | Claude adapter (0.74.0, Agent SDK 0.3.346), patched to publish session state and to bridge HTTP MCP servers                                                                                                                                                                                                                                                        |
+| `/opt/nuphos-codex-acp`                     | Codex adapter (1.1.4, Codex CLI 0.177.4), patched for per-session instructions and environment, MCP bridging, and steering an active turn                                                                                                                                                                                                                          |
 | `/usr/local/bin/nuphos-runtime-start`       | The entrypoint: checks a password set in the environment and derives the operator key from it, points openab's console at a password file from an earlier version, lays out `/workspace` the way a provisioned pod does, then becomes openab                                                                                                                       |
 | `/etc/openab/config.toml`                   | The gateway config openab reads, so the container starts with nothing mounted; a mount at this path replaces it                                                                                                                                                                                                                                                    |
 | `/opt/runtime-defaults.mjs`                 | Applies a model, reasoning effort and fast-mode default to a new session                                                                                                                                                                                                                                                                                           |
@@ -717,7 +717,8 @@ forwards the advertised ACP capabilities, and uses the same load/resume, cancel
 and process-exit handling as the other native ACP providers.
 
 Sign in from Mexerica or run `agy acp --login` in the runtime. Google shows an
-authorization code (or callback URL) to paste back. The CLI writes and refreshes
+authorization code (or callback URL) to paste back. When the sign-in fails, Mexerica
+shows the CLI's own last line, with addresses and token-like strings removed. The CLI writes and refreshes
 its own credentials; Mexerica neither copies OAuth tokens nor uses them in HTTP
 requests. On desktop hosts Mexerica starts every `agy` process with
 `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`, so the token is a file in the runtime's own
@@ -725,6 +726,32 @@ home (`.gemini/antigravity-cli/antigravity-oauth-token`), not an OS keyring entr
 A sign-in kept in the OS keyring by an older Mexerica is not migrated: sign in to
 that runtime once more. Existing standalone ACP-server sign-ins are not migrated
 either: sign in once with the official CLI after updating this image.
+
+To run on Gemini Enterprise Agent Platform (formerly Vertex AI) instead, set
+`AGY_ADC_AUTH=true`, `GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION` (for
+example `global`) on the container, plus `GOOGLE_APPLICATION_CREDENTIALS` naming
+a mounted credential file unless the container already has Application Default
+Credentials, such as GKE Workload Identity. `GOOGLE_CLOUD_QUOTA_PROJECT` is
+optional. The baked config inherits exactly these variables, so a replacement
+`config.toml` needs the same `inherit_env`. No sign-in is needed then.
+
+To sign in with a Gemini Enterprise license seat (`GCP_GE_STANDARD` /
+`GCP_GE_PLUS`) instead of pay-as-you-go ADC, run the interactive `agy` CLI once
+in the runtime's own home directory with file-backed token storage enabled
+(`agy acp --login` and `agy login --no-browser` only support personal Google
+sign-in, and current `agy` releases no longer advertise ACP `oauth-business`).
+
+- **Self-hosted container** (`USER node`, `HOME=/home/node`):
+  `docker exec -it <container> env AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy`
+  (or `kubectl exec -it <pod> -- env AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy`)
+- **Desktop host**: the computer's own runtime signs in with the computer's `agy`, so
+  run `agy` as usual. For an added runtime, use its `antigravity-home`:
+  `HOME=/path/to/antigravity-home AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy`
+
+Select **Use a Google Cloud project**, then **Continue with Google Cloud** (or
+**Use advanced SSO config**), finish Google sign-in and project/license
+selection, and exit `agy`. Mexerica's `agy models` probe and `agy acp` reuse the
+saved credentials. On containers, persist `/home/node/.gemini` across restarts.
 
 `agy models` probes sign-in without starting a conversation or inference.
 `OPENAB_RUNTIME_AUTH_COMMAND` runs the status helper and accepts only a JSON

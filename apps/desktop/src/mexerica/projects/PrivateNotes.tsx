@@ -9,7 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { dropPrivateNote, trustPrivateDevice } from './client'
+import { confirmPrivateKey, dropPrivateNote, trustPrivateDevice } from './client'
 import { privateDevicesQuery, privateNotesQuery, projectKeys } from './queries'
 
 import type { PrivateDevice, PrivateKeyState, PrivateNote } from './private-contract'
@@ -51,8 +51,17 @@ export function PrivateNotes({
     },
     queryClient,
   )
+  const confirm = useMutation(
+    {
+      mutationFn: (code: string) => confirmPrivateKey(teamId, code),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: projectKeys.all(teamId, userId) }),
+      onError: (error: unknown) => toast.apiError(t('Could not trust this key'), error),
+    },
+    queryClient,
+  )
   const data = notes.data
   const notice = data && KEY_NOTICE[data.key]?.()
+  const code = data?.code
 
   return (
     <div className="space-y-2">
@@ -62,6 +71,31 @@ export function PrivateNotes({
         )}
       </p>
       {notice && <p className="text-[12px] text-warning">{notice}</p>}
+      {data?.key === 'unverified' && code && (
+        <div className="space-y-1.5 rounded-lg border border-line-control p-2.5 text-[12px]">
+          <p className="text-secondary">
+            {t(
+              'Before this computer reads your private notes, compare this code with the notes key code on a device that already reads them.',
+            )}
+          </p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 text-[11px]">{code}</code>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={confirm.isPending}
+              onClick={() => confirm.mutate(code)}
+            >
+              {t('Same code')}
+            </Button>
+          </div>
+        </div>
+      )}
+      {data?.key === 'ready' && code && (
+        <p className="text-[11px] text-tertiary">
+          {t('Notes key code')}: <code>{code}</code>
+        </p>
+      )}
       {data?.rolledBack && (
         <p className="text-[12px] text-warning">
           {t('The server sent an older version of a private note than this computer already saw.')}

@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { cleanUpArchived, stopArchivedTurns } from '@/lib/agent/archive-cleanup'
@@ -23,7 +22,6 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
-import { personBypass } from '@/mexerica/berga/guard'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -227,8 +225,6 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
 
   if (!existing && body.runtimeId && !teamId)
     throw new AppError(400, 'invalid_request', 'An agent requires a workspace')
-  if (instance?.status === 'disabled')
-    throw new AppError(409, 'runtime_disabled', 'This agent is disabled')
   if (await isTranscriptSyncBlockedBySlackBinding(sessionId)) {
     return c.json({ ok: true, skipped: 'slack_bound' })
   }
@@ -283,7 +279,11 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   })
 
   if (importing && isNew && requestedPermissionMode) {
-    await initializeSessionBypass(sessionId, userId, personBypass(c, requestedPermissionMode))
+    // Full Access is its person's to give: a task or agent token imports a session without it.
+    const fromAgent = Boolean(c.get('agentRun')) || c.get('cliToken')?.kind === 'agent'
+    const bypass = requestedPermissionMode === 'bypass' && !fromAgent
+
+    await initializeSessionBypass(sessionId, userId, bypass)
   }
 
   return c.json({ ok: true })

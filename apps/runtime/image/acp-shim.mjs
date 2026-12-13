@@ -26,6 +26,7 @@ import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
   openCodeCompatibleSession,
   openCodeEndpoint,
+  openCodePermissions,
   openCodeRefusal,
   openCodeSessionConfig,
   readOpenCodeConfig,
@@ -38,6 +39,7 @@ import {
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
+import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -126,7 +128,13 @@ export const PROVIDERS = {
     home: (_, __, env, session) => ({
       OPENCODE_DISABLE_AUTOUPDATE: '1',
       // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeShellPolicy(openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS), env),
+      ...openCodeShellPolicy(
+        openCodeSessionConfig(
+          { ...env, ...openCodePermissions(env) },
+          session?.NUPHOS_HIDDEN_SKILLS,
+        ),
+        env,
+      ),
     }),
     // The hidden skills are read when OpenCode starts: another list needs another process.
     boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',
@@ -408,7 +416,14 @@ export function runShim({
 }) {
   const spec = PROVIDERS[provider]
   if (!spec) throw new Error(`Unknown ACP provider: ${String(provider)}`)
-  const write = (message) => output.write(`${JSON.stringify(message)}\n`)
+  // Mexerica: opened Vault values never reach the client (mexerica/vault-mask.mjs).
+  const masks = vaultMasker(process.env.MEXERICA_VAULT_MASKS, {
+    onLost: () =>
+      log('the Vault prints file is gone; masking goes on with the prints already read'),
+  })
+  const write = (message) => {
+    for (const out of masks.messages(message)) output.write(`${JSON.stringify(out)}\n`)
+  }
   const pendingInstructions = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
@@ -627,7 +642,7 @@ export function runShim({
       try {
         message = JSON.parse(line)
       } catch {
-        return output.write(`${line}\n`)
+        return output.write(`${masks.text(line)}\n`)
       }
       ungroup(message.result?.configOptions)
       ungroup(message.params?.update?.configOptions)

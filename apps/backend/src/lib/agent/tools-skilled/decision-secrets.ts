@@ -118,7 +118,7 @@ export const secretSchema = {
 const SECRET_INSTRUCTION =
   'The user sees a secure input card below your message; point to it in one short sentence that refers to "the card below" (never "above"). ' +
   // Mexerica: the Desktop app saves it to the Vault (mexerica/vault-secret-card.ts).
-  'Their answer, a new message, says where the value went. Saved to the Vault: open it by its name with vault_get (owner: the user) inside the command that needs it; if vault_list does not list it there, ask them to share it with that computer in Settings, never for the value. ' +
+  'Their answer, a new message, says where the value went. Saved to the Vault: open it by its name with vault_get (owner: the user) and use it inside the local_exec command that needs it, which masks it in the output; if vault_list does not list it there, ask them to share it with that computer in Settings, never for the value. ' +
   'A file path: read it only inside the command that needs it, e.g. "$(cat <path>)". Never print, echo or copy a value.'
 
 /** What the agent does once a card with `fields` is asked, and with its answer. */

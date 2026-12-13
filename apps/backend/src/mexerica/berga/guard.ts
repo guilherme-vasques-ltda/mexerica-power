@@ -12,14 +12,12 @@ import type { Context, MiddlewareHandler } from 'hono'
 
 type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
 
+export { isBerga } from './marker'
+
 /** An agent's run token or a Bot's agent token, rather than a person. */
 export function isAgentCaller(c: AgentCaller): boolean {
   return c.get('agentRun') === true || c.get('cliToken')?.kind === 'agent'
 }
-
-/** Full Access asked for a new conversation: the person's to give, never an agent's. */
-export const personBypass = (c: AgentCaller, mode: string | undefined) =>
-  mode === 'bypass' && !isAgentCaller(c)
 
 /** What a person may not do to their BERGA chat, by the route below `/conversations/:id`. */
 const PERSON_REFUSALS: { method: string; path: RegExp; action: BergaProtectedAction }[] = [

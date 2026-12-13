@@ -21,12 +21,15 @@ import {
   storeProviderKey,
   typedKey,
 } from '../mexerica/compatible-connection.ts'
+import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
 import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
+import { googleCloudEnv } from './custom-provider-antigravity.ts'
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { checkWithKey } from './custom-provider-probe.ts'
 
+import type { GoogleCloud } from './custom-provider-antigravity.ts'
 import type { CustomProviderCheck } from './custom-provider-probe.ts'
 import type { LocalAgentProvider } from './providers.ts'
 import type {
@@ -38,7 +41,10 @@ import type {
 
 export { providerAccount }
 export type { CustomProviderAgent, KeyStore }
-export type CustomProvider = StoredCustomProvider
+export type CustomProvider = StoredCustomProvider | GoogleCloud
+
+const isGoogleCloud = (provider: CustomProvider): provider is GoogleCloud =>
+  provider.type === 'google-cloud'
 
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
@@ -72,6 +78,8 @@ export function parseCustomProvider(
   checking = false,
 ): CustomProvider {
   const { baseUrl, models, type, name } = (value ?? {}) as Record<string, unknown>
+
+  if (provider === 'antigravity' && type === 'google-cloud') return allowedGoogleCloud(value)
   const azure = (provider === 'codex' || provider === 'opencode') && type === 'azure'
   const compatible = provider === 'opencode' && isCompatibleProtocol(type)
 
@@ -155,6 +163,7 @@ export async function checkCustomProvider(
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
   const parsed = parseCustomProvider(value, provider, true)
 
+  if (isGoogleCloud(parsed)) throw new Error('A Google Cloud project has no key to test.')
   requireOpenCodeBridge(provider, parsed, typedKey(value))
   const key = isCompatibleConnection(parsed)
     ? typedKey(value) || (await compatibleStore(store, userDir).read(parsed))
@@ -218,7 +227,10 @@ export async function saveCustomProvider(
       'Codex needs the OpenAI Responses API, which this URL doesn’t serve. Use the provider’s base URL, such as https://api.example.com/v1.',
     )
 
-  if (key) {
+  if (isGoogleCloud(parsed)) {
+    googleCloudEnv(parsed) // Signed in to gcloud, or this says how.
+    await store.delete(providerAccount(userDir, provider)).catch(() => {}) // A Gemini API key's.
+  } else if (key) {
     await storeProviderKey(store, providerAccount(userDir, provider), key)
   } else if (!readCustomProviders(userDir)[provider]) throw new Error('Enter the API key.')
   writeCustomProvider(userDir, provider, parsed)
@@ -240,6 +252,7 @@ export async function customProviderLaunch(
   const saved = isAgent(provider) ? readCustomProviders(dir)[provider] : undefined
 
   if (!saved || !isAgent(provider)) return
+  if (isGoogleCloud(saved)) return { models: [], env: googleCloudEnv(saved) }
   if (isCompatibleConnection(saved))
     return compatibleLaunch(
       saved,
