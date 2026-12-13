@@ -32,5 +32,5 @@
     <string name="box_visit">Visitar o Mexerica</string>
     <string name="box_name">Nome</string>
     <string name="box_not_available">Criar um computador Mexerica não está mais disponível para esta equipe.</string>
-    <string name="box_isolated_notice">Os bots e terminais deste Box não podem instalar pacotes do sistema, utilizar o Docker nem alterar serviços. Podem trabalhar nos ficheiros do projeto e instalar dependências locais. Partilhe apenas o necessário.</string>
+    <string name="box_isolated_notice">Os bots e terminais deste Box não podem instalar pacotes do sistema, utilizar o Docker nem alterar serviços. Podem trabalhar nos ficheiros do projeto e instalar dependências locais. Partilhe apenas o necessário. Não é possível depurar processos com gdb ou strace.</string>
 </resources>
