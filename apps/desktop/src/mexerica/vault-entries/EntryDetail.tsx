@@ -18,15 +18,18 @@ export const REVEAL_MS = 20_000
 /** One opened entry: shown fields, masked ones revealed one at a time, copy, edit and delete. */
 export function EntryDetail({
   id,
+  revision,
   onEdit,
   onRemoved,
 }: {
   id: string
+  /** The revision listed: a new one (an edit here or elsewhere) opens the entry again. */
+  revision: number
   onEdit: (view: EntryView) => void
   onRemoved: () => void
 }) {
   const open = useQuery({
-    queryKey: ['vault-entry', id],
+    queryKey: ['vault-entry', id, revision],
     queryFn: () => window.api.vaultEntryOpen(id),
     gcTime: 0,
   })

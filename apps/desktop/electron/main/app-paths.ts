@@ -16,3 +16,6 @@ app.setName(APP_NAME)
 export const userDataDir = path.join(app.getPath('appData'), APP_NAME)
 
 app.setPath('userData', userDataDir)
+
+// The e2e harness (scripts/e2e/desktop.ts) reads this line to find the app's profile.
+console.log(`[user-data] using ${userDataDir}`)

@@ -177,6 +177,7 @@ export function VaultEntries({ userId, deviceIds }: { userId: string; deviceIds:
             {selected === entry.id && (
               <EntryDetail
                 id={entry.id}
+                revision={entry.revision}
                 onEdit={(view) => {
                   setCreating(null)
                   setEditing(view)
