@@ -1,7 +1,7 @@
 import { createHmac, randomInt } from 'node:crypto'
 
 import { hashToken } from '@/lib/oauth/tokens'
-import { BRAND_ICON_URL, BRAND_NAME } from '@/mexerica/brand'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 const STEP_SECONDS = 30
 const DIGITS = 6
@@ -93,16 +93,21 @@ export function newRecoveryCodes(): { codes: string[]; hashes: string[] } {
   return { codes, hashes: codes.map((code) => hashToken(normalizeRecoveryCode(code))) }
 }
 
-/** What an authenticator app scans to add the account. */
-export function otpauthUrl(email: string, secret: string): string {
+/**
+ * What an authenticator app scans to add the account. `iconUrl` is an https
+ * image for the few apps that show one (FreeOTP); the others ignore it. A
+ * server that sets none sends the app no address to fetch.
+ */
+export function otpauthUrl(email: string, secret: string, iconUrl?: string): string {
   const params = new URLSearchParams({
     secret,
     issuer: BRAND_NAME,
-    image: BRAND_ICON_URL,
     algorithm: 'SHA1',
     digits: String(DIGITS),
     period: String(STEP_SECONDS),
   })
+
+  if (iconUrl?.startsWith('https://')) params.set('image', iconUrl)
 
   const label = encodeURIComponent(`${BRAND_NAME}:${email}`)
 
