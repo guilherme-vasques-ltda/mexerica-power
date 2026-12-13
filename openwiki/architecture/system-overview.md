@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts
   - id: openwiki-source-c48168728306e4d92e81adac
     resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-5e50cd6287a3b25f5a9a0d33
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-settings-policy.ts
   - id: openwiki-source-916d2fcd0532420e4391e8c8
     resource: repo://apps/backend/src/mexerica/berga/autopilot.test.ts
   - id: openwiki-source-1e507eeec5d003a63f435663
@@ -69,6 +73,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-1eae681f151e810a4e9817b4
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotProposalCard.tsx
+  - id: openwiki-source-8c0e8b085faa7196700e8985
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
@@ -272,4 +278,9 @@ and task eligibility. It refuses busy, changed or unverifiable tasks instead
 of queuing a reply. A stable message ID lets the server reconcile a timeout
 without duplicating delivery. The message is attributed to **Berga Autopilot**
 without extra permissions, and the server records the outcome in its audit log.
-See [Berga](../../docs/mexerica/berga.md).
+
+With `autopilotSchedule: 1`, **Stalled tasks → Schedule** offers automatic
+checks every 15, 30, 60 or 120 minutes. Each person opts in separately for
+each team. Focus mode, quiet hours and the daily limit follow the person's
+settings. Scheduled checks only create proposals in the Tower; they never
+send a message. See [Berga](../../docs/mexerica/berga.md).
