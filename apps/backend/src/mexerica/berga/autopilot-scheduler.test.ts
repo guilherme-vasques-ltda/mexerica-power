@@ -5,13 +5,20 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import { AppError, errorHandler } from '@/lib/errors'
 
-import { MAX_ACCOUNTS_PER_TICK, scanDueAutopilot } from './autopilot-scheduler'
+import {
+  MAX_ACCOUNTS_PER_TICK,
+  scanDueAutopilot,
+  stopAutopilotScheduler,
+} from './autopilot-scheduler'
 import {
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
   effectiveScansToday,
+  nextScheduleDate,
+  nextSkipScanAt,
   parseAutopilotSettingsPatch,
   toSettingsView,
 } from './autopilot-settings'
@@ -155,6 +162,8 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(quiet.finished).toMatchObject([
       { skipReason: 'quiet_hours', consumedBudget: false, scanned: false, nextScansToday: 0 },
     ])
+    // Midnight America/Sao_Paulo -> jumps past 08:00 quietEnd (08:01 local = 11:01Z), not 30m later.
+    expect(quiet.finished[0]!.nextScanAt.toISOString()).toBe('2026-12-14T11:01:00.000Z')
 
     const capped = makeSchedulerHarness([baseAccount({ scansToday: 8, dailyScanLimit: 8 })])
 
@@ -163,6 +172,21 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(capped.finished).toMatchObject([
       { skipReason: 'daily_limit', consumedBudget: false, scanned: false, nextScansToday: 8 },
     ])
+    // 11:00 local -> jumps to 00:01 next local day (03:01Z), not 30m later.
+    expect(capped.finished[0]!.nextScanAt.toISOString()).toBe('2026-12-14T03:01:00.000Z')
+    expect(nextSkipScanAt('focus', DEFAULT_PREFERENCES, 30, daytime, '2026-12-13')).toEqual(
+      new Date(daytime.getTime() + 30 * 60_000),
+    )
+    // Mid-scan lease does not shorten a 120m interval to the 15m lease expiry.
+    const leased = baseAccount({
+      intervalMinutes: 120,
+      scanLeaseId: 'active-lease',
+      nextScanAt: new Date(daytime.getTime() + 15 * 60_000),
+    })
+
+    expect(nextScheduleDate(leased, true, 120, daytime)).toEqual(
+      new Date(daytime.getTime() + 120 * 60_000),
+    )
   })
 
   test('counts budget only when AI checks run, resets on a new local day, and fails closed on unexpected errors', async () => {
@@ -238,6 +262,53 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(await scanDueAutopilot(cappedTick.deps)).toBe(MAX_ACCOUNTS_PER_TICK)
     expect(cappedTick.diagnosed).toHaveLength(MAX_ACCOUNTS_PER_TICK)
 
+    // Skipped accounts do not starve active diagnostics in the same tick.
+    const mixed = makeSchedulerHarness([
+      baseAccount({ userId: 'capped-1', scansToday: 8, dailyScanLimit: 8 }),
+      baseAccount({ userId: 'capped-2', scansToday: 8, dailyScanLimit: 8 }),
+      ...Array.from({ length: MAX_ACCOUNTS_PER_TICK + 1 }, (_, idx) =>
+        baseAccount({ userId: `active-${String(idx)}` }),
+      ),
+    ])
+
+    expect(await scanDueAutopilot(mixed.deps)).toBe(MAX_ACCOUNTS_PER_TICK + 2)
+    expect(mixed.diagnosed).toHaveLength(MAX_ACCOUNTS_PER_TICK)
+
+    // Graceful shutdown waits for an in-flight batch to finish before returning.
+    let release!: () => void
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let finishedBeforeStop = false
+    const inflight = makeSchedulerHarness([baseAccount()], {
+      runDiagnostic: async () => {
+        await held
+        finishedBeforeStop = true
+
+        return { checked: 1, created: 0, failed: 0 }
+      },
+    })
+    const batch = scanDueAutopilot(inflight.deps)
+    const stopping = stopAutopilotScheduler(500)
+
+    release()
+    await stopping
+    expect(finishedBeforeStop).toBe(true)
+    expect(await batch).toBe(1)
+
+    // Process-wide kill switch defaults on and respects MEXERICA_BERGA_AUTOPILOT_SCHEDULER=false.
+    const prevFlag = process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+
+    try {
+      delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+      expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(true)
+      process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = 'false'
+      expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(false)
+    } finally {
+      if (prevFlag === undefined) delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+      else process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = prevFlag
+    }
+
     // Stops immediately when shutting down.
     const shuttingDown = makeSchedulerHarness([baseAccount()], { isShuttingDown: () => true })
 
@@ -279,6 +350,7 @@ describe('Berga autopilot assisted scheduler', () => {
     for (const auth of [
       { sessionId: undefined },
       { agentRun: true as const },
+      { cliToken: { id: 'tok-1', kind: 'personal' as const, name: 'cli', teamId: scope.teamId } },
       { previewConversationOwnerUserId: scope.userId },
     ]) {
       expect((await appFor(auth).request('/berga/autopilot/settings')).status).toBe(403)

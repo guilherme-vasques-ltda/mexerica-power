@@ -4,6 +4,7 @@ import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
+import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
@@ -216,9 +217,9 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
-  startAutopilotScheduler()
+  if (mexericaBergaAutopilotConfig().schedulerEnabled) startAutopilotScheduler()
 }
 
-export function stopMexericaJobs(): void {
-  stopAutopilotScheduler()
+export function stopMexericaJobs(): Promise<void> {
+  return stopAutopilotScheduler()
 }

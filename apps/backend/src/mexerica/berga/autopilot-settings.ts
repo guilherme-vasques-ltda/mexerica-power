@@ -1,89 +1,67 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { z } from 'zod'
+import { randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { inQuietHours, localDay, MINUTE } from './brief-policy'
+import {
+  DEFAULT_DAILY_SCAN_LIMIT,
+  DEFAULT_INTERVAL_MINUTES,
+  nextScheduleDate,
+  normalizeAutopilotScope,
+  parseAutopilotSettingsPatch,
+  toSettingsView,
+} from './autopilot-settings-policy'
+import { MINUTE } from './brief-policy'
 import { isDuplicateKey, readPreferences } from './brief-store'
 
-import type { BriefPreferences } from './brief-policy'
+import type {
+  AutopilotSettingsDoc,
+  AutopilotSettingsPatch,
+  AutopilotSettingsView,
+  AutopilotSkipReason,
+} from './autopilot-settings-policy'
 import type { Scope } from './proposal-store'
 
-export const AUTOPILOT_INTERVAL_OPTIONS = [15, 30, 60, 120] as const
-export type AutopilotIntervalMinutes = (typeof AUTOPILOT_INTERVAL_OPTIONS)[number]
-export const DEFAULT_INTERVAL_MINUTES: AutopilotIntervalMinutes = 30
+export {
+  AUTOPILOT_INTERVAL_OPTIONS,
+  AUTOPILOT_SKIP_REASONS,
+  DEFAULT_DAILY_SCAN_LIMIT,
+  DEFAULT_INTERVAL_MINUTES,
+  effectiveScansToday,
+  MAX_DAILY_SCAN_LIMIT,
+  MIN_DAILY_SCAN_LIMIT,
+  nextScheduleDate,
+  nextSkipScanAt,
+  normalizeAutopilotScope,
+  parseAutopilotSettingsPatch,
+  toSettingsView,
+} from './autopilot-settings-policy'
+export type {
+  AutopilotIntervalMinutes,
+  AutopilotSettingsDoc,
+  AutopilotSettingsPatch,
+  AutopilotSettingsView,
+  AutopilotSkipReason,
+} from './autopilot-settings-policy'
 
-export const MIN_DAILY_SCAN_LIMIT = 1
-export const MAX_DAILY_SCAN_LIMIT = 24
-export const DEFAULT_DAILY_SCAN_LIMIT = 8
+const MAX_CAS_ATTEMPTS = 2
 
-export const AUTOPILOT_SKIP_REASONS = [
-  'quiet_hours',
-  'focus',
-  'daily_limit',
-  'runtime_unavailable',
-  'scan_error',
-] as const
-export type AutopilotSkipReason = (typeof AUTOPILOT_SKIP_REASONS)[number]
+export const CLAIM_LEASE_MS = 15 * MINUTE
 
-export type AutopilotSettingsDoc = Scope & {
-  scheduleEnabled: boolean
-  paused: boolean
-  intervalMinutes: AutopilotIntervalMinutes
-  dailyScanLimit: number
-  locale: string
-  scansDay?: string
-  scansToday: number
-  nextScanAt?: Date
-  lastScanAt?: Date
-  lastSkipReason?: AutopilotSkipReason
-  lastSkipAt?: Date
-  scanLeaseId?: string
-  revision: number
-  updatedAt: Date
+export type ClaimedSchedule = { account: AutopilotSettingsDoc; scanLeaseId: string }
+
+export type FinishClaimInput = {
+  scope: Scope
+  scanLeaseId: string
+  now: Date
+  nextScanAt: Date
+  scansDay: string
+  nextScansToday: number
+  consumedBudget: boolean
+  scanned: boolean
+  skipReason?: AutopilotSkipReason
 }
-
-export type AutopilotSettingsView = {
-  scheduleEnabled: boolean
-  paused: boolean
-  intervalMinutes: AutopilotIntervalMinutes
-  dailyScanLimit: number
-  scansToday: number
-  scansRemainingToday: number
-  revision: number
-  quietNow: boolean
-  focusNow: boolean
-  nextScanAt?: string
-  lastScanAt?: string
-  lastSkipReason?: AutopilotSkipReason
-  lastSkipAt?: string
-}
-
-const intervalSchema = z.union([z.literal(15), z.literal(30), z.literal(60), z.literal(120)])
-const localeSchema = z.string().regex(/^[a-zA-Z0-9_-]{1,35}$/u)
-
-const settingsPatchSchema = z
-  .object({
-    revision: z.number().int().min(0),
-    scheduleEnabled: z.boolean().optional(),
-    paused: z.boolean().optional(),
-    intervalMinutes: intervalSchema.optional(),
-    dailyScanLimit: z.number().int().min(MIN_DAILY_SCAN_LIMIT).max(MAX_DAILY_SCAN_LIMIT).optional(),
-    locale: localeSchema.optional(),
-  })
-  .strict()
-  .refine(
-    (value) =>
-      value.scheduleEnabled !== undefined ||
-      value.paused !== undefined ||
-      value.intervalMinutes !== undefined ||
-      value.dailyScanLimit !== undefined ||
-      value.locale !== undefined,
-    'At least one setting must be provided.',
-  )
-
-export type AutopilotSettingsPatch = z.infer<typeof settingsPatchSchema>
 
 export const autopilotSettings = () =>
   db().collection<AutopilotSettingsDoc>('mexerica_berga_autopilot_settings')
@@ -95,95 +73,17 @@ export async function setupAutopilotSettings(): Promise<void> {
   ])
 }
 
-export function parseAutopilotSettingsPatch(input: unknown): AutopilotSettingsPatch {
-  const parsed = settingsPatchSchema.safeParse(input)
-
-  if (!parsed.success) {
-    throw new AppError(400, 'invalid_berga_autopilot_settings', 'Invalid scheduled check settings.')
-  }
-
-  return parsed.data
-}
-
-export function effectiveScansToday(
-  doc: Pick<AutopilotSettingsDoc, 'scansDay' | 'scansToday'> | null | undefined,
-  day: string,
-): number {
-  if (doc?.scansDay !== day) return 0
-
-  return Math.max(0, Math.floor(doc.scansToday))
-}
-
-function optionalScheduleMeta(
-  doc: AutopilotSettingsDoc | null,
-  active: boolean,
-): Pick<AutopilotSettingsView, 'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'> {
-  if (!doc) return {}
-  const out: Pick<
-    AutopilotSettingsView,
-    'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'
-  > = {}
-
-  if (active && doc.nextScanAt) out.nextScanAt = doc.nextScanAt.toISOString()
-  if (doc.lastScanAt) out.lastScanAt = doc.lastScanAt.toISOString()
-  if (doc.lastSkipReason) out.lastSkipReason = doc.lastSkipReason
-  if (doc.lastSkipAt) out.lastSkipAt = doc.lastSkipAt.toISOString()
-
-  return out
-}
-
-export function toSettingsView(
-  doc: AutopilotSettingsDoc | null,
-  briefPrefs: BriefPreferences,
-  now: Date,
-): AutopilotSettingsView {
-  const day = localDay(now, briefPrefs.timeZone)
-  const scheduleEnabled = doc?.scheduleEnabled ?? false
-  const paused = doc?.paused ?? false
-  const dailyScanLimit = doc?.dailyScanLimit ?? DEFAULT_DAILY_SCAN_LIMIT
-  const scansToday = effectiveScansToday(doc, day)
-
-  return {
-    scheduleEnabled,
-    paused,
-    intervalMinutes: doc?.intervalMinutes ?? DEFAULT_INTERVAL_MINUTES,
-    dailyScanLimit,
-    scansToday,
-    scansRemainingToday: Math.max(0, dailyScanLimit - scansToday),
-    revision: doc?.revision ?? 0,
-    quietNow: inQuietHours(briefPrefs, now),
-    focusNow: briefPrefs.focus,
-    ...optionalScheduleMeta(doc, scheduleEnabled && !paused),
-  }
-}
-
 export async function readAutopilotSettings(
   scope: Scope,
   now = new Date(),
 ): Promise<AutopilotSettingsView> {
+  const normalized = normalizeAutopilotScope(scope)
   const [doc, brief] = await Promise.all([
-    autopilotSettings().findOne({ teamId: scope.teamId, userId: scope.userId }),
-    readPreferences(scope),
+    autopilotSettings().findOne({ teamId: normalized.teamId, userId: normalized.userId }),
+    readPreferences(normalized),
   ])
 
   return toSettingsView(doc, brief.preferences, now)
-}
-
-function nextScheduleDate(
-  current: AutopilotSettingsDoc | null,
-  nextActive: boolean,
-  intervalMinutes: AutopilotIntervalMinutes,
-  now: Date,
-): Date | undefined {
-  if (!nextActive) return undefined
-  const target = now.getTime() + intervalMinutes * MINUTE
-  const wasActive = Boolean(current?.scheduleEnabled && !current.paused)
-
-  if (wasActive && current?.nextScanAt && current.nextScanAt.getTime() > now.getTime()) {
-    return new Date(Math.min(current.nextScanAt.getTime(), target))
-  }
-
-  return new Date(target)
 }
 
 const conflictError = () =>
@@ -226,15 +126,11 @@ async function createInitialSettings(
   return doc
 }
 
-async function updateExistingSettings(
-  scope: Scope,
+function buildUpdatePayload(
+  current: AutopilotSettingsDoc,
   patch: AutopilotSettingsPatch,
   now: Date,
-): Promise<AutopilotSettingsDoc> {
-  const filter = { teamId: scope.teamId, userId: scope.userId, revision: patch.revision }
-  const current = await autopilotSettings().findOne(filter)
-
-  if (!current) throw conflictError()
+) {
   const scheduleEnabled = patch.scheduleEnabled ?? current.scheduleEnabled
   const paused = patch.paused ?? current.paused
   const intervalMinutes = patch.intervalMinutes ?? current.intervalMinutes
@@ -247,27 +143,49 @@ async function updateExistingSettings(
     unset.lastSkipReason = ''
     unset.lastSkipAt = ''
   }
-  const updated = await autopilotSettings().findOneAndUpdate(
-    filter,
-    {
-      $set: {
-        scheduleEnabled,
-        paused,
-        intervalMinutes,
-        dailyScanLimit: patch.dailyScanLimit ?? current.dailyScanLimit,
-        locale: patch.locale ?? current.locale,
-        ...(nextScanAt ? { nextScanAt } : {}),
-        updatedAt: now,
-      },
-      $unset: unset,
-      $inc: { revision: 1 },
+
+  return {
+    $set: {
+      scheduleEnabled,
+      paused,
+      intervalMinutes,
+      dailyScanLimit: patch.dailyScanLimit ?? current.dailyScanLimit,
+      locale: patch.locale ?? current.locale,
+      ...(nextScanAt ? { nextScanAt } : {}),
+      updatedAt: now,
     },
-    { returnDocument: 'after' },
-  )
+    $unset: unset,
+    $inc: { revision: 1 },
+  }
+}
 
-  if (!updated) throw conflictError()
+async function updateExistingSettings(
+  scope: Scope,
+  patch: AutopilotSettingsPatch,
+  now: Date,
+): Promise<AutopilotSettingsDoc> {
+  const filter = { teamId: scope.teamId, userId: scope.userId, revision: patch.revision }
 
-  return updated
+  for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
+    const current = await autopilotSettings().findOne(filter)
+
+    if (!current) throw conflictError()
+    // Include nextScanAt and scanLeaseId in the CAS filter so a concurrent scheduler claim
+    // cannot be overwritten with a stale pre-claim nextScanAt; retry once if only the claim moved.
+    const casFilter = {
+      ...filter,
+      scanLeaseId: current.scanLeaseId ?? { $exists: false },
+      nextScanAt: current.nextScanAt ?? { $exists: false },
+    }
+    const updated = await autopilotSettings().findOneAndUpdate(
+      casFilter,
+      buildUpdatePayload(current, patch, now),
+      { returnDocument: 'after' },
+    )
+
+    if (updated) return updated
+  }
+  throw conflictError()
 }
 
 /** Updates per-member scheduled check settings with optimistic revision locking. */
@@ -276,12 +194,91 @@ export async function updateAutopilotSettings(
   rawPatch: unknown,
   now = new Date(),
 ): Promise<AutopilotSettingsView> {
+  const normalized = normalizeAutopilotScope(scope)
   const patch = parseAutopilotSettingsPatch(rawPatch)
-  const brief = await readPreferences(scope)
+  const brief = await readPreferences(normalized)
   const saved =
     patch.revision === 0
-      ? await createInitialSettings(scope, patch, now)
-      : await updateExistingSettings(scope, patch, now)
+      ? await createInitialSettings(normalized, patch, now)
+      : await updateExistingSettings(normalized, patch, now)
 
   return toSettingsView(saved, brief.preferences, now)
+}
+
+export async function claimDueAutopilotSchedule(now = new Date()): Promise<ClaimedSchedule | null> {
+  const scanLeaseId = randomUUID()
+  const leaseUntil = new Date(now.getTime() + CLAIM_LEASE_MS)
+  const account = await autopilotSettings().findOneAndUpdate(
+    { scheduleEnabled: true, paused: false, nextScanAt: { $lte: now } },
+    { $set: { nextScanAt: leaseUntil, scanLeaseId, updatedAt: now } },
+    { sort: { nextScanAt: 1 }, returnDocument: 'after' },
+  )
+
+  return account ? { account, scanLeaseId } : null
+}
+
+export async function disableDepartedAccount(
+  scope: Scope,
+  scanLeaseId: string,
+  now: Date,
+): Promise<void> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
+  await autopilotSettings().updateOne(
+    { teamId, userId, scanLeaseId },
+    {
+      $set: { scheduleEnabled: false, updatedAt: now },
+      $unset: { nextScanAt: '', scanLeaseId: '' },
+    },
+  )
+}
+
+const atomicScansTodayExpr = (scansDay: string, increment: boolean) =>
+  increment
+    ? {
+        $cond: [
+          { $eq: ['$scansDay', scansDay] },
+          { $add: [{ $ifNull: ['$scansToday', 0] }, 1] },
+          1,
+        ],
+      }
+    : {
+        $cond: [{ $eq: ['$scansDay', scansDay] }, { $ifNull: ['$scansToday', 0] }, 0],
+      }
+
+async function recordFallbackBudget(scope: Scope, scansDay: string, now: Date): Promise<void> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
+  await autopilotSettings().updateOne({ teamId, userId }, [
+    { $set: { scansToday: atomicScansTodayExpr(scansDay, true) } },
+    { $set: { scansDay, lastScanAt: now, updatedAt: now } },
+  ])
+}
+
+export async function finishScheduledClaim(input: FinishClaimInput): Promise<void> {
+  const { scanLeaseId, now, nextScanAt, scansDay, consumedBudget, scanned, skipReason } = input
+  const { teamId, userId } = normalizeAutopilotScope(input.scope)
+  const set: Record<string, unknown> = { nextScanAt, scansDay, updatedAt: now }
+  const unsetFields = ['scanLeaseId']
+
+  if (scanned) set.lastScanAt = now
+  if (skipReason) {
+    set.lastSkipReason = skipReason
+    set.lastSkipAt = now
+  } else if (scanned) {
+    unsetFields.push('lastSkipReason', 'lastSkipAt')
+  }
+  const updated = await autopilotSettings().updateOne(
+    { teamId, userId, scheduleEnabled: true, paused: false, scanLeaseId },
+    [
+      { $set: { scansToday: atomicScansTodayExpr(scansDay, consumedBudget) } },
+      { $set: set },
+      { $unset: unsetFields },
+    ],
+  )
+
+  // If the user changed settings mid-scan, keep their schedule intact while still counting spend.
+  if (updated.modifiedCount === 0 && consumedBudget) {
+    await recordFallbackBudget(input.scope, scansDay, now)
+  }
 }

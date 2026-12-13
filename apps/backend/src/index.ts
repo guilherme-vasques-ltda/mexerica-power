@@ -221,7 +221,6 @@ async function shutdown(sig: string) {
   stopWhatsAppPoller()
   shutdownMemoryRetentionRollup()
   stopMemoryReview()
-  stopMexericaJobs()
   closeLocalEncoder()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
@@ -231,6 +230,7 @@ async function shutdown(sig: string) {
   stopFreeBoxSweep()
   stopBoxUpdateSweep()
   stopWebhookDelivery()
+  const mexericaStopped = stopMexericaJobs()
   const workersStopped = Promise.allSettled([quiesceAgentWorkers(), shutdownJournalSealer()])
 
   // Let k8s see /health/ready return 503 and deregister this pod first.
@@ -265,7 +265,7 @@ async function shutdown(sig: string) {
     server,
     devHttpServer,
     shutdownBudget.httpDrainMs,
-    Promise.all([workersStopped, tunnelsClosed]),
+    Promise.all([workersStopped, tunnelsClosed, mexericaStopped]),
   )
 
   // 5. Flush busy-guard releases before Redis closes; the owner-lease sweep covers later ones.

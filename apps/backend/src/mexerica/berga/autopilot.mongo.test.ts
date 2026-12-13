@@ -571,4 +571,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     expect(finalDoc?.nextScanAt).toBeUndefined()
     expect(finalDoc?.scansToday).toBe(1)
   })
+
+  test('schedule settings canonicalize id casing, preserve interval on mid-scan edits, and count concurrent fallback budget atomically', async () => {
+    const t0 = new Date('2026-12-13T14:00:00Z')
+    const mixedTeam = scope.teamId.toUpperCase()
+    const mixedUser = scope.userId.toUpperCase()
+
+    await updateAutopilotSettings(
+      { teamId: mixedTeam, userId: mixedUser },
+      { revision: 0, scheduleEnabled: true, intervalMinutes: 120, dailyScanLimit: 6 },
+      t0,
+    )
+    // A second revision=0 write under another casing hits 409 instead of creating a duplicate doc.
+    await expect(
+      updateAutopilotSettings(
+        { teamId: scope.teamId, userId: scope.userId },
+        { revision: 0, scheduleEnabled: true, intervalMinutes: 15 },
+        t0,
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'berga_autopilot_settings_conflict' })
+    expect(await autopilotSettings().countDocuments({})).toBe(1)
+
+    const saved = await readAutopilotSettings(scope, t0)
+
+    expect(saved).toMatchObject({ revision: 1, intervalMinutes: 120, dailyScanLimit: 6 })
+    const dueAt = new Date(Date.parse(saved.nextScanAt!) + 1_000)
+    const claimed = await claimDueAutopilotSchedule(dueAt)
+
+    expect(claimed).not.toBeNull()
+    if (!claimed) return
+
+    // Mid-scan PUT while staying enabled must schedule +120m (not shorten to the 15m claim lease).
+    const edited = await updateAutopilotSettings(
+      { teamId: mixedTeam, userId: scope.userId },
+      { revision: 1, dailyScanLimit: 4 },
+      dueAt,
+    )
+
+    expect(edited.dailyScanLimit).toBe(4)
+    expect(edited.nextScanAt).toBe(new Date(dueAt.getTime() + 120 * 60_000).toISOString())
+
+    // Two concurrent late finishes after mid-scan edit on a brand-new day must count both (= 2).
+    const nextDay = '2026-12-14'
+
+    await Promise.all([
+      finishScheduledClaim({
+        scope,
+        scanLeaseId: claimed.scanLeaseId,
+        now: dueAt,
+        nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
+        scansDay: nextDay,
+        nextScansToday: 1,
+        consumedBudget: true,
+        scanned: true,
+      }),
+      finishScheduledClaim({
+        scope: { teamId: mixedTeam, userId: mixedUser },
+        scanLeaseId: 'another-stale-lease',
+        now: dueAt,
+        nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
+        scansDay: nextDay,
+        nextScansToday: 1,
+        consumedBudget: true,
+        scanned: true,
+      }),
+    ])
+    const doc = await autopilotSettings().findOne({ teamId: scope.teamId, userId: scope.userId })
+
+    expect(doc?.dailyScanLimit).toBe(4)
+    expect(doc?.nextScanAt?.toISOString()).toBe(
+      new Date(dueAt.getTime() + 120 * 60_000).toISOString(),
+    )
+    expect(doc?.scansDay).toBe(nextDay)
+    expect(doc?.scansToday).toBe(2)
+  })
 })

@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
-
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
@@ -9,35 +7,33 @@ import { membershipIn, teamMembers } from '../composio-departure-marks'
 
 import { runAutopilotDiagnostic } from './autopilot'
 import {
-  autopilotSettings,
+  claimDueAutopilotSchedule,
+  disableDepartedAccount,
   effectiveScansToday,
+  finishScheduledClaim,
+  nextSkipScanAt,
+  normalizeAutopilotScope,
   setupAutopilotSettings,
 } from './autopilot-settings'
 import { inQuietHours, localDay, MINUTE } from './brief-policy'
 import { readPreferences } from './brief-store'
 
-import type { AutopilotSettingsDoc, AutopilotSkipReason } from './autopilot-settings'
+import type { AutopilotSkipReason, ClaimedSchedule, FinishClaimInput } from './autopilot-settings'
 import type { BriefPreferences } from './brief-policy'
 import type { Scope } from './proposal-store'
 
+export {
+  CLAIM_LEASE_MS,
+  claimDueAutopilotSchedule,
+  finishScheduledClaim,
+} from './autopilot-settings'
+export type { ClaimedSchedule, FinishClaimInput } from './autopilot-settings'
+
 export const SCHEDULER_TICK_MS = 60_000
 export const MAX_ACCOUNTS_PER_TICK = 4
-export const CLAIM_LEASE_MS = 15 * MINUTE
+export const MAX_CLAIMS_PER_TICK = 32
 const RUNTIME_BACKOFF_MIN_MINUTES = 30
-
-export type ClaimedSchedule = { account: AutopilotSettingsDoc; scanLeaseId: string }
-
-export type FinishClaimInput = {
-  scope: Scope
-  scanLeaseId: string
-  now: Date
-  nextScanAt: Date
-  scansDay: string
-  nextScansToday: number
-  consumedBudget: boolean
-  scanned: boolean
-  skipReason?: AutopilotSkipReason
-}
+const SHUTDOWN_DRAIN_MS = 5_000
 
 export type SchedulerDeps = {
   now: () => Date
@@ -51,78 +47,6 @@ export type SchedulerDeps = {
     locale: string,
   ) => Promise<{ checked: number; created: number; failed: number }>
   finishClaim: (input: FinishClaimInput) => Promise<void>
-}
-
-export async function claimDueAutopilotSchedule(now = new Date()): Promise<ClaimedSchedule | null> {
-  const scanLeaseId = randomUUID()
-  const leaseUntil = new Date(now.getTime() + CLAIM_LEASE_MS)
-  const account = await autopilotSettings().findOneAndUpdate(
-    { scheduleEnabled: true, paused: false, nextScanAt: { $lte: now } },
-    { $set: { nextScanAt: leaseUntil, scanLeaseId, updatedAt: now } },
-    { sort: { nextScanAt: 1 }, returnDocument: 'after' },
-  )
-
-  return account ? { account, scanLeaseId } : null
-}
-
-async function disableDepartedAccount(scope: Scope, scanLeaseId: string, now: Date): Promise<void> {
-  await autopilotSettings().updateOne(
-    { teamId: scope.teamId, userId: scope.userId, scanLeaseId },
-    {
-      $set: { scheduleEnabled: false, updatedAt: now },
-      $unset: { nextScanAt: '', scanLeaseId: '' },
-    },
-  )
-}
-
-async function recordFallbackBudget(scope: Scope, scansDay: string, now: Date): Promise<void> {
-  const inc = await autopilotSettings().updateOne(
-    { teamId: scope.teamId, userId: scope.userId, scansDay },
-    { $inc: { scansToday: 1 }, $set: { lastScanAt: now, updatedAt: now } },
-  )
-
-  if (inc.matchedCount === 0) {
-    await autopilotSettings().updateOne(
-      { teamId: scope.teamId, userId: scope.userId, scansDay: { $ne: scansDay } },
-      { $set: { scansDay, scansToday: 1, lastScanAt: now, updatedAt: now } },
-    )
-  }
-}
-
-export async function finishScheduledClaim(input: FinishClaimInput): Promise<void> {
-  const { scope, scanLeaseId, now, nextScanAt, scansDay, nextScansToday, scanned, skipReason } =
-    input
-  const set: Record<string, unknown> = {
-    nextScanAt,
-    scansDay,
-    scansToday: nextScansToday,
-    updatedAt: now,
-  }
-  const unset: Record<string, ''> = { scanLeaseId: '' }
-
-  if (scanned) set.lastScanAt = now
-  if (skipReason) {
-    set.lastSkipReason = skipReason
-    set.lastSkipAt = now
-  } else if (scanned) {
-    unset.lastSkipReason = ''
-    unset.lastSkipAt = ''
-  }
-  const updated = await autopilotSettings().updateOne(
-    {
-      teamId: scope.teamId,
-      userId: scope.userId,
-      scheduleEnabled: true,
-      paused: false,
-      scanLeaseId,
-    },
-    { $set: set, $unset: unset },
-  )
-
-  // If the user changed settings mid-scan, keep their schedule intact while still counting spend.
-  if (updated.modifiedCount === 0 && input.consumedBudget) {
-    await recordFallbackBudget(scope, scansDay, now)
-  }
 }
 
 const defaultDeps: SchedulerDeps = {
@@ -154,9 +78,12 @@ function preScanSkipReason(
   return null
 }
 
-async function processClaimedAccount(claimed: ClaimedSchedule, deps: SchedulerDeps): Promise<void> {
+async function processClaimedAccount(
+  claimed: ClaimedSchedule,
+  deps: SchedulerDeps,
+): Promise<boolean> {
   const { account, scanLeaseId } = claimed
-  const scope: Scope = { teamId: account.teamId, userId: account.userId }
+  const scope: Scope = normalizeAutopilotScope({ teamId: account.teamId, userId: account.userId })
   const now = deps.now()
   const intervalMs = account.intervalMinutes * MINUTE
   const membership = await deps.checkMembership(scope)
@@ -164,7 +91,7 @@ async function processClaimedAccount(claimed: ClaimedSchedule, deps: SchedulerDe
   if (membership === 'ended') {
     await deps.disableEndedMember(scope, scanLeaseId, now)
 
-    return
+    return false
   }
   const briefPrefs = await deps.readBriefPrefs(scope)
   const scansDay = localDay(now, briefPrefs.timeZone)
@@ -181,21 +108,21 @@ async function processClaimedAccount(claimed: ClaimedSchedule, deps: SchedulerDe
       scanned: false,
     })
 
-    return
+    return false
   }
   const skip = preScanSkipReason(briefPrefs, usedToday, account.dailyScanLimit, now)
 
   if (skip) {
     await finish({
       now,
-      nextScanAt: new Date(now.getTime() + intervalMs),
+      nextScanAt: nextSkipScanAt(skip, briefPrefs, account.intervalMinutes, now, scansDay),
       nextScansToday: usedToday,
       consumedBudget: false,
       scanned: false,
       skipReason: skip,
     })
 
-    return
+    return false
   }
   try {
     const result = await deps.runDiagnostic(scope, account.locale)
@@ -234,23 +161,29 @@ async function processClaimedAccount(claimed: ClaimedSchedule, deps: SchedulerDe
       skipReason: runtimeDown ? 'runtime_unavailable' : 'scan_error',
     })
   }
+
+  return true
 }
 
 let timer: ReturnType<typeof setInterval> | undefined
 let inFlight: Promise<number> | null = null
 
 async function runDueBatch(deps: SchedulerDeps): Promise<number> {
-  let processed = 0
+  let claimedCount = 0
+  let diagnosticsRun = 0
 
-  for (let index = 0; index < MAX_ACCOUNTS_PER_TICK; index++) {
+  while (diagnosticsRun < MAX_ACCOUNTS_PER_TICK && claimedCount < MAX_CLAIMS_PER_TICK) {
     if (deps.isShuttingDown()) break
     const claimed = await deps.claimDue(deps.now())
 
     if (!claimed) break
-    processed += 1
+    claimedCount += 1
     try {
-      await processClaimedAccount(claimed, deps)
+      const ran = await processClaimedAccount(claimed, deps)
+
+      if (ran) diagnosticsRun += 1
     } catch (error) {
+      diagnosticsRun += 1
       logError('mexerica.berga.autopilot_scheduler_account_failed', error, {
         team_id: claimed.account.teamId,
         user_id: claimed.account.userId,
@@ -258,12 +191,12 @@ async function runDueBatch(deps: SchedulerDeps): Promise<number> {
     }
   }
 
-  return processed
+  return claimedCount
 }
 
 /**
- * Claims at most four opted-in due accounts per minute, skips quiet hours, focus mode,
- * departed members and exhausted daily budgets, and runs proposals-only diagnostics.
+ * Claims opted-in due accounts per minute, skips quiet hours, focus mode, departed members
+ * and exhausted daily budgets (without starving active accounts), and runs proposals-only diagnostics.
  */
 export function scanDueAutopilot(overrides: Partial<SchedulerDeps> = {}): Promise<number> {
   const deps: SchedulerDeps = { ...defaultDeps, ...overrides }
@@ -292,7 +225,20 @@ export function startAutopilotScheduler(): void {
   timer.unref()
 }
 
-export function stopAutopilotScheduler(): void {
+export async function stopAutopilotScheduler(timeoutMs = SHUTDOWN_DRAIN_MS): Promise<void> {
   if (timer) clearInterval(timer)
   timer = undefined
+  const pending = inFlight
+
+  if (!pending) return
+  let guard: ReturnType<typeof setTimeout> | undefined
+
+  await Promise.race([
+    pending.catch(() => 0),
+    new Promise<void>((resolve) => {
+      guard = setTimeout(resolve, timeoutMs)
+      guard.unref()
+    }),
+  ])
+  if (guard) clearTimeout(guard)
 }
