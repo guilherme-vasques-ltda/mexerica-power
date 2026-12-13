@@ -25,6 +25,7 @@ const artifacts = {
   worker: 'a'.repeat(64),
   engineHost: 'b'.repeat(64),
   piChild: 'c'.repeat(64),
+  confinement: 'd'.repeat(64),
 }
 const proof = proofCommand(artifacts)
 const provision = provisionCommand(artifacts)

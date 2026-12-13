@@ -19,6 +19,7 @@ export type BoxIsolationArtifacts = {
   worker: string
   engineHost: string
   piChild: string
+  confinement: string
 }
 
 const UNIT_DIR = '/etc/systemd/system'
@@ -74,13 +75,14 @@ function artifactChecks(artifacts: BoxIsolationArtifacts) {
       ['worker', artifacts.worker],
       ['engine-host', artifacts.engineHost],
       ['pi-child', artifacts.piChild],
+      ['box-confinement.node', artifacts.confinement],
     ] as const
   ).flatMap(([name, hash]) => {
     if (!/^[a-f0-9]{64}$/u.test(hash)) throw new Error('Invalid Box isolation artifact digest')
 
     return [
       `root_path ${IMAGE}/${name}`,
-      `[[ -f ${IMAGE}/${name} && -x ${IMAGE}/${name} ]]`,
+      `[[ -f ${IMAGE}/${name} && ${name === 'box-confinement.node' ? '-r' : '-x'} ${IMAGE}/${name} ]]`,
       `printf '%s\\n' '${hash}  ${IMAGE}/${name}' | sha256sum --strict --status -c -`,
     ]
   })

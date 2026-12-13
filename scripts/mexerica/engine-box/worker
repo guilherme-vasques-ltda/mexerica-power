@@ -1,0 +1,5 @@
+#!/bin/bash -p
+set -euo pipefail
+umask 077
+[[ $# == 0 ]] || exit 1
+exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C /opt/mexerica-box/mexerica engine-box-local worker </dev/null

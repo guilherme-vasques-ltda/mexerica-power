@@ -10,6 +10,7 @@ test('the quota proof rejects failed, partial and unenforced hard limits without
     worker: 'a'.repeat(64),
     engineHost: 'b'.repeat(64),
     piChild: 'c'.repeat(64),
+    confinement: 'd'.repeat(64),
   })
   const quota = /<<'BOX_QUOTA'\n([\s\S]+?)\nBOX_QUOTA/u.exec(proof)?.[1]
 

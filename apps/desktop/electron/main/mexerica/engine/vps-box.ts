@@ -15,6 +15,7 @@ import { dialBackend } from '../../../backend-socket.ts'
 import { EXIT_REVOKED } from '../../local-runtime/device-credential.ts'
 
 import { unavailable } from './bindings.ts'
+import { protectBoxHost } from './box-confinement.ts'
 import { boxHost } from './box-host.ts'
 import { linuxEngineIssue } from './platform.ts'
 import { readVpsVault } from './vps-vault.ts'
@@ -179,6 +180,7 @@ export async function runBoxHost(
   )
     throw unavailable()
   requireBoxConfinement()
+  await protectBoxHost()
   if (ownedPath(HOME, uid, true) !== 0o700 || ownedPath(SOCKET_DIR, uid, true) !== 0o700)
     throw unavailable()
   const bus = lstatSync(path.join(SOCKET_DIR, 'bus'))

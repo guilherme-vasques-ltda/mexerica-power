@@ -1,38 +1,42 @@
+import { boxConfinementFile } from './box-confinement.ts'
+
 const preload = `
-import { spawn } from 'node:child_process'
-import { request } from 'node:http'
-import { Duplex, Readable } from 'node:stream'
+import { Agent, request } from 'node:http'
+import { createRequire } from 'node:module'
+import { Socket } from 'node:net'
+import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
-let bridge
-process.once('message', (config) => { bridge = config.box })
+const path = ${JSON.stringify(boxConfinementFile)}
+const guard = createRequire(path)(path)
+const pair = new Socket({ fd: 4 })
+if (guard.confinePi() !== true) throw new Error('Box Pi confinement failed.')
 
-function connect({ cli, socket, pid, uid }) {
-  const helper = spawn(cli, ['engine-box-bridge', socket, String(pid), String(uid)], {
-    stdio: ['pipe', 'pipe', 'ignore'],
-    env: {},
-  })
-  const stream = Duplex.from({ readable: helper.stdout, writable: helper.stdin })
-  const failed = () => stream.destroy(new Error('Box bridge connection failed.'))
-  helper.once('error', failed)
-  helper.once('exit', (code) => { if (code !== 0) failed() })
-  stream.once('close', () => helper.kill())
-  return stream
+const agent = new Agent({ keepAlive: true, maxSockets: 1, maxFreeSockets: 1 })
+let used = false
+agent.createConnection = (_, ready) => {
+  if (used || pair.destroyed) {
+    ready(new Error('Box bridge connection closed.'))
+    return
+  }
+  used = true
+  return pair
 }
+
+let origin
+process.once('message', (config) => { origin = config.origin })
 
 globalThis.fetch = async (input, init) => {
   const outgoing = new Request(input, init)
   const url = new URL(outgoing.url)
-  const target = bridge
   if (
-    !target || url.origin !== target.origin || outgoing.method !== 'POST' ||
+    !origin || url.origin !== origin || outgoing.method !== 'POST' ||
     !['/chat/completions', '/messages'].includes(url.pathname)
   ) throw new Error('Invalid Box provider destination.')
 
   const headers = new Headers(outgoing.headers)
   headers.set('host', url.host)
-  headers.set('connection', 'close')
-  for (const name of ['content-length', 'transfer-encoding', 'expect', 'upgrade']) headers.delete(name)
+  for (const name of ['connection', 'content-length', 'transfer-encoding', 'expect', 'upgrade']) headers.delete(name)
 
   return new Promise((resolve, reject) => {
     const client = request({
@@ -40,7 +44,7 @@ globalThis.fetch = async (input, init) => {
       method: 'POST',
       headers: Object.fromEntries(headers),
       signal: outgoing.signal,
-      createConnection: () => connect(target),
+      agent,
     }, (response) => {
       try {
         const headers = new Headers()

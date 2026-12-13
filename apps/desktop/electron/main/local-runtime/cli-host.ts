@@ -73,7 +73,10 @@ if (
 )
   process.exit(1)
 
-if (isBoxHostLaunch(dataDir)) {
+const isolatedHost = process.argv[4] === '--box-host-only'
+
+if (isolatedHost !== isBoxHostLaunch(dataDir)) process.exit(1)
+if (isolatedHost) {
   try {
     process.exit(await runBoxHost(dataDir, bundleRoot, vaultCli, apiUrl()))
   } catch {
