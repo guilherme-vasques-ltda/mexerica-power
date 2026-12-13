@@ -430,6 +430,22 @@ else
   echo "ok   - receita: o gemeo NUPHOS_ vale e o arquivo de teste fica de fora"
 fi
 
+admin="$work/receita-admin"
+mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
+printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"
+printf "const commands: Record<string, () => Promise<string>> = {\n  bootstrap,\n  'join-token': joinToken,\n}\n" >"$admin/apps/backend/scripts/nuphos-admin.ts"
+printf 'mexerica-admin bootstrap\nmexerica-admin join-token --team x\nnuphos-admin remove-registered-runtimes\nmexerica-admin sumiu --dry-run\n' >"$admin/deploy/mexerica/receita.md"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_ADMIN_OK: x\n' >"$admin/deploy/mexerica/docker-compose.override.yml"
+: >"$admin/deploy/compose/docker-compose.yml"
+expect 1 "receita: um comando do mexerica-admin citado e inexistente falha" bash "$flags" "$admin"
+expect_output "receita: diz qual comando falta" "nao existe no mexerica-admin: sumiu"
+if grep -qE 'mexerica-admin: (bootstrap|join-token|remove-registered-runtimes)' "$out"; then
+  echo "FAIL - receita: comandos que existem ou estao em admin_antigo passam"
+  failures=$((failures + 1))
+else
+  echo "ok   - receita: comandos que existem ou estao em admin_antigo passam"
+fi
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1
