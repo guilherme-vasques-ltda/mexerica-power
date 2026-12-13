@@ -126,6 +126,8 @@ test('resume cannot start the infrastructure while a requested pause is quiescin
   const connect = sandbox(async () => {
     entered.resolve()
     await release.promise
+
+    return commandExit
   })
 
   try {
