@@ -146,8 +146,15 @@ describe('Box isolation command contract', () => {
     )
     expect(BOX_ISOLATION_FILES[HOST_UNIT]).toContain(SECRET_SERVICE)
     expect(BOX_ISOLATION_FILES[SECRET_SERVICE]).toContain(
-      'gnome-keyring-daemon --foreground --components=secrets',
+      'gnome-keyring-daemon --foreground --components=secrets --unlock',
     )
+    const keyring = BOX_ISOLATION_FILES[SECRET_SERVICE]
+
+    expect(keyring).toContain('StandardInput=file:/run/mexerica-box-unlock/input')
+    expect(keyring).toContain('TimeoutStartSec=12s')
+    expect(keyring).toContain('Restart=no')
+    expect(keyring).toContain('ExecStopPost=+/usr/bin/rm -f -- /run/mexerica-box-unlock/input')
+    expect(keyring).not.toContain('ExecStartPost=')
     expect(BOX_ISOLATION_FILES[WORK_SLICE]).toContain('MemoryMax=3221225472\nTasksMax=512')
     expect(BOX_ISOLATION_FILES[HOST_SLICE]).toContain('MemoryMax=1073741824\nTasksMax=128')
     for (const unit of [WORK_UNIT, HOST_UNIT, PI_UNIT] as const) {
@@ -167,7 +174,10 @@ describe('Box isolation command contract', () => {
     expect(proof).toContain('user.max_user_namespaces')
     expect(proof).toContain('id -G "$account"')
     expect(proof).toContain('NeedDaemonReload')
-    expect(proof).not.toMatch(
+    const secretMain = `unit_prop ${SECRET_SERVICE} MainPID`
+
+    expect(proof).toContain(secretMain)
+    expect(proof.replaceAll(secretMain, '')).not.toMatch(
       /MainPID|\/proc\/1\/comm|\/proc\/\$pid\/(?:status|limits|cgroup)|nsenter/u,
     )
     expect(proof).toContain('memory.max')
@@ -353,16 +363,28 @@ describe('Box proof prerequisites with dummies', () => {
   test('a bus socket alone is insufficient: the Secret Service must answer under the host UID', () => {
     const fake = [
       'id() { echo 42; }',
+      'unit_prop() { echo 107; }',
+      'pgrep() { echo 107; if [[ $scenario == duplicate ]]; then echo 108; fi; }',
       'setpriv() {',
-      '  case "$scenario" in',
-      '    isolated) echo "   uint32 42";;',
-      '    foreign) echo "   uint32 43";;',
+      '  case "$*" in',
+      '    *GetConnectionUnixUser*) [[ $scenario != missing ]] || return 1; if [[ $scenario == foreign ]]; then echo "uint32 43"; else echo "uint32 42"; fi;;',
+      '    *GetConnectionUnixProcessID*) if [[ $scenario == wrong-process ]]; then echo "u 108"; else echo "u 107"; fi;;',
+      `    *ReadAlias*) if [[ $scenario == no-default ]]; then echo 'o "/"'; else echo 'o "/org/freedesktop/secrets/collection/login"'; fi;;`,
+      '    *Properties.Get*|*"Properties Get"*) if [[ $scenario == locked ]]; then echo "v b true"; else echo "v b false"; fi;;',
       '    *) return 1;;',
       '  esac',
       '}',
     ]
 
-    for (const scenario of ['isolated', 'foreign', 'missing']) {
+    for (const scenario of [
+      'isolated',
+      'foreign',
+      'missing',
+      'wrong-process',
+      'duplicate',
+      'no-default',
+      'locked',
+    ]) {
       expect(checkShell(['scenario=$1', ...fake, ...secretServiceCheck], scenario), scenario).toBe(
         scenario === 'isolated' ? 0 : 1,
       )

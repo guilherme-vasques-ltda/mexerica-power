@@ -52,7 +52,7 @@ const immutable = [
 
 const preflight = [
   '[[ $(id -u) == 0 ]]',
-  'for tool in awk blockdev cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getconf getent gnome-keyring-daemon grep install lsblk mktemp mount passwd python3 rm rmdir setpriv sha256sum sleep sort stat sysctl systemctl systemd-analyze systemd-run timeout uname unshare useradd wc; do',
+  'for tool in awk blockdev busctl cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getconf getent gnome-keyring-daemon grep install lsblk mktemp mount passwd python3 rm rmdir setpriv sha256sum sleep sort stat sysctl systemctl systemd-analyze systemd-run timeout uname unshare useradd wc; do',
   '  command -v "$tool" >/dev/null',
   'done',
   '[[ -n $(systemctl --system show --value --property=Version) ]]',
