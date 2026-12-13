@@ -27,6 +27,10 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
+    resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
+  - id: openwiki-source-e82c9673f2e8389788df14cc
+    resource: repo://apps/backend/src/mexerica/vault-entries/files.ts
   - id: openwiki-source-9ab5039400e1f4b8b0c22906
     resource: repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts
   - id: openwiki-source-58960050f7b0f3a00a29c4bd
@@ -191,6 +195,16 @@ rotation. Removal is refused if an entry would lose its last device. Desktop's
 `rotateLeft()` re-encrypts marked entries it can open with fresh keys for the
 remaining recipients. It leaves inaccessible entries for another device and
 uses revision checks to avoid overwriting a concurrent rotation.
+
+### Vault document files
+
+With `vaultEntries.documents` enabled, the client uploads encrypted bytes
+before saving the entry. MongoDB tracks the file; the bytes live in dedicated
+[durable storage](../operations/self-hosting-deployment.md#mexerica-deployment-settings).
+The Vault lock serializes quota checks. An entry can attach only its own
+owner's uploads for that entry. A failed save leaves the previous entry intact.
+The cleanup sweep removes unclaimed uploads after a day and files no longer
+referenced by an entry. Account erasure includes the owner's files.
 
 ## Secret cards and masking
 

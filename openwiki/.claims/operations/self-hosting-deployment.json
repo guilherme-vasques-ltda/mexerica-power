@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:44f2be7b14c4e5e3e7cca65e1ee75dac62cedc4c4d682210ac92bc58fd5d1df5",
+  "pageVersion": "sha256:689af40227cfc02b6a3aaa7291b1a9d47e2ec5ff44314a2c117f1838011a650d",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:059994bf831f06726d766ed2972a3258047746cbc807b9e8cd1311a6e464438b"
+          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:f4533dbe2d5b835f6a880d88ef1126902b6e89101b0e1ec777f49c53e03dfe5e"
+          "version": "repo-file-v1:sha256:e88f950d21a07d58341032c37af919b5a27a78a1fed033aebb464b421956ea21"
         }
       ]
     },
@@ -104,11 +104,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-vault-entries.ts",
-          "version": "repo-file-v1:sha256:8b0b08f19ba8cd8afe67a4773aeb2d57693984b3fb0b7a8748bd52352448a7ef"
+          "version": "repo-file-v1:sha256:c96c1f80f621b8b4d178ee6b421ef568e7ab18d89ae9f0e695ac84a08eec842a"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:059994bf831f06726d766ed2972a3258047746cbc807b9e8cd1311a6e464438b"
+          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
         }
       ]
     },
@@ -118,11 +118,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:059994bf831f06726d766ed2972a3258047746cbc807b9e8cd1311a6e464438b"
+          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:f4533dbe2d5b835f6a880d88ef1126902b6e89101b0e1ec777f49c53e03dfe5e"
+          "version": "repo-file-v1:sha256:e88f950d21a07d58341032c37af919b5a27a78a1fed033aebb464b421956ea21"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:67b6090d43a5011f7e89883c0d0921cfadffc3703dbb66f52bbd3d767e456a00"
+          "version": "repo-file-v1:sha256:76fae4df3163b9311305249a6dda63c66714f63a86d5f0bb2acd09579bdb057e"
         }
       ]
     },
@@ -144,7 +144,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
-          "version": "repo-file-v1:sha256:356795bdb499754a5b1e37f4ece13a4abf5689d02210be4f8f423ba8037420d7"
+          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
         }
       ]
     },
@@ -158,11 +158,25 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:059994bf831f06726d766ed2972a3258047746cbc807b9e8cd1311a6e464438b"
+          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
           "version": "repo-file-v1:sha256:edccfd4a92efc06a552acbc03346b23311472e04ae8cb40dd7a6c9f132364f08"
+        }
+      ]
+    },
+    {
+      "id": "claim_6337c803cdebc4f83084fd8d779899f2",
+      "statement": "Document support requires dedicated durable storage with bucket precedence and no Bot storage fallback.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.test.ts",
+          "version": "repo-file-v1:sha256:05ed46511c1cdddd662928101c6db94309f08e9f1b5e25bcbfdc09563ae8bc2e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:7ed836e0d4c2e58eea53f14216553c35ff295859b01b3ad9c40720649d1572d0"
         }
       ]
     }
