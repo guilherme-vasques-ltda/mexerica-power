@@ -118,6 +118,31 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
     await pluginPlans().deleteMany({ teamId })
     await closeDb()
   })
+  test('connect stores the destination the adapter resolved, and refusals keep a stable code', async () => {
+    const h = harness()
+    const verified: string[] = []
+
+    h.adapter.resolve = async (target) => ({ ...target, project: 'project_resolved' })
+    h.adapter.verify = async (target) => {
+      verified.push(target.project)
+
+      return 'Verified'
+    }
+    const id = await h.connect('capy', 'Resolved')
+
+    expect(verified).toEqual(['project_resolved'])
+    const listed = await h.user({ kind: 'list' })
+
+    expect(listed.destinations.find((c) => c.id === id)?.target.project).toBe('project_resolved')
+    h.adapter.resolve = async () => {
+      throw new Rejected('denied', 401)
+    }
+    await expect(h.connect('capy', 'Refused')).rejects.toMatchObject({
+      code: 'plugin_credential_rejected',
+    })
+    delete h.adapter.resolve
+    h.adapter.verify = async () => 'Verified'
+  })
   test('sealed secrets and text, no cross-owner or cross-team reads, sanitized snapshots', async () => {
     const h = harness()
     const id = await h.connect()

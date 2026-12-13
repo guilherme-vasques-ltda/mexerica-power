@@ -311,6 +311,71 @@
       "th": "เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าฟีเจอร์นี้ โปรดแจ้งผู้ดูแล",
       "zh-Hans": "此服务器尚未设置该功能。请告知管理员。",
       "zh-Hant": "此伺服器尚未設定此功能。請告知管理員。"
+    },
+    "plugin_credential_rejected": {
+      "match": "exact",
+      "en": "The service refused this token. Check that it is correct and still valid.",
+      "pt-BR": "O serviço recusou este token. Confira se ele está correto e ainda é válido.",
+      "es": "El servicio rechazó este token. Comprueba que sea correcto y siga siendo válido.",
+      "fr": "Le service a refusé ce jeton. Vérifiez qu'il est correct et toujours valide.",
+      "id": "Layanan menolak token ini. Periksa apakah token benar dan masih berlaku.",
+      "ja": "サービスがこのトークンを拒否しました。正しく、まだ有効か確認してください。",
+      "ko": "서비스가 이 토큰을 거부했습니다. 토큰이 올바르고 아직 유효한지 확인하세요.",
+      "th": "บริการปฏิเสธโทเค็นนี้ ตรวจสอบว่าโทเค็นถูกต้องและยังใช้งานได้",
+      "zh-Hans": "该服务拒绝了此令牌。请确认令牌正确且仍然有效。",
+      "zh-Hant": "該服務拒絕了此權杖。請確認權杖正確且仍然有效。"
+    },
+    "plugin_target_not_found": {
+      "match": "exact",
+      "en": "The service could not find this project with this token. Check the project ID or code.",
+      "pt-BR": "O serviço não encontrou este projeto com este token. Confira o ID ou o código do projeto.",
+      "es": "El servicio no encontró este proyecto con este token. Comprueba el ID o el código del proyecto.",
+      "fr": "Le service n'a pas trouvé ce projet avec ce jeton. Vérifiez l'identifiant ou le code du projet.",
+      "id": "Layanan tidak menemukan proyek ini dengan token ini. Periksa ID atau kode proyek.",
+      "ja": "このトークンではプロジェクトが見つかりませんでした。プロジェクトの ID またはコードを確認してください。",
+      "ko": "이 토큰으로 프로젝트를 찾을 수 없습니다. 프로젝트 ID 또는 코드를 확인하세요.",
+      "th": "บริการไม่พบโปรเจกต์นี้ด้วยโทเค็นนี้ ตรวจสอบ ID หรือรหัสของโปรเจกต์",
+      "zh-Hans": "该服务无法用此令牌找到这个项目。请检查项目 ID 或代码。",
+      "zh-Hant": "該服務無法以此權杖找到這個專案。請檢查專案 ID 或代碼。"
+    },
+    "plugin_target_mismatch": {
+      "match": "exact",
+      "en": "The Captain does not belong to this project. Check the Captain ID.",
+      "pt-BR": "O Captain não pertence a este projeto. Confira o ID do Captain.",
+      "es": "El Captain no pertenece a este proyecto. Comprueba el ID del Captain.",
+      "fr": "Le Captain n'appartient pas à ce projet. Vérifiez l'identifiant du Captain.",
+      "id": "Captain bukan bagian dari proyek ini. Periksa ID Captain.",
+      "ja": "この Captain はこのプロジェクトに属していません。Captain の ID を確認してください。",
+      "ko": "이 Captain은 이 프로젝트에 속하지 않습니다. Captain ID를 확인하세요.",
+      "th": "Captain นี้ไม่ได้อยู่ในโปรเจกต์นี้ ตรวจสอบ ID ของ Captain",
+      "zh-Hans": "此 Captain 不属于该项目。请检查 Captain ID。",
+      "zh-Hant": "此 Captain 不屬於該專案。請檢查 Captain ID。"
+    },
+    "plugin_target_invalid": {
+      "match": "exact",
+      "en": "Some fields are not in the format this service expects. Check the project and the other fields.",
+      "pt-BR": "Alguns campos não estão no formato que este serviço espera. Confira o projeto e os outros campos.",
+      "es": "Algunos campos no tienen el formato que espera este servicio. Comprueba el proyecto y los demás campos.",
+      "fr": "Certains champs ne sont pas au format attendu par ce service. Vérifiez le projet et les autres champs.",
+      "id": "Beberapa kolom tidak sesuai format yang diharapkan layanan ini. Periksa proyek dan kolom lainnya.",
+      "ja": "一部の項目がこのサービスの想定する形式になっていません。プロジェクトとほかの項目を確認してください。",
+      "ko": "일부 항목이 이 서비스가 기대하는 형식이 아닙니다. 프로젝트와 다른 항목을 확인하세요.",
+      "th": "บางช่องไม่อยู่ในรูปแบบที่บริการนี้ต้องการ ตรวจสอบโปรเจกต์และช่องอื่น ๆ",
+      "zh-Hans": "部分字段不符合该服务要求的格式。请检查项目和其他字段。",
+      "zh-Hant": "部分欄位不符合該服務要求的格式。請檢查專案和其他欄位。"
+    },
+    "plugin_verification": {
+      "match": "exact",
+      "en": "Could not verify the service. Check the token, the project and the permissions.",
+      "pt-BR": "Não foi possível verificar o serviço. Confira o token, o projeto e as permissões.",
+      "es": "No se pudo verificar el servicio. Comprueba el token, el proyecto y los permisos.",
+      "fr": "Impossible de vérifier le service. Vérifiez le jeton, le projet et les autorisations.",
+      "id": "Tidak dapat memverifikasi layanan. Periksa token, proyek, dan izinnya.",
+      "ja": "サービスを確認できませんでした。トークン、プロジェクト、権限を確認してください。",
+      "ko": "서비스를 확인할 수 없습니다. 토큰, 프로젝트, 권한을 확인하세요.",
+      "th": "ไม่สามารถตรวจสอบบริการได้ ตรวจสอบโทเค็น โปรเจกต์ และสิทธิ์",
+      "zh-Hans": "无法验证该服务。请检查令牌、项目和权限。",
+      "zh-Hant": "無法驗證該服務。請檢查權杖、專案和權限。"
     }
   },
   "forbiddenRoles": {
