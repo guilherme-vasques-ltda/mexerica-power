@@ -892,6 +892,7 @@
   "Bots and tasks now ask for approval in the Inbox.": "ตอนนี้บอทและงานขออนุมัติในกล่องข้อความแล้ว",
   "Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.": "บอทและงานที่คุณเก็บถาวร และที่ไม่ได้ใช้งานนานหนึ่งสัปดาห์จะถูกเก็บไว้ที่นี่ ยกเลิกการเก็บถาวรเพื่อนำกลับคืน",
   "Bots and tasks you open will appear here. Type to search your team.": "บอทและงานที่คุณเปิดจะแสดงที่นี่ พิมพ์เพื่อค้นหาในทีมของคุณ",
+  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.": "บอทและเทอร์มินัลใน Box นี้ทำงานกับไฟล์โปรเจกต์และติดตั้งสิ่งที่โปรเจกต์ต้องใช้ได้ แต่ไม่สามารถติดตั้งแพ็กเกจของระบบ ใช้ Docker หรือเปลี่ยนแปลงบริการได้ แชร์เฉพาะสิ่งที่จำเป็น",
   "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.": "บอทคือเพื่อนร่วมงานที่จำงานของคุณได้ ทั้งทำคนเดียวหรือกับทีมในแชนเนล งานส่งเรื่องครั้งเดียวไปให้ Claude Code, Codex หรือ Grok Build สิ่งที่ต้องให้คุณจัดการจะไปที่กล่องขาเข้า",
   "Bots by {name}": "บอทของ {name}",
   "Bots lose access to {name} right away, and the account is disconnected at the service.": "Bot จะเสียสิทธิ์เข้าถึง {name} ทันที และบัญชีจะถูกตัดการเชื่อมต่อที่บริการ",

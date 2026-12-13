@@ -892,6 +892,7 @@
   "Bots and tasks now ask for approval in the Inbox.": "이제 봇과 작업은 받은편지함에서 승인을 요청합니다.",
   "Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.": "보관한 봇과 태스크, 그리고 일주일간 유휴 상태인 항목이 여기에 보관됩니다. 보관 해제하면 원래 위치로 돌아갑니다.",
   "Bots and tasks you open will appear here. Type to search your team.": "연 봇과 태스크가 여기에 표시됩니다. 입력하면 팀을 검색할 수 있습니다.",
+  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.": "이 Box의 봇과 터미널은 프로젝트 파일을 작업하고 프로젝트에 필요한 의존성을 설치할 수 있지만, 시스템 패키지를 설치하거나 Docker를 사용하거나 서비스를 변경할 수는 없습니다. 필요한 것만 공유하세요.",
   "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.": "봇은 작업을 기억하는 동료입니다. 혼자 일하거나 채널에서 팀과 함께합니다. 작업은 일회성 일을 Claude Code, Codex 또는 Grok Build에 맡깁니다. 당신이 필요한 일은 수신함에 도착합니다.",
   "Bots by {name}": "{name}의 봇",
   "Bots lose access to {name} right away, and the account is disconnected at the service.": "Bot은 즉시 {name}에 대한 접근을 잃고, 계정은 서비스에서 연결 해제됩니다.",

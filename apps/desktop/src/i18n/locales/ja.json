@@ -892,6 +892,7 @@
   "Bots and tasks now ask for approval in the Inbox.": "ボットやタスクは受信トレイで承認を求めるようになりました。",
   "Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.": "アーカイブしたボットとタスク、1 週間アイドル状態のものはここに保管されます。アーカイブを解除すると元に戻ります。",
   "Bots and tasks you open will appear here. Type to search your team.": "開いたボットとタスクがここに表示されます。入力するとチーム内を検索できます。",
+  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.": "この Box のボットとターミナルは、プロジェクトのファイルを扱ったり、プロジェクトの依存関係をインストールしたりできます。ただし、システムパッケージのインストール、Docker の使用、サービスの変更はできません。必要なものだけを共有してください。",
   "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.": "ボットは、あなたの作業を覚えている仲間です。ひとりでも、チャンネルでチームと一緒でも働きます。タスクは一度きりの仕事を Claude Code、Codex、Grok Build に渡します。あなたが必要なものは受信トレイに届きます。",
   "Bots by {name}": "{name} のボット",
   "Bots lose access to {name} right away, and the account is disconnected at the service.": "Bot はすぐに {name} へのアクセスを失い、アカウントはサービス側で切断されます。",

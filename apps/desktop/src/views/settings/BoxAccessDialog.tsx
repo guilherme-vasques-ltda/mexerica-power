@@ -5,6 +5,7 @@ import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { IsolatedBoxNotice } from '../../mexerica/IsolatedBoxNotice'
 
 import { BoxAccessFields } from './BoxAccessFields'
 import { AccessHistory } from './AccessHistory'
@@ -59,6 +60,7 @@ export function BoxAccessDialog({
       }
     >
       <div className="space-y-4 p-5">
+        <IsolatedBoxNotice mode={device.box?.mode} />
         <BoxAccessFields teamId={teamId} ownerUserId={device.ownerUserId} choice={choice} />
         <SharedComputerNotice />
         <AccessHistory deviceId={device.deviceId} teamId={teamId} />

@@ -1,5 +1,6 @@
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { IsolatedBoxNotice } from '../../mexerica/IsolatedBoxNotice'
 
 import { BoxAccessFields } from './BoxAccessFields'
 import { openBoxPlans } from './boxPaywallStore'
@@ -9,6 +10,7 @@ import { Field } from './shared'
 import { inputClasses } from './styles'
 
 import type { NewBoxState } from './useNewBox'
+import type { BoxMode } from '../../api/box-types'
 
 /** The form's id, for a submit button outside it such as a dialog footer. */
 export const NEW_BOX_FORM = 'new-box-form'
@@ -17,11 +19,13 @@ export const NEW_BOX_FORM = 'new-box-form'
 export function NewBoxFields({
   box,
   className,
+  creationMode,
   onSubmit = () => void box.create(),
   onPlanChanged,
 }: {
   box: NewBoxState
   className?: string
+  creationMode?: BoxMode
   /** Makes the Box; by default only `box.create`, for a caller that does nothing after it. */
   onSubmit?: () => void
   /** A bigger plan was bought from here: read the plan again. */
@@ -140,6 +144,7 @@ export function NewBoxFields({
         <span className="block text-[12.5px] font-medium text-secondary">
           {t('Who can use it')}
         </span>
+        <IsolatedBoxNotice mode={creationMode} />
         <BoxAccessFields teamId={teamId} choice={box.access} />
       </div>
     </form>
