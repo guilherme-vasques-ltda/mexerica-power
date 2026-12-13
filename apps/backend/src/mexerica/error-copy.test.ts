@@ -6,6 +6,7 @@ import {
   SUPPORTED_LANGUAGES,
   languageFromAcceptLanguage,
   localizedErrorMessage,
+  withoutEnvNames,
   normalizeLanguage,
   resolveLanguage,
 } from './error-copy'
@@ -96,5 +97,37 @@ describe('localizedErrorMessage', () => {
       }
     }
     expect(SUPPORTED_LANGUAGES).toHaveLength(10)
+  })
+})
+
+describe('server settings never reach the screen', () => {
+  const leak = 'LINODE_BYOK_ENCRYPTION_KEY or CLOUDFLARE_BYOK_ENCRYPTION_KEY is required to store x'
+
+  test('the key-unavailable code speaks in the app language, whatever the original text', () => {
+    expect(localizedErrorMessage('credential_key_unavailable', leak, 'pt-BR')).toBe(
+      'O armazenamento seguro não está disponível neste servidor. Avise quem administra.',
+    )
+    expect(localizedErrorMessage('credential_key_unavailable', leak, 'en')).not.toMatch(/_KEY/)
+  })
+
+  test('an uncatalogued 5xx that names a variable goes out generic, in every language', () => {
+    for (const language of SUPPORTED_LANGUAGES) {
+      const out = withoutEnvNames(
+        503,
+        'slack_not_configured',
+        'SLACK_SIGNING_SECRET is not configured',
+        language,
+      )
+
+      expect(out).not.toContain('SLACK_SIGNING_SECRET')
+      expect(out.length).toBeGreaterThan(0)
+    }
+  })
+
+  test('4xx and plain messages are left alone', () => {
+    expect(withoutEnvNames(400, 'x', 'FOO_BAR is wrong', 'en')).toBe('FOO_BAR is wrong')
+    expect(withoutEnvNames(503, 'x', 'A public HTTPS backend URL is required', 'en')).toBe(
+      'A public HTTPS backend URL is required',
+    )
   })
 })
