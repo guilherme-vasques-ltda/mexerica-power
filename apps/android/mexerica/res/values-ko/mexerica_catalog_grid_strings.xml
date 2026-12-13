@@ -49,4 +49,14 @@
     <string name="mexerica_catalog_grid_manage">관리</string>
     <string name="mexerica_catalog_grid_add_another">다른 계정 추가</string>
     <string name="mexerica_catalog_grid_search">커넥터 검색</string>
+    <string name="mexerica_catalog_grid_social">소셜 미디어</string>
+    <string name="mexerica_catalog_grid_line_social">소셜 네트워크와 게시물.</string>
+    <string name="mexerica_catalog_grid_media">동영상 및 미디어</string>
+    <string name="mexerica_catalog_grid_line_media">동영상, 오디오, 음악.</string>
+    <string name="mexerica_catalog_grid_maps">지도 및 장소</string>
+    <string name="mexerica_catalog_grid_line_maps">지도, 장소, 날씨.</string>
+    <string name="mexerica_catalog_grid_finance">금융</string>
+    <string name="mexerica_catalog_grid_line_finance">결제와 회계.</string>
+    <string name="mexerica_catalog_grid_ai">AI 및 도구</string>
+    <string name="mexerica_catalog_grid_line_ai">AI 모델과 도구.</string>
 </resources>

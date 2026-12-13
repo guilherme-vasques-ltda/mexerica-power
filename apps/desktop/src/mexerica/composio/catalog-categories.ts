@@ -2,14 +2,20 @@ import { t } from '../../i18n/index.ts'
 
 import type { ConnectorCategoryId } from '../../lib/connectorCategories.ts'
 
-type ExtraCategoryId = 'meetings' | 'sales' | 'research'
+type ExtraCategoryId =
+  'meetings' | 'sales' | 'research' | 'social' | 'media' | 'maps' | 'finance' | 'ai'
 export type PluginCategoryId = ConnectorCategoryId | ExtraCategoryId
 
 /** Categories the native grid has no place for, each shown right after a native one. */
 const EXTRA_CATEGORIES: { id: ExtraCategoryId; title: string; after: ConnectorCategoryId }[] = [
+  { id: 'social', title: t('Social media'), after: 'messaging' },
   { id: 'meetings', title: t('Meetings & scheduling'), after: 'project-management' },
   { id: 'sales', title: t('Sales & CRM'), after: 'document' },
+  { id: 'finance', title: t('Finance'), after: 'document' },
   { id: 'research', title: t('Search & data'), after: 'design' },
+  { id: 'media', title: t('Video & media'), after: 'design' },
+  { id: 'maps', title: t('Maps & places'), after: 'design' },
+  { id: 'ai', title: t('AI & tools'), after: 'design' },
 ]
 
 /** Where each catalog service sits in the Connectors grid; the rest go to "More services". */
@@ -56,8 +62,35 @@ const CATEGORY_OF: Record<string, PluginCategoryId> = {
   datadog: 'observability',
 }
 
-export function categoryOf(slug: string): PluginCategoryId | null {
-  return Object.hasOwn(CATEGORY_OF, slug) ? CATEGORY_OF[slug] : null
+const SERVER_CATEGORIES: ReadonlySet<string> = new Set<PluginCategoryId>([
+  'messaging',
+  'project-management',
+  'document',
+  'design',
+  'source-control',
+  'infrastructure',
+  'observability',
+  'databases',
+  'meetings',
+  'sales',
+  'research',
+  'social',
+  'media',
+  'maps',
+  'finance',
+  'ai',
+])
+
+/** The category the server filed a service under, when it is one this app has a place for. */
+export function serverCategory(value: unknown): PluginCategoryId | null {
+  return typeof value === 'string' && SERVER_CATEGORIES.has(value)
+    ? (value as PluginCategoryId)
+    : null
+}
+
+/** Where a service sits: the server's filing when it is one of ours, else this table for a server that sends none. */
+export function categoryOf(slug: string, server?: unknown): PluginCategoryId | null {
+  return serverCategory(server) ?? (Object.hasOwn(CATEGORY_OF, slug) ? CATEGORY_OF[slug] : null)
 }
 
 const categoryLines = (): Partial<Record<PluginCategoryId, string>> => ({
@@ -68,6 +101,11 @@ const categoryLines = (): Partial<Record<PluginCategoryId, string>> => ({
   meetings: t('Meetings and calendar.'),
   sales: t('Customers and sales.'),
   research: t('Web search and data.'),
+  social: t('Social networks and posts.'),
+  media: t('Video, audio and music.'),
+  maps: t('Maps, places and weather.'),
+  finance: t('Payments and accounting.'),
+  ai: t('AI models and tools.'),
   'source-control': t('Code and repositories.'),
   infrastructure: t('Cloud services.'),
   observability: t('Errors and metrics.'),

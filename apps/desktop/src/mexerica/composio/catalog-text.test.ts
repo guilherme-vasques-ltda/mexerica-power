@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
-import { categoryOf, categoryOrder, categoryText } from './catalog-categories.ts'
+import { categoryOf, categoryOrder, categoryText, serverCategory } from './catalog-categories.ts'
 import { catalogServiceText } from './catalog-text.ts'
 
 import type { CatalogAuthState } from './contract.ts'
@@ -54,7 +54,40 @@ test('every category line and category title is translated', () => {
 
   assert.deepEqual(
     titles.map(({ id }) => id),
-    ['project-management', 'meetings', 'document', 'sales', 'design', 'research'],
+    [
+      'project-management',
+      'meetings',
+      'document',
+      'sales',
+      'finance',
+      'design',
+      'research',
+      'media',
+      'maps',
+      'ai',
+    ],
   )
-  for (const { title } of titles.slice(1)) assert.ok(translated(title), title)
+  for (const { title } of titles.filter(
+    ({ id }) => !['project-management', 'document', 'design'].includes(id),
+  )) {
+    assert.ok(translated(title), title)
+  }
+})
+
+test('the server filing wins, the table is for a server that sends none, and every id has words', () => {
+  assert.equal(serverCategory('social'), 'social')
+  assert.equal(serverCategory('quantum'), null)
+  assert.equal(serverCategory(42), null)
+  assert.equal(categoryOf('hubspot', 'finance'), 'finance')
+  assert.equal(categoryOf('hubspot'), 'sales')
+  assert.equal(categoryOf('quantum'), null)
+  for (const id of ['social', 'media', 'maps', 'finance', 'ai'] as const) {
+    const text = categoryText(id)
+
+    assert.ok(text && translated(text), `${id}: "${text}" is missing a translation`)
+  }
+  assert.equal(
+    catalogServiceText({ slug: 'x', authState: 'composio_managed', category: 'maps' }),
+    'Maps, places and weather.',
+  )
 })

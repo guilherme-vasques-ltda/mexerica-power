@@ -1,10 +1,12 @@
 package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.R
+import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ConnectorCatalog
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +37,34 @@ class CatalogGridTest {
         assertNull(CatalogGridContract.categoryOf("some_new_service"))
         val cards = CatalogGridContract.cards(listOf(entry("zoom"), entry("some_new_service")), emptyList(), "", categories)
         assertEquals(mapOf("zoom" to CatalogGridContract.MEETINGS, "some_new_service" to CatalogGridContract.MORE), cards.associate { it.slug to it.category })
+    }
+
+    @Test fun theServersFilingWinsAndTheTableIsForAServerThatSendsNone() {
+        val filed = CatalogGridContract.cards(
+            listOf(entry("linkedin").copy(category = "social"), entry("hubspot").copy(category = "finance"), entry("zoom"), entry("quantum").copy(category = "nonsense")),
+            emptyList(), "", categories,
+        )
+        assertEquals(
+            mapOf("linkedin" to CatalogGridContract.SOCIAL, "hubspot" to CatalogGridContract.FINANCE, "zoom" to CatalogGridContract.MEETINGS, "quantum" to CatalogGridContract.MORE),
+            filed.associate { it.slug to it.category },
+        )
+        val page = CatalogScreenContract.parsePage(JsonValue.parse("""{"items":[{"slug":"reddit","name":"Reddit","description":"d","authState":"composio_managed","category":"social"}]}"""))
+        assertEquals("social", page.items.single().category)
+    }
+
+    @Test fun everyServerCategoryHasAPlaceAndWords() {
+        val order = CatalogGridContract.order(ConnectorCatalog.categoryOrder, enabled = true)
+        for (id in listOf("messaging", "project-management", "document", "design", "source-control", "infrastructure", "observability", "databases",
+            "meetings", "sales", "research", "social", "media", "maps", "finance", "ai")) {
+            val category = CatalogGridContract.serverCategoryOf(id)
+            assertTrue("$id has a place", category in order)
+            if (CatalogGridContract.isOurs(category!!)) {
+                assertNotNull("$id has a title", CatalogGridContract.titleOf(category))
+                assertNotNull("$id has a line", CatalogGridContract.textOf("x", category))
+            }
+        }
+        assertNull(CatalogGridContract.serverCategoryOf("nonsense"))
+        assertNull(CatalogGridContract.serverCategoryOf(null))
     }
 
     @Test fun ourCategoriesFollowTheNativeOnesInOrder() {
