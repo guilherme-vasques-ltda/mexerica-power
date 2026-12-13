@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:741b5ef608d018a39e7b206d2817f188fb7acc1e61284ad43d1638773d4aba42",
+  "pageVersion": "sha256:00ba46336c8c68db0fa710050ab17f0fee23128f468a647beca2bad8e79b0f15",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/session-home.mjs#L2-L11",
-          "version": "repo-lines-v1:sha256:5ed6f776674c2c093e97f1a4898a0214286494facf5255cd0e2717a1f88d0f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlZDA4Mzk1MjNjYzQ5YTJhZWIwZjFkNzYyYzE0NmFkZGVkMDU2OTQ5ZDIyYWMxZDlhZjVhYTgxMzFlYmE4OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Njk5Yjc1MjA1NjdiOThmODI5MTEwNTUyYTNkZWE1MTkyMGNkZGU3ZDg3MWJiZTUyNTdhNWJhODM1ODM0NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNWFmNzdiYzk0YjU2NWEyYmQ2MDE4ZWIyYzA4OTFiNWMwMzI1OTBlZjJmNGM5ZjkyOTM4ZGVhNTM4MTI5ZmQifQ"
+          "version": "repo-lines-v1:sha256:5ed6f776674c2c093e97f1a4898a0214286494facf5255cd0e2717a1f88d0f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlZDA4Mzk1MjNjYzQ5YTJhZWIwZjFkNzYyYzE0NmFkZGVkMDU2OTQ5ZDIyYWMxZDlhZjVhYTgxMzFlYmE4OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Njk5Yjc1MjA1NjdiOThmODI5MTEwNTUyYTNkZWE1MTkyMGNkZGU3ZDg3MWJiZTUyNTdhNWJhODM1ODM0NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNWFmNzdiYzk0YjU2NWEyYmQ2MDE4ZWIyYzA4OTFiNWMwMzI1OTBlZjJmNGM5ZjkyOTM4ZGVhNTM4MTI5ZmQifQ"
         }
       ]
     },
@@ -88,7 +88,21 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/README.md#L19-L41",
-          "version": "repo-lines-v1:sha256:766d56f3cf48df8ff024cda5a74d4b7374db2470db45ecc42f3a5a0b115a7e96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzRjZWYyZWIxYTVhMzRhYTdlZmY3NDhkYTg4NWUzYjY4NTgyZDc5MDY5MzI5M2E3MTZhMmE0NTRhNGIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDllNzcyODg1ODg2NjA1NTllNTIzNjFlODg0NDQ1NzIwYjAwY2NhY2VkNDc3YjU3ZDQ3ZjAzMWY3OTQ2MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MDI1ZDA2YzEyZTY0YjdmMjI3M2RlZjU4MmE4N2QxNDc1MDc4NWRmMDE5ZTBiOTM2NjhiMjRkMmY3YWM4NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNDcwMjM5Mzc2MDk2NzAxYWRjY2MyODNmMTMwMmM4NjljMTZkYzY4NmEyMzgzMjdlZTU3M2ExNWFkN2NiYTQifQ"
+          "version": "repo-lines-v1:sha256:766d56f3cf48df8ff024cda5a74d4b7374db2470db45ecc42f3a5a0b115a7e96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzRjZWYyZWIxYTVhMzRhYTdlZmY3NDhkYTg4NWUzYjY4NTgyZDc5MDY5MzI5M2E3MTZhMmE0NTRhNGIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDllNzcyODg1ODg2NjA1NTllNTIzNjFlODg0NDQ1NzIwYjAwY2NhY2VkNDc3YjU3ZDQ3ZjAzMWY3OTQ2MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1MWJiOGQxNzc1OTgxNjlkMWVhYzYzNzdjZTAzY2I1NTdkNWU0NjdhY2I4ZjkwZGI5YzkzNmZjY2U2NGI1MGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNDcwMjM5Mzc2MDk2NzAxYWRjY2MyODNmMTMwMmM4NjljMTZkYzY4NmEyMzgzMjdlZTU3M2ExNWFkN2NiYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5989ddd0a7f6d55971fb6faedc592a7f",
+      "statement": "OpenCode keeps an MCP timeout of at least 180 seconds without shortening longer settings.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/mexerica/opencode-shell.mjs",
+          "version": "repo-file-v1:sha256:da43ae85cd8058f28f3af4056e8d60e1b155195d9ef0fc64f032671882507e76"
+        },
+        {
+          "resource": "repo://apps/runtime/test/mexerica-opencode-shell.test.mjs",
+          "version": "repo-file-v1:sha256:665f517c15453d5b4d7313c3c638daecfbd9400f65c2a4bf90a73e6049acd959"
         }
       ]
     }
