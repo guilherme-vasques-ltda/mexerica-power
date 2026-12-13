@@ -7,6 +7,7 @@ import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accessOf } from './access'
+import { readGestaoAudit } from './audit-read'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { usageOf } from './usage'
 
@@ -74,6 +75,7 @@ export function createOperations(deps: {
   team?: typeof teamProfile
   usage?: typeof usageOf
   access?: typeof accessOf
+  audit?: typeof readGestaoAudit
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -82,6 +84,7 @@ export function createOperations(deps: {
   const team = deps.team ?? teamProfile
   const usage = deps.usage ?? usageOf
   const access = deps.access ?? accessOf
+  const audit = deps.audit ?? readGestaoAudit
 
   return {
     'GET /v1/me': {
@@ -183,6 +186,59 @@ export function createOperations(deps: {
         if (!subject) return BAD('invalid_subject')
 
         return { body: await access(subject, now), target: subject }
+      },
+    },
+    'POST /v1/audit/read': {
+      action: 'audit.read',
+      capability: 'audit.read',
+      run: async ({ body }) => {
+        const limit = body.limit ?? 50
+        const from = date(body.from)
+        const to = date(body.to)
+        const text = (value: unknown) =>
+          value === undefined
+            ? undefined
+            : typeof value === 'string' && value.length <= 80
+              ? value
+              : null
+        const operatorId = text(body.operatorId)
+        const action = text(body.action)
+        const outcome =
+          body.outcome === undefined
+            ? undefined
+            : ['allowed', 'refused', 'failed'].includes(String(body.outcome))
+              ? (body.outcome as 'allowed' | 'refused' | 'failed')
+              : null
+        const kinds = ['account', 'team', 'operator'] as const
+        const kind = kinds.find((k) => k === body.targetKind)
+        const target =
+          body.targetKind === undefined && body.targetId === undefined
+            ? undefined
+            : kind && isRecordId(body.targetId)
+              ? { kind, id: body.targetId }
+              : null
+        const before =
+          body.before === undefined ? undefined : isRecordId(body.before) ? body.before : null
+
+        if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 100)
+          return BAD('invalid_limit')
+        if ([from, to, operatorId, action, outcome, target, before].includes(null))
+          return BAD('invalid_filter')
+
+        return {
+          body: await audit({
+            filter: {
+              operatorId: operatorId ?? undefined,
+              action: action ?? undefined,
+              outcome: outcome ?? undefined,
+              target: target ?? undefined,
+              from: from ?? undefined,
+              to: to ?? undefined,
+            },
+            limit,
+            before: before ?? undefined,
+          }),
+        }
       },
     },
   }
