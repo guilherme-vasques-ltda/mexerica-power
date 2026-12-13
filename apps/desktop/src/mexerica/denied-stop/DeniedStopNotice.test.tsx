@@ -43,5 +43,8 @@ test('a finished turn that ended silent on a refused tool says the engine stoppe
 
 test('nothing is said while the turn still runs, or when the engine answered after', () => {
   assert.equal(rendered([denied], true), null)
-  assert.equal(rendered([denied, { type: 'text', text: 'It was refused, so here is…' }], false), null)
+  assert.equal(
+    rendered([denied, { type: 'text', text: 'It was refused, so here is…' }], false),
+    null,
+  )
 })

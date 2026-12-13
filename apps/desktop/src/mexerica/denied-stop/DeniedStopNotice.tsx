@@ -1,5 +1,5 @@
-import { t } from '../../i18n'
 import { getToolLabel } from '../../components/agent/panel/toolPartUtils'
+import { t } from '../../i18n'
 
 import { stoppedAfterDenial } from './deniedStop'
 
