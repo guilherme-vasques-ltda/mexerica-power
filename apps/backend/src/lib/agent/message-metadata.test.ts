@@ -339,16 +339,16 @@ test('the answered card is stored for the reader and omitted from model attribut
   expect(parseMessageMetadata({ ...metadata, answeredCard: card })?.answeredCard).toBeUndefined()
 })
 
-test('BERGA Autopilot senders carry explicit no-escalation instructions', () => {
+test('Berga Autopilot senders carry explicit no-escalation instructions', () => {
   const assisted = renderAttributedMessage(
     'ap-1',
     'Yes, run the tests.',
-    systemSender('berga-autopilot:assisted', 'BERGA Autopilot'),
+    systemSender('berga-autopilot:assisted', 'Berga Autopilot'),
   ).split('\n')[1]!
   const auto = renderAttributedMessage(
     'ap-2',
     'Please retry.',
-    systemSender('berga-autopilot:auto', 'BERGA Autopilot'),
+    systemSender('berga-autopilot:auto', 'Berga Autopilot'),
   ).split('\n')[1]!
   const assistedEnv = JSON.parse(assisted) as { instructions: string }
   const autoEnv = JSON.parse(auto) as { instructions: string }

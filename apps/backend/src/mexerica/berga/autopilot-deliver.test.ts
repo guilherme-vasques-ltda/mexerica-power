@@ -206,7 +206,7 @@ describe('BERGA autopilot assisted delivery', () => {
     expect(delivered.metadata).toMatchObject({
       version: 1,
       source: 'agent.resource',
-      sender: { type: 'system', id: 'berga-autopilot:assisted', displayName: 'BERGA Autopilot' },
+      sender: { type: 'system', id: 'berga-autopilot:assisted', displayName: 'Berga Autopilot' },
     })
     const metadata = parseMessageMetadata(delivered.metadata)!
     const instructions = resourceInstructions(metadata.sender.id)

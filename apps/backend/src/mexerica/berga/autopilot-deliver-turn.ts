@@ -202,7 +202,7 @@ export async function startClaimedTurn(
   const replyMessage: UIMessage = {
     id: messageId,
     role: 'user',
-    metadata: systemSender(senderId, 'BERGA Autopilot'),
+    metadata: systemSender(senderId, 'Berga Autopilot'),
     parts: [{ type: 'text', text: replyText }],
   }
   let resolveAccepted!: () => void

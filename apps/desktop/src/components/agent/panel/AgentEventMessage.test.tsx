@@ -109,7 +109,7 @@ test('only exact Autopilot resource senders get the corresponding badge', async 
       sender: {
         type: source === 'agent.resource' ? 'system' : 'user',
         id,
-        displayName: 'BERGA Autopilot',
+        displayName: 'Berga Autopilot',
       },
       source,
       sentAt: '2026-12-13T12:00:00.000Z',
@@ -119,7 +119,7 @@ test('only exact Autopilot resource senders get the corresponding badge', async 
     container.innerHTML = renderToStaticMarkup(
       createElement(AgentEventMessage, { metadata, text: 'Run only the tests.' }),
     )
-    assert.match(container.textContent ?? '', /BERGA Autopilot/)
+    assert.match(container.textContent ?? '', /Berga Autopilot/)
     assert.equal(container.querySelector('button')?.textContent, 'Run only the tests.')
 
     return [...container.querySelectorAll('span')]

@@ -459,7 +459,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
 
     await agentMessages().insertOne({
       ...ownerUserMessage(sessionId, messageId, 2, 'First delivery'),
-      metadata: systemSender('berga-autopilot:assisted', 'BERGA Autopilot'),
+      metadata: systemSender('berga-autopilot:assisted', 'Berga Autopilot'),
     })
     let launches = 0
     const post = sendRoute({
