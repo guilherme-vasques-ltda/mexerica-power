@@ -172,6 +172,7 @@ export const BOX_ISOLATION_FILES = {
   ].join('\n'),
   [HOST_UNIT]: [
     '[Unit]',
+    `ConditionPathIsMountPoint=${DATA}`,
     `Requires=${BUS} ${SECRET_SERVICE}`,
     `After=${BUS} ${SECRET_SERVICE}`,
     service(
