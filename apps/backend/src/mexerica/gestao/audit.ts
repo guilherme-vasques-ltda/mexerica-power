@@ -21,6 +21,8 @@ export type GestaoAuditEntry = {
   target?: GestaoAuditTarget
   /** Set when the target's account or team was erased and the link to it removed. */
   targetErased?: true
+  /** For a search: an HMAC of the term, so the same term can be followed but never read. */
+  termHmac?: string
   outcome: 'allowed' | 'refused' | 'failed'
   /** A category only, e.g. `no-grant` or `rate-limited`. */
   reason?: string

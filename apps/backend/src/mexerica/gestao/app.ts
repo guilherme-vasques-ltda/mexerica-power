@@ -10,24 +10,16 @@ import { logError } from '@/lib/observability'
 import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
 import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
-import { gestaoMe } from './contract'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
+import { createOperations, termHmacFor } from './operations'
 import { endGestaoSession } from './sessions'
 import { createSignInSteps } from './sign-in'
+import { WindowLimit } from './window-limit'
 
 import type { GestaoAuditEntry } from './audit'
-import type { GestaoDecision } from './authorize'
-import type { GestaoCapability } from './contract'
+import type { Operation } from './operations'
 import type { GestaoEntrySettings } from '@/config/mexerica-gestao'
 import type { Context } from 'hono'
-
-type Allowed = Extract<GestaoDecision, { ok: true }>
-
-type Operation = {
-  action: string
-  capability: GestaoCapability
-  run: (input: { decision: Allowed; token: string; now: Date }) => Promise<unknown>
-}
 
 const MAX_BODY = 32 * 1024
 
@@ -47,6 +39,10 @@ type Deps = {
   now?: () => Date
   /** Requests per operator per minute. */
   perMinute?: number
+  /** Searches per operator per 10 minutes. */
+  searchesPer10Minutes?: number
+  /** Doubles for what the operations read. */
+  data?: Pick<Parameters<typeof createOperations>[0], 'overview' | 'list' | 'find'>
 }
 
 type Vars = { correlationId: string }
@@ -63,12 +59,11 @@ export function createGestaoApp(deps: Deps) {
   const endSession = deps.endSession ?? endGestaoSession
   const nonces = deps.nonces ?? new NonceMemory()
   const now = deps.now ?? (() => new Date())
-  const perMinute = deps.perMinute ?? 120
-  const windows = new Map<string, { start: number; count: number }>()
+  const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
+  const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
-  const signInPerAddress = deps.signInPerAddress ?? 20
-  const signInWindows = new Map<string, { start: number; count: number }>()
+  const signInLimit = new WindowLimit(deps.signInPerAddress ?? 20, 10 * 60_000)
   const signIn = createSignInSteps({
     requestCode: deps.login?.requestCode ?? requestGestaoCode,
     verifyCode: deps.login?.verifyCode ?? verifyGestaoCode,
@@ -77,31 +72,15 @@ export function createGestaoApp(deps: Deps) {
   })
 
   /** The closed list. Keys are method and exact path; nothing else is served. */
-  const operations: Record<string, Operation> = {
-    'GET /v1/me': {
-      action: 'me.read',
-      capability: 'self.read',
-      run: ({ decision }) => Promise.resolve(gestaoMe(decision.operator)),
+  const operations: Record<string, Operation> = createOperations({
+    endSession,
+    termHmac: (term) => {
+      const key = deps.settings()?.channelKeys[0]
+
+      return key ? termHmacFor(key)(term) : ''
     },
-    'POST /v1/session/logout': {
-      action: 'session.end',
-      capability: 'self.read',
-      run: async ({ token, now: at }) => ({ ended: await endSession(token, at) }),
-    },
-  }
-
-  const overLimit = (operatorId: string, at: number) => {
-    const window = windows.get(operatorId)
-
-    if (!window || at - window.start >= 60_000) {
-      windows.set(operatorId, { start: at, count: 1 })
-
-      return false
-    }
-    window.count += 1
-
-    return window.count > perMinute
-  }
+    ...deps.data,
+  })
 
   const app = new Hono<{ Variables: Vars }>()
 
@@ -192,12 +171,7 @@ export function createGestaoApp(deps: Deps) {
     const at = now()
 
     if (step) {
-      const address = channel.clientIp ?? 'unknown'
-      const window = signInWindows.get(address)
-
-      if (!window || at.getTime() - window.start >= 10 * 60_000)
-        signInWindows.set(address, { start: at.getTime(), count: 1 })
-      else if (++window.count > signInPerAddress)
+      if (signInLimit.hit(channel.clientIp ?? 'unknown', at.getTime()))
         return step.action === 'session.code'
           ? c.json({ ok: true }, 202)
           : c.json({ error: { code: 'rate_limited' } }, 429)
@@ -244,23 +218,43 @@ export function createGestaoApp(deps: Deps) {
 
     if (!decision.capabilities.includes(operation.capability))
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
-    if (overLimit(decision.operator.id, at.getTime()))
-      return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
-    try {
-      await record({
-        ...base,
-        ...who,
-        at,
-        correlationId: c.get('correlationId'),
-        outcome: 'allowed',
-      })
-    } catch (error) {
-      logError('gestao.audit.unavailable', error)
+    const limited =
+      general.hit(decision.operator.id, at.getTime()) ||
+      (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime()))
 
-      return c.json({ error: { code: 'audit_unavailable' } }, 503)
+    if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
+    const correlationId = c.get('correlationId')
+    const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
+      try {
+        await record({ ...base, ...who, ...extra, at, correlationId, outcome: 'allowed' })
+
+        return true
+      } catch (error) {
+        logError('gestao.audit.unavailable', error)
+
+        return false
+      }
     }
+    const unavailable = () => c.json({ error: { code: 'audit_unavailable' } }, 503)
+    const input = { decision, token: channel.session ?? '', body: parsed, now: at }
 
-    return c.json(await operation.run({ decision, token: channel.session ?? '', now: at }))
+    // A change is recorded before it runs; a read runs first, so the record can say what it was
+    // about, and nothing it found leaves before the record is written.
+    if (operation.recordFirst && !(await allowed())) return unavailable()
+    const result = await operation.run(input)
+
+    if (result.status === 400) {
+      await refuse(c, 400, { ...base, ...who, reason: 'bad-request' }, 'bad_request')
+
+      return c.json(result.body, 400)
+    }
+    if (
+      !operation.recordFirst &&
+      !(await allowed({ target: result.target, termHmac: result.termHmac }))
+    )
+      return unavailable()
+
+    return c.json(result.body)
   })
 
   return { app, unsigned }

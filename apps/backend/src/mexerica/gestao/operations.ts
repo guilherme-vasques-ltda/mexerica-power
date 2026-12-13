@@ -1,0 +1,128 @@
+// The closed list of what the private entry answers once a request is signed, holds a session
+// and a grant. Each operation names its capability; searches have their own, smaller limit, and
+// are recorded with the term only as an HMAC, never in clear.
+import { createHmac, hkdfSync } from 'node:crypto'
+
+import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
+import { gestaoMe } from './contract'
+import { cachedGestaoOverview } from './overview'
+
+import type { GestaoAuditTarget } from './audit'
+import type { GestaoDecision } from './authorize'
+import type { GestaoCapability } from './contract'
+import type { endGestaoSession } from './sessions'
+
+type Allowed = Extract<GestaoDecision, { ok: true }>
+
+export type OperationResult = {
+  status?: 200 | 400
+  body: unknown
+  /** What the access record keeps about it, besides who and what. */
+  target?: GestaoAuditTarget
+  termHmac?: string
+}
+
+export type Operation = {
+  action: string
+  capability: GestaoCapability
+  /** A limit of its own, counted per operator, on top of the general one. */
+  limit?: 'search'
+  /** Written to the access record before it runs, because it changes something. */
+  recordFirst?: true
+  run: (input: {
+    decision: Allowed
+    token: string
+    body: Record<string, unknown>
+    now: Date
+  }) => Promise<OperationResult>
+}
+
+const BAD = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
+
+function date(value: unknown): Date | undefined | null {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?$/.test(value)) return null
+  const at = new Date(value)
+
+  return Number.isNaN(at.getTime()) ? null : at
+}
+
+/** Searches are recorded by an HMAC of the term: the same term can be followed, never read. */
+export function termHmacFor(channelKey: Buffer) {
+  const key = Buffer.from(hkdfSync('sha256', channelKey, '', 'gestao-audit-term', 32))
+
+  return (term: string) => createHmac('sha256', key).update(term.trim().toLowerCase()).digest('hex')
+}
+
+export function createOperations(deps: {
+  endSession: typeof endGestaoSession
+  termHmac: (term: string) => string
+  overview?: typeof cachedGestaoOverview
+  list?: typeof listGestaoAccounts
+  find?: typeof findGestaoAccount
+}): Record<string, Operation> {
+  const overview = deps.overview ?? cachedGestaoOverview
+  const list = deps.list ?? listGestaoAccounts
+  const find = deps.find ?? findGestaoAccount
+
+  return {
+    'GET /v1/me': {
+      action: 'me.read',
+      capability: 'self.read',
+      run: ({ decision }) => Promise.resolve({ body: gestaoMe(decision.operator) }),
+    },
+    'POST /v1/session/logout': {
+      action: 'session.end',
+      capability: 'self.read',
+      recordFirst: true,
+      run: async ({ token, now }) => ({ body: { ended: await deps.endSession(token, now) } }),
+    },
+    'GET /v1/overview': {
+      action: 'overview.read',
+      capability: 'overview.read',
+      run: async ({ now }) => ({ body: await overview(now) }),
+    },
+    'POST /v1/accounts/list': {
+      action: 'accounts.list',
+      capability: 'accounts.search',
+      limit: 'search',
+      run: async ({ body, now }) => {
+        const limit = body.limit ?? 50
+        const cursor = body.cursor ?? undefined
+        const createdFrom = date(body.createdFrom)
+        const createdTo = date(body.createdTo)
+
+        if (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1 || limit > 100)
+          return BAD('invalid_limit')
+        if (cursor !== undefined && typeof cursor !== 'string') return BAD('invalid_cursor')
+        try {
+          decodeCursor(cursor)
+        } catch {
+          return BAD('invalid_cursor')
+        }
+        if (createdFrom === null || createdTo === null) return BAD('invalid_filter')
+
+        return { body: await list({ filter: { createdFrom, createdTo }, limit, cursor }, now) }
+      },
+    },
+    'POST /v1/accounts/find': {
+      action: 'accounts.find',
+      capability: 'accounts.search',
+      limit: 'search',
+      run: async ({ body, now }) => {
+        const term =
+          typeof body.email === 'string' ? body.email : typeof body.id === 'string' ? body.id : ''
+
+        if (!term.trim() || term.length > 254) return BAD('invalid_term')
+        const by = typeof body.email === 'string' ? { email: term } : { id: term }
+        const account = await find(by, now)
+
+        return {
+          body: { account },
+          termHmac: deps.termHmac(term),
+          ...(account ? { target: { kind: 'account' as const, id: account.id } } : {}),
+        }
+      },
+    },
+  }
+}

@@ -22,6 +22,8 @@ export function setup(
     recordFails?: boolean
     perMinute?: number
     signInPerAddress?: number
+    searchesPer10Minutes?: number
+    data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
     sessions?: Record<string, LiveGestaoSession>
     grants?: Record<string, ActiveOperator>
   } = {},
@@ -77,6 +79,8 @@ export function setup(
     nonces: new NonceMemory(),
     now: () => NOW,
     perMinute: options.perMinute,
+    searchesPer10Minutes: options.searchesPer10Minutes,
+    data: options.data,
   })
 
   return { app, unsigned, entries, ended, codes, started }
