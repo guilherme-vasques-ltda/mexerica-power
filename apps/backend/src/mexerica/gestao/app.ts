@@ -9,6 +9,7 @@ import { logError } from '@/lib/observability'
 
 import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
+import { readLimited } from './body'
 import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
 import { createOperations, termHmacFor } from './operations'
@@ -41,6 +42,8 @@ type Deps = {
   perMinute?: number
   /** Searches per operator per 10 minutes. */
   searchesPer10Minutes?: number
+  /** Reads by id (records, usage, access) per operator per 10 minutes. */
+  readsPer10Minutes?: number
   /** Doubles for what the operations read. */
   data?: Pick<
     Parameters<typeof createOperations>[0],
@@ -64,6 +67,7 @@ export function createGestaoApp(deps: Deps) {
   const now = deps.now ?? (() => new Date())
   const general = new WindowLimit(deps.perMinute ?? 120, 60_000)
   const searches = new WindowLimit(deps.searchesPer10Minutes ?? 30, 10 * 60_000)
+  const reads = new WindowLimit(deps.readsPer10Minutes ?? 120, 10 * 60_000)
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
   const signInLimit = new WindowLimit(deps.signInPerAddress ?? 20, 10 * 60_000)
@@ -78,7 +82,8 @@ export function createGestaoApp(deps: Deps) {
   const operations: Record<string, Operation> = createOperations({
     endSession,
     termHmac: (term) => {
-      const key = deps.settings()?.channelKeys[0]
+      const entry = deps.settings()
+      const key = entry?.termKey ?? entry?.channelKeys[0]
 
       return key ? termHmacFor(key)(term) : ''
     },
@@ -157,9 +162,9 @@ export function createGestaoApp(deps: Deps) {
 
       if (!type.startsWith('application/json') || !Number.isFinite(length) || length > MAX_BODY)
         return c.json({ error: { code: 'bad_request' } }, 400)
-      const body = new Uint8Array(await c.req.arrayBuffer())
+      const body = await readLimited(c.req.raw, MAX_BODY)
 
-      if (body.byteLength > MAX_BODY || !bodyMatches(body, channel.bodyHash))
+      if (!body || !bodyMatches(body, channel.bodyHash))
         return c.json({ error: { code: 'bad_request' } }, 400)
       try {
         const value: unknown = JSON.parse(new TextDecoder().decode(body))
@@ -223,13 +228,19 @@ export function createGestaoApp(deps: Deps) {
       return refuse(c, 403, { ...base, ...who, reason: 'capability' }, 'forbidden')
     const limited =
       general.hit(decision.operator.id, at.getTime()) ||
-      (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime()))
+      (operation.limit === 'search' && searches.hit(decision.operator.id, at.getTime())) ||
+      (operation.limit === 'read' && reads.hit(decision.operator.id, at.getTime()))
 
     if (limited) return refuse(c, 429, { ...base, ...who, reason: 'rate-limited' }, 'rate_limited')
     const correlationId = c.get('correlationId')
     const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
       try {
-        await record({ ...base, ...who, ...extra, at, correlationId, outcome: 'allowed' })
+        // Only what the read found: no empty fields in the record.
+        const found = Object.fromEntries(
+          Object.entries(extra).filter(([, value]) => value !== undefined),
+        )
+
+        await record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' })
 
         return true
       } catch (error) {

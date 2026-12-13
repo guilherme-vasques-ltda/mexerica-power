@@ -29,8 +29,8 @@ export type OperationResult = {
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own, counted per operator, on top of the general one: searches and reads by id. */
-  limit?: 'search'
+  /** A limit of its own per operator, on top of the general one: searches, or reads by id. */
+  limit?: 'search' | 'read'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
   run: (input: {
@@ -55,7 +55,10 @@ function date(value: unknown): Date | undefined | null {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?$/.test(value)) return null
   const at = new Date(value)
 
-  return Number.isNaN(at.getTime()) ? null : at
+  // A day that does not exist (31 February) rolls over in Date: refuse it instead.
+  return Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== value.slice(0, 10)
+    ? null
+    : at
 }
 
 /** Searches are recorded by an HMAC of the term: the same term can be followed, never read. */
@@ -122,6 +125,7 @@ export function createOperations(deps: {
           return BAD('invalid_cursor')
         }
         if (createdFrom === null || createdTo === null) return BAD('invalid_filter')
+        if (createdFrom && createdTo && createdFrom >= createdTo) return BAD('invalid_filter')
 
         return { body: await list({ filter: { createdFrom, createdTo }, limit, cursor }, now) }
       },
@@ -148,7 +152,7 @@ export function createOperations(deps: {
     'POST /v1/accounts/read': {
       action: 'accounts.read',
       capability: 'accounts.read',
-      limit: 'search',
+      limit: 'read',
       run: async ({ body, now }) => {
         if (!isRecordId(body.id)) return BAD('invalid_id')
 
@@ -161,7 +165,7 @@ export function createOperations(deps: {
     'POST /v1/teams/read': {
       action: 'teams.read',
       capability: 'teams.read',
-      limit: 'search',
+      limit: 'read',
       run: async ({ body }) => {
         if (!isRecordId(body.id)) return BAD('invalid_id')
 
@@ -171,7 +175,7 @@ export function createOperations(deps: {
     'POST /v1/usage/read': {
       action: 'usage.read',
       capability: 'usage.read',
-      limit: 'search',
+      limit: 'read',
       run: async ({ body, now }) => {
         const subject = subjectOf(body)
 
@@ -183,7 +187,7 @@ export function createOperations(deps: {
     'POST /v1/access/read': {
       action: 'access.read',
       capability: 'sessions.read',
-      limit: 'search',
+      limit: 'read',
       run: async ({ body, now }) => {
         const subject = subjectOf(body)
 
@@ -228,6 +232,7 @@ export function createOperations(deps: {
           return BAD('invalid_limit')
         if ([from, to, operatorId, action, outcome, target, before].includes(null))
           return BAD('invalid_filter')
+        if (from && to && from >= to) return BAD('invalid_filter')
 
         return {
           body: await audit({
