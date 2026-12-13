@@ -16,6 +16,7 @@ import { useBoxSetup } from './useBoxSetup'
 import { useBoxUsage } from './useBoxUsage'
 import { useNewBox } from './useNewBox'
 
+import type { BoxMode } from '../../api/box-types'
 import type { InstaboxAccount } from '../../api/device-types'
 import type { BoxRental } from '../../mexerica/box-rental'
 import type { RuntimeInstance } from '../../types/runtime'
@@ -32,6 +33,7 @@ export function BoxAgentForm({
   accounts,
   deployment,
   available,
+  creationMode,
   deviceId,
   onDeviceId,
   rental,
@@ -42,6 +44,7 @@ export function BoxAgentForm({
   accounts: InstaboxAccount[]
   deployment: boolean
   available: boolean
+  creationMode?: BoxMode
   deviceId: string | null
   onDeviceId: (id: string | null) => void
   rental: BoxRental
@@ -88,7 +91,12 @@ export function BoxAgentForm({
             <p className="text-[12.5px] leading-5 text-secondary">{NEW_BOX_DESCRIPTION}</p>
           )}
           <div inert={rentalPhase !== 'idle'}>
-            <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
+            <NewBoxFields
+              box={newBox}
+              className="space-y-5"
+              creationMode={creationMode}
+              onPlanChanged={reloadUsage}
+            />
           </div>
         </>
       )}
