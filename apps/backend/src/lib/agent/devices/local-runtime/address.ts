@@ -21,6 +21,7 @@ function validInstance(provider: LocalAgentProvider, id?: string) {
 }
 
 const URL_SCHEME = 'nuphos-device:'
+const ENGINE_BOX_SCHEME = 'nuphos-engine-box:'
 const SEGMENT = /^[A-Za-z0-9-]{1,128}$/u
 
 /** A local agent's id in a team's runtime list: owner, device and provider, never a team. */
@@ -68,7 +69,12 @@ export function isLocalRuntimeId(runtimeId: string | undefined): boolean {
  * The address a conversation is pinned to. It names no host: the backend reaches
  * the runtime only through the tunnel its computer holds open.
  */
-export function localRuntimeUrl(ref: LocalAgentRef, teamId: string, actorId = ref.userId): string {
+export function localRuntimeUrl(
+  ref: LocalAgentRef,
+  teamId: string,
+  actorId = ref.userId,
+  engineInstallationId?: string,
+): string {
   if (!validInstance(ref.provider, ref.instanceId)) throw new Error('Invalid agent instance id')
   const query = new URLSearchParams({ team: teamId })
 
@@ -77,12 +83,14 @@ export function localRuntimeUrl(ref: LocalAgentRef, teamId: string, actorId = re
 
   if (ref.provider !== DEFAULT_PROVIDER) query.set('provider', ref.provider)
   if (ref.instanceId) query.set('instance', ref.instanceId)
+  if (engineInstallationId) query.set('installation', engineInstallationId)
+  const scheme = engineInstallationId ? ENGINE_BOX_SCHEME : URL_SCHEME
 
-  return `${URL_SCHEME}//runtime/${encodeURIComponent(ref.userId)}/${encodeURIComponent(ref.deviceId)}?${query.toString()}`
+  return `${scheme}//runtime/${encodeURIComponent(ref.userId)}/${encodeURIComponent(ref.deviceId)}?${query.toString()}`
 }
 
 export function isLocalRuntimeUrl(url: string): boolean {
-  return url.startsWith(`${URL_SCHEME}//`)
+  return url.startsWith(`${URL_SCHEME}//`) || url.startsWith(`${ENGINE_BOX_SCHEME}//`)
 }
 
 /** A computer's address without who is acting on it: the same agent whoever sends. */
@@ -105,7 +113,8 @@ export function sameRuntimeUrl(a: string | undefined, b: string | undefined): bo
 
 export function parseLocalRuntimeUrl(
   url: string,
-): (LocalAgentRef & { teamId: string; actorId: string }) | undefined {
+):
+  (LocalAgentRef & { teamId: string; actorId: string; engineInstallationId?: string }) | undefined {
   if (!isLocalRuntimeUrl(url)) return undefined
   try {
     const parsed = new URL(url)
@@ -116,11 +125,16 @@ export function parseLocalRuntimeUrl(
     const teamId = parsed.searchParams.get('team')
     const actorId = parsed.searchParams.get('actor') ?? userId
     const rawProvider = parsed.searchParams.get('provider')
+    const engineInstallationId = parsed.searchParams.get('installation')
 
     const provider =
       rawProvider === ENGINE ? ENGINE : localProvider(rawProvider ?? DEFAULT_PROVIDER)
 
     if (!provider) return undefined
+    if (parsed.protocol === ENGINE_BOX_SCHEME) {
+      if (provider !== ENGINE || !engineInstallationId?.trim() || engineInstallationId.length > 128)
+        return undefined
+    } else if (engineInstallationId !== null) return undefined
     const instanceId = parsed.searchParams.get('instance')
 
     if (!validInstance(provider, instanceId ?? undefined)) return undefined
@@ -128,7 +142,15 @@ export function parseLocalRuntimeUrl(
     if (rest.length || !userId || !deviceId || !teamId || !actorId) return undefined
     if (![userId, deviceId, teamId, actorId].every((part) => SEGMENT.test(part))) return undefined
 
-    return { userId, deviceId, teamId, actorId, provider, ...(instanceId ? { instanceId } : {}) }
+    return {
+      userId,
+      deviceId,
+      teamId,
+      actorId,
+      provider,
+      ...(instanceId ? { instanceId } : {}),
+      ...(engineInstallationId ? { engineInstallationId } : {}),
+    }
   } catch {
     return undefined
   }

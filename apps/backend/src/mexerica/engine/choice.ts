@@ -3,7 +3,7 @@ import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
 
-import { ENGINE } from './report'
+import { ENGINE, ISOLATED_BOX_MODE } from './report'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
@@ -28,7 +28,7 @@ export function assertBotPlacement(
   if (provider !== ENGINE || local?.provider !== ENGINE || via !== 'new_bot') throw unavailable()
 }
 
-export function requireLiveTarget(target: RuntimeInstance, owner: string) {
+export function requireLiveTarget(target: RuntimeInstance, owner: string, allowBox = false) {
   requireEngineEnabled()
   const local = target.local
   const address = parseLocalRuntimeId(target.id)
@@ -40,7 +40,13 @@ export function requireLiveTarget(target: RuntimeInstance, owner: string) {
     target.status !== 'active' ||
     local.ownerUserId !== owner ||
     local.shared ||
-    local.box ||
+    (local.box &&
+      !(
+        allowBox &&
+        target.provider === ENGINE &&
+        local.box.mode === ISOLATED_BOX_MODE &&
+        local.engine?.box
+      )) ||
     !local.online ||
     local.signedIn !== true ||
     local.probeError ||
@@ -55,7 +61,7 @@ export function requireLiveTarget(target: RuntimeInstance, owner: string) {
 }
 
 export function requireEmbedded(target: RuntimeInstance, owner: string) {
-  const { engine } = requireLiveTarget(target, owner)
+  const { engine } = requireLiveTarget(target, owner, true)
 
   if (target.provider !== ENGINE || engine?.origin !== 'embedded' || !engine.model || !engine.kind)
     throw unavailable()

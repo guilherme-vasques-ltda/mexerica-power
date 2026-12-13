@@ -1,10 +1,7 @@
 import { config } from '@/config'
 import { getConversationPreviewAttachment, isConversationArchived } from '@/lib/agent/db'
 import { sameRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
-import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
-import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
-import { holderChannel, parseJson } from '@/lib/agent/devices/local-runtime/protocol'
+import { untilOnline } from '@/lib/agent/devices/local-runtime/transport-presence'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
@@ -26,40 +23,7 @@ export const REATTACH_DELAYS_MS = config.agent.sessionReattachDelaysMs
 type Sleep = (ms: number) => Promise<void>
 const sleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-/** Whether the computer holding a local runtime is online now; a cloud runtime always is. */
-export async function isOnline(url: string): Promise<boolean> {
-  const computer = parseLocalRuntimeUrl(url)
-
-  return !computer || Boolean(await runtimePresenceStore().get(computer.userId, computer.deviceId))
-}
-
-/**
- * Resolves once the computer holding a local runtime is online: at once while
- * its tunnel is open, else at that tunnel's next heartbeat. A cloud runtime has
- * no such signal and resolves at once.
- */
-export async function untilOnline(url: string): Promise<void> {
-  const computer = parseLocalRuntimeUrl(url)
-
-  if (!computer) return
-  let online = () => {}
-  const back = new Promise<void>((resolve) => {
-    online = resolve
-  })
-  const stop = await tunnelBus().subscribe(
-    holderChannel(computer.userId, computer.deviceId),
-    (raw) => {
-      if (parseJson<{ t?: string }>(raw)?.t === 'ping') online()
-    },
-  )
-
-  try {
-    if (await isOnline(url)) return
-    await back
-  } finally {
-    stop()
-  }
-}
+export { isOnline, untilOnline } from '@/lib/agent/devices/local-runtime/transport-presence'
 
 /**
  * Ends a transcript a lost transport left open, once the session could not get
@@ -222,7 +186,8 @@ export async function reattachAfterTransportLoss(
   session: TeamSession,
   transport: TeamPreviewClient,
   delays: number[] = REATTACH_DELAYS_MS,
-  wait: Sleep = (ms) => sleep(ms).then(() => untilOnline(session.endpoint.url)),
+  wait: Sleep = (ms) =>
+    sleep(ms).then(() => untilOnline(session.endpoint.tunnelUrl ?? session.endpoint.url)),
 ): Promise<boolean> {
   if (session.reattaching) return false
   session.reattaching = transport
