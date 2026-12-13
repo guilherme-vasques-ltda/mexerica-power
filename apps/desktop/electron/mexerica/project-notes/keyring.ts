@@ -2,51 +2,24 @@
 // their own devices open. C1: it is wrapped only for enrolled personal devices whose fingerprint
 // this app saw: itself, or one the person compared on screen. A computer that reads on someone's
 // behalf, or a key the server swapped into the device list, never gets it.
-import { createHmac } from 'node:crypto'
-
 import { atlasErrorInfo } from '../../atlas/error.ts'
 import { call } from '../../atlas/client.ts'
 import { fingerprint, open, publicKeyFromPrivate, seal, wrap } from '../../vault/crypto.ts'
 import { allItems, devices, fail, item, itemKey, loadDevice } from '../../vault/vault.ts'
 
+import { keepKeyring, keptKeyring } from './key-cache.ts'
+import { keyCheck, keyCode, parseKeyring } from './keyring-format.ts'
 import { localState } from './local-state.ts'
 import { keyringItem } from './reserved.ts'
 import { newNoteKey } from './seal.ts'
 
+import type { Keyring } from './keyring-format.ts'
 import type { LocalState } from './local-state.ts'
 import type { PrivateKeyState } from '../../../src/mexerica/projects/private-contract.ts'
 import type { RemoteDevice } from '../../vault/vault.ts'
 
-/**
- * Every key the person still uses here, so a rotation never strands a note; a key no note uses any
- * more leaves `keys` for `retired`, with a check only its holder could compute. `readers` are the
- * devices it was wrapped for, sealed with it, so the server cannot hide that one of them left.
- */
-export type Keyring = {
-  current: string
-  keys: Record<string, string>
-  retired?: Record<string, string>
-  readers?: string[]
-}
-
-const hmac = (key: string, label: string) =>
-  createHmac('sha256', Buffer.from(key, 'base64')).update(label)
-
-/** Proves a key was known without revealing it: kept locally and in `retired`. */
-export const keyCheck = (key: string) =>
-  hmac(key, 'mexerica-project-note/key-check/v1').digest('base64url')
-
-/**
- * What a person compares between two of their devices before a new one trusts the keyring, in the
- * Vault's fingerprint format. Matching it means knowing the key, which the server never does.
- */
-export function keyCode(ring: Keyring): string {
-  const hex = hmac(ring.keys[ring.current] ?? '', 'mexerica-project-note/key-code/v1')
-    .digest('hex')
-    .toUpperCase()
-
-  return [0, 4, 8, 12, 16].map((at) => hex.slice(at, at + 4)).join('-')
-}
+export { keyCheck, keyCode } from './keyring-format.ts'
+export type { Keyring } from './keyring-format.ts'
 
 type Read =
   | { state: Exclude<PrivateKeyState, 'ready' | 'unverified'> }
@@ -54,7 +27,6 @@ type Read =
   | { state: 'ready'; ring: Keyring; updatedAt: string; deviceIds: string[]; code: string }
 
 const TEAM = /^[A-Za-z0-9_-]{1,64}$/u
-const KEY_ID = /^[A-Za-z0-9_-]{8,64}$/u
 
 export function checkTeam(teamId: string): string {
   if (!TEAM.test(teamId)) throw fail('Invalid team')
@@ -67,48 +39,6 @@ export const notesBase = (teamId: string) =>
   `/teams/${encodeURIComponent(checkTeam(teamId))}/mexerica-projects`
 
 export const errorCode = (error: unknown) => atlasErrorInfo(error).code
-
-/** The keyring's bytes as one this app can use, or null for anything else. */
-function parseKeyring(raw: string): Keyring | null {
-  let ring: Partial<Keyring> | null
-
-  try {
-    ring = JSON.parse(raw) as Partial<Keyring> | null
-  } catch {
-    return null
-  }
-  const keys = ring?.keys
-
-  if (
-    !ring ||
-    typeof ring.current !== 'string' ||
-    !keys ||
-    typeof keys !== 'object' ||
-    typeof keys[ring.current] !== 'string' ||
-    !Object.entries(keys).every(
-      ([id, key]) =>
-        KEY_ID.test(id) && typeof key === 'string' && Buffer.from(key, 'base64').length === 32,
-    )
-  )
-    return null
-  const retired =
-    ring.retired && typeof ring.retired === 'object'
-      ? Object.fromEntries(
-          Object.entries(ring.retired).filter(([, check]) => typeof check === 'string'),
-        )
-      : undefined
-
-  const readers = Array.isArray(ring.readers)
-    ? ring.readers.filter((id): id is string => typeof id === 'string')
-    : undefined
-
-  return {
-    current: ring.current,
-    keys: { ...keys },
-    ...(retired ? { retired } : {}),
-    ...(readers ? { readers } : {}),
-  }
-}
 
 /** One look at the vault's devices for an operation: this device and who may hold the key. */
 export type DeviceView = {
@@ -147,7 +77,8 @@ export async function deviceView(local?: LocalState): Promise<DeviceView | null>
 }
 
 type Opened =
-  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified'> }
+  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified' | 'changed'> }
+  | { state: 'changed'; updatedAt: string }
   | { state: 'opened'; ring: Keyring; updatedAt: string; deviceIds: string[] }
 
 async function openKeyring(teamId: string, view: DeviceView | null): Promise<Opened> {
@@ -167,7 +98,7 @@ async function openKeyring(teamId: string, view: DeviceView | null): Promise<Ope
   } catch (error) {
     if (errorCode(error) !== undefined) throw error
   }
-  if (!ring) return { state: 'changed' }
+  if (!ring) return { state: 'changed', updatedAt: summary.updatedAt }
 
   return { state: 'opened', ring, updatedAt: summary.updatedAt, deviceIds: summary.deviceIds }
 }
@@ -178,27 +109,70 @@ async function openKeyring(teamId: string, view: DeviceView | null): Promise<Ope
  * it. On a first contact this app has seen no key yet, and the server could have wrapped one of
  * its own for this device, so the person first compares its code with another of their devices.
  */
-export async function readKeyring(teamId: string, given?: DeviceView | null): Promise<Read> {
+export async function readKeyring(
+  teamId: string,
+  given?: DeviceView | null,
+  restored = false,
+): Promise<Read> {
   const view = given === undefined ? await deviceView() : given
 
   if (!view) return { state: 'noDevice' }
   const opened = await openKeyring(teamId, view)
-
-  if (opened.state !== 'opened') return opened
-  const { ring } = opened
   const known = view.local.keys[teamId] ?? {}
 
-  if (!Object.keys(known).length) return { state: 'unverified', code: keyCode(ring) }
-  const kept = Object.entries(known).every(
+  if (opened.state === 'opened' && !Object.keys(known).length)
+    return { state: 'unverified', code: keyCode(opened.ring) }
+  if (opened.state === 'opened' && holds(opened.ring, known)) {
+    await remember(view.local, teamId, opened.ring)
+
+    return { ...opened, state: 'ready', code: keyCode(opened.ring) }
+  }
+  // Overwritten (unreadable, or missing a key this app saw) or removed by another client: write
+  // back the copy this device kept, once, instead of losing the key to the private notes.
+  const seen =
+    opened.state === 'opened' || opened.state === 'changed'
+      ? opened.updatedAt
+      : opened.state === 'none'
+        ? null
+        : undefined
+
+  if (seen !== undefined && !restored && Object.keys(known).length) {
+    if (await restore(teamId, view, known, seen)) return readKeyring(teamId, view, true)
+  }
+
+  return opened.state === 'opened' ? { state: 'changed' } : { state: opened.state }
+}
+
+/** Every key this app saw is in the ring, or retired with the check only its holder computes. */
+function holds(ring: Keyring, known: Record<string, string>) {
+  return Object.entries(known).every(
     ([id, check]) =>
       (ring.keys[id] !== undefined && keyCheck(ring.keys[id]) === check) ||
       ring.retired?.[id] === check,
   )
+}
 
-  if (!kept) return { state: 'changed' }
-  await remember(view.local, teamId, ring)
+async function restore(
+  teamId: string,
+  view: DeviceView,
+  known: Record<string, string>,
+  seen: string | null,
+): Promise<boolean> {
+  const kept = await keptKeyring(teamId).catch(() => null)
 
-  return { ...opened, state: 'ready', code: keyCode(ring) }
+  if (!kept || !holds(kept, known)) return false
+  const keys = Object.fromEntries(
+    Object.entries(kept.keys).filter(([id]) => !kept.retired?.[id] || id === kept.current),
+  )
+
+  try {
+    await writeKeyring(teamId, { ...kept, keys }, seen, view)
+  } catch (error) {
+    if (errorCode(error) === 'vault_item_changed') return false
+    throw error
+  }
+
+  return true
 }
 
 /** The person compared the keyring's code with another of their devices: trust it from now on. */
@@ -215,6 +189,7 @@ async function remember(local: LocalState, teamId: string, ring: Keyring) {
   const known = local.keys[teamId] ?? {}
 
   if (Object.keys(ring.keys).every((id) => known[id])) return
+  await keepKeyring(teamId, ring)
   await local.save({
     keys: {
       [teamId]: Object.fromEntries(

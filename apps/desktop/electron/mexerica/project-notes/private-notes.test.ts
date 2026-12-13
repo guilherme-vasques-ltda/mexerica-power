@@ -432,8 +432,14 @@ test('C2: letting one more device read keeps a departed reader until a rotation'
   )
 })
 
-test('a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
+/** This device without its kept copy of the keyring, as one that never wrote it. */
+const dropKeptCopy = () => {
+  for (const key of [...keychain.keys()]) if (key.includes('#project-notes/')) keychain.delete(key)
+}
+
+test('without a kept copy, a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  dropKeptCopy()
   const name = keyringName(TEAM)
   const swappedKey = generateDeviceKey().privateKey
   const forged = {
@@ -560,8 +566,9 @@ test('first contact: the code matches the one a device that holds the key shows,
   assert.notEqual((await notes.listPrivate(TEAM, PROJECT)).code, shown)
 })
 
-test('a corrupt keyring falls into the refusal, as unreadable bytes or as text that is not one', async () => {
+test('without a kept copy, a corrupt keyring falls into the refusal, as unreadable bytes or as text that is not one', async () => {
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  dropKeptCopy()
   const name = keyringName(TEAM)
   const item = backend.items.get(name) as Item
   const itemKey = unwrap(item.keys[0]?.wrapped as string, name, self.privateKey)
@@ -598,4 +605,53 @@ test('one look at the vault devices per operation', async () => {
   backend.calls = []
   await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
   assert.equal(backend.calls.filter((c) => c === 'GET /vault/devices').length, 1)
+})
+
+test('a keyring another client overwrote is written back from the copy this device kept', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const name = keyringName(TEAM)
+  const before = ringOf(self.privateKey, self.device.id)
+  const item = backend.items.get(name) as Item
+  const itemKey = randomBytes(32)
+
+  // A generic vault client saves some other value under the keyring's name, wrapped for this device.
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  assert.notEqual(backend.items.get(name)?.ciphertext, item.ciphertext)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  const after = ringOf(self.privateKey, self.device.id)
+
+  assert.equal(after.current, before.current)
+  assert.deepEqual(after.keys, before.keys)
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  assert.equal(backend.notes.size, 2)
+})
+
+test('a keyring another client removed is written back too', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const before = ringOf(self.privateKey, self.device.id)
+
+  backend.items.delete(keyringName(TEAM))
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.deepEqual(ringOf(self.privateKey, self.device.id).keys, before.keys)
 })
