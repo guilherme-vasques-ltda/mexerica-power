@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/backend/bunfig.toml
   - id: openwiki-source-b20c951a81d630a7bb71e01e
     resource: repo://apps/backend/src/test-preload.ts
+  - id: openwiki-source-57688eb46b04792ca7423b5e
+    resource: repo://apps/desktop/electron/main/app-paths.test.ts
+  - id: openwiki-source-4b70f331f2e90d5ca23cc156
+    resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
@@ -23,6 +27,8 @@ sources:
     resource: repo://scripts/e2e/acp-fixture.mjs
   - id: openwiki-source-eabd9b804e4f0f709619a8b9
     resource: repo://scripts/e2e/playwright.config.ts
+  - id: openwiki-source-1e5adbb7a66e5a5cc0619ae9
+    resource: repo://scripts/e2e/run-vault-entries.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -78,6 +84,10 @@ unsuccessfully if any file failed.
   against a dedicated account (see [Android](../clients/android.md#tests)).
 
 ## End-to-end scenarios
+
+`bun run e2e:vault-entries` exercises Desktop against a real backend, including
+creation, search, reveal, clipboard clearing, editing, deletion and key rotation
+after device removal. Desktop prints its profile path only under the test harness.
 
 `bun run e2e` invokes Playwright via `scripts/e2e/playwright.config.ts`.
 Choose a chain, e.g. `bun run e2e scripts/e2e/chains/1.ts`. The configuration
