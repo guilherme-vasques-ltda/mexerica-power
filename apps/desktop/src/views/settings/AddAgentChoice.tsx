@@ -51,12 +51,15 @@ export function Choice({
 /** Add computer's first step: a computer rented from Nuphos or your own. */
 export function AddAgentChoices({
   boxAvailable,
+  teamAccountOnly = false,
   footer,
   onCloud,
   onJoin,
   onCancel,
 }: {
   boxAvailable: boolean
+  /** Boxes go only on the team's own instabox account, billed by instabox. */
+  teamAccountOnly?: boolean
   footer: HTMLElement | null
   onCloud: () => void
   /** Connect your own machine: shows a one-time join command. */
@@ -68,8 +71,16 @@ export function AddAgentChoices({
       {boxAvailable && (
         <Choice
           icon={<Box className="h-4 w-4" />}
-          title={t('Rent a computer from Nuphos')}
-          description={RENTED_COMPUTER_DESCRIPTION}
+          title={
+            teamAccountOnly
+              ? t('Computer on your instabox account')
+              : t('Rent a computer from Nuphos')
+          }
+          description={
+            teamAccountOnly
+              ? t("A computer on your team's instabox account, billed by instabox.")
+              : RENTED_COMPUTER_DESCRIPTION
+          }
           onClick={onCloud}
         />
       )}

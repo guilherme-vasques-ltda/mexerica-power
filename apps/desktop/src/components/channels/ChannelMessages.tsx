@@ -6,6 +6,7 @@ import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState } fro
 import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
+import { readableRefText } from '../../mexerica/entity-refs/text'
 import { copyTransferImage } from '../agent/panel/copyTransferImage'
 import { renderAtlasMentionLink, renderMemberMentionLink } from '../agent/panel/messageInlineLinks'
 import { AGENT_MENTION } from '../agent/panel/messageMentionText'
@@ -225,7 +226,7 @@ export function ChannelMessages({
         x: event.clientX,
         y: event.clientY,
         selection,
-        text: textOf(message),
+        text: readableRefText(textOf(message)),
         ...(reply ? { reply } : {}),
         ...(copyImage ? { copyImage } : {}),
       })

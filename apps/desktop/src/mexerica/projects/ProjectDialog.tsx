@@ -15,9 +15,10 @@ import { queryClient } from '../../lib/query/client'
 
 import { createProject, removeProject, updateProject } from './client'
 import { PROJECT_LIMITS, isBranchName } from './contract'
-import { refreshProjects } from './queries'
+import { refreshProjects, useProjectNotesEnabled } from './queries'
 import { RepoList } from './RepoList'
 import { WhoSees } from './WhoSees'
+import { ProjectNotes } from './ProjectNotes'
 
 import type { ProjectDraft, ServerProject } from './contract'
 
@@ -40,6 +41,7 @@ export function ProjectDialog({
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const editable = !project || project.canEdit
+  const notesEnabled = useProjectNotesEnabled(teamId)
   const [draft, setDraft] = useState<ProjectDraft>(
     project
       ? {
@@ -164,6 +166,11 @@ export function ProjectDialog({
           onChange={change}
         />
       </fieldset>
+      {project && notesEnabled && (
+        <div className="px-5 pb-3 text-[13px] text-main">
+          <ProjectNotes teamId={teamId} projectId={project.id} />
+        </div>
+      )}
       {removing && project && (
         <AppAlertDialog
           open

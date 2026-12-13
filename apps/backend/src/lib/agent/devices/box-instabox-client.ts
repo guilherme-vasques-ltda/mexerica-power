@@ -7,6 +7,7 @@ import { InstaboxAuthError, InstaboxError, InstaboxQuotaError } from '@insforge/
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { boxTeamAccountOnly } from '@/mexerica/box-team-account'
 import { installerSignatureCheck, publishedCliInstaller } from '@/mexerica/join-command'
 
 import { killMachine, listMachines, machineState } from './instabox-machines'
@@ -202,7 +203,7 @@ export function requireBackendUrl(): string {
 
 /** Starting an existing Box installs nothing, so it needs no installer. */
 export function boxesReachable(): boolean {
-  return config.box.instabox !== null && boxBackendUrl() !== undefined
+  return (config.box.instabox !== null || boxTeamAccountOnly()) && boxBackendUrl() !== undefined
 }
 
 /** Ordering or updating a Box installs the CLI, so it also needs the Mexerica installer. */

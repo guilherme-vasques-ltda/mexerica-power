@@ -114,7 +114,7 @@ export function service(
   }
 
   const logo = URL.parse(row.meta.logo)
-  const category = catalogCategory(row.meta.categories)
+  const category = catalogCategory(row.meta.categories, row.slug)
 
   return [
     {

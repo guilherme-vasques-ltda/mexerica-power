@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The live objects a post names (#6602): read from its parts and its links, and
 // what each says of itself now.
-import { t } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
+import { REF_SCHEME, scheduleText } from '../../mexerica/entity-refs/text.ts'
 import { outsideFences } from '../agent/panel/messageMentionText.ts'
 
 import type { AgentPersistedMessage } from '../../api/agent-types'
@@ -22,12 +24,12 @@ export function entityRefsOf(message: AgentPersistedMessage): EntityRef[] {
 const REF_HREF = '#ref:'
 // An ObjectId, UUID or tool call id, as long as resolve takes; any other link stays a link.
 const REF = '(todo|trigger|decision|thread)/([\\w-]{1,100})'
-const NUPHOS_LINK = new RegExp(`\\]\\(nuphos://${REF}\\)`, 'g')
+const NUPHOS_LINK = new RegExp(`\\]\\(${REF_SCHEME}://${REF}\\)`, 'g')
 const REF_LINK = new RegExp(`^${REF_HREF}${REF}$`)
 
 /** Text's `[title](nuphos://<kind>/<id>)` links, as links the chat draws as chips. */
 export function linkEntityRefs(text: string): string {
-  if (!text.includes('nuphos://')) return text
+  if (!/(?:nuphos|mexerica):\/\//.test(text)) return text
 
   return outsideFences(text, (prose) => prose.replace(NUPHOS_LINK, `](${REF_HREF}$1/$2)`))
 }
@@ -52,15 +54,16 @@ type Accessible = Extract<ResolvedEntityRef, { accessible: true }>
 
 const DAY_MS = 86_400_000
 const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
-const time = (at: Date) => at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-const date = (at: Date) => at.toLocaleDateString([], { month: 'short', day: 'numeric' })
+const time = (at: Date) => at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' })
+const date = (at: Date) => at.toLocaleDateString(locale, { month: 'short', day: 'numeric' })
 
 /** "Due today, 5:00 PM", the weekday within a week ("Fri, 10:00 AM"), otherwise the date. */
 function dueLabel(at: Date, now: number) {
   const days = Math.round((startOfDay(at.getTime()) - startOfDay(now)) / DAY_MS)
 
   if (days === 0) return t('Due today, {time}', { time: time(at) })
-  if (days > 0 && days < 7) return `${at.toLocaleDateString([], { weekday: 'short' })}, ${time(at)}`
+  if (days > 0 && days < 7)
+    return `${at.toLocaleDateString(locale, { weekday: 'short' })}, ${time(at)}`
 
   return date(at)
 }
@@ -94,7 +97,7 @@ export function entityState(
     }
     case 'trigger': {
       const status = { active: t('Active'), paused: t('Paused') }[ref.status] ?? t('Ended')
-      const state = [ref.scheduleLabel, status].filter(Boolean).join(' · ')
+      const state = [scheduleText(ref, locale), status].filter(Boolean).join(' · ')
 
       return ref.status === 'paused' ? { kind, state, tone: 'warning' } : quiet(state)
     }
@@ -110,7 +113,7 @@ export function entityState(
 
       if (ref.status === 'archived') return quiet(t('Archived'))
 
-      // A Task at rest is done; a Bot at rest is simply there.
-      return quiet(ref.bot ? undefined : t('Done'))
+      // At rest says nothing of how its last run went; a Bot at rest is simply there.
+      return quiet(ref.bot ? undefined : t('Not running'))
   }
 }

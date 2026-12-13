@@ -28,7 +28,13 @@ async function readDeviceList(
   stillCurrent(account)
   if (!Array.isArray(list?.devices)) throw new Error('Invalid device list')
 
-  return { ...list, boxAvailable: approved && list.boxAvailable === true }
+  const { boxTeamAccountOnly, ...rest } = list
+
+  return {
+    ...rest,
+    boxAvailable: approved && list.boxAvailable === true,
+    ...(approved && boxTeamAccountOnly === true ? { boxTeamAccountOnly: true } : {}),
+  }
 }
 
 export async function listAgentDevices(options?: AgentDeviceListOptions): Promise<AgentDeviceList> {
@@ -38,7 +44,9 @@ export async function listAgentDevices(options?: AgentDeviceListOptions): Promis
 export async function requireBoxes(): Promise<SignedIn> {
   const account = await signedIn()
 
-  if (!isApprovedBoxOrigin(account.api) || !(await readDeviceList(account)).boxAvailable)
+  const list = isApprovedBoxOrigin(account.api) ? await readDeviceList(account) : null
+
+  if (!list?.boxAvailable && !list?.boxTeamAccountOnly)
     throw new Error('Cloud computers are not available on this server')
 
   return account
