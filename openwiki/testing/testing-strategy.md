@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/backend/bunfig.toml
   - id: openwiki-source-b20c951a81d630a7bb71e01e
     resource: repo://apps/backend/src/test-preload.ts
+  - id: openwiki-source-57688eb46b04792ca7423b5e
+    resource: repo://apps/desktop/electron/main/app-paths.test.ts
+  - id: openwiki-source-4b70f331f2e90d5ca23cc156
+    resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
@@ -23,6 +27,8 @@ sources:
     resource: repo://scripts/e2e/acp-fixture.mjs
   - id: openwiki-source-eabd9b804e4f0f709619a8b9
     resource: repo://scripts/e2e/playwright.config.ts
+  - id: openwiki-source-1e5adbb7a66e5a5cc0619ae9
+    resource: repo://scripts/e2e/run-vault-entries.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -30,9 +36,9 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 Every app has its own test runner, and CI runs only the suites a change can
 affect (see [Repository tooling](../architecture/repository-layout-and-tooling.md#ci-workflow-set)).
-This fork's own pull-request check, `mexerica-pr-checks.yml`, runs typecheck
-and lint on GitHub-hosted runners and keeps the backend and Desktop suites in a
-separate `heavy-tests` job meant for an isolated runner.
+When selected by changed paths, the required jobs in `mexerica-pr-checks.yml`
+run backend unit tests and Desktop unit and component tests alongside typecheck
+and lint. The separate optional `heavy-tests` job is not part of that verdict.
 Repository tooling has its own Node tests (`bun run test` at the root).
 
 | Area                    | Runner                               | Where                                                                                        |
@@ -51,7 +57,9 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 ## Backend
 
 Run `bun run typecheck`, `bun run lint` and `bun test` in `apps/backend`.
-Use separate processes for suites with conflicting module mocks. MongoDB
+The required job splits shared tests into four groups. Suites with conflicting
+module mocks, app imports and `run-frames.test.ts` run separately. This job
+does not exercise MongoDB integration tests or the Redis-only suite. MongoDB
 integration tests need a replica set for transactions. The inherited `ci.yml`
 describes additional jobs, not a guarantee that they ran for a particular PR.
 
@@ -65,6 +73,8 @@ packaging changes. **Guard tests** keep conventions from regressing, for example
 `toastErrorGuard.test.ts` (no toast built from a caught error) and
 `app-paths.test.ts` (the userData import stays first). Component tests run each
 file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
+`pnpm test:ui` runs all matching files, lists failures together and exits
+unsuccessfully if any file failed.
 
 ## Mobile
 
@@ -74,6 +84,11 @@ file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
   against a dedicated account (see [Android](../clients/android.md#tests)).
 
 ## End-to-end scenarios
+
+`bun run e2e:vault-entries` exercises Desktop against a real backend, including
+creation, search, reveal, clipboard clearing, editing, deletion and key rotation
+after device removal. The walk also attaches a sample PNG to a document and
+checks the saved copy. Desktop prints its profile path only under the test harness.
 
 `bun run e2e` invokes Playwright via `scripts/e2e/playwright.config.ts`.
 Choose a chain, e.g. `bun run e2e scripts/e2e/chains/1.ts`. The configuration

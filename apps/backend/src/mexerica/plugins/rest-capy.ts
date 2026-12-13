@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
+import { Ambiguous, Mismatch, Rejected } from './adapter'
 import {
   capyThread,
   id,
@@ -42,6 +43,35 @@ export function createCapy(request: ApiRequest): Adapter {
     validate: (target) => {
       validate(target, 'capy')
     },
+    // Capy names a project by its id; people know its short code. A code or exact name that
+    // matches exactly one project the key reaches becomes that project's id; two never pick one.
+    async resolve(target, token) {
+      validate(target, 'capy')
+      try {
+        await request('capy', token, `/projects/${target.project}`)
+
+        return target
+      } catch (error) {
+        if (!(error instanceof Rejected) || error.status !== 404) throw error
+        const { items } = parse(
+          z.object({ items: z.array(z.object({ id, name: z.string(), code: z.string() })) }),
+          await request('capy', token, '/projects'),
+        )
+        const wanted = target.project.toLowerCase()
+        const ids = new Set(
+          items
+            .filter((item) => [item.code, item.name].some((v) => v.toLowerCase() === wanted))
+            .map((item) => item.id),
+        )
+
+        if (ids.size > 1) throw new Ambiguous('Mais de um projeto corresponde.', 404)
+        const [only] = ids
+
+        if (!only) throw error
+
+        return { ...target, project: only }
+      }
+    },
     async verify(target, token) {
       validate(target, 'capy')
       const project = parse(
@@ -57,7 +87,7 @@ export function createCapy(request: ApiRequest): Adapter {
         )
 
         if (captain.id !== target.captain || captain.projectId !== target.project)
-          throw new Error('Captain não pertence ao projeto.')
+          throw new Mismatch('Captain não pertence ao projeto.')
 
         return `Capy: projeto e Captain acessíveis. Visibilidade herdada do Captain: ${captain.visibility}. Escrita validada no envio.`
       }

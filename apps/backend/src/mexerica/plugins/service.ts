@@ -13,8 +13,11 @@ import {
   publicPlan,
 } from './contract'
 import { draftSteps } from './draft'
+import { markBots } from './private-bots'
+import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
+import type { BotAudience } from './audience'
 import type {
   Audience,
   Connection,
@@ -32,6 +35,10 @@ export type Services = {
   available: (scope: Scope) => Provider[]
   identify: (scope: Scope, sessionId: string) => Promise<Audience>
   notify: (audience: Audience, id: string, text: string) => Promise<void>
+  /** Who else reads the Bot's chats; results go only to `owner` (see audience.ts). */
+  audience: (scope: Scope, botId: string) => Promise<BotAudience>
+  /** One connect attempt for this person in this team; 'limited' once over the window. */
+  connectQuota?: (scope: Scope) => Promise<'allowed' | 'limited'>
 }
 
 const busy = () => new AppError(409, 'plugin_limit', 'Conclua ou cancele os pedidos anteriores.')
@@ -87,17 +94,17 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     throw conflict()
   if (connections.length >= 100) throw busy()
   await checkGrants(deps, scope, grants)
+  // Each attempt can call the service up to three times with the person's token.
+  if ((await (deps.connectQuota ?? connectQuota)(scope)) === 'limited') throw tooFast()
   let detail: string
+  let checked = target
 
   try {
     adapter.validate(target)
-    detail = await adapter.verify(target, token)
-  } catch {
-    throw new AppError(
-      422,
-      'plugin_verification',
-      'Não foi possível verificar o plugin. Confira a credencial, o projeto e as permissões.',
-    )
+    if (adapter.resolve) checked = await adapter.resolve(target, token)
+    detail = await adapter.verify(checked, token)
+  } catch (error) {
+    throw verificationError(error)
   }
   const actions: Connection['actions'] = []
 
@@ -108,7 +115,7 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     {
       id: randomUUID(),
       name,
-      target,
+      target: checked,
       grants,
       version: randomUUID(),
       actions,
@@ -116,6 +123,7 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     },
     token,
   )
+  await markBots(scope, Object.keys(grants))
 }
 
 // The bot writes a draft, never an authorization. The bot, user and team are derived from the turn.
@@ -267,8 +275,10 @@ export async function change(
   if (op.kind === 'disconnect') return deps.store.disconnect(scope, op.id)
   if (op.kind === 'access') {
     await checkGrants(deps, scope, op.grants)
+    await deps.store.access(scope, op.id, op.grants)
+    await markBots(scope, Object.keys(op.grants))
 
-    return deps.store.access(scope, op.id, op.grants)
+    return
   }
   const plan = await deps.store.find(scope, op.id)
 

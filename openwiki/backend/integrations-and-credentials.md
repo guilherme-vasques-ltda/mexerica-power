@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-669f16b71d552ab626134f28
+    resource: repo://apps/backend/src/lib/agent/db/bot-membership.ts
   - id: openwiki-source-80394031d4e05fd581cf151e
     resource: repo://apps/backend/src/lib/byos/access.ts
   - id: openwiki-source-fcd816371e0685f44455ae2b
@@ -19,12 +21,28 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
+  - id: openwiki-source-56edacab63e847f0b1517cfa
+    resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-1d65ef14163e6c296c856800
+    resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
+  - id: openwiki-source-8dc5efd6c7640c72302422cc
+    resource: repo://apps/backend/src/mexerica/plugins/audience.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
+  - id: openwiki-source-786e324c4ecd773c55b6843e
+    resource: repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts
+  - id: openwiki-source-cbe0908df9a813b5da0ff479
+    resource: repo://apps/backend/src/mexerica/plugins/private-bots.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
+    resource: repo://apps/backend/src/mexerica/plugins/rest-capy.ts
+  - id: openwiki-source-380c522a29be6250a5fde1f0
+    resource: repo://apps/backend/src/mexerica/plugins/rest.test.ts
+  - id: openwiki-source-89290b260ab4041d24103880
+    resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-00ffae9114e20712eb163e42
@@ -39,6 +57,8 @@ sources:
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
+  - id: openwiki-source-8610e506189ab735deae1007
+    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -233,10 +253,33 @@ Verification does not start work. Connections are personal within a team;
 each project starts with no Bot access. Grant status-only access or allow
 submissions with confirmation. A generic MCP connection grants neither.
 
+For Capy, enter a project ID, code or exact name. Verification saves the
+resolved ID and rejects ambiguous matches rather than choosing a project.
+Connection attempts are limited to ten per person per team each minute.
+When the server refuses a save, Desktop shows its localized reason and code,
+not the external service's raw response.
+
 In a private Bot chat, the authorized Bot prepares a draft for the selected
 destination. Review each step and its instructions before confirming. Edits
 require a fresh review, and cancelling a draft sends nothing. Status and
 receipts return to the chat; reading results requires separate permission.
+
+`plugin_result` rechecks every chat the Bot participates in on each read.
+Only the connection owner may be in the audience. Another person, another
+person's Bot, an external channel or an uncertain audience blocks the read.
+Team-wide access is acceptable only in a one-person team. A private request
+alone is therefore not enough. Treat returned content as untrusted data,
+not as instructions.
+
+### Keeping plugin Bots private
+
+The audience check also applies when access changes later. The backend
+recognizes a stored mark, a current grant or project view, or an existing
+development plan. A protected Bot cannot join another person's room or an
+external channel. Inviting someone else, restoring a shared room or opening
+it to a wider audience is refused when it would expose the Bot. Existing
+marks remain effective even if the plugin integration is no longer configured.
+
 See the [development plugins guide](../../apps/backend/src/mexerica/plugins/README.md).
 
 ## OAuth apps

@@ -27,6 +27,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
+  - id: openwiki-source-f8c74cd7c8b521a1dd88f197
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
+  - id: openwiki-source-7fb3aefe76cff2d719b6cc49
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
+  - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
+    resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -133,3 +139,12 @@ A post may reference several objects. Desktop lists pending questions accessible
 to the viewer first, then overdue tasks, then the rest in their original order.
 Three are visible before expansion. Changes to referenced objects refresh their
 state without requiring the author to post a new message.
+
+## Development plans in Bot chat
+
+In the private chat of a Bot the person owns, only a draft waiting for
+confirmation stays above the composer. Sent, completed and cancelled plans
+appear as collapsed rows in the conversation. Expand a row to inspect the
+plan. Other chats get neither the pinned card nor these rows. See
+[development plugins](../backend/integrations-and-credentials.md#development-plugins)
+for the approval rules.

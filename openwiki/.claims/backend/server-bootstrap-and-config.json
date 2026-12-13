@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fbb067e463da5960ce040d162b5578df1cb812ec59dfbe2ad51cee617fa628ed",
+  "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
   "claims": [
     {
       "id": "claim_cd16ce96056c4c6d8fa46e82489fda46",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index.ts",
-          "version": "repo-file-v1:sha256:84feca74d46c45772bf0949e000d619194ad418485f206fa41bc10f43d9a0d87"
+          "version": "repo-file-v1:sha256:5952ed540092a079678af182c70808c0f88f22538acc5b5dff38cfb312206c25"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts#L88-L120",
-          "version": "repo-lines-v1:sha256:bcd7b1e667523e5ef405f1ad3f64d72c03ff3a6c5715750936c8d87bf8e1664b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxOGI2MWU3MDFiMWYwMzVlMDRhNjE0MjVmOTM5NTlmZmNiNzA4ZWU2NmRlNzZlOWFjNWE0ZTBiOTBmNGZhMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2ZlYTBmN2RhNTE5YjQxN2Y3NzcxOWI4NDFlNDEzZmE4N2UyOTZiMDc5NDk4YjI0NmIwMTQ4ODQwMzYxOWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwZDZjZWFhYzgxYTlkMDA2NmIzYTRkZDAyOGIyZTQ3NmE0ZTc0Mjg2Y2I1OWE3NmMwNzc1ODJjNDNkZDhkZDkifQ"
+          "version": "repo-lines-v1:sha256:cc86fe65d06e78f23f8ba9d1444b7d4c61a2c21f0065d3723288dec9d9ee9537:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhZmJhMDUyN2MzOTUzYzRiNmUwZTViNTczOWJhODM2MTJmODA1M2JjZGM5NDY2NzMwMTkzY2QxZDU5MGI0MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlM2YyYzA0MDM2OGU0MzIyMmJjYjcwMDNmYzFhYzllZDhhNGE0NzA1OGJhYmJmN2E5MDNiMzAyOGZhZjQ5MDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5ZmE1OWY1OTJlNWVkODk5M2RkODc4NzBmMDg5NDc5MTc2MjQ2ZDViMTU4NDE1YTI3M2U3ZmUwZDllNzdhYTgifQ"
         }
       ]
     },
@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:26551ab00450e01ff129cde0731a95fe34a79bef48b8dac37e038c048876605d"
+          "version": "repo-file-v1:sha256:0a328f7312f4d23fd2b8c7221595fd8f47010f8cd497f493314aa878f57f13be"
         },
         {
           "resource": "repo://apps/backend/src/config/env.ts",
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index.ts",
-          "version": "repo-file-v1:sha256:84feca74d46c45772bf0949e000d619194ad418485f206fa41bc10f43d9a0d87"
+          "version": "repo-file-v1:sha256:5952ed540092a079678af182c70808c0f88f22538acc5b5dff38cfb312206c25"
         }
       ]
     },
@@ -77,6 +77,24 @@
         {
           "resource": "repo://apps/backend/src/routes/health.ts#L11-L50",
           "version": "repo-lines-v1:sha256:063503fd5b142dbdbe03a586f47771421399181aa1b39a14cb2193304a65b89f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0OTI2ZDk5NjFhNTU2MDgyNDkzMzRhNzQ0ZjRkMGFlYzA1Yjg2OGZhMjM3NDAyZGNmMTM0NmEyOTY4MWYwZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdmODIyOWZlNmU0MWI0ZGE0OTM1ZGFiNDM3MGEyYTBiMjgyZGFhNTk0ODRmMDEyYzE0NTM5YzYxZjVmZTgyYzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzYjhkMGQ4M2U4ODg2YjQ2ZTYzNjVlMGM3OWU0MTg3MjQyZTcyZmM1ZGFlNDcwYzQyMTgxNDU3ZjEyMmU1NzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9f12470c75d6aeb036edc32a6108b613",
+      "statement": "Scheduled diagnostics count only executed checks. Timed-out batches remain exclusive until drained and shutdown blocks new claims.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts",
+          "version": "repo-file-v1:sha256:4e39aa64e4bcfde36060bf8f1d67d4ef92a90728530716348eacb0ce60aa32d6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
+          "version": "repo-file-v1:sha256:edccfd4a92efc06a552acbc03346b23311472e04ae8cb40dd7a6c9f132364f08"
+        },
+        {
+          "resource": "repo://apps/backend/src/index.shutdown-wiring.test.ts",
+          "version": "repo-file-v1:sha256:16a04937bb0a82bf95ff740583fd6b1f243a1379d6aa161b87375172dfc8ea5c"
         }
       ]
     }

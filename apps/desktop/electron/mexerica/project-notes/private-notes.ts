@@ -18,32 +18,18 @@ import {
 import { localState } from './local-state.ts'
 import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 
-import { NOTE_ALG, openNote, sealNote } from './seal.ts'
+import { startOver } from './reset.ts'
+import { rotateIfReaderLeft } from './rotation.ts'
+import { openRow, sealedRows } from './rows.ts'
+import { sealNote } from './seal.ts'
 
-import type {
-  NoteDraft,
-  NoteKind,
-  ProjectOperation,
-} from '../../../src/mexerica/projects/contract.ts'
+import type { NoteDraft, ProjectOperation } from '../../../src/mexerica/projects/contract.ts'
 import type {
   PrivateDevice,
   PrivateNote,
   PrivateNotes,
   PrivateOperation,
 } from '../../../src/mexerica/projects/private-contract.ts'
-import type { NoteBinding } from './seal.ts'
-
-type ServerSealed = {
-  id: string
-  projectId: string
-  kind: NoteKind
-  ciphertext: string
-  nonce: string
-  keyId: string
-  alg: string
-  version: number
-  updatedAt: string
-}
 
 const ID = /^[a-f0-9-]{36}$/u
 
@@ -70,28 +56,18 @@ function checkDraft(draft: unknown): NoteDraft {
 
 export async function listPrivate(teamId: string, projectId: string): Promise<PrivateNotes> {
   checkId(projectId)
-  const rows = (
-    await call<{ items: ServerSealed[] }>(
-      'GET',
-      `${notesBase(teamId)}/notes/sealed?projectId=${projectId}`,
-    )
-  ).items.filter((row) => row.projectId === projectId)
   const local = await localState()
-  const read = await readKeyring(teamId, await deviceView(local))
+  const view = await deviceView(local)
+
+  // A device that left the person's vault since the key was wrapped: rotate first (C2).
+  await rotateIfReaderLeft(teamId, view).catch(() => null)
+  const rows = await sealedRows(teamId, projectId)
+  const read = await readKeyring(teamId, view)
+  const ring = read.state === 'ready' ? read.ring : null
   const seen: Record<string, number> = {}
   let rolledBack = false
   const items = rows.map((row): PrivateNote => {
-    const key = read.state === 'ready' ? read.ring.keys[row.keyId] : undefined
     const at = `${teamId}:${row.id}`
-    const binding: NoteBinding = {
-      teamId,
-      projectId,
-      entryId: row.id,
-      authorId: local.userId,
-      version: row.version,
-      keyId: row.keyId,
-      kind: row.kind,
-    }
 
     if ((local.seen[at] ?? 0) > row.version) rolledBack = true
     else seen[at] = row.version
@@ -101,7 +77,7 @@ export async function listPrivate(teamId: string, projectId: string): Promise<Pr
       kind: row.kind,
       version: row.version,
       updatedAt: row.updatedAt,
-      text: key && row.alg === NOTE_ALG ? openNote(Buffer.from(key, 'base64'), binding, row) : null,
+      text: openRow(ring, teamId, local.userId, row),
     }
   })
 
@@ -120,8 +96,12 @@ async function sealedWrite(
   teamId: string,
   write: (keyId: string, key: Buffer) => Promise<unknown>,
 ) {
+  const view = await deviceView()
+
+  // Never seal a new note with a key a departed device still holds (C2).
+  await rotateIfReaderLeft(teamId, view)
   for (let attempt = 0; ; attempt++) {
-    const { keyId, key } = await currentKey(teamId)
+    const { keyId, key } = await currentKey(teamId, attempt === 0 ? view : undefined)
 
     try {
       return await write(keyId, key)
@@ -243,6 +223,7 @@ const PRIVATE_KINDS = new Set<string>([
   'privateDevices',
   'trustPrivate',
   'confirmPrivateKey',
+  'startPrivateOver',
 ] satisfies PrivateOperation['kind'][])
 
 /** The "só eu" operations main answers itself, or null for any other. */
@@ -266,6 +247,8 @@ function runPrivate(teamId: string, op: PrivateOperation): Promise<unknown> {
       return editPrivate(teamId, op.projectId, op.noteId, op.version, op.note)
     case 'confirmPrivateKey':
       return confirmKeyring(teamId, op.code)
+    case 'startPrivateOver':
+      return startOver(teamId)
     case 'dropPrivate':
       return dropPrivate(teamId, op.noteId)
     case 'privateDevices':

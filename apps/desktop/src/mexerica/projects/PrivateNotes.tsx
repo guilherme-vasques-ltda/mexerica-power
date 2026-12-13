@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { confirmPrivateKey, dropPrivateNote, trustPrivateDevice } from './client'
+import { PrivateStartOver } from './PrivateStartOver'
 import { privateDevicesQuery, privateNotesQuery, projectKeys } from './queries'
 
 import type { PrivateDevice, PrivateKeyState, PrivateNote } from './private-contract'
@@ -78,6 +79,11 @@ export function PrivateNotes({
               'Before this computer reads your private notes, compare this code with the notes key code on a device that already reads them.',
             )}
           </p>
+          <p className="text-warning">
+            {t(
+              'If no other device of yours reads these notes, do not confirm: a code you cannot compare may not come from your devices.',
+            )}
+          </p>
           <div className="flex items-center gap-2">
             <code className="flex-1 text-[11px]">{code}</code>
             <Button
@@ -90,6 +96,9 @@ export function PrivateNotes({
             </Button>
           </div>
         </div>
+      )}
+      {data && ['unverified', 'notShared', 'changed'].includes(data.key) && (
+        <PrivateStartOver teamId={teamId} userId={userId} />
       )}
       {data?.key === 'ready' && code && (
         <p className="text-[11px] text-tertiary">
@@ -139,7 +148,16 @@ export function PrivateNotes({
           </Button>
         </div>
       ))}
-      {data?.key === 'ready' && <PrivateNoteDevices teamId={teamId} />}
+      {data?.key === 'ready' && (
+        <>
+          <p className="text-[12px] text-secondary">
+            {t(
+              'When you remove a device from your vault, your private notes move to a new key. What that device already read stays with it.',
+            )}
+          </p>
+          <PrivateNoteDevices teamId={teamId} />
+        </>
+      )}
     </div>
   )
 }

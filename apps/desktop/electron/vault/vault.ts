@@ -12,6 +12,7 @@ import path from 'node:path'
 import { credentialServices } from '../../../../brand/credential-services.ts'
 
 import { signedIn } from '../account-request.ts'
+import { forgetKeptKeyrings } from '../mexerica/project-notes/key-cache.ts'
 import { keptByApp } from '../mexerica/project-notes/reserved.ts'
 import { call } from '../atlas/client.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -88,6 +89,8 @@ async function forgetDevice(): Promise<void> {
 
   if (secureStorageEnabled()) await keychain.delete(item).catch(() => null)
   else await fs.rm(file, { force: true })
+  // The private notes keys it kept leave with it (MEP-501).
+  await forgetKeptKeyrings().catch(() => null)
 }
 
 export const devices = async () =>

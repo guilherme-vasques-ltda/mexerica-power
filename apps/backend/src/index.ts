@@ -1,24 +1,20 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// MUST be the first import: bootstrap.ts awaits telemetry setup at module
-// evaluation, before AWS / GCP / AI SDK imports can capture an unpatched fetch
-// and before any module caches a metric instrument from the no-op meter. It is
-// a bare import because import sorting moves named imports, and did: metrics
-// were never exported while this sat below '@/index-app'.
+// Keep this bare import first so telemetry patches fetch and installs the meter
+// before any SDK or route captures them. Sorting a named import can break that order.
 import '@/otel/bootstrap'
 
 import { config } from '@/config'
-import { app, startMexericaJobs, websocket } from '@/index-app'
-import { startGestaoServer } from '@/mexerica/gestao/server'
+import { app, startMexericaJobs, stopMexericaJobs, websocket } from '@/index-app'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
-import { startDecisionExpirySweep } from '@/lib/agent/decision-expiry'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
-import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
-import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
-import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import {
   conversationAutoArchive,
   restoreStrandedBotChats,
 } from '@/lib/agent/conversation-auto-archive'
+import { startDecisionExpirySweep } from '@/lib/agent/decision-expiry'
+import { startFreeBoxSweep } from '@/lib/agent/devices/box-free-sweep'
+import { startBoxUpdateSweep } from '@/lib/agent/devices/box-update-sweep'
+import { closeTunnelsForRestart } from '@/lib/agent/devices/local-runtime/holder'
 import { assertRegistryInvariants } from '@/lib/agent/memory-slots'
 import {
   initMemoryRetentionRollup,
@@ -27,10 +23,10 @@ import {
 import { cancelOpenAgentPlans } from '@/lib/agent/plans'
 import { drainAgentProducers, stopHttpWithDeadline } from '@/lib/agent/producer-drain'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushGuardWrites } from '@/lib/agent/run-store'
 import { installQueuedTurnStarter } from '@/lib/agent/session-released'
 import { initStuckTurnProbe, shutdownStuckTurnProbe } from '@/lib/agent/stuck-turn-probe'
-import { startReminderSweeper } from '@/lib/agent/reminder-delivery'
 import { flushTraceWrites, setupTraceIndexes } from '@/lib/agent/trace-store/store'
 import { initTriggerScheduler } from '@/lib/agent/trigger-scheduler'
 import { quiesceAgentWorkers, closeAgentWorkerQueues } from '@/lib/agent/worker-shutdown'
@@ -59,12 +55,12 @@ import { startLiveActivityIdleSweep } from '@/lib/push/live-activity-sweep'
 import { closeRedis } from '@/lib/redis'
 import { startHealthTelemetry } from '@/lib/telemetry/report'
 import { startWebhookDelivery } from '@/lib/webhooks/deliver'
-import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
-import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
 import { startWhatsAppPoller } from '@/lib/whatsapp/poller'
+import { startGestaoServer } from '@/mexerica/gestao/server'
+import { startMemoryReview, stopMemoryReview } from '@/mexerica/memory-control/scheduler'
+import { localEncoder, closeLocalEncoder } from '@/mexerica/memory-hybrid/encoder'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { setupIndexes, tolerateIndexConflict } from '@/models'
-import { shutdownTelemetry } from '@/otel/bootstrap'
 import { drainInFlightAgentRuns, startAgentRunStallSweeper } from '@/routes/agent'
 
 // A killed terminal/launcher cannot run its normal process-group teardown.
@@ -139,7 +135,7 @@ const stopFreeBoxSweep = startFreeBoxSweep()
 const stopBoxUpdateSweep = startBoxUpdateSweep()
 const stopWebhookDelivery = startWebhookDelivery()
 const stopRuntimeHandoffAdoption = startRuntimeHandoffAdoption()
-const stopWhatsAppPoller = UPSTREAM_WHATSAPP_ENABLED ? startWhatsAppPoller() : () => undefined
+const stopWhatsAppPoller = UPSTREAM_WHATSAPP_ENABLED ? startWhatsAppPoller() : null
 
 if (await initDiscordGateway()) logEvent('info', 'backend.discord_gateway.ready')
 startHealthTelemetry()
@@ -218,7 +214,7 @@ async function shutdown(sig: string) {
   // 1. Stop schedulers and background loops so nothing new touches storage.
   dashboardRefreshScheduler.shutdown()
   shutdownDiscordGateway()
-  stopWhatsAppPoller()
+  stopWhatsAppPoller?.()
   shutdownMemoryRetentionRollup()
   stopMemoryReview()
   closeLocalEncoder()
@@ -230,6 +226,7 @@ async function shutdown(sig: string) {
   stopFreeBoxSweep()
   stopBoxUpdateSweep()
   stopWebhookDelivery()
+  const mexericaStopped = stopMexericaJobs()
   const workersStopped = Promise.allSettled([quiesceAgentWorkers(), shutdownJournalSealer()])
 
   // Let k8s see /health/ready return 503 and deregister this pod first.
@@ -264,7 +261,7 @@ async function shutdown(sig: string) {
     server,
     devHttpServer,
     shutdownBudget.httpDrainMs,
-    Promise.all([workersStopped, tunnelsClosed]),
+    Promise.all([workersStopped, tunnelsClosed, mexericaStopped]),
   )
 
   // 5. Flush busy-guard releases before Redis closes; the owner-lease sweep covers later ones.
@@ -283,9 +280,11 @@ async function shutdown(sig: string) {
   // 6. Flush exporters while storage is open, so work detached by server.stop(true) still succeeds.
   await Promise.allSettled([
     shutdownPostHog(),
-    shutdownTelemetry().catch((err: unknown) => {
-      logError('backend.shutdown.telemetry_shutdown_failed', err)
-    }),
+    import('@/otel/bootstrap')
+      .then(({ shutdownTelemetry }) => shutdownTelemetry())
+      .catch((err: unknown) => {
+        logError('backend.shutdown.telemetry_shutdown_failed', err)
+      }),
   ])
 
   // 7. Let transcript writes started by closed tunnels land, then close storage and exit at once.

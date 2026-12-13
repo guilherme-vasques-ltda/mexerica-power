@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { revokeSessionTokens } from '@/lib/internal-token/revocation'
 import { refuseBerga } from '@/mexerica/berga/marker'
+import { guardRestore } from '@/mexerica/plugins/private-bots'
 
 import { appendArchiveLog, pushArchiveLog } from './archive-log'
 import { conversationParticipantIds } from './participants'
@@ -139,6 +140,8 @@ export async function setConversationArchived(
 
   if (!conversation) return { sessionIds: [] }
   if (archived) await refuseBerga('archive', sessionId)
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  else await guardRestore(sessionId)
   const unit = await botUnit(conversation, archived)
 
   for (const id of unit.sessionIds)
@@ -250,6 +253,8 @@ export async function restoreArchivedConversation(
   sessionId: string,
   actor: ArchiveActor,
 ): Promise<boolean> {
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardRestore(sessionId)
   const result = await agentConversations().updateOne(
     { sessionId, archivedAt: { $exists: true } },
     restore(actor),

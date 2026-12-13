@@ -88,3 +88,25 @@
   font-weight: 750;
   letter-spacing: -0.03em;
 }
+.plugin-plan-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.plugin-plan-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 12px;
+  background: rgb(var(--color-surface-sheet));
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: left;
+}
+.plugin-plan-summary:focus-visible {
+  outline: 2px solid #f58b16;
+  outline-offset: 2px;
+}

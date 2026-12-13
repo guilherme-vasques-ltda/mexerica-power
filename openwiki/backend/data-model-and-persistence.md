@@ -27,6 +27,10 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
+    resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
+  - id: openwiki-source-e82c9673f2e8389788df14cc
+    resource: repo://apps/backend/src/mexerica/vault-entries/files.ts
   - id: openwiki-source-9ab5039400e1f4b8b0c22906
     resource: repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts
   - id: openwiki-source-58960050f7b0f3a00a29c4bd
@@ -51,6 +55,10 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-60009d5ae27ad444cdb3baa7
+    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-4f3ce815433bfe825125d570
+    resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-13e1d882974245df06cd14cd
@@ -173,7 +181,8 @@ Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
 a missing capability or an older server's 404 as unavailable. A signed-in
 person or personal token can use `/mexerica-vault/entries`; Bots and tasks
-cannot. The Desktop main-process client exists independently of the Vault UI.
+cannot. On supported servers, [Desktop Vault settings](../desktop/electron-architecture.md#typed-vault-entries)
+expose these entries alongside legacy items.
 
 The client seals the summary (including title and type) separately from the
 body and checks the returned entry ID. The server stores ciphertext under a
@@ -186,6 +195,16 @@ rotation. Removal is refused if an entry would lose its last device. Desktop's
 `rotateLeft()` re-encrypts marked entries it can open with fresh keys for the
 remaining recipients. It leaves inaccessible entries for another device and
 uses revision checks to avoid overwriting a concurrent rotation.
+
+### Vault document files
+
+With `vaultEntries.documents` enabled, the client uploads encrypted bytes
+before saving the entry. MongoDB tracks the file; the bytes live in dedicated
+[durable storage](../operations/self-hosting-deployment.md#mexerica-deployment-settings).
+The Vault lock serializes quota checks. An entry can attach only its own
+owner's uploads for that entry. A failed save leaves the previous entry intact.
+The cleanup sweep removes unclaimed uploads after a day and files no longer
+referenced by an entry. Account erasure includes the owner's files.
 
 ## Secret cards and masking
 

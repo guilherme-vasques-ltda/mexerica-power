@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec718267f449aca064543baac83e05d520ff926bd17aa6e749a3dd4db56d3462",
+  "pageVersion": "sha256:ca0bbba1436faabbb336519a300960a6c9fc166d5b576000459a1b74576d30ec",
   "claims": [
     {
       "id": "claim_953c0587974640a08f45ae4116e1c43f",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:896d1259175f1c9fb69f1bbda9b25a7a1b7e0017d8b02bdf4c4220c449b11102"
+          "version": "repo-file-v1:sha256:cf8d1d0dcde16f1f01a433a7ca968e22099ea77a39d3963ad2f28d66911f0f9c"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:858826cac19419de4f77ecb0e210a2858f8f75c564b580f223fa113bef439471"
+          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
         }
       ]
     },

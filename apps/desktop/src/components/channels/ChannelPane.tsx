@@ -6,7 +6,7 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
-import { ChatPluginPlans } from '../../mexerica/plugins/ChatPlans'
+import { useChannelPluginPlans } from '../../mexerica/plugins/chatPlanRows'
 
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
@@ -204,9 +204,23 @@ export function ChannelPane({
     user.id,
     detail && !detail.readOnly ? (text) => void postDraft(text, []) : undefined,
   )
+  // Mexerica: a sent plugin plan is a line of the chat; one waiting for confirmation stays below.
+  const pluginPlans = useChannelPluginPlans(
+    {
+      teamId,
+      sessionId: channelId,
+      botId: bot ?? '',
+      visible,
+      responseRevision: `${messages.length}:${messages.at(-1)?.id ?? ''}`,
+    },
+    Boolean(bot && botOwned && detail && !detail.readOnly),
+  )
   const timelineRows = useMemo(
-    () => (failure.length === 0 ? extraRows : [...extraRows, ...failure]),
-    [extraRows, failure],
+    () =>
+      failure.length === 0 && pluginPlans.rows.length === 0
+        ? extraRows
+        : [...extraRows, ...failure, ...pluginPlans.rows],
+    [extraRows, failure, pluginPlans.rows],
   )
 
   return (
@@ -265,16 +279,7 @@ export function ChannelPane({
                   />
                 </VisualizePromptContext.Provider>
               )}
-              {bot && botOwned && detail && !detail.readOnly && (
-                <ChatPluginPlans
-                  key={`${teamId}:${channelId}:${bot}`}
-                  teamId={teamId}
-                  sessionId={channelId}
-                  botId={bot}
-                  visible={visible}
-                  responseRevision={`${messages.length}:${messages.at(-1)?.id ?? ''}`}
-                />
-              )}
+              {pluginPlans.pinned}
             </ChatColumn>
           </div>
           <ChatColumn className="@container">

@@ -53,11 +53,25 @@ export async function localState() {
     return done
   }
 
+  /** The one save that drops records: a team that starts its private notes over. */
+  const startTeamOver = (teamId: string, checks: Record<string, string>) => {
+    const done = saving.then(async () => {
+      const now = (await readYaml<LocalRecord>(file)) ?? {}
+
+      await writeYaml(file, { ...now, keys: { ...now.keys, [teamId]: checks } })
+    })
+
+    saving = done.catch(() => null)
+
+    return done
+  }
+
   return {
     userId,
     trusted: new Set(stored.trusted ?? []),
     seen: stored.seen ?? {},
     keys: stored.keys ?? {},
     save,
+    startTeamOver,
   }
 }

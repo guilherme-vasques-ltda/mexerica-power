@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b02f610a1b7d2ecef118e0a5afbaa4ddd558f27ba5bc573412494772609ac7b0",
+  "pageVersion": "sha256:ddab04389a98d65a8cd95523521b0d7da72ca932deec7fae0575a9e0ce395a78",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:fa5374794fa45b9d6eb371b818242845973a6c9e42952f0b18fc7e15c1483c47"
+          "version": "repo-file-v1:sha256:f550d87dd62a56ab054eb6c54699f96ccb7f6f5b495ad59c48f0b73a48987a56"
         }
       ]
     },
@@ -126,11 +126,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:a476f41bc0803b0c2ce89e41ed5240c02b9b7a85a772e27a9f286942c475a03e"
+          "version": "repo-file-v1:sha256:7ed836e0d4c2e58eea53f14216553c35ff295859b01b3ad9c40720649d1572d0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:2d6587f1c531e35f9c9f328e793504a8216ee76f91fa023c815c8743cc9db7ea"
+          "version": "repo-file-v1:sha256:e35828444d2cc9d90a8f40329b8165e9dc796b3b143b2254a004da21ae3d423c"
         }
       ]
     },
@@ -140,15 +140,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
+          "version": "repo-file-v1:sha256:9e7876da49f4e2ca8d1c645e1554433b0d9e323bb39576b14ddfdfa4e43be3fe"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
+          "version": "repo-file-v1:sha256:2d4397ccab32fa4fc7107ac78a670a342ca5c03abe5894c037bbd3f79d197ea2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
-          "version": "repo-file-v1:sha256:78e841cea4c8fb745f5df89ddd55c372e8b99cdb5f6ede061dab96885745dee3"
+          "version": "repo-file-v1:sha256:4f1c008cf93c1c021ceda1def57254c3f6ba9a1f02b04c7a5d61a180752256a7"
         }
       ]
     },
@@ -166,7 +166,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
-          "version": "repo-file-v1:sha256:23e94526f5561f30dc62f5e7f7cd50b017dd5a31172f333d66ab2271941db24a"
+          "version": "repo-file-v1:sha256:572757db7cd107b94cac642c360eef8e4d5a08206b8e7dc293ec402fc9c13c37"
         }
       ]
     },
@@ -184,11 +184,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
+          "version": "repo-file-v1:sha256:9e7876da49f4e2ca8d1c645e1554433b0d9e323bb39576b14ddfdfa4e43be3fe"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
+          "version": "repo-file-v1:sha256:2d4397ccab32fa4fc7107ac78a670a342ca5c03abe5894c037bbd3f79d197ea2"
         }
       ]
     },
@@ -203,6 +203,38 @@
         {
           "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
           "version": "repo-file-v1:sha256:3a530cca04c4979e35dab6d40d3c38ffb97777b16c8e57b60da9a4996f08ad91"
+        }
+      ]
+    },
+    {
+      "id": "claim_9be93ee4d4de3bfcf740c62ca6720534",
+      "statement": "Desktop exposes typed entries in Vault settings on supported servers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
+          "version": "repo-file-v1:sha256:2f23453e04bbb0606013d867f9e4acc454520849ae241b03a0309a08bb5ecb8d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
+          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
+        }
+      ]
+    },
+    {
+      "id": "claim_42aced4e45f752149072ddaaaa6f940d",
+      "statement": "Encrypted document uploads wait for an entry save; the Vault lock protects quota checks and the sweep removes unclaimed or detached files.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.ts",
+          "version": "repo-file-v1:sha256:b7d841004a076ec084e77d3436b4ac63169700c2457cdd585a7a2636e27bd05d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts",
+          "version": "repo-file-v1:sha256:60311c0d766a11335deaff0b5377710b5e45ebbc0510799874efd5028c52b0ea"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
+          "version": "repo-file-v1:sha256:4f1c008cf93c1c021ceda1def57254c3f6ba9a1f02b04c7a5d61a180752256a7"
         }
       ]
     }

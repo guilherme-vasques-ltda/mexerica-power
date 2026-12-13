@@ -13,10 +13,20 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
+    resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
+  - id: openwiki-source-e6f563f6dad85595ca2a8209
+    resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-69a6e30980a90a1f4a31bfbd
+    resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-60009d5ae27ad444cdb3baa7
+    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
     resource: repo://deploy/compose/README.md
   - id: openwiki-source-e90c01a336ac6b199c016e6b
@@ -143,6 +153,11 @@ For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
 
+`MEXERICA_BERGA_AUTOPILOT_SCHEDULER` defaults to true. This permits the
+[Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
+to run, but automatic checks remain off until a person opts in for a team.
+Set the switch to false to prevent the backend from starting the timer.
+
 For [development plugins](../backend/integrations-and-credentials.md#development-plugins),
 the overlay forwards two comma-separated lists. `MEXERICA_CODING_PLUGIN_TEAMS`
 restricts access to the listed teams; an empty list imposes no team restriction.
@@ -152,7 +167,13 @@ checks that both lists are present in the deployment recipe.
 
 `MEXERICA_VAULT_ENTRIES` defaults to false. Enabling it exposes the
 [typed entry API](../backend/data-model-and-persistence.md#typed-entries);
-it does not migrate legacy items or by itself enable a client interface.
+compatible Desktop clients then show the entry screens in Settings → Vault.
+Legacy items are not migrated automatically.
+
+Document attachments additionally require the Vault's own durable storage.
+Configure either a directory on a persistent volume or a complete bucket
+configuration. The bucket takes precedence. Without usable storage the server
+does not advertise document support; it never falls back to Bot storage.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
