@@ -27,6 +27,12 @@ export type GestaoComputer = {
 export type GestaoAccess = { sessions: GestaoSession[] | null; computers: GestaoComputer[] }
 
 const iso = (value: unknown) => (value instanceof Date ? value.toISOString() : null)
+
+/** The app's own name and version, as `name/1.2.3`; anything else a client sent is not shown. */
+const CLIENT = /^[a-z][a-z0-9-]{0,39}\/\d{1,4}\.\d{1,4}\.\d{1,6}(?:[-+][a-z0-9.]{1,20})?$/i
+
+export const clientShown = (value: unknown) =>
+  typeof value === 'string' && CLIENT.test(value) ? value : null
 const MAX = 200
 
 export async function accessOf(
@@ -65,7 +71,7 @@ export async function accessOf(
   return {
     sessions: open.map((session) => ({
       id: session._id.toHexString(),
-      client: session.client ?? null,
+      client: clientShown(session.client),
       country: session.country ?? null,
       createdAt: session.createdAt.toISOString(),
       lastUsedAt: session.lastUsedAt.toISOString(),

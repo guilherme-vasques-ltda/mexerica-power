@@ -29,7 +29,7 @@ export type OperationResult = {
 export type Operation = {
   action: string
   capability: GestaoCapability
-  /** A limit of its own, counted per operator, on top of the general one. */
+  /** A limit of its own, counted per operator, on top of the general one: searches and reads by id. */
   limit?: 'search'
   /** Written to the access record before it runs, because it changes something. */
   recordFirst?: true
@@ -148,6 +148,7 @@ export function createOperations(deps: {
     'POST /v1/accounts/read': {
       action: 'accounts.read',
       capability: 'accounts.read',
+      limit: 'search',
       run: async ({ body, now }) => {
         if (!isRecordId(body.id)) return BAD('invalid_id')
 
@@ -160,6 +161,7 @@ export function createOperations(deps: {
     'POST /v1/teams/read': {
       action: 'teams.read',
       capability: 'teams.read',
+      limit: 'search',
       run: async ({ body }) => {
         if (!isRecordId(body.id)) return BAD('invalid_id')
 
@@ -169,6 +171,7 @@ export function createOperations(deps: {
     'POST /v1/usage/read': {
       action: 'usage.read',
       capability: 'usage.read',
+      limit: 'search',
       run: async ({ body, now }) => {
         const subject = subjectOf(body)
 
@@ -180,6 +183,7 @@ export function createOperations(deps: {
     'POST /v1/access/read': {
       action: 'access.read',
       capability: 'sessions.read',
+      limit: 'search',
       run: async ({ body, now }) => {
         const subject = subjectOf(body)
 
