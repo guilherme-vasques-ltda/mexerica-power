@@ -225,5 +225,18 @@ export async function deleteSealedByKey(actor: ProjectActor, keyIdToDrop: string
     throw new AppError(409, 'note_key_current', 'The current key still opens its notes')
   const gone = await entries().deleteMany({ ...mine(actor), keyId: keyIdToDrop })
 
+  // Kept for support and proof of a start over: who, when, which key and how many, no content.
+  await keyEpochs().updateOne(
+    { _id: epochId(actor.teamId, actor.userId) },
+    {
+      $push: {
+        deletions: {
+          $each: [{ at: new Date(), keyId: keyIdToDrop, count: gone.deletedCount }],
+          $slice: -20,
+        },
+      },
+    },
+  )
+
   return { deleted: gone.deletedCount }
 }

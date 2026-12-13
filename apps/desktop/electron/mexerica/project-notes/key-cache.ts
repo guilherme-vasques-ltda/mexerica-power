@@ -73,9 +73,13 @@ export function keepKeyring(teamId: string, ring: Kept, replace = false): Promis
     // A rotation (a new current key) settles who reads; until then a reader only joins.
     const carried = before?.current === ring.current ? (before.readers ?? []) : []
     const readers = [...new Set([...carried, ...(ring.readers ?? [])])]
+    const keys = { ...before?.keys, ...ring.keys }
+
+    // A retired key opens no note any more: the copy lets it go too.
+    for (const id of Object.keys(ring.retired ?? {})) if (id !== ring.current) delete keys[id]
     const kept: Kept = {
       current: ring.current,
-      keys: { ...before?.keys, ...ring.keys },
+      keys,
       ...(ring.retired ? { retired: ring.retired } : {}),
       ...(readers.length ? { readers } : {}),
     }

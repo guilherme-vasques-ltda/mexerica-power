@@ -87,7 +87,9 @@ export async function listPrivate(teamId: string, projectId: string): Promise<Pr
     key: read.state,
     items,
     rolledBack,
-    ...(read.state === 'ready' || read.state === 'unverified' ? { code: read.code } : {}),
+    ...(read.state === 'ready' || read.state === 'unverified' || read.state === 'restarted'
+      ? { code: read.code }
+      : {}),
   }
 }
 

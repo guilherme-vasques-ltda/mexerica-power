@@ -4,7 +4,16 @@ import { db } from '@/lib/db'
 
 import type { ClientSession } from 'mongodb'
 
-type Epoch = { _id: string; teamId: string; userId: string; keyId: string; updatedAt: Date }
+/** The last deletions of a key's notes, as when, which key and how many: never what they said. */
+type Deletion = { at: Date; keyId: string; count: number }
+type Epoch = {
+  _id: string
+  teamId: string
+  userId: string
+  keyId: string
+  updatedAt: Date
+  deletions?: Deletion[]
+}
 export const keyEpochs = () => db().collection<Epoch>('mexerica_project_note_keys')
 export const epochId = (teamId: string, userId: string) => `${teamId}:${userId}`
 
