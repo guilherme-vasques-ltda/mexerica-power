@@ -4,6 +4,8 @@ import type { TowerTab } from './tower-model.ts'
 import type {
   AutonomyDecision,
   AutonomyRule,
+  AutopilotReasonCode,
+  AutopilotVerdict,
   BergaStep,
   ReportDelivery,
   TowerStatus,
@@ -164,4 +166,23 @@ export function stepReason(step: Pick<BergaStep, 'reason' | 'reasonCode'>): stri
     return t('The step stopped twice without a result, even after one automatic retry.')
 
   return step.reason
+}
+
+export function autopilotVerdictLabel(verdict: AutopilotVerdict): string {
+  return verdict === 'nudge' ? t('Suggested reply') : t('Needs your decision')
+}
+
+export function autopilotReasonLabel(code: AutopilotReasonCode): string {
+  switch (code) {
+    case 'awaiting_confirmation':
+      return t('Waiting for confirmation')
+    case 'transient_failure':
+      return t('Temporary failure')
+    case 'needs_decision':
+      return t('Needs a decision')
+    case 'completed':
+      return t('Already finished')
+    case 'unclear':
+      return t('Unclear state')
+  }
 }

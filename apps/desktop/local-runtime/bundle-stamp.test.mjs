@@ -142,12 +142,13 @@ test('desktop and login source changes invalidate a previously staged bundle', (
   }
 })
 
-test('the Claude adapter carries the WhatsApp and guest turn profile and reports both marks', () => {
+test('the Claude adapter carries the restricted turn profiles and reports all marks', () => {
   const claude = ADAPTERS['claude-code']
 
   assert.ok(RUNTIME_SOURCES.includes(claude.profile))
   assert.deepEqual(claude.version.split('+').slice(1), [
     'mexerica-whatsapp-turn.1',
     'mexerica-guest-turn.1',
+    'mexerica-toolless-turn.1',
   ])
 })
