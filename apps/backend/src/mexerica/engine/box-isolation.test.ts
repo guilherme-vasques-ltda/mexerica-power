@@ -9,6 +9,7 @@ import {
   PI_UNIT,
   WORK_UNIT,
   proveBoxIsolation,
+  proveBoxUnlocked,
   provisionBoxIsolation,
 } from './box-isolation'
 import {
@@ -31,6 +32,22 @@ const proof = proofCommand(artifacts)
 const provision = provisionCommand(artifacts)
 
 describe('Box isolation integration gate', () => {
+  test('the keyring check never attempts to open a locked collection or relaunch a daemon', async () => {
+    const commands: string[] = []
+
+    await expect(
+      proveBoxUnlocked((command) => {
+        commands.push(command)
+
+        return Promise.resolve({ exitCode: 1 })
+      }),
+    ).rejects.toThrow('Box isolation was not confirmed')
+    expect(commands).toHaveLength(1)
+    expect(commands[0]).toContain('GetConnectionUnixProcessID')
+    expect(commands[0]).toContain('org.freedesktop.Secret.Collection Locked')
+    expect(commands[0]).not.toMatch(/--unlock|systemctl start|BOX_PROBE/u)
+  })
+
   test('requires a new image, runs only the trusted provisioner and never accepts a failed command', async () => {
     const commands: string[] = []
     const execute = (command: string) => {
