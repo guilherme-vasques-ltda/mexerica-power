@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
@@ -132,35 +132,34 @@ export type AutoAuthorization = Readonly<{
   signature: string
 }>
 
-const SIGNING_KEY = randomBytes(32)
+const activeGrants = new Map<string, AutoAuthorization>()
 const spentGrants = new Map<string, number>()
 
 const sha256Hex = (value: string): string =>
   createHash('sha256').update(value, 'utf8').digest('hex')
 
-function signPayload(grant: Omit<AutoAuthorization, 'signature'>): string {
-  return createHmac('sha256', SIGNING_KEY)
-    .update(
-      JSON.stringify([
-        grant.grantId,
-        grant.teamId,
-        grant.userId,
-        grant.proposalId,
-        grant.sessionId,
-        grant.lastHumanMessageId,
-        grant.reasonCode,
-        grant.replySha256,
-        grant.consentAtMs,
-        grant.expiresAtMs,
-      ]),
-    )
-    .digest('hex')
-}
-
-function pruneSpentGrants(nowMs: number): void {
+function pruneExpiredGrants(nowMs: number): void {
+  for (const [id, grant] of activeGrants) {
+    if (grant.expiresAtMs <= nowMs) activeGrants.delete(id)
+  }
   for (const [id, expiresAtMs] of spentGrants) {
     if (expiresAtMs <= nowMs) spentGrants.delete(id)
   }
+}
+
+function matchesIssuedGrant(authz: AutoAuthorization, issued: AutoAuthorization): boolean {
+  return (
+    authz.grantId === issued.grantId &&
+    authz.teamId === issued.teamId &&
+    authz.userId === issued.userId &&
+    authz.proposalId === issued.proposalId &&
+    authz.sessionId === issued.sessionId &&
+    authz.lastHumanMessageId === issued.lastHumanMessageId &&
+    authz.reasonCode === issued.reasonCode &&
+    authz.replySha256 === issued.replySha256 &&
+    authz.consentAtMs === issued.consentAtMs &&
+    authz.expiresAtMs === issued.expiresAtMs
+  )
 }
 
 const unauthorizedError = (message = 'Autonomous reply authorization is missing or invalid.') =>
@@ -184,8 +183,11 @@ export function issueAutoAuthorization(
   if (!isFixedAutoReply(input.reasonCode, input.replyText)) {
     throw unauthorizedError('Autonomous reply text must match a fixed server template.')
   }
+  const nowMs = now.getTime()
+
+  pruneExpiredGrants(nowMs)
   const normalized = normalizeAutopilotScope(input.scope)
-  const payload: Omit<AutoAuthorization, 'signature'> = {
+  const grant: AutoAuthorization = Object.freeze({
     grantId: randomUUID(),
     teamId: normalized.teamId,
     userId: normalized.userId,
@@ -195,10 +197,13 @@ export function issueAutoAuthorization(
     reasonCode: input.reasonCode,
     replySha256: sha256Hex(input.replyText),
     consentAtMs: input.consentAt.getTime(),
-    expiresAtMs: now.getTime() + AUTO_AUTHZ_TTL_MS,
-  }
+    expiresAtMs: nowMs + AUTO_AUTHZ_TTL_MS,
+    signature: randomBytes(32).toString('hex'),
+  })
 
-  return Object.freeze({ ...payload, signature: signPayload(payload) })
+  activeGrants.set(grant.grantId, grant)
+
+  return grant
 }
 
 function assertSignatureAndFreshness(authz: AutoAuthorization | undefined, now: Date): void {
@@ -207,7 +212,6 @@ function assertSignatureAndFreshness(authz: AutoAuthorization | undefined, now: 
   }
   const nowMs = now.getTime()
 
-  pruneSpentGrants(nowMs)
   if (!Number.isFinite(authz.expiresAtMs) || authz.expiresAtMs <= nowMs) {
     throw unauthorizedError('Autonomous reply authorization expired.')
   }
@@ -217,22 +221,19 @@ function assertSignatureAndFreshness(authz: AutoAuthorization | undefined, now: 
   if (!isAutoAllowedReason(authz.reasonCode)) {
     throw unauthorizedError('Action class is not eligible for autonomous reply.')
   }
-  const expectedSig = signPayload({
-    grantId: authz.grantId,
-    teamId: authz.teamId,
-    userId: authz.userId,
-    proposalId: authz.proposalId,
-    sessionId: authz.sessionId,
-    lastHumanMessageId: authz.lastHumanMessageId,
-    reasonCode: authz.reasonCode,
-    replySha256: authz.replySha256,
-    consentAtMs: authz.consentAtMs,
-    expiresAtMs: authz.expiresAtMs,
-  })
-  const actualBuf = Buffer.from(authz.signature, 'utf8')
-  const expectedBuf = Buffer.from(expectedSig, 'utf8')
+  const issued = activeGrants.get(authz.grantId)
 
-  if (actualBuf.length !== expectedBuf.length || !timingSafeEqual(actualBuf, expectedBuf)) {
+  if (!issued || issued.expiresAtMs <= nowMs) {
+    throw unauthorizedError()
+  }
+  const actualBuf = Buffer.from(authz.signature, 'utf8')
+  const expectedBuf = Buffer.from(issued.signature, 'utf8')
+
+  if (
+    actualBuf.length !== expectedBuf.length ||
+    !timingSafeEqual(actualBuf, expectedBuf) ||
+    !matchesIssuedGrant(authz, issued)
+  ) {
     throw unauthorizedError()
   }
 }
@@ -283,6 +284,7 @@ export function consumeAutoAuthorization(
   ) {
     throw unauthorizedError('Autonomous reply authorization does not match the claimed proposal.')
   }
+  activeGrants.delete(authz.grantId)
   spentGrants.set(authz.grantId, authz.expiresAtMs)
 
   return authz.consentAtMs
