@@ -638,6 +638,7 @@
   "Authorization Management": "認可管理",
   "Authorization mode": "承認モード",
   "Authorization required": "承認が必要です",
+  "Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.": "承認が必要です — この依頼は Bot がプロジェクトの会話を読んだ後に来ました。許可する前に確認してください。",
   "Authorization required — {reason}": "承認が必要です — {reason}",
   "Authorize Nuphos to read and create issues in your Jira site so it can open, comment on, and transition tickets.": "Jira サイトの課題の読み取りと作成を Nuphos に許可すると、チケットの作成、コメント、ステータス変更を行えるようになります。",
   "Authorize Nuphos to read and create issues in your Linear workspace so it can open and close tickets.": "Linear ワークスペースの課題の読み取りと作成を Nuphos に許可すると、チケットを作成したりクローズしたりできるようになります。",

@@ -1,7 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { getConversationBySessionId } from '@/lib/agent/db'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
+import {
+  awaitPreviewDecision,
+  registerPreviewWait,
+} from '@/lib/claude-code-preview/decision-waiter'
+import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { toolError } from '@/lib/mcp/protocol'
+import { refuseExecution } from '@/mexerica/berga/permission'
+import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { mongoStore } from './store'
 
@@ -10,13 +19,16 @@ import type {
   PreviewToolContext,
   PreviewToolModule,
 } from '@/lib/claude-code-preview/preview-tool-context'
+import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
 type Reads = Pick<typeof mongoStore, 'readInTurn'>
 
 /**
  * The only tools a turn may use after reading another service's data: reads, the confirmation
- * card, and the reply in the owner's private chat. Anything else, new tools included, is refused.
+ * card, and the reply in the owner's private chat. Nothing here runs, fetches or sends anything
+ * by itself; anything else, new tools and anything that renders active content included, is
+ * refused.
  */
 export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: string) => boolean> =
   {
@@ -44,8 +56,6 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
     wiki_read: () => true,
     bot_documents_list: () => true,
     bot_documents_read: () => true,
-    render_chart: () => true,
-    render_artifact: () => true,
   }
 const REFUSAL =
   'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'
@@ -90,4 +100,67 @@ export function guardProjectReads(
       )
     },
   }))
+}
+
+/** Whether the conversation's current turn read data through Mexerica Plugins. */
+export async function pluginTurnRead(conversationId: string, store: Reads = mongoStore) {
+  if (!config.byos.linear.encryptionKey) return false
+  const doc = await getConversationBySessionId(conversationId)
+  const turnKey = doc?.claudeCodePreviewContext?.activeTurnKey
+
+  if (!doc || !turnKey) return false
+
+  return store.readInTurn({ teamId: doc.teamId ?? '', userId: doc.userId }, turnKey)
+}
+
+/** A call to the Mexerica tools: the allowlist above already decides it inside the turn. */
+export function mexericaToolCall(
+  toolCall: OpenAbPermissionRequest['toolCall'],
+  known?: { mcpToolName?: string },
+) {
+  const update = parseToolUpdate(toolCall.toolCallId, { ...toolCall })
+
+  return update.kind === 'tool' && Boolean(nuphosToolName(update.mcpToolId) ?? known?.mcpToolName)
+}
+
+type PermissionInput = Parameters<typeof handleOpenAbPermissionRequest>[0]
+type PermissionDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
+const bridgeDeps: PermissionDeps = {
+  getSessionBypass,
+  refuseExecution,
+  registerWait: registerPreviewWait,
+  awaitDecision: awaitPreviewDecision,
+}
+
+/**
+ * The permission bridge, except that after a plugin read the person decides every native or MCP
+ * call in any access mode, with the reason on the card. Mexerica tools keep their own allowlist.
+ */
+export async function permissionAfterPluginRead(
+  input: PermissionInput,
+  deps: { turnRead?: (conversationId: string) => Promise<boolean>; bridge?: PermissionDeps } = {},
+) {
+  const turnRead = deps.turnRead ?? pluginTurnRead
+  const read =
+    !mexericaToolCall(input.request.toolCall, input.knownTool) &&
+    (await turnRead(input.conversationId).catch(() => true))
+
+  const bridge = deps.bridge ?? bridgeDeps
+
+  if (!read) return handleOpenAbPermissionRequest(input, bridge)
+  const { reads: _reads, ...rest } = input
+
+  return handleOpenAbPermissionRequest(
+    {
+      ...rest,
+      emit: (frame) =>
+        input.emit(
+          frame.type === 'authorization-decision' && frame.decision === 'require_auth'
+            ? { ...frame, reason: 'after_plugin_read' }
+            : frame,
+        ),
+    },
+    // Full Access does not skip this question.
+    { ...bridge, getSessionBypass: async () => false },
+  )
 }

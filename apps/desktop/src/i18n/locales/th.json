@@ -638,6 +638,7 @@
   "Authorization Management": "การจัดการการให้สิทธิ์",
   "Authorization mode": "โหมดการอนุญาต",
   "Authorization required": "ต้องได้รับอนุญาต",
+  "Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.": "ต้องการการอนุญาต — คำขอนี้มาหลังจาก Bot อ่านบทสนทนาของโปรเจกต์ ตรวจสอบก่อนอนุญาต",
   "Authorization required — {reason}": "ต้องได้รับอนุญาต — {reason}",
   "Authorize Nuphos to read and create issues in your Jira site so it can open, comment on, and transition tickets.": "อนุญาตให้ Nuphos อ่านและสร้าง issue ในไซต์ Jira ของคุณ เพื่อให้ Nuphos เปิด แสดงความคิดเห็น และเปลี่ยนสถานะทิกเก็ตได้",
   "Authorize Nuphos to read and create issues in your Linear workspace so it can open and close tickets.": "อนุญาตให้ Nuphos อ่านและสร้าง issue ในเวิร์กสเปซ Linear ของคุณ เพื่อให้ Nuphos เปิดและปิดทิกเก็ตได้",

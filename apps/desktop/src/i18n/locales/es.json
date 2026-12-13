@@ -638,6 +638,7 @@
   "Authorization Management": "Gestión de autorizaciones",
   "Authorization mode": "Modo de autorización",
   "Authorization required": "Se requiere autorización",
+  "Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.": "Autorización necesaria — esta solicitud llegó después de que el Bot leyera conversaciones del proyecto. Revísala antes de permitir.",
   "Authorization required — {reason}": "Se requiere autorización: {reason}",
   "Authorize Nuphos to read and create issues in your Jira site so it can open, comment on, and transition tickets.": "Autoriza a Nuphos a leer y crear issues en tu sitio de Jira para que pueda abrir tickets, comentarlos y cambiar su estado.",
   "Authorize Nuphos to read and create issues in your Linear workspace so it can open and close tickets.": "Autoriza a Nuphos a leer y crear issues en tu espacio de trabajo de Linear para que pueda abrir y cerrar tickets.",

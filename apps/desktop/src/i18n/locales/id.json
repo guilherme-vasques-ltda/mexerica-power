@@ -638,6 +638,7 @@
   "Authorization Management": "Manajemen Otorisasi",
   "Authorization mode": "Mode otorisasi",
   "Authorization required": "Perlu otorisasi",
+  "Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.": "Perlu otorisasi — permintaan ini muncul setelah Bot membaca percakapan proyek. Periksa sebelum mengizinkan.",
   "Authorization required — {reason}": "Perlu otorisasi — {reason}",
   "Authorize Nuphos to read and create issues in your Jira site so it can open, comment on, and transition tickets.": "Izinkan Nuphos membaca dan membuat issue di situs Jira Anda agar Nuphos dapat membuka, mengomentari, dan memindahkan status tiket.",
   "Authorize Nuphos to read and create issues in your Linear workspace so it can open and close tickets.": "Izinkan Nuphos membaca dan membuat issue di workspace Linear Anda agar Nuphos dapat membuka dan menutup tiket.",

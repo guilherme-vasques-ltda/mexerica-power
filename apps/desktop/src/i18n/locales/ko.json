@@ -638,6 +638,7 @@
   "Authorization Management": "권한 관리",
   "Authorization mode": "권한 모드",
   "Authorization required": "승인 필요",
+  "Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.": "승인 필요 — 이 요청은 Bot이 프로젝트 대화를 읽은 뒤에 왔습니다. 허용하기 전에 확인하세요.",
   "Authorization required — {reason}": "승인 필요 — {reason}",
   "Authorize Nuphos to read and create issues in your Jira site so it can open, comment on, and transition tickets.": "Nuphos가 Jira 사이트의 이슈를 읽고 만들 수 있도록 승인하면 티켓을 생성하고, 댓글을 달고, 상태를 전환할 수 있습니다.",
   "Authorize Nuphos to read and create issues in your Linear workspace so it can open and close tickets.": "Nuphos가 Linear 워크스페이스의 이슈를 읽고 만들 수 있도록 승인하면 티켓을 생성하고 닫을 수 있습니다.",
