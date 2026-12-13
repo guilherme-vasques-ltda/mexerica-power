@@ -148,10 +148,14 @@ struct MexericaVaultSecretCard: View {
                     }
                 }
                 .font(Theme.Text.mono(.footnote))
+                // Shown or masked, the keyboard neither suggests nor learns the value.
                 .autocorrectionDisabled()
                 #if canImport(UIKit)
                 .textInputAutocapitalization(.never)
+                .keyboardType(.asciiCapable)
+                .textContentType(.password)
                 #endif
+                .privacySensitive()
                 .submitLabel(.done)
                 .onSubmit(save)
                 .accessibilityLabel(Text(verbatim: name))
