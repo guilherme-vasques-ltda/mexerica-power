@@ -20,6 +20,7 @@ import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { createVisionService } from '../mexerica/vision/service.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
@@ -93,12 +94,27 @@ const providerKeys: KeyStore = secureStorageEnabled()
       delete: (account) => Promise.resolve(devKeys.delete(account)),
     }
 const providers = localProviders(dataDir, providerKeys, () => controller)
+
+export const vision = createVisionService({
+  connections: imageConnections,
+  root: dataDir(),
+  keys: providerKeys,
+  session: () => {
+    const { userId, token, signal, epoch, api } = authSession.context()
+    const state = controller.state()
+
+    if (!token || !userId || userId !== state.userId || state.connection === 'revoked') return null
+
+    return { userId, signal, epoch, api }
+  },
+})
 const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
 }
 function broadcastState(): void {
+  vision.refresh()
   const state = getLocalRuntimeState()
 
   for (const win of BrowserWindow.getAllWindows()) win.webContents.send('localRuntime:state', state)
@@ -340,6 +356,7 @@ export function initLocalRuntime(): void {
 export function stopLocalRuntime(): Promise<void> {
   closeEngine()
   mexericaAi.close()
+  vision.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()
   stopEngineUpdates()
@@ -379,6 +396,8 @@ export async function setLocalCustomProvider(
   } finally {
     if (provider === 'opencode') await refreshBorrowed(engineCatalog, instanceId)
   }
+
+  vision.refresh()
 
   return getLocalRuntimeState()
 }

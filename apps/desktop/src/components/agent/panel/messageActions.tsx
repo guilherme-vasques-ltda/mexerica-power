@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
+import { ReviewDraft } from '../../../mexerica/chat/ReviewDraft'
 import { SaveDecision } from '../../../mexerica/project-memory/SaveDecision'
 import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
 import { AddReactionButton } from '../../reactions/MessageReactions'
@@ -154,6 +155,7 @@ export function AssistantMessageActions({
     >
       <CopyMessageButton text={text} label={t('Copy response')} shortcut={alwaysVisible} />
       <ReadAloudButton text={text} />
+      {decision && <ReviewDraft key={decision.messageId + '-review'} {...decision} text={text} />}
       {decision && <SaveDecision key={decision.messageId} {...decision} text={text} />}
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}

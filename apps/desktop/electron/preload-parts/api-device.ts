@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import type {
@@ -5,8 +6,12 @@ import type {
   BoxAccess,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
+import type { VisionRequest } from '../../src/mexerica/vision/types.ts'
 
 export const deviceApi = {
+  visionProviders: () => ipcRenderer.invoke('mexerica:visionProviders'),
+  visionAnalyze: (input: VisionRequest) => ipcRenderer.invoke('mexerica:visionAnalyze', input),
+  visionCancel: (id: string) => ipcRenderer.invoke('mexerica:visionCancel', id),
   onWindowFullScreenChanged: (cb: (fullScreen: boolean) => void) => {
     const handler = (_event: unknown, fullScreen: boolean) => cb(fullScreen)
 

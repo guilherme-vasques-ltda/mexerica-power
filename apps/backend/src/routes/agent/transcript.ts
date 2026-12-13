@@ -268,6 +268,7 @@ export function serializeConversationDoc(
   const {
     _id,
     runtimeOperation: _runtimeOperation,
+    mexericaTaskPlan: _mexericaTaskPlan,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).

@@ -1,3 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { sanitizeContextUsage } from '@/mexerica/context-usage'
+
+import type { ContextUsage } from '@/mexerica/context-usage'
+
 export type AgentCommand = { name: string; description: string; hint?: string }
 
 export type SessionExecutionState = {
@@ -43,6 +48,7 @@ export type SessionExecutionState = {
   canOpenDesktop?: boolean
   /** The agent's own slash commands (ACP `available_commands_update`), as the runtime last saw them. */
   commands?: AgentCommand[]
+  contextUsage?: ContextUsage
   /**
    * The channels whose posts started or were steered into the running turn;
    * added by the backend, only while one runs. A channel shows the agent typing
@@ -136,6 +142,7 @@ export function parseSessionExecutionState(value: Record<string, unknown>): Sess
 
   if (commands) value.commands = commands
   else delete value.commands
+  sanitizeContextUsage(value)
 
   // Validate the wire contract, but never reconstruct or own its session state here.
   return value as SessionExecutionState

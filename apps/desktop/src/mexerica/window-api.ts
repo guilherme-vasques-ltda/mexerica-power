@@ -53,6 +53,7 @@ import type {
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { PlanRequest } from './task-plan/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -201,6 +202,7 @@ type MexericaBridge = import('./engine/contract').EngineApi & {
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaTaskPlan: PlanRequest
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! End-to-end ordering tests for the ACP direct-relay streaming path: a scripted
 //! fake agent emits interleaved text / tool / thought session updates over real
 //! stdio, and a recording ChatAdapter captures the relay order on the other side.
@@ -437,6 +438,47 @@ async fn run_turn(fx: &Fixture, adapter: &Arc<dyn ChatAdapter>, thread_key: &str
         )
         .await
         .expect("turn completes");
+}
+
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn context_window_uses_the_last_scoped_stdio_reading_and_resets_on_model_change() {
+    let _guard = env_lock();
+    let agent = r##"#!/bin/sh
+printf '%s' "$0" > "$0.invoked"
+while IFS= read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9][0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*) result='{"agentInfo":{"name":"fake"},"agentCapabilities":{}}';;
+    *'"session/new"'*) result='{"sessionId":"inner","configOptions":[{"id":"model","name":"Model","type":"select","currentValue":"a","options":[{"name":"A","value":"a"},{"name":"B","value":"b"}]}]}';;
+    *'"session/prompt"'*)
+      printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"inner","update":{"sessionUpdate":"usage_update","used":100,"size":150}}}'
+      printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"inner","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"ok"}}}}'
+      printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"inner","update":{"sessionUpdate":"usage_update","used":75,"size":150}}}'
+      printf '%s\n' '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"other","update":{"sessionUpdate":"usage_update","used":1,"size":500}}}'
+      result='{"stopReason":"end_turn","usage":{"totalTokens":9999}}';;
+    *'"session/set_config_option"'*) result='{"configOptions":[{"id":"model","name":"Model","type":"select","currentValue":"b","options":[{"name":"B","value":"b"}]}]}';;
+    *) continue;;
+  esac
+  printf '{"jsonrpc":"2.0","id":%s,"result":%s}\n' "$id" "$result"
+done
+"##;
+    let key = "acp:context";
+    let fx = setup_with_agent("acp", key, agent).await;
+    let adapter: Arc<dyn ChatAdapter> = Arc::new(RecordingAdapter::new(false));
+    run_turn(&fx, &adapter, key).await;
+    let script = fx._tmp.path().join("fake_agent.sh");
+    let invoked = std::fs::read_to_string(script.with_extension("sh.invoked")).unwrap();
+    assert_eq!(std::path::Path::new(&invoked), script);
+    let pool = fx.router.pool();
+    assert_eq!(
+        pool.execution_snapshot(key).await["contextUsage"],
+        serde_json::json!({"model":"a","usedTokens":75,"limitTokens":150})
+    );
+    pool.session_config_options(key, Some(("model", "b")))
+        .await
+        .unwrap();
+    assert!(pool.execution_snapshot(key).await["contextUsage"].is_null());
 }
 
 // ACP + streaming: text chunks are relayed as agent updates, on the same path as
