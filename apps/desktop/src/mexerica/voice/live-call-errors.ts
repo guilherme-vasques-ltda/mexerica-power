@@ -18,6 +18,7 @@ export const LIVE_CALL_ERROR_CODES = [
   'voice_relay_busy',
   'voice_relay_upgrade',
   'voice_call_not_found',
+  'voice_conversation_not_found',
 ] as const
 
 /** The English text this app's main process gives a voice request refused during account deletion. */
@@ -86,6 +87,8 @@ export function liveCallErrorText(code: string | undefined): string {
       return t('Update the app to call your Bot.')
     case 'voice_call_not_found':
       return t('This call is no longer open. Call again.')
+    case 'voice_conversation_not_found':
+      return t('Conversation not found.')
     case undefined:
     default:
       return t('Could not reach the voice provider. Try again.')

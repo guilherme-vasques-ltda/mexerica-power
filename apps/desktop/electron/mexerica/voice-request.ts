@@ -14,7 +14,7 @@ import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
-import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import { INSECURE_SERVER, VOICE_ERRORS, voiceErrorCode } from './voice-errors.ts'
 
 /** An offer read by status, not by body, so a server without it behind any proxy leaves it hidden. */
 export async function readOffer(path: string) {
@@ -49,11 +49,10 @@ export async function readOffer(path: string) {
 
 /** The error a refused voice request shows: only a known code, never the body. */
 export function voiceErrorFor(status: number, answer: unknown) {
-  const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
-  const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
+  const code = voiceErrorCode(answer)
 
-  return known
-    ? buildAtlasError(known, code as string)
+  return code && Object.hasOwn(VOICE_ERRORS, code)
+    ? buildAtlasError(VOICE_ERRORS[code], code)
     : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(status))
 }
 

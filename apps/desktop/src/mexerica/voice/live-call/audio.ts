@@ -1,7 +1,7 @@
 import { RELAY_FRAME_BYTES, RELAY_RATE } from '../relay-contract.ts'
 
 /** Turns the microphone into 40 ms PCM16 frames at the context's 24 kHz, in the audio thread. */
-const WORKLET = `
+export const WORKLET = `
 class MexericaPcm16 extends AudioWorkletProcessor {
   constructor() {
     super()
@@ -16,7 +16,7 @@ class MexericaPcm16 extends AudioWorkletProcessor {
       this.frame[this.at++] = s < 0 ? s * 0x8000 : s * 0x7fff
       if (this.at === this.frame.length) {
         this.port.postMessage(this.frame.buffer, [this.frame.buffer])
-        this.frame = new Int16Array(this.frame.length)
+        this.frame = new Int16Array(${RELAY_FRAME_BYTES / 2})
         this.at = 0
       }
     }
