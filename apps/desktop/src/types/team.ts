@@ -43,6 +43,8 @@ export type SignInSession = {
 /** Two-factor authentication on the account (`GET /auth/mfa`). */
 export type MfaStatus = {
   enabled: boolean
+  /** False when the server cannot store the secret. Absent from an older backend, which means "try". */
+  available?: boolean
   enabledAt: string | null
   recoveryCodesRemaining: number
   /** Absent from a backend without passkeys. */

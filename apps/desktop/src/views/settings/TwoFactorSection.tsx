@@ -14,6 +14,7 @@ import { PasskeyList } from './PasskeyList'
 import { resumeTwoFactorAfterSignIn } from './resumeTwoFactor'
 import { SectionHeader } from './shared'
 import { TotpSetup } from './TotpSetup'
+import { canTurnOnTwoFactor } from './twoFactorAvailability'
 
 import type { MfaSetup, MfaStatus } from '../../types'
 
@@ -29,12 +30,23 @@ type View =
   | { state: 'unavailable' }
   | { state: 'failed' }
 
+const unavailableText = () =>
+  t('Two-factor authentication is not available on this server. Tell whoever manages it.')
+
+function offText(status: MfaStatus, refused: boolean): string {
+  if (!canTurnOnTwoFactor(status, refused)) return unavailableText()
+
+  return t('Sign-in asks only for your email, password or Google account.')
+}
+
 const card = 'rounded-lg border border-line-control/70 bg-surface px-4 py-3.5'
 
 export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
   const [view, setView] = useState<View>({ state: 'loading' })
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState<'disable' | 'codes' | null>(null)
+  // Set when starting setup is refused for lack of secret storage, whatever the status said.
+  const [storageMissing, setStorageMissing] = useState(false)
 
   const refresh = useCallback(() => {
     void api
@@ -61,6 +73,9 @@ export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
 
       if (errorCode === 'reauth_required' || errorCode === 'session_required') {
         setView({ state: 'signInAgain' })
+      } else if (errorCode === 'credential_key_unavailable') {
+        setStorageMissing(true)
+        toast.error(t('Could not start setting up two-factor authentication'), unavailableText())
       } else {
         toast.apiError(t('Could not start setting up two-factor authentication'), err)
       }
@@ -128,7 +143,7 @@ export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
                         date: formatDate(view.status.enabledAt ?? ''),
                         n: view.status.recoveryCodesRemaining,
                       })
-                    : t('Sign-in asks only for your email, password or Google account.')}
+                    : offText(view.status, storageMissing)}
                 </p>
               </div>
               {view.status.enabled ? (
@@ -151,7 +166,12 @@ export function TwoFactorSection({ onSignOut }: { onSignOut: () => void }) {
                   </Button>
                 </>
               ) : (
-                <Button type="button" size="sm" disabled={busy} onClick={() => void startSetup()}>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busy || !canTurnOnTwoFactor(view.status, storageMissing)}
+                  onClick={() => void startSetup()}
+                >
                   {t('Turn on')}
                 </Button>
               )}

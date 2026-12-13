@@ -80,6 +80,8 @@ enum AccountAPI {
     struct Passkey: Decodable, Equatable, Identifiable { let id: String; let name: String; let createdAt: String }
     struct MfaStatus: Decodable, Equatable {
         let enabled: Bool; let enabledAt: String?; let recoveryCodesRemaining: Int
+        /// `false` when the server cannot store the secret. Absent from an older backend, which means "try".
+        var available: Bool? = nil
         /// Absent from a backend without passkeys.
         var passkeys: [Passkey]? = nil
     }

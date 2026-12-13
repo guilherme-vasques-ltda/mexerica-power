@@ -90,4 +90,25 @@ class TwoFactorApiTest {
         assertEquals(2, requests.size)
         StepUp.hosted = false
     }
+
+    @Test fun aServerThatAnnouncesNoStorageTurnsTurnOnOff() = runTest {
+        replies += 200 to """{"enabled":false,"available":false,"enabledAt":null,"recoveryCodesRemaining":0}"""
+        val status = AccountApi("", client()).mfaStatus()
+        assertEquals(false, status.available)
+        assertFalse(status.canTurnOn(refused = false))
+    }
+
+    @Test fun anOlderServerThatSaysNothingLeavesTurnOnAvailable() = runTest {
+        replies += 200 to """{"enabled":false,"enabledAt":null,"recoveryCodesRemaining":0}"""
+        val status = AccountApi("", client()).mfaStatus()
+        assertNull(status.available)
+        assertTrue(status.canTurnOn(refused = false))
+        assertFalse(status.canTurnOn(refused = true))
+    }
+
+    @Test fun aSetupRefusedForLackOfStorageCarriesTheStableCode() = runTest {
+        replies += 503 to """{"error":{"code":"credential_key_unavailable","message":"Secure storage is not available on this server. Tell whoever manages it."}}"""
+        try { AccountApi("", client()).startMfaSetup(); fail() }
+        catch (e: NuphosApi.Failure.Http) { assertEquals(MfaStatus.STORAGE_UNAVAILABLE, e.errorCode) }
+    }
 }

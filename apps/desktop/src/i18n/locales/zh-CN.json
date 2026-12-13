@@ -6644,6 +6644,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "关闭后，这个 Bot 会离开队友的群聊，并在他们的私聊中不再回复。",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "Bot 和任务的回合以及共享技能的变更会在发生时显示在这里。",
   "Two-factor authentication": "双重验证",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "此服务器无法使用两步验证。请告知管理员。",
   "Two-factor authentication is off": "已关闭双重验证",
   "Two-factor authentication is on": "已开启双重验证",
   "Two-factor authentication isn’t available on this server yet.": "此服务器尚不支持双重验证。",
