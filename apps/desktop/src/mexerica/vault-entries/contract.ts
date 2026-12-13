@@ -47,6 +47,8 @@ export type EntrySaved =
 /** The typed-entry part of window.api (electron/mexerica/vault-entries/preload.ts). */
 export type VaultEntriesWindowApi = {
   vaultEntriesAvailable(): Promise<boolean>
+  /** Whether this server keeps document files (durable storage of the Vault's own). */
+  vaultEntriesDocuments(): Promise<boolean>
   vaultEntriesList(): Promise<EntrySummary[]>
   vaultEntryOpen(id: string): Promise<EntryView>
   vaultEntryReveal(id: string, field: string): Promise<string>

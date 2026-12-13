@@ -13,6 +13,7 @@ import { LocalDiskProvider } from '@/mexerica/bot-storage/providers/local'
 import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
 
 import {
+  MAX_DROP_ATTEMPTS,
   MAX_FILES,
   MAX_SEALED_FILE_BYTES,
   PENDING_FILE_MS,
@@ -21,6 +22,7 @@ import {
   putVaultFile,
   setupVaultFileIndexes,
   sweepPendingFiles,
+  fileStore,
   useFileStore,
 } from './files'
 import { deleteVaultEntry, putVaultEntry } from './store'
@@ -28,11 +30,11 @@ import { deleteVaultEntry, putVaultEntry } from './store'
 const KEY = Buffer.alloc(32, 1).toString('base64')
 // The server's storage folder, as on a server without the operator's bucket.
 const ROOT = mkdtempSync(join(tmpdir(), 'vault-files-'))
-let place: 'local' | { bucket: string } = 'local'
+let place: { dir: string } | { bucket: string } = { dir: ROOT }
 
 useFileStore(() => ({ place, provider: new LocalDiskProvider(ROOT) }))
-const onDisk = (user: string, id: string) =>
-  join(ROOT, 'mexerica', 'v1', 'vault', user, id, 'sealed')
+const onDisk = (_user: string, id: string) =>
+  join(ROOT, 'mexerica', 'v1', 'vault', 'files', id, 'sealed')
 const bytes = (fill: number, size = 64) => new Uint8Array(size).fill(fill)
 const fails = async (promise: Promise<unknown>) => {
   try {
@@ -96,7 +98,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     await putVaultFile(user, id, bytes(9))
     expect(new Uint8Array(readFileSync(onDisk(user, id)))).toEqual(bytes(9))
     expect(new Set(Object.keys((await files().findOne({ _id: id }))!))).toEqual(
-      new Set(['_id', 'createdAt', 'entryId', 'place', 'size', 'userId']),
+      new Set(['_id', 'createdAt', 'entryId', 'place', 'ready', 'size', 'userId']),
     )
     await write(entry, null, [id])
     await deleteVaultEntry(user, entry, 1)
@@ -109,7 +111,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
 
     place = { bucket: 'old-bucket' }
     await putVaultFile(user, id, bytes(3))
-    place = 'local'
+    place = { dir: ROOT }
     expect(await fails(getVaultFile(user, id))).toMatchObject({ status: 503 })
     // Erasing it keeps the record for the sweep instead of failing the deletion.
     await VAULT_ENTRIES_TEAM_DATA.find((e) => e.collection === 'mexerica_vault_files')!
@@ -180,6 +182,70 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     expect(await files().findOne({ _id: kept })).not.toBeNull()
   })
 
+  test('without durable storage of its own, the server keeps no document file', () => {
+    expect(() => fileStore(null)).toThrow(
+      expect.objectContaining({ status: 503, code: 'vault_files_unconfigured' }),
+    )
+  })
+
+  test('a file in the Vault folder survives the server being made again', async () => {
+    const { user } = await vault()
+    const id = randomUUID()
+
+    await putVaultFile(user, id, bytes(5))
+    // A new process on the same volume: a new store over the same folder.
+    useFileStore(() => ({ place: { dir: ROOT }, provider: new LocalDiskProvider(ROOT) }))
+    expect(await getVaultFile(user, id)).toEqual(bytes(5))
+    expect(fileStore({ dir: ROOT }).place).toEqual({ dir: ROOT })
+  })
+
+  test('in a bucket, a file is an opaque object under the Vault prefix', async () => {
+    const { user } = await vault()
+    const id = randomUUID()
+    const written: { key: string; body: Uint8Array }[] = []
+
+    useFileStore(() => ({
+      place: { bucket: 'vault-bucket' },
+      provider: {
+        kind: 'managed',
+        write: async (key, body) => {
+          written.push({ key, body: new Uint8Array(await new Response(body).arrayBuffer()) })
+
+          return { sha256: '' }
+        },
+        read: async () => null,
+        remove: async () => {},
+      },
+    }))
+    try {
+      await putVaultFile(user, id, bytes(7))
+    } finally {
+      useFileStore(() => ({ place, provider: new LocalDiskProvider(ROOT) }))
+    }
+    expect(written).toEqual([{ key: `mexerica/v1/vault/files/${id}/sealed`, body: bytes(7) }])
+    expect(await files().findOne({ _id: id })).toMatchObject({ place: { bucket: 'vault-bucket' } })
+  })
+
+  test('the bucket key names the file only, never its owner', async () => {
+    const { user } = await vault()
+    const id = randomUUID()
+
+    await putVaultFile(user, id, bytes(4))
+    expect(existsSync(onDisk(user, id))).toBe(true)
+    expect(onDisk(user, id)).not.toContain(user)
+  })
+
+  test('removing bytes it cannot reach is tried a few times, then left with a warning', async () => {
+    const { user } = await vault()
+    const id = randomUUID()
+
+    place = { bucket: 'old-bucket' }
+    await putVaultFile(user, id, bytes(3))
+    place = { dir: ROOT }
+    for (let i = 0; i < 7; i++) await sweepPendingFiles(new Date(Date.now() + PENDING_FILE_MS * 2))
+    expect(await files().findOne({ _id: id })).toMatchObject({ attempts: MAX_DROP_ATTEMPTS })
+  })
+
   test('uploads at once never pass the file limit together', async () => {
     const { user } = await vault()
 
@@ -188,7 +254,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
         _id: randomUUID(),
         userId: user,
         size: 1,
-        place: 'local' as const,
+        place: { dir: ROOT },
+        ready: true,
         entryId: null,
         createdAt: new Date(),
       })),
@@ -214,7 +281,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
       _id: stale,
       userId: user,
       size: 1,
-      place: 'local',
+      place: { dir: ROOT },
+      ready: true,
       entryId: entry,
       createdAt: new Date(0),
     })
@@ -222,7 +290,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
       _id: orphan,
       userId: user,
       size: 1,
-      place: 'local',
+      place: { dir: ROOT },
+      ready: true,
       entryId: randomUUID(),
       createdAt: new Date(0),
     })

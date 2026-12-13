@@ -293,6 +293,10 @@ test('typed entries are offered only when the server announces version 2', async
   assert.equal(await client.available(), true)
   server.capabilities = { vaultEntries: { version: 3 } }
   assert.equal(await client.available(), false)
+  server.capabilities = { vaultEntries: { version: 2 } }
+  assert.equal(await client.documents(), false)
+  server.capabilities = { vaultEntries: { version: 2, documents: true } }
+  assert.equal(await client.documents(), true)
 })
 
 test('an entry a departed device held is sealed again under a new key, for the same devices', async () => {

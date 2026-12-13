@@ -88,6 +88,7 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
 
   return {
     'vaultEntries:available': () => d.client.available(),
+    'vaultEntries:documents': () => d.client.documents(),
     'vaultEntries:list': () => d.client.list(),
     'vaultEntries:open': async (_e: unknown, id: string) => viewOf(id, await d.client.read(id)),
     'vaultEntries:reveal': async (_e: unknown, id: string, field: string) =>

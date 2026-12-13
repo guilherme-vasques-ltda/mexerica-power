@@ -107,14 +107,27 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
     return unwrapEntryKey(wrapped.wrapped, bound, mine.privateKey)
   }
 
+  const capabilities = async () =>
+    (
+      await d
+        .call<{ vaultEntries?: { version?: number; documents?: boolean } }>(
+          'GET',
+          `${base}/capabilities`,
+        )
+        .catch(() => null)
+    )?.vaultEntries
+
   const client = {
     /** Whether this server keeps typed entries; an old one answers 404 or nothing. */
     async available(): Promise<boolean> {
-      const found = await d
-        .call<{ vaultEntries?: { version?: number } }>('GET', `${base}/capabilities`)
-        .catch(() => null)
+      return (await capabilities())?.version === ENTRY_VERSION
+    },
 
-      return found?.vaultEntries?.version === ENTRY_VERSION
+    /** Whether this server keeps document files: only with durable storage of the Vault's own. */
+    async documents(): Promise<boolean> {
+      const found = await capabilities()
+
+      return found?.version === ENTRY_VERSION && found.documents === true
     },
 
     async list(): Promise<EntrySummary[]> {

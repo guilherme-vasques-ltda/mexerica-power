@@ -5,6 +5,7 @@ import type { VaultEntriesWindowApi } from '../../../src/mexerica/vault-entries/
 /** Typed Vault entries (MEP-561): main seals, opens and copies; the window asks. */
 export const vaultEntriesPreloadApi: VaultEntriesWindowApi = {
   vaultEntriesAvailable: () => ipcRenderer.invoke('vaultEntries:available'),
+  vaultEntriesDocuments: () => ipcRenderer.invoke('vaultEntries:documents'),
   vaultEntriesList: () => ipcRenderer.invoke('vaultEntries:list'),
   vaultEntryOpen: (id) => ipcRenderer.invoke('vaultEntries:open', id),
   vaultEntryReveal: (id, field) => ipcRenderer.invoke('vaultEntries:reveal', id, field),

@@ -11,7 +11,7 @@ import {
 } from '../../apps/desktop/electron/mexerica/vault-entries/seal.ts'
 import { generateDeviceKey } from '../../apps/desktop/electron/vault/crypto.ts'
 
-import { spawn } from './processes.ts'
+import { artifacts, spawn } from './processes.ts'
 
 import type { Page } from 'playwright-core'
 
@@ -104,6 +104,8 @@ export function startBackend(port: string, apiUrl: string, mongoUri: string) {
       NUPHOS_LOCAL_STACK: 'true',
       NUPHOS_BACKEND_URL: apiUrl,
       MEXERICA_VAULT_ENTRIES: 'true',
+      // The Vault's own folder for document files, as the recipe's volume.
+      MEXERICA_VAULT_FILES_DIR: resolve(artifacts, 'vault-files'),
     },
   })
 }

@@ -39,7 +39,9 @@ const liveDeps: VaultEntryDeps = {
 
 /** What this server supports, present only when on: an old app reads none of it. */
 export function vaultEntryCapabilities(settings: MexericaVaultEntriesSettings) {
-  return settings.enabled ? { vaultEntries: { version: 2 } } : {}
+  return settings.enabled
+    ? { vaultEntries: { version: 2, documents: Boolean(settings.files) } }
+    : {}
 }
 
 const base64 = (max: number) =>

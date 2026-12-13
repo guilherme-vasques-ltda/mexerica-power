@@ -12,6 +12,7 @@ const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'
 let enabled = true
+let files: { dir: string } | null = { dir: '/data/vault-files' }
 let calls: unknown[][] = []
 
 useIdentity({
@@ -44,7 +45,7 @@ const routes = new Hono()
   .route(
     '/mexerica-vault',
     (await import('./routes')).createVaultEntryRoutes({
-      settings: () => ({ enabled }),
+      settings: () => ({ enabled, files }),
       list: async (...args) => {
         calls.push(['list', ...args])
 
@@ -102,7 +103,14 @@ const write = (over: Record<string, unknown> = {}) =>
   })
 
 test('capabilities say v2 entries only when the server has them on', async () => {
-  expect(await (await call('/capabilities')).json()).toEqual({ vaultEntries: { version: 2 } })
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultEntries: { version: 2, documents: true },
+  })
+  files = null
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultEntries: { version: 2, documents: false },
+  })
+  files = { dir: '/data/vault-files' }
   enabled = false
   expect(await (await call('/capabilities')).json()).toEqual({})
 })
