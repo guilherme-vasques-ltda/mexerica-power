@@ -11,12 +11,14 @@ import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
   actionSlug,
   boundedResult,
+  classifyTool,
   createCatalogActions,
   resolveCatalogBot,
 } from './composio-actions'
-import { createComposioCatalog } from './composio-catalog'
+import { actionTags, createComposioCatalog } from './composio-catalog'
 import { namedViews } from './composio-connection-views'
 import { restrictedCatalogTool } from './composio-restricted-tools'
+import { decideConnectionAction, policyGrantsAny } from './connection-policy'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -164,24 +166,45 @@ export function createComposioActionRoutes(
 
     if (!body.connection) return required(bot)
     await actions.rateLimit(bot)
-    const connection = await actions.reachable(bot, body.connection)
+    const { connection, policy } = await actions.reachableWithPolicy(bot, body.connection)
     const restricted = restrictedCatalogTool(connection)
 
     if (restricted) {
+      const { allowed } = decideConnectionAction(policy, { effects: ['read'], verified: true })
+
       return c.json({
         connection: await named(bot, connection),
-        actions: [{ ...restricted, name: restricted.slug }],
+        actions: allowed ? [{ ...restricted, name: restricted.slug }] : [],
       })
     }
     const page = await catalog.listActions(connection.toolkit, { q: body.query })
+    // Filter the shared page for this request only. Execution independently checks the exact tool.
+    let unclassified = false
+    const matches = page.items.filter((item) => {
+      const effects = classifyTool(item[actionTags])
+      const decision = decideConnectionAction(policy, { effects, verified: true })
+
+      if (!decision.allowed && decision.reason === 'unclassified') unclassified = true
+
+      return decision.allowed
+    })
+    const warnings: string[] = []
+
+    if (matches.length === 0 && page.items.length > 0) {
+      if (unclassified)
+        warnings.push('Some matches could not be classified for the selected permissions.')
+      if (page.nextCursor && policyGrantsAny(policy))
+        warnings.push('Allowed actions may appear on later pages. Refine your search.')
+    }
 
     return c.json({
       connection: await named(bot, connection),
-      actions: page.items.slice(0, 10).map(({ slug, name, description }) => ({
+      actions: matches.slice(0, 10).map(({ slug, name, description }) => ({
         slug,
         name,
         description: description.slice(0, 300),
       })),
+      ...(warnings.length ? { warning: warnings.join(' ') } : {}),
     })
   })
 

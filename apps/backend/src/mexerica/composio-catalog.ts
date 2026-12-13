@@ -60,12 +60,16 @@ export const toolkitSchema = z.object({
   meta: z.object({ description: z.string(), logo: z.string(), categories: z.unknown() }),
 })
 
+// Retain the provider hints for bot discovery without adding them to public catalog JSON.
+export const actionTags = Symbol('actionTags')
+
 const toolSchema = z.object({
   slug: z.string(),
   name: z.string(),
   description: z.string(),
   toolkit: z.object({ slug: toolkitSlug }),
   no_auth: z.boolean(),
+  tags: z.array(z.string()).optional().catch(undefined),
   input_parameters: z.record(z.string(), z.unknown()),
 })
 
@@ -142,6 +146,7 @@ export function createComposioCatalog(
       name: string
       description: string
       inputSchema: Record<string, unknown>
+      [actionTags]?: string[]
     }[]
     nextCursor: string | null
   }
@@ -277,6 +282,7 @@ export function createComposioCatalog(
               name: pluginsBrandText(row.name),
               description: pluginsBrandText(row.description),
               inputSchema: row.input_parameters,
+              [actionTags]: row.tags,
             })),
           nextCursor,
         }),

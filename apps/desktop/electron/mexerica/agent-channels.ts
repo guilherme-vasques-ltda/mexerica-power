@@ -1,13 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { adminChannels } from './admin'
 import { connectAiChannels } from './connect-ai'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
 import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
+import { taskPlanChannels } from './task-plan'
+import { visionChannels } from './vision'
 
 /** The agent IPC channels Mexerica adds, spread into the app's (main.ts). */
 export const mexericaAgentChannels = {
+  ...visionChannels,
   ...messageQueueChannels,
+  ...taskPlanChannels,
   ...adminChannels,
   ...reactionChannels,
   ...connectAiChannels,

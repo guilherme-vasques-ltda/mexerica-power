@@ -5,6 +5,10 @@ export const queryKeys = {
   /** The public Bot template catalog: the same for every team. */
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  wikiSearch: (teamId: string, userId: string, query: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
+  wikiSnapshot: (teamId: string, userId: string, id: string) =>
+    [...queryKeys.team(teamId), 'drive', userId, 'document', true, id] as const,
   teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
   /** The people and Bots a chat can bring in. Under the team, so a Bot made public refreshes it. */
   teamDirectory: (teamId: string) => [...queryKeys.team(teamId), 'directory'] as const,
@@ -33,6 +37,10 @@ export const queryKeys = {
   /** A Task's transcript as last read, so it opens without a read first. */
   task: (teamId: string, sessionId: string) =>
     [...queryKeys.team(teamId), 'task', sessionId] as const,
+  reviewDestination: (teamId: string, userId: string, sessionId: string) =>
+    [...queryKeys.team(teamId), 'review-destination', userId, sessionId] as const,
+  taskPlan: (teamId: string, sessionId: string, userId: string) =>
+    [...queryKeys.team(teamId), 'task-plan', sessionId, userId] as const,
   /** The computers in a team the viewer manages: they sign those computers' agents in. */
   managedComputers: (teamId: string) => [...queryKeys.team(teamId), 'managed-computers'] as const,
   runtimeInstances: (teamId: string) => [...queryKeys.team(teamId), 'runtime-instances'] as const,

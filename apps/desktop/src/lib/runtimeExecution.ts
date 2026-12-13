@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type RuntimeRequest = {
   waitId: string
   kind: string
@@ -45,6 +46,7 @@ export type RuntimeExecution = {
   canOpenDesktop?: boolean
   /** The agent's own slash commands, as the runtime last saw them. */
   commands?: AgentCommand[]
+  contextUsage?: { model: string; usedTokens: number; limitTokens: number }
   /** The channels the running turn answers; only those show it typing. */
   channelIds?: string[]
   /** How the runtime's last prompt ended; cleared when it takes the next one. */

@@ -1,6 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Runtime-owned session facts. Transports and clients only read this projection.
 use serde_json::{json, Value};
 use std::sync::Mutex;
+
+#[path = "mexerica/context_usage.rs"]
+mod context_usage;
 
 /// Part A of the shells-panel work: neither agent adapter this gateway talks to
 /// (claude-agent-acp 0.74.0, codex-acp 1.1.4) calls the ACP spec's `terminal/*`
@@ -138,6 +142,7 @@ impl SessionState {
     /// prompt. Do not overwrite a lifecycle notification already received.
     pub fn initialized(&self) {
         self.change(|snapshot| {
+            context_usage::clear(snapshot);
             if snapshot["state"] == "unknown" && snapshot["providerState"] == "unknown" {
                 snapshot["state"] = json!("idle");
                 snapshot["providerState"] = json!("idle");
@@ -179,6 +184,7 @@ impl SessionState {
         self.change(|snapshot| {
             snapshot["state"] = json!(state);
             if state == "interrupted" {
+                context_usage::clear(snapshot);
                 end_unstarted_tools(snapshot);
                 snapshot["operation"] = json!("none");
                 snapshot["planStep"] = Value::Null;
@@ -193,6 +199,9 @@ impl SessionState {
                 end_cancelled_tools(snapshot);
             }
             snapshot["operation"] = json!(operation);
+            if operation != "none" {
+                context_usage::clear(snapshot);
+            }
             if operation != "prompt" {
                 snapshot["planStep"] = Value::Null;
             }
@@ -292,6 +301,9 @@ impl SessionState {
                         snapshot["providerDetails"] = details.clone();
                     }
                     if let Some(provider) = provider {
+                        if provider != "idle" && snapshot["operation"] != "prompt" {
+                            context_usage::clear(snapshot);
+                        }
                         // Preserve unfamiliar provider states instead of silently hiding them.
                         snapshot["providerState"] = json!(provider);
                         if matches!(provider, "notLoaded" | "systemError" | "interrupted") {
@@ -343,6 +355,9 @@ impl SessionState {
                     if let Some(commands) = update["availableCommands"].as_array() {
                         snapshot["commands"] = agent_commands(commands);
                     }
+                }
+                Some("config_option_update" | "usage_update") if snapshot["operation"] != "prompt" => {
+                    context_usage::clear(snapshot);
                 }
                 Some("plan") if snapshot["operation"] == "prompt" => {
                     snapshot["planStep"] = update["entries"].as_array().and_then(|entries|

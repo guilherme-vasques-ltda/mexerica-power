@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! The public session projection is assembled inside the runtime, including gateway waits.
 use serde_json::{json, Value};
 use std::{collections::HashMap, sync::Mutex};
@@ -269,6 +270,12 @@ impl SessionSnapshots {
             "tools": tools, "requests": requests,
             "actions": {"send": send, "cancel": busy && phase != "cancelling" && phase != "configuring", "steer": provider["steeringSupported"] == true && executing && !matches!(phase, "cancelling" | "configuring" | "loading"), "reply": phase != "cancelling" && requests.iter().any(|request| request["kind"] != "client-tool")}
         });
+        if phase == "idle"
+            && provider["gateway"]["lastOutcome"]["result"]["stopReason"] == "end_turn"
+            && provider["contextUsage"].is_object()
+        {
+            value["contextUsage"] = provider["contextUsage"].clone();
+        }
         let mut registry = self.0.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(previous) = registry.get(channel) {
             value["epoch"] = previous["epoch"].clone();
@@ -288,6 +295,24 @@ impl SessionSnapshots {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_a_successful_idle_session_projects_its_context_window() {
+        let snapshots = SessionSnapshots::default();
+        let usage = json!({"model":"selected","usedTokens":42,"limitTokens":1000});
+        let mut provider = json!({
+            "state":"idle", "contextUsage":usage,
+            "gateway":{"lastOutcome":{"result":{"stopReason":"end_turn"}}}
+        });
+        assert!(snapshots.project("a", provider.clone(), true)["contextUsage"].is_null());
+        assert_eq!(
+            snapshots.project("a", provider.clone(), false)["contextUsage"],
+            usage
+        );
+        assert!(snapshots.project("b", json!({"state":"idle"}), false)["contextUsage"].is_null());
+        provider["gateway"]["lastOutcome"]["result"]["stopReason"] = json!("cancelled");
+        assert!(snapshots.project("a", provider, false)["contextUsage"].is_null());
+    }
+
     #[test]
     fn the_agents_slash_commands_reach_clients() {
         let snapshots = SessionSnapshots::default();

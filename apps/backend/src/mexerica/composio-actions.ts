@@ -114,11 +114,8 @@ export function createCatalogActions(
     }
   }
 
-  /**
-   * The member's own connection, or a team connection that lists them, when this bot holds a
-   * choice for it other than none.
-   */
-  async function reachable(bot: CatalogBot, id: string): Promise<ComposioConnection> {
+  /** A personal or listed team connection with this bot's current choice. */
+  async function reachableWithPolicy(bot: CatalogBot, id: string) {
     const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const own = await liveCatalogRow(await ownedComposioConnection(teamId, userId, id))
     const connection = own
@@ -143,8 +140,11 @@ export function createCatalogActions(
       )
     }
 
-    return connection
+    return { connection, policy }
   }
+
+  const reachable = async (bot: CatalogBot, id: string) =>
+    (await reachableWithPolicy(bot, id)).connection
 
   /** Every connection this bot may use now, optionally of one service. */
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
@@ -294,7 +294,7 @@ export function createCatalogActions(
     }
   }
 
-  return { rateLimit, reachable, granted, tool, execute }
+  return { rateLimit, reachableWithPolicy, reachable, granted, tool, execute }
 }
 
 /** The result as the bot gets it, cut to a size its context can hold. */

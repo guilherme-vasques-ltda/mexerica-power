@@ -34,8 +34,9 @@ import type {
   ShareTrustDuration,
   SignInAsk,
 } from './device-types.ts'
+import type { VisionApi } from '../mexerica/vision/types'
 
-export type WindowDeviceApi = {
+export type WindowDeviceApi = VisionApi & {
   onWindowFullScreenChanged?: (cb: (fullScreen: boolean) => void) => () => void
   deviceGetIdentity(): Promise<DeviceIdentity>
   deviceSetLabel(label: string): Promise<DeviceIdentity>
