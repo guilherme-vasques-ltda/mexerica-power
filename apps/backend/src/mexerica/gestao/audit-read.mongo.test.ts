@@ -80,7 +80,7 @@ describe.skipIf(!mongoEnabled)('reading the access record', () => {
     } as never)
     const page = await readGestaoAudit({ filter: { operatorId: op }, limit: 1 })
 
-    expect(Object.keys(page.entries[0]!).sort()).toEqual([
+    expect(Object.keys(page.entries[0]!).sort((a, b) => a.localeCompare(b))).toEqual([
       'action',
       'at',
       'correlationId',
