@@ -10,6 +10,8 @@ import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.theme.LocalDarkTheme
 import ai.nuphos.android.ui.theme.WarningDark
 import ai.nuphos.android.ui.theme.WarningLight
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,9 +46,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.PlatformTextInputInterceptor
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -225,29 +231,31 @@ internal fun VaultSecretCardBody(
                     modifier = Modifier.padding(top = 4.dp))
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("$name =", style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = onValue,
-                        enabled = interactive,
-                        singleLine = true,
-                        placeholder = { Text(stringResource(R.string.mexerica_vault_card_placeholder)) },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                        visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false,
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                        ),
-                        keyboardActions = KeyboardActions(onDone = { onSave() }),
-                        trailingIcon = {
-                            IconButton(onClick = onReveal, modifier = Modifier.testTag("vault-secret-reveal:$toolCallId")) {
-                                Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                                    stringResource(if (revealed) R.string.mexerica_vault_card_hide else R.string.mexerica_vault_card_reveal))
-                            }
-                        },
-                        modifier = Modifier.weight(1f).testTag("vault-secret-value:$toolCallId"),
-                    )
+                    NoKeyboardLearning {
+                        OutlinedTextField(
+                            value = value,
+                            onValueChange = onValue,
+                            enabled = interactive,
+                            singleLine = true,
+                            placeholder = { Text(stringResource(R.string.mexerica_vault_card_placeholder)) },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                            visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done,
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { onSave() }),
+                            trailingIcon = {
+                                IconButton(onClick = onReveal, modifier = Modifier.testTag("vault-secret-reveal:$toolCallId")) {
+                                    Icon(if (revealed) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                        stringResource(if (revealed) R.string.mexerica_vault_card_hide else R.string.mexerica_vault_card_reveal))
+                                }
+                            },
+                            modifier = Modifier.weight(1f).testTag("vault-secret-value:$toolCallId"),
+                        )
+                    }
                 }
                 if (target?.replaces == true) Text(stringResource(R.string.mexerica_vault_card_exists), style = small, color = warning)
                 when {
@@ -284,4 +292,21 @@ private fun VaultLine(icon: ImageVector?, text: String) {
         icon?.let { Icon(it, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun NoKeyboardLearning(content: @Composable () -> Unit) {
+    val interceptor = remember {
+        PlatformTextInputInterceptor { request, next ->
+            next.startInputMethod(object : PlatformTextInputMethodRequest by request {
+                override fun createInputConnection(outAttributes: EditorInfo) =
+                    request.createInputConnection(outAttributes).also {
+                        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+                        outAttributes.inputType = outAttributes.inputType or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    }
+            })
+        }
+    }
+    InterceptPlatformTextInput(interceptor, content)
 }
