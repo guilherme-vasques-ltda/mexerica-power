@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useContext, useState } from 'react'
 
@@ -11,9 +11,12 @@ import { DecisionAnswersContext } from '../../components/agent/panel/decisionAns
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { vaultItemsQuery, vaultStatusQuery } from '../../lib/query/vault'
+import { requestSettingsSection } from '../settings-link/openSettings'
 
-import { vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
+import { existingVaultItem, vaultIsOn, vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
 
 import type { CardAnswerState } from '../../components/agent/panel/replyTarget'
 
@@ -39,6 +42,18 @@ export function VaultSecretCard({
   const conversation = useContext(CardConversationContext)
   const answered = useContext(DecisionAnswersContext).has(toolCallId)
   const queryClient = useQueryClient()
+  const userId = useCurrentUser()?.id
+  // Names only, never values: saving a name the Vault already holds replaces that item.
+  const vaultItems = useQuery({ ...vaultItemsQuery(userId ?? ''), enabled: Boolean(userId) })
+  const replaces = existingVaultItem(vaultItems.data ?? [], name) !== undefined
+  // Read again while it is off, so turning it on in Settings enables Save here without a reload.
+  const vaultStatus = useQuery({
+    ...vaultStatusQuery(userId ?? ''),
+    enabled: Boolean(userId),
+    refetchInterval: (query) => (vaultIsOn(query.state.data) === false ? 3_000 : false),
+  })
+  const vaultOff = vaultIsOn(vaultStatus.data) === false
+  const saveLabel = replaces ? t('Replace') : t('Save')
   const [value, setValue] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
@@ -60,6 +75,7 @@ export function VaultSecretCard({
     onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
   })
   const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'
+  const canType = interactive && !vaultOff
 
   if (cancelled === 'yes')
     return (
@@ -85,7 +101,7 @@ export function VaultSecretCard({
       className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
       onSubmit={(event) => {
         event.preventDefault()
-        if (interactive && value && !save.isPending) save.mutate()
+        if (canType && value && !save.isPending) save.mutate()
       }}
     >
       <div className="flex items-center gap-2 border-b border-line-control/60 px-4 py-3 text-[13.5px] font-medium text-main">
@@ -114,7 +130,7 @@ export function VaultSecretCard({
               aria-label={name}
               placeholder={t('Paste the value')}
               value={value}
-              disabled={!interactive || save.isPending}
+              disabled={!canType || save.isPending}
               onChange={(event) => setValue(event.target.value)}
               className="px-2.5 py-1.5 font-mono text-[12.5px] text-main"
             />
@@ -129,6 +145,31 @@ export function VaultSecretCard({
             </button>
           </InputGroup>
         </label>
+        {vaultOff && (
+          <div
+            role="status"
+            className="-mt-1 mb-3 flex items-center gap-2 text-[12px] text-status-warning"
+          >
+            <span className="min-w-0 flex-1">
+              {t('The Vault is not on for this computer yet. Turn it on, then save here.')}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => requestSettingsSection('account.vault')}
+            >
+              {t('Turn on the Vault')}
+            </Button>
+          </div>
+        )}
+        {replaces && (
+          <div role="status" className="-mt-1 mb-3 text-[12px] text-status-warning">
+            {t(
+              'A secret with this name already exists; saving replaces its value on all of its devices.',
+            )}
+          </div>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line-control/60 px-4 py-2.5">
         <span className="text-[11.5px] text-tertiary">
@@ -149,8 +190,8 @@ export function VaultSecretCard({
               {t('Cancel')}
             </Button>
           )}
-          <Button type="submit" size="sm" disabled={!interactive || !value || save.isPending}>
-            {save.isPending ? t('Saving…') : t('Save')}
+          <Button type="submit" size="sm" disabled={!canType || !value || save.isPending}>
+            {save.isPending ? t('Saving…') : saveLabel}
           </Button>
         </span>
       </div>

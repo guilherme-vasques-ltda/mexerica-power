@@ -100,7 +100,7 @@ export async function moveBot(move: BotMove, store: ProjectStore = mongoProjectS
 
   if (!project || !canSeeProject(project, userId))
     throw new AppError(404, 'project_not_found', 'Project not found')
-  if (project.visibility !== 'team' && othersTalkTo(bot as Sharing))
+  if (project.visibility !== 'team' && othersTalkTo(bot))
     throw new AppError(
       409,
       'project_bot_shared',

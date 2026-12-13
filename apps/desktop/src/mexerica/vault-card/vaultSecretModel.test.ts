@@ -5,7 +5,13 @@ import { parseSecretRequest } from '../../components/agent/panel/connectCardMode
 import { questionPart } from '../../components/agent/panel/openQuestionParts.ts'
 import { requestQuestion } from '../../components/agent/panel/replyTarget.ts'
 
-import { savesToVault, vaultSavedReply, vaultSaveTarget } from './vaultSecretModel.ts'
+import {
+  existingVaultItem,
+  vaultIsOn,
+  savesToVault,
+  vaultSavedReply,
+  vaultSaveTarget,
+} from './vaultSecretModel.ts'
 
 const call = { category: 'credential', question: 'Your Boat key', secretName: 'BOAT_API_KEY' }
 
@@ -54,4 +60,27 @@ test('a new item is shared with this computer; an existing one keeps its devices
     updatedAt: '2026-12-01',
   })
   assert.equal(vaultSaveTarget({ thisDeviceId: null, devices: [] }, [], 'BOAT_API_KEY'), null)
+})
+
+test('a name the Vault already holds is found, so the card warns and offers Replace', () => {
+  const item = { name: 'BOAT_API_KEY', updatedAt: '2026-12-01', deviceIds: ['mac', 'phone'] }
+
+  assert.equal(existingVaultItem([item], 'BOAT_API_KEY'), item)
+  assert.equal(existingVaultItem([item], 'OTHER_KEY'), undefined)
+  assert.equal(existingVaultItem([], 'BOAT_API_KEY'), undefined)
+})
+
+test('the card knows the Vault is off on this computer, and waits to know before saying so', () => {
+  const device = (state: 'pending' | 'enrolled') => ({
+    id: 'mac',
+    name: 'Mac',
+    state,
+    fingerprint: 'F',
+  })
+
+  assert.equal(vaultIsOn(undefined), undefined)
+  assert.equal(vaultIsOn({ thisDeviceId: null, devices: [] }), false)
+  assert.equal(vaultIsOn({ thisDeviceId: 'mac', devices: [device('pending')] }), false)
+  assert.equal(vaultIsOn({ thisDeviceId: 'mac', devices: [device('enrolled')] }), true)
+  assert.equal(vaultIsOn({ thisDeviceId: 'other', devices: [device('enrolled')] }), false)
 })
