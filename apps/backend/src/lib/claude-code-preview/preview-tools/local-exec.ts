@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `local_exec` needs to know, per conversation, which devices are currently
 // selected AND online AND opted in — that set changes turn to turn (a device
 // can go offline mid-conversation), so it's resolved fresh on every MCP
@@ -13,6 +14,7 @@ import { createLocalExecTool } from '@/lib/agent/tools-skilled/local-tools'
 import { createLocalUploadTool } from '@/lib/agent/tools-skilled/local-upload'
 import { createVaultTools } from '@/lib/agent/tools-skilled/local-vault'
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
+import { commandApproval, gateComputerTools } from '@/mexerica/computer-access/command-approval'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { toolModuleFromAiSdkTools } from './ai-sdk-adapter'
@@ -103,19 +105,17 @@ export async function localExecToolModule(ctx: PreviewToolContext): Promise<Prev
     origin: ctx.turnOrigin ?? 'user',
   }
 
-  return toolModuleFromAiSdkTools({
-    local_upload: createLocalUploadTool(devices, turn),
-    local_download: createLocalDownloadTool(devices, turn),
-    local_terminal: createLocalTerminalTool(terminals, turn),
-    local_exec: createLocalExecTool(devices, {
-      userId: ctx.userId,
-      ...(ctx.conversationOwnerUserId
-        ? { conversationOwnerUserId: ctx.conversationOwnerUserId }
-        : {}),
-      teamId: ctx.teamId,
-      sessionId: ctx.sessionId,
-      origin: ctx.turnOrigin ?? 'user',
-    }),
-    ...createVaultTools(devices, turn),
-  })
+  return toolModuleFromAiSdkTools(
+    gateComputerTools(
+      {
+        local_upload: createLocalUploadTool(devices, turn),
+        local_download: createLocalDownloadTool(devices, turn),
+        local_terminal: createLocalTerminalTool(terminals, turn),
+        local_exec: createLocalExecTool(devices, turn),
+        ...createVaultTools(devices, turn),
+      },
+      (name) => (name === 'local_terminal' ? terminals : devices),
+      commandApproval(turn, ctx.agentRuntime),
+    ),
+  )
 }
