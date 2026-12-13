@@ -1,14 +1,18 @@
 ---
 type: component
 title: OpenAB gateway
-description: The vendored Rust OpenAB gateway that owns every Nuphos runtime — its crates and unified binary, the ACP-over-WebSocket server with bearer subprotocol auth, the agent session pool with persistence and session/load recovery, hung-prompt timeouts, the runtime console and pairing, allow-listed jobs, and the MCP facade.
+description: The vendored Rust OpenAB gateway that owns every Mexerica runtime — its crates and unified binary, the ACP-over-WebSocket server with bearer subprotocol auth, the agent session pool with persistence and session/load recovery, hung-prompt timeouts, the runtime console, allow-listed jobs, and the MCP facade.
 tags: [runtime, openab, rust, acp, gateway]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-83b24dee0a9d9d60cd6e8fc3
+    resource: repo://apps/cli/README.md
   - id: openwiki-source-43ded3425891edfd2c4b6a7e
     resource: repo://apps/runtime/openab/Cargo.toml
+  - id: openwiki-source-e1c80946b9727f58d4dba088
+    resource: repo://apps/runtime/openab/README.md
   - id: openwiki-source-a3eec0198ec94fd16e53333d
     resource: repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs
   - id: openwiki-source-c99bbf7bdf094e8bdc7e7d0b
@@ -19,12 +23,8 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs
   - id: openwiki-source-e8bce9560cfc870e54d46fa8
     resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_job.rs
-  - id: openwiki-source-383090149e9df96ac2e441d2
-    resource: repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs
   - id: openwiki-source-27571cab5f7e7c878da0bf1a
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
-  - id: openwiki-source-e1c80946b9727f58d4dba088
-    resource: repo://apps/runtime/openab/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -33,7 +33,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 `apps/runtime/openab` is the ACP gateway that runs in the runtime image and in
 the Desktop/CLI local runtime. It is **vendored** from a fork of the upstream
 openab project (MIT, see its `README.md` and `LICENSE`) at a pinned commit, and
-keeps only the crates the shipped binary is built from. Nuphos builds it as one
+keeps only the crates the shipped binary is built from. Mexerica builds it as one
 binary with:
 
 ```sh
@@ -47,7 +47,7 @@ cargo build --release --locked --features unified
 | Crate                   | Role                                                                                                                                                                                                                         |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `crates/openab-core`    | agent session pool and ACP client side (`acp/`: connection, pool, protocol, session state, session credentials, steering), configuration, chat adapters (Discord, Slack), cron and reminders, secrets, redaction, file store |
-| `crates/openab-gateway` | HTTP/WebSocket server (axum) with adapters: the **ACP server** and the runtime operator surfaces (console, pairing, credentials, login, jobs, terminals, usage, session operations and snapshots), plus other chat gateways  |
+| `crates/openab-gateway` | HTTP/WebSocket server (axum) with adapters: the **ACP server** and the runtime operator surfaces (console, credentials, login, jobs, terminals, usage, session operations and snapshots), plus other chat gateways           |
 | `crates/openab-mcp`     | shared MCP runtime: outbound connections to downstream MCP servers and the inbound agent-facing MCP facade                                                                                                                   |
 | root `src/`             | `main.rs`, the unified adapter glue, `ctl.rs`, and the MCP-over-ACP tunnel bridge that is the only place depending on both core and gateway                                                                                  |
 
@@ -67,10 +67,10 @@ and replies are translated back into ACP notifications.
 cannot set an `Authorization` header on a WebSocket handshake: the client offers
 `openab.bearer.<token>, acp.v1`; the server extracts the token and echoes
 `acp.v1` so the handshake completes, keeping the token out of the URL.
-Non-browser clients may use `Authorization: Bearer` instead. The Nuphos backend
+Non-browser clients may use `Authorization: Bearer` instead. The Mexerica backend
 uses the subprotocol form (see [ACP bridge](../backend/acp-runtime-bridge.md#connecting)).
 
-Nuphos-specific extensions use the `_openab/` method namespace, for example
+Mexerica-specific extensions use the `_openab/` method namespace, for example
 `_openab/session/prompt_accepted` (the runtime received a prompt) and
 `_openab/runtime/job`.
 
@@ -98,22 +98,11 @@ thread:
 - `steering.rs` delivers a message to a running turn through the provider
   session without taking its prompt lock.
 
-## Runtime console and pairing
+## Runtime console
 
-- `runtime_console.rs` serves the operator console (`OPENAB_RUNTIME_CONSOLE`):
-  first-run setup, password login, minting pairing codes, listing and revoking
-  bindings, changing the password and the public URL. With no prior state the
-  runtime is uninitialised, and setup is open only for a window after process
-  start (`OPENAB_RUNTIME_SETUP_WINDOW_SECS`), then locked until a restart.
-- `runtime_pairing.rs`: the console mints a short-lived, single-use code; the
-  Nuphos backend presents it to `POST /_openab/pairing/exchange` and receives a
-  binding's **transport and control keys**. `GET /_openab/bindings/self` and
-  `POST /_openab/bindings/self/revoke` let the key holder check or end the
-  binding. The backend stores those keys encrypted (see
-  [Devices and runtimes](../backend/devices-and-runtimes.md)).
-- `runtime_login.rs`, `runtime_credentials.rs`, `runtime_usage.rs` and
-  `runtime_terminal.rs` drive agent sign-ins, per-session credentials, usage and
-  terminals.
+`runtime_console.rs` handles first-run setup, console sessions, password changes,
+the public URL and binding revocation. To join a server as a computer use the
+[CLI](../clients/cli.md#sign-in), not a console pairing code.
 
 ## Jobs
 
@@ -137,6 +126,6 @@ attached through the ACP connection.
 ## Tests
 
 Unit tests live beside the Rust sources and `apps/runtime/openab/tests` holds an
-integration test for the TLS provider; CI runs the `openab` job when
-anything under `apps/runtime/openab/**` changes (see
+integration test for the TLS provider. Run `cargo test` in the gateway workspace;
+the inherited `openab` job is not a substitute for local verification (see
 [Repository tooling](../architecture/repository-layout-and-tooling.md#ci-workflow-set)).

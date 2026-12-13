@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Desktop backend endpoint selection and sign-in
-description: How Nuphos Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or the built-in default), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
+description: How Mexerica Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or the built-in default), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
 tags: [desktop, electron, api-endpoint, self-hosting, auth, sign-in]
 verified:
   - by: openwiki/0.9.0
@@ -42,7 +42,7 @@ loads, in this order:
    (`scripts/dev-desktop.ts`), so a dev build never falls through to the built-in backend.
 2. **The endpoint saved from the sign-in screen**, read from a file next to the
    CLI's sign-in: `<cli config without .yaml>.api-url`, e.g.
-   `~/.config/nuphos/cli.api-url`. Because the path derives from
+   `~/.config/mexerica/cli.api-url`. Because the path derives from
    `CLI_CONFIG_PATH` (`cli-config-path.ts`, overridable with
    `NUPHOS_CLI_CONFIG`), `bun run dev`'s `cli.dev.<instance>.yaml` gets its own
    saved endpoint and never shares one with the installed app. The CLI reads the
@@ -173,7 +173,7 @@ signs in again.
 
 The CLI applies the same rule to `cli.yaml` and to the accounts it reads from
 `desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`), and so
-does the host `nuphos agent` starts, which takes a token written in `cli.yaml`
+does the host `mexerica agent` starts, which takes a token written in `cli.yaml`
 only on the backend saved with it
 (`electron/main/local-runtime/cli-host-session.ts`). When
 `NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
@@ -183,7 +183,7 @@ endpoint names.
 
 ## Switched off in this build
 
-Two things Desktop inherited need services this build does not have yet. Each is
+Some inherited features are unavailable. The following two are
 refused in the main process, so the refusal does not depend on what a window
 shows; the switches are in `apps/desktop/src/mexerica/availability.ts`.
 
@@ -193,6 +193,8 @@ shows; the switches are in `apps/desktop/src/mexerica/availability.ts`.
 - **Passkeys**, to sign in, to confirm a sensitive action or to add one: no
   browser page is opened and no loopback listener is started
   (`electron/auth/passkey.ts`). Authenticator and recovery codes still work.
+
+Other switches include public Bot discovery, the Google Cloud option for Antigravity and decision attachments. Check `availability.ts` and server capabilities separately.
 
 ## Backend WebSockets and proxies
 

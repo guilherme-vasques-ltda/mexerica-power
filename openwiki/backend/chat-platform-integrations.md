@@ -1,7 +1,7 @@
 ---
 type: integration
-title: Slack, Discord and Lark integrations
-description: How Nuphos agents answer in Slack, Discord and Lark/Feishu — inbound event verification and de-duplication, channel and user mappings, how an agent run's frames are rendered as platform replies, and tool approvals from chat.
+title: Slack, Discord, Lark and WhatsApp integrations
+description: How Mexerica agents answer in Slack, Discord, Lark/Feishu and WhatsApp — inbound event verification and de-duplication, channel and user mappings, how an agent run's frames are rendered as platform replies, and tool approvals from chat.
 tags: [backend, slack, discord, lark, integrations]
 verified:
   - by: openwiki/0.9.0
@@ -15,6 +15,12 @@ sources:
     resource: repo://apps/backend/src/lib/lark/stream-sink.ts
   - id: openwiki-source-fe47b87b489057697893b668
     resource: repo://apps/backend/src/lib/slack/stream-sink.ts
+  - id: openwiki-source-91b0c49f866d81920522046d
+    resource: repo://apps/backend/src/mexerica/whatsapp/host-inbox.ts
+  - id: openwiki-source-c534deda1bbc56fe9e20d99c
+    resource: repo://apps/backend/src/mexerica/whatsapp/turn-runtime.ts
+  - id: openwiki-source-58306cfaa1e2964ae55e2d6e
+    resource: repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts
   - id: openwiki-source-7814a984b6492c4126fa5a6f
     resource: repo://apps/backend/src/routes/discord/interactions.ts
   - id: openwiki-source-0e658d40a29974de1b52301b
@@ -23,10 +29,12 @@ sources:
     resource: repo://apps/backend/src/routes/slack/events.ts
   - id: openwiki-source-6cce6031d056d7d363d4d424
     resource: repo://apps/backend/src/routes/slack/tool-approval-decide.ts
+  - id: openwiki-source-53dca0cbc9ac76fc68b39a12
+    resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
-# Slack, Discord and Lark integrations
+# Slack, Discord, Lark and WhatsApp integrations
 
 The same agent conversation that runs in the app can be dropped into a chat
 platform channel. Each platform has a library under
@@ -68,7 +76,7 @@ routes are registered alongside (`routes/slack.ts`).
 
 Collections exported from `lib/slack/agent-bot.ts` hold the bridge state:
 channel mappings (which Bot answers in a Slack channel, per team), user mappings
-(which Nuphos user a Slack user is), agent threads, processed events and reply
+(which Mexerica user a Slack user is), agent threads, processed events and reply
 feedback. Speaking in a thread is joining the session, as in the app; a
 participant's turn is theirs while they may use the conversation's computer
 (`routes/slack/turn.ts`).
@@ -122,8 +130,16 @@ that session and tool call — the same wait the app's approval card resolves
 - Disconnecting wipes the team's Lark bridge records so a reinstall never reuses
   stale threads or mappings.
 
+## WhatsApp on the Bot’s computer
+
+The Desktop channel pane explains when a Bot needs a computer. The bridge handles
+the number and inbound messages. A wake uses the runtime pinned to the Bot's own
+conversation and checks that its owner can still use it. If the computer or
+sign-in is unavailable, check the number's status and reconnect that computer;
+the worker does not silently switch to another user's runtime.
+
 ## Related
 
-- Bots and channels inside Nuphos: [Bots and channels](bots.md).
+- Bots and channels inside Mexerica: [Bots and channels](bots.md).
 - Connected-account bindings for Slack/Discord installations:
   [Connected accounts, connectors and credentials](integrations-and-credentials.md).

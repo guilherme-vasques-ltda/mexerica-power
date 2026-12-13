@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Memory, skills and instructions
-description: How Nuphos gives every agent shared context without extra installs — the pluggable team/personal memory store with save and search tools, the S3-backed skill store and built-in skills synced to runtimes as versioned bundles, and team, personal and Bot instructions injected into the prompt.
+description: How Mexerica gives every agent shared context without extra installs — the pluggable team/personal memory store with save and search tools, the S3-backed skill store and built-in skills synced to runtimes as versioned bundles, and team, personal and Bot instructions injected into the prompt.
 tags: [backend, memory, skills, instructions, prompt]
 verified:
   - by: openwiki/0.9.0
@@ -25,8 +25,16 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-624c311e36855e5585313bf0
+    resource: repo://apps/backend/src/mexerica/projects/notes.ts
+  - id: openwiki-source-a9d1a31702358896edf071aa
+    resource: repo://apps/backend/src/mexerica/projects/prompt.ts
+  - id: openwiki-source-291d23556f8f34b941c08cb8
+    resource: repo://apps/backend/src/mexerica/projects/schema.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+  - id: openwiki-source-ac29011173900d1263c94068
+    resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -107,12 +115,12 @@ skills through `nuphos-tools`.
 
 `lib/agent/builtin-skills/skills/` ships the skills every team has: cloud and
 infra CLIs (aws, gcloud, azure, kubectl, helm, argocd, fluxcd, eksctl, …),
-devtools (github, gitlab, linear, jira, sentry, posthog, grafana, …), Nuphos's
+devtools (github, gitlab, linear, jira, sentry, posthog, grafana, …), Mexerica's
 own APIs (`nuphos-api`, `nuphos-boards`, `nuphos-dashboards`,
 `nuphos-database`, `triggers`, `file-transfer`) and workflows such as
 `monitoring-workflow` and `soc2-incident-report`. `_runtime/settings.json`
 carries agent CLI settings applied in the runtime. Install scripts under
-`skills/*/scripts/install.sh` have their own CI job.
+`skills/*/scripts/install.sh` have a separate job in the inherited workflow.
 
 ### Delivering skills to a runtime
 
@@ -138,12 +146,22 @@ context block, failing soft so an outage never blocks a conversation:
 - Team and personal instructions go inside `<nuphos_instructions>`.
 - A Bot's identity is rendered **outside** that block, because the agent wrote
   it itself and it must not borrow the authority of instructions a person
-  configured. Agent-written text cannot open or close a Nuphos block (a leading
+  configured. Agent-written text cannot open or close a Mexerica block (a leading
   `<nuphos_` loses its `<`).
 - Agents read the system prompt only when a session starts, and neither Claude
   Code nor Codex replaces it on `session/load`. So when instructions change, the
   next turn carries the current ones in the prompt until the runtime accepts that
   turn; only then is the change recorded as given.
+
+## Projects and project memory
+
+A team project groups GitHub repositories, one branch per repository, instructions
+and visibility rules. A rename keeps the original working folder. The project
+prompt supplies context to its tasks and Bots; it does not grant repository access.
+In Desktop, open Projects and edit the project's notes and decisions. The server
+checks current visibility on read and edit rights on write. A conflicting edit
+must be reconciled, not silently overwritten. Project notes are distinct from
+personal memory and from the agent's general memory proposals.
 
 ## Related
 
