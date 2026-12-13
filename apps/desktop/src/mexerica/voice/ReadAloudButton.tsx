@@ -26,7 +26,7 @@ export function ReadAloudButton({ text }: { text: string }) {
   const [, changed] = useState(0)
   const chosen = savedReadAloudVoice(user?.id ?? '')
   const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
-  const reading = useSyncExternalStore(onReadingChange, readingId) === id
+  const reading = useSyncExternalStore(onReadingChange, readingId, readingId) === id
 
   useEffect(() => {
     // A choice made in another window applies here too.
