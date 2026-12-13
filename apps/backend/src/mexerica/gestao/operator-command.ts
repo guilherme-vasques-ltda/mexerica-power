@@ -135,7 +135,7 @@ export async function runGestaoCommand(
       expiresAt,
       now,
     }).catch(async (error: unknown) => {
-      await record({ ...entry, action, outcome: 'failed' }).catch(() => undefined)
+      await record({ ...entry, action, outcome: 'failed' }).catch(() => {})
       throw error
     })
 

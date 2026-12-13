@@ -15,6 +15,12 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
 
     return
   }
+  if (settings.entry && config.webauthn.origins.includes(settings.entry.origin)) {
+    // A passkey answer made for the panel must never count for the app, nor the other way round.
+    logEvent('error', 'gestao.server.not_started', { reason: 'origin-shared-with-app-passkeys' })
+
+    return
+  }
   const { app } = createGestaoApp({ settings: () => config.mexericaGestao.entry })
 
   try {

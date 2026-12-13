@@ -27,6 +27,23 @@ test('on, but without its own address, it does not open on every interface', () 
   expect(startGestaoServer()).toBeUndefined()
 })
 
+test("the panel's origin among the app's passkey origins keeps the area closed", () => {
+  const origins = [...config.webauthn.origins]
+
+  config.webauthn.origins.push('https://panel.example.test')
+  Object.assign(config.mexericaGestao, {
+    enabled: true,
+    port: 0,
+    listenHost: '127.0.0.1',
+    entry: { origin: 'https://panel.example.test', channelKeys: [Buffer.alloc(32)] },
+  })
+  try {
+    expect(startGestaoServer()).toBeUndefined()
+  } finally {
+    config.webauthn.origins.splice(0, config.webauthn.origins.length, ...origins)
+  }
+})
+
 test('an address that does not resolve leaves the area closed without stopping the server', () => {
   Object.assign(config.mexericaGestao, {
     enabled: true,

@@ -1,11 +1,11 @@
 // The management area's own access record: every request, allowed or refused, by operator, action
 // and outcome. Written before any data leaves, so a read that cannot be recorded is not served.
 // Never holds a search term, an e-mail, a body or an address.
-import type { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
 import type { GestaoRole } from './contract'
+import type { ObjectId } from 'mongodb'
 
 export type GestaoAuditTarget = { kind: 'account' | 'team' | 'operator'; id: string }
 

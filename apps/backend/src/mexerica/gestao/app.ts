@@ -11,7 +11,9 @@ import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
 import { bodyMatches, NonceMemory, verifyChannel } from './channel'
 import { gestaoMe } from './contract'
+import { finishGestaoPasskey, requestGestaoCode, verifyGestaoCode } from './login'
 import { endGestaoSession } from './sessions'
+import { createSignInSteps } from './sign-in'
 
 import type { GestaoAuditEntry } from './audit'
 import type { GestaoDecision } from './authorize'
@@ -27,13 +29,20 @@ type Operation = {
   run: (input: { decision: Allowed; token: string; now: Date }) => Promise<unknown>
 }
 
-const MAX_BODY = 8 * 1024
+const MAX_BODY = 32 * 1024
 
 type Deps = {
   settings: () => GestaoEntrySettings | null
   authorize?: typeof authorizeGestao
   record?: typeof recordGestaoEntry
   endSession?: typeof endGestaoSession
+  login?: {
+    requestCode?: typeof requestGestaoCode
+    verifyCode?: typeof verifyGestaoCode
+    finishPasskey?: typeof finishGestaoPasskey
+  }
+  /** Sign-in requests per forwarded address per 10 minutes. */
+  signInPerAddress?: number
   nonces?: NonceMemory
   now?: () => Date
   /** Requests per operator per minute. */
@@ -58,6 +67,14 @@ export function createGestaoApp(deps: Deps) {
   const windows = new Map<string, { start: number; count: number }>()
   /** Requests turned away at the channel: counted here, never written to the database. */
   const unsigned = { count: 0 }
+  const signInPerAddress = deps.signInPerAddress ?? 20
+  const signInWindows = new Map<string, { start: number; count: number }>()
+  const signIn = createSignInSteps({
+    requestCode: deps.login?.requestCode ?? requestGestaoCode,
+    verifyCode: deps.login?.verifyCode ?? verifyGestaoCode,
+    finishPasskey: deps.login?.finishPasskey ?? finishGestaoPasskey,
+    endSession,
+  })
 
   /** The closed list. Keys are method and exact path; nothing else is served. */
   const operations: Record<string, Operation> = {
@@ -134,9 +151,13 @@ export function createGestaoApp(deps: Deps) {
 
       return c.json({ error: { code: 'not_found' } }, 404)
     }
-    const operation = url.search ? undefined : operations[`${c.req.method} ${url.pathname}`]
+    const key = `${c.req.method} ${url.pathname}`
+    const operation = url.search ? undefined : operations[key]
+    const step = url.search ? undefined : signIn[key]
 
-    if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
+    if (!operation && !step) return c.json({ error: { code: 'not_found' } }, 404)
+    let parsed: Record<string, unknown> = {}
+
     if (c.req.method !== 'GET') {
       const type = c.req.header('Content-Type') ?? ''
       const length = Number(c.req.header('Content-Length') ?? '0')
@@ -147,8 +168,57 @@ export function createGestaoApp(deps: Deps) {
 
       if (body.byteLength > MAX_BODY || !bodyMatches(body, channel.bodyHash))
         return c.json({ error: { code: 'bad_request' } }, 400)
+      try {
+        const value: unknown = JSON.parse(new TextDecoder().decode(body))
+
+        if (!value || typeof value !== 'object' || Array.isArray(value))
+          throw new TypeError('not an object')
+        parsed = value as Record<string, unknown>
+      } catch {
+        return c.json({ error: { code: 'bad_request' } }, 400)
+      }
     }
     const at = now()
+
+    if (step) {
+      const address = channel.clientIp ?? 'unknown'
+      const window = signInWindows.get(address)
+
+      if (!window || at.getTime() - window.start >= 10 * 60_000)
+        signInWindows.set(address, { start: at.getTime(), count: 1 })
+      else if (++window.count > signInPerAddress)
+        return step.action === 'session.code'
+          ? c.json({ ok: true }, 202)
+          : c.json({ error: { code: 'rate_limited' } }, 429)
+      const correlationId = c.get('correlationId')
+      const note = (outcome: 'allowed' | 'refused', reason: string) =>
+        record({
+          action: step.action,
+          operatorId: null,
+          role: null,
+          at,
+          correlationId,
+          outcome,
+          reason,
+        }).then(
+          () => true,
+          (error: unknown) => {
+            logError('gestao.audit.sign_in_not_recorded', error)
+
+            return false
+          },
+        )
+      const answer = await step.run({
+        body: parsed,
+        clientIp: channel.clientIp,
+        origin: settings!.origin,
+        now: at,
+        record: note,
+      })
+
+      return c.json(answer.body, answer.status)
+    }
+    if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
     const base = { action: operation.action }
     const decision = await authorize(channel.session, at)
 
