@@ -3,8 +3,8 @@ import { homedir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 
 import { collectEntries } from '../../fileTransfer/local-entries.ts'
-import { isOpenedVaultFile } from '../../mexerica/vault-masks.ts'
 import { uploadEntriesIndividually } from '../../fileTransfer/upload-entries.ts'
+import { isOpenedVaultFile } from '../../mexerica/vault-masks.ts'
 
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { PostTransfer } from '../../fileTransfer/types.ts'
