@@ -15,10 +15,16 @@ sources:
     resource: repo://apps/backend/src/config/env.ts
   - id: openwiki-source-db55fb884fc416664bb28299
     resource: repo://apps/backend/src/index-app.ts
+  - id: openwiki-source-fe78cb452e07938502fa7292
+    resource: repo://apps/backend/src/index.shutdown-wiring.test.ts
   - id: openwiki-source-1fa4602663db959a192daa33
     resource: repo://apps/backend/src/index.ts
   - id: openwiki-source-94da84eb13ab09dae8b6189c
     resource: repo://apps/backend/src/lib/observability.ts
+  - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-ee48bcaed514c4e662fdb651
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts
   - id: openwiki-source-b996bb5ea171beebcaad9c29
     resource: repo://apps/backend/src/otel/bootstrap.ts
   - id: openwiki-source-66fce167a9ef3f9920f30ca1
@@ -61,6 +67,11 @@ point is `src/index.ts`; the app itself is assembled in `src/index-app.ts`.
 8. `Bun.serve` on `config.port` with a 120 s idle timeout (Bun's 10 s default
    would drop legitimately slow requests), optional dev TLS, and an optional
    second plain-HTTP listener for development.
+
+The [Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
+counts only actual diagnostic checks against the local day's allowance.
+Skipped checks do not consume it. A timed-out batch retains its exclusive
+claim until it drains; shutdown prevents new claims.
 
 ## Request pipeline
 
