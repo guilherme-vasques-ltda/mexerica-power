@@ -152,7 +152,7 @@ export async function reserveRequest(doc: BergaRequestDoc) {
   throw new AppError(
     429,
     'berga_requests_limit',
-    `You already have ${String(LIMITS.openRequests)} BERGA requests running. Wait for one to finish or stop one.`,
+    `You already have ${String(LIMITS.openRequests)} Berga requests running. Wait for one to finish or stop one.`,
   )
 }
 

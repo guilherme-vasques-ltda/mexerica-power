@@ -91,7 +91,7 @@ const runtimeUnsupported = () =>
   new AppError(
     409,
     'berga_runtime_unsupported',
-    'BERGA Autopilot requires IA do Mexerica or an updated Claude Code runtime with tool-less isolation.',
+    'Berga Autopilot requires IA do Mexerica or an updated Claude Code runtime with tool-less isolation.',
   )
 
 async function liveResolveRuntime(scope: Scope): Promise<ResolvedClassifierRuntime> {

@@ -29,7 +29,7 @@ export function refuse(code: RouteRefusalCode, message: string): AppError {
 const suffix = (lead: string, value?: string) => (value ? lead + value : '')
 
 const PT = {
-  not_own_bot: () => 'Só os seus próprios Bots deste time executam trabalho do BERGA.',
+  not_own_bot: () => 'Só os seus próprios Bots deste time executam trabalho do Berga.',
   not_a_bot: () => 'Esta conversa não é um Bot especialista.',
   bot_archived: (bot: string) => `${bot} está arquivado. Restaure-o antes de delegar.`,
   runtime_missing: (bot: string) =>
@@ -72,7 +72,7 @@ const PT = {
 }
 
 const EN: typeof PT = {
-  not_own_bot: () => "Only your own Bots in this team run BERGA's work.",
+  not_own_bot: () => "Only your own Bots in this team run Berga's work.",
   not_a_bot: () => 'This conversation is not a specialist Bot.',
   bot_archived: (bot) => `${bot} is archived. Restore it before delegating.`,
   runtime_missing: (bot) => `${bot} has no machine to run on. Pick one for it before delegating.`,

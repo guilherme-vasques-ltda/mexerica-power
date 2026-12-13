@@ -84,7 +84,7 @@ export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps>
       c.get('agentRun') ||
       c.get('previewConversationOwnerUserId')
     ) {
-      throw new AppError(403, 'berga_sign_in_required', 'Sign in to open BERGA.')
+      throw new AppError(403, 'berga_sign_in_required', 'Sign in to open Berga.')
     }
     await next()
   })

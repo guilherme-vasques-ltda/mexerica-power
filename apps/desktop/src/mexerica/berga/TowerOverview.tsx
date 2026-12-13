@@ -282,7 +282,7 @@ export function TowerOverview(props: Props) {
         ) : (
           <p className="text-[12.5px] text-secondary">
             {t(
-              'No specialists yet. Tell BERGA what you need: it suggests the first one and creates it only after you confirm.',
+              'No specialists yet. Tell Berga what you need: it suggests the first one and creates it only after you confirm.',
             )}
           </p>
         )}

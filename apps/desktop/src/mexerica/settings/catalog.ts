@@ -1,6 +1,7 @@
 import { Bell, Bot, FolderOpen, LifeBuoy, Plug, ShieldCheck, Wrench } from 'lucide-react'
 
 import { t } from '../../i18n/index.ts'
+import { BERGA_NAME } from '../berga/name.ts'
 
 import type { SettingsNavGroup, SettingsNavItem } from '../../views/settings/settingsNav'
 
@@ -76,9 +77,9 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
     t('Quiet hours'),
     t('Daily summary'),
     t('Time zone'),
-    t('Sources BERGA may read for notices'),
+    t('Sources Berga may read for notices'),
     t('Notice settings'),
-    'BERGA',
+    BERGA_NAME,
   ],
   'preferences.instructions': [t('My preferences')],
   'preferences.botReactions': [t('My preferences')],
@@ -89,7 +90,7 @@ const KEYWORDS: Partial<Record<string, string[]>> = {
   'workspace.billing': [t('Team settings')],
   'workspace.archived': [t('Archive')],
   [BOTS_SECTION]: [t('Bot details'), t('Access'), t('Credentials'), t('Auto Mode'), 'WhatsApp'],
-  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), 'BERGA'],
+  [APPROVALS_SECTION]: [t('Allow automatically'), t('Revoke'), BERGA_NAME],
   'device.connectAi': ['Mexerica AI'],
   [ENGINES_SECTION]: [t('Update engines automatically'), 'Claude Code', 'Codex'],
   'account.voice': [t('Audio and video transcription'), t('Live voice')],

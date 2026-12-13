@@ -100,12 +100,12 @@ const LOGIN_REQUIRED_ERROR = {
 } as const
 const RUNTIME_REQUIRED_ERROR = {
   code: 'berga_runtime_required',
-  message: 'BERGA needs a connected computer with an AI account to diagnose stalled tasks.',
+  message: 'Berga needs a connected computer with an AI account to diagnose stalled tasks.',
 } as const
 const RUNTIME_ERROR_MAP: Record<string, { code: string; message: string }> = {
   runtime_offline: {
     code: 'berga_runtime_offline',
-    message: 'The computer running BERGA is offline.',
+    message: 'The computer running Berga is offline.',
   },
   runtime_login_required: LOGIN_REQUIRED_ERROR,
   runtime_unavailable: RUNTIME_REQUIRED_ERROR,

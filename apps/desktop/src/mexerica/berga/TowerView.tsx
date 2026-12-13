@@ -62,7 +62,7 @@ function WorkList({
     <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 @[40rem]:px-3">
       {nothing && (
         <TowerNotice>
-          {t('Nothing here yet. Work you start with BERGA, Bots and tasks shows up here.')}
+          {t('Nothing here yet. Work you start with Berga, Bots and tasks shows up here.')}
         </TowerNotice>
       )}
       {!nothing && !groups.length && !requests.length && (

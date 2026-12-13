@@ -24,7 +24,7 @@ export function BriefSettings({
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-line-control/70 p-3 text-[12.5px]">
       <div>
-        <p className="font-medium text-primary">{t('Sources BERGA may read for notices')}</p>
+        <p className="font-medium text-primary">{t('Sources Berga may read for notices')}</p>
         <p className="text-secondary">
           {t('Off until you turn them on. Nothing is sent or answered.')}
         </p>

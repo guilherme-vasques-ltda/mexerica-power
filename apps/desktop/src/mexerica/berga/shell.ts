@@ -122,7 +122,7 @@ export function useOpenBergaChat(
 
         return 'needs-computer'
       }
-      toast.apiError(t('Could not open BERGA'), error)
+      toast.apiError(t('Could not open Berga'), error)
 
       return 'failed'
     } finally {

@@ -90,7 +90,7 @@ test('BERGA opens the person’s own conversation', async () => {
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   const rail = await render()
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   assert.equal(asked[0].op.kind, 'chat')
   assert.deepEqual(rail.events, ['session:berga-1'])
   assert.equal(rail.button('Control tower'), undefined)
@@ -101,11 +101,11 @@ test('with no computer, the press offers to connect one or open the tower', asyn
   reply = () => Promise.resolve({ ok: false, status: 409, message: 'No computer' })
   const rail = await render()
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   assert.ok(rail.button('Connect a computer'))
   await rail.press('Open Control tower')
   assert.deepEqual(rail.events, ['tower'])
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   await rail.press('Connect a computer')
   assert.deepEqual(rail.events, ['tower', 'computers'])
   await rail.unmount()
@@ -120,7 +120,7 @@ test('a reply that arrives after the team changed opens nothing', async () => {
     })
   const rail = await render('team1')
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   await rail.rerender('team2')
   await act(async () => release?.({ ok: true, value: { sessionId: 'old-team-chat' } }))
   await settle()
@@ -134,7 +134,7 @@ test('the row is one line with BERGA’s name and its quiet state', async () => 
   const row = dom.document.querySelector('[data-berga-row]')
 
   assert.ok(row)
-  assert.match(row.textContent ?? '', /BERGA/)
+  assert.match(row.textContent ?? '', /Berga/)
   assert.match(row.textContent ?? '', /Delegates work to your Bots/)
   assert.equal(row.querySelector('[aria-pressed="true"]'), null)
   assert.ok(row.querySelector('.berga-row'))
@@ -146,7 +146,7 @@ test('the open conversation marks the row as pressed', async () => {
   reply = () => Promise.resolve({ ok: true, value: { sessionId: 'berga-1' } })
   const rail = await render('team1', { chatActive: true })
 
-  assert.equal(rail.button('Chat with BERGA')?.getAttribute('aria-pressed'), 'true')
+  assert.equal(rail.button('Chat with Berga')?.getAttribute('aria-pressed'), 'true')
   assert.ok(dom.document.querySelector('.berga-row[data-selected]'))
   await rail.unmount()
 })
@@ -185,7 +185,7 @@ test('opening the conversation turns the sidebar to Bots', async () => {
   setSidebarMode('team1', 2)
   const rail = await render()
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   assert.equal(sidebarMode('team1', 1), 0)
   await rail.unmount()
 })
