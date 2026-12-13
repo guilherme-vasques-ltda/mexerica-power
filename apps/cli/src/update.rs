@@ -14,7 +14,7 @@ use sha2::Digest as _;
 /// Where releases are published: `latest` names the newest, `v<version>/` holds
 /// its archives, their checksums and the install script. Each file that names
 /// what to install has its signature beside it, as `<file>.sig`.
-const DOWNLOADS: &str = "https://download.mexerica.app/cli";
+pub(crate) const DOWNLOADS: &str = "https://download.mexerica.app/cli";
 
 /// The public half of the Mexerica release key (ed25519), in base64.
 const RELEASE_PUBLIC_KEY: &str = "iN5D/AbC+Naup838PgMN0bnkoY038wXjff6fi+89zxw=";
@@ -31,7 +31,7 @@ fn signed_message(name: &str, bytes: &[u8]) -> Vec<u8> {
 }
 
 /// Whether `signature` (base64) is the key's signature of `bytes` as the file `name`.
-fn signed_by(public_key: &[u8], name: &str, bytes: &[u8], signature: &[u8]) -> bool {
+pub(crate) fn signed_by(public_key: &[u8], name: &str, bytes: &[u8], signature: &[u8]) -> bool {
     let Ok(text) = std::str::from_utf8(signature) else { return false };
     let Ok(signature) = base64::engine::general_purpose::STANDARD.decode(text.trim()) else { return false };
     ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, public_key)
@@ -39,13 +39,17 @@ fn signed_by(public_key: &[u8], name: &str, bytes: &[u8], signature: &[u8]) -> b
         .is_ok()
 }
 
+/// The release key's public half, as raw bytes.
+pub(crate) fn release_key() -> Vec<u8> {
+    base64::engine::general_purpose::STANDARD.decode(RELEASE_PUBLIC_KEY).unwrap_or_default()
+}
+
 fn signed_by_release(name: &str, bytes: &[u8], signature: &[u8]) -> bool {
-    let key = base64::engine::general_purpose::STANDARD.decode(RELEASE_PUBLIC_KEY).unwrap_or_default();
-    signed_by(&key, name, bytes, signature)
+    signed_by(&release_key(), name, bytes, signature)
 }
 
 /// HTTPS only and no redirects: every file is read from exactly the address named.
-fn client() -> Result<reqwest::Client> {
+pub(crate) fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
@@ -116,7 +120,7 @@ fn target() -> Option<&'static str> {
 }
 
 /// The SHA-256 a signed `.sha256` file names, in lowercase hex.
-fn named_checksum(file: &[u8]) -> Result<String> {
+pub(crate) fn named_checksum(file: &[u8]) -> Result<String> {
     let text = std::str::from_utf8(file)?;
     let sum = text.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
     if sum.len() != 64 || !sum.bytes().all(|b| b.is_ascii_hexdigit()) {

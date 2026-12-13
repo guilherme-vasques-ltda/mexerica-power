@@ -2,6 +2,7 @@
 package ai.nuphos.android.session
 
 import kotlinx.coroutines.CancellationException
+import java.time.Instant
 import ai.nuphos.android.R
 import kotlinx.coroutines.ensureActive
 
@@ -59,7 +60,7 @@ class AgentStore(
     private var disposed = false
     private var membershipRequest = 0L
     var selectedTeam: Team? by mutableStateOf(null)
-        private set
+        internal set // Fixture builds (benchmarks) pick a synthetic team; shipping code goes through [select].
 
     var conversations: List<AgentConversation> by mutableStateOf(emptyList())
         private set
@@ -624,6 +625,14 @@ class AgentStore(
     fun agentRuntime(sessionId: String): JsonValue? =
         agentTurns[sessionId] ?: conversations.firstOrNull { it.sessionId == sessionId }?.runtimeState
 
+    /** When each checked agent's current run started; null when its check found no run or no start. */
+    private var agentRunStarts by mutableStateOf<Map<String, Instant?>>(emptyMap())
+
+    /** When the agent's current run started: its own check, else its row in the list. */
+    fun runStartedAt(sessionId: String): Instant? =
+        if (sessionId in agentRunStarts) agentRunStarts[sessionId]
+        else RuntimeObservation.runStart(conversations.firstOrNull { it.sessionId == sessionId }?.activeRun?.get("startedAt")?.stringValue)
+
     /** The agent is in a turn that answers this chat; a turn about anything else shows no line there. */
     fun typingIn(sessionId: String, channelId: String): Boolean = RuntimeObservation.typingIn(agentRuntime(sessionId), channelId)
 
@@ -637,9 +646,10 @@ class AgentStore(
         for (id in sessionIds) {
             if (disposed || !hasAiAccess() || selectedTeam?.id != team.id || workspace != workspaceRevision) return
             try {
-                val state = NuphosApi.conversationDetail(token, team.id, id, tail = 1).runtimeState ?: JsonValue.obj()
+                val detail = NuphosApi.conversationDetail(token, team.id, id, tail = 1)
                 if (disposed || !hasAiAccess() || selectedTeam?.id != team.id || workspace != workspaceRevision) return
-                agentTurns = agentTurns + (id to state)
+                agentTurns = agentTurns + (id to (detail.runtimeState ?: JsonValue.obj()))
+                agentRunStarts = agentRunStarts + (id to RuntimeObservation.runStart(detail.activeRun?.startedAt))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -707,6 +717,7 @@ class AgentStore(
         inbox = null
         channelReads.clear()
         agentTurns = emptyMap()
+        agentRunStarts = emptyMap()
         refreshRequests.invalidate()
         isReloading = false
         loadGeneration++
@@ -1106,6 +1117,9 @@ class AgentStore(
     var pendingPrompt: ai.nuphos.android.model.ComposerSubmission? = null
 
     private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** For work that has to finish even when the page that started it is gone. */
+    val workScope: CoroutineScope get() = storeScope
     private var loadGeneration = 0
     private data class SessionKey(val teamId: String, val sessionId: String)
     // Insertion-ordered: the last one asked for is last, so the front is the least recently used.
@@ -1225,6 +1239,8 @@ class AgentStore(
                 unlinkError = null
                 selectedTeam = null
                 resetHistory()
+                savedLists = null
+                launchLists.forget(token)
                 credentials = credentials.reset()
             } else {
                 if (refreshed != old) {
@@ -1326,6 +1342,7 @@ class AgentStore(
             conversations = mergeHistory(page.rows, team.id).distinctBy { it.sessionId }
             // The listing is the newer read of these agents' turns than a chat closed since.
             agentTurns = agentTurns - page.rows.map { it.sessionId }.toSet()
+            agentRunStarts = agentRunStarts - page.rows.map { it.sessionId }.toSet()
             BotFaces.learn(conversations)
             nextCursor = page.nextCursor
             hasMore = page.hasMore

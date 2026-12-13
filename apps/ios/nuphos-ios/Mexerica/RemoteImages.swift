@@ -124,10 +124,15 @@ struct RemoteImage<Content: View>: View {
             do {
                 let data = try await OriginHostGuard.data(from: url, allowing: redirects)
                 // Decode off the main actor so scrolling long lists does not hitch on each cell.
-                let image = try await Task.detached(priority: .userInitiated) {
-                    guard let decoded = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
-                    return try await decoded.byPreparingThumbnail(ofSize: CGSize(width: 512, height: 512)) ?? decoded
-                }.value
+                let image: UIImage
+                if SvgImage.isSvg(data) {
+                    image = try await SvgImage.render(data)
+                } else {
+                    image = try await Task.detached(priority: .userInitiated) {
+                        guard let decoded = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+                        return try await decoded.byPreparingThumbnail(ofSize: CGSize(width: 512, height: 512)) ?? decoded
+                    }.value
+                }
                 RemoteImageCache.shared.setObject(image, forKey: url as NSURL)
                 if !Task.isCancelled { phase = .success(Image(uiImage: image)) }
             } catch {

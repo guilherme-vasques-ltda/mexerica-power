@@ -5,12 +5,32 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
 import { moveBot } from './conversation'
+import {
+  NOTE_LIMITS,
+  changeNote,
+  createNote,
+  listNotes,
+  noteSchema,
+  removeProjectNotes,
+} from './notes'
 import { PROJECT_ID, createProjectSchema, linkBotSchema, updateProjectSchema } from './schema'
+import {
+  createSealed,
+  deleteSealed,
+  deleteSealedByKey,
+  epochSchema,
+  keyState,
+  listSealed,
+  moveEpoch,
+  sealedSchema,
+  updateSealed,
+} from './sealed'
 import {
   createProject,
   deleteProject,
@@ -34,6 +54,7 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
+  removeNotes: removeProjectNotes,
 }
 
 const actor = (c: Context<Env>): ProjectActor => ({
@@ -43,10 +64,64 @@ const actor = (c: Context<Env>): ProjectActor => ({
 })
 const project = zv('param', z.object({ projectId: z.string().regex(PROJECT_ID) }))
 const bot = zv('param', z.object({ sessionId: z.string().min(1).max(128) }))
+const note = zv(
+  'param',
+  z.object({ projectId: z.string().regex(PROJECT_ID), noteId: z.string().regex(PROJECT_ID) }),
+)
+const notesQuery = zv(
+  'query',
+  z
+    .object({
+      query: z.string().max(256).optional(),
+      state: z.enum(['active', 'forgotten']).optional(),
+    })
+    .strict(),
+)
+const version = z.number().int().positive().safe()
+const notePatch = zv(
+  'json',
+  z
+    .object({ version, kind: z.enum(['note', 'decision']), text: z.string().trim().min(1) })
+    .strict()
+    .refine((input) => input.text.length <= NOTE_LIMITS[input.kind], 'Too long'),
+)
+const noteDelete = zv(
+  'query',
+  z
+    .object({
+      version: z.string().regex(/^[1-9]\d{0,8}$/),
+      purge: z.enum(['true', 'false']).optional(),
+    })
+    .strict(),
+)
 
-export function createProjectRoutes(deps: Partial<ProjectDeps> & { move?: typeof moveBot } = {}) {
+const sealedQuery = zv(
+  'query',
+  z.object({ projectId: z.string().regex(PROJECT_ID).optional() }).strict(),
+)
+const sealedDrop = zv(
+  'query',
+  z.object({ keyId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/) }).strict(),
+)
+const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
+const sealedPatch = sealedSchema.extend({ version })
+
+/** What this server announces, with project notes only while the operator turns them on. */
+export const projectCapabilities = (notes: boolean) =>
+  notes
+    ? { ...MEXERICA_PROJECTS_CAPABILITIES, projectNotes: 1, sealedProjectNotes: 1 }
+    : MEXERICA_PROJECTS_CAPABILITIES
+
+export function createProjectRoutes(
+  deps: Partial<ProjectDeps> & { move?: typeof moveBot; notes?: () => boolean } = {},
+) {
   const live = { ...liveDeps, ...deps }
   const move = deps.move ?? moveBot
+  const notesOn = deps.notes ?? (() => config.projectNotes)
+  const notesOnly = async (_c: Context<Env>, next: () => Promise<void>) => {
+    if (!notesOn()) throw new AppError(404, 'not_found', 'Not found')
+    await next()
+  }
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -69,7 +144,7 @@ export function createProjectRoutes(deps: Partial<ProjectDeps> & { move?: typeof
     }),
   )
 
-  app.get('/capabilities', (c) => c.json(MEXERICA_PROJECTS_CAPABILITIES))
+  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn())))
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {
     const who = actor(c)
@@ -85,6 +160,83 @@ export function createProjectRoutes(deps: Partial<ProjectDeps> & { move?: typeof
     )
 
     return c.body(null, 204)
+  })
+  // "Só eu" notes, sealed on the author's devices: only the author's own, never by visibility.
+  app.get('/notes/key', notesOnly, async (c) => c.json(await keyState(actor(c))))
+  app.put('/notes/key', notesOnly, zv('json', epochSchema), async (c) => {
+    const { from, to } = c.req.valid('json')
+
+    return c.json(await moveEpoch(actor(c), from, to))
+  })
+  app.get('/notes/sealed', notesOnly, sealedQuery, async (c) =>
+    c.json({ items: await listSealed(actor(c), c.req.valid('query').projectId) }),
+  )
+  app.delete('/notes/sealed', notesOnly, sealedDrop, async (c) =>
+    c.json(await deleteSealedByKey(actor(c), c.req.valid('query').keyId)),
+  )
+  app.patch('/notes/sealed/:noteId', notesOnly, sealedId, zv('json', sealedPatch), async (c) => {
+    const { version: at, ...input } = c.req.valid('json')
+
+    return c.json({ item: await updateSealed(actor(c), c.req.valid('param').noteId, at, input) })
+  })
+  app.delete('/notes/sealed/:noteId', notesOnly, sealedId, async (c) => {
+    await deleteSealed(actor(c), c.req.valid('param').noteId)
+
+    return c.body(null, 204)
+  })
+  app.post('/:projectId/notes/sealed', notesOnly, project, zv('json', sealedSchema), async (c) =>
+    c.json(
+      {
+        item: await createSealed(
+          live.store,
+          actor(c),
+          c.req.valid('param').projectId,
+          c.req.valid('json'),
+        ),
+      },
+      201,
+    ),
+  )
+  app.get('/:projectId/notes', notesOnly, project, notesQuery, async (c) => {
+    const { query, state } = c.req.valid('query')
+
+    return c.json({
+      items: await listNotes(live.store, actor(c), c.req.valid('param').projectId, query, state),
+    })
+  })
+  app.post('/:projectId/notes', notesOnly, project, zv('json', noteSchema), async (c) =>
+    c.json(
+      {
+        item: await createNote(
+          live.store,
+          actor(c),
+          c.req.valid('param').projectId,
+          c.req.valid('json'),
+        ),
+      },
+      201,
+    ),
+  )
+  app.patch('/:projectId/notes/:noteId', notesOnly, note, notePatch, async (c) => {
+    const { projectId, noteId } = c.req.valid('param')
+    const { version: at, ...input } = c.req.valid('json')
+
+    return c.json(await changeNote(live.store, actor(c), projectId, noteId, at, input))
+  })
+  app.delete('/:projectId/notes/:noteId', notesOnly, note, noteDelete, async (c) => {
+    const { projectId, noteId } = c.req.valid('param')
+    const { version: at, purge } = c.req.valid('query')
+
+    return c.json(
+      await changeNote(
+        live.store,
+        actor(c),
+        projectId,
+        noteId,
+        Number(at),
+        purge === 'true' ? 'purge' : 'forget',
+      ),
+    )
   })
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)

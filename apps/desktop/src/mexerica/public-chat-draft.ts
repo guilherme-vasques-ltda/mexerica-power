@@ -12,7 +12,7 @@ export function publicChatDraft(payload: AgentChatDeepLinkPayload, nonce: number
       .join('\n\n'),
     filePaths: payload.files,
     deferAttachmentPreview: true,
-    autoSend: payload.autoSend,
+    autoSend: false,
     newChat: true,
     mode: 'text',
     nonce,

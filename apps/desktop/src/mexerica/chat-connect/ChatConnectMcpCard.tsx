@@ -7,9 +7,8 @@ import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
-import { queryKeys } from '../../lib/query/keys'
 import { mcpServersQuery } from '../../lib/query/mcp-servers'
-import { McpServerEditorDialog } from '../../views/settings/McpServerEditorDialog'
+import { McpServerEditorDialog } from '../../views/connector-info/McpServerEditorDialog'
 import { AdminOnlyHint } from '../../views/settings/shared'
 
 import { finished, useCardBots } from './access'
@@ -17,7 +16,7 @@ import { ChatConnectAccess, ConnectedLine } from './ChatConnectAccess'
 import { isMcpConnectionOf } from './contract'
 import { enableAndAnswer } from './finish'
 
-import type { McpServerInput, TeamMcpServer } from '../../types/mcp-servers'
+import type { TeamMcpServer } from '../../types/mcp-servers'
 import type { ConnectionEffect } from '../connection-policy-contract'
 
 /** The server as Bot permissions name it, and whether its actions are classified. */
@@ -80,12 +79,6 @@ export function ChatConnectMcpCard({
       toast.apiError(t('Could not finish connecting'), err)
     }
   }
-  const add = async (input: McpServerInput) => {
-    const created = await api.atlasCreateMcpServer(teamId, input)
-
-    void queryClient.invalidateQueries({ queryKey: queryKeys.mcpServers(teamId) })
-    await choose(created)
-  }
   const submit = async () => {
     if (!chosen) return
     setBusy(true)
@@ -140,7 +133,7 @@ export function ChatConnectMcpCard({
       ) : role !== undefined && !isAdmin ? (
         <div className="flex flex-col gap-2">
           <p className="text-[13px] text-secondary">
-            {t('A team administrator adds MCP servers in Settings.')}
+            {t('A team administrator adds MCP servers in Connectors.')}
           </p>
           <AdminOnlyHint teamId={teamId} />
         </div>
@@ -164,9 +157,10 @@ export function ChatConnectMcpCard({
         </>
       )}
       <McpServerEditorDialog
+        teamId={teamId}
         target={editing ? 'new' : null}
         onClose={() => setEditing(false)}
-        onSubmit={add}
+        onCreated={(server) => void choose(server)}
       />
     </div>
   )

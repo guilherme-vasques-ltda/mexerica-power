@@ -290,3 +290,10 @@ test('an unknown number state stays unknown and keeps defaults out', () => {
   assert.equal(number.settings.wake, undefined)
   assert.equal(number.riskAccepted, false)
 })
+
+test('hostReady is kept only when the server sends it as a boolean', () => {
+  assert.equal(parseWhatsappNumber({ state: 'off', hostReady: false }).hostReady, false)
+  assert.equal(parseWhatsappNumber({ state: 'off', hostReady: true }).hostReady, true)
+  assert.equal('hostReady' in parseWhatsappNumber({ state: 'off' }), false)
+  assert.equal('hostReady' in parseWhatsappNumber({ state: 'off', hostReady: 'no' }), false)
+})

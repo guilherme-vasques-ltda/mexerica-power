@@ -16,7 +16,6 @@ import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import { developmentRuntimeEndpoint, requireRuntimeInstance } from './runtime-catalog'
 import { parseRuntimeFile, parseRuntimeDirectory, parseRuntimeStat } from './runtime-file-codec'
 import { RUNTIME_FILE_OUTPUT_MAX, RUNTIME_FILE_PROGRAM } from './runtime-file-program'
-import { resolveTeamRuntimeEndpoints } from './runtime-registry'
 
 export { parseRuntimeFile, parseRuntimeDirectory } from './runtime-file-codec'
 export type { RuntimeDirectory } from './runtime-file-codec'
@@ -115,9 +114,7 @@ async function runtimeFileOperation(
       ? await resolveLocalRuntimeEndpoint(teamId, runtimeId, userId, 'control')
       : instance.kind === 'development'
         ? developmentRuntimeEndpoint(instance.provider, 'control')
-        : (await resolveTeamRuntimeEndpoints(teamId, instance.provider, 'control')).find(
-            (item) => item.runtimeId === runtimeId,
-          )
+        : undefined
 
   if (!endpoint) throw unavailable()
   if (
@@ -206,9 +203,12 @@ export async function readRuntimeFile(
   )
 }
 
-/** A file the secure input card saved on the conversation's runtime (`putConversationSecret`). */
-const SAVED_SECRET_PATH =
-  /[\\/](?:mexerica-secret-[^\\/]+|\.mexerica-attachments[\\/]mexerica-attachments-[^\\/]+)[\\/]\d+[\\/][^\\/]+$/
+/**
+ * A file the secure input card saved on the conversation's runtime
+ * (`putConversationSecret`). A cloud runtime keeps one under /tmp, in a
+ * `mexerica-secret-` batch. Desktop uses the same batch prefix under its attachment root.
+ */
+const SAVED_SECRET_PATH = /[\\/]mexerica-secret-[^\\/]+[\\/]\d+[\\/][^\\/]+$/
 
 /** Whether a path has the shape of such a file, with no step back out of it. */
 export const isSavedSecretPath = (path: string): boolean =>

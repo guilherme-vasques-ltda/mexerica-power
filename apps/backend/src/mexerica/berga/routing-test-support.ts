@@ -37,7 +37,7 @@ export function useMachines(list: RouteCandidate[], spent: string[] = []) {
         list.map((c) => [c.id, { ...c, status: 'active', createdAt: '' } as RuntimeInstance]),
       ),
     })
-  routingSources.fetchRuntimeQuota = (_team, instance) =>
+  routingSources.fetchRuntimeQuota = (instance) =>
     Promise.resolve({
       runtimeId: instance.id,
       provider: instance.provider,

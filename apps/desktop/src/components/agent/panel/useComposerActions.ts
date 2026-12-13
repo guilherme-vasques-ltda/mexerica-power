@@ -4,6 +4,7 @@ import { useCallback, useEffect } from 'react'
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n/index.ts'
+import { usePastedSecretGuard } from '../../../mexerica/paste-secret/usePastedSecretGuard'
 import { toast } from '../../ui/toast'
 
 import {
@@ -47,6 +48,7 @@ export function useComposerActions(
   },
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
+  const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
 
   function clearDraft() {
     state.clearEditor()
@@ -91,12 +93,14 @@ export function useComposerActions(
     insertMention,
   })
 
-  function submit(mode?: 'queue') {
+  function submit(mode?: 'queue', anyway = false) {
     if (readOnly || sendBlocked) return
     if (state.composingRef.current) return
     const v = state.readText().trim()
 
     if (!v && state.filePaths.length === 0) return
+    // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
+    if (!anyway && secretGuard.hold(v, () => submit(mode, true))) return
     // A send that reports false refused the draft before it went anywhere, so
     // the text, its attachments and its folder chips stay for another try.
     if (!onSend(v, state.filePaths, undefined, { mode })) return
@@ -272,6 +276,7 @@ export function useComposerActions(
 
   return {
     submit,
+    secretDialog: secretGuard.dialog,
     selectAttachment,
     selectFolderAttachment,
     attachSession,
