@@ -8,6 +8,7 @@ import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { permit, instructions, missing, projectName, sharedBot } from './contract'
 import { finishLocal } from './dispatch'
 import { activeAudience, services } from './runtime'
+import { markBots } from './private-bots'
 import { allowed, propose } from './service'
 
 import type { Audience, Connection, RecordPlan } from './contract'
@@ -142,6 +143,7 @@ export async function botRequest(
   const audience = await deps.audience(who, who.botId)
 
   if (audience !== 'owner') throw sharedBot(audience === 'external')
+  await markBots(who, [who.botId])
 
   return {
     untrustedExternalData: { summary: step.remote?.summary ?? null, pr: step.remote?.pr ?? null },

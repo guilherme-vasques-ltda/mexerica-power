@@ -13,6 +13,7 @@ import {
   publicPlan,
 } from './contract'
 import { draftSteps } from './draft'
+import { markBots } from './private-bots'
 import { connectQuota, tooFast, verificationError } from './verification'
 
 import type { Adapter, Provider } from './adapter'
@@ -122,6 +123,7 @@ async function connect(deps: Services, scope: Scope, op: Extract<Operation, { ki
     },
     token,
   )
+  await markBots(scope, Object.keys(grants))
 }
 
 // The bot writes a draft, never an authorization. The bot, user and team are derived from the turn.
@@ -273,8 +275,10 @@ export async function change(
   if (op.kind === 'disconnect') return deps.store.disconnect(scope, op.id)
   if (op.kind === 'access') {
     await checkGrants(deps, scope, op.grants)
+    await deps.store.access(scope, op.id, op.grants)
+    await markBots(scope, Object.keys(op.grants))
 
-    return deps.store.access(scope, op.id, op.grants)
+    return
   }
   const plan = await deps.store.find(scope, op.id)
 

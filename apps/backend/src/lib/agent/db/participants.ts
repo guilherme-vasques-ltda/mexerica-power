@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { withTransaction } from '@/lib/db'
+import { guardGeneralAccess, guardPeopleJoin } from '@/mexerica/plugins/private-bots'
 
 import { agentConversations, agentMessages } from './shared'
 
@@ -59,6 +60,8 @@ export async function inviteConversationParticipants(
   actor: { id: string; name: string },
   userIds: readonly string[],
 ): Promise<AgentConversation | null> {
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardPeopleJoin(sessionId, userIds)
   for (const id of new Set(userIds)) {
     const at = new Date()
     const entry = { messageId: `invite:${randomUUID()}`, at, by: actor }
@@ -92,6 +95,9 @@ export async function setGeneralAccess(
   sessionId: string,
   generalAccess: GeneralAccess,
 ): Promise<AgentConversation | null> {
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardGeneralAccess(sessionId, generalAccess)
+
   return await agentConversations().findOneAndUpdate(
     { sessionId },
     {

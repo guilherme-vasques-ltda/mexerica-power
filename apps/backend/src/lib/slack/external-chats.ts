@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { agentConversations, agentMessages } from '@/lib/agent/db'
 import { assertBot } from '@/lib/agent/db/bot-membership'
+import { guardExternalLink } from '@/mexerica/plugins/private-bots'
 import { setSlackChannelExternalChat } from '@/lib/slack/agent-bot'
 
 import type { SlackChannelMapping } from '@/lib/slack/agent-bot'
@@ -69,6 +70,8 @@ export async function bringExternalChatBot(
   ownerId: string,
 ): Promise<boolean> {
   await assertBot(botSessionId)
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardExternalLink(botSessionId)
   const chat = { sessionId: externalChatId, external: { $in: ['slack', 'telegram'] as const } }
   const there = (await agentConversations().findOne(chat))?.agentSessionIds ?? []
   const othersThere = await agentConversations().countDocuments({
