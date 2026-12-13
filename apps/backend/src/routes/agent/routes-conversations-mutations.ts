@@ -212,11 +212,8 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   if (!Number.isInteger(baseIndex) || baseIndex < 0) {
     throw new AppError(400, 'invalid_request', 'baseIndex must be a non-negative integer')
   }
-  // Verify the caller is a member of the resolved team before tagging the
-  // conversation. Every input is client-supplied (body, query, URL headers),
-  // so we ask Nuphos whether the caller actually belongs to that team rather
-  // than trusting any of those sources directly. If verification fails the
-  // conversation is stored without a teamId rather than reassigned.
+  // Check membership before trusting a team ID from the client. If the check
+  // fails, store the conversation without a team rather than reassigning it.
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
   const existing = await assertConversationWritable(sessionId, userId, teamId)
 
