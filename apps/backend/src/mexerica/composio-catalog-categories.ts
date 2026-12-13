@@ -234,6 +234,7 @@ function mapped(key: string): CatalogCategory | undefined {
 export function catalogCategory(raw: unknown, slug?: string): CatalogCategory | null {
   const own =
     slug !== undefined && Object.hasOwn(SLUG_CATEGORY, slug) ? SLUG_CATEGORY[slug] : undefined
+
   if (own) return own
 
   const ours = new Set(providerCategories(raw).flatMap((key) => mapped(key) ?? []))
