@@ -9,13 +9,8 @@ export const CODING_PLUGIN_DATA: TeamDataEntry[] = [
   'mexerica_coding_connections',
   'mexerica_coding_plans',
   'mexerica_coding_marked_bots',
-  'mexerica_coding_marked_bots',
   'mexerica_coding_join_notices',
   'mexerica_coding_reads',
-].map((name) => ({
-  collection: name,
-  holds:
-    'Private coding plugin credentials, project permissions, sealed task receipts, Bot marks or turn markers',
 ].map((name) => ({
   collection: name,
   holds:
