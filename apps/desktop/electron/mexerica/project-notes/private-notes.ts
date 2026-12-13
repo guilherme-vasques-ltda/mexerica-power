@@ -87,6 +87,8 @@ async function sealedWrite(
   teamId: string,
   write: (keyId: string, key: Buffer) => Promise<unknown>,
 ) {
+  // Never seal a new note with a key a departed device still holds (C2).
+  await rotateIfReaderLeft(teamId)
   for (let attempt = 0; ; attempt++) {
     const { keyId, key } = await currentKey(teamId)
 

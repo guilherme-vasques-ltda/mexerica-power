@@ -131,8 +131,17 @@ export async function readKeyring(teamId: string): Promise<Read> {
   return { state: 'ready', ring, updatedAt: summary.updatedAt, deviceIds: summary.deviceIds }
 }
 
-/** Seals the keyring under a new item key for this device and the ones the person trusted. */
-export async function writeKeyring(teamId: string, ring: Keyring, seen: string | null) {
+/**
+ * Seals the keyring under a new item key for this device and the ones the person trusted. The
+ * readers it names grow with each write; only a rotation (`fresh`) lets a departed one go, so a
+ * device that left keeps the next read rotating until one does.
+ */
+export async function writeKeyring(
+  teamId: string,
+  ring: Keyring,
+  seen: string | null,
+  fresh = false,
+) {
   const { trusted, userId } = await localState()
   const to = await readers(trusted, userId)
 
@@ -151,7 +160,14 @@ export async function writeKeyring(teamId: string, ring: Keyring, seen: string |
       ciphertext: seal(
         itemKeyBytes,
         name,
-        Buffer.from(JSON.stringify({ ...ring, readers: keys.map((k) => k.deviceId) })),
+        Buffer.from(
+          JSON.stringify({
+            ...ring,
+            readers: [
+              ...new Set([...(fresh ? [] : (ring.readers ?? [])), ...keys.map((k) => k.deviceId)]),
+            ],
+          }),
+        ),
       ),
       keys,
       updatedAt: seen,

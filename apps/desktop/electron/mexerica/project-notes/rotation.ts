@@ -23,6 +23,25 @@ export async function rotateIfReaderLeft(teamId: string): Promise<void> {
   const read = await readKeyring(teamId)
 
   if (read.state !== 'ready') return
+  const epoch = (await keyState(teamId)).keyId
+
+  // A rotation that stopped after writing the keyring but before moving the epoch: finish it.
+  if (epoch && epoch !== read.ring.current && read.ring.keys[epoch]) {
+    try {
+      await call(
+        'PUT',
+        `${notesBase(teamId)}/notes/key`,
+        { from: epoch, to: read.ring.current },
+        { retry: false },
+      )
+    } catch (error) {
+      if (errorCode(error) === 'note_key_changed') return
+      throw error
+    }
+    await finishRotation(teamId, read.ring)
+
+    return
+  }
   const { trusted, userId } = await localState()
   const to = await readers(trusted, userId)
 
@@ -45,7 +64,7 @@ export async function rotate(teamId: string, ring: Keyring, seen: string): Promi
 
   try {
     // The keyring first: a key the server names is always one some device of the person holds.
-    await writeKeyring(teamId, next, seen)
+    await writeKeyring(teamId, next, seen, true)
     await call(
       'PUT',
       `${notesBase(teamId)}/notes/key`,
@@ -103,9 +122,7 @@ async function dropUnusedKeys(teamId: string): Promise<void> {
     Object.entries(read.ring.keys).filter(([id]) => !unused.includes(id)),
   )
 
-  await writeKeyring(teamId, { current: read.ring.current, keys }, read.updatedAt).catch(
-    (error: unknown) => {
-      if (errorCode(error) !== 'vault_item_changed') throw error
-    },
-  )
+  await writeKeyring(teamId, { ...read.ring, keys }, read.updatedAt).catch((error: unknown) => {
+    if (errorCode(error) !== 'vault_item_changed') throw error
+  })
 }
