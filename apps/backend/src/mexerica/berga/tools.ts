@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
+import { SECRET_NAME } from '@/lib/agent/tools-skilled/decision-secrets'
 import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
 import { memoryAudience } from '@/lib/claude-code-preview/preview-tools/memory-audience'
 import { AppError } from '@/lib/errors'
@@ -233,13 +234,16 @@ export function leaderTools() {
 const decision = z
   .object({
     label: text(200),
-    category: z.enum(['approval', 'preference', 'risk_tradeoff']),
+    category: z.enum(['approval', 'preference', 'risk_tradeoff', 'credential']),
     question: text(500),
     body: text(4000),
     options: z.array(text(300)).min(2).max(8).optional(),
     multiSelect: z.boolean().optional(),
+    // A secret the person types into the Vault card: its name, never its value.
+    secretName: z.string().regex(SECRET_NAME).optional(),
   })
   .strict()
+  .refine((d) => (d.category === 'credential') === (d.secretName !== undefined))
 
 /** The decision card's own id is the server's: BERGA needs no handle to a question it only asked. */
 export function withoutRequestId(result: ToolResult): ToolResult {
@@ -261,7 +265,8 @@ export function onlyTool(module: PreviewToolModule, name: string): PreviewToolMo
           {
             name,
             description:
-              'Ask the owner a question in the Inbox. A reply is not a permission grant.',
+              'Ask the owner a question in the Inbox. A reply is not a permission grant. ' +
+              'For a key, token or password, category `credential` with `secretName` opens a secure card that saves it to their Vault.',
             inputSchema: toolInputJsonSchema(decision),
           },
         ]

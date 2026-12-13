@@ -6,6 +6,8 @@ import { api } from '../../../api'
 import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
+import { VaultSecretCard } from '../../../mexerica/vault-card/VaultSecretCard'
+import { savesToVault } from '../../../mexerica/vault-card/vaultSecretModel'
 import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
@@ -239,6 +241,17 @@ export function DecisionToolPart({
       <ConnectCard {...card} providers={providers} />
     ) : (
       <ToolPartView part={part} now={now} />
+    )
+  }
+  if (secret && !secret.fields && savesToVault(part.input, part.output)) {
+    return (
+      <VaultSecretCard
+        name={secret.name}
+        reason={secret.reason}
+        toolCallId={part.toolCallId}
+        requestId={requestId}
+        state={state({ question: secret.reason, secretName: secret.name })}
+      />
     )
   }
   if (secret) {

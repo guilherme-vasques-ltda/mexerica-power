@@ -31,6 +31,7 @@ import {
   chatSettingsReply,
   withChatSettings,
 } from '@/mexerica/chat-settings/card'
+import { vaultDestination } from '@/mexerica/vault-secret-card'
 
 import { computerDesktop } from '../computer-desktop'
 import { registerPreviewWait } from '../decision-waiter'
@@ -203,6 +204,7 @@ function requestHandler(
           ? { secretName: args.secretName }
           : {}),
         ...secretFieldsOf(args),
+        ...vaultDestination(args),
         ...(category === 'integration' && Array.isArray(args.providers)
           ? { providers: args.providers.filter(isConnectableProvider) }
           : {}),

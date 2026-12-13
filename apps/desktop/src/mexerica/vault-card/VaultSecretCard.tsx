@@ -1,0 +1,155 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Eye, EyeOff, Lock } from 'lucide-react'
+import { useContext, useState } from 'react'
+
+import { api } from '../../api'
+import {
+  CardConversationContext,
+  ConnectCardContext,
+} from '../../components/agent/panel/connectCardContext'
+import { DecisionAnswersContext } from '../../components/agent/panel/decisionAnswers'
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+
+import { vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
+
+import type { CardAnswerState } from '../../components/agent/panel/replyTarget'
+
+/**
+ * A secret the agent asked for, saved to the person's Vault: encrypted on this computer
+ * like any Vault item, shared with it so the agent opens it by name, and never sent to the
+ * chat or the model. Only its name goes back as the reply.
+ */
+export function VaultSecretCard({
+  toolCallId,
+  requestId,
+  name,
+  reason,
+  state,
+}: {
+  toolCallId: string
+  requestId?: string
+  name: string
+  reason: string
+  state: CardAnswerState
+}) {
+  const ctx = useContext(ConnectCardContext)
+  const conversation = useContext(CardConversationContext)
+  const answered = useContext(DecisionAnswersContext).has(toolCallId)
+  const queryClient = useQueryClient()
+  const [value, setValue] = useState('')
+  const [revealed, setRevealed] = useState(false)
+  const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
+  const card = { toolCallId, requestId, question: reason, secretName: name }
+  const save = useMutation({
+    mutationFn: async () => {
+      const [status, items] = await Promise.all([api.vaultStatus(), api.vaultItems()])
+      const target = vaultSaveTarget(status, items, name)
+
+      if (!target) throw new Error(t('Turn on the Vault on this computer in Settings first.'))
+      await api.vaultSet(name, value, target.deviceIds, target.updatedAt)
+    },
+    onSuccess: () => {
+      setValue('')
+      ctx?.send(vaultSavedReply(name), card)
+    },
+    // Every Vault list on screen (queryKeys.vault) reads the new item.
+    onSettled: () => queryClient.invalidateQueries({ predicate: (q) => q.queryKey[2] === 'vault' }),
+    onError: (err) => toast.apiError(t('Could not save it to the Vault'), err),
+  })
+  const interactive = Boolean(ctx?.send) && state === 'open' && cancelled === 'no'
+
+  if (cancelled === 'yes')
+    return (
+      <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
+        {t('Dismissed. It carries on without an answer.')}
+      </div>
+    )
+  if (save.isSuccess || answered || state === 'closed')
+    return (
+      <div data-tool-call-id={toolCallId} className="text-[12px] text-tertiary">
+        <Lock className="mr-1.5 inline size-3.5 align-[-2px]" aria-hidden />
+        <span className="mr-1.5 font-mono">{name}</span>
+        {save.isSuccess || answered
+          ? t('Saved to the Vault.')
+          : t('This request is closed. Ask for the secret again in the chat.')}
+      </div>
+    )
+
+  return (
+    <form
+      data-tool-call-id={toolCallId}
+      data-decision-question={reason || undefined}
+      className="overflow-hidden rounded-xl surface-raised bg-surface-raised"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (interactive && value && !save.isPending) save.mutate()
+      }}
+    >
+      <div className="flex items-center gap-2 border-b border-line-control/60 px-4 py-3 text-[13.5px] font-medium text-main">
+        <span aria-hidden className="size-2 rounded-full bg-status-warning" />
+        {t('Save a secret to the Vault')}
+      </div>
+      <div className="flex flex-col gap-1 px-4 pt-3 text-[12.5px] text-secondary">
+        {conversation?.name && <div>{t('Requested in {name}', { name: conversation.name })}</div>}
+        <div>{t('Saves to your Vault, encrypted on this computer.')}</div>
+        <div>
+          {t(
+            'Who can use it: you, and agents on this computer. Share it with other computers in Settings › Vault.',
+          )}
+        </div>
+        {reason && <div className="mt-1 font-mono text-[12px] text-tertiary"># {reason}</div>}
+        <label className="mb-3 mt-2 flex items-center gap-2">
+          <span className="shrink-0 font-mono text-[13px] text-main">{name} =</span>
+          <span className="flex min-w-0 flex-1 items-center rounded-md border border-line-control bg-surface focus-within:border-line-focus">
+            <input
+              type={revealed ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck={false}
+              aria-label={name}
+              placeholder={t('Paste the value')}
+              value={value}
+              disabled={!interactive || save.isPending}
+              onChange={(event) => setValue(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent px-2.5 py-1.5 font-mono text-[12.5px] text-main outline-none"
+            />
+            <button
+              type="button"
+              aria-pressed={revealed}
+              aria-label={revealed ? t('Hide values') : t('Reveal values')}
+              onClick={() => setRevealed((shown) => !shown)}
+              className="px-2 text-tertiary hover:text-secondary"
+            >
+              {revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+            </button>
+          </span>
+        </label>
+      </div>
+      <div className="flex items-center justify-between gap-2 border-t border-line-control/60 px-4 py-2.5">
+        <span className="text-[11.5px] text-tertiary">
+          {t('Never shown in the chat or to the AI.')}
+        </span>
+        <span className="flex gap-2">
+          {ctx?.dismiss && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={!interactive || save.isPending}
+              onClick={() => {
+                setCancelled('sending')
+                void ctx.dismiss?.(card).then((ok) => setCancelled(ok ? 'yes' : 'no'))
+              }}
+            >
+              {t('Cancel')}
+            </Button>
+          )}
+          <Button type="submit" size="sm" disabled={!interactive || !value || save.isPending}>
+            {save.isPending ? t('Saving…') : t('Save')}
+          </Button>
+        </span>
+      </div>
+    </form>
+  )
+}
