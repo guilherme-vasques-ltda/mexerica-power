@@ -43,8 +43,9 @@ export function VaultSecretCard({
   const queryClient = useQueryClient()
   const userId = useCurrentUser()?.id
   // Names only, never values: saving a name the Vault already holds replaces that item.
-  const items = useQuery({ ...vaultItemsQuery(userId ?? ''), enabled: Boolean(userId) })
-  const replaces = existingVaultItem(items.data ?? [], name) !== undefined
+  const vaultItems = useQuery({ ...vaultItemsQuery(userId ?? ''), enabled: Boolean(userId) })
+  const replaces = existingVaultItem(vaultItems.data ?? [], name) !== undefined
+  const saveLabel = replaces ? t('Replace') : t('Save')
   const [value, setValue] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
@@ -163,7 +164,7 @@ export function VaultSecretCard({
             </Button>
           )}
           <Button type="submit" size="sm" disabled={!interactive || !value || save.isPending}>
-            {save.isPending ? t('Saving…') : replaces ? t('Replace') : t('Save')}
+            {save.isPending ? t('Saving…') : saveLabel}
           </Button>
         </span>
       </div>
