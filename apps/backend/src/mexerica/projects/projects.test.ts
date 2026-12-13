@@ -53,7 +53,7 @@ function memoryStore(): ProjectStore & { docs: ProjectDoc[] } {
   }
 }
 
-function harness() {
+function harness(notes = false) {
   const store = memoryStore()
   const moves: unknown[] = []
   const app = new Hono<{ Variables: TeamAuthVariables }>()
@@ -76,6 +76,8 @@ function harness() {
       store,
       memberIds: async () => [ANA, BIA, CAIO],
       now: () => NOW,
+      notes: () => notes,
+      removeNotes: async () => {},
       move: async (move) => {
         moves.push(move)
       },
@@ -116,6 +118,31 @@ describe('contract', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ projects: 1, botProjects: 1 })
     expect(MEXERICA_PROJECTS_CAPABILITIES.projects).toBe(1)
+  })
+
+  test('project notes are announced and served only while the operator turns them on', async () => {
+    const off = harness()
+    const on = harness(true)
+    const id = '00000000-0000-4000-8000-000000000000'
+
+    expect(await (await off.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+    })
+    expect(await (await on.call('GET', '/capabilities')).json()).toEqual({
+      projects: 1,
+      botProjects: 1,
+      projectNotes: 1,
+    })
+    expect((await off.call('GET', `/${id}/notes`)).status).toBe(404)
+    expect((await off.call('POST', `/${id}/notes`, { kind: 'note', text: 'x' })).status).toBe(404)
+    expect(
+      (await on.call('POST', `/${id}/notes`, { kind: 'note', text: 'x'.repeat(801) })).status,
+    ).toBe(400)
+    expect((await on.call('POST', `/${id}/notes`, { kind: 'summary', text: 'x' })).status).toBe(400)
+    expect(
+      (await on.call('POST', `/${id}/notes`, { kind: 'note', text: 'x', sealed: true })).status,
+    ).toBe(400)
   })
 
   test('a project reads back with every field an app shows', async () => {
