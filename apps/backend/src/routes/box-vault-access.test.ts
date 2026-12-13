@@ -78,10 +78,10 @@ let duringStateRead: (() => void) | undefined
 
 useBoxInstaboxAccount({ boxConnection: () => Promise.resolve({}) })
 useInstaboxMachines({
-  machineState: () => {
+  confirmEngineIsolation: () => {
     duringStateRead?.()
 
-    return Promise.resolve(state)
+    return Promise.resolve(state === 'running')
   },
 })
 
