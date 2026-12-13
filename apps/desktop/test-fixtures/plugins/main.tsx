@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { QueryClientProvider } from '@tanstack/react-query'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClientProvider } from '@tanstack/react-query'
+
+import type { Destination, Plan, PluginOp, Snapshot } from '../../src/mexerica/plugins/contract'
 
 localStorage.setItem('nuphos.locale', 'pt-BR')
 localStorage.setItem('nuphos.theme', 'dark')
@@ -12,9 +14,10 @@ const { queryClient } = await import('../../src/lib/query/client')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { queryKeys } = await import('../../src/lib/query/keys')
 const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
+
 await import('../../src/index.css')
 
-const destinations = [
+const destinations: Destination[] = [
   {
     id: 'capy',
     name: 'Checkout',
@@ -45,7 +48,7 @@ const destinations = [
     actions: ['followUp', 'stop'],
   },
 ]
-let plan = {
+let plan: Plan = {
   id: 'plan',
   revision: 'r1',
   sessionId: 'private',
@@ -80,20 +83,22 @@ let plan = {
   ],
 }
 const single = new URLSearchParams(location.search).has('single')
-if (single) plan = { ...plan, steps: [plan.steps[1]!] }
-const user = { id: 'demo', name: 'Guilherme', email: 'demo@example.invalid' }
+
+if (single) plan = { ...plan, steps: plan.steps.slice(1, 2) }
+const user = { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }
 const bots = [
   { sessionId: 'bento', title: 'Bento', avatar: 'bot', isOwner: true },
   { sessionId: 'lia', title: 'Lia', avatar: 'bot', isOwner: true },
 ]
+
 queryClient.setQueryData(queryKeys.agentSessions('demo'), bots)
-let snapshot = {
+let snapshot: Snapshot = {
   destinations,
   plans: [plan],
   providers: ['capy', 'devin', 'cursor', 'paradev', 't3'],
 }
-window.api = {
-  mexericaPlugins: async (_team, op) => {
+const previewApi = {
+  mexericaPlugins: (_team: string, op: PluginOp) => {
     if (op.kind === 'revise')
       plan = {
         ...plan,
@@ -119,15 +124,19 @@ window.api = {
         steps: plan.steps.map((step) => ({ ...step, status: 'cancelled' })),
       }
     snapshot = { ...snapshot, plans: [plan] }
-    return snapshot
+
+    return Promise.resolve(snapshot)
   },
-  agentListConversations: async () => ({ conversations: bots, nextCursor: null }),
-} as never
+  agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
+}
+
+Object.assign(window, { api: previewApi })
 queryClient.setQueryData(pluginKeys.list('demo', 'demo'), snapshot)
 
-function Demo() {
+export function Demo() {
   const [page, setPage] = React.useState(new URLSearchParams(location.search).get('page') ?? 'plan')
   const [current, setCurrent] = React.useState(plan)
+
   return (
     <div className="min-h-screen bg-appBg text-main">
       <header className="flex items-center justify-between border-b border-border p-4">
@@ -163,7 +172,10 @@ function Demo() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root')
+
+if (!root) throw new Error('Missing preview mount point')
+createRoot(root).render(
   <QueryClientProvider client={queryClient}>
     <CurrentUserContext.Provider value={user}>
       <Demo />

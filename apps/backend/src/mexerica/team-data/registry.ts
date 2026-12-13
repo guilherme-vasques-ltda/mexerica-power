@@ -15,6 +15,7 @@ import {
 import { composioConnections } from '../composio-connections'
 
 import { ADMIN_DATA } from './admin-data'
+import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
@@ -74,14 +75,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
-  ...['mexerica_coding_connections', 'mexerica_coding_plans'].map((name) => ({
-    collection: name,
-    holds: 'Private coding plugin credentials, project permissions or sealed task receipts',
-    exported: false as const,
-    why: 'Personal credentials and private work do not migrate to another server',
-    eraseAccount: (userId: string) => collection(name).deleteMany({ userId }),
-    eraseTeam: (teamId: string) => collection(name).deleteMany({ teamId: sameTeam(teamId) }),
-  })),
+  ...CODING_PLUGIN_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

@@ -61,15 +61,10 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
     nuphosDashboards,
     restoredTitle,
     setNuphosDashboard,
-    setNuphosDashboards,
     onCount,
     onLoading,
     onOpenAgentChat,
-    onOpenPlanInChat,
-    onOpenAuditConversation,
     onOpenConversation,
-    onOpenNodeLink,
-    onSelectActive,
     renderPage,
   } = ctx
 
@@ -116,7 +111,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
         artifactId={filter}
         onAskAgent={(prompt) => ctx.openInChat(prompt, { mode: 'text' })}
         onOpenDesign={(designId) =>
-          onOpenNodeLink(
+          ctx.onOpenNodeLink(
             toAbsoluteAtlasUrl(
               pageLocationForNavigation(
                 emptyNavigation(scope, 'team.designs', {
@@ -196,7 +191,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       'team.plans',
       t('Plans'),
       <ClipboardList className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
-      <PlansView teamId={scope.teamId} filter={filter} onOpenInChat={onOpenPlanInChat} />,
+      <PlansView teamId={scope.teamId} filter={filter} onOpenInChat={ctx.onOpenPlanInChat} />,
     )
   }
   if (active === 'team.audit') {
@@ -210,7 +205,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
         filter={filter}
         onCount={onCount}
         onLoading={onLoading}
-        onOpenConversation={onOpenAuditConversation}
+        onOpenConversation={ctx.onOpenAuditConversation}
       />,
     )
   }
@@ -230,7 +225,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
         openDashboardId={nuphosDashboard?.dashboardId ?? null}
         viewRange={nuphosDashboard?.viewRange}
         onDashboardOpened={setNuphosDashboard}
-        onDashboardsChange={setNuphosDashboards}
+        onDashboardsChange={ctx.setNuphosDashboards}
       />,
     )
   }
@@ -253,7 +248,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
             ? setArchitectureDetail({ diagramId: architectureDetail.diagramId, diagramName: name })
             : undefined
         }
-        onOpenUrl={onOpenNodeLink}
+        onOpenUrl={ctx.onOpenNodeLink}
         onOpenAgentChat={onOpenAgentChat}
       />,
     )
@@ -294,7 +289,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
         onCount={onCount}
         onLoading={onLoading}
         onOpenAgentChat={onOpenAgentChat}
-        onOpenConnectors={() => onSelectActive('team.integrations')}
+        onOpenConnectors={() => ctx.onSelectActive('team.integrations')}
       />,
     )
   }

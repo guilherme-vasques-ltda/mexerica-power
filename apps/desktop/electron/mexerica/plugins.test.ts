@@ -97,3 +97,24 @@ test('reauthorize preserves the destination id and obtains its new token only in
     token: 'oauth-secret',
   })
 })
+
+test('preload sends the scoped operation to the dedicated Plugins channel', async () => {
+  const calls: unknown[][] = []
+
+  mock.module('electron', {
+    namedExports: {
+      ipcRenderer: {
+        invoke: (...args: unknown[]) => {
+          calls.push(args)
+
+          return Promise.resolve(snapshot)
+        },
+      },
+    },
+  })
+  const { pluginsPreloadApi } = await import('./plugins-preload.ts')
+  const op = { kind: 'list', sessionId: 'private' } as const
+
+  assert.deepEqual(await pluginsPreloadApi.mexericaPlugins('team', op), snapshot)
+  assert.deepEqual(calls, [['mexerica:plugins', 'team', op]])
+})

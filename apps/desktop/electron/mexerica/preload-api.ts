@@ -5,6 +5,7 @@ import { deviceAppsPreloadApi } from './device-apps-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { pluginsPreloadApi } from './plugins-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -20,7 +21,6 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
-import type { PluginOp } from '../../src/mexerica/plugins/contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
@@ -201,8 +201,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       }
     },
     ...storagePreloadApi,
-    mexericaPlugins: (teamId: string, op: PluginOp) =>
-      ipcRenderer.invoke('mexerica:plugins', teamId, op),
+    ...pluginsPreloadApi,
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,

@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { config } from '@/config'
 import { connectDb, closeDb } from '@/lib/db'
 
+import { CODING_PLUGIN_DATA } from '../team-data/coding-plugin-data'
+
 import { Rejected } from './adapter'
 import { day, missing, providers } from './contract'
 import { advance, tick } from './dispatch'
@@ -29,8 +31,8 @@ const step = (destination: string, result = false): StepInput => ({
   result,
 })
 
-function harness() {
-  const owner = { userId: randomUUID(), teamId }
+function harness(team = teamId) {
+  const owner = { userId: randomUUID(), teamId: team }
   const who = { ...owner, botId: 'bento', sessionId: 'chat' }
   const calls: string[] = []
   const notices: string[] = []
@@ -140,6 +142,30 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
     await expect(h.user({ kind: 'access', id, grants: { foreign: 'approve' } })).rejects.toThrow()
     await expect(h.user({ kind: 'list', sessionId: 'group' })).rejects.toThrow()
     expect(h.calls).toEqual([])
+  })
+  test('account and team erasure remove only their own connections and plans', async () => {
+    const otherTeam = randomUUID()
+    const first = harness(otherTeam)
+    const second = harness(otherTeam)
+    const control = harness()
+    const counts = async (h: ReturnType<typeof harness>) =>
+      Promise.all([
+        pluginConnections().countDocuments(h.owner),
+        pluginPlans().countDocuments(h.owner),
+      ])
+
+    try {
+      for (const h of [first, second, control]) await h.draft([step(await h.connect())])
+      for (const entry of CODING_PLUGIN_DATA) await entry.eraseAccount?.(first.owner.userId)
+      expect(await counts(first)).toEqual([0, 0])
+      expect(await counts(second)).toEqual([1, 1])
+      for (const entry of CODING_PLUGIN_DATA) await entry.eraseTeam?.(otherTeam.toUpperCase())
+      expect(await counts(second)).toEqual([0, 0])
+      expect(await counts(control)).toEqual([1, 1])
+    } finally {
+      await pluginConnections().deleteMany({ teamId: otherTeam })
+      await pluginPlans().deleteMany({ teamId: otherTeam })
+    }
   })
   test('revision, winning confirmation, parallel claim and no replays', async () => {
     const h = harness()

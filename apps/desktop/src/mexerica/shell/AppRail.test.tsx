@@ -212,9 +212,12 @@ test('Plugins has a separate entry from Connectors and deselects the list tabs',
     ...team(calls),
     plugins: { active: true, onOpen: () => calls.push('plugins') },
   })
+
   try {
     assert.ok(view.button('Connectors'))
-    const plugins = view.button('Plugins')!
+    const plugins = view.button('Plugins')
+
+    assert.ok(plugins)
     assert.equal(plugins.getAttribute('aria-pressed'), 'true')
     assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
     await act(() => plugins.click())
