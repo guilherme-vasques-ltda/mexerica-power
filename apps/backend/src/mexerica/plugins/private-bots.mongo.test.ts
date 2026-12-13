@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -11,6 +11,7 @@ import { addChannelAgent } from '@/lib/agent/db/bot-membership'
 import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
+import * as email from '@/lib/email'
 import { errorHandler } from '@/lib/errors'
 import { addUserToTeam } from '@/lib/identity/teams'
 import { teamInvitations } from '@/models'
@@ -19,7 +20,13 @@ import { teams, users } from '@/lib/identity/shared'
 import { bringExternalChatBot } from '@/lib/slack/external-chats'
 import { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
 
-import { markBots, markedBots, pluginMarkedBots, teamWideMarkedRooms } from './private-bots'
+import {
+  markBots,
+  markedBots,
+  pluginJoinNotices,
+  pluginMarkedBots,
+  teamWideMarkedRooms,
+} from './private-bots'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
@@ -32,7 +39,7 @@ const made = {
   teamIds: [] as string[],
   bots: [] as string[],
 }
-const refused = { code: 'plugin_private_bot' }
+const refusal = { code: 'plugin_private_bot' }
 const actor = { source: 'user' as const }
 
 async function person() {
@@ -158,8 +165,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           connection: { grants: { [granted]: 'status' }, overview: [viewer] },
         })
       await db().collection('mexerica_coding_plans').insertOne({ teamId: t.teamId, botId: planned })
-      expect([...(await markedBots([marked, granted, viewer, planned, plain]))].sort()).toEqual(
-        [marked, granted, viewer, planned].sort(),
+      expect(await markedBots([marked, granted, viewer, planned, plain])).toEqual(
+        new Set([marked, granted, viewer, planned]),
       )
     })
 
@@ -168,13 +175,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const other = await t.colleague()
       const shared = await t.room({ participantIds: [other] })
 
-      await expect(addChannelAgent(shared, await t.bot(true))).rejects.toMatchObject(refused)
+      await expect(addChannelAgent(shared, await t.bot(true))).rejects.toMatchObject(refusal)
       await addChannelAgent(shared, await t.bot(false))
       const mine = await t.room()
 
       await addChannelAgent(mine, await t.bot(true))
       // Added by someone else, the Bot becomes a guest: that room is not its owner's.
-      await expect(addChannelAgent(mine, await t.bot(true), other)).rejects.toMatchObject(refused)
+      await expect(addChannelAgent(mine, await t.bot(true), other)).rejects.toMatchObject(refusal)
     })
 
     test('nobody else can be invited to a marked Bot’s room', async () => {
@@ -183,7 +190,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const room = await t.room({ agentSessionIds: [await t.bot(true)] })
       const by = { id: t.owner, name: 'Owner' }
 
-      await expect(inviteConversationParticipants(room, by, [other])).rejects.toMatchObject(refused)
+      await expect(inviteConversationParticipants(room, by, [other])).rejects.toMatchObject(refusal)
       await inviteConversationParticipants(room, by, [t.owner])
       const free = await t.room({ agentSessionIds: [await t.bot(false)] })
 
@@ -197,7 +204,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await setGeneralAccess(room, 'reply')
       await setGeneralAccess(room, 'none')
       await t.colleague()
-      await expect(setGeneralAccess(room, 'reply')).rejects.toMatchObject(refused)
+      await expect(setGeneralAccess(room, 'reply')).rejects.toMatchObject(refusal)
     })
 
     test('an archived room with someone else stays archived', async () => {
@@ -210,8 +217,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         archivedAt: now,
       })
 
-      await expect(restoreArchivedConversation(room, actor)).rejects.toMatchObject(refused)
-      await expect(setConversationArchived(room, false, actor)).rejects.toMatchObject(refused)
+      await expect(restoreArchivedConversation(room, actor)).rejects.toMatchObject(refusal)
+      await expect(setConversationArchived(room, false, actor)).rejects.toMatchObject(refusal)
       expect((await agentConversations().findOne({ sessionId: room }))?.archivedAt).toBeDefined()
       const alone = await t.room({ agentSessionIds: [bot], archivedAt: now })
 
@@ -223,7 +230,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       const chat = await t.room({ external: 'slack' } as Partial<AgentConversation>)
       const bot = await t.bot(true)
 
-      await expect(bringExternalChatBot(chat, bot, t.owner)).rejects.toMatchObject(refused)
+      await expect(bringExternalChatBot(chat, bot, t.owner)).rejects.toMatchObject(refusal)
       await expect(
         bindSlackAgentThread({
           slackWorkspaceId: 'T1',
@@ -233,7 +240,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           agentUserId: t.owner,
           sessionId: bot,
         }),
-      ).rejects.toMatchObject(refused)
+      ).rejects.toMatchObject(refusal)
       const room = await t.room({ agentSessionIds: [bot] })
 
       await expect(
@@ -245,24 +252,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           agentUserId: t.owner,
           sessionId: room,
         }),
-      ).rejects.toMatchObject(refused)
+      ).rejects.toMatchObject(refusal)
     })
 
-    test('a server without the plugin key has no marked Bot to guard', async () => {
+    test('without the plugin key, guards keep running once any Bot was marked', async () => {
       const t = await setup()
       const other = await t.colleague()
-      const room = await t.room({ agentSessionIds: [await t.bot(true)] })
+      const bot = await t.bot(false)
+      const room = await t.room({ agentSessionIds: [bot] })
       const key = config.byos.linear.encryptionKey
+      const marks = await pluginMarkedBots().find({}).toArray()
+      const by = { id: t.owner, name: 'Owner' }
 
+      await db()
+        .collection('mexerica_coding_connections')
+        .insertOne({
+          teamId: t.teamId,
+          userId: t.owner,
+          connection: { grants: { [bot]: 'status' } },
+        })
       delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY
-
       config.byos.linear.encryptionKey = undefined
       try {
-        await inviteConversationParticipants(room, { id: t.owner, name: 'Owner' }, [other])
+        await pluginMarkedBots().deleteMany({})
+        await inviteConversationParticipants(room, by, [other])
+        await agentConversations().updateOne({ sessionId: room }, { $set: { participantIds: [] } })
+        await markBots({ teamId: t.teamId, userId: t.owner }, [await t.bot(false)])
+        await expect(inviteConversationParticipants(room, by, [other])).rejects.toMatchObject(
+          refusal,
+        )
       } finally {
         process.env.LINEAR_TOKEN_ENCRYPTION_KEY = key
         config.byos.linear.encryptionKey = key
+        if (marks.length)
+          await pluginMarkedBots()
+            .insertMany(marks)
+            .catch(() => {})
       }
+    })
+
+    test('the team owner gets one notice a day, however many tries', async () => {
+      const t = await setup()
+
+      await t.room({ agentSessionIds: [await t.bot(true)], generalAccess: 'reply' })
+      const configured = spyOn(email, 'isEmailConfigured').mockReturnValue(true)
+      const sent = spyOn(email, 'sendEmail').mockResolvedValue()
+
+      try {
+        for (let i = 0; i < 3; i++)
+          await expect(
+            addUserToTeam(t.teamId, (await person()).toHexString()),
+          ).rejects.toMatchObject({
+            code: 'plugin_team_join_blocked',
+          })
+        expect(sent).toHaveBeenCalledTimes(1)
+      } finally {
+        configured.mockRestore()
+        sent.mockRestore()
+        await pluginJoinNotices().deleteMany({ teamId: t.teamId })
+      }
+    })
+
+    test('past a thousand team-wide rooms, joining waits rather than guessing', async () => {
+      const t = await setup()
+      const plain = await t.bot(false)
+
+      await agentConversations().insertMany(
+        Array.from({ length: 1001 }, () => ({
+          sessionId: randomUUID(),
+          userId: t.owner,
+          teamId: t.teamId,
+          title: 'room',
+          firstMessage: '',
+          createdAt: now,
+          lastActiveAt: now,
+          messageCount: 0,
+          kind: 'channel' as const,
+          generalAccess: 'reply' as const,
+          agentSessionIds: [plain],
+        })),
+      )
+      expect((await teamWideMarkedRooms(t.teamId)).length).toBeGreaterThan(1000)
     })
 
     test('joining the team waits while a team-wide room holds a marked Bot', async () => {

@@ -9,6 +9,7 @@ export const CODING_PLUGIN_DATA: TeamDataEntry[] = [
   'mexerica_coding_connections',
   'mexerica_coding_plans',
   'mexerica_coding_marked_bots',
+  'mexerica_coding_join_notices',
 ].map((name) => ({
   collection: name,
   holds:

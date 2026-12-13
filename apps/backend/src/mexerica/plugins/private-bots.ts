@@ -15,12 +15,27 @@ import type { AgentConversation } from '@/lib/agent/db/shared'
 
 type Scope = { teamId: string; userId: string }
 
-/** Without the plugin key no plugin can run on this server, so no Bot can have read plugin data. */
-const pluginsOn = () => Boolean(config.byos.linear.encryptionKey)
 type MarkRow = Scope & { _id: string; at: Date }
 
 /** Bots that read plugin data or were given plugin access: what they read stays in their session. */
 export const pluginMarkedBots = () => db().collection<MarkRow>('mexerica_coding_marked_bots')
+/** One notice to a team's owner per day about a held-back join. */
+export const pluginJoinNotices = () =>
+  db().collection<{ _id: string; teamId: string; expiresAt: Date }>('mexerica_coding_join_notices')
+
+/**
+ * Guards run while plugins can run (the key is set) or once any Bot was marked: removing the key
+ * later does not undo what a Bot already read.
+ */
+async function guarding() {
+  if (config.byos.linear.encryptionKey) return true
+  try {
+    return (await pluginMarkedBots().countDocuments({}, { limit: 1 })) > 0
+  } catch {
+    // No database here means no mark was ever written to it either.
+    return false
+  }
+}
 
 export async function markBots(scope: Scope, botIds: readonly string[]) {
   await Promise.all(
@@ -108,7 +123,7 @@ type Room = Pick<
  * room as it would be after the change; an archived room never counts.
  */
 export async function assertPrivateRoom(room: Room) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   if (room.archivedAt || !room.agentSessionIds?.length) return
   const agents = await agentConversations()
     .find(
@@ -139,7 +154,7 @@ async function room(sessionId: string) {
 
 /** Before a Bot enters a room. */
 export async function guardBotJoin(channelId: string, botId: string, guest: boolean) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   const current = await room(channelId)
 
   if (!current) return
@@ -152,7 +167,7 @@ export async function guardBotJoin(channelId: string, botId: string, guest: bool
 
 /** Before people are invited to a room. */
 export async function guardPeopleJoin(sessionId: string, userIds: readonly string[]) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   const current = await room(sessionId)
 
   if (!current) return
@@ -167,7 +182,7 @@ export async function guardGeneralAccess(
   sessionId: string,
   value: AgentConversation['generalAccess'],
 ) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   const current = await room(sessionId)
 
   if (current) await assertPrivateRoom({ ...current, generalAccess: value })
@@ -175,7 +190,7 @@ export async function guardGeneralAccess(
 
 /** Before an archived room comes back. */
 export async function guardRestore(sessionId: string) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   const current = await room(sessionId)
 
   if (current?.kind === 'channel') await assertPrivateRoom({ ...current, archivedAt: undefined })
@@ -183,12 +198,14 @@ export async function guardRestore(sessionId: string) {
 
 /** Before an external channel is tied to a Bot, or to a room holding one. */
 export async function guardExternalLink(sessionId: string) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   const current = await room(sessionId)
   const ids = current?.kind === 'channel' ? (current.agentSessionIds ?? []) : [sessionId]
 
   if ((await markedBots(ids)).size) throw privateBot()
 }
+
+const ROOM_SCAN = 1000
 
 /** Rooms open to the whole team that hold a marked Bot; archived ones do not count. */
 export async function teamWideMarkedRooms(teamId: string) {
@@ -197,8 +214,11 @@ export async function teamWideMarkedRooms(teamId: string) {
       { teamId, kind: 'channel', archivedAt: { $exists: false }, generalAccess: { $ne: 'none' } },
       { projection: { sessionId: 1, agentSessionIds: 1 } },
     )
-    .limit(1000)
+    .limit(ROOM_SCAN + 1)
     .toArray()
+
+  // Too many to read through: treat them all as holding one.
+  if (rooms.length > ROOM_SCAN) return rooms
   const marked = await markedBots(rooms.flatMap((r) => r.agentSessionIds ?? []))
 
   return rooms.filter((r) => (r.agentSessionIds ?? []).some((id) => marked.has(id)))
@@ -217,7 +237,7 @@ const NOTICE = {
 
 /** Before an invitation goes out: say now what the invitee would run into on accepting. */
 export async function guardTeamInvite(teamId: string) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   if ((await teamWideMarkedRooms(teamId)).length)
     throw new AppError(
       409,
@@ -226,16 +246,31 @@ export async function guardTeamInvite(teamId: string) {
     )
 }
 
+async function firstNoticeToday(teamId: string) {
+  try {
+    await pluginJoinNotices().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    await pluginJoinNotices().insertOne({
+      _id: teamId,
+      teamId,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    })
+
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Before a new member joins: refuse while a team-wide room holds a marked Bot, and tell the owner. */
 export async function guardTeamJoin(teamId: string) {
-  if (!pluginsOn()) return
+  if (!(await guarding())) return
   if (!(await teamWideMarkedRooms(teamId)).length) return
   const team = ObjectId.isValid(teamId)
     ? await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { ownerID: 1 } })
     : null
   const owner = team ? await users().findOne({ _id: team.ownerID }) : null
 
-  if (owner?.email && isEmailConfigured()) {
+  if (owner?.email && isEmailConfigured() && (await firstNoticeToday(teamId))) {
     const copy = owner.language?.toLowerCase().startsWith('pt') ? NOTICE['pt-BR'] : NOTICE.en
 
     await sendEmail({

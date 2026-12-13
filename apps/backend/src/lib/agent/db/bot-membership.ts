@@ -35,6 +35,7 @@ export async function addChannelAgent(
 ): Promise<AgentConversation | null> {
   const ownerId = await assertBot(agentSessionId)
   const guest = addedBy !== undefined && addedBy !== ownerId
+
   // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
   await guardBotJoin(channelId, agentSessionId, guest)
   const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
