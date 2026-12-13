@@ -3509,6 +3509,7 @@
   "Metrics": "เมตริก",
   "Mexerica AI": "Mexerica AI",
   "Mexerica AI needs no key: it uses your account.": "Mexerica AI ไม่ต้องใช้คีย์ ใช้บัญชีของคุณ",
+  "Mexerica Engine requires glibc 2.36 or later on Linux. Systems using musl are not supported.": "Mexerica Engine บน Linux ต้องใช้ glibc 2.36 ขึ้นไป ไม่รองรับระบบที่ใช้ musl",
   "Mexerica Engine — included and tested": "Mexerica Engine — มาพร้อมแอปและผ่านการทดสอบแล้ว",
   "Mexerica Plugins": "Mexerica Plugins",
   "Mexerica Plugins|noun": "Mexerica Plugins",

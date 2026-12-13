@@ -69,7 +69,8 @@ mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: async () => ({ userId: 'owner', signal: state.session.signal }),
     callJson: async (method: string, _path: string, body: { runtimeId: string }) => {
-      if (method === 'GET') return { mexericaEngine: 1 }
+      if (method === 'GET')
+        return { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
       state.moved.push(body.runtimeId)
 
       return body
@@ -125,6 +126,7 @@ mock.module('../main/device-identity.ts', {
 })
 mock.module('../main/local-runtime/index.ts', {
   namedExports: {
+    engineIssue: undefined,
     engineCatalog: {
       current: () => state.catalog.current(),
       share: (...args: Parameters<typeof state.catalog.share>) => state.catalog.share(...args),

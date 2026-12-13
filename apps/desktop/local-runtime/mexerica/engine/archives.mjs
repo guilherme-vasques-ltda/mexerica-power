@@ -50,14 +50,21 @@ async function unpack(root, name, { version, sha256 }) {
   const file = `${path.basename(name)}-${version}.tgz`
   const input = await download(`https://registry.npmjs.org/${name}/-/${file}`, sha256)
   const notices = licenses[name] ?? []
-  const entries = execFileSync('tar', ['-tzf', '-'], { input, encoding: 'utf8' })
-    .split('\n')
+  const tar =
+    process.platform === 'win32'
+      ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      : 'tar'
+  const entries = execFileSync(tar, ['-tzf', '-'], { input, encoding: 'utf8' })
+    .split(/\r?\n/u)
     .filter((entry) => sourceFile(entry, notices, name))
   const cwd = path.join(root, 'node_modules', name)
 
   if (!entries.includes('package/package.json')) throw new Error('Incomplete engine input')
   await mkdir(cwd, { recursive: true })
-  execFileSync('tar', ['-xzf', '-', '--strip-components', '1', ...entries], { cwd, input })
+  // Long lists of SDK files exceed the Windows command line limit.
+  const list = path.join(root, file + '.list')
+  await writeFile(list, entries.join('\n') + '\n', { flag: 'wx' })
+  execFileSync(tar, ['-xzf', '-', '--strip-components', '1', '-T', list], { cwd, input })
   if (name === '@anthropic-ai/sdk') {
     // Use Pi's pinned MIT parser instead of the SDK's vendored implementation.
     const dir = path.join(cwd, '_vendor/partial-json-parser')

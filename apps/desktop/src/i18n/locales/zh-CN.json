@@ -3509,6 +3509,7 @@
   "Metrics": "指标",
   "Mexerica AI": "Mexerica AI",
   "Mexerica AI needs no key: it uses your account.": "Mexerica AI 不需要密钥：它使用你的账户。",
+  "Mexerica Engine requires glibc 2.36 or later on Linux. Systems using musl are not supported.": "在 Linux 上，Mexerica Engine 需要 glibc 2.36 或更高版本。不支持使用 musl 的系统。",
   "Mexerica Engine — included and tested": "Mexerica Engine — 内置且已测试",
   "Mexerica Plugins": "Mexerica Plugins",
   "Mexerica Plugins|noun": "Mexerica Plugins",

@@ -11,6 +11,7 @@ import {
   commitLocalAgent,
   discardLocalAgent,
   engineCatalog,
+  engineIssue,
   getLocalRuntimeState,
   setLocalCustomProvider,
 } from '../main/local-runtime/index.ts'
@@ -19,6 +20,7 @@ import { isCompatibleConnection } from '../main/mexerica/compatible-connection.t
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
 import { readLinks, writeLinks } from './connect-ai.ts'
+import { capable } from './engine-capabilities.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
 import type { SignedIn } from '../account-request.ts'
@@ -34,19 +36,6 @@ function check(event: IpcMainInvokeEvent) {
     frame.url.split(/[?#]/u)[0] !== 'app://./index.html'
   )
     throw unavailable()
-}
-async function capable(account: SignedIn) {
-  const features = await callJson<{ mexericaEngine?: unknown }>(
-    'GET',
-    '/agent/bots/capabilities',
-    undefined,
-    5000,
-    account,
-  ).catch(() => null)
-
-  stillCurrent(account)
-
-  return features?.mexericaEngine === 1
 }
 const id = (value: unknown): value is string =>
   typeof value === 'string' && /^[\w-]{1,200}$/u.test(value)
@@ -245,7 +234,8 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
   if (!id(teamId) || !id(sessionId) || !id(fromRuntimeId) || !id(runtimeId)) throw unavailable()
   const account = await agentAccount()
 
-  if ((!engineCatalog && input.recover !== true) || !(await capable(account))) throw unavailable()
+  if ((!engineCatalog && input.recover !== true) || !(await capable(account, input.recover)))
+    throw unavailable()
   if (
     input.recover &&
     (!fromRuntimeId.includes('_mexerica-engine_') || !runtimeId.startsWith('local_'))
@@ -279,8 +269,9 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
 export const engineChannels = {
   'agent:engineDefault': engineForNewBot,
   'agent:engineOffer': async (event: IpcMainInvokeEvent) => {
-    if (!engineCatalog) return null
+    if (!engineCatalog && !engineIssue) return null
     check(event)
+    if (!engineCatalog) return engineIssue ?? null
     const account = await agentAccount()
 
     if (!(await capable(account))) return null

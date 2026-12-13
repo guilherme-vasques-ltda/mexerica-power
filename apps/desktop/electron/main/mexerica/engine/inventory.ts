@@ -1,8 +1,7 @@
-/** The same verified module runs on both Mac architectures using Electron. */
+/** The same verified module runs on all six Desktop targets using Electron. */
 export const engineProvider = 'mexerica-engine'
 export const enginePackage = {
   targets: ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'],
-  packaged: ['darwin-arm64', 'darwin-x64'],
   format: 'esm',
   variant: 'node',
   file: 'core.mjs',

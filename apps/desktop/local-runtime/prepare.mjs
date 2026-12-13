@@ -429,11 +429,11 @@ export async function prepare({
       )
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
       stageCuaDriver(out, target, unsignedMac)
-      if (desktopEngine) {
-        const { stageMacEngine } = await import('./mexerica/engine/mac.mjs')
+    }
+    if (desktopEngine) {
+      const { stageDesktopEngine } = await import('./mexerica/engine/mac.mjs')
 
-        await stageMacEngine(cache, target)
-      }
+      await stageDesktopEngine(cache, target)
     }
     if (target.startsWith('win32')) stageCuaDriver(out, target)
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))

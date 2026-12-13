@@ -36,6 +36,7 @@ const declared = {
     assert.equal(id, instanceId)
     committed = true
   },
+  engineIssue: undefined,
   engineCatalog: {
     current: () => ({ profiles: installing ? [{ runtimeId, instanceId: 'engine-one' }] : [] }),
     share: async (
@@ -72,7 +73,9 @@ mock.module('../agent/http.ts', {
       if (method === 'GET') {
         assert.equal(path, '/agent/bots/capabilities')
 
-        return capabilities === 1 ? { mexericaEngine: 1 } : { roleAvatars: true }
+        return capabilities === 1
+          ? { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+          : { roleAvatars: true }
       }
       posts.push({ method, path, body })
 

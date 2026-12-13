@@ -13,7 +13,7 @@ import { enginePackage, engineVersion } from '../../../electron/main/mexerica/en
 import { engineDirectory } from '../../../electron/main/mexerica/engine/location.ts'
 import { ProjectCatalog } from '../../../electron/project-memory/catalog.ts'
 
-import { checkMacEngine } from './mac.mjs'
+import { checkDesktopEngine } from './mac.mjs'
 import { connections, speak, watchProcess } from './test-connection.mjs'
 import { chatSessions, flowTimeout } from './test-chat.mjs'
 
@@ -23,17 +23,18 @@ function testModule() {
     return path.join(arch, enginePackage.file)
   const isPackaged = Boolean(app || process.versions.electron)
   const getAppPath = () => fileURLToPath(new URL('../../../', import.meta.url))
-  const resources = path.join(app ?? '', 'Contents', 'Resources')
+  const mac = process.platform === 'darwin'
+  const resources = path.join(app ?? '', mac ? 'Contents/Resources' : 'resources')
 
   if (isPackaged) {
-    assert.equal(process.platform, 'darwin')
+    const binary = { darwin: 'Contents/MacOS/Mexerica', win32: 'Mexerica.exe', linux: 'mexerica' }[
+      process.platform
+    ]
+    assert.ok(binary)
     assert.ok(process.versions.electron)
     assert.equal(process.arch, arch)
-    assert.equal(
-      realpathSync(process.execPath),
-      realpathSync(path.join(app, 'Contents/MacOS/Mexerica')),
-    )
-    checkMacEngine(resources)
+    assert.equal(realpathSync(process.execPath), realpathSync(path.join(app, binary)))
+    checkDesktopEngine(resources, process.platform)
   }
 
   return path.join(

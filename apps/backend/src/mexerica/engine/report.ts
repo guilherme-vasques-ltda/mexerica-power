@@ -4,6 +4,12 @@ import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protocol'
 
 export const ENGINE = 'mexerica-engine'
+export const engineCapabilities = {
+  mexericaEngine: 1,
+  mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
+}
+export const enginePlatform = (platform: string | undefined) =>
+  engineCapabilities.mexericaEnginePlatforms.some((name) => name === platform)
 export const ENGINE_INSTANCE = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u
 const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/u
 

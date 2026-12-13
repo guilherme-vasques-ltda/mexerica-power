@@ -164,31 +164,43 @@ test('only the prefixed ID names the local engine, with no default or external a
   expect(() => localRuntimeId({ ...ref, instanceId: undefined })).toThrow()
 })
 
-test('a live Mac can select its own verified model and cannot use generic login', async () => {
-  const deps = fixture()
-  const catalog = await listOwnLocalRuntimes(team, owner, deps)
-  const engine = catalog.find((entry) => entry.id === id)!
+test.each(['darwin', 'linux', 'win32'])(
+  'a live %s host selects its own verified model without generic login',
+  async (platform) => {
+    const deps = fixture(status, platform)
+    const catalog = await listOwnLocalRuntimes(team, owner, deps)
+    const engine = catalog.find((entry) => entry.id === id)!
 
-  expect(requireEmbedded(engine, owner)).toMatchObject({
-    origin: 'embedded',
-    version: report.build,
-    sourceInstanceId,
-  })
-  expect(defaultConversationRuntimeId([engine], owner)).toBeUndefined()
-  expect(await localRuntimeModels(id, undefined, deps)).toMatchObject({
-    models: [{ id: 'sample' }],
-  })
-  expect((await resolveLocalRuntimeEndpoint(team, id, owner, 'transport', deps)).url).toBe(
-    localRuntimeUrl(ref, team),
-  )
-  await expect(resolveLocalRuntimeEndpoint(team, id, owner, 'login', deps)).rejects.toThrow()
-  await expect(resolveLocalRuntimeEndpoint(team, id, 'other', 'transport', deps)).rejects.toThrow()
-  expect(
-    (await listOwnLocalRuntimes(team, owner, fixture(status, 'linux'))).some(
-      (item) => item.id === id,
-    ),
-  ).toBe(false)
-})
+    expect(requireEmbedded(engine, owner)).toMatchObject({
+      origin: 'embedded',
+      version: report.build,
+      sourceInstanceId,
+    })
+    expect(defaultConversationRuntimeId([engine], owner)).toBeUndefined()
+    expect(await localRuntimeModels(id, undefined, deps)).toMatchObject({
+      models: [{ id: 'sample' }],
+    })
+    expect((await resolveLocalRuntimeEndpoint(team, id, owner, 'transport', deps)).url).toBe(
+      localRuntimeUrl(ref, team),
+    )
+    await expect(resolveLocalRuntimeEndpoint(team, id, owner, 'login', deps)).rejects.toThrow()
+    await expect(
+      resolveLocalRuntimeEndpoint(team, id, 'other', 'transport', deps),
+    ).rejects.toThrow()
+  },
+)
+
+test.each(['freebsd', 'android', '', 'windows'])(
+  'an unsupported platform (%s) cannot list or open an engine',
+  async (platform) => {
+    const deps = fixture(status, platform)
+
+    expect((await listOwnLocalRuntimes(team, owner, deps)).some((item) => item.id === id)).toBe(
+      false,
+    )
+    await expect(resolveLocalRuntimeEndpoint(team, id, owner, 'transport', deps)).rejects.toThrow()
+  },
+)
 
 test('saved origin and version outlive the host but they cannot authorize a session', async () => {
   for (const deps of [

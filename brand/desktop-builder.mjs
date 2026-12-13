@@ -9,18 +9,24 @@ const installerArt = (file) =>
   fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 
+const engineResource = {
+  from: 'build/local-runtime/.cache/mexerica-engine',
+  to: 'mexerica-engine',
+  filter: ['core.mjs', 'THIRD-PARTY-NOTICES.txt'],
+}
+
 export default {
   async beforePack({ electronPlatformName, arch, packager }) {
-    if (electronPlatformName !== 'darwin') return
-    const { prepareMacApp } = await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
+    const { prepareDesktopApp } =
+      await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
-    await prepareMacApp(packager.projectDir, arch)
+    await prepareDesktopApp(packager.projectDir, electronPlatformName, arch)
   },
   async afterPack({ electronPlatformName, packager, appOutDir }) {
-    if (electronPlatformName !== 'darwin') return
-    const { checkMacEngine } = await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
+    const { checkDesktopEngine } =
+      await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
-    checkMacEngine(packager.getResourcesDir(appOutDir))
+    checkDesktopEngine(packager.getResourcesDir(appOutDir), electronPlatformName)
   },
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {
@@ -60,11 +66,7 @@ export default {
       NSContactsUsageDescription: macUsageDescriptions.en.NSContactsUsageDescription,
     },
     extraResources: [
-      {
-        from: 'build/local-runtime/.cache/mexerica-engine',
-        to: 'mexerica-engine',
-        filter: ['core.mjs', 'THIRD-PARTY-NOTICES.txt'],
-      },
+      engineResource,
       {
         from: fileURLToPath(new URL('./mac-info-plist', import.meta.url)),
         to: '.',
@@ -72,7 +74,9 @@ export default {
       },
     ],
   },
+  win: { extraResources: [engineResource] },
   linux: {
+    extraResources: [engineResource],
     executableName: identity.diskSlug,
     maintainer: `${publisher.name} <${publisher.email}>`,
     vendor: publisher.name,

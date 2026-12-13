@@ -32,6 +32,7 @@ import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
 import { assertGeneralRuntime } from '@/mexerica/engine/placement'
+import { engineCapabilities } from '@/mexerica/engine/report'
 import { changeBotEngine, newBotPlacement } from '@/mexerica/engine/routes'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
@@ -188,7 +189,7 @@ const createBotBody = z
   .strict()
 
 agent.get('/bots/capabilities', (c) =>
-  c.json({ roleAvatars: true, mexericaEngine: 1, ...replyFailureCapabilities() }),
+  c.json({ roleAvatars: true, ...engineCapabilities, ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)

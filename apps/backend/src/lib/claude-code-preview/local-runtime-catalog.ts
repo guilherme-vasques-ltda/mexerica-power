@@ -19,7 +19,13 @@ import {
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
-import { ENGINE, engineProfiles, engineStatus, externalVersion } from '@/mexerica/engine/report'
+import {
+  ENGINE,
+  enginePlatform,
+  engineProfiles,
+  engineStatus,
+  externalVersion,
+} from '@/mexerica/engine/report'
 
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { runtimeLabel } from './runtime-provider'
@@ -132,7 +138,7 @@ export async function listOwnLocalRuntimes(
 
       for (const agent of seen)
         known.set(registryKey(agent), withReport(known.get(registryKey(agent)), agent))
-      if (!shared && !device.box && device.platform === 'darwin' && userId === device.userId) {
+      if (!shared && !device.box && enginePlatform(device.platform) && userId === device.userId) {
         const report = presence?.status?.mexericaEngine ?? device.mexericaEngine
 
         for (const profile of engineProfiles(report)) known.set(registryKey(profile), profile)
@@ -237,7 +243,7 @@ export async function resolveLocalRuntimeEndpoint(
         userId !== deviceOwner(device) ||
         userId !== ref.userId ||
         device.box ||
-        device.platform !== 'darwin')
+        !enginePlatform(device.platform))
     )
       throw runtimeGone()
     label = `${runtimeLabel(ref.provider)} in ${device.label}`

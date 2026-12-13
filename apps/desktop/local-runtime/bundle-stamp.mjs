@@ -159,7 +159,7 @@ export const ENGINE_SOURCES = [
 
 /** What a bundle records as its stamp: the staging sources and the openab it carries. */
 export function stagedStamp(platform = process.platform) {
-  const engine = platform === 'darwin' ? digestOf(ENGINE_SOURCES) : ''
+  const engine = ['darwin', 'linux', 'win32'].includes(platform) ? digestOf(ENGINE_SOURCES) : ''
 
   return `${bundleStamp()}${engine}-${openabRevision()}`
 }

@@ -28,7 +28,9 @@ async function compile(root) {
     outputs.length !== 1 ||
     !chunk.isEntry ||
     chunk.code.includes('modulepreload') ||
-    !chunk.moduleIds.every((id) => id === RUNTIME_MODULE_ID || id.startsWith(root + path.sep)) ||
+    !chunk.moduleIds.every(
+      (id) => id === RUNTIME_MODULE_ID || path.normalize(id).startsWith(root + path.sep),
+    ) ||
     !chunk.imports.every(isBuiltin) ||
     !chunk.dynamicImports.every((file) => file === chunk.fileName || isBuiltin(file))
   )

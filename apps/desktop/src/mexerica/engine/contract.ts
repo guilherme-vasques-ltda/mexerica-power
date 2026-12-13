@@ -43,7 +43,7 @@ export type EngineApi = {
     source: string,
     model?: string,
   ): Promise<import('../../types/runtime').RuntimeInstance | null>
-  engineOffer(): Promise<LocalEngine | null>
+  engineOffer(): Promise<LocalEngine | 'unsupported-linux' | null>
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>

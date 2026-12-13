@@ -214,6 +214,7 @@ test('advertises support for role avatars', async () => {
   expect(await response.json()).toEqual({
     roleAvatars: true,
     mexericaEngine: 1,
+    mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
     channelReplyFailures: true,
   })
 })

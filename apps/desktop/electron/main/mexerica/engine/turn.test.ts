@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { rmSync, writeFileSync } from 'node:fs'
+import { renameSync, rmSync, writeFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import { config, fixture, setup } from './test-host.ts'
@@ -111,3 +111,32 @@ test(
     assert.deepEqual(chunks, ['[]', 'next'])
   },
 )
+
+test('replacing the installed module during a turn prevents committing history and usage', async (t) => {
+  const { host, id, file } = setup(t)
+  const backup = file + '.old'
+  const chunks: string[] = []
+  const conversation = 'switch'
+
+  await host.connect(id, config, 'demo')
+  await assert.rejects(
+    host.turn(id, {
+      conversation,
+      prompt: 'interrupted',
+      text(part) {
+        chunks.push(part)
+        if (chunks.length !== 1) return
+        renameSync(file, backup)
+        writeFileSync(file, 'unverified')
+      },
+    }),
+  )
+  // The already verified worker can finish streaming. Its result must not persist.
+  assert.deepEqual(chunks.splice(0), ['[]', 'interrupted'])
+  await assert.rejects(host.probe(id), /verified/)
+  rmSync(file)
+  renameSync(backup, file)
+  assert.equal((await host.probe(id)).tokens, 0)
+  await host.turn(id, { conversation, prompt: 'new', text: (part) => chunks.push(part) })
+  assert.deepEqual(chunks, ['[]', 'new'])
+})

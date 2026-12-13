@@ -42,23 +42,30 @@ mock.module('../electron/main/mexerica/engine/inventory.ts', {
 const { verifiedProgram } = await import('../electron/main/mexerica/engine/profile.ts')
 
 function scratch(t) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'mac engine-'))
+  const dir = mkdtempSync(path.join(tmpdir(), 'área do motor - '))
 
   t.after(() => rmSync(dir, { recursive: true, force: true }))
 
   return dir
 }
 
-test('only packaged Mac targets select app resources even with development overrides', (t) => {
+test('only the six packaged targets select app resources even with development overrides', (t) => {
   const resources = scratch(t)
   const app = { isPackaged: true, getAppPath: () => assert.fail() }
 
-  for (const target of ['darwin-arm64', 'darwin-x64'])
+  for (const target of [
+    'darwin-arm64',
+    'darwin-x64',
+    'linux-x64',
+    'linux-arm64',
+    'win32-x64',
+    'win32-arm64',
+  ])
     assert.equal(
       engineDirectory(app, resources, true, target),
       path.join(resources, engineProvider),
     )
-  for (const target of ['darwin-ia32', 'linux-x64', 'win32-arm64'])
+  for (const target of ['darwin-ia32', 'linux-arm', 'linux-x64-musl', 'win32-ia32', 'freebsd-x64'])
     assert.equal(engineDirectory(app, resources, true, target), undefined)
   const dev = { isPackaged: false, getAppPath: () => 'app' }
 
@@ -69,7 +76,7 @@ test('only packaged Mac targets select app resources even with development overr
   )
 })
 
-test('the Mac bundle stamp tracks pins and build inputs', (t) => {
+test('each desktop bundle stamp tracks pins and build inputs', (t) => {
   const dir = path.join(scratch(t), 'local-runtime')
 
   for (const file of ENGINE_SOURCES) {
@@ -77,8 +84,8 @@ test('the Mac bundle stamp tracks pins and build inputs', (t) => {
     writeFileSync(path.join(dir, file), 'initial')
   }
   assert.ok(digestOf(ENGINE_SOURCES))
-  assert.ok(stagedStamp('darwin').includes(digestOf(ENGINE_SOURCES)))
-  assert.ok(!stagedStamp('linux').includes(digestOf(ENGINE_SOURCES)))
+  for (const platform of ['darwin', 'linux', 'win32'])
+    assert.ok(stagedStamp(platform).includes(digestOf(ENGINE_SOURCES)))
   for (const file of [
     '../electron/main/mexerica/engine/inventory.ts',
     'mexerica/engine/worker.mjs',
@@ -119,84 +126,92 @@ test('a changed archive or unapproved source cannot enter the build', () => {
   assert.throws(() => stringifyQuery({ unrelated: 'true' }))
 })
 
-test('the builder checks the copied module and notices before signing a Mac app', async (t) => {
-  assert.deepEqual(
-    builder.mac.extraResources.find((rule) => rule.to === engineProvider),
-    {
-      from: 'build/local-runtime/.cache/' + engineProvider,
-      to: engineProvider,
-      filter: [enginePackage.file, enginePackage.notices],
-    },
-  )
-  const resources = scratch(t)
-  const dir = path.join(resources, engineProvider)
-  const file = path.join(dir, enginePackage.file)
-  const notice = path.join(dir, enginePackage.notices)
-  const pack = () =>
-    builder.afterPack({
-      electronPlatformName: 'darwin',
-      packager: { getResourcesDir: () => resources },
-    })
+for (const [platform, config] of [
+  ['darwin', builder.mac],
+  ['linux', builder.linux],
+  ['win32', builder.win],
+]) {
+  test('the builder checks the copied module and notices on ' + platform, async (t) => {
+    assert.deepEqual(
+      config.extraResources.find((rule) => rule.to === engineProvider),
+      {
+        from: 'build/local-runtime/.cache/' + engineProvider,
+        to: engineProvider,
+        filter: [enginePackage.file, enginePackage.notices],
+      },
+    )
+    const resources = scratch(t)
+    const dir = path.join(resources, engineProvider)
+    const file = path.join(dir, enginePackage.file)
+    const notice = path.join(dir, enginePackage.notices)
+    const pack = () =>
+      builder.afterPack({
+        electronPlatformName: platform,
+        packager: { getResourcesDir: () => resources },
+      })
 
-  await builder.afterPack({ electronPlatformName: 'win32' })
-  await builder.afterPack({ electronPlatformName: 'linux' })
-  await assert.rejects(pack(), /--desktop-engine/)
-  mkdirSync(dir)
-  writeFileSync(file, core, { mode: 0o400 })
-  await assert.rejects(pack())
-  writeFileSync(notice, notices, { mode: 0o400 })
-  await pack()
-  assert.deepEqual(verifiedProgram(file), core)
-  if (process.platform !== 'win32') {
-    const original = path.join(resources, 'outside')
-
-    renameSync(file, original)
-    for (const link of [linkSync, symlinkSync]) {
-      link(original, file)
-      await assert.rejects(pack(), /standalone/)
-      rmSync(file)
-    }
-    renameSync(original, file)
-  }
-  for (const target of [notice, file]) {
-    const original = target === file ? core : notices
-
-    chmodSync(target, 0o600)
+    await assert.rejects(pack(), /--desktop-engine/)
+    mkdirSync(dir)
+    writeFileSync(file, core, { mode: 0o400 })
     await assert.rejects(pack())
-    writeFileSync(target, 'changed')
-    chmodSync(target, 0o400)
-    await assert.rejects(pack(), /SHA-256/)
-    if (target === file) assert.throws(() => verifiedProgram(file), /verified/)
-    chmodSync(target, 0o600)
-    writeFileSync(target, original)
-    chmodSync(target, 0o400)
-  }
-  writeFileSync(path.join(dir, 'unlisted'), '')
-  await assert.rejects(pack())
-})
+    writeFileSync(notice, notices, { mode: 0o400 })
+    if (platform === 'linux') {
+      if (process.platform !== 'win32') await assert.rejects(pack(), /readable/)
+      chmodSync(file, 0o444)
+      chmodSync(notice, 0o444)
+    }
+    await pack()
+    assert.deepEqual(verifiedProgram(file), core)
+    if (process.platform !== 'win32') {
+      const original = path.join(resources, 'outside')
 
-test('Desktop reuses only a verified Mac module across architectures', async (t) => {
-  const projectDir = scratch(t)
-  const cache = path.join(projectDir, 'build/local-runtime/.cache')
-  const dir = path.join(cache, engineProvider)
-  const stage = (arch) =>
-    builder.beforePack({ electronPlatformName: 'darwin', arch, packager: { projectDir } })
+      renameSync(file, original)
+      for (const link of [linkSync, symlinkSync]) {
+        link(original, file)
+        await assert.rejects(pack(), /standalone/)
+        rmSync(file)
+      }
+      renameSync(original, file)
+    }
+    for (const target of [notice, file]) {
+      const original = target === file ? core : notices
 
-  await builder.beforePack({ electronPlatformName: 'linux' })
-  await assert.rejects(stage(Arch.ia32), /Unsupported/)
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(path.join(cache, engineProvider + '.stamp'), digestOf(ENGINE_SOURCES))
-  writeFileSync(path.join(dir, enginePackage.file), core, { mode: 0o400 })
-  writeFileSync(path.join(dir, enginePackage.notices), notices, { mode: 0o400 })
-  t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected download'))
-  await stage(Arch.arm64)
-  await stage(Arch.x64)
-  rmSync(path.join(dir, enginePackage.file))
-  writeFileSync(path.join(dir, enginePackage.file), 'changed', { mode: 0o400 })
-  await assert.rejects(stage(Arch.x64), /SHA-256/)
-  rmSync(dir, { recursive: true })
-  await assert.rejects(stage(Arch.arm64), /mexerica-engine\.stamp.*--desktop-engine/)
-})
+      chmodSync(target, 0o600)
+      await assert.rejects(pack())
+      writeFileSync(target, 'changed')
+      chmodSync(target, 0o444)
+      await assert.rejects(pack(), /SHA-256/)
+      if (target === file) assert.throws(() => verifiedProgram(file), /verified/)
+      chmodSync(target, 0o600)
+      writeFileSync(target, original)
+      chmodSync(target, 0o444)
+    }
+    writeFileSync(path.join(dir, 'unlisted'), '')
+    await assert.rejects(pack())
+  })
+
+  test('Desktop reuses only a verified ' + platform + ' module across architectures', async (t) => {
+    const projectDir = scratch(t)
+    const cache = path.join(projectDir, 'build/local-runtime/.cache')
+    const dir = path.join(cache, engineProvider)
+    const stage = (arch) =>
+      builder.beforePack({ electronPlatformName: platform, arch, packager: { projectDir } })
+
+    await assert.rejects(stage(Arch.ia32), /Unsupported/)
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(path.join(cache, engineProvider + '.stamp'), digestOf(ENGINE_SOURCES))
+    writeFileSync(path.join(dir, enginePackage.file), core, { mode: 0o400 })
+    writeFileSync(path.join(dir, enginePackage.notices), notices, { mode: 0o400 })
+    t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected download'))
+    await stage(Arch.arm64)
+    await stage(Arch.x64)
+    rmSync(path.join(dir, enginePackage.file))
+    writeFileSync(path.join(dir, enginePackage.file), 'changed', { mode: 0o400 })
+    await assert.rejects(stage(Arch.x64), /SHA-256/)
+    rmSync(dir, { recursive: true })
+    await assert.rejects(stage(Arch.arm64), /mexerica-engine\.stamp.*--desktop-engine/)
+  })
+}
 
 test(
   'reserving the app does not block unrelated external runtimes',
@@ -226,18 +241,18 @@ test(
   },
 )
 
-test(
-  'the installed engine directory cannot point to another profile',
-  { skip: process.platform === 'win32' },
-  (t) => {
-    const resources = scratch(t)
-    const other = scratch(t)
+test('the installed engine directory cannot point to another profile', (t) => {
+  const resources = scratch(t)
+  const other = scratch(t)
 
-    writeFileSync(path.join(other, enginePackage.file), core, { mode: 0o400 })
-    symlinkSync(other, path.join(resources, engineProvider), 'dir')
-    assert.throws(
-      () => verifiedProgram(path.join(resources, engineProvider, enginePackage.file)),
-      /verified/,
-    )
-  },
-)
+  writeFileSync(path.join(other, enginePackage.file), core, { mode: 0o400 })
+  symlinkSync(
+    other,
+    path.join(resources, engineProvider),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  )
+  assert.throws(
+    () => verifiedProgram(path.join(resources, engineProvider, enginePackage.file)),
+    /verified/,
+  )
+})

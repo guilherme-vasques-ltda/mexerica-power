@@ -145,3 +145,37 @@ test(
     assert.doesNotThrow(() => requireExternal('pi', `${pkg}-external`))
   },
 )
+
+test('installer paths, hard links and directory junctions cannot redirect an external update', (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'Instalação local - '))
+  const dir = path.join(root, 'resources', 'mexerica-engine')
+  const file = reserveEngine(dir)
+  const alias = path.join(root, 'alias')
+  const launcher = path.join(root, 'pi.cmd')
+  const other = path.join(root, 'pi.exe')
+  const backup = path.join(root, 'original')
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(file, 'included')
+  writeFileSync(other, 'external')
+  linkSync(file, backup)
+  symlinkSync(dir, alias, process.platform === 'win32' ? 'junction' : 'dir')
+  symlinkSync(
+    dir,
+    path.join(root, 'node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  )
+  writeFileSync(launcher, '@echo off\r\n"%dp0%\\node_modules\\core.mjs" %*')
+  for (const provider of ['pi', 'opencode']) {
+    assert.doesNotThrow(() => requireExternal(provider, other))
+    for (const dest of [
+      backup,
+      launcher,
+      path.join(alias, 'core.mjs'),
+      path.join(root, 'agent.lnk'),
+    ])
+      assert.throws(() => requireExternal(provider, dest), /external runtime/)
+  }
+  assert.equal(readFileSync(file, 'utf8'), 'included')
+})

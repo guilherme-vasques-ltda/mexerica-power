@@ -157,7 +157,13 @@ export function ConnectAiSection({
           </p>
         )}
         {(offer.isError || (embedded && !embedded.ready)) && (
-          <p role="status">{t('Engine unavailable')}</p>
+          <p role="status">
+            {offer.unsupportedLinux
+              ? t(
+                  'Mexerica Engine requires glibc 2.36 or later on Linux. Systems using musl are not supported.',
+                )
+              : t('Engine unavailable')}
+          </p>
         )}
         {selected === 'mexerica' && offer.data && (
           <Button

@@ -35,15 +35,17 @@ mock.module('../atlas/runtime-instances.ts', {
   namedExports: { listRuntimeInstances: assert.fail },
 })
 mock.module('../main/device-identity.ts', { namedExports: { readDeviceIdentity: assert.fail } })
-mock.module('../main/local-runtime/index.ts', {
-  namedExports: {
-    engineCatalog: undefined,
-    getLocalRuntimeState: assert.fail,
-    setLocalCustomProvider: assert.fail,
-    commitLocalAgent: assert.fail,
-    discardLocalAgent: assert.fail,
-  },
+const runtime = {
+  engineCatalog: undefined,
+  getLocalRuntimeState: assert.fail,
+  setLocalCustomProvider: assert.fail,
+  commitLocalAgent: assert.fail,
+  discardLocalAgent: assert.fail,
+}
+const unsupported = mock.module('../main/local-runtime/index.ts', {
+  namedExports: { ...runtime, engineIssue: 'unsupported-linux' },
 })
+
 mock.module('./connect-ai.ts', {
   namedExports: { readLinks: assert.fail, writeLinks: assert.fail },
 })
@@ -69,4 +71,30 @@ test('a computer without the package can ask a capable server to recover to its 
       },
     },
   ])
+})
+
+test('an incompatible host gives the connection screen a specific reason without installing another runtime', async () => {
+  assert.equal(await engineChannels['agent:engineOffer'](event), 'unsupported-linux')
+  await assert.rejects(engineChannels['agent:engineOffer']({ ...event, senderFrame: null }))
+  await assert.rejects(
+    engineChannels['agent:engineConnect'](event, 'team', { card: 'mexerica', label: 'Example' }),
+  )
+})
+
+test('an unpackaged development window can still use the external connection flow', async (t) => {
+  unsupported.restore()
+  t.mock.module('../main/local-runtime/index.ts', {
+    namedExports: { ...runtime, engineIssue: undefined },
+  })
+  const source = new URL('./engine-choice.ts?unpackaged', import.meta.url)
+  const { engineChannels: dev } = (await import(source.href)) as {
+    engineChannels: typeof engineChannels
+  }
+  const devFrame = { url: 'http://localhost/' }
+  const devWindow = {
+    senderFrame: devFrame,
+    sender: { mainFrame: devFrame },
+  } as unknown as IpcMainInvokeEvent
+
+  assert.equal(await dev['agent:engineOffer'](devWindow), null)
 })

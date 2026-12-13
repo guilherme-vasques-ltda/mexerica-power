@@ -10,7 +10,7 @@ export function engineDirectory(
   target = `${process.platform}-${process.arch}`,
 ) {
   if (app.isPackaged)
-    return enginePackage.packaged.some((item) => item === target)
+    return enginePackage.targets.some((item) => item === target)
       ? path.join(resources, engineProvider)
       : undefined
 

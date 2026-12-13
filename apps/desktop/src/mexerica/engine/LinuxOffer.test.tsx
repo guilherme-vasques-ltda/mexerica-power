@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+import { queryClient } from '../../lib/query/client'
+import { queryKeys } from '../../lib/query/keys'
+import { dropDraft, keepDraft } from '../connect-ai/connectAiDraft'
+
+const here = { userId: 'owner', deviceId: 'linux' }
+
+mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => here }))
+mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: here.userId }) }))
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => here }))
+const { ConnectAiSection } = await import('../connect-ai/ConnectAiSection')
+const { useEngineOffer } = await import('./useEngineOffer')
+const { cardActions } = await import('./cardActions')
+
+test('unsupported Linux explains why and cannot silently create an OpenCode card', async () => {
+  const key = queryKeys.engineOffer(here.userId)
+
+  queryClient.setQueryData(key, 'unsupported-linux')
+  keepDraft({ selected: 'mexerica', url: '', model: '' })
+  try {
+    const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
+
+    assert.match(html, /glibc 2\.36/)
+    assert.match(html, /musl/)
+    assert.doesNotMatch(html, /Connect Mexerica AI/)
+    let save!: () => Promise<void>
+
+    function Trial() {
+      const offer = useEngineOffer()
+
+      assert.equal(offer.data, null)
+      save = cardActions({
+        here,
+        offer,
+        userId: here.userId,
+        teamId: 'team',
+        selected: 'other',
+        name: 'Demo',
+        value: {
+          type: 'openai-chat',
+          baseUrl: 'https://example.invalid',
+          models: ['demo'],
+          name: 'Demo',
+        },
+        setSaving: () => assert.fail('Unexpected attempt to save a new connection'),
+        done: () => assert.fail('No connection should have been created'),
+      }).save
+
+      return null
+    }
+    renderToStaticMarkup(<Trial />)
+    await save()
+  } finally {
+    queryClient.removeQueries({ queryKey: key })
+    dropDraft()
+  }
+})

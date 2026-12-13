@@ -28,6 +28,7 @@ import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
+import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
@@ -213,24 +214,28 @@ function engineIdentity() {
     ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
     : null
 }
-export const embeddedEngine = !engineDir
-  ? undefined
-  : new EngineHost({
-      root: dataDir(),
-      file: reserveEngine(engineDir),
-      keys: providerKeys,
-      cards: engineCards(dataDir(), providerKeys, (owner) =>
-        authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
-      ),
-      managed: engineManaged(() => authSession.context()),
-      identity: engineIdentity,
-    })
+const engineFile = engineDir && reserveEngine(engineDir)
+
+export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
+export const embeddedEngine =
+  !engineFile || engineIssue
+    ? undefined
+    : new EngineHost({
+        root: dataDir(),
+        file: engineFile,
+        keys: providerKeys,
+        cards: engineCards(dataDir(), providerKeys, (owner) =>
+          authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+        ),
+        managed: engineManaged(() => authSession.context()),
+        identity: engineIdentity,
+      })
 export const engineCatalog =
-  app.isPackaged && secureStorageEnabled() && embeddedEngine && engineDir
+  app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
     ? selectionCatalog({
         connections: imageConnections,
         host: embeddedEngine,
-        file: reserveEngine(engineDir),
+        file: engineFile,
         root: dataDir(),
         keys: providerKeys,
         identity: engineIdentity,
