@@ -138,6 +138,27 @@ test('an accepted order answers at once, while the machine still boots in the ba
   expect(deleted).toEqual([])
 })
 
+test("the machine is named after Mexerica and the computer's id, as the person sees it at instabox", async () => {
+  const names: (string | undefined)[] = []
+
+  spies.push(spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 202 })))
+  spies.push(
+    spyOn(Sandbox, 'create').mockImplementation(((
+      _template: string,
+      options?: { fetch?: typeof fetch; name?: string },
+    ) => {
+      names.push(options?.name)
+      void options?.fetch?.('https://instabox.test/v1/machines', { method: 'POST' })
+
+      return new Promise<Sandbox>(() => {})
+    }) as typeof Sandbox.create),
+  )
+
+  const created = await createBox('u1', teamId, 'Box', { accountId })
+
+  expect(names).toEqual([`mexerica-${created.deviceId.slice(0, 8)}`])
+})
+
 // instabox's free plan keeps its 30-minute idle pause and refuses changing it.
 const idleRefusal = () =>
   new InstaboxAuthError(
