@@ -11,6 +11,7 @@ export const HOST_BUS = `${HOST_RUN}/bus`
 export const WORK_SLICE = 'mexericawork.slice'
 export const HOST_SLICE = 'mexericahost.slice'
 export const BUS = 'mexerica-box-bus.service'
+export const SECRET_SERVICE = 'mexerica-box-secrets.service'
 export const WORK_UNIT = 'mexerica-box-work.service'
 export const HOST_UNIT = 'mexerica-box-engine.service'
 export const PI_UNIT = 'mexerica-box-pi@.service'
@@ -22,19 +23,41 @@ export const LIMITS = {
   [HOST_SLICE]: { memory: 1024 ** 3, tasks: 128 },
 } as const
 
-const hardening = [
+export const BLOCKED_CALLS = [
+  'ptrace',
+  'process_vm_readv',
+  'process_vm_writev',
+  'pidfd_getfd',
+  'process_madvise',
+  'kcmp',
+  'perf_event_open',
+  'bpf',
+  'userfaultfd',
+] as const
+
+export const PROCESS_HARDENING = [
   'NoNewPrivileges=yes',
   'CapabilityBoundingSet=',
   'AmbientCapabilities=',
-  'RestrictSUIDSGID=yes',
   'RestrictNamespaces=yes',
+  'LockPersonality=yes',
+  'ProtectProc=invisible',
+  'ProcSubset=pid',
+  'LimitCORE=0',
+  `SystemCallFilter=~${BLOCKED_CALLS.join(' ')}`,
+  'SystemCallArchitectures=native',
+  'SystemCallErrorNumber=EPERM',
+] as const
+
+const hardening = [
+  ...PROCESS_HARDENING,
+  'RestrictSUIDSGID=yes',
   'ProtectSystem=strict',
   'ProtectKernelTunables=yes',
   'ProtectKernelModules=yes',
   'ProtectControlGroups=yes',
   'PrivateDevices=yes',
   'ProtectHome=yes',
-  'LimitCORE=0',
   'UMask=0077',
   'TemporaryFileSystem=/tmp:size=128M /var/tmp:size=64M /dev/shm:size=64M',
   'InaccessiblePaths=-/run/dbus -/run/user -/run/docker.sock -/run/podman -/run/containerd',
@@ -67,12 +90,27 @@ export const BOX_ISOLATION_FILES = {
     HOST,
     HOST_SLICE,
     `HOME=${HOST_HOME} /usr/bin/dbus-daemon --nofork --config-file=/etc/mexerica-box/bus.conf`,
-    ['RuntimeDirectory=mexerica-host', 'RuntimeDirectoryMode=0700'],
+    [
+      'RuntimeDirectory=mexerica-host',
+      'RuntimeDirectoryMode=0700',
+      `ExecStartPost=/usr/bin/timeout 5 /bin/sh -c "until test -S ${HOST_BUS}; do sleep 0.05; done"`,
+    ],
   ),
-  [HOST_UNIT]: [
+  [SECRET_SERVICE]: [
     '[Unit]',
     `Requires=${BUS}`,
     `After=${BUS}`,
+    service(
+      HOST,
+      HOST_SLICE,
+      `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} /usr/bin/gnome-keyring-daemon --foreground --components=secrets`,
+      [`ReadWritePaths=${HOST_HOME} ${HOST_RUN}`, 'StandardOutput=null', 'StandardError=null'],
+    ),
+  ].join('\n'),
+  [HOST_UNIT]: [
+    '[Unit]',
+    `Requires=${BUS} ${SECRET_SERVICE}`,
+    `After=${BUS} ${SECRET_SERVICE}`,
     service(
       HOST,
       HOST_SLICE,
