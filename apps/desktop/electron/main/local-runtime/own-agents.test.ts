@@ -232,6 +232,14 @@ test('a Box lists its OpenCode, also without a gifted model', async (t) => {
   assert.deepEqual(listed(await start()), ['claude-code', 'codex', 'opencode'])
 })
 
+test('a server runtime image lists its OpenCode on a first start, like a Box', async (t) => {
+  const { start, listed } = box(t, false)
+
+  process.env.MEXERICA_SERVER_RUNTIME = '1'
+  t.after(() => delete process.env.MEXERICA_SERVER_RUNTIME)
+  assert.deepEqual(listed(await start()), ['claude-code', 'codex', 'opencode'])
+})
+
 test('a Box does not list again the agents it removed before the upgrade', async (t) => {
   const { start, listed, root, owner, claudeLogin } = box(t, true)
 
