@@ -47,3 +47,37 @@ The test checks the process path, CPU, module and notices, and exercises streami
 tools, cancellation and resumption with local providers. Repeat the installation and
 upgrade checks on each native operating system, including an active session and a path
 with spaces and accented characters. Keep system protections enabled.
+
+## Windows installer checks
+
+Use a fresh build directory per version to avoid replacing read-only cache files.
+For a test-only NSIS package on a Windows x64 builder, use PowerShell in `apps/desktop`.
+Use `win32-arm64` and `nsis:arm64` on an ARM64 builder.
+
+```powershell
+node local-runtime/prepare.mjs --targets win32-x64 --desktop-engine --require
+pnpm exec vite build
+$env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+pnpm exec electron-builder --win nsis:x64 --publish never
+Get-FileHash -Algorithm SHA256 release/*.exe
+```
+
+Install on a disposable standard account with system protections enabled. Check a path
+with spaces and accents. From the same checkout, set `$app` to the installed directory.
+Run the following checks with an empty test profile. The executable must come from the
+installation under test. Exit Node mode before opening the normal app.
+
+```powershell
+$env:ELECTRON_RUN_AS_NODE = '1'
+try {
+  & (Join-Path $app 'Mexerica.exe') local-runtime/mexerica/engine/session.test.mjs $app x64 | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw 'Installed engine check failed' }
+} finally {
+  Remove-Item Env:ELECTRON_RUN_AS_NODE
+}
+```
+
+Use `arm64` as the final argument on ARM64. Test a long model list, restart, sign out
+and remove the test connection. During an active reply, apply the next test installer.
+Confirm the active session finishes before replacement and the next session uses the
+expected package. Keep installer signing and release publication out of this check.

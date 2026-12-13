@@ -1,4 +1,4 @@
-// Run with Node after preparation, or with the installed Mac executable in Node mode and its arch.
+// Run with Node after preparation, or pass the installed app and its architecture to Electron in Node mode.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'

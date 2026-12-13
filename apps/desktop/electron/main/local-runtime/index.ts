@@ -26,6 +26,7 @@ import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
+import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
@@ -214,6 +215,7 @@ function engineIdentity() {
     ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
     : null
 }
+const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
@@ -223,7 +225,7 @@ export const embeddedEngine =
     : new EngineHost({
         root: dataDir(),
         file: engineFile,
-        keys: providerKeys,
+        keys: engineKeys,
         cards: engineCards(dataDir(), providerKeys, (owner) =>
           authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
         ),
@@ -237,7 +239,7 @@ export const engineCatalog =
         host: embeddedEngine,
         file: engineFile,
         root: dataDir(),
-        keys: providerKeys,
+        keys: engineKeys,
         identity: engineIdentity,
         notify: () => tunnel?.sendStatus(),
       })
