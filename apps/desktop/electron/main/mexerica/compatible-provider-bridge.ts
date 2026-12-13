@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises'
 import { checkedProviderResponse } from './compatible-provider-response.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 import type { ReadableStream } from 'node:stream/web'
 
 type Connection = {
@@ -102,10 +102,18 @@ async function requestBody(request: IncomingMessage): Promise<Record<string, unk
     : null
 }
 
-export async function startCompatibleProviderBridge(connection: Connection) {
+export async function startCompatibleProviderBridge(
+  connection: Connection,
+  local?: {
+    origin: string
+    listen: (server: Server) => Promise<void>
+    fetch: (url: string, init: RequestInit) => Promise<Response>
+  },
+) {
   const { protocol, key: readKey } = connection
   const models = new Set(connection.models)
   const headersForKey = (key: string) => compatibleHeaders(protocol, key)
+  const upstreamFetch = local?.fetch ?? ((url: string, init: RequestInit) => fetch(url, init))
   const route = protocol === 'anthropic-messages' ? '/messages' : '/chat/completions'
   const upstreamUrl = compatibleBaseUrl(connection.baseUrl) + route
   const sessions = new Map<string, AbortController>()
@@ -167,7 +175,7 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     const abort = new AbortController()
 
     response.once('close', () => abort.abort())
-    const upstream = await fetch(upstreamUrl, {
+    const upstream = await upstreamFetch(upstreamUrl, {
       method: 'POST',
       headers: { ...headersForKey(key), 'content-type': 'application/json' },
       body: JSON.stringify(body),
@@ -204,18 +212,22 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     })
   })
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, LOOPBACK, () => {
-      const address = server.address()
+  if (local) {
+    await local.listen(server)
+    origin = local.origin
+  } else
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(0, LOOPBACK, () => {
+        const address = server.address()
 
-      if (!address || typeof address === 'string')
-        return reject(new Error('Bridge failed to bind.'))
-      origin = `http://${LOOPBACK}:${address.port}`
-      server.off('error', reject)
-      resolve()
+        if (!address || typeof address === 'string')
+          return reject(new Error('Bridge failed to bind.'))
+        origin = `http://${LOOPBACK}:${address.port}`
+        server.off('error', reject)
+        resolve()
+      })
     })
-  })
   server.unref()
 
   return {
