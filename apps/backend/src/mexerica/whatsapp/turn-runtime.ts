@@ -8,7 +8,6 @@ import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
-import { resolveTeamRuntimeEndpoints } from '@/lib/claude-code-preview/runtime-registry'
 
 import type { NumberStore } from './numbers'
 import type { WakeBatch } from './wake-worker'
@@ -65,7 +64,9 @@ const defaultDeps: TurnRuntimeDeps = {
   },
   instance: ({ teamId, ownerId }, runtimeId) =>
     requireRuntimeInstance(teamId, runtimeId, ownerId).catch(goneAsNull),
-  endpoints: (teamId) => resolveTeamRuntimeEndpoints(teamId, 'claude-code'),
+  // The origin removed runtimes registered by address (#6585): none is left to reach over wss://,
+  // so a turn is refused as unavailable until it can run on the bot's computer.
+  endpoints: () => Promise.resolve([]),
   signInRefused: authRefusedRuntimes,
 }
 

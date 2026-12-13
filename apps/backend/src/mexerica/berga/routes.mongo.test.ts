@@ -11,7 +11,6 @@ import * as runStore from '@/lib/agent/run-store'
 import { taskReports } from '@/lib/agent/task-reports'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
-import { runtimes } from '@/lib/claude-code-preview/runtime-registry'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
@@ -78,22 +77,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
         agentRuntime: 'codex',
         members: [{ userId: owner, role: 'ADMINISTRATOR' }],
       })
-    await runtimes().insertOne({
-      _id: randomUUID(),
-      teamId: scope.teamId,
-      url: 'wss://runtime.invalid',
-      status: 'active',
-      provider: 'codex',
-      createdByUserId: scope.userId,
-      createdAt: now,
-      updatedAt: now,
-    })
   })
 
   afterAll(async () => {
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
     await db().collection('teams').deleteOne({ _id: team })
-    await runtimes().deleteMany({ teamId: scope.teamId })
     await taskReports().deleteMany(scope)
     await agentConversations().deleteMany({ teamId: scope.teamId })
     await db().collection('auto_mode_authorizations').deleteMany({ userId: scope.userId })

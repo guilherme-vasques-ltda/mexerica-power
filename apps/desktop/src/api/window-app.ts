@@ -33,6 +33,7 @@ import type {
 import type { Diagram, DiagramSummary } from '../architecture/schema.ts'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
+import type { SocialOption } from '../types/app-misc.ts'
 import type {
   AccountSummary,
   AtlasTeam,
@@ -48,7 +49,6 @@ import type {
   UpdaterState,
   UserInfo,
 } from '../types/team.ts'
-import type { SocialOption } from '../types/app-misc.ts'
 
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
@@ -143,7 +143,7 @@ export type WindowAppApi = MexericaWindowApi &
     onAgentChatDeepLink(cb: (payload: AgentChatDeepLinkPayload) => void): () => void
     onAppOpenDeepLink(cb: (payload: AppOpenDeepLinkPayload) => void): () => void
     onBotTemplateDeepLink(cb: (payload: { id: string; version: string }) => void): () => void
-    onConnectorStaleDeepLink(cb: (payload: { name: string }) => void): () => void
+    onConnectorStaleDeepLink(cb: (payload: { name: string; provider?: string }) => void): () => void
     onWebUrlDeepLink(cb: (url: string) => void): () => void
     onPersonalCredentialDeepLink(
       cb: (payload: PersonalCredentialDeepLinkPayload) => void,

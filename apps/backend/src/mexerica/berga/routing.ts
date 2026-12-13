@@ -76,14 +76,12 @@ async function liveBot(scope: BergaScope, botId: string, locale: RouteLocale) {
   return bot
 }
 
-function quotaReader(teamId: string, instances: Map<string, RuntimeInstance>) {
+function quotaReader(instances: Map<string, RuntimeInstance>) {
   return async (candidate: RouteCandidate, model?: string) => {
     const instance = instances.get(candidate.id)
 
     if (!instance) return {}
-    const quota = await routingSources
-      .fetchRuntimeQuota(teamId, instance)
-      .catch((): undefined => undefined)
+    const quota = await routingSources.fetchRuntimeQuota(instance).catch((): undefined => undefined)
     const accountKey = quota?.accountKey ?? instance.local?.accountKey
     const spent = usedUp(quota, model)
 
@@ -154,7 +152,7 @@ async function route(
     policy,
     step,
     candidates: machines.candidates,
-    quotaOf: quotaReader(scope.teamId, machines.instances),
+    quotaOf: quotaReader(machines.instances),
   })
   const spendPart = await checkSpend(scope, bot, policy, locale, now)
   const max = policy?.maxRunsPerMonth
