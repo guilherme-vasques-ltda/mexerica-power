@@ -8,6 +8,7 @@ import { memoryPreloadApi } from './memory-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
+import { vaultEntriesPreloadApi } from './vault-entries/preload'
 
 import type { AdminOp } from '../../src/mexerica/admin/contract'
 import type { BergaOperation } from '../../src/mexerica/berga/contract'
@@ -268,6 +269,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
     ...privateRoomPreloadApi,
+    ...vaultEntriesPreloadApi,
     ...engineUpdatesPreloadApi,
   }
 }

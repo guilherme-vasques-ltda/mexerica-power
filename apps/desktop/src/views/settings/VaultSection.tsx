@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { vaultStatusQuery } from '../../lib/query/vault'
 import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
+import { VaultEntries } from '../../mexerica/vault-entries/VaultEntries'
 
 import { SectionHeader } from './shared'
 import { VaultDevices, vaultCard } from './VaultDevices'
@@ -51,6 +52,9 @@ export function VaultSection({ userId }: { userId: string }) {
       )}
       {status.isSuccess && <ThisComputer userId={userId} mine={mine} first={!devices.length} />}
       {devices.length > 0 && <VaultDevices userId={userId} devices={devices} mine={mine} />}
+      {mine?.state === 'enrolled' && (
+        <VaultEntries userId={userId} deviceIds={devices.map((d) => d.id)} />
+      )}
       {mine?.state === 'enrolled' && (
         <VaultItems userId={userId} thisDeviceId={mine.id} devices={devices} />
       )}

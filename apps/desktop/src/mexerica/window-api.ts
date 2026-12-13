@@ -43,6 +43,7 @@ import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
 import type { PrivateRoomWindowApi } from './private-room/contract'
+import type { VaultEntriesWindowApi } from './vault-entries/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
@@ -70,7 +71,10 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
+export type MexericaWindowApi = PrivateRoomWindowApi &
+  StorageWindowApi &
+  VaultEntriesWindowApi &
+  MexericaBridge
 
 type MexericaBridge = {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
