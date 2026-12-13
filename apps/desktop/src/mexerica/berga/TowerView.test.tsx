@@ -781,3 +781,93 @@ test('assisted replies require an explicit nonblank edit or suggestion and retai
   assert.match(view.text(), /Reply sent to Patch API routes/)
   await act(() => view.root.unmount())
 })
+
+test('assisted schedule settings stay hidden on older servers and toggle opt-in with quiet/conflict states', async () => {
+  const savedPatches: BergaOperation[] = []
+  let currentSettings = {
+    scheduleEnabled: false,
+    paused: false,
+    intervalMinutes: 30 as const,
+    dailyScanLimit: 8,
+    scansToday: 0,
+    scansRemainingToday: 8,
+    revision: 0,
+    quietNow: false,
+    focusNow: false,
+  }
+  let conflictOnce = false
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return {
+        ok: true,
+        value: { berga: 1, autopilot: 1, autopilotAssisted: 1, autopilotSchedule: 1 },
+      }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotSettings') return { ok: true, value: currentSettings }
+    if (op.kind === 'autopilotSetSettings') {
+      savedPatches.push(op)
+      if (conflictOnce) {
+        conflictOnce = false
+
+        return {
+          ok: false,
+          status: 409,
+          code: 'berga_autopilot_settings_conflict',
+          message: 'conflict',
+        }
+      }
+      currentSettings = {
+        ...currentSettings,
+        ...op.settings,
+        revision: currentSettings.revision + 1,
+        scansToday: 2,
+        scansRemainingToday: 6,
+      }
+
+      return { ok: true, value: currentSettings }
+    }
+
+    return serve(op)
+  }
+
+  const view = await render()
+
+  assert.ok(view.button('Schedule'))
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Automatic checks/)
+  assert.match(view.text(), /Nothing is sent automatically\./)
+
+  const enableSwitch = view.container.querySelector(
+    'button[role="switch"][aria-label="Automatic checks"]',
+  ) as HTMLButtonElement | null
+
+  assert.ok(enableSwitch)
+  assert.equal(enableSwitch.getAttribute('aria-checked'), 'false')
+  await act(async () => {
+    enableSwitch.click()
+  })
+  await settle()
+  assert.equal(savedPatches.length, 1)
+  assert.match(view.text(), /2 of 8 checks today/)
+
+  // Optimistic revision conflict refreshes cleanly and surfaces info notice.
+  conflictOnce = true
+  const pauseSwitch = view.container.querySelector(
+    'button[role="switch"][aria-label="Pause automatic checks"]',
+  ) as HTMLButtonElement | null
+
+  assert.ok(pauseSwitch)
+  await act(async () => {
+    pauseSwitch.click()
+  })
+  await settle()
+  assert.match(view.text(), /Settings changed elsewhere\. Refreshed\./)
+
+  // Collapsing schedule settings shows 1-line summary when active.
+  await view.click('Schedule')
+  await settle()
+  assert.match(view.text(), /Automatic checks on · 2 of 8 today/)
+  await act(() => view.root.unmount())
+})

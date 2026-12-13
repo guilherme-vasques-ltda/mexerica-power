@@ -23,6 +23,13 @@ import {
   setupAutopilotAudit,
 } from './autopilot-audit'
 import { autopilotMessageId, deliverAutopilotReply } from './autopilot-deliver'
+import { claimDueAutopilotSchedule, finishScheduledClaim } from './autopilot-scheduler'
+import {
+  autopilotSettings,
+  readAutopilotSettings,
+  setupAutopilotSettings,
+  updateAutopilotSettings,
+} from './autopilot-settings'
 import {
   abortAutopilotAnalysis,
   autopilotProposals,
@@ -153,6 +160,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     await connectDb()
     await setupAutopilot()
     await setupAutopilotAudit()
+    await setupAutopilotSettings()
   })
 
   afterAll(closeDb)
@@ -487,5 +495,80 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     expect(await listAutopilotAudit(scope, retryAt)).toMatchObject([
       { proposalId: id, outcome: 'refused_duplicate', messageId },
     ])
+  })
+
+  test('schedule settings enforce optimistic revision, atomic due claims, and mid-scan disable safety', async () => {
+    const t0 = new Date('2026-12-13T14:00:00Z')
+    const initial = await readAutopilotSettings(scope, t0)
+
+    expect(initial).toMatchObject({ scheduleEnabled: false, revision: 0, scansToday: 0 })
+
+    // Concurrent revision=0 creates: exactly one succeeds and one gets 409 conflict.
+    const creates = await Promise.allSettled([
+      updateAutopilotSettings(
+        scope,
+        { revision: 0, scheduleEnabled: true, intervalMinutes: 30, dailyScanLimit: 6 },
+        t0,
+      ),
+      updateAutopilotSettings(
+        scope,
+        { revision: 0, scheduleEnabled: true, intervalMinutes: 60 },
+        t0,
+      ),
+    ])
+
+    expect(creates.filter((entry) => entry.status === 'fulfilled')).toHaveLength(1)
+    expect(creates.filter((entry) => entry.status === 'rejected')).toHaveLength(1)
+    // Other user in same team stays isolated.
+    expect((await readAutopilotSettings(otherScope, t0)).scheduleEnabled).toBe(false)
+
+    const saved = await readAutopilotSettings(scope, t0)
+
+    expect(saved.revision).toBe(1)
+    expect(saved.nextScanAt).toBeDefined()
+    const dueAt = new Date(Date.parse(saved.nextScanAt!) + 1_000)
+
+    // Two concurrent scheduler claims: only one replica wins the due account.
+    const [claimA, claimB] = await Promise.all([
+      claimDueAutopilotSchedule(dueAt),
+      claimDueAutopilotSchedule(dueAt),
+    ])
+    const winner = claimA ?? claimB
+
+    expect([claimA, claimB].filter(Boolean)).toHaveLength(1)
+    expect(winner).not.toBeNull()
+    if (!winner) return
+
+    // User disables schedule mid-scan: clears scanLeaseId and unsets nextScanAt.
+    const disabled = await updateAutopilotSettings(
+      scope,
+      { revision: 1, scheduleEnabled: false },
+      dueAt,
+    )
+
+    expect(disabled.scheduleEnabled).toBe(false)
+    expect(disabled.nextScanAt).toBeUndefined()
+    expect(disabled.revision).toBe(2)
+
+    // Late finish from the in-flight scan does NOT re-enable or restore nextScanAt,
+    // but still counts the consumed budget for the day.
+    await finishScheduledClaim({
+      scope,
+      scanLeaseId: winner.scanLeaseId,
+      now: dueAt,
+      nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
+      scansDay: '2026-12-13',
+      nextScansToday: 1,
+      consumedBudget: true,
+      scanned: true,
+    })
+    const finalDoc = await autopilotSettings().findOne({
+      teamId: scope.teamId,
+      userId: scope.userId,
+    })
+
+    expect(finalDoc?.scheduleEnabled).toBe(false)
+    expect(finalDoc?.nextScanAt).toBeUndefined()
+    expect(finalDoc?.scansToday).toBe(1)
   })
 })

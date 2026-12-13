@@ -1,0 +1,320 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { AppError, errorHandler } from '@/lib/errors'
+
+import { MAX_ACCOUNTS_PER_TICK, scanDueAutopilot } from './autopilot-scheduler'
+import {
+  DEFAULT_DAILY_SCAN_LIMIT,
+  DEFAULT_INTERVAL_MINUTES,
+  effectiveScansToday,
+  parseAutopilotSettingsPatch,
+  toSettingsView,
+} from './autopilot-settings'
+import { DEFAULT_PREFERENCES } from './brief-policy'
+import { createBergaRoutes } from './routes'
+
+import type { ClaimedSchedule, FinishClaimInput, SchedulerDeps } from './autopilot-scheduler'
+import type { AutopilotSettingsDoc } from './autopilot-settings'
+import type { BriefPreferences } from './brief-policy'
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const scope = { teamId: 'team-1', userId: 'user-1' }
+const daytime = new Date('2026-12-13T14:00:00Z') // 11:00 America/Sao_Paulo (outside quiet 22:00–08:00)
+const nighttime = new Date('2026-12-14T03:00:00Z') // 00:00 America/Sao_Paulo (inside quiet 22:00–08:00)
+
+const baseAccount = (overrides: Partial<AutopilotSettingsDoc> = {}): AutopilotSettingsDoc => ({
+  ...scope,
+  scheduleEnabled: true,
+  paused: false,
+  intervalMinutes: 30,
+  dailyScanLimit: 8,
+  locale: 'pt-BR',
+  scansDay: '2026-12-13',
+  scansToday: 2,
+  nextScanAt: new Date(daytime.getTime() - 60_000),
+  revision: 2,
+  updatedAt: daytime,
+  ...overrides,
+})
+
+function makeSchedulerHarness(
+  accounts: AutopilotSettingsDoc[],
+  overrides: Partial<SchedulerDeps> = {},
+) {
+  const queue: ClaimedSchedule[] = accounts.map((account, idx) => ({
+    account,
+    scanLeaseId: `lease-${String(idx + 1)}`,
+  }))
+  const finished: FinishClaimInput[] = []
+  const disabled: { teamId: string; userId: string; scanLeaseId: string }[] = []
+  const diagnosed: { teamId: string; userId: string; locale: string }[] = []
+  const briefPrefs: BriefPreferences = { ...DEFAULT_PREFERENCES }
+  const deps: Partial<SchedulerDeps> = {
+    now: () => daytime,
+    isShuttingDown: () => false,
+    claimDue: () => Promise.resolve(queue.shift() ?? null),
+    checkMembership: () => Promise.resolve('active'),
+    disableEndedMember: (s, scanLeaseId) => {
+      disabled.push({ ...s, scanLeaseId })
+
+      return Promise.resolve()
+    },
+    readBriefPrefs: () => Promise.resolve(briefPrefs),
+    runDiagnostic: (s, locale) => {
+      diagnosed.push({ ...s, locale })
+
+      return Promise.resolve({ checked: 1, created: 1, failed: 0 })
+    },
+    finishClaim: (input) => {
+      finished.push(input)
+
+      return Promise.resolve()
+    },
+    ...overrides,
+  }
+
+  return { deps, finished, disabled, diagnosed }
+}
+
+describe('Berga autopilot assisted scheduler', () => {
+  test('never imports delivery or turn-runner modules (proposals-only by construction)', () => {
+    const src = readFileSync(join(import.meta.dirname, 'autopilot-scheduler.ts'), 'utf8')
+
+    expect(src).not.toContain('autopilot-deliver')
+    expect(src).not.toContain('turn-runner')
+    expect(src).not.toContain('deliverAutopilotReply')
+  })
+
+  test('defaults to opt-in off, validates strict settings patches, and computes local day budget', () => {
+    const view = toSettingsView(null, DEFAULT_PREFERENCES, daytime)
+
+    expect(view).toEqual({
+      scheduleEnabled: false,
+      paused: false,
+      intervalMinutes: DEFAULT_INTERVAL_MINUTES,
+      dailyScanLimit: DEFAULT_DAILY_SCAN_LIMIT,
+      scansToday: 0,
+      scansRemainingToday: DEFAULT_DAILY_SCAN_LIMIT,
+      revision: 0,
+      quietNow: false,
+      focusNow: false,
+    })
+    expect(effectiveScansToday({ scansDay: '2026-12-12', scansToday: 8 }, '2026-12-13')).toBe(0)
+    expect(effectiveScansToday({ scansDay: '2026-12-13', scansToday: 5 }, '2026-12-13')).toBe(5)
+
+    expect(
+      parseAutopilotSettingsPatch({
+        revision: 0,
+        scheduleEnabled: true,
+        intervalMinutes: 60,
+        dailyScanLimit: 12,
+        locale: 'pt-BR',
+      }),
+    ).toEqual({
+      revision: 0,
+      scheduleEnabled: true,
+      intervalMinutes: 60,
+      dailyScanLimit: 12,
+      locale: 'pt-BR',
+    })
+
+    for (const invalid of [
+      {},
+      { revision: 0 },
+      { revision: -1, scheduleEnabled: true },
+      { revision: 0, intervalMinutes: 5 },
+      { revision: 0, dailyScanLimit: 0 },
+      { revision: 0, dailyScanLimit: 25 },
+      { revision: 0, scheduleEnabled: true, autonomousEnabled: true },
+      { revision: 0, locale: 'bad locale!' },
+    ]) {
+      expect(() => parseAutopilotSettingsPatch(invalid)).toThrow(AppError)
+    }
+  })
+
+  test('skips focus mode, quiet hours, and exhausted daily limit without calling diagnostics or burning budget', async () => {
+    const focus = makeSchedulerHarness([baseAccount()], {
+      readBriefPrefs: () => Promise.resolve({ ...DEFAULT_PREFERENCES, focus: true }),
+    })
+
+    expect(await scanDueAutopilot(focus.deps)).toBe(1)
+    expect(focus.diagnosed).toHaveLength(0)
+    expect(focus.finished).toMatchObject([
+      { skipReason: 'focus', consumedBudget: false, scanned: false, nextScansToday: 2 },
+    ])
+
+    const quiet = makeSchedulerHarness([baseAccount()], { now: () => nighttime })
+
+    expect(await scanDueAutopilot(quiet.deps)).toBe(1)
+    expect(quiet.diagnosed).toHaveLength(0)
+    expect(quiet.finished).toMatchObject([
+      { skipReason: 'quiet_hours', consumedBudget: false, scanned: false, nextScansToday: 0 },
+    ])
+
+    const capped = makeSchedulerHarness([baseAccount({ scansToday: 8, dailyScanLimit: 8 })])
+
+    expect(await scanDueAutopilot(capped.deps)).toBe(1)
+    expect(capped.diagnosed).toHaveLength(0)
+    expect(capped.finished).toMatchObject([
+      { skipReason: 'daily_limit', consumedBudget: false, scanned: false, nextScansToday: 8 },
+    ])
+  })
+
+  test('counts budget only when AI checks run, resets on a new local day, and fails closed on unexpected errors', async () => {
+    // Zero-token prefilter with 0 stalled tasks does not burn daily AI budget.
+    const empty = makeSchedulerHarness([baseAccount()], {
+      runDiagnostic: () => Promise.resolve({ checked: 0, created: 0, failed: 0 }),
+    })
+
+    await scanDueAutopilot(empty.deps)
+    expect(empty.finished).toMatchObject([
+      { scanned: true, consumedBudget: false, nextScansToday: 2 },
+    ])
+
+    // Previous day resets counter before incrementing to 1.
+    const rollover = makeSchedulerHarness([baseAccount({ scansDay: '2026-12-12', scansToday: 8 })])
+
+    await scanDueAutopilot(rollover.deps)
+    expect(rollover.diagnosed).toEqual([{ ...scope, locale: 'pt-BR' }])
+    expect(rollover.finished).toMatchObject([
+      { scanned: true, consumedBudget: true, scansDay: '2026-12-13', nextScansToday: 1 },
+    ])
+
+    // Runtime offline backs off >= 30 min without burning budget.
+    const offline = makeSchedulerHarness([baseAccount({ intervalMinutes: 15 })], {
+      runDiagnostic: () => Promise.reject(new AppError(409, 'berga_runtime_offline', 'Offline')),
+    })
+
+    await scanDueAutopilot(offline.deps)
+    expect(offline.finished[0]).toMatchObject({
+      skipReason: 'runtime_unavailable',
+      consumedBudget: false,
+      nextScansToday: 2,
+    })
+    expect(offline.finished[0]!.nextScanAt.getTime() - daytime.getTime()).toBe(30 * 60_000)
+
+    // Unexpected failure burns budget (fail-closed against runaway retries).
+    const broken = makeSchedulerHarness([baseAccount()], {
+      runDiagnostic: () => Promise.reject(new Error('gateway 500')),
+    })
+
+    await scanDueAutopilot(broken.deps)
+    expect(broken.finished[0]).toMatchObject({
+      skipReason: 'scan_error',
+      consumedBudget: true,
+      nextScansToday: 3,
+    })
+  })
+
+  test('auto-disables departed team members, fails closed on unknown teams, caps per tick, and respects shutdown', async () => {
+    const departed = makeSchedulerHarness([baseAccount()], {
+      checkMembership: () => Promise.resolve('ended'),
+    })
+
+    expect(await scanDueAutopilot(departed.deps)).toBe(1)
+    expect(departed.disabled).toEqual([{ ...scope, scanLeaseId: 'lease-1' }])
+    expect(departed.diagnosed).toHaveLength(0)
+
+    const unknown = makeSchedulerHarness([baseAccount()], {
+      checkMembership: () => Promise.resolve('unknown'),
+    })
+
+    expect(await scanDueAutopilot(unknown.deps)).toBe(1)
+    expect(unknown.disabled).toHaveLength(0)
+    expect(unknown.diagnosed).toHaveLength(0)
+    expect(unknown.finished).toMatchObject([{ consumedBudget: false, scanned: false }])
+
+    // Caps accounts per tick at MAX_ACCOUNTS_PER_TICK even when more are queued.
+    const many = Array.from({ length: MAX_ACCOUNTS_PER_TICK + 2 }, (_, idx) =>
+      baseAccount({ userId: `user-${String(idx)}` }),
+    )
+    const cappedTick = makeSchedulerHarness(many)
+
+    expect(await scanDueAutopilot(cappedTick.deps)).toBe(MAX_ACCOUNTS_PER_TICK)
+    expect(cappedTick.diagnosed).toHaveLength(MAX_ACCOUNTS_PER_TICK)
+
+    // Stops immediately when shutting down.
+    const shuttingDown = makeSchedulerHarness([baseAccount()], { isShuttingDown: () => true })
+
+    expect(await scanDueAutopilot(shuttingDown.deps)).toBe(0)
+    expect(shuttingDown.diagnosed).toHaveLength(0)
+  })
+
+  test('settings routes enforce human session auth, strict body validation, and optimistic revision', async () => {
+    const sampleView = toSettingsView(baseAccount(), DEFAULT_PREFERENCES, daytime)
+    const updates: unknown[] = []
+    const appFor = (auth: Partial<TeamAuthVariables> = {}) => {
+      const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+      app.onError(errorHandler)
+      app.use('*', async (c, next) => {
+        c.set('sessionId', 'human')
+        c.set('userId', scope.userId)
+        c.set('teamId', scope.teamId)
+        for (const [k, v] of Object.entries(auth)) c.set(k as keyof TeamAuthVariables, v)
+        await next()
+      })
+      app.route(
+        '/berga',
+        createBergaRoutes({
+          autopilotSettings: {
+            read: () => Promise.resolve(sampleView),
+            update: (_scope, patch) => {
+              updates.push(parseAutopilotSettingsPatch(patch))
+
+              return Promise.resolve({ ...sampleView, revision: sampleView.revision + 1 })
+            },
+          },
+        }),
+      )
+
+      return app
+    }
+
+    for (const auth of [
+      { sessionId: undefined },
+      { agentRun: true as const },
+      { previewConversationOwnerUserId: scope.userId },
+    ]) {
+      expect((await appFor(auth).request('/berga/autopilot/settings')).status).toBe(403)
+      expect(
+        (
+          await appFor(auth).request('/berga/autopilot/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ revision: 0, scheduleEnabled: true }),
+          })
+        ).status,
+      ).toBe(403)
+    }
+
+    const app = appFor()
+    const got = await app.request('/berga/autopilot/settings')
+
+    expect(got.status).toBe(200)
+    expect(await got.json()).toEqual(sampleView)
+
+    const bad = await app.request('/berga/autopilot/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 2, unknown: true }),
+    })
+
+    expect(bad.status).toBe(400)
+
+    const saved = await app.request('/berga/autopilot/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision: 2, scheduleEnabled: true, intervalMinutes: 60 }),
+    })
+
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toMatchObject({ revision: 3 })
+    expect(updates).toEqual([{ revision: 2, scheduleEnabled: true, intervalMinutes: 60 }])
+  })
+})

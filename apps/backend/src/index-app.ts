@@ -8,6 +8,10 @@ import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
+import {
+  startAutopilotScheduler,
+  stopAutopilotScheduler,
+} from '@/mexerica/berga/autopilot-scheduler'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
@@ -212,4 +216,9 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
+  startAutopilotScheduler()
+}
+
+export function stopMexericaJobs(): void {
+  stopAutopilotScheduler()
 }

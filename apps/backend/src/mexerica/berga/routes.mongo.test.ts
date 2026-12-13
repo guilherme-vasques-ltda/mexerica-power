@@ -100,7 +100,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     const ready = await app.request('/berga/capabilities')
 
     expect(ready.headers.get('cache-control')).toBe('private, no-store')
-    expect(await ready.json()).toEqual({ berga: 1, autopilot: 1, autopilotAssisted: 1 })
+    expect(await ready.json()).toEqual({
+      berga: 1,
+      autopilot: 1,
+      autopilotAssisted: 1,
+      autopilotSchedule: 1,
+    })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)
     expect(

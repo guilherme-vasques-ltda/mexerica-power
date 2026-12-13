@@ -7,6 +7,7 @@ import {
   parseAutopilotDiagnose,
   parseAutopilotProposals,
   parseAutopilotSend,
+  parseAutopilotSettings,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -457,4 +458,85 @@ test('assisted receipts require all fields and audit entries reject unknown valu
   assert.deepEqual(audit[2], duplicate)
   assert.equal(audit[0].outcome, 'sent_assisted')
   assert.equal(audit[1].outcome, 'timed_out')
+})
+
+test('autopilot schedule settings validate bounds, revisions and parse defensively', () => {
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotSettings' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/settings`,
+  })
+  assert.deepEqual(
+    bergaRequest(team, {
+      kind: 'autopilotSetSettings',
+      settings: {
+        revision: 0,
+        scheduleEnabled: true,
+        intervalMinutes: 60,
+        dailyScanLimit: 12,
+        locale: 'pt-BR',
+        extra: 'dropped',
+      } as never,
+    }),
+    {
+      method: 'PUT',
+      path: `/teams/${team}/berga/autopilot/settings`,
+      body: {
+        revision: 0,
+        scheduleEnabled: true,
+        intervalMinutes: 60,
+        dailyScanLimit: 12,
+        locale: 'pt-BR',
+      },
+    },
+  )
+  for (const bad of [
+    null,
+    {},
+    { revision: 0 },
+    { revision: -1, scheduleEnabled: true },
+    { revision: 0, scheduleEnabled: 'yes' },
+    { revision: 0, intervalMinutes: 10 },
+    { revision: 0, dailyScanLimit: 0 },
+    { revision: 0, dailyScanLimit: 25 },
+    { revision: 0, locale: 'bad locale!' },
+  ]) {
+    assert.throws(() =>
+      bergaRequest(team, {
+        kind: 'autopilotSetSettings',
+        settings: bad,
+      } as unknown as BergaOperation),
+    )
+  }
+
+  const parsed = parseAutopilotSettings({
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    scansToday: 3,
+    scansRemainingToday: 5,
+    revision: 2,
+    quietNow: false,
+    focusNow: true,
+    nextScanAt: '2026-12-13T14:30:00Z',
+    lastSkipReason: 'focus',
+    extra: 'ignored',
+  })
+
+  assert.deepEqual(parsed, {
+    scheduleEnabled: true,
+    paused: false,
+    intervalMinutes: 30,
+    dailyScanLimit: 8,
+    scansToday: 3,
+    scansRemainingToday: 5,
+    revision: 2,
+    quietNow: false,
+    focusNow: true,
+    nextScanAt: '2026-12-13T14:30:00Z',
+    lastSkipReason: 'focus',
+  })
+  assert.throws(() =>
+    parseAutopilotSettings({ scheduleEnabled: true, paused: false, intervalMinutes: 5 }),
+  )
 })

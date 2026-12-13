@@ -7,7 +7,7 @@
 import '@/otel/bootstrap'
 
 import { config } from '@/config'
-import { app, startMexericaJobs, websocket } from '@/index-app'
+import { app, startMexericaJobs, stopMexericaJobs, websocket } from '@/index-app'
 import { startGestaoServer } from '@/mexerica/gestao/server'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { startDecisionExpirySweep } from '@/lib/agent/decision-expiry'
@@ -221,6 +221,7 @@ async function shutdown(sig: string) {
   stopWhatsAppPoller()
   shutdownMemoryRetentionRollup()
   stopMemoryReview()
+  stopMexericaJobs()
   closeLocalEncoder()
   conversationAutoArchive.shutdown()
   shutdownStuckTurnProbe()
