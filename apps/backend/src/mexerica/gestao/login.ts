@@ -7,7 +7,7 @@ import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { db } from '@/lib/db'
-import { consumeEmailOtp, requestEmailOtp } from '@/lib/email-otp'
+import { consumeEmailOtp, GESTAO_OTP_SCOPE, requestEmailOtp } from '@/lib/email-otp'
 import { users } from '@/lib/identity/shared'
 import {
   generateAuthenticationOptions,
@@ -23,7 +23,6 @@ import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
 
 export const CODE_TTL_MS = 10 * 60_000
 export const LOGIN_TTL_MS = 5 * 60_000
-const SCOPE = { id: 'gestao', kind: 'gestao' as const }
 const TOKEN = /^[A-Za-z0-9_-]{43}$/
 
 type PendingLogin = {
@@ -119,7 +118,7 @@ export async function requestGestaoCode(
       clientIp,
       {},
       {
-        ...SCOPE,
+        id: GESTAO_OTP_SCOPE,
         expiresAt: new Date(now.getTime() + CODE_TTL_MS),
         message: codeText(found.account.language),
       },
@@ -143,7 +142,7 @@ export async function verifyGestaoCode(
   now = new Date(),
 ): Promise<{ login: string; options: unknown } | null> {
   try {
-    await consumeEmailOtp(email, code, SCOPE.id, SCOPE.kind)
+    await consumeEmailOtp(email, code, GESTAO_OTP_SCOPE)
   } catch {
     return null
   }

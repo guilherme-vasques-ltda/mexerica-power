@@ -16,7 +16,8 @@ useEmail({
   },
 })
 
-const { consumeEmailOtp, requestEmailOtp, setupEmailOtpIndexes } = await import('@/lib/email-otp')
+const { consumeEmailOtp, GESTAO_OTP_SCOPE, requestEmailOtp, setupEmailOtpIndexes } =
+  await import('@/lib/email-otp')
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const email = `owner.${randomBytes(5).toString('hex')}@example.com`
@@ -53,8 +54,7 @@ describe.skipIf(!mongoEnabled)('codes for different purposes to the same address
       '203.0.113.7',
       {},
       {
-        id: 'gestao',
-        kind: 'gestao',
+        id: GESTAO_OTP_SCOPE,
         expiresAt: later(),
         message: message('gestao'),
       },
@@ -69,8 +69,8 @@ describe.skipIf(!mongoEnabled)('codes for different purposes to the same address
         .collection('email_otps')
         .countDocuments({ scope: { $in: ['link-1', 'gestao'] } }),
     ).toBe(2)
-    await expect(consumeEmailOtp(email, gestao, 'gestao', 'social-link')).rejects.toThrow()
-    await expect(consumeEmailOtp(email, gestao, 'gestao', 'gestao')).resolves.toBeUndefined()
+    await expect(consumeEmailOtp(email, gestao, 'link-1')).rejects.toThrow()
+    await expect(consumeEmailOtp(email, gestao, GESTAO_OTP_SCOPE)).resolves.toBeUndefined()
     await expect(consumeEmailOtp(email, link, 'link-1')).resolves.toBeUndefined()
   })
 
@@ -80,8 +80,7 @@ describe.skipIf(!mongoEnabled)('codes for different purposes to the same address
       '203.0.113.8',
       {},
       {
-        id: 'gestao',
-        kind: 'gestao',
+        id: GESTAO_OTP_SCOPE,
         expiresAt: later(),
         message: message('gestao'),
       },
@@ -92,8 +91,7 @@ describe.skipIf(!mongoEnabled)('codes for different purposes to the same address
         '203.0.113.8',
         {},
         {
-          id: 'gestao',
-          kind: 'gestao',
+          id: GESTAO_OTP_SCOPE,
           expiresAt: later(),
           message: message('gestao'),
         },

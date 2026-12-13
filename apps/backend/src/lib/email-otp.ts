@@ -4,20 +4,20 @@ import { createHash, createHmac, hkdfSync, randomInt, timingSafeEqual } from 'no
 
 import { MongoServerError } from 'mongodb'
 
-import { config } from '@/config'
-import { db } from '@/lib/db'
-import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from '@/lib/email'
-import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
-import { quotaEmailKey } from '@/lib/email-quota-key'
-import { AppError } from '@/lib/errors'
-import { signInWithVerifiedEmail } from '@/lib/identity'
-import { consumePairQuotaOrLocal } from '@/lib/local-quota'
-import { logError, logEvent } from '@/lib/observability'
-import { BRAND_NAME } from '@/mexerica/brand'
-
 import type { NuphosUser } from '@/lib/identity'
 import type { SignInSource } from '@/lib/request-origin'
 import type { Collection, ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { db } from '@/lib/db'
+import { escapeHtml, InvalidRecipientError, isEmailConfigured, sendEmail } from '@/lib/email'
+import { AppError } from '@/lib/errors'
+import { signInWithVerifiedEmail } from '@/lib/identity'
+import { quotaEmailKey } from '@/lib/email-quota-key'
+import { consumePairQuotaOrLocal } from '@/lib/local-quota'
+import { logError, logEvent } from '@/lib/observability'
+import { otpEmailHtml, requestedFrom } from '@/lib/email-otp-copy'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 const CODE_TTL_MS = 10 * 60 * 1000
 const RESEND_COOLDOWN_MS = 60 * 1000
@@ -38,22 +38,16 @@ type EmailOtpDoc = {
 }
 
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
+/** The management area's codes keep their own key per address, apart from social-link ones. */
+export const GESTAO_OTP_SCOPE = 'gestao'
+const otpKey = (email: string, scope?: string) =>
+  scope ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}` : email
 
-/** What a scoped code is for. Each kind keeps its own code per address, apart from sign-in's. */
-export type OtpScopeKind = 'social-link' | 'gestao'
-
-const otpKey = (email: string, scope?: string, kind: OtpScopeKind = 'social-link') =>
-  scope ? `${kind}:${sha256(email)}` : email
-
-export const discardScopedEmailOtp = (
-  email: string,
-  scope: string,
-  kind: OtpScopeKind = 'social-link',
-) => otps().deleteOne({ email: otpKey(normalizeEmail(email), scope, kind), scope })
+export const discardScopedEmailOtp = (email: string, scope: string) =>
+  otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })
 
 type ScopedOtp = {
   id: string
-  kind?: OtpScopeKind
   expiresAt: Date
   message: (code: string) => { subject: string; text: string }
 }
@@ -78,7 +72,7 @@ export async function requestEmailOtp(
   scope?: ScopedOtp,
 ): Promise<void> {
   const normalized = normalizeEmail(email)
-  const key = otpKey(normalized, scope?.id, scope?.kind)
+  const key = otpKey(normalized, scope?.id)
 
   if (!config.email.devLogOtp && !isEmailConfigured()) {
     // Nothing can be sent, but a code an operator issued (`mexerica-admin sign-in-code`) can be entered.
@@ -205,14 +199,9 @@ export async function verifyEmailOtp(email: string, code: string): Promise<Nupho
   return signInWithVerifiedEmail(normalizeEmail(email))
 }
 
-export async function consumeEmailOtp(
-  email: string,
-  code: string,
-  scope?: string,
-  kind: OtpScopeKind = 'social-link',
-): Promise<void> {
+export async function consumeEmailOtp(email: string, code: string, scope?: string): Promise<void> {
   const normalized = normalizeEmail(email)
-  const key = otpKey(normalized, scope, kind)
+  const key = otpKey(normalized, scope)
   const selector = { email: key, ...(scope ? { scope } : {}) }
 
   if (!/^\d{6}$/.test(code)) {
