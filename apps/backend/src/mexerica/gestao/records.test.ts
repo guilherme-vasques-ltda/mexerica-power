@@ -1,0 +1,58 @@
+import { describe, expect, test } from 'bun:test'
+
+import { NOW, OWNER_TOKEN, setup, signedRequest } from './app-test-support'
+
+import type { GestaoAccountProfile, GestaoTeamProfile } from './profiles'
+
+const ID = '64b5f1c2e4b0a1d2c3e4f5ab'
+const ACCOUNT = { id: ID, email: 'a•••@e•••.com' } as GestaoAccountProfile
+const TEAM = { id: ID, name: 'Estúdio' } as GestaoTeamProfile
+const data = {
+  account: (id: string) => Promise.resolve(id === ID ? ACCOUNT : null),
+  team: (id: string) => Promise.resolve(id === ID ? TEAM : null),
+}
+const post = (path: string, body: unknown) =>
+  signedRequest(path, { method: 'POST', body: JSON.stringify(body), session: OWNER_TOKEN })
+
+describe('account and team records', () => {
+  test('an operator reads an account and a team; each read is recorded with its target', async () => {
+    const { app, entries } = setup({ data })
+
+    expect(await (await app.fetch(post('/v1/accounts/read', { id: ID }))).json()).toEqual({
+      account: ACCOUNT,
+    })
+    expect(await (await app.fetch(post('/v1/teams/read', { id: ID }))).json()).toEqual({
+      team: TEAM,
+    })
+    expect(entries.map((e) => [e.action, e.target])).toEqual([
+      ['accounts.read', { kind: 'account', id: ID }],
+      ['teams.read', { kind: 'team', id: ID }],
+    ])
+    expect(entries[0]?.at).toEqual(NOW)
+  })
+
+  test('an unknown record answers null; a malformed id answers 400', async () => {
+    const { app } = setup({ data })
+    const other = '64b5f1c2e4b0a1d2c3e4f5ac'
+
+    expect(await (await app.fetch(post('/v1/accounts/read', { id: other }))).json()).toEqual({
+      account: null,
+    })
+    for (const body of [{}, { id: 'x' }, { id: 7 }, { id: `${ID}0` }])
+      expect((await app.fetch(post('/v1/teams/read', body))).status).toBe(400)
+  })
+
+  test('a viewer without the capability is refused; nothing found leaves without the record', async () => {
+    const viewer = setup({
+      data,
+      grants: { 'u-owner': { id: 'op', userId: 'u-owner', role: 'unknown' as never } },
+    })
+
+    expect((await viewer.app.fetch(post('/v1/accounts/read', { id: ID }))).status).toBe(403)
+    const unrecorded = setup({ data, recordFails: true })
+    const response = await unrecorded.app.fetch(post('/v1/accounts/read', { id: ID }))
+
+    expect(response.status).toBe(503)
+    expect(JSON.stringify(await response.json())).not.toContain('e•••')
+  })
+})
