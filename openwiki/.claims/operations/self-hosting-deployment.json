@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:689af40227cfc02b6a3aaa7291b1a9d47e2ec5ff44314a2c117f1838011a650d",
+  "pageVersion": "sha256:f5eeb3ae71c75f75d02cfed88930c6ff993412c315c5939caf87d82ff8ea946d",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
+          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e88f950d21a07d58341032c37af919b5a27a78a1fed033aebb464b421956ea21"
+          "version": "repo-file-v1:sha256:d23bbf660f2ba8549283370ec262b9ab414a56e61944f3327c2227cf27d49e42"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
+          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
         }
       ]
     },
@@ -118,11 +118,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
+          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:e88f950d21a07d58341032c37af919b5a27a78a1fed033aebb464b421956ea21"
+          "version": "repo-file-v1:sha256:d23bbf660f2ba8549283370ec262b9ab414a56e61944f3327c2227cf27d49e42"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
@@ -154,15 +154,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts",
-          "version": "repo-file-v1:sha256:421fde8c53f2ea30b41ccc01a67e9ac633e46deb649cc33e2c42e47987ff6a65"
+          "version": "repo-file-v1:sha256:c6920714cfc47e0e5de36f224d4cfa8d8014c9d9b1eb3b0f0ac57fe7c5bf370f"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:8cc610fe487c39f52b7bea7e8b0c48ec1807391d4bc6ac0d59ae6f814aab7603"
+          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:edccfd4a92efc06a552acbc03346b23311472e04ae8cb40dd7a6c9f132364f08"
+          "version": "repo-file-v1:sha256:f0e4f68bb3995db10f2edc3de16c240b36aa057c601abd410cf1a153a4d43495"
         }
       ]
     },
@@ -177,6 +177,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
           "version": "repo-file-v1:sha256:7ed836e0d4c2e58eea53f14216553c35ff295859b01b3ad9c40720649d1572d0"
+        }
+      ]
+    },
+    {
+      "id": "claim_a8b5d852a5ace4535ff888d6c0469857",
+      "statement": "Operators can disable automatic replies separately from the background scheduler. Both switches default to true but do not grant consent.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts",
+          "version": "repo-file-v1:sha256:c6920714cfc47e0e5de36f224d4cfa8d8014c9d9b1eb3b0f0ac57fe7c5bf370f"
+        },
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
+          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
+          "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
         }
       ]
     }

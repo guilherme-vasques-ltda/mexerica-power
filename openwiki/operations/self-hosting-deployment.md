@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-446f635f2fd4957faed4cf70
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
@@ -157,6 +159,9 @@ For image versions and signature verification, see [Releases](releases.md).
 [Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
 to run, but automatic checks remain off until a person opts in for a team.
 Set the switch to false to prevent the backend from starting the timer.
+`MEXERICA_BERGA_AUTOPILOT_AUTO` also defaults to true. Set it to false to
+disable limited automatic replies globally while keeping scheduled proposals.
+Enabling both switches does not replace individual consent.
 
 For [development plugins](../backend/integrations-and-credentials.md#development-plugins),
 the overlay forwards two comma-separated lists. `MEXERICA_CODING_PLUGIN_TEAMS`
