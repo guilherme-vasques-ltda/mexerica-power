@@ -13,9 +13,9 @@ import { authSession } from '../auth-session.ts'
 import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
 import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
-import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
-import type { CompatibleProtocol } from '../../src/mexerica/compatible-provider-types.ts'
+import { modelCheck } from './model-check.ts'
+
 import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
 
 const FILE = 'mexerica-connect-ai.json'
@@ -54,9 +54,6 @@ export function writeLinks(links: ConnectAiLink[]) {
   renameSync(`${file}.tmp`, file)
 }
 
-const isProtocol = (value: unknown): value is CompatibleProtocol =>
-  value === 'openai-chat' || value === 'anthropic-messages'
-
 /** The Connect your AI IPC channels, spread into the app's (main.ts). */
 export const connectAiChannels = {
   'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
@@ -78,17 +75,5 @@ export const connectAiChannels = {
 
     return readLinks()
   },
-  /** The key proof a card's model list cannot give; undefined when proved or not needed. */
-  'agent:mexericaConnectAiProveKey': async (
-    _e: unknown,
-    baseUrl: unknown,
-    protocol: unknown,
-    key: unknown,
-  ) => {
-    if (typeof baseUrl !== 'string' || !isProtocol(protocol) || typeof key !== 'string')
-      throw new Error('Invalid request.')
-    if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
-
-    return provedKeyFailure(baseUrl, protocol, key.trim())
-  },
+  'agent:mexericaModelCheck': modelCheck,
 }

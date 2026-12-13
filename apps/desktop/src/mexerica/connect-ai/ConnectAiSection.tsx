@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
@@ -22,36 +22,30 @@ import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectedCard, Field } from './ConnectAiParts'
+import { ConnectionChecks } from './ConnectionChecks'
 import { useMexericaAiOffered } from './mexerica-ai-offer'
 import { useBotsOn } from './bots'
 import { useConnectAiLinks } from './state'
-import { StatusLine } from './StatusLine'
-import { hostOf, verify } from './verifyKey'
+import { hostOf, useConnectionChecks } from './verifyKey'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
-import type { Status } from './verifyKey'
-import type { CustomProviderInput } from '../../api'
 
-const CHECK_DELAY_MS = 600
-
-/**
- * The AIs this computer's Bots can use, as cards: the person picks one and pastes the key, which
- * is tested as it is typed. Saving adds a runtime of the card's own, named after it,
- * with its own folder, key and sessions; the OpenCode the person set up stays as it is.
- */
-export function ConnectAiSection({
-  teamId,
-  bare = false,
-  onConnected,
-}: {
+type Props = {
   teamId: string | undefined
   /** Inside a step that has its own heading: no title and no intro. */
   bare?: boolean
   /** A card was just connected, as the runtime it added. */
   onConnected?: (runtimeId: string) => void
-}) {
-  const here = useThisComputer()
+}
+
+export function ConnectAiSection(props: Props) {
   const user = useCurrentUser()
+
+  return <Cards key={user?.id} {...props} userId={user?.id} />
+}
+
+function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?: string }) {
+  const here = useThisComputer()
   const links = useConnectAiLinks()
   const offer = useEngineOffer()
   const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
@@ -60,11 +54,8 @@ export function ConnectAiSection({
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
   const [key, setKey] = useState('')
   const [replacing, setReplacing] = useState(false)
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  const [value, setValue] = useState<CustomProviderInput>()
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const runs = useRef(0)
   const { selected, url, model } = cards
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
   const [external, setExternal] = useState(false)
@@ -77,31 +68,12 @@ export function ConnectAiSection({
   const bots = useBotsOn(teamId, link?.runtimeId)
   const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
 
+  const checks = useConnectionChecks(entry, url, key.trim(), model, asksKey)
+  const { value } = checks
   const change = (next: CardsDraft) => {
     setCards(next)
-    setStatus({ kind: 'idle' })
-    setValue(undefined)
     keepDraft(next)
   }
-
-  useEffect(() => {
-    const typed = key.trim()
-    const run = ++runs.current
-
-    if (!typed || !asksKey) return
-    if (selected === 'other' && (!url.trim() || urlProblem(url, true))) return
-    const timer = setTimeout(() => {
-      setStatus({ kind: 'checking' })
-      void verify(entry, url, model, typed).then((result) => {
-        if (run !== runs.current) return
-        setStatus(result.status)
-        setValue(result.value)
-      })
-    }, CHECK_DELAY_MS)
-
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, selected, url, model, asksKey])
 
   const pick = (id: CardId) => {
     setExternal(false)
@@ -113,8 +85,6 @@ export function ConnectAiSection({
   const done = () => {
     setKey('')
     setReplacing(false)
-    setStatus({ kind: 'idle' })
-    setValue(undefined)
     dropDraft()
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   }
@@ -122,7 +92,7 @@ export function ConnectAiSection({
   const { save, remove } = cardActions({
     here,
     teamId,
-    userId: user?.id,
+    userId,
     selected,
     value,
     link,
@@ -183,43 +153,38 @@ export function ConnectAiSection({
             name={name}
             host={selected === 'other' && saved ? hostOf(saved.baseUrl) : undefined}
             bots={bots}
-            onReplace={() => setReplacing(true)}
+            onReplace={() => {
+              change({
+                ...cards,
+                url: saved?.baseUrl ?? url,
+                model: embedded?.model ?? saved?.models[0] ?? '',
+              })
+              setReplacing(true)
+            }}
             onRemove={() => setRemoving(true)}
           />
         )}
         {asksKey && (
           <>
             {selected === 'other' && (
-              <>
-                <Field
-                  label={t('Address')}
-                  hint={
-                    url.trim()
-                      ? urlProblem(url, true)
-                      : t('The address of the AI’s API, as its documentation shows it.')
-                  }
-                >
-                  <input
-                    type="url"
-                    spellCheck={false}
-                    value={url}
-                    placeholder="https://"
-                    onChange={(event) => change({ ...cards, url: event.target.value })}
-                    className={clsx(inputClasses, 'font-mono')}
-                  />
-                </Field>
-                <Field
-                  label={t('Model (optional)')}
-                  hint={t('Leave it empty to use the models the AI lists.')}
-                >
-                  <input
-                    spellCheck={false}
-                    value={model}
-                    onChange={(event) => change({ ...cards, model: event.target.value.trim() })}
-                    className={clsx(inputClasses, 'font-mono')}
-                  />
-                </Field>
-              </>
+              <Field
+                label={t('Address')}
+                hint={
+                  url.trim()
+                    ? urlProblem(url, true)
+                    : t('The address of the AI’s API, as its documentation shows it.')
+                }
+              >
+                <input
+                  type="url"
+                  spellCheck={false}
+                  disabled={saving}
+                  value={url}
+                  placeholder="https://"
+                  onChange={(event) => change({ ...cards, url: event.target.value })}
+                  className={clsx(inputClasses, 'font-mono')}
+                />
+              </Field>
             )}
             <Field label={t('API key')}>
               <input
@@ -227,12 +192,9 @@ export function ConnectAiSection({
                 autoComplete="off"
                 spellCheck={false}
                 autoFocus
+                disabled={saving}
                 value={key}
-                onChange={(event) => {
-                  setKey(event.target.value)
-                  setStatus({ kind: 'idle' })
-                  setValue(undefined)
-                }}
+                onChange={(event) => setKey(event.target.value)}
                 className={clsx(inputClasses, 'font-mono')}
               />
             </Field>
@@ -247,7 +209,14 @@ export function ConnectAiSection({
                 {t('Where do I get the key?')}
               </a>
             )}
-            <StatusLine status={status} name={name} other={selected === 'other'} />
+            <ConnectionChecks
+              checks={checks}
+              name={name}
+              model={model}
+              saving={saving}
+              other={selected === 'other'}
+              choose={(next) => change({ ...cards, model: next })}
+            />
             {link && bots.length > 0 && (
               <p className="text-xs text-secondary">
                 {t('These Bots switch to the new key when you save: {bots}', {
@@ -257,7 +226,15 @@ export function ConnectAiSection({
             )}
             <div className="flex justify-end gap-2">
               {replacing && (
-                <Button size="sm" variant="ghost" type="button" onClick={() => setReplacing(false)}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    setKey('')
+                    setReplacing(false)
+                  }}
+                >
                   {t('Cancel')}
                 </Button>
               )}

@@ -9,7 +9,6 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type { CompatibleProtocol } from './compatible-provider-types'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -19,6 +18,7 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { CheckInput, CheckResult } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
@@ -250,11 +250,7 @@ type MexericaBridge = import('./engine/contract').EngineApi & {
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
   mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
-  mexericaConnectAiProveKey(
-    baseUrl: string,
-    protocol: CompatibleProtocol,
-    key: string,
-  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
+  mexericaModelCheck(input: CheckInput): Promise<CheckResult>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, Loader2, X } from 'lucide-react'
 
@@ -5,61 +6,51 @@ import { t } from '../../i18n'
 
 import type { Status } from './verifyKey'
 
-/** What the test of the key found, in plain words. */
 export function StatusLine({
   status,
   name,
-  other,
+  success,
 }: {
-  status: Status
+  status?: Status
   name: string
-  other: boolean
+  success: string
 }) {
-  if (status.kind === 'idle') return null
-  if (status.kind === 'checking')
+  if (!status || status === 'cancelled') return null
+  if (status === 'checking')
     return (
-      <p className="flex items-center gap-1.5 text-xs text-secondary">
+      <p role="status" className="flex items-center gap-1.5 text-xs text-secondary">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        {t('Testing the key…')}
+        {t('Checking…')}
       </p>
     )
-  const text = statusText(status, name, other)
+  const ok = status === 'ok'
+  const Icon = ok ? Check : X
 
   return (
     <p
-      role={status.kind === 'ok' ? 'status' : 'alert'}
-      className={clsx(
-        'flex items-start gap-1.5 text-xs',
-        status.kind === 'ok' ? 'text-success' : 'text-error',
-      )}
+      role={ok ? 'status' : 'alert'}
+      className={clsx('flex items-start gap-1.5 text-xs', ok ? 'text-success' : 'text-error')}
     >
-      {status.kind === 'ok' ? (
-        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      ) : (
-        <X className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-      )}
-      {text}
+      <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      {ok ? success : statusText(status, name)}
     </p>
   )
 }
 
-function statusText(status: Status, name: string, other: boolean): string {
-  switch (status.kind) {
-    case 'ok':
-      return t('Key accepted. {count} models ready to use.', { count: status.count })
+function statusText(status: Status, name: string): string {
+  switch (status) {
     case 'key':
       return t('{name} did not accept this key. Check that you copied the whole key.', { name })
     case 'unreached':
       return t('Could not reach {name}. Check your internet connection and try again.', { name })
-    case 'nomodels':
-      return other
-        ? t('Enter the model name.')
-        : t('{name} listed no models. Use Advanced to enter one.', { name })
+    case 'unverified':
+      return t('This provider lists models publicly. The key could not be verified.')
+    case 'unsupported':
+      return t('The model did not request the test tool this time.')
+    case 'ok':
     case 'api':
-    case 'idle':
+    case 'cancelled':
     case 'checking':
-      return other
-        ? t('This address did not answer like a compatible AI. Check the address.')
-        : t('{name} answered in an unexpected way. Try again in a few minutes.', { name })
+      return t('{name} answered in an unexpected way. Try again in a few minutes.', { name })
   }
 }

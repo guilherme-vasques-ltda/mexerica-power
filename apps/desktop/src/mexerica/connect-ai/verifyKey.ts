@@ -1,85 +1,105 @@
-import { api } from '../../api'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMemo, useRef, useState } from 'react'
+
+import { urlProblem } from '../../views/settings/customProviderDraft'
 
 import { chosenModels } from './catalog'
+import { validModel } from './checks'
 
 import type { ConnectAiProvider } from './catalog'
-import type { CustomProviderCheck, CustomProviderInput } from '../../api'
+import type { CheckInput, CheckResult } from './checks'
+import type { CustomProviderInput } from '../../api'
 import type { CompatibleProtocol } from '../compatible-provider-types'
-
-export type Status =
-  | { kind: 'idle' | 'checking' | 'key' | 'unreached' | 'api' | 'nomodels' }
-  | { kind: 'ok'; count: number }
-
-const OTHER_PROTOCOLS: CompatibleProtocol[] = ['openai-chat', 'anthropic-messages']
 
 export const hostOf = (url: string) => URL.parse(url.trim())?.hostname ?? ''
 
-/** A refused check is about the key only when it says so; any other failure is not the key's. */
-const statusOf = (check: CustomProviderCheck | Error): Status => {
-  if (check instanceof Error)
-    return { kind: check.message.includes('API key') ? 'key' : 'unreached' }
-  if (!check.reached) return { kind: 'unreached' }
+type Action = CheckInput['action']
+export type Status = CheckResult['status'] | 'checking'
+type Results = Partial<Record<Action, Status>> & { models?: string[] }
 
-  return check.failure ? { kind: check.failure.reason } : { kind: 'idle' }
+function modelSelection(
+  entry: ConnectAiProvider | undefined,
+  catalog: string[] | undefined,
+  model: string,
+  apiKey: string,
+) {
+  const listed = catalog ?? []
+  const preferred = listed.length ? chosenModels(entry?.models ?? [], listed) : []
+  const selected =
+    model && listed.length && !listed.includes(model) ? '' : model || preferred[0] || ''
+  const usable =
+    validModel(selected) && !selected.includes(apiKey) && (catalog !== undefined || !entry)
+  const models = usable ? [selected, ...preferred.filter((id) => id !== selected)].slice(0, 50) : []
+
+  return { selected, models, usable }
 }
 
-/** The proof of the key a model list open to anyone cannot give (OpenRouter's /key). */
-async function proofOf(
-  baseUrl: string,
-  protocol: CompatibleProtocol,
-  key: string,
-): Promise<Status> {
-  const proof = await window.api.mexericaConnectAiProveKey(baseUrl, protocol, key).catch(() => null)
-
-  if (proof === null) return { kind: 'api' }
-  if (!proof) return { kind: 'idle' }
-
-  return proof.failure ? { kind: proof.failure.reason } : { kind: 'unreached' }
-}
-
-/**
- * Tests the key where the card points, in each shape the card allows, and gives the provider
- * to save once one answers. A refusal of the key wins over the rest. Only a request is made:
- * nothing is saved and no runtime is read.
- */
-export async function verify(
+export function useConnectionChecks(
   entry: ConnectAiProvider | undefined,
   url: string,
+  apiKey: string,
   model: string,
-  key: string,
-): Promise<{ status: Status; value?: CustomProviderInput }> {
+  active: boolean,
+) {
+  const [custom, setCustom] = useState<CompatibleProtocol>('openai-chat')
+  const protocol = entry?.protocol ?? custom
   const baseUrl = entry?.baseUrl ?? url.trim()
-  const name = entry?.name ?? hostOf(url)
-  const protocols = entry ? [entry.protocol] : OTHER_PROTOCOLS
-  let failed: Status | undefined
+  const { scope, input } = useMemo(
+    () => ({ scope: Symbol('connection'), active, entry, input: { baseUrl, protocol, apiKey } }),
+    [active, entry, baseUrl, protocol, apiKey],
+  )
+  const [state, setState] = useState<{ scope: typeof scope; results: Results }>()
+  const results: Results = state?.scope === scope ? state.results : {}
+  const pending = useRef(false)
+  const [busy, setBusy] = useState(false)
+  const ready = Boolean(active && apiKey && hostOf(baseUrl) && !urlProblem(baseUrl, true))
+  const { selected, models, usable } = modelSelection(entry, results.models, model, apiKey)
+  const value: CustomProviderInput | undefined =
+    ready && !busy && results.key === 'ok' && models.length
+      ? { baseUrl, models, apiKey, type: protocol, name: entry?.name ?? hostOf(baseUrl) }
+      : undefined
 
-  for (const protocol of protocols) {
-    const check: CustomProviderCheck | Error = await api
-      .localRuntimeCheckCustomProvider('opencode', {
-        baseUrl,
-        models: model ? [model] : [],
-        type: protocol,
-        name,
-        apiKey: key,
-      })
-      .catch((cause: unknown) => (cause instanceof Error ? cause : new Error(String(cause))))
-    let status = statusOf(check)
+  const clearTool = () => setState({ scope, results: { ...results, tools: undefined } })
+  const check = async (action: Action) => {
+    if (!ready || busy || pending.current || (action === 'tools' && !usable)) return
+    if (!/^\S{1,4096}$/u.test(apiKey)) {
+      setState({ scope, results: { key: 'key' } })
 
-    if (status.kind === 'idle' && entry?.keyProof) status = await proofOf(baseUrl, protocol, key)
-    if (status.kind !== 'idle') {
-      if (!failed || status.kind === 'key') failed = status
-      continue
+      return
     }
-    const listed = !(check instanceof Error) && check.reached ? check.modelIds : undefined
-    const models = model ? [model] : chosenModels(entry?.models ?? [], listed)
+    pending.current = true
+    setBusy(true)
+    const next = { ...results }
 
-    if (!models.length) return { status: { kind: 'nomodels' } }
-
-    return {
-      status: { kind: 'ok', count: models.length },
-      value: { baseUrl, models, type: protocol, name, apiKey: key },
+    if (action === 'list') {
+      delete next.models
+      delete next.tools
     }
+    setState({ scope, results: { ...next, [action]: 'checking' } })
+    let result: CheckResult
+
+    try {
+      result = await window.api.mexericaModelCheck(
+        action === 'tools' ? { ...input, action, model: selected } : { ...input, action },
+      )
+    } catch {
+      result = { status: 'unreached' }
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+    if (result.status === 'cancelled') {
+      setState({ scope, results })
+
+      return
+    }
+    if (result.status === 'key') {
+      next.key = 'key'
+      delete next.tools
+    } else next[action] = result.status
+    if (action === 'list' && result.status === 'ok') next.models = result.models ?? []
+    setState({ scope, results: next })
   }
 
-  return { status: failed ?? { kind: 'api' } }
+  return { check, results, busy, ready, selected, usable, value, protocol, setCustom, clearTool }
 }
