@@ -1418,6 +1418,33 @@
           "code": "too_large"
         }
       ]
+    },
+    {
+      "name": "an empty or blank optional field is absent, whatever its kind (a form sends every field)",
+      "input": {
+        "v": 2,
+        "type": "identity",
+        "title": "Perfil",
+        "fields": {
+          "fullName": "Maria Souza",
+          "gender": "",
+          "birthDate": "",
+          "workAddress": "   ",
+          "workPhone": "",
+          "mainPhone": "+55 11 90000-0000"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 2,
+        "type": "identity",
+        "title": "Perfil",
+        "fields": {
+          "fullName": "Maria Souza",
+          "mainPhone": "+55 11 90000-0000"
+        }
+      },
+      "canonicalBytes": 110
     }
   ],
   "sizeRule": "UTF-8 bytes of the canonical JSON: keys in the order v, type, title, alias, fields (in the order of the type fields), file (object, name, mime, size, key); no whitespace; strings escaped only for \", \\ and U+0000 to U+001F, with \\b \\f \\n \\r \\t and lowercase \\u00xx. At most maxEntryBytes."
