@@ -11,13 +11,15 @@ import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useTextSwap } from '../../hooks/useTextSwap'
 import { t } from '../../i18n'
 import { createBoxRental } from '../../mexerica/box-rental'
+import { ConnectInstaboxStep } from '../../mexerica/ConnectInstaboxStep'
+import { useTeamInstaboxAccounts } from '../../mexerica/useTeamInstaboxAccounts'
+import { BindAccountDialog } from '../BindAccountDialog'
 
 import { AddAgentChoices } from './AddAgentChoice'
 import { BoxAgentForm } from './BoxAgentStep'
 import { JoinDialog } from './JoinDialog'
 import { RuntimeLoginDialog } from './RuntimeLoginDialog'
 import { useAgentDevices } from './useAgentDevices'
-import { useInstaboxAccounts } from './useInstaboxAccounts'
 
 import type { BoxJoin } from './joinCommand'
 import type { RuntimeInstance } from '../../types/runtime'
@@ -29,6 +31,7 @@ const TITLE: Record<Step, string> = {
   choose: t('Add computer'),
   box: t('Rent a computer from Nuphos'),
 }
+const TEAM_ACCOUNT_TITLE = t('Computer on your instabox account')
 
 /** The one place to add a computer (and so its runtimes), from the Runtimes page or the composer's agent picker. */
 export function AddAgentDialog({
@@ -52,9 +55,13 @@ export function AddAgentDialog({
   const [createdDeviceId, setCreatedDeviceId] = useState<string | null>(null)
   const devices = useAgentDevices(() => 0, teamId, { teamId }).list
   const deploymentBoxes = devices?.boxAvailable === true
-  const instaboxAccounts = useInstaboxAccounts(teamId)
+  // Boxes only on the team's own instabox accounts: no plan of this deployment's to offer.
+  const teamAccountOnly = devices?.boxTeamAccountOnly === true
+  const instabox = useTeamInstaboxAccounts(teamId)
+  const instaboxAccounts = instabox.accounts ?? []
+  const [connecting, setConnecting] = useState(false)
   // Only administrators can rent a computer when this deployment offers Boxes.
-  const boxAvailable = deploymentBoxes && devices.canCreateBox === true
+  const boxAvailable = (deploymentBoxes || teamAccountOnly) && devices.canCreateBox === true
 
   useLayoutEffect(() => {
     rental.open()
@@ -104,7 +111,9 @@ export function AddAgentDialog({
   const closeGuard = useRef<(() => boolean) | null>(null)
   const [footer, setFooter] = useState<HTMLDivElement | null>(null)
   const autoHeight = useAutoHeight<HTMLDivElement>()
-  const { ref: titleRef, text: title } = useTextSwap<HTMLSpanElement>(TITLE[step])
+  const { ref: titleRef, text: title } = useTextSwap<HTMLSpanElement>(
+    teamAccountOnly && step === 'box' ? TEAM_ACCOUNT_TITLE : TITLE[step],
+  )
   const added = (runtimeId: string) => {
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
     onAdded?.(runtimeId)
@@ -112,6 +121,19 @@ export function AddAgentDialog({
   }
 
   if (join) return <JoinDialog join={join} onClose={close} />
+  if (connecting)
+    return (
+      <BindAccountDialog
+        open
+        teamId={teamId}
+        initialProvider="instabox"
+        onClose={() => setConnecting(false)}
+        onBound={() => {
+          setConnecting(false)
+          instabox.reload()
+        }}
+      />
+    )
   if (signingIn)
     return (
       <RuntimeLoginDialog
@@ -157,6 +179,7 @@ export function AddAgentDialog({
                   {step === 'choose' && (
                     <AddAgentChoices
                       boxAvailable={boxAvailable}
+                      teamAccountOnly={teamAccountOnly}
                       footer={footer}
                       onCloud={() => go('box')}
                       onJoin={() =>
@@ -172,7 +195,15 @@ export function AddAgentDialog({
                       onCancel={closeDialog}
                     />
                   )}
-                  {step === 'box' && (
+                  {step === 'box' && teamAccountOnly && instabox.accounts?.length === 0 && (
+                    <ConnectInstaboxStep
+                      footer={footer}
+                      cancel={Boolean(onBoxCreated) && !onBack}
+                      onBack={backFromBox}
+                      onConnect={() => setConnecting(true)}
+                    />
+                  )}
+                  {step === 'box' && (!teamAccountOnly || Boolean(instabox.accounts?.length)) && (
                     <BoxAgentForm
                       teamId={teamId}
                       accounts={instaboxAccounts}

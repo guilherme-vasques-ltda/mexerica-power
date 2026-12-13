@@ -6,6 +6,7 @@ import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { CONNECTOR_INFO_LABELS } from '../lib/appRoutes'
 import { deleteMcpServer, mcpServersQuery } from '../lib/query/mcp-servers'
+import { useInstaboxOffered } from '../mexerica/box-capability-query'
 import { NamedConnectorInfoPage } from '../mexerica/NamedConnectorInfoPage'
 
 import { installedConnectorAddAction } from './cloud/connector-actions'
@@ -19,7 +20,6 @@ import { McpServerEditorDialog } from './connector-info/McpServerEditorDialog'
 import { useEscapeToExit } from './connector-info/useEscapeToExit'
 import { ManageOnpremCredentialDialog } from './ManageOnpremCredentialDialog'
 import { ReplaceInstaboxKeyDialog } from './ReplaceInstaboxKeyDialog'
-import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { ConnectorInfoProvider } from '../lib/appRoutes'
@@ -144,7 +144,7 @@ export function ConnectorInfoView({
   useEscapeToExit(onExit, rootRef)
 
   const providerLabel = CONNECTOR_INFO_LABELS[provider]
-  const boxAvailable = useBoxAvailable()
+  const boxAvailable = useInstaboxOffered()
   const addAction =
     provider !== 'instabox' || boxAvailable ? installedConnectorAddAction(provider) : undefined
   const mcpServer = (id: string) => mcpServers?.find((server) => server.id === id) ?? null
