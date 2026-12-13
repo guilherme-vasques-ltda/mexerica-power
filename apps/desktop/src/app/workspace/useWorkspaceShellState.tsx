@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '../../app/localStorage'
+import { useSettingsRequests } from '../../mexerica/settings-link/openSettings'
 import { clearTwoFactorResume, wantsTwoFactorResume } from '../../views/settings/resumeTwoFactor'
 
 import { connectorsDialogFor } from './store/connectorsDialog'
@@ -141,6 +142,7 @@ export function useWorkspaceShellState() {
   const toggleLocalSidebar = useCallback(() => setLocalSidebarCollapsed((value) => !value), [])
   const sidebarCollapsed = pane?.sidebarCollapsed ?? localSidebarCollapsed
   const toggleSidebarCollapsed = pane?.toggleSidebarCollapsed ?? toggleLocalSidebar
+  useSettingsRequests(openSettingsSection, pane?.active ?? true)
 
   useEffect(() => {
     if (!pane) writeLocalStorage('nuphos.sidebarCollapsed', localSidebarCollapsed ? '1' : '0')
