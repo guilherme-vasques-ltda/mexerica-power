@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import kotlinx.coroutines.CancellationException
@@ -86,6 +87,9 @@ internal fun AskedSecretCard(question: BotQuestion, part: ChatPart.Tool) {
 @Composable
 internal fun SecretCard(part: ChatPart.Tool, reply: String?, session: ChatSession) {
     val request = part.secretRequest ?: return
+    // Mexerica: a card the server marks for the Vault saves there instead (MEP-529).
+    if (ai.nuphos.android.mexerica.vaultcard.VaultSecretModel.savesToVault(part))
+        return ai.nuphos.android.mexerica.vaultcard.VaultSecretCard(part, reply, session)
     // One value per field; a single secret is the only one.
     val count = request.fields?.size ?: 1
     var values by remember { mutableStateOf(List(count) { "" }) }

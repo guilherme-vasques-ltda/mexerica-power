@@ -12,7 +12,7 @@ import {
   RUNTIME_SOURCES,
   STAMP_SOURCES,
 } from './bundle-stamp.mjs'
-import { SHIM_SOURCES } from './prepare.mjs'
+import { ADAPTERS, SHIM_SOURCES } from './prepare.mjs'
 
 const ENTRY = 'node_modules/adapter/index.js'
 
@@ -140,4 +140,14 @@ test('desktop and login source changes invalidate a previously staged bundle', (
     writeFileSync(join(base, file), '// changed implementation')
     assert.notEqual(bundleStamp(dir, runtimeDir), before, file)
   }
+})
+
+test('the Claude adapter carries the WhatsApp and guest turn profile and reports both marks', () => {
+  const claude = ADAPTERS['claude-code']
+
+  assert.ok(RUNTIME_SOURCES.includes(claude.profile))
+  assert.deepEqual(claude.version.split('+').slice(1), [
+    'mexerica-whatsapp-turn.1',
+    'mexerica-guest-turn.1',
+  ])
 })

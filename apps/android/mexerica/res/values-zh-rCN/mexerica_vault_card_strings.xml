@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">将密钥保存到保险库</string>
+    <string name="mexerica_vault_card_requested_in">在 %1$s 中请求</string>
+    <string name="mexerica_vault_card_saves">保存到你的保险库，在此手机上加密。</string>
+    <string name="mexerica_vault_card_who_new">可使用者：你和 %1$s 上的 Bot。</string>
+    <string name="mexerica_vault_card_who_existing">可使用者：它已共享的设备。</string>
+    <string name="mexerica_vault_card_placeholder">粘贴值</string>
+    <string name="mexerica_vault_card_reveal">显示值</string>
+    <string name="mexerica_vault_card_hide">隐藏值</string>
+    <string name="mexerica_vault_card_exists">已有同名密钥；保存会在其所有设备上替换它的值。</string>
+    <string name="mexerica_vault_card_no_target">请在此 Bot 运行的电脑上，于桌面应用的 设置 › 保险库 中启用保险库，然后重试。</string>
+    <string name="mexerica_vault_card_footer">绝不会显示在聊天中，也不会给 AI 看到。</string>
+    <string name="mexerica_vault_card_cancel">取消</string>
+    <string name="mexerica_vault_card_save">保存</string>
+    <string name="mexerica_vault_card_replace">更换</string>
+    <string name="mexerica_vault_card_saving">正在保存…</string>
+    <string name="mexerica_vault_card_failed">无法保存到保险库：%1$s</string>
+    <string name="mexerica_vault_card_saved">已保存到保险库。</string>
+    <string name="mexerica_vault_card_dismissed">已关闭，会在没有回答的情况下继续。</string>
+    <string name="mexerica_vault_card_closed">此请求已关闭。请在对话中重新请求这个密钥。</string>
+</resources>
