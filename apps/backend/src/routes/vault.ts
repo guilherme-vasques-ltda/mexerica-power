@@ -21,6 +21,13 @@ import {
   offerComputerKey,
   vaultItemsSharedWithComputer,
 } from '@/lib/vault-computer'
+import { authenticateEngineHost, isEngineHostBearer } from '@/mexerica/engine/box-host-auth'
+import {
+  boxVaultForbidden,
+  denyRestrictedBoxVault,
+  ENGINE_VAULT_ITEM,
+  vaultDevice,
+} from '@/mexerica/engine/box-vault-access'
 import { afterRemoval, tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import { vaultApprovalRoutes } from '@/mexerica/vault-approval/routes'
 import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
@@ -47,7 +54,7 @@ vaultRoutes.get('/computer/items', (c) => listComputerItems(c))
 vaultRoutes.get('/computer/items/:name', (c) => readComputerItem(c))
 
 async function computerOf(c: Context, live: typeof liveDevice) {
-  const found = await live(c.req.header('Authorization'))
+  const found = await vaultDevice(c.req.header('Authorization'), live)
 
   if (!found) throw new AppError(401, 'unauthorized', 'Invalid device credential')
 
@@ -78,6 +85,23 @@ export async function readComputerItem(
     getItem: getVaultItemForComputer,
   },
 ) {
+  const header = c.req.header('Authorization')
+
+  if (isEngineHostBearer(header)) {
+    const { ownerId, computer } = await authenticateEngineHost(header)
+    const users = c.req.queries('user') ?? []
+
+    if (
+      c.req.method !== 'GET' ||
+      c.req.param('name') !== ENGINE_VAULT_ITEM ||
+      (users.length > 0 && (users.length !== 1 || users[0] !== ownerId))
+    )
+      throw boxVaultForbidden()
+
+    return c.json(await deps.getItem(ownerId, computer, ENGINE_VAULT_ITEM), 200, {
+      'Cache-Control': 'no-store',
+    })
+  }
   const { userId, deviceId } = await computerOf(c, deps.liveDevice)
 
   return c.json(
@@ -102,7 +126,7 @@ export async function listComputerItems(
   return c.json(await deps.shared({ userId, deviceId }))
 }
 
-vaultRoutes.use('*', requireAuth)
+vaultRoutes.use('*', denyRestrictedBoxVault, requireAuth)
 vaultRoutes.use('*', refuseRetiredWrites)
 vaultRoutes.route('/restart', vaultRestartRoutes())
 
