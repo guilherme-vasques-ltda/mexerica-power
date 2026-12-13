@@ -47,12 +47,12 @@ export function VaultSecretCard({
   const vaultItems = useQuery({ ...vaultItemsQuery(userId ?? ''), enabled: Boolean(userId) })
   const replaces = existingVaultItem(vaultItems.data ?? [], name) !== undefined
   // Read again while it is off, so turning it on in Settings enables Save here without a reload.
-  const status = useQuery({
+  const vaultStatus = useQuery({
     ...vaultStatusQuery(userId ?? ''),
     enabled: Boolean(userId),
     refetchInterval: (query) => (vaultIsOn(query.state.data) === false ? 3_000 : false),
   })
-  const vaultOff = vaultIsOn(status.data) === false
+  const vaultOff = vaultIsOn(vaultStatus.data) === false
   const saveLabel = replaces ? t('Replace') : t('Save')
   const [value, setValue] = useState('')
   const [revealed, setRevealed] = useState(false)

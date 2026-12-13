@@ -142,6 +142,7 @@ export function useWorkspaceShellState() {
   const toggleLocalSidebar = useCallback(() => setLocalSidebarCollapsed((value) => !value), [])
   const sidebarCollapsed = pane?.sidebarCollapsed ?? localSidebarCollapsed
   const toggleSidebarCollapsed = pane?.toggleSidebarCollapsed ?? toggleLocalSidebar
+
   useSettingsRequests(openSettingsSection, pane?.active ?? true)
 
   useEffect(() => {
