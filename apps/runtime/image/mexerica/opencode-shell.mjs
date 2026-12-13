@@ -21,10 +21,15 @@ const BUILT_IN_AGENTS = ['build', 'plan', 'general', 'explore']
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
 
+// The shell tool's permission key: `bash` in OpenCode 1.x, `shell` in 2.x.
+const SHELL_KEYS = ['bash', 'shell']
+
 function withShellRule(permission, rule) {
   const rules = typeof permission === 'string' ? { '*': permission } : { ...permission }
-  delete rules.bash
-  rules.bash = rule
+  for (const key of SHELL_KEYS) {
+    delete rules[key]
+    rules[key] = rule
+  }
   return rules
 }
 

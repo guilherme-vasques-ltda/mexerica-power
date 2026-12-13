@@ -267,6 +267,7 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
     teamId,
+    apiOrigin: 'https://backend.test',
     humanTurn,
   })
 

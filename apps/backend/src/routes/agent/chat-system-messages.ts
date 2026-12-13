@@ -77,7 +77,7 @@ export const API_ROUTING_MESSAGE = [
   `## ${BRAND_NAME} backend API routing`,
   '',
   `When calling ${BRAND_NAME} backend APIs from the sandbox shell, never hard-code an API host.`,
-  'Always use the `ac` helper from the nuphos-api skill, or build URLs from `${NUPHOS_BACKEND_URL}`. Local dev injects `NUPHOS_BACKEND_URL` so approved agent commands route back through the developer tunnel to the same backend this chat is using.',
+  'Always use the `ac` helper from the nuphos-api skill, or build URLs from `${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}`. The runtime sets `NUPHOS_BACKEND_URL` to the backend this chat is using (in local dev, through the developer tunnel); when it is missing, stop instead of guessing an origin.',
 ].join('\n')
 
 export function buildNuphosLinksMessage(

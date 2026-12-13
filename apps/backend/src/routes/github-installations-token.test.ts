@@ -87,6 +87,7 @@ async function requestToken() {
     userId: MEMBER,
     sessionId: 'conv-1',
     teamId: TEAM,
+    apiOrigin: 'https://backend.test',
     humanTurn: true,
   })}`
 

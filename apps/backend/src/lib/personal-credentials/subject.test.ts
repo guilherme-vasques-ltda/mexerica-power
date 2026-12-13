@@ -29,6 +29,7 @@ const turn = async (actor: string, humanTurn: boolean) =>
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
     teamId: 'team-1',
+    apiOrigin: 'https://backend.test',
     humanTurn,
   })}`
 

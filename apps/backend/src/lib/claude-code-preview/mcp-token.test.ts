@@ -16,6 +16,7 @@ describe('preview MCP token', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test/',
     })
     const claims = verifyPreviewMcpToken(token)
 
@@ -24,11 +25,18 @@ describe('preview MCP token', () => {
       own: 'user-1',
       sid: 'conv-1',
       tid: 'team-1',
-      ori: 'https://unit-test.invalid',
+      ori: 'https://backend.test',
     })
     // Never the general session-token shape — only conversation-aware
     // middleware may accept it.
     expect(token.split('.')).toHaveLength(3)
+  })
+
+  test('is not minted without the backend origin its holder calls', async () => {
+    await expect(
+      // @ts-expect-error the origin is required
+      mintPreviewMcpToken({ userId: 'user-1', sessionId: 'conv-1', teamId: 'team-1' }),
+    ).rejects.toThrow()
   })
 
   test('binds a shared-channel actor separately from the conversation owner', async () => {
@@ -38,6 +46,7 @@ describe('preview MCP token', () => {
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
     })
 
     expect(verifyPreviewMcpToken(token)).toMatchObject({
@@ -54,6 +63,7 @@ describe('preview MCP token', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
     })
     const [head = '', payload = '', signature = ''] = token.split('.')
     const forged = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
@@ -74,6 +84,7 @@ describe('preview MCP token', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
       ttlSec: -10,
     })
 
@@ -136,6 +147,7 @@ describe('personalCredentialSubject', () => {
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
       humanTurn,
     })
 
@@ -169,6 +181,7 @@ describe('redactSignedTokens', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test',
     })
     const skills = mintRuntimeSkillsToken('team-1', 'user-1')
     const frame = JSON.stringify({ text: `NUPHOS_TOKEN=${token}\nBearer ${token}\tS=${skills}` })
