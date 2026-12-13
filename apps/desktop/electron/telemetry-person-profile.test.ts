@@ -14,19 +14,33 @@ const sent: Message[] = []
 mock.module('posthog-node', {
   namedExports: {
     PostHog: class {
+      private off = false
+      enable(): Promise<void> {
+        this.off = false
+
+        return Promise.resolve()
+      }
+      disable(): Promise<void> {
+        this.off = true
+
+        return Promise.resolve()
+      }
       capture(message: Message): void {
-        sent.push(message)
+        if (!this.off) sent.push(message)
       }
     },
   },
 })
 process.env.POSTHOG_KEY = 'phc_test'
 
-const { initMainAnalytics, setAnalyticsTeam } = await import('./analytics.ts')
+const { initMainAnalytics, setAnalyticsTeam, setMainAnalyticsEnabled } =
+  await import('./analytics.ts')
 const { traceStream } = await import('./agent/chat-shared.ts')
 const { backendFailure } = await import('./fetch-error.ts')
 const { dialBackend } = await import('./backend-socket.ts')
 
+// The setting is off until the person turns it on; these tests check what is sent once it is.
+setMainAnalyticsEnabled(true)
 await initMainAnalytics()
 setAnalyticsTeam('t1')
 
@@ -52,6 +66,16 @@ test('agent_stream_lifecycle skips person processing even when a caller sets the
     attempt: 2,
     $process_person_profile: false,
   })
+})
+
+test('with the setting off, no debugging telemetry is sent', () => {
+  const before = sent.length
+
+  setMainAnalyticsEnabled(false)
+  traceStream('first_byte', { streamId: 'st2', sessionId: 's2' })
+  setMainAnalyticsEnabled(true)
+
+  assert.equal(sent.length, before)
 })
 
 test('a failed backend request is logged, not sent to PostHog', () => {
