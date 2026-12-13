@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">プロバイダーがキーを受け付けませんでした。設定 &gt; 音声 で確認してください。</string>
     <string name="mexerica_live_error_model">このモデルはお使いのアカウントで利用できません。設定 &gt; 音声 で別のモデルを選んでください。</string>
     <string name="mexerica_live_error_voice">この声は利用できません。設定 &gt; 音声 で別の声を選んでください。</string>
+    <string name="mexerica_live_error_call_active">新しい通話を開始する前に、現在の通話を終了してください。</string>
     <string name="mexerica_live_error_calls_limited">通話が多すぎます。しばらくしてからお試しください。</string>
     <string name="mexerica_live_error_provider_limited">プロバイダーが混雑しているか、クレジットが不足しています。しばらくしてからお試しください。</string>
     <string name="mexerica_live_error_unreachable">音声プロバイダーに接続できませんでした。もう一度お試しください。</string>
