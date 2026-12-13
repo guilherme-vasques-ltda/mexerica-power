@@ -132,6 +132,7 @@ test('only an explicitly isolated Box gets the creation and sharing notice', asy
     ] as const) {
       const teamId = `team-${creationMode}-${boxMode}`
 
+      boxCreate.mockClear()
       devices = {
         devices: [],
         boxAvailable: true,
@@ -170,6 +171,13 @@ test('only an explicitly isolated Box gets the creation and sharing notice', asy
       assert.equal(form.textContent?.includes(restriction), creationMode === 'isolated-v1')
       assert.equal(share.textContent?.includes(restriction), boxMode === 'isolated-v1')
       assert.ok(share.textContent?.includes(t('Specific people')))
+      if (creationMode !== 'isolated-v2') {
+        await act(async () =>
+          form.dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true })),
+        )
+        assert.equal(boxCreate.mock.calls.length, 1)
+        assert.equal(boxCreate.mock.calls[0]?.at(5), creationMode)
+      }
     }
   } finally {
     await act(() => root.unmount())

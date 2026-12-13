@@ -28,12 +28,13 @@ async function readDeviceList(
   stillCurrent(account)
   if (!Array.isArray(list?.devices)) throw new Error('Invalid device list')
 
-  const { boxTeamAccountOnly, ...rest } = list
+  const { boxTeamAccountOnly, boxCreationMode, ...rest } = list
 
   return {
     ...rest,
     boxAvailable: approved && list.boxAvailable === true,
     ...(approved && boxTeamAccountOnly === true ? { boxTeamAccountOnly: true } : {}),
+    ...(approved && boxCreationMode !== undefined ? { boxCreationMode } : {}),
   }
 }
 
@@ -41,13 +42,20 @@ export async function listAgentDevices(options?: AgentDeviceListOptions): Promis
   return readDeviceList(await signedIn(), options)
 }
 
-export async function requireBoxes(): Promise<SignedIn> {
-  const account = await signedIn()
+export async function requireBoxes(isolated?: {
+  isolatedTeamId: string | undefined
+}): Promise<SignedIn> {
+  const teamId = isolated?.isolatedTeamId
 
-  const list = isApprovedBoxOrigin(account.api) ? await readDeviceList(account) : null
+  if (isolated && !teamId?.trim()) throw new TypeError('Expected a team for isolated Box creation')
+  const account = await signedIn()
+  const list = isApprovedBoxOrigin(account.api) ? await readDeviceList(account, { teamId }) : null
 
   if (!list?.boxAvailable && !list?.boxTeamAccountOnly)
     throw new Error('Cloud computers are not available on this server')
+
+  if (isolated && (list.boxCreationMode !== 'isolated-v1' || list.canCreateBox !== true))
+    throw new Error('Isolated cloud computers are not available for this team')
 
   return account
 }

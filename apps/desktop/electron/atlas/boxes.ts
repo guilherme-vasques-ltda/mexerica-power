@@ -8,6 +8,7 @@ import { desktopPath } from '../runtime-desktop-path.ts'
 import { call } from './client.ts'
 import { buildAtlasError } from './error.ts'
 
+import type { BoxMode } from '../../src/api/box-types.ts'
 import type {
   AgentDevice,
   BillingSummary,
@@ -35,10 +36,13 @@ export async function createBox(
   vcpus?: number,
   access?: BoxAccess,
   instaboxAccountId?: string,
+  creationMode?: BoxMode,
 ): Promise<AgentDevice> {
+  const isolated = creationMode === 'isolated-v1'
+
   return call(
     'POST',
-    '/agent/devices/boxes',
+    isolated ? '/agent/devices/boxes/isolated' : '/agent/devices/boxes',
     {
       ...(label ? { label } : {}),
       ...(teamId ? { teamId } : {}),
@@ -48,7 +52,12 @@ export async function createBox(
     },
     // As long as the proxy in front of the backend waits: the create reads instabox, then waits
     // up to 10 s for it to accept or refuse the order. Giving up sooner could hide a Box it made.
-    { account: await requireBoxes(), retry: false, timeoutMs: 60_000, noRedirect: true },
+    {
+      account: await requireBoxes(isolated ? { isolatedTeamId: teamId } : undefined),
+      retry: false,
+      timeoutMs: 60_000,
+      noRedirect: true,
+    },
   )
 }
 

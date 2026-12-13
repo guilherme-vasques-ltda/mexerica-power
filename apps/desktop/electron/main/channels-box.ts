@@ -45,6 +45,7 @@ import {
 import { LOCAL_AGENT_PROVIDERS } from './local-runtime/providers.ts'
 
 import type { IpcMainInvokeEvent } from 'electron'
+import type { BoxMode } from '../../src/api/box-types.ts'
 import type {
   AgentDeviceListOptions,
   BoxAccess,
@@ -107,6 +108,13 @@ function optionalString(value: unknown): string | undefined {
   return value === undefined ? undefined : string(value)
 }
 
+function boxMode(value: unknown): BoxMode | undefined {
+  if (value !== undefined && value !== 'isolated-v1')
+    throw new TypeError('Invalid Box creation mode')
+
+  return value
+}
+
 function localShare(value: unknown): LocalShareInput {
   const input = value as Partial<LocalShareInput> | null
   const level = (['off', 'approve', 'full'] as const).find((known) => known === input?.level)
@@ -138,6 +146,7 @@ export const boxChannels = {
     vcpus?: unknown,
     access?: unknown,
     instaboxAccountId?: unknown,
+    creationMode?: unknown,
   ) =>
     createBox(
       optionalString(label),
@@ -145,6 +154,7 @@ export const boxChannels = {
       typeof vcpus === 'number' ? vcpus : undefined,
       access === undefined ? undefined : boxAccess(access),
       optionalString(instaboxAccountId),
+      boxMode(creationMode),
     ),
   'box:instaboxAccounts': (_e: unknown, teamId: unknown) => listInstaboxAccounts(string(teamId)),
   'box:bindInstaboxAccount': (_e: unknown, teamId: unknown, label: unknown, apiKey: unknown) =>
