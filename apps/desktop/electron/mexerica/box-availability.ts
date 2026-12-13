@@ -28,10 +28,12 @@ async function readDeviceList(
   stillCurrent(account)
   if (!Array.isArray(list?.devices)) throw new Error('Invalid device list')
 
+  const { boxTeamAccountOnly, ...rest } = list
+
   return {
-    ...list,
+    ...rest,
     boxAvailable: approved && list.boxAvailable === true,
-    boxTeamAccountOnly: approved && list.boxTeamAccountOnly === true,
+    ...(approved && boxTeamAccountOnly === true ? { boxTeamAccountOnly: true } : {}),
   }
 }
 

@@ -19,7 +19,6 @@ test('a server from before team-account-only Boxes reads as the deployment offer
   assert.deepEqual(await listAgentDevices(), {
     devices: [],
     boxAvailable: true,
-    boxTeamAccountOnly: false,
   })
   await assert.doesNotReject(requireBoxes())
   list = { devices: [] }
@@ -43,7 +42,6 @@ test('a server off the approved origins offers no Boxes either way', async () =>
   assert.deepEqual(await listAgentDevices(), {
     devices: [],
     boxAvailable: false,
-    boxTeamAccountOnly: false,
   })
   await assert.rejects(requireBoxes())
 })
