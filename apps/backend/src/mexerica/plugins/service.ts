@@ -15,6 +15,7 @@ import {
 import { draftSteps } from './draft'
 
 import type { Adapter, Provider } from './adapter'
+import type { BotAudience } from './audience'
 import type {
   Audience,
   Connection,
@@ -32,8 +33,8 @@ export type Services = {
   available: (scope: Scope) => Provider[]
   identify: (scope: Scope, sessionId: string) => Promise<Audience>
   notify: (audience: Audience, id: string, text: string) => Promise<void>
-  /** True only while no person but the owner can read the Bot's chats (see audience.ts). */
-  ownerOnly: (scope: Scope, botId: string) => Promise<boolean>
+  /** Who else reads the Bot's chats; results go only to `owner` (see audience.ts). */
+  audience: (scope: Scope, botId: string) => Promise<BotAudience>
 }
 
 const busy = () => new AppError(409, 'plugin_limit', 'Conclua ou cancele os pedidos anteriores.')

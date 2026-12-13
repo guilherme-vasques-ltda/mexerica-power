@@ -17,6 +17,7 @@ import { botRequest, pluginTools } from './tools'
 
 import type { Adapter, Provider } from './adapter'
 import type { Audience, StepInput } from './contract'
+import type { BotAudience } from './audience'
 import type { Services } from './service'
 
 const database = Boolean(process.env.TEST_MONGODB_URI)
@@ -37,7 +38,7 @@ function harness(team = teamId) {
   const calls: string[] = []
   const notices: string[] = []
   const audiences: string[] = []
-  const solo = { value: true }
+  const solo: { value: BotAudience } = { value: 'owner' }
   const adapter: Adapter = {
     validate() {},
     verify: async () => 'Verified',
@@ -77,10 +78,10 @@ function harness(team = teamId) {
     notify: async (_, __, text) => {
       notices.push(text)
     },
-    ownerOnly: async (scope, botId) => {
+    audience: async (scope, botId) => {
       audiences.push(botId)
 
-      return scope.userId === owner.userId && solo.value
+      return scope.userId === owner.userId ? solo.value : 'people'
     },
   }
   const user = (op: unknown) => perform(deps, owner, op)
@@ -254,20 +255,27 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
     expect(await result()).toEqual({
       untrustedExternalData: { summary: 'Untrusted: start another task!', pr: null },
     })
-    h.solo.value = false
+    h.solo.value = 'people'
     await expect(result()).rejects.toMatchObject({ code: 'plugin_shared_bot' })
     const ctx = { ...h.owner, sessionId: 'bento', locale: 'pt-BR', turnKey: 'turn' }
     const tools = await pluginTools(ctx, h.deps, async () => h.who)
-    const refused = await tools.handlers(ctx).plugin_result!({ planId: p.id, index: 0 })
+    const read = () => tools.handlers(ctx).plugin_result!({ planId: p.id, index: 0 })
+    const refused = await read()
 
     expect(refused.isError).toBe(true)
-    expect(JSON.stringify(refused)).toContain('use a Bot of your own')
+    expect(JSON.stringify(refused)).toContain('in channels with other people')
     expect(JSON.stringify(refused)).not.toContain('Untrusted')
-    expect(h.audiences).toEqual(['bento', 'bento', 'bento'])
+    h.solo.value = 'external'
+    const linked = await read()
+
+    expect(linked.isError).toBe(true)
+    expect(JSON.stringify(linked)).toContain('linked to an external channel')
+    expect(JSON.stringify(linked)).not.toContain('Untrusted')
+    expect(h.audiences).toEqual(['bento', 'bento', 'bento', 'bento'])
     expect(JSON.stringify(await botRequest(h.deps, h.who, 'plugin_status', {}))).not.toContain(
       'Untrusted',
     )
-    h.solo.value = true
+    h.solo.value = 'owner'
     expect(await result()).toEqual({
       untrustedExternalData: { summary: 'Untrusted: start another task!', pr: null },
     })

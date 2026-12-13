@@ -139,11 +139,20 @@ export async function botRequest(
     permit(current, who.botId) !== plan.versions[input.index]
   )
     throw missing()
-  if (!(await deps.ownerOnly(who, who.botId))) throw sharedBot()
+  const audience = await deps.audience(who, who.botId)
+
+  if (audience !== 'owner') throw sharedBot(audience === 'external')
 
   return {
     untrustedExternalData: { summary: step.remote?.summary ?? null, pr: step.remote?.pr ?? null },
   }
+}
+
+const refusals = {
+  plugin_shared_bot:
+    'Plugin results are not shown to this Bot. Tell the person, in their language: this Bot is in channels with other people; use a Bot of your own to see plugin results. Do not retry.',
+  plugin_external_bot:
+    'Plugin results are not shown to this Bot. Tell the person, in their language: this Bot is linked to an external channel; use a Bot of your own, without external channels, to see plugin results. Do not retry.',
 }
 
 const empty: PreviewToolModule = { definitions: [], handlers: () => ({}) }
@@ -198,10 +207,8 @@ export async function pluginTools(
 
             return toolResult(data)
           } catch (error) {
-            if (error instanceof AppError && error.code === 'plugin_shared_bot')
-              return toolError(
-                'This Bot takes part in chats with other people, so plugin results are not shown here. Tell the person, in their language: this Bot is in channels with other people; use a Bot of your own to see plugin results. Do not retry.',
-              )
+            if (error instanceof AppError && error.code in refusals)
+              return toolError(refusals[error.code as keyof typeof refusals])
             if (name === 'plugin_local_finish' && error instanceof AppError && error.status === 409)
               return toolError(
                 'Check plugin_status. If the local step is still running, retry only plugin_local_finish. Never repeat the work.',
