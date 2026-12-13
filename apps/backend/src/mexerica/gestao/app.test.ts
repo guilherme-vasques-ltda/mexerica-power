@@ -140,4 +140,19 @@ describe('the private entry', () => {
     expect(statuses).toEqual([200, 200, 429])
     expect(entries.at(-1)).toMatchObject({ outcome: 'refused', reason: 'rate-limited' })
   })
+
+  test('the signed target is the one received: a path parsing would change is not served', async () => {
+    const { app, entries } = setup()
+
+    for (const path of ['/v1/./me', '/v1/x/../me', '/v1/%6De', '/v1//me'])
+      expect((await app.fetch(signedRequest(path, { session: OWNER_TOKEN }))).status).toBe(404)
+    expect(entries).toEqual([])
+  })
+
+  test('a read whose signed body is not empty is refused', async () => {
+    const { app } = setup()
+    const request = signedRequest('/v1/me', { session: OWNER_TOKEN, bodyHash: 'f'.repeat(64) })
+
+    expect((await app.fetch(request)).status).toBe(400)
+  })
 })

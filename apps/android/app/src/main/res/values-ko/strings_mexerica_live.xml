@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">제공업체가 키를 받아들이지 않았습니다. 설정 &gt; 음성에서 확인하세요.</string>
     <string name="mexerica_live_error_model">이 모델은 내 계정에서 사용할 수 없습니다. 설정 &gt; 음성에서 다른 모델을 고르세요.</string>
     <string name="mexerica_live_error_voice">이 목소리는 사용할 수 없습니다. 설정 &gt; 음성에서 다른 목소리를 고르세요.</string>
+    <string name="mexerica_live_error_call_active">새 통화를 시작하기 전에 현재 통화를 종료하세요.</string>
     <string name="mexerica_live_error_calls_limited">지금은 통화가 너무 많습니다. 나중에 다시 시도하세요.</string>
     <string name="mexerica_live_error_provider_limited">제공업체가 바쁘거나 크레딧이 떨어졌습니다. 나중에 다시 시도하세요.</string>
     <string name="mexerica_live_error_unreachable">음성 제공업체에 연결할 수 없습니다. 다시 시도하세요.</string>

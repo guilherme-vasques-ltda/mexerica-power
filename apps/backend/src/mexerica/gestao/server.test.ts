@@ -55,12 +55,25 @@ test('an address that does not resolve leaves the area closed without stopping t
   expect(startGestaoServer()).toBeUndefined()
 })
 
-test('on, it listens only on its own address and refuses an unsigned request', async () => {
+const ENTRY = { origin: 'https://panel.example.test', channelKeys: [Buffer.alloc(32, 7)] }
+
+test('on, but without a valid origin and channel key, it stays closed', () => {
   Object.assign(config.mexericaGestao, {
     enabled: true,
     port: 0,
     listenHost: '127.0.0.1',
     entry: null,
+  })
+
+  expect(startGestaoServer()).toBeUndefined()
+})
+
+test('on, it listens only on its own address and refuses an unsigned request', async () => {
+  Object.assign(config.mexericaGestao, {
+    enabled: true,
+    port: 0,
+    listenHost: '127.0.0.1',
+    entry: ENTRY,
   })
   const server = startGestaoServer()
 

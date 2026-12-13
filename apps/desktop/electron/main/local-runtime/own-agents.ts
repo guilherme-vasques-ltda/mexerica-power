@@ -17,6 +17,9 @@ import type { LocalRuntimeControllerDeps, LocalRuntimeState } from './controller
 
 const FILE = 'agents.json'
 
+// Mexerica: the runtime image sets this; its container is the whole computer, like a Box's.
+const serverRuntime = () => process.env.MEXERICA_SERVER_RUNTIME === '1'
+
 export type OwnAgentMethod = 'remove' | 'reset' | 'commit' | 'adopt'
 /** The controller that runs the agents. */
 export type OwnAgentHost = {
@@ -128,7 +131,7 @@ export class OwnAgents {
       const adopted = await Promise.all(
         LOCAL_AGENT_PROVIDERS.map(async (provider) => {
           // A Box's removal before the list left the sessions behind: there only a sign-in counts.
-          if (!this.deps.ownsMachine) {
+          if (!this.deps.ownsMachine && !serverRuntime()) {
             if (usedAgent(dir, provider)) return true
             if (provider === 'opencode') return configuredOpenCode(dir)
           }

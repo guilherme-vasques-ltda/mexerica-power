@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">The provider did not accept your key. Check it in Settings &gt; Voice.</string>
     <string name="mexerica_live_error_model">This model is not available on your account. Pick another one in Settings &gt; Voice.</string>
     <string name="mexerica_live_error_voice">This voice is not available. Pick another one in Settings &gt; Voice.</string>
+    <string name="mexerica_live_error_call_active">End your current call before starting another.</string>
     <string name="mexerica_live_error_calls_limited">Too many calls for now. Try again later.</string>
     <string name="mexerica_live_error_provider_limited">The provider is busy or your credit ran out. Try again later.</string>
     <string name="mexerica_live_error_unreachable">Could not reach the voice provider. Try again.</string>

@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">提供商未接受你的密钥。请在“设置 &gt; 语音”中检查。</string>
     <string name="mexerica_live_error_model">你的账户无法使用此模型。请在“设置 &gt; 语音”中选择其他模型。</string>
     <string name="mexerica_live_error_voice">此声音不可用。请在“设置 &gt; 语音”中选择其他声音。</string>
+    <string name="mexerica_live_error_call_active">请先结束当前通话，再发起新通话。</string>
     <string name="mexerica_live_error_calls_limited">目前通话过多。请稍后再试。</string>
     <string name="mexerica_live_error_provider_limited">提供商繁忙或你的额度已用完。请稍后再试。</string>
     <string name="mexerica_live_error_unreachable">无法连接语音提供商。请重试。</string>

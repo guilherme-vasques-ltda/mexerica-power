@@ -83,11 +83,19 @@ export function setup(
 
 export function signedRequest(
   path: string,
-  options: { method?: string; body?: string; session?: string; key?: Buffer; type?: string } = {},
+  options: {
+    method?: string
+    body?: string
+    session?: string
+    key?: Buffer
+    type?: string
+    bodyHash?: string
+  } = {},
 ) {
   const method = options.method ?? 'GET'
   const body = options.body ?? ''
-  const bodyHash = body ? createHash('sha256').update(body).digest('hex') : EMPTY_BODY_HASH
+  const bodyHash =
+    options.bodyHash ?? (body ? createHash('sha256').update(body).digest('hex') : EMPTY_BODY_HASH)
   const fields = {
     method,
     target: path,

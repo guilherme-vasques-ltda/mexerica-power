@@ -50,7 +50,7 @@ enum class LiveCallProblem {
     KeyMissing, KeyInvalid, ModelUnavailable, VoiceUnavailable, CallsLimited, ProviderLimited,
     ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, AccountDeletionPending, PreviewNotPlayed, Failed,
     /** A call: the microphone was refused, the sound could not open, the server never got ready or the line dropped. */
-    Microphone, AudioFailed, NoAnswer, ConnectionLost, ServerBusy, UpdateApp, GeminiTerms;
+    Microphone, AudioFailed, NoAnswer, ConnectionLost, ServerBusy, CallActive, UpdateApp, GeminiTerms;
 
     companion object {
         fun of(code: String?): LiveCallProblem = when (code) {
@@ -66,6 +66,7 @@ enum class LiveCallProblem {
             "ai_consent_required" -> ConsentRequired
             "account_deletion_pending" -> AccountDeletionPending
             "voice_relay_busy" -> ServerBusy
+            "voice_call_active" -> CallActive
             "voice_relay_upgrade" -> UpdateApp
             "voice_gemini_terms_required", "voice_gemini_terms_changed" -> GeminiTerms
             else -> Failed
@@ -99,6 +100,7 @@ internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
     LiveCallProblem.NoAnswer -> R.string.mexerica_live_error_no_answer
     LiveCallProblem.ConnectionLost -> R.string.mexerica_live_error_connection
     LiveCallProblem.ServerBusy -> R.string.mexerica_live_error_busy
+    LiveCallProblem.CallActive -> R.string.mexerica_live_error_call_active
     LiveCallProblem.UpdateApp -> R.string.mexerica_live_error_update
     LiveCallProblem.GeminiTerms -> R.string.mexerica_live_gemini_needed
 }

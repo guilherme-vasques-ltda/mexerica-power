@@ -8,7 +8,7 @@ import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli
 
 import { envValue } from './agent-cli-apps.ts'
 import { codexModeEnv } from './codex-mode.ts'
-import { LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
+import { FILE_LOGIN_ENV, LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
 import { shellGuardEnv } from './shell-guard.ts'
 
 import type { LocalAgentProvider } from './providers.ts'
@@ -70,6 +70,8 @@ const AGENT_ENV_PASSTHROUGH = [
   'SystemRoot',
   'ComSpec',
   'PATHEXT',
+  // Set by the host for an agent that keeps its own Antigravity sign-in (FILE_LOGIN_ENV).
+  'AGY_CLI_FORCE_FILE_TOKEN_STORAGE',
   // A Linux Box with a desktop: the adapter adds each session a nuphos-desktop server on it.
   'NUPHOS_DESKTOP_SESSION',
   'NUPHOS_DESKTOP_POOL',
@@ -88,9 +90,10 @@ type AgentCliLaunch = Pick<LocalRuntimeLaunch, 'provider' | 'cliPath' | 'agentHo
 function providerEnv(launch: AgentCliLaunch): Record<string, string> {
   if (launch.provider === 'codex')
     return { CODEX_PATH: launch.cliPath, CODEX_HOME: launch.agentHome }
-  // Antigravity keeps its token in the OS keyring, shared by every home, unless told to use a file.
+  // Mexerica: every Antigravity, the computer's own included, keeps its token in its own home, apart
+  // from the sign-in the terminal's `agy` keeps in the OS keyring.
   if (launch.provider === 'antigravity')
-    return { ...shimEnv(launch.cliPath, launch.agentHome), AGY_CLI_FORCE_FILE_TOKEN_STORAGE: '1' }
+    return { ...shimEnv(launch.cliPath, launch.agentHome), ...FILE_LOGIN_ENV }
   if (launch.provider !== 'claude-code') return shimEnv(launch.cliPath, launch.agentHome)
 
   return {

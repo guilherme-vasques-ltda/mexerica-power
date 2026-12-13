@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 
 import {
   findActiveOperator,
@@ -17,14 +17,31 @@ const later = (days: number) => new Date(NOW.getTime() + days * 86_400_000)
 const owner = new ObjectId().toHexString()
 const other = new ObjectId().toHexString()
 const made: string[] = [owner, other]
+const users = () => db().collection<Record<string, unknown>>('users')
+const deletions = () =>
+  db().collection<{ _id: string } & Record<string, unknown>>('account_deletion_requests')
+const account = (id: string, extra: Record<string, unknown> = {}) => ({
+  _id: new ObjectId(id),
+  email: `${id}@example.com`,
+  name: 'Operator',
+  avatarURL: '',
+  username: '',
+  language: 'pt-BR',
+  createdAt: NOW,
+  updatedAt: NOW,
+  ...extra,
+})
 
 describe.skipIf(!mongoEnabled)('management area operators', () => {
   beforeAll(async () => {
     await connectDb()
+    await users().insertMany([account(owner), account(other)])
   })
 
   afterAll(async () => {
     await gestaoOperators().deleteMany({ userId: { $in: made } })
+    await users().deleteMany({ _id: { $in: made.map((id) => new ObjectId(id)) } })
+    await deletions().deleteMany({ _id: { $in: made } })
     await closeDb()
   })
 
@@ -92,6 +109,27 @@ describe.skipIf(!mongoEnabled)('management area operators', () => {
       } as never)
       expect(await findActiveOperator(userId, NOW)).toBeNull()
     }
+  })
+
+  test('a deleted account, or one that asked to be deleted, is not an operator', async () => {
+    const gone = new ObjectId().toHexString()
+    const leaving = new ObjectId().toHexString()
+
+    made.push(gone, leaving)
+    await users().insertMany([account(gone, { deletedAt: NOW }), account(leaving)])
+    await deletions().insertOne({ _id: leaving, status: 'requested', dueAt: later(30) })
+    for (const userId of [gone, leaving]) {
+      await grantOperator({
+        userId,
+        role: 'owner',
+        grantedBy: 'server',
+        expiresAt: later(30),
+        now: NOW,
+      })
+      expect(await findActiveOperator(userId, NOW)).toBeNull()
+    }
+    await deletions().updateOne({ _id: leaving }, { $set: { status: 'completed' } })
+    expect(await findActiveOperator(leaving, NOW)).not.toBeNull()
   })
 
   test('when the account is erased, its access goes with it', async () => {

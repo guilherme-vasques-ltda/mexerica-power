@@ -77,7 +77,9 @@ export function BotChatQuestion({
   const requestId = request.inputRequest.id
   const sessionId = request.sessionId
   const connectCardValue = useMemo<ConnectCardContextValue>(() => {
-    const dismiss = dismissible ? () => dismissQuestion(teamId, sessionId, requestId) : undefined
+    const dismiss = dismissible
+      ? (_card: unknown, reason?: string) => dismissQuestion(teamId, sessionId, requestId, reason)
+      : undefined
     const snooze = dismissible
       ? (_card: unknown, until: Date) => void snoozeQuestion(teamId, sessionId, requestId, until)
       : undefined
@@ -127,7 +129,6 @@ export function BotChatQuestion({
           teamId={teamId}
           sessionId={request.sessionId}
           requestId={request.inputRequest.id}
-          className="self-end"
         />
       )}
     </div>

@@ -44,10 +44,10 @@ usePreviewTools({
 
 async function rpc(method: string, params?: unknown) {
   const token = await mintPreviewMcpToken({
-    apiOrigin: 'https://unit-test.invalid',
     userId: USER,
     sessionId: 'conv-1',
     teamId: TEAM,
+    apiOrigin: 'https://backend.test',
   })
   const response = await agentSessions.request(`/conv-1/teams/${TEAM}/mcp-tools`, {
     method: 'POST',
