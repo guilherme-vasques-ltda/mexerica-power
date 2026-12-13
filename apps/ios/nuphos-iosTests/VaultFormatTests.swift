@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import CryptoKit
 import Foundation
 import Testing
@@ -49,6 +50,9 @@ enum VaultFormatTests {
 
     private static func limitsNames() {
         #expect(VaultFormat.validName("github.token-2"))
+        #expect(VaultFormat.keptByApp("mexerica.project-notes.team-1"))
+        #expect(!VaultFormat.validName("mexerica.project-notes.team-1"))
+        #expect(VaultFormat.validName("mexerica.project-notes"))
         for bad in ["", ".", "..", "-x", "a/b", "a b", String(repeating: "a", count: 129)] {
             #expect(!VaultFormat.validName(bad), "\(bad)")
         }

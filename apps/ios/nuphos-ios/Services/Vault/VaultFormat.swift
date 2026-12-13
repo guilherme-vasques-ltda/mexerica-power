@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import CryptoKit
 import Foundation
 
@@ -16,7 +17,14 @@ nonisolated enum VaultFormat {
 
     /// The backend's rule, checked here so a name never changes the URL path.
     static func validName(_ name: String) -> Bool {
-        name.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,127}/) != nil
+        name.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9._-]{0,127}/) != nil && !keptByApp(name)
+    }
+
+    /// Mexerica: the private project notes keyring (MEP-501) is the only copy of that key, so the
+    /// Vault screen and the chat card never list, read, write or delete it (MEP-538). Desktop keeps
+    /// the same prefix in project-notes/reserved.ts, and the backend refuses to delete it.
+    static func keptByApp(_ name: String) -> Bool {
+        name.hasPrefix("mexerica.project-notes.")
     }
 
     /// What a person compares on both screens before approving a device.

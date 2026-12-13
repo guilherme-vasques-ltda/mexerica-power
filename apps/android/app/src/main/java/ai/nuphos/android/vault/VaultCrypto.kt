@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.vault
 
 import com.google.crypto.tink.subtle.X25519
@@ -31,7 +32,14 @@ object VaultCrypto {
     class DeviceKey(val privateKey: ByteArray, val publicKey: ByteArray)
 
     /** The backend's rule, checked here so a name never changes the URL path. */
-    fun validName(name: String) = NAME.matches(name)
+    fun validName(name: String) = NAME.matches(name) && !keptByApp(name)
+
+    /**
+     * Mexerica: the private project notes keyring (MEP-501) is the only copy of that key, so the
+     * Vault screen and the chat card never list, read, write or delete it (MEP-538). Desktop keeps
+     * the same prefix in project-notes/reserved.ts, and the backend refuses to delete it.
+     */
+    fun keptByApp(name: String) = name.startsWith("mexerica.project-notes.")
 
     fun generateDeviceKey() = X25519.generatePrivateKey().let { DeviceKey(it, publicKeyFromPrivate(it)) }
 
