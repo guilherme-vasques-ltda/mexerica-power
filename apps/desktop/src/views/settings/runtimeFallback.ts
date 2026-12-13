@@ -1,11 +1,20 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { RuntimeInstance } from '../../types/runtime'
 
-/** A runtime's fallback can be any other runtime that is switched on. */
+const ENGINE = 'mexerica-engine'
+
+/** Embedded profiles can only be switched explicitly on the individual Bot. */
 export function fallbackCandidates(
   instances: RuntimeInstance[],
   runtimeId: string,
 ): RuntimeInstance[] {
-  return instances.filter((other) => other.id !== runtimeId && other.status === 'active')
+  const source = instances.find((instance) => instance.id === runtimeId)
+
+  if (source?.provider === ENGINE || runtimeId.includes('_mexerica-engine_')) return []
+
+  return instances.filter(
+    (other) => other.id !== runtimeId && other.status === 'active' && other.provider !== ENGINE,
+  )
 }
 
 /** Whoever manages a runtime edits it, except a local development agent or one being removed. */
@@ -31,6 +40,8 @@ export function offersFallbackSetup({
   canMove: boolean
   fallbacks: Record<string, string> | undefined
 }): boolean {
+  if (runtime?.provider === ENGINE) return false
+
   return Boolean(cause && runtime && edits && canMove && fallbacks && !fallbacks[runtime.id])
 }
 

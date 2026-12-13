@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { AppError } from '@/lib/errors'
@@ -25,6 +26,7 @@ const LOGIN_FAILED: Record<OpenAbProvider, string> = {
   grok: 'Sign-in did not complete. Start again and confirm the code on the xAI page.',
   antigravity:
     'Sign-in did not complete. Start again and paste the code or full callback address Google shows you.',
+  'mexerica-engine': 'Choose a connected provider on this computer.',
   opencode: 'Sign-in did not complete. Start again and check the details you entered.',
   hermes: 'Sign-in did not complete. Start again and check the details you entered.',
   dsh: 'Sign-in did not complete. Start again and paste the full address the browser ends on.',

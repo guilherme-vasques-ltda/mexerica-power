@@ -9,7 +9,6 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type { CompatibleProtocol } from './compatible-provider-types'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -19,6 +18,7 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { CheckInput, CheckResult } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
@@ -72,7 +72,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
 
-type MexericaBridge = {
+type MexericaBridge = import('./engine/contract').EngineApi & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
@@ -250,11 +250,7 @@ type MexericaBridge = {
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
   mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
-  mexericaConnectAiProveKey(
-    baseUrl: string,
-    protocol: CompatibleProtocol,
-    key: string,
-  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
+  mexericaModelCheck(input: CheckInput): Promise<CheckResult>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

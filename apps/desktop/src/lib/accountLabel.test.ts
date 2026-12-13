@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -51,6 +52,12 @@ function mine(over: Partial<RuntimeInstance> = {}): RuntimeInstance {
     ...over,
   }
 }
+
+test('engine profiles keep their label without a CLI account', () => {
+  const engine = mine({ provider: 'mexerica-engine', label: 'Studio' })
+
+  assert.deepEqual(withAccountLabels([engine], state()), [engine])
+})
 
 /** One more Claude Code agent on this computer, listed under the id its host gave it. */
 const added = (instanceId: string): RuntimeInstance =>

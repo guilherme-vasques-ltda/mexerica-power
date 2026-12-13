@@ -9,7 +9,6 @@ import {
   credentialsMcpTools,
 } from '@/lib/claude-code-preview/credentials-mcp'
 import { scopedPathAllowed, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { nuphosToolsMcp, nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
 import {
   dashboardPanelAgent,
@@ -19,8 +18,9 @@ import {
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { answerMcp } from '@/lib/mcp/http-answer'
-import { calledToolName, fail, handleMcpHttpPayload, usesTools } from '@/lib/mcp/protocol'
+import { calledToolName, fail, handleMcpHttpPayload } from '@/lib/mcp/protocol'
 import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
+import { chatTools } from '@/mexerica/engine/chat'
 import { requireAuth, requireTeamMember } from '@/middleware/auth'
 import { accountScoped } from '@/routes/agent-sessions/aws'
 import { betterStackScoped } from '@/routes/agent-sessions/betterstack'
@@ -42,7 +42,8 @@ import { conversationTeamApiPathAllowed } from '@/routes/teams/conversation-api-
 
 import type { AgentRef } from '@/lib/agents/identity'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
+import type { ChatAuth } from '@/mexerica/engine/chat'
+import type { TeamAuthVariables } from '@/middleware/auth'
 import type { AgentVars } from '@/routes/agent-sessions/shared'
 import type { FileTransferVariables } from '@/routes/file-transfers'
 import type { Context, MiddlewareHandler } from 'hono'
@@ -67,10 +68,7 @@ function bearerOf(header: string | undefined): string | undefined {
 // Accept normal session tokens or runtime MCP tokens. A runtime bearer must match
 // this path's session/team and pass the conversation-capability gates; never fall
 // through into general access or expose a general token to configurable runtimes.
-const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: AuthVariables }> = async (
-  c,
-  next,
-) => {
+const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: ChatAuth }> = async (c, next) => {
   const bearer = bearerOf(c.req.header('Authorization'))
 
   if (bearer && verifyDashboardPanelToken(bearer)) return next()
@@ -85,6 +83,7 @@ const previewMcpOrSessionAuth: MiddlewareHandler<{ Variables: AuthVariables }> =
   }
   c.set('userId', claims.sub)
   c.set('previewConversationOwnerUserId', claims.own)
+  if (claims.engine) c.set('engineGrant', claims.engine)
   if (claims.lim) c.set('previewCredentialLimit', claims.lim)
   await next()
 }
@@ -128,7 +127,7 @@ agentSessions.use('/:sessionId/*', async (c, next) => {
   await next()
 })
 
-const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables }>()
+const teamScoped = new Hono<{ Variables: AgentVars & TeamAuthVariables & ChatAuth }>()
 
 teamScoped.use('*', requireTeamMember())
 teamScoped.use('*', requireCloudCredentialRole())
@@ -178,9 +177,7 @@ teamScoped.post('/mcp-tools', (c) =>
       sessionId: agent.sessionId,
     })
 
-    return usesTools(payload)
-      ? nuphosToolsMcp(ctx)
-      : { surface: nuphosToolsSurface([], ctx.agentRuntime, ctx.bergaRole), tools: {} }
+    return chatTools(ctx, payload, c.get('engineGrant'))
   }),
 )
 

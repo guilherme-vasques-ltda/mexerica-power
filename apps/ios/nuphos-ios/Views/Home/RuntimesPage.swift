@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The team's runtimes, like Desktop's Runtimes page: each Box, computer or
@@ -178,6 +179,7 @@ struct RuntimesPage: View {
                             } label: {
                                 SelectorAgentRow(runtime: runtime, quota: store.quotas[runtime.id], selected: false)
                             }
+                            .disabled(runtime.provider == .mexericaEngine)
                             .listRowInsets(EdgeInsets(top: 12, leading: 44, bottom: 12, trailing: 20))
                         }
                         // Adding a runtime configures the computer, so it is for its managers,

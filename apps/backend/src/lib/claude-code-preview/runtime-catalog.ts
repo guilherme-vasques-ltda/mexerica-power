@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { isLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 
@@ -40,6 +41,7 @@ export function developmentRuntimeEndpoint(
 export async function listRuntimeInstances(
   teamId: string,
   userId?: string,
+  includeEngine = false,
 ): Promise<RuntimeInstance[]> {
   const groups = OPENAB_PROVIDERS.map((provider) => {
     const development = developmentRuntimeEndpoint(provider)
@@ -58,7 +60,12 @@ export async function listRuntimeInstances(
       : []
   })
 
-  return [...groups.flat(), ...(userId ? await listOwnLocalRuntimes(teamId, userId) : [])]
+  const local = userId ? await listOwnLocalRuntimes(teamId, userId) : []
+
+  return [
+    ...groups.flat(),
+    ...local.filter((entry) => includeEngine || entry.provider !== 'mexerica-engine'),
+  ]
 }
 
 export async function requireRuntimeInstance(
@@ -66,7 +73,7 @@ export async function requireRuntimeInstance(
   runtimeId: string,
   userId?: string,
 ): Promise<RuntimeInstance> {
-  const instance = (await listRuntimeInstances(teamId, userId)).find(
+  const instance = (await listRuntimeInstances(teamId, userId, true)).find(
     (candidate) => candidate.id === runtimeId,
   )
 

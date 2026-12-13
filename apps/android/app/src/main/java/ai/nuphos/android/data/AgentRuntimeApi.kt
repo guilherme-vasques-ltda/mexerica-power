@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import kotlinx.coroutines.Dispatchers
@@ -99,7 +101,7 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
         execute("${devicePath(deviceId)}/$instanceId?teamId=${path.split("/")[1]}", "DELETE", expected = 204)
     }
     override suspend fun catalog(): List<AgentRuntime> {
-        val list = execute(path, "GET", expected = 200)["runtimes"] as? JsonArray ?: throw NuphosApi.Failure.InvalidResponse
+        val list = execute("$path?mexericaEngine=1", "GET", expected = 200)["runtimes"] as? JsonArray ?: throw NuphosApi.Failure.InvalidResponse
         return list.map(::decodeRuntime).also { if (it.map { item -> item.id }.distinct().size != it.size) throw NuphosApi.Failure.InvalidResponse }
     }
     /** Only a runtime with free credit is asked for its model; one that cannot say loses the credit. */
@@ -166,7 +168,8 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
             (obj["local"] as? JsonObject)?.let { local -> RuntimeHost(
                 local["deviceId"]?.jsonPrimitive?.contentOrNull, local["deviceLabel"]?.jsonPrimitive?.contentOrNull,
                 local["online"]?.jsonPrimitive?.booleanOrNull,
-                (local["agentLabel"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }) })
+                (local["agentLabel"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() },
+                RuntimeEngine.decode(local["engine"])) })
             .also { if (!it.id.matches(Regex("[A-Za-z0-9_-]{1,200}"))) throw NuphosApi.Failure.InvalidResponse }
     } catch (_: Exception) { throw NuphosApi.Failure.InvalidResponse }
     private fun decodeLogin(obj: JsonObject): RuntimeLogin = try {

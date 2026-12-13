@@ -1,3 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { externalVersion } from '@/mexerica/engine/report'
+
+import type { EngineSummary } from '@/mexerica/engine/report'
+
 import type {
   LocalAgentProvider,
   LocalRuntimeStatus,
@@ -8,6 +13,7 @@ import type {
  *  until it is removed; presence only says whether it is reachable right now. */
 export type RegisteredAgent = {
   provider: LocalAgentProvider
+  engine?: EngineSummary
   /** Absent for the computer's own default agent of that provider. */
   instanceId?: string
   /** The name a person gave it; a report only names an agent that joins without one. */
@@ -70,6 +76,7 @@ export type PendingReset = {
 
 /** What a computer's record keeps about its agents. */
 export type DeviceAgentRecords = {
+  mexericaEngine?: NonNullable<LocalRuntimeStatus['mexericaEngine']>
   /** Agents this computer has ever had signed in. */
   agents?: RegisteredAgent[]
   /** Who added each of its added agents; absent for agents added before this was recorded. */
@@ -131,12 +138,19 @@ export function reportedAgents(status: LocalRuntimeStatus | undefined): Register
   return [
     ...Object.entries(status.agents).flatMap(([provider, agent]) =>
       agent?.cli.installed
-        ? [{ provider: provider as LocalAgentProvider, signedIn: agent.cli.loggedIn }]
+        ? [
+            {
+              provider: provider as LocalAgentProvider,
+              signedIn: agent.cli.loggedIn,
+              ...externalVersion(provider, agent),
+            },
+          ]
         : [],
     ),
     ...(status.instances ?? [])
       .filter((instance) => instance.state !== 'pending' && instance.cli.installed)
-      .map(({ provider, instanceId, label, cli }) => ({
+      .map(({ provider, instanceId, label, cli, version, engineOrigin }) => ({
+        ...externalVersion(provider, { version, engineOrigin }),
         provider,
         instanceId,
         label,
@@ -150,6 +164,7 @@ export function reportedAgents(status: LocalRuntimeStatus | undefined): Register
 export function reportedAgentsKey(status: LocalRuntimeStatus): string {
   return JSON.stringify([
     reportedAgents(status),
+    status.mexericaEngine,
     Object.entries(status.agents).map(([provider, agent]) => [provider, agent?.cli.installing]),
     status.instances?.map((agent) => [agent.instanceId, agent.state, agent.cli.installing]),
   ])

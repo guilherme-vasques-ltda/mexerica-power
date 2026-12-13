@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -59,12 +60,32 @@ test('the runtime details panel and a failed turn share who edits a runtime', ()
   )
 })
 
-test('any other runtime that is on can take over; none left is an empty list', () => {
+test('active general runtimes can take over; none left is an empty list', () => {
   const cloud = runtime('cloud')
   const off = runtime('off', { status: 'disabled' })
 
   assert.deepEqual(fallbackCandidates([studio, cloud, off], 'studio'), [cloud])
   assert.deepEqual(fallbackCandidates([studio, off], 'studio'), [])
+})
+
+test('an embedded profile cannot take over from a different runtime', () => {
+  const engine = runtime('profile', { provider: 'mexerica-engine' })
+  const external = runtime('external', { provider: 'opencode' })
+
+  assert.deepEqual(fallbackCandidates([studio, engine, external], studio.id), [external])
+})
+
+test('an embedded profile has no fallback, even while the catalog refreshes', () => {
+  const engine = runtime('profile', { provider: 'mexerica-engine' })
+
+  assert.deepEqual(fallbackCandidates([engine, studio], engine.id), [])
+  assert.deepEqual(fallbackCandidates([studio], 'local_owner_mac_mexerica-engine_profile'), [])
+})
+
+test('a failed embedded turn never offers a team-wide fallback', () => {
+  const engine = runtime('profile', { provider: 'mexerica-engine' })
+
+  assert.equal(offersFallbackSetup({ ...offer, runtime: engine }), false)
 })
 
 test('saving moves the Task only after the shared setting is saved', async () => {

@@ -19,6 +19,7 @@ struct RuntimeInstance: Codable, Identifiable, Equatable, Hashable, Sendable {
         static let grok = Self(rawValue: "grok")
         static let antigravity = Self(rawValue: "antigravity")
         static let opencode = Self(rawValue: "opencode")
+        static let mexericaEngine = Self(rawValue: "mexerica-engine")
         static let hermes = Self(rawValue: "hermes")
         static let dsh = Self(rawValue: "dsh")
         static let pi = Self(rawValue: "pi")
@@ -40,6 +41,11 @@ struct RuntimeInstance: Codable, Identifiable, Equatable, Hashable, Sendable {
         let signedIn: Bool?
         /// Present when it is a teammate's own computer shared with this person.
         var shared: Shared? = nil
+        struct Engine: Codable, Hashable, Sendable {
+            let origin: String?
+            let version: String?
+        }
+        var engine: Engine? = nil
     }
 
     /// How a teammate shares their computer: `approve` asks them before each conversation runs.
@@ -68,7 +74,7 @@ struct RuntimeInstance: Codable, Identifiable, Equatable, Hashable, Sendable {
     /// iOS never runs an agent itself, so every local agent is on another computer.
     var tier: Tier { kind == "local" || local != nil ? .myComputers : .cloud }
 
-    var isSelectable: Bool { status == .active && local?.signedIn != false }
+    var isSelectable: Bool { provider != .mexericaEngine && status == .active && local?.signedIn != false }
 
     /// A local agent runs on its owner's own computer (`local_<user>_<device>`).
     /// Read from the id, so it holds while that computer is offline.
@@ -132,7 +138,8 @@ extension RuntimeInstance.Provider {
         case "claude-code": "Claude Code"
         case "grok": "Grok Build"
         case "antigravity": "Antigravity"
-        case "opencode": "Mexerica Engine"
+        case "opencode": "OpenCode"
+        case "mexerica-engine": "Mexerica Engine"
         case "hermes": "Hermes Agent"
         case "dsh": "DeepSeek Harness"
         case "pi": "Pi"

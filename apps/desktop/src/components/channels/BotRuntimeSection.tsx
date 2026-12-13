@@ -2,6 +2,7 @@
 
 import { t } from '../../i18n'
 import { useConnectAiCard } from '../../mexerica/connect-ai/state'
+import { EngineChoice } from '../../mexerica/engine/EngineChoice'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { ModelSelector } from '../agent/panel/ModelSelector'
@@ -30,7 +31,14 @@ export function BotRuntimeSection({
   /** The owner's control of the Bot's runtime; undefined for anyone else, or until it loads. */
   runtime: RuntimeControl | undefined
   /** The sidebar's row of the Bot, for what a teammate reads. */
-  listed: { agentRuntime?: AgentProvider; runtimeId?: string; runtimeLabel?: string } | undefined
+  listed:
+    | {
+        agentRuntime?: AgentProvider
+        runtimeId?: string
+        runtimeLabel?: string
+        engineReturnRuntimeId?: string
+      }
+    | undefined
   owned: boolean
   /** Whether the viewer may read the Bot's own settings; the server hides them from other group members. */
   readable: boolean
@@ -43,12 +51,13 @@ export function BotRuntimeSection({
   )
   const provider = runtime?.value?.provider ?? listed?.agentRuntime
   const card = useConnectAiCard(listed?.runtimeId)
+  const runtimeId = runtime?.value?.id ?? listed?.runtimeId
 
-  if (owned && !runtime) return null
+  if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
     <SummarySection title={t('Runtime')}>
-      {owned && runtime ? (
+      {owned && runtime && provider !== 'mexerica-engine' ? (
         <RuntimeSelector {...runtime} asRow rowFooter={usage(runtime)} />
       ) : (
         <SummaryRow
@@ -63,6 +72,20 @@ export function BotRuntimeSection({
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
+      {runtimeId &&
+        (provider === 'opencode' || provider === 'pi' || provider === 'mexerica-engine') && (
+          <EngineChoice
+            key={runtimeId}
+            teamId={teamId}
+            bot={bot}
+            runtimeId={runtimeId}
+            owned={owned}
+            returnRuntimeId={listed?.engineReturnRuntimeId}
+            embeddedBot={provider === 'mexerica-engine'}
+            disabled={runtime?.selectDisabled || model.saving}
+            model={model.data?.options.find((option) => option.kind === 'model')?.currentValue}
+          />
+        )}
       <ModelSelector
         control={model}
         disabled={!owned}

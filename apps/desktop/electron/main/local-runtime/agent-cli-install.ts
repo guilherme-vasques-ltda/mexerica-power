@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import path from 'node:path'
 
 import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { verifyNpmTarget } from '../mexerica/engine/external.ts'
 
 import {
   envValue,
@@ -142,13 +144,16 @@ export function installCommand(provider: Installable, env: NodeJS.ProcessEnv): C
   const pkg = NPM_PACKAGE[provider as keyof typeof NPM_PACKAGE]
 
   // Into ~/.local, where findAgentCli already looks: the user's own npm prefix may not be on PATH.
-  if (npm)
+  if (npm) {
+    verifyNpmTarget(provider, npm, pkg, env)
+
     return cmdShell(npm, [
       'install',
       '-g',
       ...(windows ? [] : ['--prefix', path.join(homeOf(env), '.local')]),
       pkg,
     ])
+  }
   // Without Node.js, Windows gets Codex from the ChatGPT app, which ships codex.exe.
   const winget = windows && provider === 'codex' ? onPath('winget', env) : null
 
@@ -190,18 +195,19 @@ export function installAgentCli(
   return install
 }
 
-function runAgentCliInstall(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): Promise<void> {
+async function runAgentCliInstall(
+  provider: LocalAgentProvider,
+  env: NodeJS.ProcessEnv,
+): Promise<void> {
   const installable = (INSTALLABLE as readonly string[]).includes(provider)
   const command = installable ? installCommand(provider as Installable, env) : null
 
   // Only the npm installs can find nothing to run: this computer has no Node.js.
   if (!command)
-    return Promise.reject(
-      new Error(
-        process.platform === 'win32' && WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS.includes(provider)
-          ? `${LOCAL_AGENT_NAMES[provider]} runs as a local runtime on macOS and Linux.`
-          : 'Install Node.js from https://nodejs.org there, then try again.',
-      ),
+    throw new Error(
+      process.platform === 'win32' && WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS.includes(provider)
+        ? `${LOCAL_AGENT_NAMES[provider]} runs as a local runtime on macOS and Linux.`
+        : 'Install Node.js from https://nodejs.org there, then try again.',
     )
 
   return (provider === 'minimax' ? checkMinimaxNode(env) : Promise.resolve()).then(() =>

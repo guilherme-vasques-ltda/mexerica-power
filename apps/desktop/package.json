@@ -190,7 +190,9 @@
         "from": "build/local-runtime/${platform}-${arch}",
         "to": "local-runtime",
         "filter": [
-          "**/*"
+          "**/*",
+          "!mexerica-engine{,/**}",
+          "!engine-inventory.json"
         ]
       },
       {

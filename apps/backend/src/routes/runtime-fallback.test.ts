@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -102,4 +103,13 @@ test('null clears a fallback; an agent cannot be its own', async () => {
   expect(documents.size).toBe(0)
   expect((await put(LAPTOP, LAPTOP)).status).toBe(400)
   expect((await put(LAPTOP, 3)).status).toBe(400)
+})
+
+test('a Bot engine is selected individually, in either direction', async () => {
+  const engine = 'local_owner_laptop_mexerica-engine_engine-61e90c5b-1c7d-4ed1-946a-8818dd75278a'
+
+  expect((await put(LAPTOP, engine)).status).toBe(409)
+  expect((await put(engine, LAPTOP)).status).toBe(409)
+  expect(documents.size).toBe(0)
+  expect((await put(engine, null)).status).toBe(200)
 })

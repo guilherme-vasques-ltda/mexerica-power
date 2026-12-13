@@ -48,13 +48,14 @@ test('error reports carry the English text with the brand name', () => {
   assert.equal(sourceText(t('Send to Nuphos')), 'Send to Mexerica')
 })
 
-test("the engine shows as the product's own, with no OpenCode", () => {
+test('external programs keep their names alongside the included engine', () => {
+  assert.equal(brandText('OpenCode or Mexerica Engine'), 'OpenCode or Mexerica Engine')
   assert.equal(
     brandText('Opens OpenCode’s sign-in on {box}.'),
-    'Opens Mexerica Engine’s sign-in on {box}.',
+    'Opens OpenCode’s sign-in on {box}.',
   )
-  assert.equal(brandText('OpenCode providers'), 'Mexerica Engine providers')
-  assert.equal(brandText('OpenCode Zen'), 'Mexerica Engine')
+  assert.equal(brandText('OpenCode providers'), 'OpenCode providers')
+  assert.equal(brandText('OpenCode Zen'), 'OpenCode Zen')
   assert.equal(brandText('OpenCode/Big Pickle'), 'OpenCode/Big Pickle')
 })
 

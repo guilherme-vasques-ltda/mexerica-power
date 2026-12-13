@@ -246,7 +246,8 @@ impl Api {
     }
 
     pub async fn runtimes(&self, team: &str) -> Result<Vec<Value>, ApiError> {
-        let v = self.call(Method::GET, &format!("/teams/{team}/agent-runtimes"), &[], None).await?;
+        let query = [("mexericaEngine", "1")];
+        let v = self.call(Method::GET, &format!("/teams/{team}/agent-runtimes"), &query, None).await?;
         Ok(v["runtimes"].as_array().cloned().unwrap_or_default())
     }
 

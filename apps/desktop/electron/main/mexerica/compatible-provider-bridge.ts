@@ -112,6 +112,15 @@ export async function startCompatibleProviderBridge(connection: Connection) {
   const control = token()
   let origin: string
 
+  const localSession = () => {
+    if (sessions.size >= 256) throw new Error('Too many provider sessions.')
+    const session = token()
+
+    sessions.set(session, new AbortController())
+
+    return session
+  }
+
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host || request.headers.origin) {
       return fail(response, 403)
@@ -119,12 +128,10 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     if (request.url === '/session' && request.headers.authorization === `Bearer ${control}`) {
       if (request.method === 'POST') {
         if (sessions.size >= 256) return fail(response, 429)
-        const session = token()
-        const lifetime = new AbortController()
+        const session = localSession()
 
-        sessions.set(session, lifetime)
         response.once('close', () => {
-          lifetime.abort()
+          sessions.get(session)?.abort()
           sessions.delete(session)
         })
         response.writeHead(201, { 'content-type': 'application/json', 'cache-control': 'no-store' })
@@ -214,6 +221,7 @@ export async function startCompatibleProviderBridge(connection: Connection) {
   return {
     origin: origin!,
     control,
+    localSession,
     close: () => {
       for (const session of sessions.values()) session.abort()
       sessions.clear()

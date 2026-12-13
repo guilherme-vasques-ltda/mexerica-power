@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
@@ -5,6 +6,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
+import { engineDetails } from '../../mexerica/engine/settings'
 
 import { agentDisplayName, agentOffline, agentRunsOn } from './agentPresentation'
 import { QUOTA_LABEL_CLASS, STATUS_DOT } from './runtimePresentation'
@@ -120,6 +122,7 @@ export function AgentUsageRow({
   onSelect: (runtimeId: string) => void
 }) {
   const thisComputer = useThisComputer()
+  const engine = engineDetails(instance)
   const me = useCurrentUser()?.id
   // Only the computer's owner can ask it which token the runtime reads.
   const vault = useRuntimeVaultToken(teamId, instance, instance.local?.ownerUserId === me)
@@ -142,6 +145,11 @@ export function AgentUsageRow({
             <span className="max-w-full truncate text-[13px] font-medium text-main">
               {agentDisplayName(instance)}
             </span>
+            {engine && (
+              <span className="text-[11.5px] leading-[14px] text-tertiary [overflow-wrap:anywhere]">
+                {engine.description}
+              </span>
+            )}
             {vault && (
               <span
                 className={clsx(

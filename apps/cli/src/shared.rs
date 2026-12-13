@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use crate::api::Api;
 use crate::config::{self, Prefs};
+use crate::mexerica::{engine, lang};
 use crate::render::clean;
 
 pub const ADD_AGENT_HINT: &str =
@@ -50,7 +51,14 @@ pub fn find(items: &[Value], wanted: &str, what: &str) -> Result<Value> {
         v["id"] == wanted || ["name", "label"].iter().any(|k| v[*k].as_str().is_some_and(|s| s.to_lowercase() == lower))
     };
     match items.iter().find(|v| matches(v)) {
-        Some(item) => Ok(item.clone()),
+        Some(item) => {
+            if what == "runtime" {
+                if let Some(message) = engine::choice_error(item) {
+                    bail!(message);
+                }
+            }
+            Ok(item.clone())
+        }
         None => {
             let names: Vec<String> = items.iter().map(label).collect();
             bail!("No {what} named '{}'. Choose one of: {}", clean(wanted), names.join(", "))
@@ -59,7 +67,13 @@ pub fn find(items: &[Value], wanted: &str, what: &str) -> Result<Value> {
 }
 
 pub fn label(item: &Value) -> String {
-    clean(item["name"].as_str().or(item["label"].as_str()).or(item["provider"].as_str()).unwrap_or("?"))
+    clean(
+        item["name"]
+            .as_str()
+            .or(item["label"].as_str())
+            .or_else(|| item["provider"].as_str().map(engine::provider_name))
+            .unwrap_or("?"),
+    )
 }
 
 pub fn active_runtimes(list: Vec<Value>) -> Vec<Value> {
@@ -73,19 +87,21 @@ fn usable(runtime: &Value) -> bool {
 /// The last runtime picked in this team, else the desktop's default: the
 /// first of my own computers, then the first Cloud agent.
 pub fn default_runtime(runtimes: &[Value], prefs: &Prefs, team_id: &str, me_id: &str) -> Option<Value> {
+    let choices = || runtimes.iter().filter(|r| !engine::embedded(r));
     prefs
         .runtime_ids
         .get(team_id)
-        .and_then(|id| runtimes.iter().find(|r| r["id"] == id.as_str()))
+        .and_then(|id| choices().find(|r| r["id"] == id.as_str()))
         .or_else(|| {
-            runtimes.iter().filter(|r| usable(r)).find(|r| r["kind"] == "local" && r["local"]["ownerUserId"] == me_id)
+            choices().filter(|r| usable(r)).find(|r| r["kind"] == "local" && r["local"]["ownerUserId"] == me_id)
         })
-        .or_else(|| runtimes.iter().filter(|r| usable(r)).find(|r| r["kind"] != "local"))
+        .or_else(|| choices().filter(|r| usable(r)).find(|r| r["kind"] != "local"))
         .cloned()
 }
 
 pub fn runtime_detail(runtime: &Value) -> String {
-    let mut detail = if runtime["kind"] == "local" { "local" } else { "cloud" }.to_string();
+    let mut detail = engine::detail(runtime, lang::current())
+        .unwrap_or_else(|| if runtime["kind"] == "local" { "local" } else { "cloud" }.to_string());
     if !usable(runtime) {
         detail.push_str(" · not ready");
     }

@@ -2,6 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { deviceAppsPreloadApi } from './device-apps-preload'
+import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
@@ -240,6 +241,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
     mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
+    ...enginePreload,
     mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
     mexericaConnectComputer: () => ipcRenderer.invoke('agent:mexericaConnectComputer'),
     mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
@@ -247,8 +249,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
     mexericaConnectAiUnlink: (instanceId: string) =>
       ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
-    mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
-      ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
+    mexericaModelCheck: (input: unknown) => ipcRenderer.invoke('agent:mexericaModelCheck', input),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),

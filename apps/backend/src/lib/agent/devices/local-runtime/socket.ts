@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto'
 
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 
+import { ENGINE, engineRefusal } from '@/mexerica/engine/report'
+
 import { parseLocalRuntimeUrl, purposeFromProtocols } from './address'
 import { tunnelBus } from './bus'
 import { runtimePresenceStore } from './presence'
@@ -72,6 +74,7 @@ function refusal(status: LocalRuntimeStatus | undefined, target: DeviceStreamTar
   const capability = CAPABILITY[target.purpose]
 
   if (capability && status?.[capability] !== true) return 'capability_missing'
+  if (target.provider === ENGINE) return engineRefusal(status?.mexericaEngine, target)
   if (
     target.instanceId !== undefined &&
     !status?.instances?.some(
@@ -207,6 +210,7 @@ export class DeviceRuntimeSocket {
    */
   private moved(presence: LocalRuntimePresence | null): boolean {
     if (!presence || presence.conn === this.conn || this.readyState !== CONNECTING) return false
+    if (this.target.provider === ENGINE && refusal(presence.status, this.target)) return false
     this.openOn(presence.conn).catch((error: unknown) => {
       this.fail('send', 'error', error)
     })

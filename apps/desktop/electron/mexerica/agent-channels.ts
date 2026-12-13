@@ -1,5 +1,6 @@
 import { adminChannels } from './admin'
 import { connectAiChannels } from './connect-ai'
+import { engineChannels } from './engine-choice'
 import { deviceAppsChannels } from './device-apps'
 import { deviceAppsLocalChannels } from './device-apps-local'
 import { messageQueueChannels } from './message-queue'
@@ -11,6 +12,7 @@ export const mexericaAgentChannels = {
   ...adminChannels,
   ...reactionChannels,
   ...connectAiChannels,
+  ...engineChannels,
   ...deviceAppsChannels,
   ...deviceAppsLocalChannels(),
 }

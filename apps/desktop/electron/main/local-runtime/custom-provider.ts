@@ -142,7 +142,7 @@ function writeCustomProvider(
   writeProviderSettings(userDir, value ? { ...others, [provider]: value } : others)
 }
 
-const compatibleStore = (store: KeyStore, dir: string) =>
+export const compatibleStore = (store: KeyStore, dir: string) =>
   compatibleCredentials(
     store,
     providerAccount(dir, 'opencode'),

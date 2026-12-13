@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** Every agent a runtime can run; the identifier is also the image variant. */
 export const OPENAB_PROVIDERS = [
   'claude-code',
@@ -14,7 +15,8 @@ export const OPENAB_PROVIDERS = [
   'custom',
 ] as const
 
-export type OpenAbProvider = (typeof OPENAB_PROVIDERS)[number]
+// The embedded agent is addressable only on its owner's computer, never a team default or image.
+export type OpenAbProvider = (typeof OPENAB_PROVIDERS)[number] | 'mexerica-engine'
 
 /** The agents a runtime image is published for: Pi, Cursor, CodeBuddy, MiniMax and the custom agent run only on a computer. */
 export const IMAGE_PROVIDERS = OPENAB_PROVIDERS.filter(
@@ -34,6 +36,12 @@ const PROVIDERS: Record<
     label: 'Antigravity',
     errorPrefix: 'antigravity',
     short: 'antigravity',
+    shim: true,
+  },
+  'mexerica-engine': {
+    label: 'Mexerica Engine',
+    errorPrefix: 'mexerica_engine',
+    short: 'mexerica-engine',
     shim: true,
   },
   opencode: { label: 'OpenCode', errorPrefix: 'opencode', short: 'opencode', shim: true },

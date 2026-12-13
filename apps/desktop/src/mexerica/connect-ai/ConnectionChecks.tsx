@@ -1,0 +1,128 @@
+import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
+import { t } from '../../i18n'
+import { inputClasses } from '../../views/settings/styles'
+
+import { Field } from './ConnectAiParts'
+import { StatusLine } from './StatusLine'
+
+import type { useConnectionChecks } from './verifyKey'
+
+export function ConnectionChecks({
+  checks,
+  other,
+  name,
+  model,
+  choose,
+  saving,
+}: {
+  checks: ReturnType<typeof useConnectionChecks>
+  other: boolean
+  name: string
+  model: string
+  choose: (value: string) => void
+  saving: boolean
+}) {
+  const { results, ready, check, busy, selected, usable, protocol, setCustom } = checks
+  const disabled = busy || saving
+  const listed = results.models ?? []
+  const change = (value: string) => {
+    checks.clearTool()
+    choose(value)
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {other && (
+        <Field label={t('Protocol')}>
+          <AppSelect
+            ariaLabel={t('Protocol')}
+            disabled={disabled}
+            value={protocol}
+            onValueChange={(value) => {
+              setCustom(value === 'anthropic-messages' ? value : 'openai-chat')
+            }}
+            options={[
+              { value: 'openai-chat', label: t('OpenAI Chat Completions') },
+              { value: 'anthropic-messages', label: t('Anthropic Messages') },
+            ]}
+          />
+        </Field>
+      )}
+      <p className="text-xs text-secondary">
+        {t('Fetch models and test your key before saving. Testing tools is optional.')}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="neutral"
+          disabled={!ready || disabled}
+          onClick={() => void check('list')}
+        >
+          {t('Fetch models')}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="neutral"
+          disabled={!ready || disabled}
+          onClick={() => void check('key')}
+        >
+          {t('Test key')}
+        </Button>
+      </div>
+      <StatusLine
+        status={results.list}
+        name={name}
+        success={t('{count} models listed by {name}.', { count: listed.length, name })}
+      />
+      <StatusLine status={results.key} name={name} success={t('Key accepted')} />
+      {listed.length > 0 && (
+        <Field label={t('Model')}>
+          <AppSelect
+            ariaLabel={t('Model')}
+            disabled={disabled}
+            placeholder={t('Select model')}
+            value={selected}
+            onValueChange={change}
+            options={listed.map((id) => ({ value: id, label: id }))}
+          />
+        </Field>
+      )}
+      {!listed.length && (other || results.models) && (
+        <Field
+          label={t('Model (optional)')}
+          hint={
+            results.models
+              ? t('The provider returned no models. Enter a model name or try again.')
+              : t('Leave it empty to use the models the AI lists.')
+          }
+        >
+          <input
+            spellCheck={false}
+            disabled={disabled}
+            value={model}
+            maxLength={200}
+            onChange={(event) => change(event.target.value.trim())}
+            className={inputClasses}
+          />
+        </Field>
+      )}
+      <Button
+        type="button"
+        size="sm"
+        variant="neutral"
+        disabled={!ready || disabled || !usable || results.key === 'key'}
+        onClick={() => void check('tools')}
+      >
+        {t('Test tools')}
+      </Button>
+      <StatusLine
+        status={results.tools}
+        name={name}
+        success={t('The model requested the test tool. No tool was run.')}
+      />
+    </div>
+  )
+}

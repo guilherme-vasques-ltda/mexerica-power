@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -202,7 +203,7 @@ test(
     writeFileSync(connections, JSON.stringify([{ id: 'openai', connections: [{ type: 'env' }] }]))
     await assert.rejects(
       instances.request({ method: 'reset', instanceId: agent.instanceId }, 'alice'),
-      /Mexerica Engine still holds provider credentials/,
+      /OpenCode still holds provider credentials/,
     )
     await new Promise((resolve) => setImmediate(resolve))
     assert.deepEqual(events, ['stop', 'start'])

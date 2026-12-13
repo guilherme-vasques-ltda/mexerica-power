@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the minimax/custom providers add their lines */
 import { z } from 'zod'
+import { engineReport } from '@/mexerica/engine/report'
 import { boxMetricsSchema } from '../metrics-schema'
 import { localUsageSchema } from './usage-schema'
 import type { TunnelPurpose } from './tunnel-purpose'
@@ -19,7 +20,7 @@ export const LOCAL_AGENT_PROVIDERS = [
   'minimax',
   'custom',
 ] as const
-export type LocalAgentProvider = (typeof LOCAL_AGENT_PROVIDERS)[number]
+export type LocalAgentProvider = (typeof LOCAL_AGENT_PROVIDERS)[number] | 'mexerica-engine'
 
 const controlChoicesSchema = z
   .array(
@@ -77,6 +78,7 @@ export const localModelCatalogSchema = z.object({
 })
 /** One agent the computer is running right now; absent from `agents` when it is not. */
 const localAgentStatusSchema = z.object({
+  engineOrigin: z.literal('external').optional().catch(undefined),
   cli: z.object({
     installed: z.boolean(),
     loggedIn: z.boolean().nullable(),
@@ -119,6 +121,7 @@ export type AgentInstance = z.infer<typeof agentInstanceSchema>
 export const localAgentInstanceStatusSchema = localAgentStatusSchema.merge(agentInstanceSchema)
 export type LocalAgentInstanceStatus = z.infer<typeof localAgentInstanceStatusSchema>
 export const localRuntimeStatusSchema = z.object({
+  mexericaEngine: engineReport.optional().catch(undefined),
   agentInstances: z.boolean().optional(),
   /** The computer's own agents it lists, each removable for good, running or not; it reports
    *  only these. Without it, every installed CLI's default agent (#6501). */

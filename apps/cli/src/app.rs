@@ -28,6 +28,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::api::{Api, ApiError, Method, StreamEvent};
 use crate::config::{self, Prefs};
+use crate::mexerica::engine;
 use crate::render::{self, dim, Markdown};
 use crate::shared::{self, current_name, option_of_kind};
 use crate::transcript::{self as tx, is_tool, is_tool_settled, part_type, parts, role, tool_state};
@@ -47,7 +48,7 @@ const PROVIDERS: &[(&str, &str)] = &[
     ("codex", "Codex"),
     ("grok", "Grok Build"),
     ("antigravity", "Antigravity"),
-    ("opencode", "Mexerica Engine"),
+    ("opencode", "OpenCode"),
     ("hermes", "Hermes Agent"),
     ("dsh", "DeepSeek Harness"),
     ("pi", "Pi"),
@@ -691,8 +692,7 @@ impl App {
     }
 
     fn agent_label(&self) -> String {
-        let runtime = self.runtime.as_ref().and_then(|r| r["label"].as_str().or(r["provider"].as_str()));
-        render::clean(runtime.unwrap_or("default runtime"))
+        self.runtime.as_ref().map(shared::label).unwrap_or_else(|| "default runtime".into())
     }
 
     /// The conversation's title on the left, the team on the right.
@@ -1429,6 +1429,9 @@ impl App {
     /// `l` on Agents: signs a Cloud or self-hosted agent in to its provider
     /// account. A just-created agent is waited for until it answers.
     fn sign_in_agent(&mut self, runtime: Value) {
+        if let Some(message) = engine::choice_error(&runtime) {
+            return self.notice = Some(message);
+        }
         let label = shared::label(&runtime);
         if runtime["kind"] == "local" {
             return self.notice =
@@ -1509,6 +1512,9 @@ impl App {
     }
 
     fn choose_runtime(&mut self, runtime: Value) {
+        if let Some(message) = engine::choice_error(&runtime) {
+            return self.notice = Some(message);
+        }
         let team = self.team_id();
         if self.is_new {
             if let Some(id) = runtime["id"].as_str() {

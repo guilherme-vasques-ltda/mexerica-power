@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from '@/lib/agent/db/shared'
 import { runtimeLabel, runtimeProvider } from '@/lib/claude-code-preview/runtime-provider'
 import { logError, logEvent } from '@/lib/observability'
@@ -20,6 +21,7 @@ import type { RequestOrigin } from '@/lib/request-origin'
 
 function reportedToggles(status: LocalRuntimeStatus) {
   return {
+    ...(status.mexericaEngine ? { mexericaEngine: status.mexericaEngine } : {}),
     ...(typeof status.autoInstall === 'boolean' ? { autoInstall: status.autoInstall } : {}),
     ...(status.memoryProtection ? { memoryProtection: status.memoryProtection } : {}),
   }

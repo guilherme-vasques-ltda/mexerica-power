@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The card that leads a Bot's details, as Desktop's Bot details panel has it
@@ -60,9 +61,18 @@ struct BotRuntimeCard: View {
     var onMove: (RuntimeInstance) -> Void
     @Environment(AgentStore.self) private var store
 
+    private var installation: RuntimeInstance? {
+        guard store.selectedTeam?.id == bot.teamId else { return nil }
+        return store.runtimes.first { $0.id == bot.runtimeId }
+    }
+
+    private var canChoose: Bool {
+        bot.ownsChat && bot.agentRuntime != "mexerica-engine" && installation?.provider != .mexericaEngine
+    }
+
     var body: some View {
         SummaryCard("Runtime", trailing: usage) {
-            if bot.ownsChat {
+            if canChoose {
                 NavigationLink {
                     RuntimePicker(session: bot, onMove: onMove, detent: .constant(.large), pushed: true)
                 } label: { row("Runtime", bot.runtimeName(in: store), opens: true) { runtimeMark } }
@@ -71,7 +81,10 @@ struct BotRuntimeCard: View {
                 row("Runtime", bot.runtimeName(in: store), opens: false) { runtimeMark }
                     .accessibilityIdentifier("bot-details-runtime")
             }
-            if bot.ownsChat {
+            if let engine = installation?.engineDescription {
+                Text(engine).font(.footnote).foregroundStyle(Theme.muted)
+            }
+            if canChoose {
                 NavigationLink {
                     ModelSettingsSheet(session: bot, pushed: true)
                 } label: { row("Model", bot.modelTitle, opens: true) { LucideIcon("cpu", size: 14).foregroundStyle(Theme.body) } }

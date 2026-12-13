@@ -6,13 +6,19 @@ import { useState } from 'react'
 
 import { api } from '../../api'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Button } from '../../components/ui/button'
 import { InlineRename } from '../../components/ui/inline-rename'
 import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
+import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { agentTier } from '../../lib/agentName'
 import { queryKeys } from '../../lib/query/keys'
 import { useRuntimeStatusQuery } from '../../lib/query/runtime'
 import { RuntimeCardIcon } from '../../mexerica/connect-ai/RuntimeCardIcon'
+import { CONNECT_AI_SECTION } from '../../mexerica/connect-ai/settings-nav'
+import { engineDetails } from '../../mexerica/engine/settings'
+import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 import { agentProvider } from '../../types/runtime'
 
 import { AgentAddedBy, AgentSignedInBy } from './AgentAddedBy'
@@ -58,7 +64,9 @@ export function RuntimeInstanceCard({
     teamId,
     enabled: instance.local !== undefined,
   }).list?.devices.find((device) => device.deviceId === instance.local?.deviceId)
-  const manages = managesRuntime(instance, computer, isAdmin)
+  const here = useThisComputer()
+  const engine = engineDetails(instance)
+  const manages = !engine?.embedded && managesRuntime(instance, computer, isAdmin)
   const { signIn, usage } = useVaultCard(teamId, instance, manages, quota)
   const [editing, setEditing] = useState(false)
   const [confirmRemoval, setConfirmRemoval] = useState(false)
@@ -142,11 +150,15 @@ export function RuntimeInstanceCard({
                 </span>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs text-tertiary">
-              {agentProvider(instance.provider).label}
+            <p
+              className={clsx('mt-0.5 text-xs text-tertiary', engine ? 'break-words' : 'truncate')}
+            >
+              {engine?.description ?? agentProvider(instance.provider).label}
               {agentProvider(instance.provider).preview && <PreviewTag />}
               {instance.local && <span> · {instance.local.deviceLabel}</span>}
-              {runtime?.runtimeVersion && <span> · v{runtime.runtimeVersion}</span>}
+              {!instance.local?.engine && runtime?.runtimeVersion && (
+                <span> · v{runtime.runtimeVersion}</span>
+              )}
             </p>
             {instance.local?.addedBy && (
               <AgentAddedBy teamId={teamId} addedBy={instance.local.addedBy} />
@@ -239,6 +251,7 @@ export function RuntimeInstanceCard({
                 busy={busy}
               />
             ) : (
+              !engine?.embedded &&
               (hosted || runtime?.apiKey) &&
               enabled &&
               runtime &&
@@ -254,9 +267,23 @@ export function RuntimeInstanceCard({
             <div className="px-5 py-6">
               <RuntimeUsageSection quota={usage} />
             </div>
-            <div className="px-5 py-6">
-              <RuntimeFallbackPicker teamId={teamId} instance={instance} canEdit={canEdit} />
-            </div>
+            {engine?.embedded ? (
+              agentTier(instance, here) === 'local' && (
+                <div className="px-5 py-4">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => requestSettingsSection(CONNECT_AI_SECTION)}
+                  >
+                    {t('Connect your AI')}
+                  </Button>
+                </div>
+              )
+            ) : (
+              <div className="px-5 py-6">
+                <RuntimeFallbackPicker teamId={teamId} instance={instance} canEdit={canEdit} />
+              </div>
+            )}
             <div className="px-5 py-6">
               <RuntimeOverview instance={instance} runtime={runtime} statusError={statusError} />
             </div>

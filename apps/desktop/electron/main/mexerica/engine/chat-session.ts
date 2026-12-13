@@ -1,0 +1,100 @@
+import { randomUUID } from 'node:crypto'
+
+import { unavailable } from './bindings.ts'
+import { fields } from './chat-tools.ts'
+import { chatTurn } from './chat-turn.ts'
+
+import type { Runtime } from './chat-turn.ts'
+import type { EngineHost } from './host.ts'
+
+type Fields = Record<string, unknown>
+export type Session = {
+  id: string
+  scope: string
+  owner?: symbol
+  epoch: string
+  revision: number
+  active?: ReturnType<typeof chatTurn>
+  lastOutcome?: { result: { stopReason: string } } | { error: { message: string } }
+}
+
+export function startSession(id: string, scope: string): Session {
+  return { id, scope, epoch: randomUUID(), revision: 0 }
+}
+
+export function snapshot(session: Session) {
+  const busy = Boolean(session.active)
+
+  return {
+    sessionId: session.id,
+    schemaVersion: 2,
+    state: busy ? 'active' : 'idle',
+    phase: busy ? 'working' : 'idle',
+    label: busy ? 'Working…' : 'Ready',
+    actions: { send: !busy, cancel: busy, steer: false, reply: false },
+    epoch: session.epoch,
+    revision: session.revision,
+    tools: [],
+    requests: [],
+    lastOutcome: session.lastOutcome,
+  }
+}
+
+type Request = {
+  host: EngineHost
+  instanceId: string
+  runtime: Runtime
+  session: Session
+  requestId: number
+  params: Fields
+  notify: (method: string, params: Fields) => void
+}
+
+export async function prompt({
+  host,
+  instanceId,
+  runtime,
+  session,
+  requestId,
+  params,
+  notify,
+}: Request) {
+  if (session.active) throw unavailable()
+  const turn = chatTurn(runtime, instanceId, session, params)
+  const sessionId = session.id
+  const send = (update: Fields) => notify('session/update', { sessionId, update })
+  const pushState = () => {
+    session.revision++
+    send({ sessionUpdate: 'runtime_state', snapshot: snapshot(session) })
+  }
+  const text = (part: string) => {
+    send({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: part } })
+  }
+
+  const finish = (stopReason: string) => {
+    const result = { stopReason }
+
+    session.lastOutcome = { result }
+
+    return result
+  }
+
+  session.active = turn
+  session.lastOutcome = undefined
+  try {
+    if (fields(params._meta)['ai.nuphos/acknowledgePrompt'] === true)
+      notify('_openab/session/prompt_accepted', { sessionId, requestId })
+    pushState()
+    await host.turn(instanceId, { ...turn.request, text })
+
+    return finish('end_turn')
+  } catch {
+    if (turn.request.signal.aborted) return finish('cancelled')
+    session.lastOutcome = { error: { message: 'Request failed' } }
+    throw unavailable()
+  } finally {
+    turn.cancel()
+    if (session.active === turn) session.active = undefined
+    pushState()
+  }
+}

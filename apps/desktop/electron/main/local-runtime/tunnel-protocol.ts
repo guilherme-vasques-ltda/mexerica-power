@@ -57,6 +57,7 @@ export function parseFrame(raw: unknown): BackendFrame | null {
 
 /** Lists only the agents running right now; the owner sees exactly these. */
 export type LocalRuntimeTunnelStatus = {
+  mexericaEngine?: { vps?: boolean; profiles: { instanceId: string }[] }
   agents: Partial<
     Record<
       LocalAgentProvider,

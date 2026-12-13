@@ -211,7 +211,12 @@ test('advertises support for role avatars', async () => {
   })
 
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ roleAvatars: true, channelReplyFailures: true })
+  expect(await response.json()).toEqual({
+    roleAvatars: true,
+    mexericaEngine: 1,
+    mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
+    channelReplyFailures: true,
+  })
 })
 
 test('a legacy editor echo preserves the stored role; a face without a tint is a choice', async () => {

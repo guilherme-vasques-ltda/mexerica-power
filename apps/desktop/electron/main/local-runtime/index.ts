@@ -21,6 +21,16 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
+import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
+import { selectionCatalog } from '../mexerica/engine/catalog.ts'
+import { engineTransport } from '../mexerica/engine/transport.ts'
+import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
+import { reserveEngine } from '../mexerica/engine/external.ts'
+import { engineKeyStore } from '../mexerica/engine/windows-store.ts'
+import { EngineHost } from '../mexerica/engine/host.ts'
+import { engineDirectory } from '../mexerica/engine/location.ts'
+import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
+import { engineManaged } from '../mexerica/engine/managed.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -51,6 +61,7 @@ import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
+import type { ImageConnections } from '../mexerica/image-connections.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -69,6 +80,7 @@ function bundleRoot(): string {
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
 // A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
+const imageConnections: ImageConnections = {}
 const providerKeys: KeyStore = secureStorageEnabled()
   ? keychainFor(PROVIDER_KEYCHAIN_SERVICE)
   : {
@@ -110,6 +122,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   readCliCache: (userId) => readCliCache(dataDir(), userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
   onChange: broadcastState,
+  onInstanceRemoved: async (owner, instanceId) => {
+    if (owner === controller.state().userId) await refreshBorrowed(engineCatalog, instanceId)
+  },
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>
@@ -164,6 +179,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       connectStorage: () => new BotStorageDeviceStream(),
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
+        if ((provider as string) === 'mexerica-engine')
+          return instanceId &&
+            engineCatalog?.current()?.profiles.some((p) => p.ready && p.instanceId === instanceId)
+            ? (transport?.open(purpose, instanceId) ?? null)
+            : null
+        if (instanceId?.startsWith('engine-')) return null
         const running = runtime(provider, instanceId)
 
         if (!running) return null
@@ -174,7 +195,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status,
+      status: () => engineAnnouncement(status(), engineCatalog),
       onChange,
       ...macScreen.deps(status, () => controller.state().userId, instances),
     })
@@ -183,6 +204,53 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   },
   log: logLocalTool,
 })
+
+// Reserve the local engine before starting any external updates, even if its file is missing.
+const engineDir = engineDirectory(app, process.resourcesPath, devBuild())
+
+function engineIdentity() {
+  const { userId, token, api } = authSession.context()
+
+  return token && userId && userId === controller.state().userId
+    ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
+    : null
+}
+const engineKeys = engineKeyStore(providerKeys)
+const engineFile = engineDir && reserveEngine(engineDir)
+
+export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
+export const embeddedEngine =
+  !engineFile || engineIssue
+    ? undefined
+    : new EngineHost({
+        root: dataDir(),
+        file: engineFile,
+        keys: engineKeys,
+        cards: engineCards(dataDir(), providerKeys, (owner) =>
+          authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
+        ),
+        managed: engineManaged(() => authSession.context()),
+        identity: engineIdentity,
+      })
+export const engineCatalog =
+  app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
+    ? selectionCatalog({
+        connections: imageConnections,
+        host: embeddedEngine,
+        file: engineFile,
+        root: dataDir(),
+        keys: engineKeys,
+        identity: engineIdentity,
+        notify: () => tunnel?.sendStatus(),
+      })
+    : undefined
+const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
+
+function closeEngine() {
+  engineCatalog?.reset()
+  transport?.close()
+  embeddedEngine?.close()
+}
 
 // The tunnel status names the app's update: announce a change, not every progress tick.
 let announcedApp = ''
@@ -194,6 +262,12 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
+
+export const commitLocalAgent = (instanceId: string) =>
+  controller.instanceRequest({ method: 'commit', instanceId })
+
+export const discardLocalAgent = (instanceId: string) =>
+  controller.instanceRequest({ method: 'remove', instanceId })
 
 export const adoptLocalAgent = (provider: unknown) =>
   controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
@@ -246,8 +320,11 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
+    closeEngine()
     mexericaAi.follow(account.token ? account.userId : null)
-    void controller.setUser(userId)
+    void controller.setUser(userId).then(() => {
+      if (userId) void engineCatalog?.refresh().catch(() => {})
+    })
   }
 
   authSession.subscribe(follow)
@@ -261,6 +338,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
+  closeEngine()
   mexericaAi.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()
@@ -296,7 +374,11 @@ export async function setLocalCustomProvider(
   value: unknown,
   instanceId?: unknown,
 ): Promise<LocalRuntimeState> {
-  await providers.set(provider, value, instanceId)
+  try {
+    await providers.set(provider, value, instanceId)
+  } finally {
+    if (provider === 'opencode') await refreshBorrowed(engineCatalog, instanceId)
+  }
 
   return getLocalRuntimeState()
 }

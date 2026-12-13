@@ -9,6 +9,8 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
+import { newBotBinding } from '../../mexerica/engine/newBot'
+import { useBotVps } from '../../mexerica/engine/useBotVps'
 import {
   clearConnectOnLanding,
   clearFirstBotDraft,
@@ -236,12 +238,17 @@ function NewBotForm({
   } | null>(null)
   const channel = useRef<string | null>(null)
   const creating = useRef(false)
-  // The Bot runs where a new chat would, so it is ready the moment it opens.
   const {
-    newConversationRuntime: runtime,
+    botComputer,
+    newConversationSessionConfig: pick,
+    newConversationRuntime: current,
+    runtimeInstances,
     runtimeInstancesLoading: loading,
     runtimeInstancesError: runtimeError,
-  } = useNewConversationRuntime(teamId)
+  } = useNewConversationRuntime(teamId, 'bot')
+  const vps = useBotVps(runtimeInstances, current, busy || Boolean(createdBot))
+  const runtime = vps.selected ?? current
+  const model = vps.selected ? vps.selected.local?.engine?.model : pick.model
 
   const resume = useStableCallback(() => void create())
   const resumed = useRef(0)
@@ -256,7 +263,7 @@ function NewBotForm({
   async function create() {
     const title = name.trim()
 
-    if (!title || creating.current || loading) return
+    if (!title || creating.current || loading || vps.missing) return
     if (runtimeError) {
       toast.apiError(t('Could not load runtimes'), runtimeError)
 
@@ -281,9 +288,7 @@ function NewBotForm({
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(runtime
-            ? { runtimeId: runtime.id, agentRuntime: runtime.provider, runtimeLabel: runtime.label }
-            : {}),
+          ...(await newBotBinding(teamId, runtime, botComputer, model)),
         }))
 
       setCreatedBot(bot)
@@ -318,9 +323,10 @@ function NewBotForm({
         onBackgroundChange={setBackground}
         busy={busy}
         identityLocked={Boolean(createdBot)}
-        disabled={loading}
+        disabled={loading || vps.missing}
         submitLabel={createdBot ? t('Retry setup') : t('Create')}
       >
+        {vps.picker}
         <div className="space-y-1.5">
           <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-secondary">
             <Checkbox
