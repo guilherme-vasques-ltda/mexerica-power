@@ -120,8 +120,7 @@ export class EngineHost {
     const { binding, check } = profile
 
     if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
-    if (turn && (binding.kind === 'managed') !== Boolean(turn.grant)) throw unavailable()
-    const connection = await resolveBinding(this.options, profile.identity, binding, turn?.grant)
+    const connection = await resolveBinding(this.options, profile.identity, binding, turn)
 
     check()
 

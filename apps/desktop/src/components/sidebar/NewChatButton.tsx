@@ -10,6 +10,7 @@ import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
 import { newBotBinding } from '../../mexerica/engine/newBot'
+import { useBotVps } from '../../mexerica/engine/useBotVps'
 import {
   clearConnectOnLanding,
   clearFirstBotDraft,
@@ -240,10 +241,14 @@ function NewBotForm({
   const {
     botComputer,
     newConversationSessionConfig: pick,
-    newConversationRuntime: runtime,
+    newConversationRuntime: current,
+    runtimeInstances,
     runtimeInstancesLoading: loading,
     runtimeInstancesError: runtimeError,
   } = useNewConversationRuntime(teamId, 'bot')
+  const vps = useBotVps(runtimeInstances, current, busy || Boolean(createdBot))
+  const runtime = vps.selected ?? current
+  const model = vps.selected ? vps.selected.local?.engine?.model : pick.model
 
   const resume = useStableCallback(() => void create())
   const resumed = useRef(0)
@@ -258,7 +263,7 @@ function NewBotForm({
   async function create() {
     const title = name.trim()
 
-    if (!title || creating.current || loading) return
+    if (!title || creating.current || loading || vps.missing) return
     if (runtimeError) {
       toast.apiError(t('Could not load runtimes'), runtimeError)
 
@@ -283,7 +288,7 @@ function NewBotForm({
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(await newBotBinding(teamId, runtime, botComputer, pick.model)),
+          ...(await newBotBinding(teamId, runtime, botComputer, model)),
         }))
 
       setCreatedBot(bot)
@@ -318,9 +323,10 @@ function NewBotForm({
         onBackgroundChange={setBackground}
         busy={busy}
         identityLocked={Boolean(createdBot)}
-        disabled={loading}
+        disabled={loading || vps.missing}
         submitLabel={createdBot ? t('Retry setup') : t('Create')}
       >
+        {vps.picker}
         <div className="space-y-1.5">
           <label className="flex w-fit cursor-pointer items-center gap-2 text-[13px] text-secondary">
             <Checkbox

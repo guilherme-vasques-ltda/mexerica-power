@@ -14,29 +14,33 @@ export const ENGINE_INSTANCE = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{
 const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/u
 
 // Keep this extension out of the legacy CLI instance list, including in storage.
-export const engineReport = z.object({
-  version: z.literal(1),
-  build: z.string().max(64).regex(version),
-  profiles: z
-    .array(
-      z
-        .object({
-          instanceId: z.string().regex(ENGINE_INSTANCE),
-          label: z.string().trim().min(1).max(200),
-          model: z.string().trim().min(1).max(200),
-          sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
-          kind: z.enum(['card', 'managed']),
-          ready: z.boolean(),
-        })
-        .refine((p) => p.sourceInstanceId !== 'default' || p.kind === 'managed'),
-    )
-    .max(100)
-    .refine((rows) => new Set(rows.map((row) => row.instanceId)).size === rows.length),
-})
+export const engineReport = z
+  .object({
+    version: z.literal(1),
+    vps: z.literal(true).optional(),
+    build: z.string().max(64).regex(version),
+    profiles: z
+      .array(
+        z
+          .object({
+            instanceId: z.string().regex(ENGINE_INSTANCE),
+            label: z.string().trim().min(1).max(200),
+            model: z.string().trim().min(1).max(200),
+            sourceInstanceId: z.union([z.string().uuid(), z.literal('default')]).optional(),
+            kind: z.enum(['card', 'managed']),
+            ready: z.boolean(),
+          })
+          .refine((p) => p.sourceInstanceId !== 'default' || p.kind === 'managed'),
+      )
+      .max(100)
+      .refine((rows) => new Set(rows.map((row) => row.instanceId)).size === rows.length),
+  })
+  .refine((value) => !value.vps || value.profiles.every((p) => !p.sourceInstanceId))
 
 type Report = z.infer<typeof engineReport>
 export type EngineSummary = {
   origin: 'embedded' | 'external'
+  vps?: true
   profileMissing?: true
   version: string
   sourceInstanceId?: string
@@ -62,7 +66,7 @@ export function externalVersion(
   return version.test(value) ? { engine: { origin: 'external' as const, version: value } } : {}
 }
 
-export function engineProfiles(report?: Report): RegisteredAgent[] {
+export function engineProfiles(report?: Report, platform?: string): RegisteredAgent[] {
   if (!report) return []
 
   return report.profiles.map(({ instanceId, label, ready, ...profile }) => ({
@@ -70,7 +74,12 @@ export function engineProfiles(report?: Report): RegisteredAgent[] {
     instanceId,
     label,
     signedIn: ready,
-    engine: { origin: 'embedded', version: report.build, ...profile },
+    engine: {
+      origin: 'embedded',
+      version: report.build,
+      ...profile,
+      ...(report.vps && platform === 'linux' ? { vps: true as const } : {}),
+    },
   }))
 }
 

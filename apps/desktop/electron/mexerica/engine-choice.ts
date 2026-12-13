@@ -21,6 +21,7 @@ import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
 import { readLinks, writeLinks } from './connect-ai.ts'
 import { capable } from './engine-capabilities.ts'
+import { confirmedVps } from './vps-engine.ts'
 
 import type { EngineSetup, EngineSwitch } from '../../src/mexerica/engine/contract'
 import type { SignedIn } from '../account-request.ts'
@@ -146,12 +147,18 @@ async function engineForNewBot(
   source: string,
   model?: string,
 ) {
-  if (!engineCatalog) return null
   check(event)
+  if (!id(source) || !id(team)) return null
+  const embedded = source.includes('_mexerica-engine_')
+
+  if (!embedded && !engineCatalog) return null
   const account = await agentAccount()
 
-  if (!engineCatalog || !id(source) || !(await capable(account))) return null
-  if (source.includes('_mexerica-engine_')) {
+  if (!(await capable(account))) return null
+  if (embedded) {
+    if (!source.startsWith(`local_${account.userId}_${readDeviceIdentity().deviceId}_`))
+      return confirmedVps(account, team, source, model)
+    if (!engineCatalog) throw unavailable()
     const state = engineCatalog.current() ?? (await engineCatalog.refresh())
 
     if (

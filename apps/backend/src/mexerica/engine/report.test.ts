@@ -278,3 +278,21 @@ test('a live host without an engine differs from a computer that is offline', as
     expect(() => requireEmbedded(previous, owner)).toThrow()
   }
 })
+
+test('only private Linux hosts can offer a dedicated VPS connection', async () => {
+  const vps = { ...report, vps: true, profiles: [{ ...profile, sourceInstanceId: undefined }] }
+  const live = localRuntimeStatusSchema.parse({ mexericaEngine: vps, agents: {} })
+
+  for (const os of ['linux', 'darwin']) {
+    const rows = await listOwnLocalRuntimes(team, owner, fixture(live, os))
+    const entry = rows.find((item) => item.provider === ENGINE)
+
+    expect(entry?.local.engine?.vps).toBe(os === 'linux' ? true : undefined)
+  }
+  const paired = localRuntimeStatusSchema.parse({
+    agents: {},
+    mexericaEngine: { ...report, vps: true },
+  })
+
+  expect(paired.mexericaEngine).toBeUndefined()
+})

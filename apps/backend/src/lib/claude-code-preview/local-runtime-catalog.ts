@@ -141,7 +141,8 @@ export async function listOwnLocalRuntimes(
       if (!shared && !device.box && enginePlatform(device.platform) && userId === device.userId) {
         const report = presence?.status?.mexericaEngine ?? device.mexericaEngine
 
-        for (const profile of engineProfiles(report)) known.set(registryKey(profile), profile)
+        for (const profile of engineProfiles(report, device.platform))
+          known.set(registryKey(profile), profile)
       }
       // A host from before its inventory (#6501) reports every installed CLI's own agent: one
       // never signed in, such as a CLI no one set up, is left out.

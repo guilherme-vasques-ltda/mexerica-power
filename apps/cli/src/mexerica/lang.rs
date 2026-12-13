@@ -5,7 +5,18 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 80] = [
+const TEXTS: [(&str, [&str; 9]); 81] = [
+    ("Could not verify the installed agent package. Reinstall this version of the CLI runtime.", [
+        "Não foi possível verificar o pacote do agente. Reinstale esta versão do ambiente da CLI.",
+        "No se pudo verificar el paquete del agente. Vuelve a instalar esta versión del entorno de la CLI.",
+        "Impossible de vérifier le paquet de l’agent. Réinstallez cette version de l’environnement CLI.",
+        "Paket agen tidak dapat diverifikasi. Instal ulang versi lingkungan CLI ini.",
+        "エージェントのパッケージを確認できません。このバージョンの CLI 実行環境を再インストールしてください。",
+        "에이전트 패키지를 확인할 수 없습니다. 이 버전의 CLI 실행 환경을 다시 설치하세요.",
+        "ตรวจสอบแพ็กเกจเอเจนต์ไม่ได้ โปรดติดตั้งสภาพแวดล้อม CLI เวอร์ชันนี้อีกครั้ง",
+        "无法验证已安装的代理程序包。请重新安装此版本的 CLI 运行环境。",
+        "無法驗證已安裝的代理程式套件。請重新安裝此版本的 CLI 執行環境。",
+    ]),
     ("Mexerica Engine — included and tested", [
         "Mexerica Engine — incluído e testado",
         "Mexerica Engine — incluido y probado",

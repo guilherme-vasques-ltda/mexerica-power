@@ -13,6 +13,7 @@ import type { RuntimeInstance } from '../../types/runtime'
 import type { ReactNode } from 'react'
 
 let runtime: RuntimeInstance | null = null
+let servers: RuntimeInstance[] = []
 const created: unknown[] = []
 const groups: unknown[][] = []
 const introductions: string[] = []
@@ -20,6 +21,7 @@ const introductions: string[] = []
 mock.module('../agent/panel/useNewConversationRuntime', () => ({
   useNewConversationRuntime: () => ({
     newConversationRuntime: runtime,
+    runtimeInstances: servers,
     botComputer: { userId: 'owner', deviceId: 'computer' },
     newConversationSessionConfig: { model: 'nuphos-custom/chosen' },
     runtimeInstancesLoading: false,
@@ -57,6 +59,31 @@ mock.module('../ui/menu', () => ({
     createElement('div', { role: 'menuitem', onClick }, children),
 }))
 mock.module('../../lib/agentAvatarChoices', () => ({ receiveAgentAvatars: () => {} }))
+mock.module('../ui/select', () => ({
+  AppSelect: ({
+    options,
+    onValueChange,
+  }: {
+    options: { value: string; label: string }[]
+    onValueChange: (value: string) => void
+  }) =>
+    createElement(
+      'div',
+      null,
+      ...options.map(({ value, label }) =>
+        createElement(
+          'button',
+          {
+            type: 'button',
+            'data-server-option': true,
+            key: value,
+            onClick: () => onValueChange(value),
+          },
+          label,
+        ),
+      ),
+    ),
+}))
 mock.module('../ui/toast', () => ({ toast: { apiError: () => {} } }))
 mock.module('../channels/botChannel', () => ({
   createBotChannel: () => Promise.resolve('made-chat'),
@@ -386,6 +413,113 @@ test('a tour that ended without an AI lands on the first Bot with Connect your A
     await act(() => again.root.unmount())
   } finally {
     clearConnectOnLanding()
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})
+
+test('a VPS must be picked for this Bot and a changed model cannot silently replace the pick', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = () =>
+    act(() => root.render(createElement(NewChatButton, { teamId: 'team', onCreated: () => {} })))
+  const submit = () =>
+    act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+    })
+  const instanceId = 'engine-3307636b-f4fc-4606-88ea-978f32713d56'
+  const server = (model: string): RuntimeInstance => ({
+    id: 'local_owner_server_mexerica-engine_' + instanceId,
+    provider: 'mexerica-engine',
+    kind: 'local',
+    label: 'Remote',
+    createdAt: '',
+    status: 'active',
+    local: {
+      instanceId,
+      ownerUserId: 'owner',
+      deviceId: 'server',
+      deviceLabel: 'Server',
+      online: true,
+      signedIn: true,
+      engine: { origin: 'embedded', vps: true, model, version: '1', kind: 'card' },
+    },
+  })
+  const calls: unknown[] = []
+
+  Object.assign(dom, {
+    api: {
+      engineDefault: async (...args: unknown[]) => {
+        calls.push(args)
+
+        return servers[0]
+      },
+    },
+  })
+  runtime = null
+  servers = [server('first')]
+  created.length = 0
+  try {
+    await render()
+    const item = container.querySelector('[role="menuitem"]')!
+
+    await act(() => item.click())
+    const input = container.querySelector('input')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Helper',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    const selectServer = async () => {
+      const choice = container.querySelectorAll('[data-server-option]')[1]
+
+      assert.ok(choice)
+      await act(() => choice.click())
+    }
+
+    await selectServer()
+    servers = [server('second')]
+    await render()
+    await submit()
+    assert.equal(created.length, 0)
+    assert.deepEqual(calls, [])
+    await selectServer()
+    await submit()
+    assert.deepEqual(calls, [['team', servers[0]!.id, 'second']])
+    assert.equal((created[0] as { runtimeId: string }).runtimeId, servers[0]!.id)
+  } finally {
+    servers = []
+    await act(() => root.unmount())
     await dom.happyDOM.close()
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)

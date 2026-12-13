@@ -5,20 +5,23 @@ import { readChannelMessages } from '@/lib/agent/db/channels'
 import { nuphosToolsMcp, nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { memberChannel } from '@/lib/claude-code-preview/preview-tools/channel-members'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
-import { toolError, toolResult, usesTools } from '@/lib/mcp/protocol'
+import { calledToolName, toolError, toolResult, usesTools } from '@/lib/mcp/protocol'
 import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/tools'
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
+import { checkTurn } from './turn-check'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 import type { AuthVariables } from '@/middleware/auth'
 import type { ChatGrant } from './actions'
 
 export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
 
 export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
-  if (grant || ctx.agentRuntime === 'mexerica-engine') return engineChat(ctx, grant)
+  if (grant || ctx.agentRuntime === 'mexerica-engine')
+    return engineChat(ctx, grant, calledToolName(payload))
 
   return usesTools(payload)
     ? nuphosToolsMcp(ctx)
@@ -38,7 +41,11 @@ const approval = {
   zhTW: ['儲存這些機器人指令嗎？', '儲存', '保留原指令'],
 } as const
 
-export function engineChat(ctx: PreviewToolContext, grant: ChatGrant | undefined) {
+export function engineChat(
+  ctx: PreviewToolContext,
+  grant: ChatGrant | undefined,
+  call?: string,
+): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
     instructions: 'Use only the current chat.',
@@ -52,6 +59,9 @@ export function engineChat(ctx: PreviewToolContext, grant: ChatGrant | undefined
     ctx.bergaRole
   )
     return { surface, tools: {} }
+  // Only the host asks about the active turn. Keep it out of the model's four actions.
+  if (call === 'engine_authorize')
+    return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
   const proposalCtx = {
     ...ctx,
     engineChannelId: grant.channels.length === 1 ? grant.channels[0] : undefined,

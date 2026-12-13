@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Whether an agent on this computer is in a turn, asked of its openab rather than read off the
 // tunnel's traffic: a turn outlives the stream that started it (#5543).
 
@@ -8,10 +9,16 @@ import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
 export async function agentsInTurn(
   deps: Pick<TunnelClientDeps, 'status' | 'connectRuntime'>,
 ): Promise<boolean> {
-  const { agents, instances = [] } = deps.status()
+  const { agents, instances = [], mexericaEngine } = deps.status()
   const runtimes: { provider: LocalAgentProvider; instanceId?: string }[] = [
     ...Object.keys(agents).map((provider) => ({ provider: provider as LocalAgentProvider })),
     ...instances,
+    ...(mexericaEngine?.vps
+      ? mexericaEngine.profiles.map(({ instanceId }) => ({
+          provider: 'mexerica-engine' as LocalAgentProvider,
+          instanceId,
+        }))
+      : []),
   ]
   const answers = await Promise.all(
     runtimes.map(({ provider, instanceId }) => {

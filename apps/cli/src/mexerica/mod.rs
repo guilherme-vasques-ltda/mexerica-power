@@ -6,3 +6,5 @@ pub mod lang;
 pub mod private;
 pub mod projects;
 pub mod transcription;
+#[cfg(target_os = "linux")]
+pub mod vps;

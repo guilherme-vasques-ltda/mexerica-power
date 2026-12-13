@@ -57,6 +57,15 @@ fn load_device(user: &str) -> Result<Option<Device>> {
     } else {
         std::fs::read_to_string(device_file(user)?).ok()
     };
+    decode_device(text)
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn secure_device(user: &str) -> Result<Option<Device>> {
+    decode_device(secret::imp::get(&SERVICE, user)?)
+}
+
+fn decode_device(text: Option<String>) -> Result<Option<Device>> {
     let Some(text) = text else { return Ok(None) };
     let saved: Value = serde_json::from_str(&text).context("reading this device's vault key")?;
     let key = B64.decode(saved["privateKey"].as_str().unwrap_or_default())?;
@@ -390,7 +399,7 @@ pub async fn get_on_computer(name: &str, user: Option<String>) -> Result<()> {
 
 /// The value from `GET /vault/computer/items/NAME`: the key wrapped for the
 /// approved device linked to this computer, opened with the key `keygen` kept.
-fn open_computer_item(found: &Value, name: &str, key: PrivateKey) -> Result<Vec<u8>> {
+pub(crate) fn open_computer_item(found: &Value, name: &str, key: PrivateKey) -> Result<Vec<u8>> {
     let device = Device { id: found["deviceId"].as_str().unwrap_or_default().to_string(), key };
     let item = &found["item"];
     open(&item_key(item, name, &device)?, name, item["ciphertext"].as_str().unwrap_or_default())

@@ -27,6 +27,13 @@ export type Turn = {
   text: (part: string) => void
   signal?: AbortSignal
   grant?: ManagedGrant
+  access?: {
+    team: string
+    chat: string
+    instanceId: string
+    token: () => string
+    cancel: () => void
+  }
 }
 
 type Launch = {

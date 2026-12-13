@@ -250,7 +250,12 @@ export function selectionCatalog({
 
         account.check()
         runtime.check()
-        if (binding.revision !== runtime.revision || binding.kind === 'card') throw unavailable()
+        if (
+          binding.revision !== runtime.revision ||
+          binding.kind === 'card' ||
+          binding.kind === 'vault'
+        )
+          throw unavailable()
         const external = await install(
           item,
           binding.kind === 'managed'

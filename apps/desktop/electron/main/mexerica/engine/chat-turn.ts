@@ -39,7 +39,7 @@ export function chatContext(meta: Fields, model: string) {
 
   if (typeof team !== 'string' || typeof chat !== 'string' || !team || !chat) throw unavailable()
 
-  return { scope: JSON.stringify([team, chat]), env, systemPrompt: agent.systemPrompt }
+  return { scope: JSON.stringify([team, chat]), team, chat, env, systemPrompt: agent.systemPrompt }
 }
 
 function credential(value: unknown) {
@@ -73,7 +73,7 @@ export function chatTurn(
   params: Fields,
 ) {
   const meta = fields(fields(params._meta)['dev.openab/sessionMeta'])
-  const { scope, env, systemPrompt } = chatContext(meta, runtime.model)
+  const { scope, team, chat, env, systemPrompt } = chatContext(meta, runtime.model)
 
   if (scope !== session.scope) throw unavailable()
 
@@ -102,6 +102,16 @@ export function chatTurn(
   return {
     request: {
       conversation: session.id,
+      access: {
+        team,
+        chat,
+        instanceId,
+        token,
+        cancel: () => {
+          if (!stop.signal.aborted) runtime.discard(session.id)
+          cancel()
+        },
+      },
       signal: stop.signal,
       revision,
       prompt,

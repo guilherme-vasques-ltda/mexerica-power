@@ -55,6 +55,9 @@ struct Args {
 
 #[derive(Subcommand)]
 enum Command {
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    EngineVault,
     /// Send a message without the TUI and print the reply (reads stdin if no PROMPT).
     Exec {
         prompt: Option<String>,
@@ -331,6 +334,10 @@ async fn main() {
         }
     }
     let args = Args::parse();
+    #[cfg(target_os = "linux")]
+    if matches!(args.command, Some(Command::EngineVault)) {
+        std::process::exit(i32::from(mexerica::vps::exchange().await.is_err()));
+    }
     match run(args).await {
         Ok(code) => std::process::exit(code),
         Err(e) => {
@@ -510,6 +517,8 @@ async fn run(args: Args) -> Result<i32> {
             };
             mexerica::files::command(&ctx, &bot, op).await
         }
+        #[cfg(target_os = "linux")]
+        Some(Command::EngineVault) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(

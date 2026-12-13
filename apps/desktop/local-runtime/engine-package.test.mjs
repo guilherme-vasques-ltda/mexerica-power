@@ -5,6 +5,7 @@ import {
   linkSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -256,3 +257,29 @@ test('the installed engine directory cannot point to another profile', (t) => {
     /verified/,
   )
 })
+
+test(
+  'the agent archive includes separate read-only files for each Linux target',
+  { skip: process.platform === 'win32' },
+  async (t) => {
+    const { stageAgentEngine } = await import('./mexerica/engine/agent.mjs')
+    const cache = scratch(t)
+    const dir = path.join(cache, engineProvider)
+
+    mkdirSync(dir)
+    writeFileSync(path.join(dir, enginePackage.file), core, { mode: 0o400 })
+    writeFileSync(path.join(dir, enginePackage.notices), notices, { mode: 0o400 })
+    assert.throws(() => stageAgentEngine(cache, scratch(t), 'darwin-x64'))
+    for (const target of ['linux-arm64', 'linux-x64']) {
+      const out = scratch(t)
+
+      stageAgentEngine(cache, out, target)
+      const inventory = JSON.parse(readFileSync(path.join(out, 'engine-inventory.json'), 'utf8'))
+
+      assert.equal(inventory.target, target)
+      assert.equal(inventory.sha256, sha256(core))
+      assert.deepEqual(verifiedProgram(path.join(out, engineProvider, inventory.file)), core)
+      assert.throws(() => stageAgentEngine(cache, out, target))
+    }
+  },
+)

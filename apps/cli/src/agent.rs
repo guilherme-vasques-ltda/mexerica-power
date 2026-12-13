@@ -15,6 +15,9 @@ use sha2::{Digest, Sha256};
 use crate::config;
 use crate::protected_paths::mexerica_path;
 
+#[path = "mexerica/agent_archive.rs"]
+mod agent_archive;
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MIN_NODE: u64 = 22;
 
@@ -77,8 +80,8 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     let data_dir = agent_home()?;
     let override_dir = runtime_override()?;
     let (node, node_bin) = node().await?;
-    let runtime = match override_dir {
-        Some(dir) => dir,
+    let (runtime, verified_engine) = match override_dir {
+        Some(dir) => (dir, false),
         None => fetch().await?,
     };
     let host_file = runtime_host(&runtime)?;
@@ -106,6 +109,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     let error = host
         .arg(host_file)
         .arg(std::env::current_exe()?)
+        .args(verified_engine.then_some("--verified-linux-engine"))
         .env("MEXERICA_AGENT_HOME", &data_dir)
         .env("NUPHOS_AGENT_HOME", data_dir)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
@@ -190,29 +194,44 @@ fn data_dir() -> Result<PathBuf> {
     mexerica_path(&crate::local_paths::data_root(), "Mexerica data directory")
 }
 
-/// `runtime/<platform>` in the product data directory, downloaded once per CLI version.
-/// The path stays the same across versions: macOS keeps the Screen Recording and
+/// Linux keeps each authenticated runtime by version. macOS keeps the same path
+/// across versions to preserve its Screen Recording and
 /// Accessibility grants of the bundled helpers by path, so a new path asks again.
-async fn fetch() -> Result<PathBuf> {
+async fn fetch() -> Result<(PathBuf, bool)> {
     let platform = platform()?;
     let root = mexerica_path(&data_dir()?.join("runtime"), "Mexerica runtime directory")?;
-    let dir = root.join(platform);
-    let version = mexerica_path(&dir.join(".version"), "Mexerica runtime directory")?;
-    if std::fs::read_to_string(&version).is_ok_and(|v| v == VERSION) {
-        return Ok(dir);
+    let dir = root.join(agent_archive::cache_dir(platform, VERSION));
+    let asset = format!("nuphos-agent-{platform}.tar.gz");
+    let key = crate::update::release_key();
+    let linux = platform.starts_with("linux-").then_some(agent_archive::Package { dir: &dir, asset: &asset, key: &key });
+    if let Some(package) = &linux {
+        if let Some(engine) = package.cached().context(crate::mexerica::lang::tr(
+            "Could not verify the installed agent package. Reinstall this version of the CLI runtime.",
+            &[],
+        ))? {
+            return Ok((dir, engine));
+        }
+    } else {
+        let version = mexerica_path(&dir.join(".version"), "Mexerica runtime directory")?;
+        if std::fs::read_to_string(&version).is_ok_and(|v| v == VERSION) {
+            return Ok((dir, false));
+        }
     }
 
     let base = runtime_base(std::env::var("NUPHOS_DOWNLOAD_URL").ok());
-    let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
     let client = crate::update::client()?;
     let checksum = get_release(&client, &format!("{base}/{asset}.sha256"), LINE_MAX_BYTES).await?;
     let signature = get_release(&client, &format!("{base}/{asset}.sha256.sig"), LINE_MAX_BYTES).await?;
-    let expected = runtime_checksum(&crate::update::release_key(), &asset, &checksum, &signature)?;
+    let expected = runtime_checksum(&key, &asset, &checksum, &signature)?;
     let archive = get_release(&client, &format!("{base}/{asset}"), RUNTIME_MAX_BYTES).await?;
+    if let Some(package) = linux {
+        let engine = package.install(&archive, &checksum, &signature)?;
+        return Ok((dir, engine));
+    }
     unpack(&archive, &expected, &asset, &root, &dir, &[])?;
     std::fs::write(dir.join(".version"), VERSION)?;
-    Ok(dir)
+    Ok((dir, false))
 }
 
 /// Where this CLI version's runtime is published (`v<version>/` beside its archives), or a mirror

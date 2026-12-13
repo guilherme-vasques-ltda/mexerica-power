@@ -123,3 +123,65 @@ test('a direct connection requires the same live profile and cannot fall back to
     /host offline/u,
   )
 })
+
+const vpsProfile = {
+  ...profile,
+  instanceId: 'engine-3307636b-f4fc-4606-88ea-978f32713d56',
+  deviceId: 'server',
+  engine: { ...profile.engine, model: 'chosen', vps: true as const, kind: 'card' as const },
+}
+const vps: RuntimeInstance = {
+  ...direct,
+  id: 'local_owner_server_mexerica-engine_' + vpsProfile.instanceId,
+  local: vpsProfile,
+}
+
+test('a personal VPS is a manual Bot choice, never selected automatically or for a task', () => {
+  for (const saved of [undefined, vps.id, card.id, direct.id]) {
+    const { options, candidates } = creationRuntimes([vps, direct, card], owner, true, saved)
+
+    assert.ok(options.includes(vps))
+    assert.ok(!candidates.includes(vps))
+  }
+  assert.deepEqual(creationRuntimes([vps], owner, false).options, [])
+  assert.deepEqual(creationRuntimes([vps], null, true).options, [])
+  assert.deepEqual(creationRuntimes([vps], { ...owner, userId: 'other' }, true).options, [])
+})
+
+test('recheck the exact VPS, owner and model before creating a Bot', async () => {
+  const active = await newBotBinding('team', vps, owner, 'chosen', async (team, id, model) => {
+    assert.deepEqual([team, id, model], ['team', vps.id, 'chosen'])
+
+    return vps
+  })
+
+  assert.equal(active.runtimeId, vps.id)
+  await assert.rejects(newBotBinding('team', vps, owner, 'other', async () => vps))
+  await assert.rejects(newBotBinding('team', vps, owner, undefined, async () => vps))
+  await assert.rejects(newBotBinding('team', vps, owner, 'chosen', async () => direct))
+  await assert.rejects(newBotBinding('team', vps, owner, 'chosen', async () => null))
+  for (const local of [
+    { ...vpsProfile, deviceId: 'another' },
+    { ...vpsProfile, ownerUserId: 'another' },
+    { ...vpsProfile, box: { provider: 'k8s' as const } },
+    { ...vpsProfile, shared: { level: 'full' as const } },
+    { ...vpsProfile, online: false },
+    { ...vpsProfile, signedIn: null },
+    { ...vpsProfile, probeError: 'again' },
+    { ...vpsProfile, engine: { ...vpsProfile.engine, profileMissing: true as const } },
+    { ...vpsProfile, engine: { ...vpsProfile.engine, vps: undefined } },
+  ]) {
+    const row = { ...vps, local }
+
+    assert.deepEqual(creationRuntimes([row], owner, true).options, [])
+    await assert.rejects(newBotBinding('team', vps, owner, 'chosen', async () => row))
+  }
+  const changed = { ...vpsProfile.engine, model: 'other' }
+
+  await assert.rejects(
+    newBotBinding('team', vps, owner, 'chosen', async () => ({
+      ...vps,
+      local: { ...vpsProfile, engine: changed },
+    })),
+  )
+})

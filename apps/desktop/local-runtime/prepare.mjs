@@ -430,10 +430,18 @@ export async function prepare({
       run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
       stageCuaDriver(out, target, unsignedMac)
     }
-    if (desktopEngine) {
+    // The CLI archives this target directory. Desktop ships its own top-level resource.
+    const agentEngine = require && (target === 'linux-x64' || target === 'linux-arm64')
+
+    if (desktopEngine || agentEngine) {
       const { stageDesktopEngine } = await import('./mexerica/engine/mac.mjs')
 
       await stageDesktopEngine(cache, target)
+      if (agentEngine) {
+        const { stageAgentEngine } = await import('./mexerica/engine/agent.mjs')
+
+        stageAgentEngine(cache, out, target)
+      }
     }
     if (target.startsWith('win32')) stageCuaDriver(out, target)
     const binary = skipOpenab ? null : (openab ?? buildOpenab(target, revision))

@@ -1,6 +1,8 @@
 import { t } from '../../i18n/index.ts'
 import { agentTier, usable } from '../../lib/agentName.ts'
 
+import { availableVps } from './vps.ts'
+
 import type { ThisComputer } from '../../lib/agentName.ts'
 import type { RuntimeInstance } from '../../types/runtime.ts'
 
@@ -30,6 +32,8 @@ export function creationRuntimes(
     if (row.provider !== ENGINE) return !bot || !pinned
     const engine = row.local?.engine
 
+    if (engine?.vps) return bot && availableVps(row, owner?.userId)
+
     return (
       bot &&
       engine?.origin === 'embedded' &&
@@ -39,7 +43,10 @@ export function creationRuntimes(
   })
 
   // Tasks can still pick another runtime explicitly.
-  return { options, candidates: pinned && !bot ? [] : options }
+  // A VPS is picked separately for each Bot. Never infer consent from an earlier choice.
+  const candidates = options.filter((row) => !row.local?.engine?.vps)
+
+  return { options, candidates: pinned && !bot ? [] : candidates }
 }
 
 const resolveDefault = (teamId: string, sourceId: string, model?: string) =>
@@ -54,6 +61,21 @@ export async function newBotBinding(
   model?: string,
   resolve = resolveDefault,
 ) {
+  if (source.local?.engine?.vps) {
+    if (!availableVps(source, owner?.userId) || !model || model !== source.local.engine.model)
+      throw new Error(t('Engine unavailable'))
+    const target = await resolve(teamId, source.id, model)
+
+    if (
+      target?.id !== source.id ||
+      !availableVps(target, owner?.userId) ||
+      target.local?.engine?.model !== model ||
+      target.local.engine.kind !== source.local.engine.kind
+    )
+      throw new Error(t('Engine unavailable'))
+
+    return binding(target)
+  }
   const direct = source.provider === ENGINE
   const cardCandidate =
     source.provider === 'opencode' &&
@@ -74,6 +96,7 @@ function checkedBinding(
   if (
     target?.provider !== ENGINE ||
     target.local?.engine?.origin !== 'embedded' ||
+    target.local.engine.vps ||
     !ownComputer(target, owner) ||
     !target.local.online ||
     !target.local.signedIn ||

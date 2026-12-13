@@ -2,7 +2,8 @@ import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
 import type { CardBinding, EngineCards } from './card.ts'
-import type { EngineManaged, ManagedGrant } from './managed.ts'
+import type { EngineManaged } from './managed.ts'
+import type { Turn } from './turn.ts'
 import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
@@ -14,9 +15,18 @@ export type Connection = {
   models?: string[]
 }
 type Direct = Connection & { kind?: undefined; key: string }
-export type Binding = Direct | CardBinding | { kind: 'managed'; model: string }
+type VaultBinding = { kind: 'vault'; model: string; managed: boolean }
+export type Binding = Direct | CardBinding | { kind: 'managed'; model: string } | VaultBinding
+const isManaged = (binding: Binding) =>
+  binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
+
 type Stored = Binding & { revision: string }
-export type Sources = { keys: KeyStore; cards?: EngineCards; managed?: EngineManaged }
+export type Sources = {
+  keys: KeyStore
+  cards?: EngineCards
+  managed?: EngineManaged
+  vault?: (binding: VaultBinding, turn?: Turn) => Connection & { key: () => Promise<string | null> }
+}
 
 export const unavailable = () => new Error('Connect a compatible provider to use Mexerica Engine.')
 
@@ -49,6 +59,8 @@ function valid(value: unknown): value is Stored {
   switch (stored.kind) {
     case 'managed':
       return true
+    case 'vault':
+      return typeof stored.managed === 'boolean'
     case 'card':
       return typeof stored.sourceInstanceId === 'string' && typeof stored.ref === 'string'
     case undefined: {
@@ -81,10 +93,17 @@ export async function resolveBinding(
   sources: Sources,
   identity: Identity,
   stored: Binding,
-  grant?: ManagedGrant,
+  turn?: Turn,
 ) {
+  if (turn && isManaged(stored) !== Boolean(turn.grant)) throw unavailable()
   switch (stored.kind) {
+    case 'vault':
+      if (!sources.vault) throw unavailable()
+
+      return sources.vault(stored, turn)
     case 'managed': {
+      const grant = turn?.grant
+
       if (!sources.managed) throw unavailable()
       const connection = await sources.managed.resolve(identity, stored.model)
 
@@ -121,7 +140,7 @@ export function runtimeBinding({
     check,
     model,
     revision,
-    managed: binding.kind === 'managed',
+    managed: isManaged(binding),
     alive: (name: string) => session.histories.has(historyId(name)),
     discard: (name: string) => session.histories.delete(historyId(name)),
   }
