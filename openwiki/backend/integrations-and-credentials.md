@@ -25,6 +25,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
+    resource: repo://apps/backend/src/mexerica/plugins/rest-capy.ts
+  - id: openwiki-source-380c522a29be6250a5fde1f0
+    resource: repo://apps/backend/src/mexerica/plugins/rest.test.ts
+  - id: openwiki-source-89290b260ab4041d24103880
+    resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-00ffae9114e20712eb163e42
@@ -39,6 +45,8 @@ sources:
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
+  - id: openwiki-source-8610e506189ab735deae1007
+    resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -232,6 +240,12 @@ In Desktop, use **Plugins** to connect a service and verify the destination.
 Verification does not start work. Connections are personal within a team;
 each project starts with no Bot access. Grant status-only access or allow
 submissions with confirmation. A generic MCP connection grants neither.
+
+For Capy, enter a project ID, code or exact name. Verification saves the
+resolved ID and rejects ambiguous matches rather than choosing a project.
+Connection attempts are limited to ten per person per team each minute.
+When the server refuses a save, Desktop shows its localized reason and code,
+not the external service's raw response.
 
 In a private Bot chat, the authorized Bot prepares a draft for the selected
 destination. Review each step and its instructions before confirming. Edits

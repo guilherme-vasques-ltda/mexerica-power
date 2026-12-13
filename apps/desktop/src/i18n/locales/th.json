@@ -4804,6 +4804,7 @@
   "Project \"{name}\" and all its deployments will be deleted.": "โปรเจกต์ \"{name}\" และการดีพลอยทั้งหมดจะถูกลบ",
   "Project ID": "ID โปรเจกต์",
   "Project ID is required.": "ต้องระบุ ID โปรเจกต์",
+  "Project ID or code": "ID หรือรหัสโปรเจกต์",
   "Project alias": "Project alias",
   "Project confirmed": "ยืนยันโครงการแล้ว",
   "Project created": "สร้างโปรเจกต์แล้ว",
