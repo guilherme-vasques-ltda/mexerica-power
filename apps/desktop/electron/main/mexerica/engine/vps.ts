@@ -55,13 +55,14 @@ export function agentProgram(bundle: string) {
   return file
 }
 
-function profile(root: string, identity: Identity, offer: Offer) {
+function profile(root: string, identity: Identity, offer: Offer, installationId?: string) {
   const scope = scopeOf(identity)
   // Replacing a shared item must never repoint an existing Bot to a different connection.
   const config = [
     offer.kind,
     offer.model,
     ...(offer.kind === 'card' ? [offer.protocol, offer.baseUrl] : []),
+    ...(installationId ? [installationId] : []),
   ]
   const address = createHash('sha256').update(JSON.stringify(config)).digest('hex')
   const link = path.join(root, 'vps-' + scope + '-' + address)
@@ -83,11 +84,17 @@ type Settings = {
   root: string
   read: ReadVault
   notify: () => void
+  box?: { cli: string; socketDir: string; installationId: string }
 }
 
-function installation({ identity, current, file, root, read }: Settings, offer: Offer) {
+export function requireBoxConfinement(candidate: object = EngineHost) {
+  if (Reflect.get(candidate, 'boxConfinementVersion') !== 1) throw unavailable()
+}
+
+function installation({ identity, current, file, root, read, box }: Settings, offer: Offer) {
+  if (box) requireBoxConfinement()
   verifiedProgram(file)
-  const { id, account, link } = profile(root, identity, offer)
+  const { id, account, link } = profile(root, identity, offer, box?.installationId)
   const binding = encode({
     kind: 'vault',
     model: offer.model,
@@ -105,6 +112,7 @@ function installation({ identity, current, file, root, read }: Settings, offer: 
       delete: refuse,
     },
     vault: vpsLease(identity, id, offer, read),
+    ...(box ? { box: { cli: box.cli, socketDir: box.socketDir } } : {}),
   })
   const transport = engineTransport(host)
 
@@ -123,15 +131,26 @@ function installation({ identity, current, file, root, read }: Settings, offer: 
 
 export function vpsEngine(settings: Settings) {
   let live: ReturnType<typeof installation> | undefined
+  let probing: ReturnType<typeof installation> | undefined
   let warned: 'vault' | 'package' | undefined
   let pending = false
   let closed = false
-  const { read, current, notify } = settings
+  const { current, notify, box } = settings
   const stop = new AbortController()
+  const read: ReadVault = async (access, signal) => {
+    if (closed || !current()) throw unavailable()
+    const result = await settings.read(access, signal)
+
+    if (closed || !current() || signal?.aborted) throw unavailable()
+
+    return result
+  }
 
   function reset() {
     live?.close()
+    probing?.close()
     live = undefined
+    probing = undefined
   }
 
   async function refresh() {
@@ -153,15 +172,19 @@ export function vpsEngine(settings: Settings) {
         return
       }
       reset()
-      const next = installation(settings, offer)
+      const next = installation({ ...settings, read }, offer)
 
+      probing = next
       try {
         await next.host.probe(next.id)
         if (closed || !current()) throw unavailable()
         live = next
         warned = undefined
       } finally {
-        if (!live) next.close()
+        if (probing === next) {
+          probing = undefined
+          if (!live) next.close()
+        }
       }
     } catch {
       reset()
@@ -184,7 +207,7 @@ export function vpsEngine(settings: Settings) {
       return {
         mexericaEngine: {
           version: 1,
-          vps: true,
+          ...(box ? { box: true as const } : { vps: true as const }),
           build: engineVersion,
           profiles: [
             {

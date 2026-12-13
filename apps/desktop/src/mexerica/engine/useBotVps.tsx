@@ -3,12 +3,14 @@ import { useState } from 'react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
+import { remoteEngine } from './vps'
+
 import type { RuntimeInstance } from '../../types/runtime'
 
 function choice(row: RuntimeInstance) {
   const engine = row.local?.engine
 
-  return JSON.stringify([row.id, engine?.kind, engine?.model])
+  return JSON.stringify([row.id, engine?.kind, engine?.model, engine?.box])
 }
 
 /** The selection lasts for this form only. A changed or removed profile needs another choice. */
@@ -18,7 +20,7 @@ export function useBotVps(
   disabled: boolean,
 ) {
   const [picked, select] = useState('')
-  const profiles = rows.filter((row) => row.local?.engine?.vps)
+  const profiles = rows.filter(remoteEngine)
   const selected = profiles.find((row) => choice(row) === picked)
   const missing = Boolean(picked && !selected)
   const label = t('Engine for this bot')

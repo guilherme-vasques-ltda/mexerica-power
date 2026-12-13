@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readdirSync, unlinkSync } from 'node:fs'
+import { readFileSync, readdirSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import { test } from 'node:test'
 
@@ -174,6 +174,51 @@ test('a revoked turn cannot resume previous history', { timeout: 15000 }, async 
   assert.deepEqual(await replacement.get('session/resume', { sessionId, _meta: meta }), {
     _meta: { 'dev.openab/sessionAlive': false },
   })
+})
+
+test('a leased provider key is never stored in the Engine profile', async (t) => {
+  const { identity, root, file } = setup(t)
+  const providerKey = randomUUID()
+  const read: import('./vps-vault.ts').ReadVault = async (access) =>
+    access?.issue ? { ...offer, key: providerKey } : offer
+  const engine = vpsEngine({ file, root, identity, current: () => true, notify: () => {}, read })
+
+  t.after(() => engine.close())
+  await engine.refresh()
+  const instanceId = engine.status().mexericaEngine?.profiles[0]?.instanceId
+
+  assert.ok(instanceId)
+  const stop = new AbortController()
+  const access = {
+    instanceId,
+    team: 'team',
+    chat: 'chat',
+    token: () => 'turn',
+    cancel: () => stop.abort(),
+  }
+  const turn = {
+    conversation: 'chat',
+    prompt: 'test',
+    text: () => {},
+    access,
+    revision: offer.revision,
+    signal: stop.signal,
+  }
+
+  try {
+    const credential = await vpsLease(identity, instanceId, offer, read)(vault, turn).key()
+
+    assert.ok(credential === providerKey)
+    for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue
+      const body = readFileSync(path.join(entry.parentPath, entry.name))
+
+      assert.equal(body.includes(providerKey), false)
+    }
+    assert.equal(JSON.stringify(engine.status()).includes(providerKey), false)
+  } finally {
+    stop.abort()
+  }
 })
 
 test('probes never take credentials and a request requires the same revision', () => {
