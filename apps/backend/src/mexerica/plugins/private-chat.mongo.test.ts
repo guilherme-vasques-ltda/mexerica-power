@@ -25,6 +25,7 @@ import { createPluginRoutes } from './routes'
 import { codingProviders, services } from './runtime'
 import { pluginConnections, pluginPlans } from './store'
 
+import type { Target } from './adapter'
 import type { Snapshot } from './contract'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
@@ -100,6 +101,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Signed-in private plugin chat', 
           ...services.adapters,
           capy: {
             ...services.adapters.capy,
+            resolve: async (target: Target) => target,
             verify: async () => 'Private',
             launch: async () => {
               launched.push('sent')
