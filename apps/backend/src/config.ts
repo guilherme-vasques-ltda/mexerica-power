@@ -19,6 +19,7 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
+import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
@@ -60,6 +61,7 @@ export const config = {
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),

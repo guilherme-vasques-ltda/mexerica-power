@@ -7,10 +7,10 @@ import { createPreviewAssistantPartAccumulator } from '@/lib/claude-code-preview
 
 test('a token streamed across chunks is redacted once the message is assembled', async () => {
   const token = await mintPreviewMcpToken({
-    apiOrigin: 'https://unit-test.invalid',
     userId: 'u1',
     sessionId: 'conv-1',
     teamId: 't1',
+    apiOrigin: 'https://backend.test',
   })
   const parts = createPreviewAssistantPartAccumulator()
   const cut = Math.floor(token.length / 2)

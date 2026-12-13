@@ -25,6 +25,7 @@ import { createInterface } from 'node:readline'
 import { pathToFileURL } from 'node:url'
 
 import { connectAiCard, connectAiOptions, isConnectAiCard } from './mexerica/connect-ai-login.mjs'
+import { networkEnv } from './network-env.mjs'
 
 // OpenCode answers on OpenCode Zen's free models with nothing signed in, so choosing them
 // ends the sign-in at once.
@@ -117,6 +118,7 @@ export function startServer({ home }) {
   const child = spawn(OPENCODE_EXECUTABLE, ['serve', '--hostname', '127.0.0.1', '--port', '0'], {
     // Not the gateway's environment: no transport keys or session tokens.
     env: {
+      ...networkEnv(),
       HOME: home,
       PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
       OPENCODE_SERVER_PASSWORD: password,
