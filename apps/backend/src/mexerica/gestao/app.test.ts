@@ -1,104 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
-import { createGestaoApp } from './app'
-import { authorizeGestao } from './authorize'
-import { CHANNEL_HEADERS, EMPTY_BODY_HASH, NonceMemory, channelText, signChannel } from './channel'
+import { NOW, OWNER_TOKEN, setup, signedRequest } from './app-test-support'
 import { GESTAO_CAPABILITIES, readGestaoMe } from './contract'
 
-import type { GestaoAuditEntry } from './audit'
 import type { ActiveOperator } from './operators'
-import type { LiveGestaoSession } from './sessions'
-
-const KEY = randomBytes(32)
-const NOW = new Date('2099-03-20T12:00:00Z')
-const SETTINGS = { origin: 'https://panel.example.test', channelKeys: [KEY] }
-const OWNER_TOKEN = randomBytes(32).toString('base64url')
-
-function setup(
-  options: {
-    settings?: typeof SETTINGS | null
-    recordFails?: boolean
-    perMinute?: number
-    sessions?: Record<string, LiveGestaoSession>
-    grants?: Record<string, ActiveOperator>
-  } = {},
-) {
-  const entries: GestaoAuditEntry[] = []
-  const ended: string[] = []
-  const sessions = options.sessions ?? {
-    [OWNER_TOKEN]: { id: 's1', userId: 'u-owner', passkeyAt: NOW },
-  }
-  const grants = options.grants ?? {
-    'u-owner': { id: 'op-owner', userId: 'u-owner', role: 'owner' },
-  }
-  const { app, unsigned } = createGestaoApp({
-    settings: () => (options.settings === undefined ? SETTINGS : options.settings),
-    authorize: (token, at) =>
-      authorizeGestao(token, at, {
-        findSession: (t) => Promise.resolve(t ? (sessions[t] ?? null) : null),
-        findOperator: (userId) => Promise.resolve(grants[userId] ?? null),
-      }),
-    record: (entry) => {
-      if (options.recordFails) return Promise.reject(new Error('write concern timeout'))
-      entries.push(entry)
-
-      return Promise.resolve()
-    },
-    endSession: (token) => {
-      ended.push(token ?? '')
-
-      return Promise.resolve(true)
-    },
-    nonces: new NonceMemory(),
-    now: () => NOW,
-    perMinute: options.perMinute,
-  })
-
-  return { app, unsigned, entries, ended }
-}
-
-function signedRequest(
-  path: string,
-  options: {
-    method?: string
-    body?: string
-    session?: string
-    key?: Buffer
-    type?: string
-    bodyHash?: string
-  } = {},
-) {
-  const method = options.method ?? 'GET'
-  const body = options.body ?? ''
-  const bodyHash =
-    options.bodyHash ?? (body ? createHash('sha256').update(body).digest('hex') : EMPTY_BODY_HASH)
-  const fields = {
-    method,
-    target: path,
-    timestamp: String(NOW.getTime()),
-    nonce: randomBytes(16).toString('base64url'),
-    bodyHash,
-    session: options.session,
-    clientIp: '203.0.113.7',
-  }
-  const headers: Record<string, string> = {
-    [CHANNEL_HEADERS.timestamp]: fields.timestamp,
-    [CHANNEL_HEADERS.nonce]: fields.nonce,
-    [CHANNEL_HEADERS.bodyHash]: bodyHash,
-    [CHANNEL_HEADERS.clientIp]: fields.clientIp,
-    [CHANNEL_HEADERS.signature]: signChannel(options.key ?? KEY, channelText(fields)),
-    ...(options.session ? { [CHANNEL_HEADERS.session]: options.session } : {}),
-    ...(body ? { 'Content-Type': options.type ?? 'application/json' } : {}),
-  }
-
-  return new Request(`http://entry.internal${path}`, {
-    method,
-    headers,
-    ...(body ? { body } : {}),
-  })
-}
 
 describe('the private entry', () => {
   test('an operator with a session and a grant reads who they are, recorded first', async () => {
