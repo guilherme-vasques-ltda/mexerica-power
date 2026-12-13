@@ -7,7 +7,14 @@ import { zv } from '@/lib/validate'
 
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
-import { dismissAutopilot, listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
+import {
+  dismissAutopilot,
+  listAutopilotHistory,
+  listAutopilotProposals,
+  runAutopilotDiagnostic,
+  sendAutopilotReply,
+} from './autopilot'
+import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -24,6 +31,7 @@ import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './ro
 import { towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
+import type { DeliverDeps } from './autopilot-deliver'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -31,6 +39,15 @@ type Env = { Variables: TeamAuthVariables }
 const scope = (c: Context<Env>) => ({ userId: c.get('userId'), teamId: c.get('teamId') })
 const chat = z
   .object({
+    locale: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
+      .optional(),
+  })
+  .strict()
+const autopilotSendBody = z
+  .object({
+    reply: z.string().max(MAX_REPLY_CHARS).optional(),
     locale: z
       .string()
       .regex(/^[a-zA-Z0-9_-]{1,35}$/u)
@@ -72,7 +89,10 @@ export function registerBerga() {
   registerBergaOpenWork(listBergaRequests)
 }
 
-export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps> }) {
+export function createBergaRoutes(options?: {
+  autopilot?: Partial<AutopilotDeps>
+  autopilotDeliver?: Partial<DeliverDeps>
+}) {
   registerBerga()
   const app = new Hono<Env>()
 
@@ -90,7 +110,7 @@ export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps>
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
 
-  app.get('/capabilities', (c) => c.json({ berga: 1, autopilot: 1 }))
+  app.get('/capabilities', (c) => c.json({ berga: 1, autopilot: 1, autopilotAssisted: 1 }))
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )
@@ -135,6 +155,23 @@ export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps>
     autopilotProposal,
     zv('json', z.object({}).strict()),
     async (c) => c.json(await dismissAutopilot(scope(c), c.req.valid('param').id)),
+  )
+  app.post(
+    '/autopilot/proposals/:id/send',
+    autopilotProposal,
+    zv('json', autopilotSendBody),
+    async (c) =>
+      c.json(
+        await sendAutopilotReply(
+          scope(c),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+          options?.autopilotDeliver,
+        ),
+      ),
+  )
+  app.get('/autopilot/audit', async (c) =>
+    c.json({ entries: await listAutopilotHistory(scope(c)) }),
   )
   app.get('/brief', async (c) => {
     const member = scope(c)

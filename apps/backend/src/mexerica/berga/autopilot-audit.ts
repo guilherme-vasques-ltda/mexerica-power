@@ -1,0 +1,238 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+import { autopilotProposals, openOrExpiredSending } from './autopilot-store'
+
+import type {
+  AutopilotDeliveryMode,
+  AutopilotProposalDoc,
+  AutopilotReasonCode,
+} from './autopilot-store'
+import type { Scope } from './proposal-store'
+
+export const AUTOPILOT_AUDIT_OUTCOMES = [
+  'sent_assisted',
+  'sent_auto',
+  'timed_out',
+  'refused_busy',
+  'refused_stale',
+  'refused_privacy',
+  'refused_unavailable',
+  'refused_duplicate',
+  'failed_delivery',
+] as const
+export type AutopilotAuditOutcome = (typeof AUTOPILOT_AUDIT_OUTCOMES)[number]
+
+export type AutopilotAuditDoc = Scope & {
+  _id: string
+  proposalId: string
+  sessionId: string
+  lastHumanMessageId: string
+  taskTitle: string
+  mode: AutopilotDeliveryMode
+  outcome: AutopilotAuditOutcome
+  reasonCode: AutopilotReasonCode
+  detailCode?: string
+  messageId?: string
+  replyChars?: number
+  createdAt: Date
+  purgeAt: Date
+}
+
+export type AutopilotAuditView = {
+  id: string
+  proposalId: string
+  sessionId: string
+  taskTitle: string
+  mode: AutopilotDeliveryMode
+  outcome: AutopilotAuditOutcome
+  reasonCode: AutopilotReasonCode
+  detailCode?: string
+  messageId?: string
+  createdAt: string
+}
+
+const DAY_MS = 86_400_000
+const AUDIT_RETENTION_MS = 90 * DAY_MS
+const SEND_LEASE_MS = 2 * 60_000
+const MAX_AUDIT_LISTED = 20
+
+export const autopilotAudit = () =>
+  db().collection<AutopilotAuditDoc>('mexerica_berga_autopilot_audit')
+
+export async function setupAutopilotAudit(): Promise<void> {
+  await Promise.all([
+    autopilotAudit().createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 }),
+    autopilotAudit().createIndex({ teamId: 1, userId: 1, createdAt: -1 }),
+    autopilotAudit().createIndex({ teamId: 1, userId: 1, proposalId: 1, createdAt: -1 }),
+  ])
+}
+
+export type RecordAutopilotAuditInput = {
+  proposalId: string
+  sessionId: string
+  lastHumanMessageId: string
+  taskTitle: string
+  mode: AutopilotDeliveryMode
+  outcome: AutopilotAuditOutcome
+  reasonCode: AutopilotReasonCode
+  detailCode?: string
+  messageId?: string
+  replyChars?: number
+}
+
+export async function recordAutopilotAudit(
+  scope: Scope,
+  input: RecordAutopilotAuditInput,
+  now = new Date(),
+): Promise<void> {
+  await autopilotAudit().insertOne({
+    _id: randomUUID(),
+    teamId: scope.teamId,
+    userId: scope.userId,
+    proposalId: input.proposalId,
+    sessionId: input.sessionId,
+    lastHumanMessageId: input.lastHumanMessageId,
+    taskTitle: input.taskTitle,
+    mode: input.mode,
+    outcome: input.outcome,
+    reasonCode: input.reasonCode,
+    ...(input.detailCode ? { detailCode: input.detailCode } : {}),
+    ...(input.messageId ? { messageId: input.messageId } : {}),
+    ...(input.replyChars !== undefined ? { replyChars: input.replyChars } : {}),
+    createdAt: now,
+    purgeAt: new Date(now.getTime() + AUDIT_RETENTION_MS),
+  })
+}
+
+export async function listAutopilotAudit(
+  scope: Scope,
+  now = new Date(),
+): Promise<AutopilotAuditView[]> {
+  const rows = await autopilotAudit()
+    .find({ teamId: scope.teamId, userId: scope.userId, purgeAt: { $gt: now } })
+    .sort({ createdAt: -1 })
+    .limit(MAX_AUDIT_LISTED)
+    .toArray()
+
+  return rows.map((row) => ({
+    id: row._id,
+    proposalId: row.proposalId,
+    sessionId: row.sessionId,
+    taskTitle: row.taskTitle,
+    mode: row.mode,
+    outcome: row.outcome,
+    reasonCode: row.reasonCode,
+    ...(row.detailCode ? { detailCode: row.detailCode } : {}),
+    ...(row.messageId ? { messageId: row.messageId } : {}),
+    createdAt: row.createdAt.toISOString(),
+  }))
+}
+
+export type SendClaim = { proposal: AutopilotProposalDoc; sendLeaseId: string }
+
+function refuseSendClaim(current: AutopilotProposalDoc | null, now: Date): never {
+  if (!current) throw new AppError(404, 'berga_autopilot_missing', 'Diagnostic proposal not found.')
+  if (current.status === 'sent')
+    throw new AppError(
+      409,
+      'berga_autopilot_already_sent',
+      'A reply was already sent for this proposal.',
+    )
+  if (current.status === 'sending' && current.sendLeaseUntil && current.sendLeaseUntil > now)
+    throw new AppError(
+      409,
+      'berga_autopilot_sending',
+      'A reply is already being sent for this proposal.',
+    )
+  if (current.purgeAt <= now || current.status === 'stale')
+    throw new AppError(409, 'berga_autopilot_stale', 'This proposal is no longer current.')
+  if (current.status !== 'open' && current.status !== 'sending')
+    throw new AppError(409, 'berga_autopilot_closed', 'Diagnostic proposal is already closed.')
+  if (current.verdict !== 'nudge')
+    throw new AppError(
+      409,
+      'berga_autopilot_not_sendable',
+      'Open this task to decide directly — it does not have a quick follow-up reply.',
+    )
+
+  throw new AppError(
+    409,
+    'berga_autopilot_sending',
+    'A reply is already being sent for this proposal.',
+  )
+}
+
+/** Atomically claims one send lease for an open nudge proposal (or reclaims an expired lease). */
+export async function claimAutopilotSend(
+  scope: Scope,
+  id: string,
+  now = new Date(),
+): Promise<SendClaim> {
+  const sendLeaseId = randomUUID()
+  const sendLeaseUntil = new Date(now.getTime() + SEND_LEASE_MS)
+  const claimed = await autopilotProposals().findOneAndUpdate(
+    {
+      _id: id,
+      teamId: scope.teamId,
+      userId: scope.userId,
+      verdict: 'nudge',
+      purgeAt: { $gt: now },
+      ...openOrExpiredSending(now),
+    },
+    { $set: { status: 'sending', sendLeaseId, sendLeaseUntil, updatedAt: now } },
+    { returnDocument: 'after' },
+  )
+
+  if (claimed) return { proposal: claimed, sendLeaseId }
+  const current = await autopilotProposals().findOne({
+    _id: id,
+    teamId: scope.teamId,
+    userId: scope.userId,
+  })
+
+  refuseSendClaim(current, now)
+}
+
+export async function completeAutopilotSend(
+  scope: Scope,
+  id: string,
+  sendLeaseId: string,
+  receipt: { messageId: string; mode: AutopilotDeliveryMode },
+  now = new Date(),
+): Promise<boolean> {
+  const updated = await autopilotProposals().updateOne(
+    { _id: id, teamId: scope.teamId, userId: scope.userId, status: 'sending', sendLeaseId },
+    {
+      $set: {
+        status: 'sent',
+        sentAt: now,
+        sentMessageId: receipt.messageId,
+        deliveryMode: receipt.mode,
+        updatedAt: now,
+      },
+      $unset: { sendLeaseId: '', sendLeaseUntil: '' },
+    },
+  )
+
+  return updated.modifiedCount === 1
+}
+
+export async function releaseAutopilotSend(
+  scope: Scope,
+  id: string,
+  sendLeaseId: string,
+  nextStatus: 'open' | 'stale',
+  now = new Date(),
+): Promise<void> {
+  await autopilotProposals().updateOne(
+    { _id: id, teamId: scope.teamId, userId: scope.userId, status: 'sending', sendLeaseId },
+    {
+      $set: { status: nextStatus, updatedAt: now },
+      $unset: { sendLeaseId: '', sendLeaseUntil: '' },
+    },
+  )
+}

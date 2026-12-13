@@ -105,7 +105,7 @@ const tower = {
 }
 
 let calls: BergaOperation[] = []
-let answer: (op: BergaOperation) => BergaResponse
+let answer: (op: BergaOperation) => BergaResponse | Promise<BergaResponse>
 
 function serve(op: BergaOperation): BergaResponse {
   switch (op.kind) {
@@ -149,6 +149,7 @@ Object.assign(dom, {
   },
 })
 
+const { locale } = await import('../../i18n')
 const { TowerView } = await import('./TowerView')
 const { shortTime } = await import('./labels')
 const { queryClient } = await import('../../lib/query/client')
@@ -538,6 +539,8 @@ test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dism
   assert.match(view.text(), /Fix login tests/)
   assert.match(view.text(), /Yes, run the unit tests\./)
   assert.match(view.text(), /Diagnostic only/)
+  assert.equal(view.container.querySelector('textarea'), null)
+  assert.equal(view.button('Send reply'), undefined)
   assert.equal(view.button('Open task')?.getAttribute('aria-label'), 'Open task: Fix login tests')
   assert.equal(
     view.button('Dismiss')?.getAttribute('aria-label'),
@@ -559,6 +562,10 @@ test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dism
     [{ kind: 'autopilotDismiss', id }],
   )
   assert.doesNotMatch(view.text(), /Fix login tests/)
+  assert.equal(
+    calls.some((op) => op.kind === 'autopilotSend'),
+    false,
+  )
   await act(() => view.root.unmount())
 })
 
@@ -642,5 +649,135 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   await view.click('Check now')
   await settle()
   assert.match(view.text(), /Update your computer or turn on IA do Mexerica/)
+  await act(() => view.root.unmount())
+})
+
+test('assisted replies require an explicit nonblank edit or suggestion and retain edits on refusal', async () => {
+  const id = 'ab'.repeat(32)
+  const sentCalls: BergaOperation[] = []
+  let openProposals = [
+    {
+      id,
+      sessionId: 'stalled-assisted',
+      taskTitle: 'Patch API routes',
+      verdict: 'nudge',
+      reasonCode: 'awaiting_confirmation',
+      summary: 'Waiting to run backend tests.',
+      suggestedReply: 'Yes, run backend tests.',
+      confidence: 'high',
+      analyzedAt: '2026-12-13T10:00:00Z',
+    },
+  ]
+  let sendResponse: BergaResponse | Promise<BergaResponse>
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotAssisted: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: openProposals } }
+    if (op.kind === 'autopilotSend') {
+      sentCalls.push(op)
+      if ('ok' in sendResponse && sendResponse.ok) openProposals = []
+
+      return sendResponse
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+  const textarea = view.container.querySelector('textarea') as HTMLTextAreaElement | null
+
+  assert.ok(textarea)
+  assert.equal(textarea.value, 'Yes, run backend tests.')
+  assert.match(view.text(), /Nothing is sent until you click Send reply\./)
+  assert.equal(
+    view.button('Send reply')?.getAttribute('aria-label'),
+    'Send reply to Patch API routes',
+  )
+
+  const setValue = Object.getOwnPropertyDescriptor(dom.HTMLTextAreaElement.prototype, 'value')?.set
+
+  assert.ok(setValue)
+  const edit = (value: string) =>
+    act(() => {
+      setValue.call(textarea, value)
+      textarea.dispatchEvent(new dom.Event('input', { bubbles: true }) as unknown as Event)
+    })
+
+  assert.equal(textarea.maxLength, 500)
+  for (const blank of ['', '  \t\n  ']) {
+    await edit(blank)
+    assert.equal(view.button('Send reply')?.disabled, true)
+    await view.click('Send reply')
+  }
+  const reply = 'Run only the API tests.\nSkip deployment.'
+
+  await edit(`  ${reply}  `)
+  assert.equal(view.button('Send reply')?.disabled, false)
+  assert.equal(sentCalls.length, 0)
+  const expected = { kind: 'autopilotSend', id, reply, locale }
+  const pending = Promise.withResolvers<BergaResponse>()
+
+  sendResponse = pending.promise
+  await view.click('Send reply')
+  assert.deepEqual(sentCalls, [expected])
+  assert.equal(textarea.disabled, true)
+  assert.equal(view.button('Sending…')?.disabled, true)
+  assert.equal(view.button('Dismiss')?.disabled, true)
+  await view.click('Sending…')
+  assert.equal(sentCalls.length, 1)
+  await act(async () => {
+    pending.resolve({ ok: false, status: 409, code: 'berga_autopilot_busy', message: 'busy' })
+    await pending.promise
+  })
+  await settle()
+  assert.match(view.text(), /This task is busy or has queued messages\./)
+  assert.equal(textarea.disabled, false)
+
+  const refusals = [
+    [409, 'stale', /This task changed since the check/],
+    [409, 'privacy_changed', /no longer private or uses Full Access/],
+    [409, 'already_sent', /A reply was already sent/],
+    [409, 'sending', /A reply is already being sent/],
+    [409, 'closed', /This proposal is already closed/],
+    [503, 'unavailable', /Could not confirm the task is idle/],
+    [503, 'timeout', /Sending is taking longer than expected/],
+    [504, 'timeout', /Sending is taking longer than expected/],
+  ] as const
+
+  for (const [status, reason, notice] of refusals) {
+    sendResponse = {
+      ok: false,
+      status,
+      code: `berga_autopilot_${reason}`,
+      message: 'raw server text',
+    }
+    await view.click('Send reply')
+    assert.match(view.text(), notice)
+    assert.doesNotMatch(view.text(), /raw server text|Reply sent to Patch API routes/)
+    assert.equal(textarea.value, `  ${reply}  `)
+    assert.equal(view.button('Send reply')?.disabled, false)
+  }
+
+  // Next click succeeds -> proposal disappears after invalidation and receipt is confirmed.
+  sendResponse = {
+    ok: true,
+    value: {
+      ok: true,
+      id,
+      sessionId: 'stalled-assisted',
+      messageId: `berga-autopilot-${id}`,
+      sentAt: '2026-12-13T12:00:00Z',
+      mode: 'assisted',
+    },
+  }
+  await view.click('Send reply')
+  await settle()
+  assert.deepEqual(
+    sentCalls,
+    Array.from({ length: refusals.length + 2 }, () => expected),
+  )
+  assert.equal(view.container.querySelector('textarea'), null)
+  assert.doesNotMatch(view.text(), /Waiting to run backend tests\./)
+  assert.match(view.text(), /Reply sent to Patch API routes/)
   await act(() => view.root.unmount())
 })
