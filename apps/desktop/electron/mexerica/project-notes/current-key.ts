@@ -3,18 +3,20 @@
 import { call } from '../../atlas/client.ts'
 import { fail } from '../../vault/vault.ts'
 
-import { deviceView, errorCode, notesBase, readKeyring, writeKeyring } from './keyring.ts'
+import { deviceView, errorCode, keyState, notesBase, readKeyring, writeKeyring } from './keyring.ts'
 import { newKeyId, newNoteKey } from './seal.ts'
 
-import type { Keyring } from './keyring.ts'
+import type { DeviceView, Keyring } from './keyring.ts'
 
-const epoch = async (teamId: string) =>
-  (await call<{ keyId: string | null }>('GET', `${notesBase(teamId)}/notes/key`)).keyId
+const epoch = async (teamId: string) => (await keyState(teamId)).keyId
 
 /** Kept in the Vault before the epoch names it, so no key is ever lost. */
-export async function currentKey(teamId: string): Promise<{ keyId: string; key: Buffer }> {
+export async function currentKey(
+  teamId: string,
+  view?: DeviceView | null,
+): Promise<{ keyId: string; key: Buffer }> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const ring = await usableRing(teamId)
+    const ring = await usableRing(teamId, attempt === 0 ? view : undefined)
 
     if (!ring) continue
     const keyId = (await epoch(teamId)) ?? (await startEpoch(teamId, ring.current))
@@ -39,8 +41,8 @@ const REFUSED = {
 } as const
 
 /** The keyring this device trusts, made here when there is none yet; null to read again. */
-async function usableRing(teamId: string): Promise<Keyring | null> {
-  const view = await deviceView()
+async function usableRing(teamId: string, given?: DeviceView | null): Promise<Keyring | null> {
+  const view = given === undefined ? await deviceView() : given
   const read = await readKeyring(teamId, view)
 
   if (read.state === 'ready') return read.ring
