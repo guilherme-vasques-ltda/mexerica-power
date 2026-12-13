@@ -338,8 +338,8 @@ test('autopilot diagnostic routes validate digest ids and parse defensively', ()
   assert.equal('extra' in parsed[0], false)
   assert.equal(parsed[1].suggestedReply, undefined)
 
-  const diagnosed = parseAutopilotDiagnose({ checked: 2, created: 1, failed: 0, proposals: [] })
+  const diagnosed = parseAutopilotDiagnose({ checked: 2, created: 1, failed: 1, proposals: [] })
 
-  assert.deepEqual(diagnosed, { checked: 2, created: 1, failed: 0, proposals: [] })
+  assert.deepEqual(diagnosed, { checked: 2, created: 1, failed: 1, proposals: [] })
   assert.throws(() => parseAutopilotProposals({ nope: true }))
 })

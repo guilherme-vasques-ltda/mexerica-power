@@ -23,6 +23,7 @@ import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposa
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { towerPage } from './tower'
 
+import type { AutopilotDeps } from './autopilot'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -71,7 +72,7 @@ export function registerBerga() {
   registerBergaOpenWork(listBergaRequests)
 }
 
-export function createBergaRoutes() {
+export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps> }) {
   registerBerga()
   const app = new Hono<Env>()
 
@@ -118,10 +119,16 @@ export function createBergaRoutes() {
     c.json(await answerAutonomy(scope(c), c.req.valid('param').id, c.req.valid('json'))),
   )
   app.get('/autopilot/proposals', async (c) =>
-    c.json({ proposals: await listAutopilotProposals(scope(c)) }),
+    c.json({ proposals: await listAutopilotProposals(scope(c), options?.autopilot) }),
   )
   app.post('/autopilot/diagnose', zv('json', chat), async (c) =>
-    c.json(await runAutopilotDiagnostic(scope(c), c.req.valid('json').locale ?? 'en')),
+    c.json(
+      await runAutopilotDiagnostic(
+        scope(c),
+        c.req.valid('json').locale ?? 'en',
+        options?.autopilot,
+      ),
+    ),
   )
   app.post(
     '/autopilot/proposals/:id/dismiss',

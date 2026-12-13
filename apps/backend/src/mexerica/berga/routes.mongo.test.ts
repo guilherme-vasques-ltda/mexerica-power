@@ -5,7 +5,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
-import { agentConversations } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import * as admission from '@/lib/agent/run-admission'
 import * as runStore from '@/lib/agent/run-store'
 import { taskReports } from '@/lib/agent/task-reports'
@@ -84,6 +84,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     await db().collection('teams').deleteOne({ _id: team })
     await taskReports().deleteMany(scope)
     await agentConversations().deleteMany({ teamId: scope.teamId })
+    await agentMessages().deleteMany({ userId: scope.userId })
     await db().collection('auto_mode_authorizations').deleteMany({ userId: scope.userId })
     await closeDb()
   })
@@ -276,5 +277,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     })
     expect(JSON.stringify(items)).not.toContain('secret')
     expect(last.nextCursor).toBeNull()
+  })
+
+  test('concurrent POST /autopilot/diagnose classifies an idle private task only once', async () => {
+    const idleAt = new Date(Date.now() - 15 * 60_000)
+    const sessionId = randomUUID()
+
+    await agentConversations().insertOne({
+      ...scope,
+      sessionId,
+      title: 'Concurrent diagnose task',
+      firstMessage: 'hello',
+      messageCount: 2,
+      generalAccess: 'none',
+      metadata: { source: 'app' },
+      createdAt: idleAt,
+      lastActiveAt: idleAt,
+    })
+    await agentMessages().insertMany([
+      {
+        sessionId,
+        userId: scope.userId,
+        messageId: 'h-concurrent',
+        index: 0,
+        role: 'user',
+        parts: [{ type: 'text', text: 'Run checks' }],
+        metadata: {
+          version: 1,
+          sender: { type: 'user', id: scope.userId, displayName: 'Owner' },
+          source: 'nuphos',
+          sentAt: idleAt.toISOString(),
+        },
+        createdAt: idleAt,
+        updatedAt: idleAt,
+      },
+      {
+        sessionId,
+        userId: scope.userId,
+        messageId: 'a-concurrent',
+        index: 1,
+        role: 'assistant',
+        parts: [{ type: 'text', text: 'Should I run tests?' }],
+        createdAt: idleAt,
+        updatedAt: idleAt,
+      },
+    ])
+    let calls = 0
+    const routed = new Hono<{ Variables: TeamAuthVariables }>()
+
+    routed.onError(errorHandler)
+    routed.use('*', async (c, next) => {
+      c.set('sessionId', 'human')
+      c.set('userId', scope.userId)
+      c.set('teamId', scope.teamId)
+      await next()
+    })
+    routed.route(
+      '/berga',
+      createBergaRoutes({
+        autopilot: {
+          classify: async () => {
+            calls += 1
+            await new Promise((resolve) => setTimeout(resolve, 40))
+
+            return {
+              verdict: 'nudge',
+              reasonCode: 'awaiting_confirmation',
+              summary: 'Paused waiting to run tests.',
+              suggestedReply: 'Yes, run tests.',
+              confidence: 'high',
+            }
+          },
+        },
+      }),
+    )
+    const [r1, r2] = await Promise.all([
+      routed.request('/berga/autopilot/diagnose', post({ locale: 'en' })),
+      routed.request('/berga/autopilot/diagnose', post({ locale: 'en' })),
+    ])
+
+    expect(r1.status).toBe(200)
+    expect(r2.status).toBe(200)
+    expect(calls).toBe(1)
   })
 })

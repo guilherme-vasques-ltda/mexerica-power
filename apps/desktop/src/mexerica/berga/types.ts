@@ -275,7 +275,7 @@ export type BergaOperation =
   | { kind: 'autopilotDismiss'; id: string }
 
 export type BergaResponse =
-  { ok: true; value: unknown } | { ok: false; status: number; message: string }
+  { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }
 
 export type BergaHttpRequest = { method: 'GET' | 'POST' | 'PUT'; path: string; body?: unknown }
 

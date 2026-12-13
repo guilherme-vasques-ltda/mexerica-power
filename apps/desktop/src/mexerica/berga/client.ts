@@ -19,18 +19,20 @@ import type {
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class BergaError extends Error {
   readonly status: number
+  readonly code?: string
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = 'BergaError'
     this.status = status
+    this.code = code
   }
 }
 
 async function request(teamId: string, op: BergaOperation): Promise<unknown> {
   const response = await window.api.mexericaBerga(teamId, op)
 
-  if (!response.ok) throw new BergaError(response.message, response.status)
+  if (!response.ok) throw new BergaError(response.message, response.status, response.code)
 
   return response.value
 }

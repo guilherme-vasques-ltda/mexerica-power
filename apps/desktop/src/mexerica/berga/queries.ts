@@ -81,6 +81,7 @@ export const autopilotProposalsQuery = (teamId: string, userId: string) =>
     queryKey: bergaKeys.autopilot(teamId, userId),
     queryFn: () => readAutopilotProposals(teamId),
     refetchInterval: 60_000,
+    retry: false,
   })
 
 /** Whether a notice may interrupt now, and whether focus holds the rest, for the rail's mark. */

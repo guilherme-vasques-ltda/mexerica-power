@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
@@ -37,6 +37,7 @@ export type AutopilotProposalDoc = Scope & {
   analyzedAt: Date
   updatedAt: Date
   purgeAt: Date
+  leaseId?: string
   leaseUntil?: Date
 }
 
@@ -110,13 +111,17 @@ export async function existingAutopilotIds(
   return new Set(rows.map((row) => row._id))
 }
 
+export type AutopilotClaim =
+  { id: string; claimed: true; leaseId: string } | { id: string; claimed: false }
+
 /** Atomically reserves one `(sessionId, lastHumanMessageId)` diagnosis for this caller. */
 export async function claimAutopilotAnalysis(
   scope: Scope,
   input: { sessionId: string; lastHumanMessageId: string; taskTitle: string },
   now = new Date(),
-): Promise<{ id: string; claimed: boolean }> {
+): Promise<AutopilotClaim> {
   const id = autopilotProposalId(scope, input.sessionId, input.lastHumanMessageId)
+  const leaseId = randomUUID()
   const leaseUntil = new Date(now.getTime() + ANALYSIS_LEASE_MS)
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
   const reclaimed = await autopilotProposals().updateOne(
@@ -127,10 +132,10 @@ export async function claimAutopilotAnalysis(
       status: 'analyzing',
       leaseUntil: { $lte: now },
     },
-    { $set: { taskTitle: input.taskTitle, leaseUntil, updatedAt: now, purgeAt } },
+    { $set: { taskTitle: input.taskTitle, leaseId, leaseUntil, updatedAt: now, purgeAt } },
   )
 
-  if (reclaimed.modifiedCount === 1) return { id, claimed: true }
+  if (reclaimed.modifiedCount === 1) return { id, claimed: true, leaseId }
   try {
     await autopilotProposals().insertOne({
       _id: id,
@@ -145,10 +150,11 @@ export async function claimAutopilotAnalysis(
       analyzedAt: now,
       updatedAt: now,
       purgeAt,
+      leaseId,
       leaseUntil,
     })
 
-    return { id, claimed: true }
+    return { id, claimed: true, leaseId }
   } catch (error) {
     if ((error as { code?: number }).code === DUPLICATE_KEY) return { id, claimed: false }
     throw error
@@ -158,13 +164,21 @@ export async function claimAutopilotAnalysis(
 export async function finishAutopilotAnalysis(
   scope: Scope,
   id: string,
+  leaseId: string,
   result: AutopilotClassification,
   now = new Date(),
 ): Promise<boolean> {
   const status: AutopilotProposalStatus = result.verdict === 'finished' ? 'no_action' : 'open'
   const purgeAt = new Date(now.getTime() + RETENTION_MS)
   const updated = await autopilotProposals().updateOne(
-    { _id: id, teamId: scope.teamId, userId: scope.userId, status: 'analyzing' },
+    {
+      _id: id,
+      teamId: scope.teamId,
+      userId: scope.userId,
+      status: 'analyzing',
+      leaseId,
+      leaseUntil: { $gt: now },
+    },
     {
       $set: {
         status,
@@ -179,19 +193,24 @@ export async function finishAutopilotAnalysis(
         updatedAt: now,
         purgeAt,
       },
-      $unset: { leaseUntil: '' },
+      $unset: { leaseUntil: '', leaseId: '' },
     },
   )
 
   return updated.modifiedCount === 1
 }
 
-export async function abortAutopilotAnalysis(scope: Scope, id: string): Promise<void> {
+export async function abortAutopilotAnalysis(
+  scope: Scope,
+  id: string,
+  leaseId: string,
+): Promise<void> {
   await autopilotProposals().deleteOne({
     _id: id,
     teamId: scope.teamId,
     userId: scope.userId,
     status: 'analyzing',
+    leaseId,
   })
 }
 

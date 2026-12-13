@@ -16,7 +16,12 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
     return { ok: true, value: await callJson(method, path, body, timeout, account) }
   } catch (error) {
     if (error instanceof AtlasHttpError)
-      return { ok: false, status: error.status, message: error.message }
+      return {
+        ok: false,
+        status: error.status,
+        ...(error.code ? { code: error.code } : {}),
+        message: error.message,
+      }
 
     return { ok: false, status: 0, message: 'BERGA unavailable' }
   }

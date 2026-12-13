@@ -38,7 +38,7 @@ No Claude via ACP, a Torre também pode sugerir uma regra para uma consulta inte
 
 Em **Tarefas paradas**, clique em **Verificar agora** para inspecionar tarefas privadas próprias que ficaram paradas por mais de 3 minutos sem execução ativa, fila pendente ou pergunta aberta. Tarefas compartilhadas, delegadas ou com Acesso Total ficam fora da análise.
 
-A verificação roda em uma sessão isolada e sem ferramentas, sem tocar no histórico do BERGA. Ela gera apenas propostas de diagnóstico na Torre (**Resposta sugerida** ou **Precisa da sua decisão**) para você abrir a tarefa ou dispensar — nenhuma mensagem é enviada automaticamente.
+A verificação usa a IA do Mexerica (ou, sem ela, uma sessão isolada do Claude Code com perfil estritamente sem ferramentas `mexerica-toolless-turn.1`, recusando provedores sem essa garantia) sem tocar no histórico do BERGA. A privacidade e o estado da tarefa são revalidados imediatamente antes e depois da classificação. Ela gera apenas propostas de diagnóstico na Torre (**Resposta sugerida** ou **Precisa da sua decisão**) para você abrir a tarefa ou dispensar — nenhuma mensagem é enviada automaticamente.
 
 ## Regras e limites
 
