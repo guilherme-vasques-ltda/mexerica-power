@@ -5,7 +5,8 @@ import type { BoxIsolationArtifacts } from './box-isolation-scripts'
 export { HOST_BUS, HOST_SOCKET, HOST_UNIT, PI_UNIT, WORK_UNIT } from './box-isolation-policy'
 export type { BoxIsolationArtifacts } from './box-isolation-scripts'
 
-export type BoxIsolationStage = 'provision' | 'enrollment' | 'restart' | 'resume' | 'update'
+export type BoxIsolationStage =
+  'provision' | 'enrollment' | 'offer' | 'restart' | 'resume' | 'update'
 export type BoxIsolationExecutor = (command: string) => Promise<{ exitCode: number }>
 
 export class BoxIsolationError extends Error {
