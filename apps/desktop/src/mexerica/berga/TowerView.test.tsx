@@ -1067,9 +1067,10 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
   await settle()
   assert.equal(savedPatches.length, 0)
   assert.match(dom.document.body.textContent ?? '', /Turn on bounded automatic replies\?/)
+  assert.match(dom.document.body.textContent ?? '', /fixed safe continuation or retry message/)
   assert.match(dom.document.body.textContent ?? '', /Full Access/)
 
-  // Confirming consent saves autonomousEnabled: true.
+  // Confirming consent saves autonomousEnabled: true and stops claiming nothing is sent automatically.
   const confirmButton = [...dom.document.querySelectorAll('button')].find(
     (btn) => btn.textContent?.trim() === 'Turn on automatic replies',
   ) as HTMLButtonElement | undefined
@@ -1083,6 +1084,9 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
     { kind: 'autopilotSetSettings', settings: { revision: 2, locale, autonomousEnabled: true } },
   ])
   assert.match(view.text(), /1 of 3 automatic replies today/)
+  assert.match(view.text(), /Bounded automatic replies are on below\./)
+  assert.match(view.text(), /No proposals waiting for review\. Bounded automatic replies are on/)
+  assert.doesNotMatch(view.text(), /Nothing is sent automatically\./)
 
   // Collapsing settings surfaces the 1-click Pause kill-switch button right in the panel.
   await view.click('Schedule')
@@ -1095,6 +1099,7 @@ test('bounded autonomous replies require explicit consent, offer instant pause, 
     settings: { revision: 3, locale, paused: true },
   })
   assert.match(view.text(), /Automatic checks are paused/)
+  assert.match(view.text(), /Nothing is sent automatically\./)
 
   // Opening Activity shows recent audit receipts with an Open task action.
   await view.click('Activity')

@@ -33,6 +33,7 @@ import {
 import {
   autopilotSettings,
   readAutopilotSettings,
+  recordAutoSendSuccess,
   refundAutoSendSlot,
   reserveAutoSendSlot,
   setupAutopilotSettings,
@@ -925,11 +926,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
 
     // 5 concurrent slot reservations with dailyAutoSendLimit = 2: exactly 2 succeed.
     const raced = await Promise.all(
-      Array.from({ length: 5 }, () => reserveAutoSendSlot(scope, day, t0)),
+      Array.from({ length: 5 }, () => reserveAutoSendSlot(scope, day, t0, t0)),
     )
 
     expect(raced.filter(Boolean)).toHaveLength(2)
     expect((await readAutopilotSettings(scope, t0)).autoSendsToday).toBe(2)
+    // Reservation does not stamp lastAutoSendAt before delivery succeeds.
+    expect((await readAutopilotSettings(scope, t0)).lastAutoSendAt).toBeUndefined()
+
+    // Mismatched autonomousEnabledAt (re-consent race) cannot reserve a slot.
+    expect(await reserveAutoSendSlot(scope, day, new Date(t0.getTime() + 1_000), t0)).toBe(false)
 
     // Refund returns one slot cleanly and never drops below zero.
     await refundAutoSendSlot(scope, day, t0)
@@ -939,10 +945,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     expect((await readAutopilotSettings(scope, t0)).autoSendsToday).toBe(0)
 
     // New local day rolls over atomically; stale day never rolls back a newer day.
-    expect(await reserveAutoSendSlot(scope, nextDay, t0)).toBe(true)
-    expect(await reserveAutoSendSlot(scope, day, t0)).toBe(false)
+    expect(await reserveAutoSendSlot(scope, nextDay, t0, t0)).toBe(true)
+    expect(await reserveAutoSendSlot(scope, day, t0, t0)).toBe(false)
+    await recordAutoSendSuccess(scope, t0)
+    expect((await readAutopilotSettings(scope, t0)).lastAutoSendAt).toBe(t0.toISOString())
 
-    // Disabling schedule auto-revokes autonomousEnabled and clears autonomousEnabledAt.
+    // Kill-switch patches (pause / turn off) succeed even when the client sends a stale revision.
+    const pausedWithStaleRev = await updateAutopilotSettings(
+      scope,
+      { revision: 0, paused: true },
+      t0,
+    )
+
+    expect(pausedWithStaleRev.paused).toBe(true)
+    expect(pausedWithStaleRev.revision).toBe(2)
+    expect(await reserveAutoSendSlot(scope, nextDay, t0, t0)).toBe(false)
+
+    // Disabling schedule with a stale revision still succeeds and revokes autonomousEnabled.
     const disabled = await updateAutopilotSettings(
       scope,
       { revision: 1, scheduleEnabled: false },
@@ -950,14 +969,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     )
 
     expect(disabled.autonomousEnabled).toBe(false)
-    expect(await reserveAutoSendSlot(scope, nextDay, t0)).toBe(false)
+    expect(await reserveAutoSendSlot(scope, nextDay, t0, t0)).toBe(false)
     const stored = await autopilotSettings().findOne({ teamId: scope.teamId, userId: scope.userId })
 
     expect(stored?.autonomousEnabled).toBe(false)
     expect(stored?.autonomousEnabledAt).toBeUndefined()
 
-    // Per-task cooldown checks sent_auto and timed_out in auto mode across id casings.
+    // Per-task cooldown checks sent_auto/timed_out audit AND proposals fallback across id casings.
     const sessionId = randomUUID()
+    const fallbackSessionId = randomUUID()
 
     await recordAutopilotAudit(
       { teamId: scope.teamId.toUpperCase(), userId: scope.userId.toUpperCase() },
@@ -972,9 +992,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
       },
       t0,
     )
+    await autopilotProposals().insertOne({
+      _id: autopilotProposalId(scope, fallbackSessionId, 'h-auto-2'),
+      teamId: scope.teamId,
+      userId: scope.userId,
+      sessionId: fallbackSessionId,
+      lastHumanMessageId: 'h-auto-2',
+      taskTitle: 'Fallback cooldown check',
+      status: 'sent',
+      verdict: 'nudge',
+      reasonCode: 'awaiting_confirmation',
+      summary: 'Continued',
+      confidence: 'high',
+      deliveryMode: 'auto',
+      sentAt: t0,
+      analyzedAt: t0,
+      updatedAt: t0,
+      purgeAt: new Date(t0.getTime() + 86_400_000),
+    })
     expect(await hasRecentAutoSend(scope, sessionId, new Date(t0.getTime() - 60 * 60_000))).toBe(
       true,
     )
+    expect(
+      await hasRecentAutoSend(scope, fallbackSessionId, new Date(t0.getTime() - 60 * 60_000)),
+    ).toBe(true)
     expect(await hasRecentAutoSend(scope, sessionId, new Date(t0.getTime() + 1_000))).toBe(false)
     expect(
       await hasRecentAutoSend(otherScope, sessionId, new Date(t0.getTime() - 60 * 60_000)),

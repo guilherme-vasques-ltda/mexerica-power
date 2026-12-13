@@ -131,10 +131,12 @@ function showDiagnoseNotice(notice: AutopilotNotice) {
 
 function canQuickPause(
   scheduleSupported: boolean,
+  autoSupported: boolean,
   settings: { scheduleEnabled: boolean; autonomousEnabled: boolean; paused: boolean } | undefined,
 ): boolean {
   return Boolean(
     scheduleSupported &&
+    autoSupported &&
     settings?.scheduleEnabled &&
     settings.autonomousEnabled &&
     !settings.paused,
@@ -215,7 +217,7 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   if (!enabled) return null
   const proposals = list.data ?? []
   const summaryLine = scheduleSummaryLine(settings.data, scheduleSupported && !showSettings)
-  const showQuickPause = canQuickPause(scheduleSupported, settings.data)
+  const showQuickPause = canQuickPause(scheduleSupported, autoSupported, settings.data)
 
   return (
     <section aria-label={t('Stalled tasks')} className="flex flex-col gap-2">
@@ -270,6 +272,7 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         teamId={teamId}
         userId={userId}
         assistedEnabled={assistedEnabled}
+        autonomousActive={showQuickPause}
         onStatus={setStatusMessage}
         onRetry={() => void list.refetch()}
         onOpenSession={onOpenSession}

@@ -11,6 +11,7 @@ import {
   DEFAULT_COOLDOWN_MINUTES,
   normalizeAutopilotScope,
   readAutopilotSettingsDoc,
+  recordAutoSendSuccess,
   refundAutoSendSlot,
   reserveAutoSendSlot,
 } from './autopilot-settings'
@@ -38,6 +39,7 @@ const REFUNDABLE_CODES = new Set([
   'berga_autopilot_closed',
   'berga_autopilot_not_sendable',
   'berga_autopilot_auto_unauthorized',
+  'berga_autopilot_auto_paused',
 ])
 
 export type AutoNudgeResult = {
@@ -53,7 +55,13 @@ export type AutoNudgeDeps = {
   readBriefPrefs: (scope: Scope) => Promise<BriefPreferences>
   findProposal: (scope: Scope, id: string) => Promise<AutopilotProposalDoc | null>
   hasRecentAutoSend: (scope: Scope, sessionId: string, since: Date) => Promise<boolean>
-  reserveAutoSlot: (scope: Scope, day: string, now: Date) => Promise<boolean>
+  reserveAutoSlot: (
+    scope: Scope,
+    day: string,
+    expectedAutonomousEnabledAt: Date,
+    now: Date,
+  ) => Promise<boolean>
+  recordAutoSuccess: (scope: Scope, now: Date) => Promise<void>
   refundAutoSlot: (scope: Scope, day: string, now: Date) => Promise<void>
   recordAudit: (scope: Scope, input: RecordAutopilotAuditInput, now: Date) => Promise<void>
   deliver: (
@@ -73,6 +81,7 @@ const defaultAutoDeps: AutoNudgeDeps = {
     autopilotProposals().findOne({ _id: id, teamId: scope.teamId, userId: scope.userId }),
   hasRecentAutoSend,
   reserveAutoSlot: reserveAutoSendSlot,
+  recordAutoSuccess: recordAutoSendSuccess,
   refundAutoSlot: refundAutoSendSlot,
   recordAudit: recordAutopilotAudit,
   deliver: (scope, proposalId, input) => deliverAutopilotReply(scope, proposalId, input),
@@ -151,7 +160,7 @@ async function attemptProposal(
   const proposal = await deps.findProposal(scope, proposalId)
 
   if (proposal?.status !== 'open' || proposal.verdict !== 'nudge') return 'skip'
-  const eligible = evaluateAutoEligibility(proposal, settings.autonomousEnabledAt)
+  const eligible = evaluateAutoEligibility(proposal, settings.autonomousEnabledAt, { locale })
 
   if (!eligible.ok) {
     await auditAutoRefusal(deps, scope, proposal, 'refused_policy', eligible.code)
@@ -171,7 +180,10 @@ async function attemptProposal(
     return 'refused'
   }
   const day = localDay(now, briefPrefs.timeZone)
-  const reserved = await deps.reserveAutoSlot(scope, day, now)
+  const consentedAt = settings.autonomousEnabledAt
+
+  if (!consentedAt) return 'stop'
+  const reserved = await deps.reserveAutoSlot(scope, day, consentedAt, now)
 
   if (!reserved) {
     await auditAutoRefusal(deps, scope, proposal, 'refused_budget', 'daily_auto_limit')
@@ -196,6 +208,12 @@ async function attemptProposal(
       locale,
       mode: 'auto',
       authorization,
+    })
+    await deps.recordAutoSuccess(scope, deps.now()).catch((stampErr: unknown) => {
+      logError('mexerica.berga.autopilot_auto_stamp_failed', stampErr, {
+        team_id: scope.teamId,
+        proposal_id: proposal._id,
+      })
     })
 
     return 'sent'

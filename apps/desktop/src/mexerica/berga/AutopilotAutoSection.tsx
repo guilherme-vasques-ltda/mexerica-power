@@ -34,7 +34,7 @@ function dailyAutoOptions(current: number) {
     .sort((a, b) => a - b)
     .map((count) => ({
       value: String(count),
-      label: t('{count} replies per day', { count }),
+      label: count === 1 ? t('1 reply per day') : t('{count} replies per day', { count }),
     }))
 }
 
@@ -43,7 +43,7 @@ function AutoConsentBody({ limit }: { limit: number }) {
     <div className="space-y-2.5 text-[12.5px] text-secondary">
       <p>
         {t(
-          'Berga Autopilot will only reply to private stalled tasks with high confidence for simple continuations or retries after temporary errors.',
+          'Berga Autopilot sends a fixed safe continuation or retry message automatically on your behalf without review, only for stalled private tasks with high confidence. It never sends AI-written instructions.',
         )}
       </p>
       <p>
@@ -131,11 +131,7 @@ export function AutopilotAutoSection({
           description={<AutoConsentBody limit={settings.dailyAutoSendLimit} />}
           confirmLabel={t('Turn on automatic replies')}
           icon={<ShieldCheck aria-hidden className="size-4" />}
-          onConfirm={() =>
-            onSaveAsync({ autonomousEnabled: true }).catch(() => {
-              /* onError already reported the failure. */
-            })
-          }
+          onConfirm={() => onSaveAsync({ autonomousEnabled: true })}
           onClose={() => setConfirmAuto(false)}
         />
       )}

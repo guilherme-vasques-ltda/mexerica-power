@@ -140,26 +140,42 @@ export async function listAutopilotAudit(
   }))
 }
 
-/** True when an autonomous reply was sent or timed out in-flight for this task since `since`. */
+/**
+ * True when an autonomous reply was sent or timed out in-flight for this task since `since`.
+ * Checks both the audit log and the proposals store so a best-effort audit failure cannot
+ * bypass per-task cooldown.
+ */
 export async function hasRecentAutoSend(
   scope: Scope,
   sessionId: string,
   since: Date,
 ): Promise<boolean> {
-  const normalized = normalizeAutopilotScope(scope)
-  const existing = await autopilotAudit().findOne(
-    {
-      teamId: normalized.teamId,
-      userId: normalized.userId,
-      sessionId,
-      mode: 'auto',
-      outcome: { $in: ['sent_auto', 'timed_out'] },
-      createdAt: { $gte: since },
-    },
-    { projection: { _id: 1 } },
-  )
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+  const [auditRow, proposalRow] = await Promise.all([
+    autopilotAudit().findOne(
+      {
+        teamId,
+        userId,
+        sessionId,
+        mode: 'auto',
+        outcome: { $in: ['sent_auto', 'timed_out'] },
+        createdAt: { $gte: since },
+      },
+      { projection: { _id: 1 } },
+    ),
+    autopilotProposals().findOne(
+      {
+        teamId,
+        userId,
+        sessionId,
+        deliveryMode: 'auto',
+        sentAt: { $gte: since },
+      },
+      { projection: { _id: 1 } },
+    ),
+  ])
 
-  return existing !== null
+  return auditRow !== null || proposalRow !== null
 }
 
 export type SendClaim = { proposal: AutopilotProposalDoc; sendLeaseId: string }
@@ -202,13 +218,14 @@ export async function claimAutopilotSend(
   id: string,
   now = new Date(),
 ): Promise<SendClaim> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
   const sendLeaseId = randomUUID()
   const sendLeaseUntil = new Date(now.getTime() + SEND_LEASE_MS)
   const claimed = await autopilotProposals().findOneAndUpdate(
     {
       _id: id,
-      teamId: scope.teamId,
-      userId: scope.userId,
+      teamId,
+      userId,
       verdict: 'nudge',
       purgeAt: { $gt: now },
       ...openOrExpiredSending(now),
@@ -218,11 +235,7 @@ export async function claimAutopilotSend(
   )
 
   if (claimed) return { proposal: claimed, sendLeaseId }
-  const current = await autopilotProposals().findOne({
-    _id: id,
-    teamId: scope.teamId,
-    userId: scope.userId,
-  })
+  const current = await autopilotProposals().findOne({ _id: id, teamId, userId })
 
   refuseSendClaim(current, now)
 }
@@ -234,8 +247,9 @@ export async function completeAutopilotSend(
   receipt: { messageId: string; mode: AutopilotDeliveryMode },
   now = new Date(),
 ): Promise<boolean> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
   const updated = await autopilotProposals().updateOne(
-    { _id: id, teamId: scope.teamId, userId: scope.userId, status: 'sending', sendLeaseId },
+    { _id: id, teamId, userId, status: 'sending', sendLeaseId },
     {
       $set: {
         status: 'sent',
@@ -258,8 +272,10 @@ export async function releaseAutopilotSend(
   nextStatus: 'open' | 'stale',
   now = new Date(),
 ): Promise<void> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
   await autopilotProposals().updateOne(
-    { _id: id, teamId: scope.teamId, userId: scope.userId, status: 'sending', sendLeaseId },
+    { _id: id, teamId, userId, status: 'sending', sendLeaseId },
     {
       $set: { status: nextStatus, updatedAt: now },
       $unset: { sendLeaseId: '', sendLeaseUntil: '' },

@@ -14,6 +14,7 @@ type Props = {
   hasData: boolean
   proposals: AutopilotProposal[]
   assistedEnabled: boolean
+  autonomousActive: boolean
   onStatus: (message: string) => void
   onRetry: () => void
   onOpenSession: (sessionId: string) => void
@@ -52,9 +53,13 @@ export function AutopilotProposalList(props: Props) {
       )}
       {proposals.length === 0 ? (
         <p className="text-[12.5px] text-secondary">
-          {t(
-            'Run a manual check to spot private tasks that stopped waiting on you. Nothing is sent automatically.',
-          )}
+          {props.autonomousActive
+            ? t(
+                'No proposals waiting for review. Bounded automatic replies are on for safe continuations and retries.',
+              )
+            : t(
+                'Run a manual check to spot private tasks that stopped waiting on you. Nothing is sent automatically.',
+              )}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

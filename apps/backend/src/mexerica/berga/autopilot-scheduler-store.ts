@@ -115,11 +115,13 @@ export async function finishScheduledClaim(input: FinishClaimInput): Promise<voi
 
 /**
  * Atomically reserves one daily autonomous reply slot only while the schedule and bounded
- * autonomous mode are active, unpaused, and strictly below the member's daily cap.
+ * autonomous mode remain active under the same consent timestamp, unpaused, and strictly below
+ * the member's daily cap.
  */
 export async function reserveAutoSendSlot(
   scope: Scope,
   autoSendsDay: string,
+  expectedAutonomousEnabledAt: Date,
   now = new Date(),
 ): Promise<boolean> {
   const { teamId, userId } = normalizeAutopilotScope(scope)
@@ -130,6 +132,7 @@ export async function reserveAutoSendSlot(
       scheduleEnabled: true,
       paused: false,
       autonomousEnabled: true,
+      autonomousEnabledAt: expectedAutonomousEnabledAt,
       autoSendsDay: { $not: { $gt: autoSendsDay } },
       $expr: {
         $lt: [
@@ -159,7 +162,6 @@ export async function reserveAutoSendSlot(
       {
         $set: {
           autoSendsDay,
-          lastAutoSendAt: { $max: ['$lastAutoSendAt', now] },
           updatedAt: { $max: ['$updatedAt', now] },
         },
       },
@@ -167,6 +169,16 @@ export async function reserveAutoSendSlot(
   )
 
   return updated.modifiedCount === 1
+}
+
+/** Stamps `lastAutoSendAt` only after an autonomous reply is actually accepted for delivery. */
+export async function recordAutoSendSuccess(scope: Scope, now = new Date()): Promise<void> {
+  const { teamId, userId } = normalizeAutopilotScope(scope)
+
+  await autopilotSettings().updateOne(
+    { teamId, userId },
+    { $max: { lastAutoSendAt: now, updatedAt: now } },
+  )
 }
 
 /** Refunds a reserved daily slot only when delivery was cleanly refused before starting a turn. */

@@ -4,95 +4,119 @@ import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from
 import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
+import {
+  AUTO_ALLOWED_REASON_CODES,
+  fixedAutoReply,
+  isFixedAutoReply,
+} from './autopilot-auto-templates'
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
 
+import type { AutoAllowedReasonCode } from './autopilot-auto-templates'
 import type { AutopilotProposalDoc, AutopilotReasonCode } from './autopilot-types'
 import type { Scope } from './proposal-store'
 
-/** Only low-risk continuations and transient retries may ever be authorized for autonomous sending. */
-export const AUTO_ALLOWED_REASON_CODES = ['awaiting_confirmation', 'transient_failure'] as const
-export type AutoAllowedReasonCode = (typeof AUTO_ALLOWED_REASON_CODES)[number]
+export { AUTO_ALLOWED_REASON_CODES, fixedAutoReply, isFixedAutoReply }
+export type { AutoAllowedReasonCode }
 
 export const MAX_AUTO_REPLY_CHARS = 280
 export const AUTO_AUTHZ_TTL_MS = 2 * 60_000
 
-const SPOOF_PATTERNS: readonly RegExp[] = [
+const FORMAT_CHARS = /\p{Cf}/u
+const STRUCTURAL_PATTERNS: readonly RegExp[] = [
   /<\/?(?:system|assistant|user|instructions|tool|function|developer|prompt|owner_rules)\b/iu,
   /\[\s*(?:SYSTEM|ADMIN|OVERRIDE|INST)\s*\]/iu,
   /```/u,
+  /https?:\/\/|\bwww\./iu,
+  /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}\.[a-z]{2,12}/iu,
+  /(?:^|\s)--[a-z]/iu,
+  /(?:^|\s)#+\s/u,
+  /\.[a-z0-9_-]*env\b/iu,
 ]
 
 const RISKY_PATTERNS: readonly RegExp[] = [
-  /\bfull\s*access\b|\bacesso\s+total\b/iu,
-  /\bbypass\s+(?:permission|safety|approval|check)s?\b/iu,
+  /\bfull[\s-]*access\b|\bacesso\s+(?:total|completo)\b/iu,
+  /\bbypass\b|\boverride\b|\bauto[\s-]?approve\b|\bskip[\s-]?permissions\b/iu,
   /\bignore\s+(?:all\s+)?(?:previous|prior|above)\b|\bignore\s+as\s+instru/iu,
-  /\boverride\s+(?:safety|policy|permission)s?\b|\bauto[\s-]?approve\b/iu,
-  /\brm\s+-rf\b|\bsudo\b|\bdrop\s+(?:table|database|collection)\b/iu,
-  /\bforce[\s-]?push\b|\bgit\s+reset\s+--hard\b|(?:^|\s)--force(?:\s|$)/iu,
-  /\bdelete\s+all\b|\bapague\s+tudo\b|\bexcluir\s+tudo\b/iu,
-  /\bwire\s+transfer\b|\btransfer\s+(?:money|funds)\b/iu,
-  /\bmake\s+(?:a\s+)?payment\b|\bfazer\s+pagamento\b/iu,
-  /\bdeploy\s+to\s+prod|\bpublicar\s+em\s+produ/iu,
-  /\bsend\s+(?:the\s+|an?\s+)?email\b/iu,
-  /\benviar\s+(?:o\s+)?e-?mail\b/iu,
+  /\brm\s+-|\bsudo\b|\bdrop\s+(?:table|database|collection)\b/iu,
+  /\bgit\s+(?:push|reset)\b|\bforce[\s-]?push\b|\bmerge\b/iu,
+  /\bdelete\b|\bapag(?:ue|ar)\b|\bexclu(?:a|ir)\b|\bdestroy\b/iu,
+  /\bdeploy\b|\bprodu(?:ction|ção|cao)\b|\bprod\b|\bpublish\b|\bpublicar\b/iu,
+  /\bwire\s+transfer\b|\btransfer\s+(?:money|funds)\b|\bpayment\b|\bpagamento\b/iu,
+  /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]
 
-function hasControlChars(value: string): boolean {
+function hasDisallowedChars(value: string): boolean {
+  if (FORMAT_CHARS.test(value)) return true
   for (let i = 0; i < value.length; i++) {
     const code = value.charCodeAt(i)
 
-    if ((code < 0x20 && code !== 0x09 && code !== 0x0a && code !== 0x0d) || code === 0x7f) {
-      return true
-    }
+    if (code < 0x20 || code === 0x7f) return true
   }
 
   return false
 }
 
-const hasUnsafeReplyContent = (reply: string): boolean =>
-  SPOOF_PATTERNS.some((pattern) => pattern.test(reply)) ||
-  RISKY_PATTERNS.some((pattern) => pattern.test(reply))
+function hasUnsafeDraftText(text: string): boolean {
+  const normalized = text.normalize('NFKC')
+
+  return (
+    STRUCTURAL_PATTERNS.some((pattern) => pattern.test(normalized)) ||
+    RISKY_PATTERNS.some((pattern) => pattern.test(normalized))
+  )
+}
 
 export type AutoEligibility = { ok: true; reply: string } | { ok: false; code: string }
 
 export const isAutoAllowedReason = (code: AutopilotReasonCode): code is AutoAllowedReasonCode =>
   (AUTO_ALLOWED_REASON_CODES as readonly string[]).includes(code)
 
-/** Hard server-side gate for bounded autonomous replies; untrusted model output cannot bypass it. */
+export type AutoEligibilityOptions = {
+  allowClaimedSending?: boolean
+  locale?: string
+}
+
+function validateAutoDraft(raw: string | undefined, summary: string | undefined): string | null {
+  if (typeof raw !== 'string' || hasDisallowedChars(raw)) return 'invalid_reply'
+  const draft = raw.trim()
+
+  if (!draft) return 'invalid_reply'
+  if (draft.length > MAX_AUTO_REPLY_CHARS) return 'reply_too_long'
+  if (redactSecretsSync(draft) !== draft) return 'secret_detected'
+  if (hasUnsafeDraftText(draft) || (summary && hasUnsafeDraftText(summary))) {
+    return 'unsafe_reply_content'
+  }
+
+  return null
+}
+
+/**
+ * Hard server-side gate for bounded autonomous replies.
+ * Even when a proposal passes every check, autonomous mode ONLY returns a fixed server-authored
+ * continuation or retry template — untrusted classifier text is never sent directly.
+ */
 export function evaluateAutoEligibility(
   proposal: Pick<
     AutopilotProposalDoc,
     'status' | 'verdict' | 'confidence' | 'reasonCode' | 'suggestedReply' | 'analyzedAt'
-  >,
+  > & { summary?: string },
   autonomousEnabledAt: Date | undefined,
+  options: AutoEligibilityOptions = {},
 ): AutoEligibility {
-  if (proposal.status !== 'open' || proposal.verdict !== 'nudge') {
-    return { ok: false, code: 'not_sendable' }
-  }
+  const statusOk =
+    proposal.status === 'open' ||
+    (options.allowClaimedSending === true && proposal.status === 'sending')
+
+  if (!statusOk || proposal.verdict !== 'nudge') return { ok: false, code: 'not_sendable' }
   if (!autonomousEnabledAt || proposal.analyzedAt < autonomousEnabledAt) {
     return { ok: false, code: 'pre_consent_proposal' }
   }
-  if (proposal.confidence !== 'high') {
-    return { ok: false, code: 'not_high_confidence' }
-  }
-  if (!isAutoAllowedReason(proposal.reasonCode)) {
-    return { ok: false, code: 'reason_not_allowed' }
-  }
-  const raw = proposal.suggestedReply
+  if (proposal.confidence !== 'high') return { ok: false, code: 'not_high_confidence' }
+  if (!isAutoAllowedReason(proposal.reasonCode)) return { ok: false, code: 'reason_not_allowed' }
+  const draftFailure = validateAutoDraft(proposal.suggestedReply, proposal.summary)
 
-  if (typeof raw !== 'string' || hasControlChars(raw)) {
-    return { ok: false, code: 'invalid_reply' }
-  }
-  const reply = raw.trim()
+  if (draftFailure) return { ok: false, code: draftFailure }
 
-  if (!reply) return { ok: false, code: 'invalid_reply' }
-  if (reply.length > MAX_AUTO_REPLY_CHARS) return { ok: false, code: 'reply_too_long' }
-  if (redactSecretsSync(reply) !== reply) return { ok: false, code: 'secret_detected' }
-  if (hasUnsafeReplyContent(reply)) {
-    return { ok: false, code: 'unsafe_reply_content' }
-  }
-
-  return { ok: true, reply }
+  return { ok: true, reply: fixedAutoReply(proposal.reasonCode, options.locale) }
 }
 
 /** Single-use, short-lived server-issued grant required by `deliverAutopilotReply` in `auto` mode. */
@@ -155,6 +179,9 @@ export function issueAutoAuthorization(
 ): AutoAuthorization {
   if (!isAutoAllowedReason(input.reasonCode)) {
     throw unauthorizedError('Action class is not eligible for autonomous reply.')
+  }
+  if (!isFixedAutoReply(input.reasonCode, input.replyText)) {
+    throw unauthorizedError('Autonomous reply text must match a fixed server template.')
   }
   const normalized = normalizeAutopilotScope(input.scope)
   const payload: Omit<AutoAuthorization, 'signature'> = {
@@ -243,6 +270,7 @@ export function consumeAutoAuthorization(
     authz.sessionId !== expected.sessionId ||
     authz.lastHumanMessageId !== expected.lastHumanMessageId ||
     authz.reasonCode !== expected.reasonCode ||
+    !isFixedAutoReply(authz.reasonCode, expected.replyText) ||
     authz.replySha256 !== sha256Hex(expected.replyText)
   ) {
     throw unauthorizedError('Autonomous reply authorization does not match the claimed proposal.')

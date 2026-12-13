@@ -16,7 +16,11 @@ import {
   sendAutopilotReply,
 } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
-import { readAutopilotSettings, updateAutopilotSettings } from './autopilot-settings'
+import {
+  normalizeAutopilotScope,
+  readAutopilotSettings,
+  updateAutopilotSettings,
+} from './autopilot-settings'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -40,7 +44,8 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 type Env = { Variables: TeamAuthVariables }
-const scope = (c: Context<Env>) => ({ userId: c.get('userId'), teamId: c.get('teamId') })
+const scope = (c: Context<Env>) =>
+  normalizeAutopilotScope({ userId: c.get('userId'), teamId: c.get('teamId') })
 const chat = z
   .object({
     locale: z

@@ -8,6 +8,7 @@ import {
   DEFAULT_DAILY_AUTO_SEND_LIMIT,
   DEFAULT_DAILY_SCAN_LIMIT,
   DEFAULT_INTERVAL_MINUTES,
+  isRestrictiveKillSwitchPatch,
   nextScheduleDate,
   normalizeAutopilotScope,
   parseAutopilotSettingsPatch,
@@ -28,6 +29,7 @@ export {
   claimDueAutopilotSchedule,
   disableDepartedAccount,
   finishScheduledClaim,
+  recordAutoSendSuccess,
   refundAutoSendSlot,
   reserveAutoSendSlot,
 } from './autopilot-scheduler-store'
@@ -42,6 +44,7 @@ export {
   DEFAULT_INTERVAL_MINUTES,
   effectiveAutoSendsToday,
   effectiveScansToday,
+  isRestrictiveKillSwitchPatch,
   MAX_DAILY_AUTO_SEND_LIMIT,
   MAX_DAILY_SCAN_LIMIT,
   MIN_DAILY_AUTO_SEND_LIMIT,
@@ -86,7 +89,12 @@ export async function readAutopilotSettings(
     readPreferences(normalized),
   ])
 
-  return toSettingsView(doc, brief.preferences, now)
+  return toSettingsView(
+    doc,
+    brief.preferences,
+    now,
+    config.mexericaBergaAutopilot.autonomousEnabled,
+  )
 }
 
 const conflictError = () =>
@@ -148,7 +156,12 @@ async function createInitialSettings(
   try {
     await autopilotSettings().insertOne(doc)
   } catch (error) {
-    if (isDuplicateKey(error)) throw conflictError()
+    if (isDuplicateKey(error)) {
+      if (isRestrictiveKillSwitchPatch(patch)) {
+        return updateExistingSettings(scope, patch, now)
+      }
+      throw conflictError()
+    }
     throw error
   }
 
@@ -220,16 +233,21 @@ async function updateExistingSettings(
   patch: AutopilotSettingsPatch,
   now: Date,
 ): Promise<AutopilotSettingsDoc> {
-  const filter = { teamId: scope.teamId, userId: scope.userId, revision: patch.revision }
+  const killSwitch = isRestrictiveKillSwitchPatch(patch)
+  const lookup = killSwitch
+    ? { teamId: scope.teamId, userId: scope.userId }
+    : { teamId: scope.teamId, userId: scope.userId, revision: patch.revision }
 
   for (let attempt = 0; attempt < MAX_CAS_ATTEMPTS; attempt++) {
-    const current = await autopilotSettings().findOne(filter)
+    const current = await autopilotSettings().findOne(lookup)
 
     if (!current) throw conflictError()
-    // Include nextScanAt and scanLeaseId in the CAS filter so a concurrent scheduler claim
-    // cannot be overwritten with a stale pre-claim nextScanAt; retry once if only the claim moved.
+    // Include revision, nextScanAt and scanLeaseId in the CAS filter so a concurrent update or
+    // scheduler claim cannot be overwritten silently; kill-switch patches retry against fresh state.
     const casFilter = {
-      ...filter,
+      teamId: scope.teamId,
+      userId: scope.userId,
+      revision: current.revision,
       scanLeaseId: current.scanLeaseId ?? { $exists: false },
       nextScanAt: current.nextScanAt ?? { $exists: false },
     }
@@ -258,5 +276,10 @@ export async function updateAutopilotSettings(
       ? await createInitialSettings(normalized, patch, now)
       : await updateExistingSettings(normalized, patch, now)
 
-  return toSettingsView(saved, brief.preferences, now)
+  return toSettingsView(
+    saved,
+    brief.preferences,
+    now,
+    config.mexericaBergaAutopilot.autonomousEnabled,
+  )
 }

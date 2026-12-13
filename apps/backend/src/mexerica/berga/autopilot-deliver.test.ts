@@ -134,6 +134,7 @@ function makeHarness(overrides: Partial<DeliverDeps> = {}) {
 
       return Promise.resolve()
     },
+    recheckAutoAllowed: () => Promise.resolve(null),
     hasDeliveredMessage: () => Promise.resolve(false),
     claimSessionRun: () =>
       Promise.resolve(() => {

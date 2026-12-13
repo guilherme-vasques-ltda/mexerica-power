@@ -127,9 +127,13 @@ export function AutopilotScheduleSettings({
         <div className="min-w-0 flex-1">
           <p className="font-medium text-primary">{t('Automatic checks')}</p>
           <p className="text-xs text-secondary">
-            {t(
-              'Checks stalled private tasks in the background and creates proposals only. Nothing is sent automatically.',
-            )}
+            {autoEnabled && settings.autonomousEnabled
+              ? t(
+                  'Checks stalled private tasks in the background. Bounded automatic replies are on below.',
+                )
+              : t(
+                  'Checks stalled private tasks in the background and creates proposals only. Nothing is sent automatically.',
+                )}
           </p>
         </div>
         <Switch
