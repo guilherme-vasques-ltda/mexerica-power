@@ -43,8 +43,8 @@ export type Operation = {
 const BAD = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
 
 /** An account or a team named by its id; null when the body names neither. */
-function subjectOf(body: Record<string, unknown>) {
-  const kind = body.kind === 'account' || body.kind === 'team' ? body.kind : null
+function subjectOf(body: Record<string, unknown>): { kind: 'account' | 'team'; id: string } | null {
+  const kind = body.kind === 'account' ? 'account' : body.kind === 'team' ? 'team' : null
 
   return kind && isRecordId(body.id) ? { kind, id: body.id } : null
 }
