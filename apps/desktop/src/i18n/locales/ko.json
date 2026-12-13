@@ -1335,6 +1335,7 @@
   "Controller local time": "컨트롤러 로컬 시간",
   "Conversation": "대화",
   "Conversation ({count})": "대화 ({count})",
+  "Conversation not found.": "대화를 찾을 수 없습니다.",
   "Conversation turns": "대화 턴",
   "Conversations": "대화",
   "Copied": "복사됨",

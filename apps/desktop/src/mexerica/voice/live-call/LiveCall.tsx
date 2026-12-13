@@ -210,9 +210,11 @@ function keysUnread(query: { isError: boolean; refetch: () => unknown }) {
 export function LiveCallButton({
   hero,
   editor,
+  teamId,
 }: {
   hero: boolean
   editor: RefObject<HTMLElement | null>
+  teamId?: string
 }) {
   const sessionId = useComposerSession(editor)
   const userId = useCurrentUser()?.id ?? ''
@@ -245,6 +247,7 @@ export function LiveCallButton({
 
     placeCall({
       sessionId,
+      teamId,
       provider,
       language: locale,
       ...(same && picks.model ? { model: picks.model } : {}),

@@ -1,3 +1,12 @@
+export function voiceErrorCode(answer: unknown) {
+  const error = (answer as { error?: { code?: unknown; message?: unknown } } | null)?.error
+
+  if (error?.code === 'not_found' && error.message === 'Conversation not found')
+    return 'voice_conversation_not_found'
+
+  return typeof error?.code === 'string' ? error.code : undefined
+}
+
 export const INSECURE_SERVER =
   'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
 
@@ -7,6 +16,7 @@ export const VOICE_ERRORS: Record<string, string> = {
   ai_consent_required: 'Confirm your AI sharing choice before using voice',
   account_deletion_pending: 'Voice cannot be used while this account is being deleted.',
   not_found: 'Voice is not available on this server',
+  voice_conversation_not_found: 'Conversation not found',
   voice_key_missing: 'No key saved for this provider',
   voice_key_invalid: 'The provider did not accept this key',
   voice_key_malformed: 'This does not look like an API key',

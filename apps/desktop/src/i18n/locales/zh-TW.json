@@ -1335,6 +1335,7 @@
   "Controller local time": "控制器本地時間",
   "Conversation": "對話",
   "Conversation ({count})": "對話（{count}）",
+  "Conversation not found.": "找不到對話。",
   "Conversation turns": "對話輪次",
   "Conversations": "對話",
   "Copied": "已複製",
