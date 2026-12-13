@@ -37,7 +37,7 @@ const onComputer = (patch: Partial<TurnRuntimeDeps> = {}) =>
     device: async () => ({ url: computer, authKey: 'transport' }),
     ...patch,
   })
-const fails = (status: number, code: string) => async () => {
+const fails = (status: 404 | 409, code: string) => async () => {
   throw new AppError(status, code, code)
 }
 
