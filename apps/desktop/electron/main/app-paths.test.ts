@@ -93,7 +93,10 @@ test('outside the e2e harness, the data directory is never logged', () => {
 test('under the e2e harness, the data directory is logged for it to find', async () => {
   process.env.NUPHOS_E2E = '1'
   try {
-    await import('./app-paths.ts?e2e')
+    // A second copy of the module, loaded fresh with the variable set.
+    const fresh = './app-paths.ts?e2e'
+
+    await import(fresh)
   } finally {
     delete process.env.NUPHOS_E2E
   }
