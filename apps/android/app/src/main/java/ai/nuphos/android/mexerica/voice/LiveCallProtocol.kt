@@ -17,6 +17,7 @@ data class RelayCallRequest(
     val model: String? = null,
     val voice: String? = null,
     val silenceSeconds: Int? = null,
+    val teamId: String? = null,
 )
 
 /** The place `POST /relay/calls` keeps: its id and the protocol the server speaks on its socket. */

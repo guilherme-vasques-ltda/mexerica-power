@@ -17,6 +17,15 @@ test('a live voice refusal reads in the language of the app', () => {
   assert.equal(liveCallErrorText(undefined), liveCallErrorText('anything_else'))
 })
 
+test('only a missing conversation gets a chat error, never arbitrary server text', async () => {
+  const { voiceErrorCode } = await import('../../../electron/mexerica/voice-errors.ts')
+  const code = (message: string) => voiceErrorCode({ error: { code: 'not_found', message } })
+
+  assert.equal(liveCallErrorText(code('Conversation not found')), 'Conversa não encontrada.')
+  assert.equal(code('Live calls are not available'), 'not_found')
+  assert.equal(code('Conversation not found: private detail'), 'not_found')
+})
+
 test('every known live voice refusal has its own translated text', () => {
   const failed = liveCallErrorText(undefined)
   const texts = LIVE_CALL_ERROR_CODES.map(liveCallErrorText)

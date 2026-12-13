@@ -67,6 +67,17 @@ class LiveCallTest {
 
     private fun body(request: String) = Json.parseToJsonElement(request.substringAfter("/relay/calls ")).jsonObject
 
+    @Test fun teamScopeTravelsOnBothRelayRequests() {
+        FakeRelayServer({ _, _, _ -> 200 to ticket }) { sendText(ready) }.use { server ->
+            val call = call(server, FakeSound())
+            call.start(request.copy(teamId = "team&other=1"))
+            waitFor("live") { call.phase == LiveCall.Phase.Live }
+            assertTrue(server.requests[0].startsWith("POST /mexerica-voice/relay/calls?teamId=team%26other%3D1 {"))
+            assertEquals("GET /mexerica-voice/relay/calls/c1/socket?teamId=team%26other%3D1", server.requests[1])
+            call.hangUp()
+        }
+    }
+
     @Test fun aCallFollowsTheRelayProtocolThroughItsPhases() {
         val sound = FakeSound()
         FakeRelayServer({ _, _, _ -> 200 to ticket }) {

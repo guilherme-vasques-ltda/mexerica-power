@@ -137,7 +137,7 @@ fun LiveCallHost(session: ChatSession) {
             ReadAloud.stop()
             LiveCallChoice.refusal(provider, offer)?.let { call.refuse(it); return@LaunchedEffect }
             call.start(RelayCallRequest(
-                sessionId = session.sessionId, provider = provider, language = language,
+                sessionId = session.sessionId, teamId = session.teamId, provider = provider, language = language,
                 model = LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)),
                 voice = LiveCallChoice.saved(context, userId, LiveCallChoice.voiceKey(provider)),
                 silenceSeconds = LiveCallChoice.silence(LiveCallChoice.saved(context, userId, LiveCallChoice.silenceKey()), offer),

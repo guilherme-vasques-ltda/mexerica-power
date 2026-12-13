@@ -87,6 +87,7 @@ export function geminiTermsStep(terms: { version: number; accepted: boolean }) {
 /** What the window asks the main process to open. */
 export type RelayCallRequest = {
   sessionId: string
+  teamId?: string
   provider: VoiceProvider
   model?: string
   voice?: string

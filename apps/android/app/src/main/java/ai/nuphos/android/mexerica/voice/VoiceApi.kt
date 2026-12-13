@@ -131,14 +131,16 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             call.voice?.let { put("voice", it) }
             call.silenceSeconds?.let { put("silenceSeconds", it) }
         }.toString()
-        return RelayTicket.parse(send("POST", "relay/calls", body, expect = 200)) ?: throw IOException("unexpected live call answer")
+        return RelayTicket.parse(send("POST", "relay/calls${teamQuery(call.teamId)}", body, expect = 200)) ?: throw IOException("unexpected live call answer")
     }
 
+    private fun teamQuery(teamId: String?) = teamId?.let { "?teamId=${java.net.URLEncoder.encode(it, "UTF-8")}" }.orEmpty()
+
     /** The call's socket on this server, with this sign-in and the same checks as every other request. */
-    fun relaySocket(id: String, listener: okhttp3.WebSocketListener): okhttp3.WebSocket {
+    fun relaySocket(id: String, teamId: String?, listener: okhttp3.WebSocketListener): okhttp3.WebSocket {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val request = Request.Builder()
-            .url("$origin/$routes/relay/calls/${java.net.URLEncoder.encode(id, "UTF-8")}/socket")
+            .url("$origin/$routes/relay/calls/${java.net.URLEncoder.encode(id, "UTF-8")}/socket${teamQuery(teamId)}")
             .header("Authorization", "Bearer $token")
             .header("x-atlas-client", Http.clientHeader())
             .build()
