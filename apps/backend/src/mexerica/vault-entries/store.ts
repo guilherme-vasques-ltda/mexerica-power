@@ -3,12 +3,13 @@
 // with its type and title, and the body). The legacy routes never reach this collection, and
 // every write here takes the same vault lock as theirs, so devices and both kinds of item stay
 // consistent with each other.
-import type { VaultKey } from '@/lib/vault'
-import type { Collection } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
+
+import type { VaultKey } from '@/lib/vault'
+import type { Collection } from 'mongodb'
 
 export type VaultEntryDoc = {
   _id: string

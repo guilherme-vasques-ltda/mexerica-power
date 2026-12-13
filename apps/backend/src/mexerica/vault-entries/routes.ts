@@ -5,16 +5,16 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
+import { AppError } from '@/lib/errors'
+import { MAX_DEVICES } from '@/lib/vault'
+import { requireAuth } from '@/middleware/auth/core'
+
 import { deleteVaultEntry, getVaultEntry, listVaultEntries, putVaultEntry } from './store'
 
 import type { MexericaVaultEntriesSettings } from '@/config/mexerica-vault-entries'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context, MiddlewareHandler } from 'hono'
-
-import { config } from '@/config'
-import { AppError } from '@/lib/errors'
-import { MAX_DEVICES } from '@/lib/vault'
-import { requireAuth } from '@/middleware/auth/core'
 
 export type VaultEntryDeps = {
   settings: () => MexericaVaultEntriesSettings

@@ -1,10 +1,10 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
-import type { EntryWrite } from './store'
-
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
+
+import type { EntryWrite } from './store'
 
 // Run with: cd apps/backend && bun test src/mexerica/vault-entries/routes.test.ts
 

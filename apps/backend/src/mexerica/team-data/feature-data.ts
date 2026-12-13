@@ -14,7 +14,6 @@ import { PRIVATE_ROOMS_TEAM_DATA } from './private-rooms-data'
 import { PUBLIC_BOTS_TEAM_DATA } from './public-bots-data'
 import { escape, sameTeam, sweepErasedAccountRows } from './sign-in-erasure'
 import { eraseAccountStorage, eraseTeamStorage, sweepErasedStorage } from './storage-data'
-import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 
 import type { TeamDataEntry } from './registry'
 
@@ -298,5 +297,4 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
   },
   ...METERING_TEAM_DATA,
   ...PRIVATE_ROOMS_TEAM_DATA,
-  ...VAULT_ENTRIES_TEAM_DATA,
 ]

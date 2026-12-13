@@ -4,6 +4,10 @@ import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
+import { closeDb, connectDb, db } from '@/lib/db'
+import { MAX_ITEMS, addVaultDevice, listVaultItems, putVaultItem } from '@/lib/vault'
+import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
+
 import {
   deleteVaultEntry,
   getVaultEntry,
@@ -11,10 +15,6 @@ import {
   putVaultEntry,
   setupVaultEntryIndexes,
 } from './store'
-
-import { closeDb, connectDb, db } from '@/lib/db'
-import { MAX_ITEMS, addVaultDevice, listVaultItems, putVaultItem } from '@/lib/vault'
-import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
 
 const KEY = Buffer.alloc(32, 1).toString('base64')
 const keysFor = (...ids: string[]) =>
