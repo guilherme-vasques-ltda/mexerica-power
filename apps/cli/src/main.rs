@@ -157,7 +157,7 @@ enum Command {
         /// Sign in with a code approved on another device, even if this one has a browser.
         #[arg(long, conflicts_with = "token")]
         device: bool,
-        /// Use an agent token from https://web.mexerica.app/settings/tokens. Pass `-` and pipe it to stdin,
+        /// Use an agent token made with `mexerica bots NAME --token`. Pass `-` and pipe it to stdin,
         /// so it stays out of the shell history. `MEXERICA_CLI_TOKEN` works without saving it.
         #[arg(long, value_name = "TOKEN")]
         token: Option<String>,
@@ -967,5 +967,14 @@ mod vault_args {
         let help = <crate::Args as clap::CommandFactory>::command().render_help().to_string();
         assert!(help.contains("Usage: mexerica"), "{help}");
         assert!(!help.contains("Nuphos"), "{help}");
+    }
+
+    #[test]
+    fn login_help_points_to_where_a_token_is_made_today() {
+        let mut command = <crate::Args as clap::CommandFactory>::command();
+        let login = command.find_subcommand_mut("login").expect("login").render_long_help().to_string();
+        assert!(login.contains("mexerica bots NAME --token"), "{login}");
+        assert!(!login.contains("settings/tokens"), "{login}");
+        assert!(!login.contains("web.mexerica.app"), "{login}");
     }
 }
