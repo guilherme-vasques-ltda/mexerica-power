@@ -1,4 +1,4 @@
-import { proofCommand, provisionCommand } from './box-isolation-scripts'
+import { proofCommand, provisionCommand, unlockedCommand } from './box-isolation-scripts'
 
 import type { BoxIsolationArtifacts } from './box-isolation-scripts'
 
@@ -46,4 +46,8 @@ export function proveBoxIsolation(
   artifacts: BoxIsolationArtifacts,
 ): Promise<void> {
   return checked(execute, stage, proofCommand(artifacts, stage === 'offer'))
+}
+
+export function proveBoxUnlocked(execute: BoxIsolationExecutor) {
+  return checked(execute, 'enrollment', unlockedCommand())
 }

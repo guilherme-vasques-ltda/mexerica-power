@@ -35,6 +35,25 @@ credential. No supervisor writes a persistent local activation flag.
 `pi-child` deliberately rejects direct launches; it is not a way to start Pi
 outside the runtime's separately verified confinement mechanism.
 
+## Opening the host keyring
+
+Only the trusted provisioner can supply the unlock input. After the units are
+installed and loaded, run `/usr/bin/python3 -I -S unlock-keyring.py` as the
+provisioner with a private pipe on standard input. The input must come directly
+from the authorized secret source, without an added newline. Never use a file,
+an environment variable, a command argument or shell tracing. The script
+refuses a pre-existing directory or channel and writes only after the socket
+holders identify one reader, the actual keyring service process. A zero exit
+means the input was delivered, **not** that the collection is unlocked.
+
+The service manager opens the private FIFO before changing identity. Do not add
+an `ExecStartPost` command to this service: it would become an additional
+reader. After delivery the provisioner removes the FIFO and directory; the
+service also cleans up when it stops. Enrollment and resume require a single
+daemon whose main PID owns the bus name and whose default collection is
+unlocked. A restart cannot replay the input. An unattended machine without an
+authorized unlock source must stay unavailable.
+
 ## Qualifying a disposable image
 
 The infrastructure provisioner owns this procedure. Never run it on a user

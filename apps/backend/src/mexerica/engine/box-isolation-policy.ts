@@ -4,6 +4,7 @@ export const PI = 'mexerica-pi'
 export const IMAGE = '/opt/mexerica-box'
 export const DATA = '/srv/mexerica-box'
 const workMount = 'srv-mexerica\\x2dbox.mount'
+
 export const WORK_HOME = `${DATA}/${WORK}`
 export const HOST_HOME = `/var/lib/${HOST}`
 export const HOST_RUN = '/run/mexerica-host'
