@@ -79,8 +79,10 @@ test("an opened value's file is never uploaded, not even through a link", async 
   }
   assert.equal(isOpenedVaultFile(path.join(os.tmpdir())), false)
   let uploads = 0
-  const stream = new LocalUploadStream(async () => {
+  const stream = new LocalUploadStream(() => {
     uploads++
+
+    return Promise.reject(new Error('uploaded'))
   })
   const messages: unknown[] = []
 
