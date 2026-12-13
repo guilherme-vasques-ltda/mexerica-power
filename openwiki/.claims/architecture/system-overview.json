@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:abd6775b17abd25e95984e238e0f3e86233d97fd576a3e6e02886ff8343dad5f",
+  "pageVersion": "sha256:bff995aaee07d891249e123a66ee2abf80975eebeb0e9ea092a2138fef167e19",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -133,6 +133,32 @@
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/sessions.ts",
           "version": "repo-file-v1:sha256:e4dd91d607cef3a84db46ed5fc6335c7dc85690da0206824c8c1c691ea1c0339"
+        }
+      ]
+    },
+    {
+      "id": "claim_62b7fd4c7cb85cd628299033abb3cc55",
+      "statement": "Desktop exposes manual stalled-task checks when BERGA advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:f60c3b8e8d661ddefb89d3f02c06061e712c0ba66b094737314016fb76d060d1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
+          "version": "repo-file-v1:sha256:6db7b1ee0705fdbe3efd1fed58fc536bc6b3b8629646bb6f11a64adbf2157fd6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
+          "version": "repo-file-v1:sha256:413822efd538eb132b62d250122cba02e2421fe227c21d657a8b291e3b534e66"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
+          "version": "repo-file-v1:sha256:b91d1648751c2a251ac8deb40dfec8669785b17d5083a192a2f467f09f271fe1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:4f282aa15c83c7ecfec12b163f1adf1515bb24951288630ce175a5d8d3dbda2a"
         }
       ]
     }

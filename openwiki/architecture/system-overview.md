@@ -15,6 +15,12 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
   - id: openwiki-source-97d7dc3d09a88319801cb00c
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
+  - id: openwiki-source-c48168728306e4d92e81adac
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-916d2fcd0532420e4391e8c8
+    resource: repo://apps/backend/src/mexerica/berga/autopilot.test.ts
+  - id: openwiki-source-1e507eeec5d003a63f435663
+    resource: repo://apps/backend/src/mexerica/berga/autopilot.ts
   - id: openwiki-source-70ada000ecd457eaa8d6fca6
     resource: repo://apps/backend/src/mexerica/berga/brief.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
@@ -43,8 +49,12 @@ sources:
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-cb65cab512adc293f83d9fac
     resource: repo://apps/desktop/electron/api-endpoint.ts
+  - id: openwiki-source-4ce4b108baed29d5b233f8e2
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-ab73246066bbd4ccb1990a80
+    resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -215,3 +225,13 @@ The backend owns visibility and persistence. When adding team or account data,
 check the export and deletion registry as well as normal request handlers.
 The management area has separate access checks, session and usage views, and
 an audit trail for reads. Do not infer management access from ordinary team membership.
+
+### BERGA stalled tasks
+
+When the server advertises `autopilot: 1`, Desktop offers a manual check in
+the Tower. It considers the owner's private tasks idle for more than three
+minutes with no active run, queued work or open question. Shared, delegated
+and Full Access tasks are excluded. The tool-free classifier rechecks privacy
+and live state around diagnosis. It proposes a reply or flags a decision;
+the person can open the task or dismiss the proposal. Nothing is sent
+automatically. See [BERGA](../../docs/mexerica/berga.md).
