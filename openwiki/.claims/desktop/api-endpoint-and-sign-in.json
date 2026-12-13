@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:641c4c919026fece280e43e2b0cc3ba49ecd01d76b6b1bb697aae63e95a653a4",
+  "pageVersion": "sha256:03195126f386960f55d0c8df037ddb39e6b0ddaf15c663777575c5e4a048e3e0",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -115,6 +115,46 @@
         {
           "resource": "repo://apps/desktop/src/views/settings/TwoFactorSection.tsx",
           "version": "repo-file-v1:sha256:e54865547912bf8ff0b0d97b8d6a3a098fa28c8e1d0ebdd106e3f09ddec0af45"
+        }
+      ]
+    },
+    {
+      "id": "claim_39b1877d2e068ae92310cbeff3e8f1c4",
+      "statement": "The passkey switch gates Desktop enrollment and the MFA button also requires a handler.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:928f2f27beba6d7d5ec106c7ed5dbe2643221a908fb78d36b41208be710416da"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/MfaCodeForm.tsx",
+          "version": "repo-file-v1:sha256:b487ed124777b2e387e46ef6dfb1a9d41e83f605ecc1d10662f22db6a97bf4fe"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/PasskeyList.tsx",
+          "version": "repo-file-v1:sha256:fa44419d5c7348c386eec648610ca6b88c20f11ff9b9958d675b739876251743"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b83cf48980f08a1de39c3d865fc995",
+      "statement": "Desktop opens a WebAuthn page with fragment options, receives a loopback response and translates browser failures.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey.ts",
+          "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey-page.test.ts",
+          "version": "repo-file-v1:sha256:42ea2499ab565abb657fbc269ef772f3c7bfaf357b64ebd09a60f43aee0a6191"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey-ceremony.test.ts",
+          "version": "repo-file-v1:sha256:17483fa867fcfb434baf471a691dfc5c67849da0e203f9c62f370bf66ee41a9b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/passkeyFailure.ts",
+          "version": "repo-file-v1:sha256:806043819b5a78f64c0897e69899c0d2a6f87c476b428ff685c4d6bb50468ba5"
         }
       ]
     }
