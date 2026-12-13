@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the Mexerica computer access field (MEP-393) adds one line */
 import { ObjectId } from 'mongodb'
 
@@ -29,6 +30,7 @@ export type AgentDeviceBox = {
   accountId?: string
   /** Its owner; the transport `userId` stays whoever's credential the machine holds. */
   createdBy?: string
+  credentialScope?: 'engine-restricted'
   /** When an update last restarted its host; see box-updating. */
   updateStartedAt?: Date
   /** The OpenRouter key Nuphos gave its OpenCode, revoked with the Box; see box-openrouter. */
