@@ -24,6 +24,7 @@ import {
   autopilotProposals,
   claimAutopilotAnalysis,
   finishAutopilotAnalysis,
+  listOpenAutopilotDocs,
   setupAutopilot,
 } from './autopilot-store'
 
@@ -295,6 +296,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on Mongo
     expect(won).toHaveLength(1)
     expect(lost).toHaveLength(1)
     const firstLease = won[0]!.value.sendLeaseId
+
+    // While send lease is active it is hidden from open listing; once expired it resurfaces cleanly.
+    expect(await listOpenAutopilotDocs(scope, t0)).toHaveLength(1) // only decisionClaim is open
+    const afterExpiry = await listOpenAutopilotDocs(scope, tExpired)
+
+    expect(afterExpiry.map((doc) => doc._id)).toContain(nudgeClaim.id)
 
     // After lease expires, a retry reclaims and completes cleanly; stale lease cannot release it.
     const reclaimed = await claimAutopilotSend(scope, nudgeClaim.id, tExpired)

@@ -352,7 +352,7 @@ describe('BERGA autopilot assisted delivery', () => {
     expect(duplicate.audits).toMatchObject([{ outcome: 'refused_duplicate' }])
   })
 
-  test('normalizes pre-acceptance runtime errors and keeps lock held across acceptance timeout', async () => {
+  test('normalizes pre-acceptance runtime errors and handles timeout reconciliation cleanly', async () => {
     const offline = makeHarness({
       runTurn: () => Promise.reject(new AppError(409, 'runtime_offline', 'Computer offline')),
     })
@@ -367,31 +367,135 @@ describe('BERGA autopilot assisted delivery', () => {
       { outcome: 'failed_delivery', detailCode: 'berga_runtime_offline' },
     ])
 
-    let settleHung!: () => void
-    const hungTurn = new Promise<void>((resolve) => {
-      settleHung = resolve
+    // Timeout followed by late connecting-model acceptance: marks sent right away, holds lock until turn ends.
+    let emitLateAccept!: () => void
+    let finishLateTurn!: () => void
+    const lateTurnDone = new Promise<void>((resolve) => {
+      finishLateTurn = resolve
     })
-    const timedOut = makeHarness({
+    const lateAccepted = makeHarness({
       acceptTimeoutMs: 40,
-      runTurn: async () => {
-        await hungTurn
+      runTurn: async (params) => {
+        emitLateAccept = () =>
+          params.frameSink?.frame('data: {"type":"phase","phase":"connecting-model"}\n\n')
+        await lateTurnDone
 
         return { status: 'completed', finishReason: 'stop' }
       },
     })
 
-    await expect(deliverAutopilotReply(scope, proposalId, {}, timedOut.deps)).rejects.toMatchObject(
-      {
-        status: 504,
-        code: 'berga_autopilot_timeout',
-      },
-    )
-    // Run lock MUST stay held until the hung turn settles!
-    expect(timedOut.runClaimReleased()).toBe(0)
-    settleHung()
+    await expect(
+      deliverAutopilotReply(scope, proposalId, {}, lateAccepted.deps),
+    ).rejects.toMatchObject({
+      status: 504,
+      code: 'berga_autopilot_timeout',
+    })
+    expect(lateAccepted.runClaimReleased()).toBe(0)
+    expect(lateAccepted.audits).toMatchObject([
+      { outcome: 'timed_out', detailCode: 'berga_autopilot_timeout' },
+    ])
+    emitLateAccept()
     await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(timedOut.runClaimReleased()).toBe(1)
-    expect(timedOut.completedReceipts).toHaveLength(1)
+    // Marked sent and audited immediately upon late acceptance, while lock stays held until turn ends.
+    expect(lateAccepted.completedReceipts).toHaveLength(1)
+    expect(lateAccepted.audits).toMatchObject([
+      { outcome: 'timed_out', detailCode: 'berga_autopilot_timeout' },
+      { outcome: 'sent_assisted', detailCode: 'accepted_after_timeout' },
+    ])
+    expect(lateAccepted.runClaimReleased()).toBe(0)
+    finishLateTurn()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(lateAccepted.runClaimReleased()).toBe(1)
+
+    // Timeout followed by turn ending without delivering: reopens proposal and audits failed_delivery.
+    let settleUndelivered!: () => void
+    const undeliveredDone = new Promise<void>((resolve) => {
+      settleUndelivered = resolve
+    })
+    const timedOutUndelivered = makeHarness({
+      acceptTimeoutMs: 40,
+      hasDeliveredMessage: () => Promise.resolve(false),
+      runTurn: async () => {
+        await undeliveredDone
+
+        return { status: 'completed', finishReason: 'stop' }
+      },
+    })
+
+    await expect(
+      deliverAutopilotReply(scope, proposalId, {}, timedOutUndelivered.deps),
+    ).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+    expect(timedOutUndelivered.runClaimReleased()).toBe(0)
+    settleUndelivered()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(timedOutUndelivered.runClaimReleased()).toBe(1)
+    expect(timedOutUndelivered.completedReceipts).toHaveLength(0)
+    expect(timedOutUndelivered.releasedStatuses).toEqual(['open'])
+    expect(timedOutUndelivered.audits).toMatchObject([
+      { outcome: 'timed_out', detailCode: 'berga_autopilot_timeout' },
+      { outcome: 'failed_delivery', detailCode: 'timeout_not_delivered' },
+    ])
+  })
+
+  test('never leaks session run lock when accounting fails or turn launch throws synchronously', async () => {
+    // Scenario A: completeSend fails after acceptance; lock stays held while turn runs and releases on settlement.
+    const completeFail = makeHarness({
+      completeSend: () => Promise.reject(new Error('mongo write error')),
+    })
+
+    await expect(
+      deliverAutopilotReply(scope, proposalId, {}, completeFail.deps),
+    ).rejects.toThrow('mongo write error')
+    expect(completeFail.runClaimReleased()).toBe(0)
+    completeFail.finishTurn()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(completeFail.runClaimReleased()).toBe(1)
+
+    // Scenario B: turn rejects before acceptance AND releaseSend also fails (e.g. Mongo outage).
+    const mongoOutage = makeHarness({
+      runTurn: () => Promise.reject(new AppError(409, 'runtime_offline', 'Offline')),
+      releaseSend: () => Promise.reject(new Error('mongo down')),
+    })
+
+    await expect(
+      deliverAutopilotReply(scope, proposalId, {}, mongoOutage.deps),
+    ).rejects.toMatchObject({ status: 409, code: 'berga_runtime_offline' })
+    expect(mongoOutage.runClaimReleased()).toBe(1)
+
+    // Scenario C: signToken throws synchronously before runTurn starts.
+    const syncThrow = makeHarness({
+      signToken: () => {
+        throw new Error('missing jwt secret')
+      },
+    })
+
+    await expect(deliverAutopilotReply(scope, proposalId, {}, syncThrow.deps)).rejects.toThrow(
+      'missing jwt secret',
+    )
+    expect(syncThrow.runClaimReleased()).toBe(1)
+    expect(syncThrow.releasedStatuses).toEqual(['open'])
+    expect(syncThrow.audits).toMatchObject([{ outcome: 'failed_delivery' }])
+
+    // Non-timeout failure AFTER message was persisted: marks sent and audits sent_assisted consistently.
+    let checks = 0
+    const failedAfterPersist = makeHarness({
+      hasDeliveredMessage: () => {
+        checks += 1
+
+        // False during pre-launch checks (pre-claim + post-claim), true once turn persisted before failing.
+        return Promise.resolve(checks >= 3)
+      },
+      runTurn: () => Promise.reject(new Error('stream dropped after persist')),
+    })
+
+    await expect(
+      deliverAutopilotReply(scope, proposalId, {}, failedAfterPersist.deps),
+    ).rejects.toThrow('stream dropped after persist')
+    expect(failedAfterPersist.runClaimReleased()).toBe(1)
+    expect(failedAfterPersist.completedReceipts).toHaveLength(1)
+    expect(failedAfterPersist.audits).toMatchObject([
+      { outcome: 'sent_assisted', detailCode: 'turn_failed_after_persist' },
+    ])
   })
 
   test('validates reply text and enforces strict auth and body schemas on send and audit routes', async () => {

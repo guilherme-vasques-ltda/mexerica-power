@@ -19,6 +19,7 @@ export type AutopilotDeliveryMode = (typeof AUTOPILOT_DELIVERY_MODES)[number]
 export const AUTOPILOT_AUDIT_OUTCOMES = [
   'sent_assisted',
   'sent_auto',
+  'timed_out',
   'refused_busy',
   'refused_stale',
   'refused_privacy',

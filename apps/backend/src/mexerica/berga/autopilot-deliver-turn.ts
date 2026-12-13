@@ -45,46 +45,137 @@ export type TurnContext = {
   releaseRun: () => void
 }
 
+const sentOutcome = (mode: AutopilotDeliveryMode) =>
+  mode === 'auto' ? 'sent_auto' : 'sent_assisted'
+
+async function safeCompleteSend(ctx: TurnContext): Promise<void> {
+  const { deps, scope, claim, mode, messageId } = ctx
+
+  try {
+    await deps.completeSend(
+      scope,
+      claim.proposal._id,
+      claim.sendLeaseId,
+      { messageId, mode },
+      deps.now(),
+    )
+  } catch (error) {
+    logError('mexerica.berga.autopilot_complete_send_failed', error, {
+      team_id: scope.teamId,
+      proposal_id: claim.proposal._id,
+    })
+  }
+}
+
+async function safeReleaseSend(ctx: TurnContext): Promise<void> {
+  const { deps, scope, claim } = ctx
+
+  try {
+    await deps.releaseSend(scope, claim.proposal._id, claim.sendLeaseId, 'open', deps.now())
+  } catch (error) {
+    logError('mexerica.berga.autopilot_release_send_failed', error, {
+      team_id: scope.teamId,
+      proposal_id: claim.proposal._id,
+    })
+  }
+}
+
+function watchTimedOutTurn(
+  ctx: TurnContext,
+  accepted: Promise<void>,
+  runPromise: Promise<AgentRunOutcome>,
+): void {
+  const { deps, scope, claim, mode, replyText, messageId } = ctx
+  const { proposal, sendLeaseId } = claim
+  const settled = runPromise.then(
+    () => 'settled' as const,
+    () => 'settled' as const,
+  )
+
+  void Promise.race([accepted.then(() => 'accepted' as const), settled])
+    .then(async (event) => {
+      const persisted =
+        event === 'accepted'
+          ? true
+          : await deps
+              .hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)
+              .catch(() => false)
+
+      if (persisted) {
+        await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, deps.now())
+        await safeAudit(
+          deps,
+          scope,
+          auditEntry(proposal, mode, sentOutcome(mode), {
+            detailCode: 'accepted_after_timeout',
+            messageId,
+            replyChars: replyText.length,
+          }),
+        )
+
+        return
+      }
+      await deps.releaseSend(scope, proposal._id, sendLeaseId, 'open', deps.now())
+      await safeAudit(
+        deps,
+        scope,
+        auditEntry(proposal, mode, 'failed_delivery', {
+          detailCode: 'timeout_not_delivered',
+          messageId,
+          replyChars: replyText.length,
+        }),
+      )
+    })
+    .catch((cleanupErr: unknown) => {
+      logError('mexerica.berga.autopilot_timeout_cleanup_failed', cleanupErr, {
+        team_id: scope.teamId,
+        proposal_id: proposal._id,
+      })
+    })
+}
+
 async function settleFailedStart(
   ctx: TurnContext,
+  accepted: Promise<void>,
   runPromise: Promise<AgentRunOutcome>,
   error: unknown,
 ): Promise<never> {
-  const { deps, scope, claim, mode, replyText, messageId, releaseRun } = ctx
-  const { proposal, sendLeaseId } = claim
+  const { deps, scope, claim, mode, replyText, messageId } = ctx
+  const { proposal } = claim
   const normalized = normalizeRuntimeError(error) ?? error
   const timedOut = error instanceof AppError && error.code === 'berga_autopilot_timeout'
 
   if (timedOut) {
-    // Keep the exclusive run lock held until the in-flight turn actually settles.
-    void runPromise
-      .then(
-        (outcome) => outcome.status === 'completed',
-        () =>
-          deps.hasDeliveredMessage(scope.userId, proposal.sessionId, messageId).catch(() => false),
-      )
-      .then(async (persisted) => {
-        if (persisted)
-          await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, deps.now())
-        else await deps.releaseSend(scope, proposal._id, sendLeaseId, 'open', deps.now())
-      })
-      .catch((cleanupErr: unknown) => {
-        logError('mexerica.berga.autopilot_timeout_cleanup_failed', cleanupErr, {
-          team_id: scope.teamId,
-          proposal_id: proposal._id,
-        })
-      })
-      .finally(releaseRun)
-  } else {
-    const persisted = await deps
-      .hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)
-      .catch(() => false)
-
-    if (persisted)
-      await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, deps.now())
-    else await deps.releaseSend(scope, proposal._id, sendLeaseId, 'open', deps.now())
-    releaseRun()
+    watchTimedOutTurn(ctx, accepted, runPromise)
+    await safeAudit(
+      deps,
+      scope,
+      auditEntry(proposal, mode, 'timed_out', {
+        detailCode: 'berga_autopilot_timeout',
+        messageId,
+        replyChars: replyText.length,
+      }),
+    )
+    throw normalized
   }
+  const persisted = await deps
+    .hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)
+    .catch(() => false)
+
+  if (persisted) {
+    await safeCompleteSend(ctx)
+    await safeAudit(
+      deps,
+      scope,
+      auditEntry(proposal, mode, sentOutcome(mode), {
+        detailCode: normalized instanceof AppError ? normalized.code : 'turn_failed_after_persist',
+        messageId,
+        replyChars: replyText.length,
+      }),
+    )
+    throw normalized
+  }
+  await safeReleaseSend(ctx)
   await safeAudit(
     deps,
     scope,
@@ -118,49 +209,45 @@ export async function startClaimedTurn(
   const accepted = new Promise<void>((resolve) => {
     resolveAccepted = resolve
   })
-  const runPromise = deps.runTurn({
-    userId: scope.userId,
-    teamId: scope.teamId,
-    sessionId: proposal.sessionId,
-    nuphosToken: deps.signToken(scope.userId),
-    messages: [...prior, replyMessage],
-    firstMessage: history.conversation.firstMessage,
-    source: 'agent.resource',
-    origin: 'trigger',
-    locale: locale ?? history.conversation.metadata?.locale ?? 'en',
-    frameSink: {
-      frame: (raw) => {
-        if (isAcceptedPhaseFrame(raw)) resolveAccepted()
-      },
-      done: () => {
-        /* terminal state observed through runPromise */
-      },
-    },
-  })
-  const runSettled = runPromise.then((outcome) => {
-    if (outcome.status === 'failed') throw new Error('Autopilot turn failed before acceptance.')
-    resolveAccepted()
-  })
+  let runPromise: Promise<AgentRunOutcome>
 
-  runSettled.catch(() => {
-    /* observed via raceDeadline or background runPromise handler */
-  })
   try {
-    await raceDeadline(() => Promise.race([accepted, runSettled]), deps.acceptTimeoutMs)
+    runPromise = deps.runTurn({
+      userId: scope.userId,
+      teamId: scope.teamId,
+      sessionId: proposal.sessionId,
+      nuphosToken: deps.signToken(scope.userId),
+      messages: [...prior, replyMessage],
+      firstMessage: history.conversation.firstMessage,
+      source: 'agent.resource',
+      origin: 'trigger',
+      locale: locale ?? history.conversation.metadata?.locale ?? 'en',
+      frameSink: {
+        frame: (raw) => {
+          if (isAcceptedPhaseFrame(raw)) resolveAccepted()
+        },
+        done: () => {
+          /* terminal state observed through runPromise */
+        },
+      },
+    })
   } catch (error) {
-    return settleFailedStart(ctx, runPromise, error)
-  }
-  const sentAt = deps.now()
+    releaseRun()
+    await safeReleaseSend(ctx)
+    const normalized = normalizeRuntimeError(error) ?? error
 
-  await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, sentAt)
-  await safeAudit(
-    deps,
-    scope,
-    auditEntry(proposal, mode, mode === 'auto' ? 'sent_auto' : 'sent_assisted', {
-      messageId,
-      replyChars: replyText.length,
-    }),
-  )
+    await safeAudit(
+      deps,
+      scope,
+      auditEntry(proposal, mode, 'failed_delivery', {
+        detailCode: normalized instanceof AppError ? normalized.code : 'delivery_error',
+        messageId,
+        replyChars: replyText.length,
+      }),
+    )
+    throw normalized
+  }
+  // Sole lifecycle owner for the exclusive session lock: always releases once runPromise settles.
   void runPromise
     .catch((error: unknown) => {
       logError('mexerica.berga.autopilot_turn_failed', error, {
@@ -170,6 +257,34 @@ export async function startClaimedTurn(
       })
     })
     .finally(releaseRun)
+  const runSettled = runPromise.then(async (outcome) => {
+    if (outcome.status === 'failed') throw new Error('Autopilot turn failed before acceptance.')
+    const delivered = await deps
+      .hasDeliveredMessage(scope.userId, proposal.sessionId, messageId)
+      .catch(() => false)
+
+    if (!delivered) throw new Error('Autopilot turn ended without delivering reply.')
+  })
+
+  runSettled.catch(() => {
+    /* observed via raceDeadline or background runPromise handler */
+  })
+  try {
+    await raceDeadline(() => Promise.race([accepted, runSettled]), deps.acceptTimeoutMs)
+  } catch (error) {
+    return settleFailedStart(ctx, accepted, runPromise, error)
+  }
+  const sentAt = deps.now()
+
+  await deps.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, sentAt)
+  await safeAudit(
+    deps,
+    scope,
+    auditEntry(proposal, mode, sentOutcome(mode), {
+      messageId,
+      replyChars: replyText.length,
+    }),
+  )
 
   return {
     ok: true,

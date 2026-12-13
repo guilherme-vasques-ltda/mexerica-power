@@ -699,7 +699,19 @@ test('assisted mode lets the user edit and send a suggested reply explicitly and
   assert.match(view.text(), /This task is busy or has queued messages\./)
   assert.match(view.text(), /Patch API routes/)
 
-  // Second click succeeds -> proposal disappears after invalidation and receipt is confirmed.
+  // Timeout surfaces dedicated notice advising the user to check the task before retrying.
+  sendResponse = { ok: false, status: 504, code: 'berga_autopilot_timeout', message: 'timeout' }
+  await view.click('Send reply')
+  await settle()
+  assert.match(view.text(), /Sending is taking longer than expected\./)
+
+  // Concurrent send in progress surfaces accurate in-progress notice.
+  sendResponse = { ok: false, status: 409, code: 'berga_autopilot_sending', message: 'sending' }
+  await view.click('Send reply')
+  await settle()
+  assert.match(view.text(), /A reply is already being sent for this proposal\./)
+
+  // Next click succeeds -> proposal disappears after invalidation and receipt is confirmed.
   sendResponse = {
     ok: true,
     value: {
@@ -713,7 +725,7 @@ test('assisted mode lets the user edit and send a suggested reply explicitly and
   }
   await view.click('Send reply')
   await settle()
-  assert.equal(sentCalls.length, 2)
+  assert.equal(sentCalls.length, 4)
   assert.equal(view.container.querySelector('textarea'), null)
   assert.doesNotMatch(view.text(), /Waiting to run backend tests\./)
   assert.match(view.text(), /Reply sent to Patch API routes/)

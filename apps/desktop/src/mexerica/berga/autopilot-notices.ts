@@ -93,12 +93,18 @@ const SEND_CONFLICT_MESSAGES: Partial<Record<string, () => string>> = {
   berga_autopilot_privacy_changed: () =>
     t('This task is no longer private or uses Full Access, so nothing was sent.'),
   berga_autopilot_already_sent: () => t('A reply was already sent for this proposal.'),
-  berga_autopilot_sending: () => t('A reply was already sent for this proposal.'),
+  berga_autopilot_sending: () => t('A reply is already being sent for this proposal.'),
   berga_autopilot_closed: () => t('This proposal is already closed.'),
 }
 
 export function sendErrorNotice(error: unknown): AutopilotNotice {
   if (error instanceof BergaError) {
+    if (error.status === 504 && error.code === 'berga_autopilot_timeout') {
+      return {
+        kind: 'info',
+        text: t('Sending is taking longer than expected. Open the task to check before trying again.'),
+      }
+    }
     if (error.status === 503 && error.code === 'berga_autopilot_unavailable') {
       return {
         kind: 'info',

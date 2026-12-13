@@ -111,7 +111,7 @@ export async function listAutopilotProposals(
 
   return docs
     .filter((doc) => !omitted.has(doc._id))
-    .map(toAutopilotView)
+    .map((doc) => toAutopilotView(doc, now))
     .filter((item): item is AutopilotProposalView => item !== null)
 }
 

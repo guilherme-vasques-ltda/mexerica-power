@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
-import { autopilotProposals } from './autopilot-store'
+import { autopilotProposals, openOrExpiredSending } from './autopilot-store'
 
 import type {
   AutopilotDeliveryMode,
@@ -16,6 +16,7 @@ import type { Scope } from './proposal-store'
 export const AUTOPILOT_AUDIT_OUTCOMES = [
   'sent_assisted',
   'sent_auto',
+  'timed_out',
   'refused_busy',
   'refused_stale',
   'refused_privacy',
@@ -180,7 +181,7 @@ export async function claimAutopilotSend(
       userId: scope.userId,
       verdict: 'nudge',
       purgeAt: { $gt: now },
-      $or: [{ status: 'open' }, { status: 'sending', sendLeaseUntil: { $lte: now } }],
+      ...openOrExpiredSending(now),
     },
     { $set: { status: 'sending', sendLeaseId, sendLeaseUntil, updatedAt: now } },
     { returnDocument: 'after' },

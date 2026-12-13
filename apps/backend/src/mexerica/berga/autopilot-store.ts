@@ -89,6 +89,14 @@ export function autopilotProposalId(
     .digest('hex')
 }
 
+export const openOrExpiredSending = (now: Date) => ({
+  $or: [{ status: 'open' as const }, { status: 'sending' as const, sendLeaseUntil: { $lte: now } }],
+})
+
+const isActionableStatus = (doc: Pick<AutopilotProposalDoc, 'status' | 'sendLeaseUntil'>, now: Date) =>
+  doc.status === 'open' ||
+  (doc.status === 'sending' && (!doc.sendLeaseUntil || doc.sendLeaseUntil <= now))
+
 export async function setupAutopilot(): Promise<void> {
   await Promise.all([
     autopilotProposals().createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 }),
@@ -208,11 +216,7 @@ export async function finishAutopilotAnalysis(
   return updated.modifiedCount === 1
 }
 
-export async function abortAutopilotAnalysis(
-  scope: Scope,
-  id: string,
-  leaseId: string,
-): Promise<void> {
+export async function abortAutopilotAnalysis(scope: Scope, id: string, leaseId: string): Promise<void> {
   await autopilotProposals().deleteOne({
     _id: id,
     teamId: scope.teamId,
@@ -222,36 +226,24 @@ export async function abortAutopilotAnalysis(
   })
 }
 
-export async function listOpenAutopilotDocs(
-  scope: Scope,
-  now = new Date(),
-): Promise<AutopilotProposalDoc[]> {
+export async function listOpenAutopilotDocs(scope: Scope, now = new Date()): Promise<AutopilotProposalDoc[]> {
   return autopilotProposals()
-    .find({
-      teamId: scope.teamId,
-      userId: scope.userId,
-      status: 'open',
-      purgeAt: { $gt: now },
-    })
+    .find({ teamId: scope.teamId, userId: scope.userId, ...openOrExpiredSending(now), purgeAt: { $gt: now } })
     .sort({ analyzedAt: -1 })
     .limit(MAX_LISTED)
     .toArray()
 }
 
-export async function markAutopilotStale(
-  scope: Scope,
-  ids: string[],
-  now = new Date(),
-): Promise<void> {
+export async function markAutopilotStale(scope: Scope, ids: string[], now = new Date()): Promise<void> {
   if (!ids.length) return
   await autopilotProposals().updateMany(
-    { _id: { $in: ids }, teamId: scope.teamId, userId: scope.userId, status: 'open' },
-    { $set: { status: 'stale', updatedAt: now } },
+    { _id: { $in: ids }, teamId: scope.teamId, userId: scope.userId, ...openOrExpiredSending(now) },
+    { $set: { status: 'stale', updatedAt: now }, $unset: { sendLeaseId: '', sendLeaseUntil: '' } },
   )
 }
 
-export function toAutopilotView(doc: AutopilotProposalDoc): AutopilotProposalView | null {
-  if (doc.status !== 'open' || !doc.verdict || doc.verdict === 'finished') return null
+export function toAutopilotView(doc: AutopilotProposalDoc, now = new Date()): AutopilotProposalView | null {
+  if (!isActionableStatus(doc, now) || !doc.verdict || doc.verdict === 'finished') return null
 
   return {
     id: doc._id,
@@ -260,28 +252,22 @@ export function toAutopilotView(doc: AutopilotProposalDoc): AutopilotProposalVie
     verdict: doc.verdict,
     reasonCode: doc.reasonCode,
     summary: doc.summary,
-    ...(doc.verdict === 'nudge' && doc.suggestedReply
-      ? { suggestedReply: doc.suggestedReply }
-      : {}),
+    ...(doc.verdict === 'nudge' && doc.suggestedReply ? { suggestedReply: doc.suggestedReply } : {}),
     confidence: doc.confidence ?? 'low',
     analyzedAt: doc.analyzedAt.toISOString(),
   }
 }
 
-export async function dismissAutopilotProposal(
-  scope: Scope,
-  id: string,
-  now = new Date(),
-): Promise<{ ok: true }> {
+export async function dismissAutopilotProposal(scope: Scope, id: string, now = new Date()): Promise<{ ok: true }> {
   const filter = { _id: id, teamId: scope.teamId, userId: scope.userId }
-  const current = await autopilotProposals().findOne(filter, { projection: { status: 1 } })
+  const current = await autopilotProposals().findOne(filter, { projection: { status: 1, sendLeaseUntil: 1 } })
 
   if (!current) throw new AppError(404, 'berga_autopilot_missing', 'Diagnostic proposal not found.')
-  if (current.status !== 'open')
+  if (!isActionableStatus(current, now))
     throw new AppError(409, 'berga_autopilot_closed', 'Diagnostic proposal is already closed.')
   const updated = await autopilotProposals().updateOne(
-    { ...filter, status: 'open' },
-    { $set: { status: 'dismissed', updatedAt: now } },
+    { ...filter, ...openOrExpiredSending(now) },
+    { $set: { status: 'dismissed', updatedAt: now }, $unset: { sendLeaseId: '', sendLeaseUntil: '' } },
   )
 
   if (updated.modifiedCount !== 1)

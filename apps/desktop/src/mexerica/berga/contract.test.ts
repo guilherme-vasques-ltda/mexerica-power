@@ -393,10 +393,22 @@ test('autopilot diagnostic routes validate digest ids and parse defensively', ()
         messageId: `berga-autopilot-${id}`,
         createdAt: '2026-12-13T12:00:00Z',
       },
+      {
+        id: 'a2',
+        proposalId: id,
+        sessionId: 's1',
+        taskTitle: 'Run tests',
+        mode: 'assisted',
+        outcome: 'timed_out',
+        reasonCode: 'awaiting_confirmation',
+        detailCode: 'berga_autopilot_timeout',
+        createdAt: '2026-12-13T12:01:00Z',
+      },
       { id: 'bad', proposalId: 'nope', outcome: 'unknown' },
     ],
   })
 
-  assert.equal(audit.length, 1)
+  assert.equal(audit.length, 2)
   assert.equal(audit[0].outcome, 'sent_assisted')
+  assert.equal(audit[1].outcome, 'timed_out')
 })
