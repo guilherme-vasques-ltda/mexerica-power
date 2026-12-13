@@ -15,6 +15,12 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
   - id: openwiki-source-97d7dc3d09a88319801cb00c
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
+  - id: openwiki-source-515a8735f89a6b364e936ec1
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-audit.ts
+  - id: openwiki-source-dc4f418368ae175a48a5e05d
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts
+  - id: openwiki-source-c97a3e7cb500db60ff69d7de
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts
   - id: openwiki-source-c48168728306e4d92e81adac
     resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
   - id: openwiki-source-916d2fcd0532420e4391e8c8
@@ -61,6 +67,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-4ce4b108baed29d5b233f8e2
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
+  - id: openwiki-source-1eae681f151e810a4e9817b4
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotProposalCard.tsx
+  - id: openwiki-source-a3643c9835646026eb0a5199
+    resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -253,4 +263,13 @@ minutes with no active run, queued work or open question. Shared, delegated
 and Full Access tasks are excluded. The tool-free classifier rechecks privacy
 and live state around diagnosis. It proposes a reply or flags a decision;
 the person can open the task or dismiss the proposal. Nothing is sent
-automatically. See [Berga](../../docs/mexerica/berga.md).
+automatically.
+
+With `autopilotAssisted: 1` as well, the person can edit a suggested reply
+and send it from the Tower. Decision-only proposals do not offer this action.
+The server reserves the session exclusively and rechecks the final history
+and task eligibility. It refuses busy, changed or unverifiable tasks instead
+of queuing a reply. A stable message ID lets the server reconcile a timeout
+without duplicating delivery. The message is attributed to **Berga Autopilot**
+without extra permissions, and the server records the outcome in its audit log.
+See [Berga](../../docs/mexerica/berga.md).

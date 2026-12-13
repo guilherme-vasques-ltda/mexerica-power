@@ -2,7 +2,9 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { listAutopilotAudit } from './autopilot-audit'
 import { classifyCandidate } from './autopilot-classifier'
+import { deliverAutopilotReply } from './autopilot-deliver'
 import {
   classifyProposalsFreshness,
   selectDiagnosticCandidates,
@@ -19,6 +21,8 @@ import {
   toAutopilotView,
 } from './autopilot-store'
 
+import type { AutopilotAuditView } from './autopilot-audit'
+import type { AutopilotSendResult, DeliverDeps } from './autopilot-deliver'
 import type { DiagnosticCandidate, GateDeps } from './autopilot-gate'
 import type {
   AutopilotClaim,
@@ -107,7 +111,7 @@ export async function listAutopilotProposals(
 
   return docs
     .filter((doc) => !omitted.has(doc._id))
-    .map(toAutopilotView)
+    .map((doc) => toAutopilotView(doc, now))
     .filter((item): item is AutopilotProposalView => item !== null)
 }
 
@@ -275,3 +279,14 @@ export async function runAutopilotDiagnostic(
 }
 
 export const dismissAutopilot = (scope: Scope, id: string) => dismissAutopilotProposal(scope, id)
+
+export const sendAutopilotReply = (
+  scope: Scope,
+  id: string,
+  input: { reply?: string; locale?: string } = {},
+  overrides?: Partial<DeliverDeps>,
+): Promise<AutopilotSendResult> =>
+  deliverAutopilotReply(scope, id, { ...input, mode: 'assisted' }, overrides)
+
+export const listAutopilotHistory = (scope: Scope): Promise<AutopilotAuditView[]> =>
+  listAutopilotAudit(scope)

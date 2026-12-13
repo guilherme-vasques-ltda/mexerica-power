@@ -16,14 +16,19 @@ const { AgentEventMessage } = await import('./AgentEventMessage')
 const { parseMessageMetadata } = await import('./messageMetadata')
 const { usePostJump } = await import('../../channels/postJump')
 
-const wake = (channelPost?: unknown) =>
-  parseMessageMetadata({
+const wake = (channelPost?: unknown) => {
+  const metadata = parseMessageMetadata({
     version: 1,
     sender: { type: 'system', id: 'channel:ops', displayName: 'ops' },
     source: 'agent.resource',
     sentAt: '2026-11-16T05:00:00.000Z',
     channelPost,
-  })!
+  })
+
+  assert.ok(metadata)
+
+  return metadata
+}
 
 test('a channel wake names the newest post in one line that opens the channel at it', async () => {
   const dom = new Window()
@@ -78,7 +83,8 @@ test('a channel wake names the newest post in one line that opens the channel at
   const buttons = container.querySelectorAll('button')
 
   assert.equal(buttons.length, 1)
-  assert.match(buttons[0]!.textContent!, /#ops·.*Mei Chendeploy failed on prod\+2 more/)
+  assert.ok(buttons[0])
+  assert.match(buttons[0].textContent ?? '', /#ops·.*Mei Chendeploy failed on prod\+2 more/)
   await act(() => (buttons[0] as unknown as HTMLElement).click())
   assert.deepEqual(opened, ['https://web.mexerica.app/teams/team/agent/ops'])
   assert.equal(jump, 'post-7')
@@ -87,8 +93,43 @@ test('a channel wake names the newest post in one line that opens the channel at
   await render(
     wake({ id: 'p', sender: { type: 'user', id: 'mei', displayName: 'Mei' }, text: '', more: 0 }),
   )
-  assert.match(container.textContent!, /Mei.*Sent a file$/)
+  assert.match(container.textContent ?? '', /Mei.*Sent a file$/)
   await render(wake())
-  assert.match(container.textContent!, /New messages in#ops$/)
+  assert.match(container.textContent ?? '', /New messages in#ops$/)
+
   await act(() => root.unmount())
+})
+
+test('only exact Autopilot resource senders get the corresponding badge', async () => {
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const container = new Window().document.createElement('div')
+  const render = (id: string, source = 'agent.resource') => {
+    const metadata = parseMessageMetadata({
+      version: 1,
+      sender: {
+        type: source === 'agent.resource' ? 'system' : 'user',
+        id,
+        displayName: 'Berga Autopilot',
+      },
+      source,
+      sentAt: '2026-12-13T12:00:00.000Z',
+    })
+
+    assert.ok(metadata)
+    container.innerHTML = renderToStaticMarkup(
+      createElement(AgentEventMessage, { metadata, text: 'Run only the tests.' }),
+    )
+    assert.match(container.textContent ?? '', /Berga Autopilot/)
+    assert.equal(container.querySelector('button')?.textContent, 'Run only the tests.')
+
+    return [...container.querySelectorAll('span')]
+      .map((span) => span.textContent)
+      .filter((text) => text === 'Approved reply' || text === 'Auto nudge')
+  }
+
+  assert.deepEqual(render('berga-autopilot:assisted'), ['Approved reply'])
+  assert.deepEqual(render('berga-autopilot:auto'), ['Auto nudge'])
+  assert.deepEqual(render('berga-autopilot:assisted:fake'), [])
+  assert.deepEqual(render('trigger:other'), [])
+  assert.deepEqual(render('berga-autopilot:assisted', 'nuphos'), [])
 })

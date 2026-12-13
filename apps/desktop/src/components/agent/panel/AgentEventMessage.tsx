@@ -18,6 +18,14 @@ import { Rule } from './timelineParts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 import type { ReactNode } from 'react'
 
+function autopilotBadgeLabel(metadata: AgentMessageMetadata): string | null {
+  if (metadata.source !== 'agent.resource') return null
+  if (metadata.sender.id === 'berga-autopilot:assisted') return t('Approved reply')
+  if (metadata.sender.id === 'berga-autopilot:auto') return t('Auto nudge')
+
+  return null
+}
+
 /** A message another session or a linked resource delivered: written for the
  *  agent. Keep sender identity separate from its potentially long preview. */
 export function AgentEventMessage({
@@ -40,6 +48,7 @@ export function AgentEventMessage({
   const resourceProvider = (['github', 'linear', 'slack', 'discord'] as const).find(
     (provider) => provider === metadata.sender.id.toLowerCase(),
   )
+  const autopilotBadge = autopilotBadgeLabel(metadata)
   const sessionUrl =
     teamId && metadata.sourceSessionId
       ? toAbsoluteAtlasUrl(`/teams/${teamId}/agent/${metadata.sourceSessionId}`)
@@ -203,6 +212,11 @@ export function AgentEventMessage({
           ) : (
             <span className="max-w-[40%] shrink-0 truncate font-medium text-primary">
               {displayName}
+            </span>
+          )}
+          {autopilotBadge && (
+            <span className="shrink-0 rounded bg-surface-sunken px-1.5 py-0.5 text-[10.5px] font-medium text-secondary">
+              {autopilotBadge}
             </span>
           )}
           <button

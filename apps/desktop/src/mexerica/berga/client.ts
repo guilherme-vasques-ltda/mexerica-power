@@ -1,7 +1,9 @@
 import {
   parseAttention,
+  parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotSend,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -37,7 +39,11 @@ async function request(teamId: string, op: BergaOperation): Promise<unknown> {
   return response.value
 }
 
-export type BergaCapabilities = { berga: boolean; autopilot: boolean }
+export type BergaCapabilities = {
+  berga: boolean
+  autopilot: boolean
+  autopilotAssisted: boolean
+}
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
 export async function bergaCapabilities(teamId: string): Promise<BergaCapabilities> {
@@ -45,13 +51,19 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
     const value = (await request(teamId, { kind: 'capabilities' })) as {
       berga?: unknown
       autopilot?: unknown
+      autopilotAssisted?: unknown
     } | null
     const berga = value?.berga === 1
+    const autopilot = berga && value.autopilot === 1
 
-    return { berga, autopilot: berga && value.autopilot === 1 }
+    return {
+      berga,
+      autopilot,
+      autopilotAssisted: autopilot && value.autopilotAssisted === 1,
+    }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
-      return { berga: false, autopilot: false }
+      return { berga: false, autopilot: false, autopilotAssisted: false }
     throw error
   }
 }
@@ -159,4 +171,27 @@ export async function dismissAutopilotProposal(teamId: string, id: string) {
 
   if (!value || typeof value !== 'object' || !('ok' in value) || value.ok !== true)
     throw new Error('Invalid autopilot dismiss answer')
+}
+
+export const sendAutopilotReply = async (
+  teamId: string,
+  id: string,
+  options: { reply?: string; locale?: string } = {},
+) =>
+  parseAutopilotSend(
+    await request(teamId, {
+      kind: 'autopilotSend',
+      id,
+      ...(options.reply !== undefined ? { reply: options.reply } : {}),
+      ...(options.locale ? { locale: options.locale } : {}),
+    }),
+  )
+
+export async function readAutopilotAudit(teamId: string) {
+  try {
+    return parseAutopilotAudit(await request(teamId, { kind: 'autopilotAudit' }))
+  } catch (error) {
+    if (error instanceof BergaError && error.status === 404) return []
+    throw error
+  }
 }
