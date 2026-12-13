@@ -29,5 +29,12 @@
       "plain": "{\"v\":2,\"type\":\"api_key\",\"title\":\"Pagamentos\",\"fields\":{\"key\":\"k-1\"}}",
       "sealed": "RERERERERERERERE/vZUSMKuYqe6pDxthyxzUoSOhOE22QUltXU9z3MJ5GAS3BGtA+HQvi6+46ZeNoPhXevUAjXe8obgI5Y/ksFau+eeKKaXxQiGQFNg4lapKJcAuw7p"
     }
-  ]
+  ],
+  "file": {
+    "rule": "A document file is sealed with AES-256-GCM under its own 32-byte key (the FileRef key in the entry body), AAD = \"mexerica-vault/v2\", \"file\", userId, object joined by one NUL byte; sealed = nonce 12 || ciphertext || tag 16, uploaded as raw bytes. The object id is a lowercase UUID.",
+    "fileKey": "3333333333333333333333333333333333333333333333333333333333333333",
+    "object": "523e4567-e89b-42d3-a456-426614174000",
+    "plain": "%PDF-1.7 fictional",
+    "sealed": "REREREREREREREREFcGA1Oc3oVyA5M3xgvSlH3vgXQm5b/gC9snFZ5rbBoFgrg=="
+  }
 }

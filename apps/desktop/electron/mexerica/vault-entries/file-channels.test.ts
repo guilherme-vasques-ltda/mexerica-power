@@ -1,0 +1,89 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+
+mock.module('electron', {
+  namedExports: { app: { isPackaged: true }, BrowserWindow: {}, dialog: {}, clipboard: {} },
+})
+mock.module('../../consent.ts', { namedExports: { requireMainProcessConsent: async () => true } })
+mock.module('../../vault/vault.ts', {
+  namedExports: {
+    getItem: async () => '',
+    devices: async () => [],
+    enrolledKey: async () => null,
+    fail: (message: string) => new Error(message),
+  },
+})
+mock.module('../../account-request.ts', { namedExports: { signedIn: async () => ({}) } })
+mock.module('../../atlas/client.ts', { namedExports: { call: async () => null } })
+
+const { vaultFileChannels, picked } = await import('./file-channels.ts')
+const { FileRefused } = await import('./files.ts')
+
+const REF = { object: 'o1', name: 'rg.png', mime: 'image/png', size: 10, key: 'k' }
+
+function setup({ path = '/home/x/rg.png' as string | null, agree = true, refuse = false } = {}) {
+  const written: [string, Buffer][] = []
+  const channels = vaultFileChannels({
+    client: {
+      attach: async (name: string) => {
+        if (refuse) throw new FileRefused('unsupported')
+
+        return { ...REF, name }
+      },
+      fileOf: async () => ({ name: 'rg.png', bytes: Buffer.from('plain') }),
+    } as never,
+    choose: async () => path,
+    saveTo: async (name) => (agree ? `/home/x/Downloads/${name}` : null),
+    read: async () => Buffer.from('bytes'),
+    write: async (p, bytes) => void written.push([p, bytes]),
+  })
+
+  return { channels, written }
+}
+
+test('picking a file hands the window a token and the name, never the key or bytes', async () => {
+  const result = await setup().channels['vaultEntries:pickFile']()
+
+  assert.ok(result && 'token' in result)
+  assert.deepEqual(
+    { ...result, token: 'T' },
+    { token: 'T', name: 'rg.png', mime: 'image/png', size: 10 },
+  )
+  assert.ok(!JSON.stringify(result).includes('"key"'))
+  // The token is good once, for the save that uses it.
+  assert.deepEqual(picked.take(result.token), REF)
+  assert.equal(picked.take(result.token), undefined)
+})
+
+test('a cancelled pick is nothing, and a refused file says why', async () => {
+  assert.equal(await setup({ path: null }).channels['vaultEntries:pickFile'](), null)
+  assert.deepEqual(await setup({ refuse: true }).channels['vaultEntries:pickFile'](), {
+    refused: 'unsupported',
+  })
+})
+
+test('a copy is written only when the person agrees', async () => {
+  const declined = setup({ agree: false })
+
+  assert.equal(
+    await declined.channels['vaultEntries:saveFileCopy']({ sender: {} } as never, 'e1'),
+    false,
+  )
+  assert.deepEqual(declined.written, [])
+  const agreed = setup()
+
+  assert.equal(
+    await agreed.channels['vaultEntries:saveFileCopy']({ sender: {} } as never, 'e1'),
+    true,
+  )
+  assert.deepEqual(agreed.written, [['/home/x/Downloads/rg.png', Buffer.from('plain')]])
+})
+
+test('a picked token unused for an hour is gone', () => {
+  const token = picked.add(REF, 0)
+
+  assert.equal(picked.take(token, 60 * 60_000 + 1), undefined)
+  const fresh = picked.add(REF, 1000)
+
+  assert.deepEqual(picked.take(fresh, 2000), REF)
+})

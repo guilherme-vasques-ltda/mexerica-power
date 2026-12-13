@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1e4212d2a9dfbc6249956a326620348c17ddb912c0048e6d001536228a47da6",
+  "pageVersion": "sha256:d89e5059a556a064d5c106c0a769a1e36c9fbd099f982feff03e4d9dfe855ea5",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -96,7 +96,7 @@
       "evidence": [
         {
           "resource": "repo://scripts/e2e/run-vault-entries.ts",
-          "version": "repo-file-v1:sha256:0c62bab04a9fd9788a85f16419c4b8277ea0f1d703f8c0e5be70fb2e15d43c94"
+          "version": "repo-file-v1:sha256:81dc3c783adf887c21adffd9a963bf24267f8c889b13c169861c66835e504f4d"
         },
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
@@ -105,6 +105,16 @@
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
           "version": "repo-file-v1:sha256:d601459c21000c79a4713bd5181d3884e5ce535dfab2870c1c7217d83f05b6d1"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1307530aa56da817edb7ac5de8f06b3",
+      "statement": "The Desktop Vault walk attaches a sample PNG and verifies a saved copy.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/e2e/run-vault-entries.ts",
+          "version": "repo-file-v1:sha256:81dc3c783adf887c21adffd9a963bf24267f8c889b13c169861c66835e504f4d"
         }
       ]
     }

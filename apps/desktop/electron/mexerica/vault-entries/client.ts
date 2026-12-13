@@ -6,6 +6,7 @@ import { signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { devices, enrolledKey, fail } from '../../vault/vault.ts'
 
+import { downloadFile, uploadFile, withExtension } from './files.ts'
 import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
 import { newEntryKey, openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
 
@@ -30,6 +31,8 @@ export type EntryDeps = {
   mine: () => Promise<{ deviceId: string; privateKey: Buffer }>
   today: () => string
   newId: () => string
+  /** A sealed file's bytes, which `call` (JSON) cannot read. */
+  download: (route: string) => Promise<Buffer>
 }
 
 const liveDeps: EntryDeps = {
@@ -45,6 +48,17 @@ const liveDeps: EntryDeps = {
   mine: enrolledKey,
   today: () => new Date().toLocaleDateString('en-CA'),
   newId: () => crypto.randomUUID(),
+  download: async (route) => {
+    const { api, token } = await signedIn()
+    const response = await fetch(`${api}${route}`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+
+    if (!response.ok) throw fail('Could not download the file.')
+
+    return Buffer.from(await response.arrayBuffer())
+  },
 }
 
 export type EntrySummary = {
@@ -93,14 +107,27 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
     return unwrapEntryKey(wrapped.wrapped, bound, mine.privateKey)
   }
 
+  const capabilities = async () =>
+    (
+      await d
+        .call<{ vaultEntries?: { version?: number; documents?: boolean } }>(
+          'GET',
+          `${base}/capabilities`,
+        )
+        .catch(() => null)
+    )?.vaultEntries
+
   const client = {
     /** Whether this server keeps typed entries; an old one answers 404 or nothing. */
     async available(): Promise<boolean> {
-      const found = await d
-        .call<{ vaultEntries?: { version?: number } }>('GET', `${base}/capabilities`)
-        .catch(() => null)
+      return (await capabilities())?.version === ENTRY_VERSION
+    },
 
-      return found?.vaultEntries?.version === ENTRY_VERSION
+    /** Whether this server keeps document files: only with durable storage of the Vault's own. */
+    async documents(): Promise<boolean> {
+      const found = await capabilities()
+
+      return found?.version === ENTRY_VERSION && found.documents === true
     },
 
     async list(): Promise<EntrySummary[]> {
@@ -196,6 +223,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
           body: sealPart(key, 'body', bound, revision, Buffer.from(JSON.stringify(entry))),
           keys,
           revision: at.revision ?? null,
+          files: entry.file ? [entry.file.object] : [],
         },
         { retry: false },
       )
@@ -210,6 +238,25 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
         undefined,
         { retry: false },
       )
+    },
+
+    /** Seals and uploads a document's file; the entry that names it is saved after. */
+    async attach(name: string, bytes: Buffer) {
+      return uploadFile(await d.userId(), name, bytes, (route, sealed) =>
+        d.call('PUT', route, sealed, { retry: false }),
+      )
+    },
+
+    /** The file of document `id`, opened, with the name it was saved under. */
+    async fileOf(id: string) {
+      const { entry } = await client.read(id)
+
+      if (!entry.file) throw fail('This entry has no file.')
+
+      return {
+        name: withExtension(entry.file.name, entry.file.mime),
+        bytes: await downloadFile(await d.userId(), entry.file, d.download),
+      }
     },
 
     /**

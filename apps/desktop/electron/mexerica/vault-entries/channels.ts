@@ -6,6 +6,7 @@ import { clipboard } from 'electron'
 import { getItem } from '../../vault/vault.ts'
 
 import { InvalidEntry, createEntryClient } from './client.ts'
+import { picked } from './file-channels.ts'
 import { FIELDS } from './schema.ts'
 
 import type { Entry } from './schema.ts'
@@ -38,6 +39,8 @@ export function viewOf(id: string, read: { entry: Entry; revision: number; devic
   }
 
   if (entry.alias !== undefined) view.alias = entry.alias
+  if (entry.file)
+    view.file = { name: entry.file.name, mime: entry.file.mime, size: entry.file.size }
   for (const [field, value] of Object.entries(entry.fields)) {
     if (value === undefined) continue
     if (masked.has(field)) view.masked.push(field)
@@ -53,6 +56,14 @@ function maskedValue(entry: Entry, field: string): string {
   if (value === undefined) throw new Error('This entry has no such field.')
 
   return value
+}
+
+/** The document's file: the one just picked, or on an edit left alone, the saved one. */
+function fileFor(form: EntryForm, kept: Entry | null) {
+  if (form.type !== 'document') return {}
+  const file = form.file ? picked.take(form.file.token) : kept?.file
+
+  return file ? { file } : {}
 }
 
 const saved = async (run: () => Promise<{ id: string; revision: number }>): Promise<EntrySaved> => {
@@ -77,6 +88,7 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
 
   return {
     'vaultEntries:available': () => d.client.available(),
+    'vaultEntries:documents': () => d.client.documents(),
     'vaultEntries:list': () => d.client.list(),
     'vaultEntries:open': async (_e: unknown, id: string) => viewOf(id, await d.client.read(id)),
     'vaultEntries:reveal': async (_e: unknown, id: string, field: string) =>
@@ -117,6 +129,7 @@ export function vaultEntryChannels(deps: Partial<EntryChannelDeps> = {}) {
             title: form.title,
             ...(form.alias ? { alias: form.alias } : {}),
             fields,
+            ...fileFor(form, kept),
           },
           at,
         )

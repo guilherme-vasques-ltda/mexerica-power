@@ -12,6 +12,7 @@ const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'
 let enabled = true
+let files: { dir: string } | null = { dir: '/data/vault-files' }
 let calls: unknown[][] = []
 
 useIdentity({
@@ -44,7 +45,7 @@ const routes = new Hono()
   .route(
     '/mexerica-vault',
     (await import('./routes')).createVaultEntryRoutes({
-      settings: () => ({ enabled }),
+      settings: () => ({ enabled, files }),
       list: async (...args) => {
         calls.push(['list', ...args])
 
@@ -59,6 +60,16 @@ const routes = new Hono()
         calls.push(['put', ...args])
 
         return view
+      },
+      putFile: async (...args) => {
+        calls.push(['putFile', args[0], args[1], args[2].byteLength])
+
+        return { id: args[1], size: args[2].byteLength }
+      },
+      getFile: async (...args) => {
+        calls.push(['getFile', ...args])
+
+        return new Uint8Array([1, 2, 3])
       },
       remove: async (...args) => {
         calls.push(['remove', ...args])
@@ -92,7 +103,14 @@ const write = (over: Record<string, unknown> = {}) =>
   })
 
 test('capabilities say v2 entries only when the server has them on', async () => {
-  expect(await (await call('/capabilities')).json()).toEqual({ vaultEntries: { version: 2 } })
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultEntries: { version: 2, documents: true },
+  })
+  files = null
+  expect(await (await call('/capabilities')).json()).toEqual({
+    vaultEntries: { version: 2, documents: false },
+  })
+  files = { dir: '/data/vault-files' }
   enabled = false
   expect(await (await call('/capabilities')).json()).toEqual({})
 })
@@ -179,4 +197,42 @@ test('a stale delete is refused with its own code', async () => {
 
   expect(response.status).toBe(409)
   expect(await response.json()).toMatchObject({ error: { code: 'vault_entry_changed' } })
+})
+
+test('a sealed file goes up and comes back, for the person only and only when on', async () => {
+  const up = (token = 'owner-token', body: Uint8Array = new Uint8Array(64)) =>
+    call(`/files/${ID}`, { method: 'PUT', token, body })
+
+  expect((await up()).status).toBe(201)
+  const down = await call(`/files/${ID}`)
+
+  expect(down.headers.get('cache-control')).toBe('no-store')
+  expect(new Uint8Array(await down.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+  expect(calls).toEqual([
+    ['putFile', OWNER, ID, 64],
+    ['getFile', OWNER, ID],
+  ])
+  calls = []
+  for (const token of ['agent-cli', 'bot-cli', 'run-token']) {
+    expect((await up(token)).status).toBe(403)
+    expect((await call(`/files/${ID}`, { token })).status).toBe(403)
+  }
+  expect((await up('owner-token', new Uint8Array(10 * 1024 * 1024 + 29))).status).toBe(413)
+  expect((await call('/files/not-a-uuid')).status).toBe(404)
+  enabled = false
+  expect((await up()).status).toBe(404)
+  expect(calls).toEqual([])
+})
+
+test('an entry write may list up to four file ids, and nothing else', async () => {
+  const file = '323e4567-e89b-42d3-a456-426614174000'
+
+  expect(
+    (await call(`/entries/${ID}`, { method: 'PUT', body: write({ files: [file] }) })).status,
+  ).toBe(200)
+  expect(calls.at(-1)).toMatchObject(['put', OWNER, ID, { files: [file] }])
+  for (const files of [['nope'], Array.from({ length: 5 }, () => file), [file.toUpperCase()]])
+    expect((await call(`/entries/${ID}`, { method: 'PUT', body: write({ files }) })).status).toBe(
+      400,
+    )
 })
