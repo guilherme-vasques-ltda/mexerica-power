@@ -246,7 +246,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
     mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
     ...enginePreload,
-    mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+    mexericaAiModels: (userId: string) => ipcRenderer.invoke('agent:mexericaAiModels', userId),
     mexericaConnectComputer: () => ipcRenderer.invoke('agent:mexericaConnectComputer'),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>

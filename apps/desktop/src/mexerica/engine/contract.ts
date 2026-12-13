@@ -28,6 +28,7 @@ export type EngineSetup = {
   card: CardId
   label: string
   value?: CustomProviderSaved & { apiKey?: string }
+  model?: string
 }
 export type EngineSwitch = {
   recover?: true

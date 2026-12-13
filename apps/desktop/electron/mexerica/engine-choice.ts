@@ -15,7 +15,7 @@ import {
   getLocalRuntimeState,
   setLocalCustomProvider,
 } from '../main/local-runtime/index.ts'
-import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
@@ -90,7 +90,7 @@ async function setup(event: IpcMainInvokeEvent, team: string, setup: EngineSetup
 
   if (!id(team) || !engineCatalog || !(await capable(account))) throw unavailable()
   const model =
-    setup.card === 'mexerica' ? (await offeredModels(account))[0] : setup.value?.models[0]
+    setup.card === 'mexerica' ? await offeredModel(account, setup.model) : setup.value?.models[0]
 
   if (!model) throw unavailable()
   stillCurrent(account)

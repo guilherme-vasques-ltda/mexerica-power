@@ -17,6 +17,7 @@ type Input = {
   userId?: string
   selected: CardId | null
   value?: CustomProviderInput
+  managedModel?: string
   link?: ConnectAiLink
   offer: ReturnType<typeof useEngineOffer>
   embedded?: LocalEngine['profiles'][number]
@@ -32,6 +33,7 @@ export function cardActions({
   userId,
   selected,
   value,
+  managedModel,
   link,
   offer,
   embedded,
@@ -41,7 +43,7 @@ export function cardActions({
   done,
 }: Input) {
   const save = async () => {
-    if (!here || !teamId || !selected || (!value && selected !== 'mexerica')) return
+    if (!here || !teamId || !selected || !(selected === 'mexerica' ? managedModel : value)) return
     if (!link && (offer.isLoading || offer.isError)) return
     setSaving(true)
     try {
@@ -49,7 +51,7 @@ export function cardActions({
         const profile = await window.api.engineConnect(teamId, {
           card: selected,
           label: selected === 'other' ? name : cardName(selected),
-          value: selected === 'mexerica' ? undefined : value,
+          ...(selected === 'mexerica' ? { model: managedModel } : { value }),
         })
 
         await offer.refetch()

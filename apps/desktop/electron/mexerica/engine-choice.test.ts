@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
+import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
 
 import type { IpcMainInvokeEvent } from 'electron'
@@ -17,6 +18,7 @@ let sourceInstanceId = ''
 let polls = 0
 let committed = false
 let installing = false
+let api = ''
 const posts: unknown[] = []
 const entry = () => ({
   id: runtimeId,
@@ -68,7 +70,12 @@ mock.module('electron', { namedExports: { BrowserWindow: { fromWebContents: () =
 mock.module('../account-request.ts', { namedExports: { stillCurrent: () => {} } })
 mock.module('../agent/http.ts', {
   namedExports: {
-    agentAccount: async () => ({ userId: 'owner', signal: new AbortController().signal }),
+    agentAccount: async () => ({
+      api,
+      token: 'fixture',
+      userId: 'owner',
+      signal: new AbortController().signal,
+    }),
     callJson: async (method: string, path: string, body: unknown) => {
       if (method === 'GET') {
         assert.equal(path, '/agent/bots/capabilities')
@@ -125,6 +132,53 @@ mock.module('./connect-ai.ts', {
 
 const { engineChannels } = await import('./engine-choice.ts')
 const resolve = engineChannels['agent:engineDefault']
+
+test('managed setup respects a selected model and rejects a retired selection', async () => {
+  const connect = engineChannels['agent:engineConnect']
+  let models = ['default-model', 'second-model', 'third-model']
+  let status = 200
+  const paths: string[] = []
+  const server = createServer((request, response) => {
+    paths.push(`${request.method} ${request.url}`)
+    response.writeHead(status, { 'Content-Type': 'application/json' })
+    response.end(JSON.stringify({ mexericaAi: { version: 1, models } }))
+  })
+
+  await new Promise<void>((ready) => server.listen(0, 'localhost', ready))
+  const address = server.address()
+
+  assert.ok(address && typeof address !== 'string')
+  api = `http://localhost:${address.port}`
+  capabilities = 1
+  const base = { card: 'mexerica' as const, label: 'Managed' }
+  const choice = { ...base, model: 'third-model' }
+
+  try {
+    await connect(event, 'team', choice)
+    assert.equal(selected, 'third-model')
+
+    await connect(event, 'team', base)
+    assert.equal(selected, 'default-model')
+
+    const before = connects
+
+    models = ['default-model', 'second-model']
+    await assert.rejects(connect(event, 'team', choice))
+    status = 404
+    await assert.rejects(connect(event, 'team', base))
+    status = 403
+    await assert.rejects(connect(event, 'team', choice))
+    status = 503
+    await assert.rejects(connect(event, 'team', base))
+    assert.equal(connects, before)
+    assert.deepEqual(paths, Array(6).fill('GET /mexerica-ai/capabilities'))
+  } finally {
+    await new Promise<void>((closed) => server.close(() => closed()))
+    api = ''
+    capabilities = 0
+    connects = 0
+  }
+})
 
 test('the previous server cannot opt in and manual, remote and free choices stay external', async () => {
   assert.equal(await engineChannels['agent:engineOffer'](event), null)

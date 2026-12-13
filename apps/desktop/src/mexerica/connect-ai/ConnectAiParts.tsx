@@ -1,4 +1,5 @@
 import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
 import type { ReactNode } from 'react'
@@ -18,6 +19,36 @@ export function Field({
       {children}
       {hint && <span className="block text-xs text-tertiary">{hint}</span>}
     </label>
+  )
+}
+
+export function ManagedModelPicker({
+  models,
+  model,
+  saving,
+  choose,
+}: {
+  models: string[]
+  model: string
+  saving: boolean
+  choose: (model: string) => void
+}) {
+  const available = models.includes(model)
+
+  return (
+    <Field label={t('Model')}>
+      <AppSelect
+        key={String(available)}
+        ariaLabel={t('Model')}
+        disabled={saving}
+        placeholder={t('Model unavailable')}
+        value={available ? model : ''}
+        onValueChange={(next) => {
+          if (next) choose(next)
+        }}
+        options={models.map((id) => ({ value: id, label: id }))}
+      />
+    </Field>
   )
 }
 

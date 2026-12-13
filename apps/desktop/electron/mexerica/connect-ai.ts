@@ -9,14 +9,17 @@ import path from 'node:path'
 import { app } from 'electron'
 
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
+import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
 import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
 import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
 
+import { appWindow } from './app-window.ts'
 import { modelCheck } from './model-check.ts'
 
 import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
 const FILE = 'mexerica-connect-ai.json'
 
@@ -56,7 +59,17 @@ export function writeLinks(links: ConnectAiLink[]) {
 
 /** The Connect your AI IPC channels, spread into the app's (main.ts). */
 export const connectAiChannels = {
-  'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
+  'agent:mexericaAiModels': async (event: IpcMainInvokeEvent, userId: string) => {
+    if (!appWindow(event)) return []
+    const account = authSession.context()
+
+    if (!userId || account.userId !== userId) return []
+    const models = await offeredModels(account)
+
+    stillCurrent(account)
+
+    return models
+  },
   /** "Connect this computer": dials it again, so the person never meets the tunnel. */
   'agent:mexericaConnectComputer': () => reconnectLocalRuntime(),
   'agent:mexericaConnectAiLinks': () => readLinks(),

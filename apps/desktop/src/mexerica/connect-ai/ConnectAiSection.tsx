@@ -21,9 +21,9 @@ import { CardGrid } from './CardGrid'
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
-import { ConnectedCard, Field } from './ConnectAiParts'
+import { ConnectedCard, Field, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
-import { useMexericaAiOffered } from './mexerica-ai-offer'
+import { useMexericaAiModels } from './mexerica-ai-offer'
 import { useBotsOn } from './bots'
 import { useConnectAiLinks } from './state'
 import { hostOf, useConnectionChecks } from './verifyKey'
@@ -50,13 +50,17 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
   const offer = useEngineOffer()
   const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
   const providers = useLocalRuntimeState()?.instanceProviders
-  const offered = useMexericaAiOffered()
+  const managedOffer = useMexericaAiModels()
+  const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
+  const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
   const [replacing, setReplacing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
   const { selected, url, model } = cards
+  const managedModel = managedChoice || models[0] || ''
+  const managedAvailable = models.includes(managedModel)
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
   const [external, setExternal] = useState(false)
   const primary = profiles.find((row) => row.card === selected)
@@ -79,6 +83,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
     setExternal(false)
     setKey('')
     setReplacing(false)
+    setManagedChoice('')
     change({ ...cards, selected: selected === id ? null : id, model: '' })
   }
 
@@ -95,6 +100,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
     userId,
     selected,
     value,
+    managedModel,
     link,
     offer,
     embedded,
@@ -118,13 +124,21 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
         <CardGrid
           selected={selected}
           connected={[...links, ...profiles].map((item) => item.card)}
-          offered={offered}
+          offered={models.length > 0}
           onPick={pick}
         />
         {selected === 'mexerica' && (
           <p className="text-xs leading-5 text-secondary">
             {t('Mexerica AI needs no key: it uses your account.')}
           </p>
+        )}
+        {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (
+          <ManagedModelPicker
+            models={models}
+            model={managedModel}
+            saving={saving}
+            choose={setManagedChoice}
+          />
         )}
         {(offer.isError || (embedded && !embedded.ready)) && (
           <p role="status">
@@ -139,8 +153,11 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
           <Button
             size="sm"
             type="button"
-            disabled={saving || !teamId || !here}
-            onClick={() => (embedded ? setRemoving(true) : void save())}
+            disabled={saving || !teamId || !here || (!embedded && !managedAvailable)}
+            onClick={() => {
+              if (embedded) setRemoving(true)
+              else void save().then(() => managedOffer.refetch())
+            }}
           >
             {embedded ? t('Remove') : t('Connect Mexerica AI')}
           </Button>

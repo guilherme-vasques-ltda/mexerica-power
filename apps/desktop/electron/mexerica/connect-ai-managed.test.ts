@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import { mock, test } from 'node:test'
+
+import { authSession } from '../auth-session.ts'
+
+import type { IpcMainInvokeEvent } from 'electron'
+
+const sender = { mainFrame: { url: 'app://./index.html' }, getType: () => 'window' }
+const event = { sender, senderFrame: sender.mainFrame } as unknown as IpcMainInvokeEvent
+
+mock.module('electron', {
+  namedExports: {
+    app: {},
+    BrowserWindow: { fromWebContents: (value: unknown) => value === sender },
+  },
+})
+mock.module('../main/local-runtime/index.ts', {
+  namedExports: { engineCatalog: undefined, reconnectLocalRuntime: assert.fail },
+})
+mock.module('../main/mexerica/engine/announcement.ts', {
+  namedExports: { refreshBorrowed: assert.fail },
+})
+mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail } })
+
+const { connectAiChannels } = await import('./connect-ai.ts')
+
+test('the managed offer returns all supported models in order only to the current account', async () => {
+  let status = 200
+  let version = 1
+  let requests = 0
+  let switchAccount = false
+  const server = createServer((request, response) => {
+    requests++
+    response.writeHead(status, { 'Content-Type': 'application/json' })
+    if (request.method !== 'GET' || request.url !== '/mexerica-ai/capabilities') {
+      response.end('{}')
+
+      return
+    }
+    if (switchAccount) authSession.set('another-fixture', 'another-owner')
+    response.end(
+      JSON.stringify({
+        mexericaAi: {
+          version,
+          models: ['default-model', 'second-model', 'second-model', 'third-model', 'bad model'],
+        },
+      }),
+    )
+  })
+
+  await new Promise<void>((ready) => server.listen(0, 'localhost', ready))
+  const address = server.address()
+
+  assert.ok(address && typeof address !== 'string')
+  const origin = `http://localhost:${address.port}`
+  const read = connectAiChannels['agent:mexericaAiModels']
+  const models = (userId: string) => read(event, userId)
+
+  try {
+    authSession.use(origin, null, null)
+    assert.deepEqual(await models('owner'), [])
+    authSession.use(origin, 'fixture', 'owner')
+    assert.deepEqual(await models('another-owner'), [])
+    assert.deepEqual(await read({ ...event, senderFrame: null }, 'owner'), [])
+    assert.equal(requests, 0)
+    assert.deepEqual(await models('owner'), ['default-model', 'second-model', 'third-model'])
+    version = 2
+    assert.deepEqual(await models('owner'), [])
+    status = 404
+    assert.deepEqual(await models('owner'), [])
+    status = 503
+    assert.deepEqual(await models('owner'), [])
+    status = 200
+    version = 1
+    switchAccount = true
+    await assert.rejects(models('owner'), { name: 'AccountChangedError' })
+    assert.equal(requests, 5)
+  } finally {
+    authSession.use(origin, null, null)
+    await new Promise<void>((closed) => server.close(() => closed()))
+  }
+})
