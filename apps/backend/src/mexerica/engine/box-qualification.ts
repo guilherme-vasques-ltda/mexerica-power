@@ -61,12 +61,12 @@ export function qualifyVolume(manifest: unknown, measurements: unknown, evidence
   for (const entry of evidence) {
     const row = cell.parse(entry)
 
-    results[row.phase] ??= {}
-    const phase = results[row.phase]
+    const phase = results[row.phase] ?? {}
 
     if (!Object.keys(row.detail).length || Object.hasOwn(phase, row.case))
       throw new Error('Missing or repeated measurement.')
     phase[row.case] = row.ok
+    results[row.phase] = phase
   }
   if (evidence.length !== LAB_PHASES.length * LAB_CHECKS.length)
     throw new Error('Incomplete volume proof.')

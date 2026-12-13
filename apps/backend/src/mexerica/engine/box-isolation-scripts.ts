@@ -181,6 +181,10 @@ const accounts = [
   `[[ $(printf '%s\\n' "$(id -u ${WORK})" "$(id -u ${HOST})" "$(id -u ${PI})" | sort -u | wc -l) == 3 ]]`,
 ]
 
+export function unlockedCommand() {
+  return script([...unitChecks, ...secretServiceCheck])
+}
+
 export function proofCommand(artifacts: BoxIsolationArtifacts, live = false) {
   return script([
     ...preflight,
