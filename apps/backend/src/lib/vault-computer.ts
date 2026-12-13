@@ -18,6 +18,7 @@ import { keptByApp } from '@/mexerica/vault-kept'
 
 import type { LocalExecDispatchOutcome } from '@/lib/agent/devices/dispatch'
 import type { Computer } from '@/lib/vault'
+import type { AgentDeviceBox } from '@/lib/agent/devices/store'
 
 export type VaultComputerDeps = {
   /** The computer, when the actor may run commands on it; throws otherwise. */
@@ -25,7 +26,7 @@ export type VaultComputerDeps = {
     actorId: string,
     teamId: string,
     deviceId: string,
-  ) => Promise<Computer & { label: string }>
+  ) => Promise<Computer & { label: string; box?: AgentDeviceBox }>
   run: (
     actorId: string,
     teamId: string,
@@ -75,6 +76,20 @@ export async function addComputerToVault(
   // vault, linked to a computer the actor does not own (MEP-396).
   if (computer.userId !== actorId)
     throw new AppError(403, 'vault_computer_forbidden', 'This computer belongs to another person')
+  if (computer.box?.credentialScope === 'engine-restricted') {
+    const host = computer.box.engineHost
+
+    if (
+      !host?.active ||
+      host.ownerId !== actorId ||
+      computer.box.teamId !== teamId ||
+      !host.publicKey ||
+      !X25519_PUBLIC_KEY.test(host.publicKey)
+    )
+      throw new AppError(409, 'runtime_offline', 'The isolated connection is unavailable')
+
+    return deps.addVaultDevice(actorId, deviceName(computer), host.publicKey, linkOf(computer))
+  }
   // Desktop has no CLI to make a key: it offers the one it holds in its owner's vault.
   const own = await deps.ownerKey(linkOf(computer))
 

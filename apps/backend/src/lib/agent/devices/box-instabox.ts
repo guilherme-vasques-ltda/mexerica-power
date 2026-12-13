@@ -14,6 +14,7 @@ import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { startIsolatedBox, suspendEngine } from '@/mexerica/engine/box-lifecycle'
 import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import { boxConnection } from './box-instabox-account'
@@ -110,6 +111,7 @@ export async function pauseBox(userId: string, deviceId: string): Promise<AgentD
       resume: false,
     })
 
+    await suspendEngine(device)
     await sandbox.pause()
   } catch (error) {
     // A pause that outlives the wait goes on: instabox finishes saving it on its own.
@@ -129,6 +131,15 @@ export async function resumeBox(userId: string, deviceId: string, command = AGEN
   requireBoxesAvailable(command === AGENT_COMMAND ? boxesReachable() : boxesAvailable())
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)
+  const isolated = device.box.credentialScope === 'engine-restricted'
+
+  if (isolated && command !== AGENT_COMMAND)
+    throw new AppError(
+      409,
+      'box_maintenance_required',
+      'This computer requires isolated maintenance',
+    )
+  if (isolated) await suspendEngine(device)
 
   // Starting the host mid-update would run the old CLI while the new one installs.
   if (command === AGENT_COMMAND && boxUpdatingSince(device))
@@ -144,6 +155,11 @@ export async function resumeBox(userId: string, deviceId: string, command = AGEN
       }),
     )
 
+    if (isolated) {
+      await startIsolatedBox(device, sandbox, url, 'resume')
+
+      return device
+    }
     await sandbox.commands.run(command, {
       envs: { ...downloadEnv(), NUPHOS_API_URL: url },
       background: true,
@@ -164,6 +180,9 @@ export async function runOnBox(
   envs: Record<string, string> = {},
 ): Promise<void> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
+
+  if (device.box.credentialScope === 'engine-restricted')
+    throw new AppError(403, 'forbidden', 'This operation is unavailable on an isolated computer')
   const sandboxId = requireMachine(device)
 
   try {

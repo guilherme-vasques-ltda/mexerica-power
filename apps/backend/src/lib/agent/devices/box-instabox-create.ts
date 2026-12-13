@@ -8,10 +8,12 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { Sandbox } from '@insforge/instabox-sdk'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { requireTeamAccount } from '@/mexerica/box-team-account'
 import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { startIsolatedBox } from '@/mexerica/engine/box-lifecycle'
 import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import { boxConnection, findInstaboxAccount } from './box-instabox-account'
@@ -69,16 +71,22 @@ export async function createBox(
     shared,
     accountId,
     openRouterGift,
+    isolated,
   }: {
     vcpus?: number
     shared?: { everyone: boolean; userIds: string[] }
     accountId?: string
     openRouterGift?: boolean
+    isolated?: boolean
   } = {},
 ): Promise<AgentDevice> {
   requireBoxesAvailable()
   requireTeamAccount(accountId)
   const url = requireBackendUrl()
+  const image = isolated ? config.box.isolatedImage : undefined
+
+  if (isolated && (!image || accountId || openRouterGift))
+    throw new AppError(503, 'box_unavailable', 'Isolated computer unavailable')
 
   if (accountId && !(await findInstaboxAccount(teamId, accountId)))
     throw new AppError(404, 'instabox_account_not_bound', 'No such instabox account in this team')
@@ -95,6 +103,7 @@ export async function createBox(
       provider: 'instabox' as const,
       ...account,
       createdBy: userId,
+      ...(image ? { credentialScope: 'engine-restricted' as const } : {}),
       ...(accountId ? {} : { vcpus: size.vcpus }),
     },
   }
@@ -108,7 +117,7 @@ export async function createBox(
     accept = resolve
   })
   const orderedAt = Date.now()
-  const ordering = Sandbox.create(BOX_TEMPLATE, {
+  const ordering = Sandbox.create(image?.template ?? BOX_TEMPLATE, {
     ...connection,
     // The order's only POST: a 2xx means instabox accepted it.
     fetch: Object.assign(
@@ -168,6 +177,17 @@ async function setUp(
     if (!(await setAgentDeviceBoxSandbox(userId, deviceId, sandbox.sandboxId)))
       throw new AppError(409, 'box_gone', 'The computer was deleted while it was being created')
     await keepOn(userId, deviceId, sandbox)
+    if (box.credentialScope === 'engine-restricted') {
+      issued = true
+      await startIsolatedBox(
+        { userId, deviceId, label, box: { ...box, sandboxId: sandbox.sandboxId } },
+        sandbox,
+        url,
+        'create',
+      )
+
+      return
+    }
     const { token } = await issueDeviceJoinToken(userId, {
       label,
       deviceId,

@@ -51,6 +51,38 @@ function deps(overrides: Partial<VaultComputerDeps> = {}) {
 const actor = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 
 describe('addComputerToVault', () => {
+  test('an isolated Box can offer only its approved host key, never a worker response', async () => {
+    const host = {
+      ownerId: actor,
+      installationId: 'installation',
+      credentialHash: 'fixture',
+      publicKey: Buffer.alloc(32, 2).toString('base64'),
+      active: false,
+    }
+    const { calls, value } = deps({
+      computer: async () => ({
+        userId: actor,
+        deviceId: 'isolated',
+        label: 'Isolated',
+        box: {
+          provider: 'instabox',
+          teamId: 'team',
+          credentialScope: 'engine-restricted',
+          engineHost: host,
+        },
+      }),
+    })
+
+    await expect(addComputerToVault(actor, 'team', 'isolated', value)).rejects.toThrow()
+    host.active = true
+    await expect(addComputerToVault(actor, 'other', 'isolated', value)).rejects.toThrow()
+    await addComputerToVault(actor, 'team', 'isolated', value)
+    expect(calls.commands).toEqual([])
+    expect(calls.added).toEqual([
+      [actor, 'Isolated', host.publicKey, { userId: actor, deviceId: 'isolated' }],
+    ])
+  })
+
   test('the computer makes the key; only its public key is registered, linked to it', async () => {
     const { value, calls } = deps()
 
