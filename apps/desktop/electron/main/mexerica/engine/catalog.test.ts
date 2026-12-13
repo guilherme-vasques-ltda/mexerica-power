@@ -93,8 +93,10 @@ test('direct card exposes only its protocol to the local picker, not the runtime
 
   assert.equal(offline.profiles[0].ready, false)
   assert.equal(offline.profiles[0].protocol, 'anthropic-messages')
-  assert.ok(!JSON.stringify([local, profile, status, offline]).includes(baseUrl))
-  assert.ok(!JSON.stringify([local, profile, status, offline]).includes(apiKey))
+  const exposed = JSON.stringify([local, profile, status, offline])
+
+  assert.doesNotMatch(exposed, /provider\.invalid|private-route/u)
+  assert.ok(!exposed.includes(apiKey))
 })
 
 const external: RuntimeInstance = {
