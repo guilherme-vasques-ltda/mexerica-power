@@ -50,8 +50,8 @@ instead of opening a browser: open the verification address printed by the CLI o
 approve it as yourself, or as an agent with its own name in one team. An
 agent's messages show as that agent, via you, and it cannot change your
 account, tokens, team membership or billing. `"$MEXERICA_CLI" login --device` picks
-this flow anywhere; `"$MEXERICA_CLI" login --token -` takes an agent token minted on
-your Mexerica server, and `NUPHOS_CLI_TOKEN` uses one without saving it. Each device
+this flow anywhere; `"$MEXERICA_CLI" login --token -` takes an agent token made with
+`"$MEXERICA_CLI" bots NAME --token`, and `NUPHOS_CLI_TOKEN` uses one without saving it. Each device
 sign-in and agent token is listed by `"$MEXERICA_CLI" token list` and on your Mexerica server,
 and can be revoked on its own. An agent signed in with its own token can
 change the name and avatar its messages show, and nothing else, with
