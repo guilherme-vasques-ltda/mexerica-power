@@ -11,6 +11,9 @@ bash tests/auth-session.sh
 
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
+# The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
+swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
+"$test_dir/mexerica-vault-card-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"

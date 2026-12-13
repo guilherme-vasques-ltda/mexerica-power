@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.JsonValue
@@ -51,9 +52,11 @@ data class BotQuestion(
             "fields" to JsonValue.Arr(fields.map { JsonValue.obj("name" to JsonValue.Str(it.name), "label" to JsonValue.Str(it.label)) }),
             "site" to JsonValue.Str(site),
         )
+        // Mexerica: the Vault mark, so the card saves there as in the conversation (MEP-529).
+        val destination = request.secretDestination?.let { listOf("secretDestination" to JsonValue.Str(it)) }.orEmpty()
         return ChatPart.Tool(request.id, "request_user_decision", isDynamic = true, state = ChatPart.Tool.State.InputAvailable,
             input = JsonValue.obj("category" to JsonValue.Str(request.category.orEmpty()),
-                "question" to JsonValue.Str(request.question), "secretName" to JsonValue.Str(name), *form.toTypedArray()))
+                "question" to JsonValue.Str(request.question), "secretName" to JsonValue.Str(name), *(form + destination).toTypedArray()))
             .takeIf { it.secretRequest != null }
     }
 

@@ -306,6 +306,7 @@ export function ChannelPane({
             teamId={teamId}
             bot={paneBot}
             owned={bot ? botOwned : ownsBot(teamId, named?.bot, user.id, agents)}
+            runtime={paneBot === bot ? controls.runtime : undefined}
           />
         )}
         {bot && (
