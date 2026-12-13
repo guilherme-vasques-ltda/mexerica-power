@@ -47,9 +47,45 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
   assert.equal(config({}, '').permission, undefined)
 })
 
-// OpenCode's own decision for a skill: its config flattened in order, the last matching rule
+// The permission the OpenCode agent starts with, under the runtime's own config content.
+function openCodePermission(hiddenSkills, permission) {
+  const env = agentEnv(
+    'opencode',
+    { env: { NUPHOS_HIDDEN_SKILLS: hiddenSkills } },
+    {
+      ...runtimeEnv,
+      ...(permission === undefined
+        ? {}
+        : { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission }) }),
+    },
+  )
+  assert.equal(env.NUPHOS_HIDDEN_SKILLS, undefined)
+  return JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? '{}').permission
+}
+
+// Mexerica: the shell (`bash`, `shell`) is denied after the runtime's own rules
+// (mexerica/opencode-shell.mjs); edits and web fetches ask.
+test("OpenCode keeps the runtime's own rules beside the denials", () => {
+  assert.deepEqual(openCodePermission('aws', { read: 'ask', skill: 'ask' }), {
+    read: 'ask',
+    edit: 'ask',
+    webfetch: 'ask',
+    skill: { '*': 'ask', aws: 'deny' },
+    bash: 'deny',
+    shell: 'deny',
+  })
+  assert.deepEqual(openCodePermission('', 'allow'), {
+    '*': 'allow',
+    edit: 'ask',
+    webfetch: 'ask',
+    bash: 'deny',
+    shell: 'deny',
+  })
+})
+
+// OpenCode's own decision for a call: its config flattened in order, the last matching rule
 // winning (permission/index.ts fromConfig and evaluate), `ask` when none matches.
-function decide(permission, name) {
+function decide(permission, name, tool = 'skill') {
   const match = (text, pattern) =>
     new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(
       text,
@@ -64,7 +100,7 @@ function decide(permission, name) {
     })),
   )
   return (
-    rules.findLast((rule) => match('skill', rule.key) && match(name, rule.pattern))?.action ?? 'ask'
+    rules.findLast((rule) => match(tool, rule.key) && match(name, rule.pattern))?.action ?? 'ask'
   )
 }
 
@@ -109,9 +145,50 @@ test("the OpenCode agent starts with the session's hidden skills denied", () => 
   const env = agentEnv('opencode', { env: { ...hidden } }, runtimeEnv)
 
   assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
+    edit: 'ask',
+    webfetch: 'ask',
     skill: { aws: 'deny', jira: 'deny' },
     bash: 'deny',
+    shell: 'deny',
   })
   // The list itself stays out of the agent's environment.
   assert.equal(env.NUPHOS_HIDDEN_SKILLS, undefined)
+})
+
+test('OpenCode asks before edits and web fetches and denies the shell, whatever else it is told', () => {
+  const configs = [
+    undefined,
+    'allow',
+    { '*': 'allow' },
+    { bash: 'allow', '*': 'allow', edit: { '*.md': 'allow' } },
+    { shell: { 'git *': 'allow' }, webfetch: 'allow' },
+  ]
+  for (const permission of configs)
+    for (const hiddenSkills of ['', 'aws']) {
+      const after = openCodePermission(hiddenSkills, permission)
+      for (const [tool, input, decision] of [
+        ['bash', 'ls', 'deny'],
+        ['shell', 'git push', 'deny'],
+        ['edit', 'README.md', 'ask'],
+        ['webfetch', 'https://example.com/', 'ask'],
+      ])
+        assert.equal(decide(after, input, tool), decision, `${JSON.stringify(permission)}: ${tool}`)
+      assert.equal(
+        decide(after, 'notes.txt', 'read'),
+        decide(permission ?? {}, 'notes.txt', 'read'),
+      )
+    }
+})
+
+test('unreadable OpenCode config still gets the runtime approval defaults', () => {
+  for (const OPENCODE_CONFIG_CONTENT of ['{', 'null', '[]']) {
+    const env = agentEnv('opencode', undefined, { ...runtimeEnv, OPENCODE_CONFIG_CONTENT })
+
+    assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
+      edit: 'ask',
+      webfetch: 'ask',
+      bash: 'deny',
+      shell: 'deny',
+    })
+  }
 })
