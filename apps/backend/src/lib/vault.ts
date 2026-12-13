@@ -60,7 +60,7 @@ const locks = (): Collection<{ _id: string; token: string; until: Date }> =>
   db().collection('vault_locks')
 
 /** One write of a user's vault at a time: each checks the devices or items it writes against. */
-async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
+export async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
   const token = randomUUID()
   const now = new Date()
 
