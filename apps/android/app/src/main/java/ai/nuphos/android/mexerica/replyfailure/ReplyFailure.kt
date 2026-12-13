@@ -21,6 +21,7 @@ object ReplyFailure {
         "usage" -> R.string.reply_failed_usage
         "timeout" -> R.string.reply_failed_timeout
         "opencode_config" -> R.string.reply_failed_opencode_config
+        "no_model" -> R.string.reply_failed_no_model
         else -> R.string.reply_failed_unknown
     }
 

@@ -8,6 +8,7 @@ import '@/otel/bootstrap'
 
 import { config } from '@/config'
 import { app, startMexericaJobs, websocket } from '@/index-app'
+import { startGestaoServer } from '@/mexerica/gestao/server'
 import { startBotImportCleanup } from '@/lib/agent/bot-import/cleanup'
 import { startDecisionExpirySweep } from '@/lib/agent/decision-expiry'
 import { wakeOnRuntime } from '@/lib/agent/channel-missed-posts'
@@ -184,6 +185,8 @@ const devHttpServer = config.server.devHttpPort
     })
   : undefined
 
+const gestaoServer = startGestaoServer(listen)
+
 const shutdownBudget = config.shutdown
 
 if (!shutdownBudget.fitsWithinGrace) {
@@ -254,6 +257,8 @@ async function shutdown(sig: string) {
   // 4. Send computers to a ready replica (their tunnels never end on their own), then drain HTTP.
   // The force stop waits for them too: one it cuts ends its sessions after storage is closed.
   const tunnelsClosed = closeTunnelsForRestart()
+
+  void gestaoServer?.stop(true)
 
   await stopHttpWithDeadline(
     server,

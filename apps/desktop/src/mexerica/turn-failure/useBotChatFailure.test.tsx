@@ -170,3 +170,34 @@ test('the alert in the chat list says the reason in the language of the app', as
   )
   assert.doesNotMatch(container.innerHTML, /Request failed/)
 })
+
+const NO_MODEL =
+  '**Internal Error** (code: -32603)\nInternal error: No model chosen: connect an AI or choose a model for this Bot before the first message.'
+
+test('a new Bot whose introduction failed says why in its empty chat, with no Try again (MEP-559)', async () => {
+  const chat = mount()
+
+  await chat.render({ state: failed(NO_MODEL), messages: [] })
+  assert.match(
+    chat.container.textContent,
+    /Nenhum modelo escolhido\. Conecte uma IA ou escolha um modelo para este Bot/,
+  )
+  assert.doesNotMatch(chat.container.textContent, /No model chosen|JSON-RPC|Request failed/)
+  assert.equal(chat.retry(), undefined, 'nobody wrote a message to send again')
+
+  // The Bot rests, or runs again: nothing to say.
+  await chat.render({
+    state: { state: 'idle', schemaVersion: 2, phase: 'idle' },
+    messages: [],
+  })
+  assert.equal(chat.container.textContent, '')
+  await chat.render({ state: working, messages: [] })
+  assert.equal(chat.container.textContent, '')
+})
+
+test('a chat that already has the Bot’s words keeps its old rule: nothing under the Bot’s own message', async () => {
+  const chat = mount()
+
+  await chat.render({ state: failed(NO_MODEL), messages: [post('m1', 'agent', 'bot', 'Oi!')] })
+  assert.equal(chat.container.textContent, '')
+})

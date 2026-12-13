@@ -58,6 +58,14 @@ services:
     restart: always
   backend:
     restart: always
+    # Area de gestao (MEP-557): a entrada privada escuta so no nome backend-gestao,
+    # da rede `gestao`, que so o cloudflared compartilha. O runtime, onde rodam os
+    # agentes, nao entra nela. Prova antes de ligar: producao.md, "Area de gestao".
+    networks:
+      data: {}
+      default: {}
+      gestao:
+        aliases: [backend-gestao]
     depends_on:
       redis-sentinel:
         condition: service_healthy
@@ -177,6 +185,8 @@ services:
       MEXERICA_GESTAO_ORIGIN: ${MEXERICA_GESTAO_ORIGIN:-}
       MEXERICA_GESTAO_CHANNEL_SECRET: ${MEXERICA_GESTAO_CHANNEL_SECRET:-}
       MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS: ${MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS:-}
+      MEXERICA_GESTAO_PORT: ${MEXERICA_GESTAO_PORT:-3010}
+      MEXERICA_GESTAO_LISTEN_HOST: ${MEXERICA_GESTAO_LISTEN_HOST:-backend-gestao}
       MEXERICA_PUBLIC_BOTS: ${MEXERICA_PUBLIC_BOTS:-false}
       MEXERICA_PROJECT_NOTES: ${MEXERICA_PROJECT_NOTES:-false}
       MEXERICA_TRANSLATION: ${MEXERICA_TRANSLATION:-false}
@@ -307,10 +317,17 @@ services:
         condition: service_healthy
     volumes:
       - /home/mexerica/cloudflared:/etc/cloudflared:ro
+    networks: [default, gestao]
 
 # Nomes fisicos fixos, como os do docker-compose.yml: o projeto passou de
 # nuphos-local para mexerica-local (MEP-395) e, sem `name:`, estes dois volumes
 # virariam volumes novos e vazios num servidor que ja existia.
+# Rede so do backend e do cloudflared, para a entrada privada da gestao. Sem saida
+# para fora (internal); o cloudflared sai pela rede padrao.
+networks:
+  gestao:
+    internal: true
+
 volumes:
   redis-data:
     name: nuphos-local_redis-data

@@ -1,0 +1,38 @@
+// Starts the management area's private entry on its own port and its own address, only when the
+// server turns it on. The address is a name of a network only the tunnel shares with the backend,
+// so nothing else in the stack (the runtime that runs agents included) can reach the port.
+import { config } from '@/config'
+import { logError, logEvent } from '@/lib/observability'
+
+import { createGestaoApp } from './app'
+
+export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
+  const settings = config.mexericaGestao
+
+  if (!settings.enabled) return
+  if (!settings.listenHost || !settings.entry) {
+    // On but not ready: no address of its own, or no valid origin and channel key.
+    logEvent('error', 'gestao.server.not_started', {
+      reason: settings.listenHost ? 'origin-or-key-missing' : 'listen-host-missing',
+    })
+
+    return
+  }
+  const { app } = createGestaoApp({ settings: () => config.mexericaGestao.entry })
+
+  try {
+    const server = Bun.serve({
+      hostname: settings.listenHost,
+      idleTimeout: listen.idleTimeout,
+      port: settings.port,
+      fetch: (req) => app.fetch(req),
+    })
+
+    logEvent('info', 'gestao.server.listening', { port: server.port })
+
+    return server
+  } catch (error) {
+    // The rest of the server keeps running: the management area just stays closed.
+    logError('gestao.server.not_started', error)
+  }
+}

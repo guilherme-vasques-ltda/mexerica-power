@@ -54,6 +54,18 @@ class ReplyFailureTest {
         assertEquals(listOf("time.m1", "post.m1"), ChannelPost.items(listOf(mine), listOf(old), emptyList()).map { it.key })
     }
 
+    @Test fun noModelChosenIsToldInAnEmptyChat() {
+        // A new bot's introduction failed: nobody wrote anything, so there is no post and no Try again (MEP-559).
+        val asked = event("""{"kind":"agent_reply_failed","at":"2026-11-03T09:20:05Z","text":"A Bot could not reply.","agentId":"bot","reason":"no_model"}""")
+        val items = ChannelPost.items(emptyList(), listOf(asked), emptyList())
+        assertEquals(listOf("failed.bot"), items.map { it.key })
+        val failed = items.single() as ChannelItem.ReplyFailed
+        assertEquals(null, failed.post)
+        assertEquals(R.string.reply_failed_no_model, ReplyFailure.text(failed.reason))
+        // A code the app has not heard of still reads as unknown, so an older app is safe with a newer server.
+        assertEquals(R.string.reply_failed_unknown, ReplyFailure.text("no_model_yet"))
+    }
+
     @Test fun unknownReasonReadsAsUnknown() {
         assertEquals(R.string.reply_failed_unknown, ReplyFailure.text("brand_new"))
         assertEquals(R.string.reply_failed_unknown, ReplyFailure.text(null))

@@ -54796,6 +54796,64 @@
         }
       }
     },
+    "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún modelo elegido. Conecta una IA o elige un modelo para este bot y vuelve a enviar el mensaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun modèle n’est choisi. Connectez une IA ou choisissez un modèle pour ce bot, puis renvoyez le message."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada model yang dipilih. Hubungkan AI atau pilih model untuk bot ini, lalu kirim pesan lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルが選ばれていません。AIを接続するか、このボットのモデルを選んでから、もう一度メッセージを送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택된 모델이 없습니다. AI를 연결하거나 이 봇의 모델을 선택한 뒤 메시지를 다시 보내세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum modelo escolhido. Conecte uma IA ou escolha um modelo para este bot e envie a mensagem de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เลือกโมเดล เชื่อมต่อ AI หรือเลือกโมเดลสำหรับบอทนี้ แล้วส่งข้อความอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择模型。请连接 AI 或为此机器人选择模型，然后重新发送消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇模型。請連接 AI 或為此機器人選擇模型，然後重新傳送訊息。"
+          }
+        }
+      }
+    },
     "No messages yet" : {
       "localizations" : {
         "es" : {

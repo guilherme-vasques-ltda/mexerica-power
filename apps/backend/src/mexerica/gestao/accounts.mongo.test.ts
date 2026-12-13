@@ -115,8 +115,8 @@ describe.skipIf(!mongoEnabled)('management area accounts and totals', () => {
     await users().deleteMany({ _id: { $in: [...people, gone] } })
     await teamsCol().deleteMany({ name: new RegExp(tag) })
     await agentConversations().deleteMany({ _id: `conv-${tag}` } as never)
-    await userSessions().deleteMany({ userId: people[1]!.toHexString() } as never)
-    await deletions().deleteMany({ _id: { $in: people.map((id) => id.toHexString()) } } as never)
+    await userSessions().deleteMany({ userId: people[1]!.toHexString() })
+    await deletions().deleteMany({ _id: { $in: people.map((id) => id.toHexString()) } })
     await closeDb()
   })
 

@@ -38,5 +38,6 @@
     <string name="reply_failed_usage">已達使用上限。</string>
     <string name="reply_failed_timeout">機器人回覆耗時過久。</string>
     <string name="reply_failed_opencode_config">此電腦上的 Mexerica 對這個機器人來說版本過舊。請更新應用程式。</string>
+    <string name="reply_failed_no_model">尚未選擇模型。請連接 AI 或為此機器人選擇模型，然後重新傳送訊息。</string>
     <string name="reply_failed_unknown">機器人無法回覆。</string>
 </resources>

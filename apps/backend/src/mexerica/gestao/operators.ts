@@ -1,12 +1,14 @@
 // Who may open the management area: one row per Mexerica account, independent of the /admin team.
 // Read on every request, with no cache, so a revocation takes effect at once. Every grant has an
 // end, and earlier grants stay in the row's history.
+import { ObjectId } from 'mongodb'
+
 import { db } from '@/lib/db'
+import { users } from '@/lib/identity/shared'
 
 import { isGestaoRole } from './contract'
 
 import type { GestaoRole } from './contract'
-import type { ObjectId } from 'mongodb'
 
 export type GestaoGrantRecord = {
   role: GestaoRole
@@ -59,7 +61,29 @@ export async function findActiveOperator(
   )
     return null
 
+  // A grant is only as live as its account: deleted, or with a deletion asked for, it opens nothing.
+  if (!(await accountLive(userId))) return null
+
   return { id: row._id.toHexString(), userId, role: row.role }
+}
+
+const deletionRequests = () =>
+  db().collection<{ _id: string; status: string }>('account_deletion_requests')
+
+async function accountLive(userId: string) {
+  if (!ObjectId.isValid(userId) || !/^[a-f0-9]{24}$/i.test(userId)) return false
+  const [account, deletion] = await Promise.all([
+    users().findOne(
+      { _id: new ObjectId(userId), deletedAt: { $exists: false } },
+      { projection: { _id: 1 } },
+    ),
+    deletionRequests().findOne(
+      { _id: userId, status: { $ne: 'completed' } },
+      { projection: { _id: 1 } },
+    ),
+  ])
+
+  return Boolean(account) && !deletion
 }
 
 /** Grants or renews; the previous grant, revoked or not, moves to the history. */
