@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:568b13f1acaf2cab1514eac98e02a0eb17d4c91b5feea5fcbd3c5bba1d44b1af",
+  "pageVersion": "sha256:b02f610a1b7d2ecef118e0a5afbaa4ddd558f27ba5bc573412494772609ac7b0",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:be757dea274c981479841e40c591960c65987ad85c04269cfab00b6e4e2f5e37"
+          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
         }
       ]
     },
@@ -130,7 +130,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
-          "version": "repo-file-v1:sha256:824f37697327eea3910fc2e06e2938a6ec8f69df8cbfcf23587ddfca59e8aeb6"
+          "version": "repo-file-v1:sha256:2d6587f1c531e35f9c9f328e793504a8216ee76f91fa023c815c8743cc9db7ea"
         }
       ]
     },
@@ -140,15 +140,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:7c19bc832d4bb7023f19b5f693ee48ded2c8311f6f96549b02d8d7d1125dd7ff"
+          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:8edeb0f512b8abab20ebf65f2b3f26ad6412df2121f97bfa5ae90bb2e3393db3"
+          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
-          "version": "repo-file-v1:sha256:9e51ad34c12e3a0b2eb54ef4407f61c044143d58257d86fdd2f391e90f0f2c10"
+          "version": "repo-file-v1:sha256:78e841cea4c8fb745f5df89ddd55c372e8b99cdb5f6ede061dab96885745dee3"
         }
       ]
     },
@@ -157,16 +157,52 @@
       "statement": "Entries and legacy items share the count limit and lock; account erasure covers typed entries.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/mexerica/vault-entries/count.ts",
-          "version": "repo-file-v1:sha256:04b2a5383907dd16635ae22c7401b1e996151d7ecea4d677f59bf9334dcdfd80"
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:c328f90c0f55933cbf0b7aa9690c26d2406128ec5fdfc5f82fe9a510c3f2ae18"
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:be757dea274c981479841e40c591960c65987ad85c04269cfab00b6e4e2f5e37"
+          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
           "version": "repo-file-v1:sha256:23e94526f5561f30dc62f5e7f7cd50b017dd5a31172f333d66ab2271941db24a"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8a71f1fe450d4df7270df854034c369",
+      "statement": "Device removal preserves a last recipient and marks affected entries for key rotation. Desktop rotates only entries it can open.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:c328f90c0f55933cbf0b7aa9690c26d2406128ec5fdfc5f82fe9a510c3f2ae18"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b61f284e848f1f93b58dbb2c6dea85428c4366bc00e46c5526c989e48b58bdf9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
+          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
+          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
+        }
+      ]
+    },
+    {
+      "id": "claim_927ec1bc2c67ce52363fa21115b9a9ec",
+      "statement": "Desktop crash reports retain only metadata, not the raw dump.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts",
+          "version": "repo-file-v1:sha256:28e65932da387761a35d0be5c484782ce2add500595d08de66c21c4ce72b3f32"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
+          "version": "repo-file-v1:sha256:3a530cca04c4979e35dab6d40d3c38ffb97777b16c8e57b60da9a4996f08ad91"
         }
       ]
     }
