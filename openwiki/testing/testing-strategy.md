@@ -30,9 +30,9 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 Every app has its own test runner, and CI runs only the suites a change can
 affect (see [Repository tooling](../architecture/repository-layout-and-tooling.md#ci-workflow-set)).
-This fork's own pull-request check, `mexerica-pr-checks.yml`, runs typecheck
-and lint on GitHub-hosted runners and keeps the backend and Desktop suites in a
-separate `heavy-tests` job meant for an isolated runner.
+When selected by changed paths, the required jobs in `mexerica-pr-checks.yml`
+run backend unit tests and Desktop unit and component tests alongside typecheck
+and lint. The separate optional `heavy-tests` job is not part of that verdict.
 Repository tooling has its own Node tests (`bun run test` at the root).
 
 | Area                    | Runner                               | Where                                                                                        |
@@ -51,7 +51,9 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 ## Backend
 
 Run `bun run typecheck`, `bun run lint` and `bun test` in `apps/backend`.
-Use separate processes for suites with conflicting module mocks. MongoDB
+The required job splits shared tests into four groups. Suites with conflicting
+module mocks, app imports and `run-frames.test.ts` run separately. This job
+does not exercise MongoDB integration tests or the Redis-only suite. MongoDB
 integration tests need a replica set for transactions. The inherited `ci.yml`
 describes additional jobs, not a guarantee that they ran for a particular PR.
 
@@ -65,6 +67,8 @@ packaging changes. **Guard tests** keep conventions from regressing, for example
 `toastErrorGuard.test.ts` (no toast built from a caught error) and
 `app-paths.test.ts` (the userData import stays first). Component tests run each
 file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
+`pnpm test:ui` runs all matching files, lists failures together and exits
+unsuccessfully if any file failed.
 
 ## Mobile
 
