@@ -7,7 +7,7 @@ import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
 import { relayBoxWorker, startBoxBridge } from './box-bridge.ts'
 import { boxConfinementFile } from './box-confinement.ts'
-import { boxWorkerPreload } from './box-worker.ts'
+import { boxWorkerEntry, boxWorkerPreload } from './box-worker.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
@@ -55,6 +55,7 @@ type Launch = {
 
 type Reply = { history: unknown[]; tokens: number }
 type WorkerEvent =
+  | { kind: 'box-proof'; version: number }
   | { kind: 'ready'; executable: string; version: string; home: string }
   | { kind: 'settings'; settings: unknown }
   | { kind: 'text'; text: string }
@@ -66,9 +67,9 @@ const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('Mexerica Engine could not complete this request.')
 
 function startWorker({ home, box }: Launch) {
-  const args = ['--input-type=module', '-']
-
-  if (box) args.unshift('--import', boxWorkerPreload)
+  const args = box
+    ? ['--import', boxWorkerPreload, '--input-type=module', '--eval', boxWorkerEntry]
+    : ['--input-type=module', '-']
 
   return spawn(process.execPath, args, {
     cwd: home,
@@ -103,17 +104,11 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
   const { origin } = bridge
   const expected = expectedSettings(origin, protocol, model, tools)
 
+  signal.throwIfAborted()
   check()
   const child = startWorker(launch)
   let closeRelay: (() => void) | undefined
-
-  try {
-    if ('worker' in bridge) closeRelay = relayBoxWorker(child.stdio[4], bridge.worker)
-  } catch {
-    child.kill('SIGKILL')
-    throw failed()
-  }
-  let stage: 'ready' | 'settings' | 'active' | 'closed' = 'ready'
+  let stage: 'proof' | 'ready' | 'settings' | 'active' | 'closed' = launch.box ? 'proof' : 'ready'
   let abort: () => void
   let timer: ReturnType<typeof setTimeout>
   const result = new Promise<Reply>((resolve, reject) => {
@@ -160,6 +155,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           stage = 'closed'
           resolve(message)
           break
+        case 'box-proof':
         case 'ready':
         case 'settings':
         case 'error':
@@ -177,6 +173,16 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
     child.on('message', (message: WorkerEvent) => {
       try {
         signal.throwIfAborted()
+        if (stage === 'proof') {
+          if (message.kind !== 'box-proof' || message.version !== 1 || !('worker' in bridge))
+            return fail()
+          check()
+          closeRelay = relayBoxWorker(child.stdio[4], bridge.worker)
+          stage = 'ready'
+          child.stdin?.end(launch.bytes)
+
+          return
+        }
         if (stage === 'ready') {
           if (
             message.kind !== 'ready' ||
@@ -228,7 +234,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
         fail()
       }
     })
-    child.stdin.end(launch.bytes)
+    if (!launch.box) child.stdin.end(launch.bytes)
   })
 
   return result.finally(() => {
