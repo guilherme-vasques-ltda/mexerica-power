@@ -2,6 +2,7 @@
 import { isValidElement } from 'react'
 
 import { t } from '../../../i18n'
+import { withDeniedStopNotice } from '../../../mexerica/denied-stop/DeniedStopNotice'
 import { withSticker } from '../../../mexerica/reactions/withSticker'
 
 import { CollapsedWorkView } from './partChrome'
@@ -80,7 +81,13 @@ const supersededApprovalMessage =
   'Not run: a new message cancelled the pending approval. Ask again if you still want it.'
 
 /** Keep the cancelled approval's outcome directly after the activity that contains it. */
-export function withApprovalNotice(body: ReactNode[], parts: readonly Part[]): ReactNode[] {
+export function withApprovalNotice(
+  shown: ReactNode[],
+  parts: readonly Part[],
+  streaming = false,
+): ReactNode[] {
+  // Mexerica: a turn that ended silent on a refused tool says so (mexerica/denied-stop).
+  const body = withDeniedStopNotice(shown, parts, streaming)
   const part = parts.find(
     (candidate): candidate is ToolPart =>
       candidate.type === 'tool' && candidate.errorText === supersededApprovalMessage,

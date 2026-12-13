@@ -270,7 +270,7 @@ export const AssistantMessage = memo(
 
     return (
       <div className="group/message space-y-2">
-        {withApprovalNotice(body, orderedParts)}
+        {withApprovalNotice(body, orderedParts, streaming)}
         {!streaming && (
           <TurnLinkChips parts={orderedParts} teamId={teamId} onOpen={onOpenNuphosLink} />
         )}
