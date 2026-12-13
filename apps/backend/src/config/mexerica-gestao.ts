@@ -1,36 +1,46 @@
 import { bool, optional } from './env'
 
-/** Where the management area trusts Cloudflare Access proofs from; null until every value is set. */
-export type GestaoAccessSettings = {
-  /** The Access team domain, e.g. https://<team>.cloudflareaccess.com, which signs every proof. */
-  issuer: string
-  /** The Access application in front of the panel: proves which operator is asking. */
-  operatorAudience: string
-  /** The Access application in front of the private entry: proves the request came through it. */
-  serviceAudience: string
-  /** The service token the panel's Worker presents; its proof carries this as `common_name`. */
-  serviceClientId: string
+/** What the private entry needs to answer anything; null until every value is set and valid. */
+export type GestaoEntrySettings = {
+  /** The panel's own address, exactly as the browser sends it in Origin, e.g. https://gestao.example.com. */
+  origin: string
+  /** Keys the panel's Worker signs every request with: the current one, then the previous one while it rotates. */
+  channelKeys: Buffer[]
 }
 
-const withoutTrailingSlash = (value: string | undefined) =>
-  value?.endsWith('/') ? value.slice(0, -1) : value
+const HEX_KEY = /^(?:[0-9a-f]{2}){32,}$/i
+
+const origin = (value: string | undefined) => {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+
+    return url.protocol === 'https:' && url.origin === value ? value : null
+  } catch {
+    return null
+  }
+}
+
+const key = (value: string | undefined) =>
+  value && HEX_KEY.test(value) ? Buffer.from(value, 'hex') : null
 
 /**
- * The management area for the server's own operators (MEP-557). Off unless set, self-hosted
- * servers included; on, it still refuses every request until the Access settings are complete.
+ * The management area for the server's own operators (MEP-557): people sign in with their
+ * Mexerica account and a passkey, and the panel's Worker reaches the private entry over a signed
+ * channel. Off unless set, self-hosted servers included; on, it refuses every request until the
+ * origin and the channel key are set and valid.
  */
 export function mexericaGestaoConfig() {
-  const issuer = withoutTrailingSlash(optional('MEXERICA_GESTAO_ACCESS_ISSUER'))
-  const operatorAudience = optional('MEXERICA_GESTAO_OPERATOR_AUDIENCE')
-  const serviceAudience = optional('MEXERICA_GESTAO_SERVICE_AUDIENCE')
-  const serviceClientId = optional('MEXERICA_GESTAO_SERVICE_CLIENT_ID')
-  const access: GestaoAccessSettings | null =
-    issuer?.startsWith('https://') && operatorAudience && serviceAudience && serviceClientId
-      ? { issuer, operatorAudience, serviceAudience, serviceClientId }
+  const panel = origin(optional('MEXERICA_GESTAO_ORIGIN'))
+  const current = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET'))
+  const previous = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS'))
+  const entry: GestaoEntrySettings | null =
+    panel && current
+      ? { origin: panel, channelKeys: previous ? [current, previous] : [current] }
       : null
 
   return {
     enabled: bool('MEXERICA_GESTAO_ENABLED', false),
-    access,
+    entry,
   }
 }

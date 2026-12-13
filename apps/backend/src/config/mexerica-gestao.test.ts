@@ -4,12 +4,13 @@ import { mexericaGestaoConfig } from './mexerica-gestao'
 
 const keys = [
   'MEXERICA_GESTAO_ENABLED',
-  'MEXERICA_GESTAO_ACCESS_ISSUER',
-  'MEXERICA_GESTAO_OPERATOR_AUDIENCE',
-  'MEXERICA_GESTAO_SERVICE_AUDIENCE',
-  'MEXERICA_GESTAO_SERVICE_CLIENT_ID',
+  'MEXERICA_GESTAO_ORIGIN',
+  'MEXERICA_GESTAO_CHANNEL_SECRET',
+  'MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
+const KEY = 'ab'.repeat(32)
+const OLD = 'cd'.repeat(40)
 
 afterEach(() => {
   for (const key of keys) {
@@ -18,36 +19,52 @@ afterEach(() => {
   }
 })
 
-const setAll = () => {
-  process.env.MEXERICA_GESTAO_ACCESS_ISSUER = 'https://team.example.test/'
-  process.env.MEXERICA_GESTAO_OPERATOR_AUDIENCE = 'panel-aud'
-  process.env.MEXERICA_GESTAO_SERVICE_AUDIENCE = 'entry-aud'
-  process.env.MEXERICA_GESTAO_SERVICE_CLIENT_ID = 'client.access'
+const reset = () => {
+  for (const key of keys) delete process.env[key]
 }
 
 describe('mexericaGestaoConfig', () => {
-  test('off with no Access settings by default', () => {
-    for (const key of keys) delete process.env[key]
+  test('off, with nothing to answer, by default', () => {
+    reset()
 
-    expect(mexericaGestaoConfig()).toEqual({ enabled: false, access: null })
+    expect(mexericaGestaoConfig()).toEqual({ enabled: false, entry: null })
   })
 
-  test('the Access settings count only when all four are set', () => {
-    for (const key of keys) delete process.env[key]
-    setAll()
+  test('the entry is ready only with an https origin and a key of at least 32 bytes', () => {
+    reset()
+    process.env.MEXERICA_GESTAO_ORIGIN = 'https://panel.example.test'
+    process.env.MEXERICA_GESTAO_CHANNEL_SECRET = KEY
 
-    expect(mexericaGestaoConfig().access).toEqual({
-      issuer: 'https://team.example.test',
-      operatorAudience: 'panel-aud',
-      serviceAudience: 'entry-aud',
-      serviceClientId: 'client.access',
+    expect(mexericaGestaoConfig().entry).toEqual({
+      origin: 'https://panel.example.test',
+      channelKeys: [Buffer.from(KEY, 'hex')],
     })
-    process.env.MEXERICA_GESTAO_ACCESS_ISSUER = 'http://team.example.test'
-    expect(mexericaGestaoConfig().access).toBeNull()
-    for (const missing of keys.slice(1)) {
-      setAll()
-      delete process.env[missing]
-      expect(mexericaGestaoConfig().access).toBeNull()
+    for (const [name, value] of [
+      ['MEXERICA_GESTAO_ORIGIN', 'http://panel.example.test'],
+      ['MEXERICA_GESTAO_ORIGIN', 'https://panel.example.test/'],
+      ['MEXERICA_GESTAO_ORIGIN', 'https://panel.example.test/path'],
+      ['MEXERICA_GESTAO_ORIGIN', 'not a url'],
+      ['MEXERICA_GESTAO_CHANNEL_SECRET', 'ab'.repeat(31)],
+      ['MEXERICA_GESTAO_CHANNEL_SECRET', 'not-hex'.repeat(10)],
+      ['MEXERICA_GESTAO_CHANNEL_SECRET', ''],
+    ] as const) {
+      const before = process.env[name]
+
+      process.env[name] = value
+      expect(mexericaGestaoConfig().entry).toBeNull()
+      process.env[name] = before
     }
+  })
+
+  test('while rotating, the previous key is accepted after the current one', () => {
+    reset()
+    process.env.MEXERICA_GESTAO_ORIGIN = 'https://panel.example.test'
+    process.env.MEXERICA_GESTAO_CHANNEL_SECRET = KEY
+    process.env.MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS = OLD
+
+    expect(mexericaGestaoConfig().entry?.channelKeys).toEqual([
+      Buffer.from(KEY, 'hex'),
+      Buffer.from(OLD, 'hex'),
+    ])
   })
 })
