@@ -26,7 +26,11 @@ export const departureId = (userId: string, deviceId: string) => `${userId}:${de
  * Keeps a Box's references before its row goes; false when they could not be written, and then the
  * row must stay for the erasure to find. A pod of a managed runtime is not a Box here.
  */
-export async function keepBoxDeparture({ userId, deviceId, box }: AgentDevice): Promise<boolean> {
+export async function keepBoxDeparture({
+  userId,
+  deviceId,
+  box,
+}: Pick<AgentDevice, 'userId' | 'deviceId' | 'box'>): Promise<boolean> {
   if (!box || box.provider === 'k8s') return true
   try {
     await boxDepartures().updateOne(
@@ -45,7 +49,12 @@ export async function keepBoxDeparture({ userId, deviceId, box }: AgentDevice): 
 
 /** Kills a Box's machine from its kept references. An unreachable provider throws. */
 export async function killDepartedBox(departure: BoxDeparture): Promise<boolean> {
-  await protectBox(departure.userId, departure.deviceId)
+  await protectBox(
+    departure.userId,
+    departure.deviceId,
+    undefined,
+    departure.box.credentialScope === 'engine-restricted',
+  )
   const conn = await boxConnection(departure.box, QUICK_TIMEOUT_MS)
 
   await killBoxMachine(conn, departure.box.sandboxId, departure.deviceId)
