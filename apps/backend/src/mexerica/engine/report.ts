@@ -6,10 +6,17 @@ import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protocol'
 
 export const ENGINE = 'mexerica-engine'
+export const ISOLATED_BOX_MODE = 'isolated-v1'
 const mexericaEnginePlatforms = ['darwin', 'linux', 'win32']
 
 export const engineCapabilities = () =>
-  config.mexericaEngineEnabled ? { mexericaEngine: 1, mexericaEnginePlatforms } : {}
+  config.mexericaEngineEnabled
+    ? {
+        mexericaEngine: 1,
+        ...(config.box.isolatedImage ? { mexericaEngineBox: ISOLATED_BOX_MODE } : {}),
+        mexericaEnginePlatforms,
+      }
+    : {}
 export const enginePlatform = (platform: string | undefined) =>
   config.mexericaEngineEnabled &&
   platform !== undefined &&
@@ -22,6 +29,7 @@ export const engineReport = z
   .object({
     version: z.literal(1),
     vps: z.literal(true).optional(),
+    box: z.literal(true).optional(),
     build: z.string().max(64).regex(version),
     profiles: z
       .array(
@@ -39,13 +47,14 @@ export const engineReport = z
       .max(100)
       .refine((rows) => new Set(rows.map((row) => row.instanceId)).size === rows.length),
   })
-  .refine((value) => !value.vps || value.profiles.every((p) => !p.sourceInstanceId))
+  .refine((value) => !value.vps || (!value.box && value.profiles.every((p) => !p.sourceInstanceId)))
   .refine(() => config.mexericaEngineEnabled)
 
 type Report = z.infer<typeof engineReport>
 export type EngineSummary = {
   origin: 'embedded' | 'external'
   vps?: true
+  box?: true
   profileMissing?: true
   version: string
   sourceInstanceId?: string

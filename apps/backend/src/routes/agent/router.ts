@@ -7,10 +7,12 @@ import { AppError } from '@/lib/errors'
 import { authenticateToken, getNuphosUserForCredential } from '@/lib/identity'
 import { authenticateCliToken, isCliToken } from '@/lib/identity/cli-tokens'
 import { bergaRouteGuard } from '@/mexerica/berga/guard'
+import { authenticateEngineHost, isEngineHostBearer } from '@/mexerica/engine/box-host-auth'
 import { requireAuth } from '@/middleware/auth'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { NuphosUser } from '@/lib/identity'
+import type { EngineHostIdentity } from '@/mexerica/engine/box-host-auth'
 import type { AuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
@@ -18,6 +20,7 @@ export type DeviceCredentialAuthDeps = {
   findDevice: (credentialHash: string) => Promise<AgentDevice | null>
   getUser: (userId: string, issuedAt: Date) => Promise<NuphosUser | null>
 }
+export type AgentAuthVariables = AuthVariables & { engineHost?: EngineHostIdentity }
 
 const liveDeviceDeps: DeviceCredentialAuthDeps = {
   findDevice: findAgentDeviceByCredentialHash,
@@ -79,9 +82,27 @@ export async function stillSignedIn(
  */
 export function requireAuthOrDeviceCredential(
   deps = liveDeviceDeps,
-): MiddlewareHandler<{ Variables: AuthVariables }> {
+  authenticateHost = authenticateEngineHost,
+): MiddlewareHandler<{ Variables: AgentAuthVariables }> {
   return async (c, next) => {
-    const live = await liveDevice(c.req.header('Authorization'), deps)
+    const header = c.req.header('Authorization')
+
+    if (isEngineHostBearer(header)) {
+      const match = /^\/agent\/devices\/([A-Za-z0-9-]{1,128})\/runtime-tunnel$/u.exec(c.req.path)
+      const deviceId = match?.[1]
+
+      if (!deviceId || c.req.method !== 'GET')
+        throw new AppError(401, 'unauthorized', 'Invalid engine host credential')
+      const host = await authenticateHost(header, { deviceId })
+
+      if (host.computer.deviceId !== deviceId)
+        throw new AppError(401, 'unauthorized', 'Invalid engine host credential')
+      c.set('userId', host.computer.userId)
+      c.set('engineHost', host)
+
+      return next()
+    }
+    const live = await liveDevice(header, deps)
 
     if (!live) return requireAuth(c, next)
     const { device, user } = live
