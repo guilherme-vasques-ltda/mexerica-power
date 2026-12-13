@@ -51,9 +51,10 @@ export const ADAPTERS = {
     dir: 'claude-agent-acp',
     patchTarget: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js',
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
-    // Mexerica: the image's WhatsApp and guest turn profile, reported the way the image does.
+    // Mexerica: the image's WhatsApp, guest and toolless turn profiles, reported the way the image does.
     profile: 'mexerica/whatsapp-turn-profile.mjs',
-    version: 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1',
+    version:
+      'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1',
   },
   codex: {
     dir: 'codex-acp',

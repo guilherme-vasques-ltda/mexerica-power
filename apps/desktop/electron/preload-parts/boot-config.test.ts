@@ -48,6 +48,13 @@ test('parseBootConfigArg decodes valid args and rejects missing or malformed one
   assert.equal(bootConfig.parseBootConfigArg(['--mexerica-boot=%7B%22apiUrl%22%3A%22%22%7D']), null)
 })
 
+test('without a valid boot arg, the preload starts with diagnostics and usage data off', () => {
+  const config = bootConfig.resolveInitialBootConfig([], null)
+
+  assert.equal(config.sendDiagnostics, false)
+  assert.equal(config.sendUsageData, false)
+})
+
 test('resolveInitialBootConfig prefers newer sessionStorage only for the same bootId', () => {
   const argCfg: BootConfigModule.PreloadBootConfig = {
     bootId: 'boot-same',

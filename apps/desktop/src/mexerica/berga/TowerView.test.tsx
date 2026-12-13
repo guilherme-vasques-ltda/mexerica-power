@@ -491,3 +491,156 @@ test('history and inactive rules disclose status but never offer authorization',
   assert.deepEqual(decisions(), [])
   await act(() => view.root.unmount())
 })
+
+test('stalled tasks diagnostic panel stays hidden without autopilot capability', async () => {
+  const hidden = await render()
+
+  assert.doesNotMatch(hidden.text(), /Stalled tasks/)
+  assert.equal(
+    calls.some((op) => op.kind === 'autopilotProposals'),
+    false,
+  )
+  await act(() => hidden.root.unmount())
+})
+
+test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dismisses proposals', async () => {
+  const id = 'ab'.repeat(32)
+  let proposals = [
+    {
+      id,
+      sessionId: 'stalled-1',
+      taskTitle: 'Fix login tests',
+      verdict: 'nudge',
+      reasonCode: 'awaiting_confirmation',
+      summary: 'Asked whether to run the unit tests.',
+      suggestedReply: 'Yes, run the unit tests.',
+      confidence: 'high',
+      analyzedAt: '2026-12-13T10:00:00Z',
+    },
+  ]
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, autopilot: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals } }
+    if (op.kind === 'autopilotDiagnose')
+      return { ok: true, value: { checked: 1, created: 1, failed: 0, proposals } }
+    if (op.kind === 'autopilotDismiss') {
+      proposals = []
+
+      return { ok: true, value: { ok: true } }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /Stalled tasks/)
+  assert.match(view.text(), /Fix login tests/)
+  assert.match(view.text(), /Yes, run the unit tests\./)
+  assert.match(view.text(), /Diagnostic only/)
+  assert.equal(view.button('Open task')?.getAttribute('aria-label'), 'Open task: Fix login tests')
+  assert.equal(
+    view.button('Dismiss')?.getAttribute('aria-label'),
+    'Dismiss proposal: Fix login tests',
+  )
+  await view.click('Check now')
+  await settle()
+  assert.equal(
+    calls.some((op) => op.kind === 'autopilotDiagnose'),
+    true,
+  )
+  assert.match(view.text(), /Checked 1 task · 1 to review/)
+  await view.click('Open task')
+  assert.deepEqual(view.opened, ['stalled-1'])
+  await view.click('Dismiss')
+  await settle()
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'autopilotDismiss'),
+    [{ kind: 'autopilotDismiss', id }],
+  )
+  assert.doesNotMatch(view.text(), /Fix login tests/)
+  await act(() => view.root.unmount())
+})
+
+test('stalled tasks panel surfaces total failure, partial failure, runtime errors and list retry', async () => {
+  const id = 'ef'.repeat(32)
+  let listFailed = true
+  let diagnoseReply:
+    { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string } = {
+    ok: true,
+    value: { checked: 2, created: 0, failed: 2, proposals: [] },
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, autopilot: 1 } }
+    if (op.kind === 'autopilotProposals') {
+      if (listFailed) return { ok: false, status: 503, message: 'down' }
+
+      return {
+        ok: true,
+        value: {
+          proposals: [
+            {
+              id,
+              sessionId: 'stalled-2',
+              taskTitle: 'Build check',
+              verdict: 'needs_user',
+              reasonCode: 'needs_decision',
+              summary: 'Needs confirmation.',
+              confidence: 'high',
+              analyzedAt: '2026-12-13T10:00:00Z',
+            },
+          ],
+        },
+      }
+    }
+    if (op.kind === 'autopilotDiagnose') return diagnoseReply
+    if (op.kind === 'autopilotDismiss')
+      return { ok: false, status: 409, code: 'berga_autopilot_closed', message: 'already closed' }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /Could not load stalled tasks\./)
+  listFailed = false
+  await view.click('Retry')
+  await settle()
+  assert.match(view.text(), /Build check/)
+
+  // Total failure never reports "nothing needs attention".
+  await view.click('Check now')
+  await settle()
+  assert.match(view.text(), /Could not check stalled tasks\./)
+  assert.doesNotMatch(view.text(), /nothing needs attention/)
+
+  // Partial failure surfaces failed count.
+  diagnoseReply = { ok: true, value: { checked: 3, created: 1, failed: 1, proposals: [] } }
+  await view.click('Check now')
+  await settle()
+  assert.match(view.text(), /Checked 2 tasks · 1 to review \(1 failed\)/)
+
+  // Specific 409 runtime code surfaces actionable message.
+  diagnoseReply = {
+    ok: false,
+    status: 409,
+    code: 'berga_runtime_offline',
+    message: 'offline',
+  }
+  await view.click('Check now')
+  await settle()
+  assert.match(view.text(), /The computer running BERGA is offline\./)
+
+  // Concurrent 409 dismiss still triggers refresh without crashing.
+  await view.click('Check now')
+  diagnoseReply = {
+    ok: false,
+    status: 409,
+    code: 'berga_runtime_unsupported',
+    message: 'unsupported',
+  }
+  await view.click('Check now')
+  await settle()
+  assert.match(view.text(), /Update your computer or turn on IA do Mexerica/)
+  await act(() => view.root.unmount())
+})
