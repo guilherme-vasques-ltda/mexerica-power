@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! UnifiedGatewayAdapter — routes ChatAdapter calls through in-process gateway
 //! platform adapters based on the ChannelRef.platform field.
 
@@ -186,7 +187,19 @@ impl ChatAdapter for UnifiedGatewayAdapter {
     }
 
     async fn send_message(&self, channel: &ChannelRef, content: &str) -> Result<MessageRef> {
-        let reply = self.build_reply(channel, content, None, None);
+        self.send_terminal_message(channel, content, None).await
+    }
+
+    async fn send_terminal_message(
+        &self,
+        channel: &ChannelRef,
+        content: &str,
+        stop_reason: Option<&str>,
+    ) -> Result<MessageRef> {
+        let command = stop_reason
+            .filter(|_| channel.platform == "acp")
+            .map(|reason| format!("finish_turn:{reason}"));
+        let reply = self.build_reply(channel, content, command.as_deref(), None);
         self.dispatch_reply(&reply).await;
         Ok(MessageRef {
             channel: channel.clone(),

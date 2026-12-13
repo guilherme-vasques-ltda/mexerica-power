@@ -356,7 +356,7 @@ impl SessionState {
                         snapshot["commands"] = agent_commands(commands);
                     }
                 }
-                Some("config_option_update" | "usage_update") if snapshot["operation"] != "prompt" => {
+                Some("config_option_update") if snapshot["operation"] != "prompt" => {
                     context_usage::clear(snapshot);
                 }
                 Some("plan") if snapshot["operation"] == "prompt" => {
