@@ -77,11 +77,22 @@ mock.module('../../../electron/agent/http.ts', () => ({
   },
 }))
 
-const { requestTaskPlan } = await import('../../../electron/mexerica/task-plan')
+const sender = { mainFrame: { url: 'app://./index.html' }, getType: () => 'window' }
+
+mock.module('electron', () => ({
+  BrowserWindow: { fromWebContents: (contents: unknown) => contents === sender },
+}))
+
+const { taskPlanChannels } = await import('../../../electron/mexerica/task-plan')
+const requestTaskPlan = taskPlanChannels['agent:mexericaTaskPlan']
+const event = { sender, senderFrame: sender.mainFrame } as unknown as Parameters<
+  typeof requestTaskPlan
+>[0]
 
 Object.assign(dom, {
   api: {
-    mexericaTaskPlan: (scope: PlanScope, change?: PlanChange) => requestTaskPlan(scope, change),
+    mexericaTaskPlan: (scope: PlanScope, change?: PlanChange) =>
+      requestTaskPlan(event, scope, change),
   },
 })
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: viewer }) }))
