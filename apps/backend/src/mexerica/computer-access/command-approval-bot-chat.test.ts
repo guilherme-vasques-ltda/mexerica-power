@@ -1,7 +1,5 @@
 // A Bot's command card is answered where its owner talks to it: the Bot chat lists it as a
 // tool approval and the owner's yes, sent the way the app sends it, runs that command.
-import '@/routes/agent'
-
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -38,12 +36,45 @@ useAgentDb({
       : null,
 })
 
+/** The owner's own chat with the Bot; the chat's shape is checked by `wokenInOwnerBotChat`, tested on its own. */
+const ownerBotChat = async (args: {
+  channelIds: readonly string[]
+  agentSessionId: string
+  ownerUserId: string
+}) =>
+  args.agentSessionId === 'bot' &&
+  args.ownerUserId === OWNER &&
+  args.channelIds.includes('bot-chat')
+
 const { listPendingPreviewWaits, resetLocalPreviewWaits } =
   await import('@/lib/claude-code-preview/decision-waiter')
 const { resolvePreviewWaitFromChat } = await import('@/routes/agent/chat-preview-resume')
 const { askChatCard, defaultAccessCardDeps } = await import('./access-card')
-const { NOT_APPROVED, commandApproval, gateComputerTools } = await import('./command-approval')
+
+await import('@/routes/agent')
+const {
+  NOT_APPROVED,
+  UNATTENDED_REFUSAL,
+  commandApproval,
+  defaultCommandApprovalDeps,
+  gateComputerTools,
+  runInOwnerBotChat,
+} = await import('./command-approval')
 const { agent } = await import('@/routes/agent/router')
+const { agentRuns } = await import('@/lib/agent/run-admission')
+
+/** The Bot's turn in flight, woken by these channels. */
+function wokenBy(...channelIds: string[]) {
+  agentRuns.clear()
+  agentRuns.set('run', {
+    userId: OWNER,
+    sessionId: 'bot',
+    streamId: 'stream',
+    createdAt: Date.now(),
+    done: false,
+    channelIds,
+  } as never)
+}
 
 const app = new Hono().route('/agent', agent)
 
@@ -54,7 +85,13 @@ type Tool = { execute: (input: unknown, options: unknown) => Promise<unknown> }
 const ran: string[] = []
 const device = { deviceId: 'srv', label: 'runtime-srv' }
 /** The turn of a Bot its owner talks to in the Bot chat: a channel woke it. */
-const botTurn = { userId: OWNER, teamId: TEAM, sessionId: 'bot', origin: 'trigger' as const }
+const botTurn = {
+  userId: OWNER,
+  conversationOwnerUserId: OWNER,
+  teamId: TEAM,
+  sessionId: 'bot',
+  origin: 'trigger' as const,
+}
 
 function localExec(): Tool {
   const exec: Tool = {
@@ -65,6 +102,8 @@ function localExec(): Tool {
     },
   }
   const approve = commandApproval(botTurn, 'opencode', {
+    ...defaultCommandApprovalDeps,
+    inOwnerBotChat: (sessionId, owner) => runInOwnerBotChat(sessionId, owner, ownerBotChat),
     bypass: async () => true,
     ask: (ctx, card) =>
       askChatCard(ctx, card, {
@@ -99,6 +138,7 @@ beforeEach(() => {
   resetLocalPreviewWaits()
   ran.length = 0
   viewer = OWNER
+  wokenBy('bot-chat')
 })
 
 test('the owner’s yes in the Bot chat runs the command, even in an automatic turn', async () => {
@@ -174,4 +214,15 @@ test('in the panel, the person’s approval answers the card; one an agent sends
   await answer(await pendingCard(), false)
   expect(await byPerson).toMatchObject({ exitCode: 0 })
   expect(ran).toEqual(['whoami'])
+})
+
+test('a turn woken anywhere else is refused at once, with no card to answer', async () => {
+  for (const channels of [['team-channel'], []]) {
+    wokenBy(...channels)
+    expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: UNATTENDED_REFUSAL })
+  }
+  agentRuns.clear()
+  expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: UNATTENDED_REFUSAL })
+  expect(await listPendingPreviewWaits(OWNER, 'bot')).toEqual([])
+  expect(ran).toEqual([])
 })

@@ -5,6 +5,8 @@
 // on the chat card. An agent whose own shell the runtime denies (OpenCode, for API-model
 // Bots) is asked every time, so a tool cannot hand back the shell its runtime took away.
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
+import { activeRunForSession, runChannels } from '@/lib/agent/run-admission'
+import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -23,11 +25,41 @@ export type CommandApproval = (device: LocalExecDevice, action: string) => Promi
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
   ask: typeof askChatCard
+  /** Whether the running turn answers its owner's own chat with this Bot. */
+  inOwnerBotChat: (conversationId: string, ownerUserId: string) => Promise<boolean>
 }
 
-const defaultDeps: CommandApprovalDeps = { bypass: getSessionBypass, ask: askChatCard }
+/** A turn a channel woke can be asked only where its owner alone talks to the Bot. */
+export async function runInOwnerBotChat(
+  conversationId: string,
+  ownerUserId: string,
+  isOwnerBotChat: typeof wokenInOwnerBotChat = wokenInOwnerBotChat,
+): Promise<boolean> {
+  const run = await activeRunForSession(ownerUserId, conversationId)
+  const channelIds = run
+    ? await runChannels({ userId: ownerUserId, sessionId: conversationId, streamId: run.streamId })
+    : []
+
+  return (
+    channelIds.length > 0 &&
+    isOwnerBotChat({ channelIds, agentSessionId: conversationId, ownerUserId })
+  )
+}
+
+export const defaultCommandApprovalDeps: CommandApprovalDeps = {
+  bypass: getSessionBypass,
+  ask: askChatCard,
+  inOwnerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
+}
+
+/** The longest command a card shows whole; the person approves exactly what they read. */
+export const SHOWN_COMMAND_CHARS = 1000
 
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
+export const UNATTENDED_REFUSAL =
+  'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
+export const TOO_LONG = (length: number) =>
+  `Not run: the command is too long to show for approval (${String(length)} characters, at most ${String(SHOWN_COMMAND_CHARS)}). Write it to a script file first, then run that file.`
 
 /**
  * The tools' own approval, or undefined when the agent already asks for every tool call.
@@ -36,7 +68,7 @@ export const NOT_APPROVED = 'Not run: the command was not approved in the conver
 export function commandApproval(
   turn: LocalExecTurn,
   agentRuntime: string | undefined,
-  deps: CommandApprovalDeps = defaultDeps,
+  deps: CommandApprovalDeps = defaultCommandApprovalDeps,
 ): CommandApproval | undefined {
   if (agentRuntime && ASKS_PER_TOOL_CALL.has(agentRuntime)) return undefined
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
@@ -45,10 +77,18 @@ export function commandApproval(
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
     if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
+    if (action.length > SHOWN_COMMAND_CHARS) return TOO_LONG(action.length)
+    // An automatic turn is asked only in its owner's Bot chat, and the card is the owner's
+    // to answer; anywhere else nobody can answer it, so it is refused at once.
+    const attended = turn.origin === 'user'
+
+    if (!attended && !(await deps.inOwnerBotChat(turn.sessionId, owner).catch(() => false)))
+      return UNATTENDED_REFUSAL
+    const actor = attended ? turn.userId : owner
     const approved = await deps
       .ask(
         {
-          userId: turn.userId,
+          userId: actor,
           sessionId: turn.sessionId,
           ...(turn.conversationOwnerUserId
             ? { conversationOwnerUserId: turn.conversationOwnerUserId }
@@ -56,7 +96,7 @@ export function commandApproval(
         },
         {
           toolName: 'local_exec',
-          line: `Allow on ${device.label}: ${action.slice(0, 500)}`,
+          line: `Allow on ${device.label}: ${action}`,
           deviceId: device.deviceId,
           access: 'command',
         },
