@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
@@ -44,10 +45,14 @@ async function runtimesPage() {
 
   await act(() =>
     root.render(
-      createElement(CloudTour, {
-        onCreateWorkspace: async () => assert.fail('not reached'),
-        onFinish: () => assert.fail('not reached'),
-      }),
+      createElement(
+        QueryClientProvider,
+        { client: new QueryClient() },
+        createElement(CloudTour, {
+          onCreateWorkspace: async () => assert.fail('not reached'),
+          onFinish: () => assert.fail('not reached'),
+        }),
+      ),
     ),
   )
   const next = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Continue')!
@@ -64,14 +69,14 @@ async function runtimesPage() {
   return told
 }
 
-test('while the devices list is still loading, the tour offers Boxes as before', async () => {
+test('while the devices list is still loading, the tour does not offer Boxes yet', async () => {
   listDevices = () => new Promise(() => {})
-  assert.equal(await runtimesPage(), 'Boxes offered')
+  assert.equal(await runtimesPage(), 'No Boxes')
 })
 
-test('when the devices list fails, the tour offers Boxes as before', async () => {
+test('when the devices list fails, the tour does not offer Boxes', async () => {
   listDevices = () => Promise.reject(new Error('backend unreachable'))
-  assert.equal(await runtimesPage(), 'Boxes offered')
+  assert.equal(await runtimesPage(), 'No Boxes')
 })
 
 test('a backend that says it has no Boxes gets the tour without them', async () => {
