@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// `/vault/*` on api.nuphos.ai: ciphertext, wrapped item keys and device public keys only. It
@@ -62,7 +63,7 @@ enum VaultAPI {
     static func items(token: String) async throws -> [Summary] {
         struct Reply: Decodable { let items: [Summary] }
         let reply: Reply = try await ConnectorsAPI.send("GET", "vault/items", token: token, body: ConnectorsAPI.Empty?.none)
-        return reply.items
+        return reply.items.filter { !VaultFormat.keptByApp($0.name) }
     }
 
     static func item(token: String, name: String) async throws -> Item {

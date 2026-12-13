@@ -1520,10 +1520,16 @@ Modified paths for keeping Bots and tasks off vault writes:
 
 Modified paths for keeping the private notes keyring out of generic vault commands:
 
+- apps/android/app/src/main/java/ai/nuphos/android/data/VaultApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/vault/VaultCrypto.kt
+- apps/android/app/src/test/java/ai/nuphos/android/vault/VaultCryptoTest.kt
 - apps/backend/src/lib/vault-computer.ts
 - apps/backend/src/lib/vault.mongo.test.ts
 - apps/backend/src/lib/vault.ts
 - apps/cli/src/vault.rs
+- apps/ios/nuphos-ios/Services/Vault/VaultAPI.swift
+- apps/ios/nuphos-ios/Services/Vault/VaultFormat.swift
+- apps/ios/nuphos-iosTests/VaultFormatTests.swift
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

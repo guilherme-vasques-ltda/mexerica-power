@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.vault.VaultCrypto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -61,7 +63,7 @@ class VaultApi internal constructor(private val token: String, private val clien
 
     suspend fun removeDevice(id: String) { call<Unit>("DELETE", "devices/${segment(id)}") }
 
-    suspend fun items() = call<Items>("GET", "items").items
+    suspend fun items() = call<Items>("GET", "items").items.filterNot { VaultCrypto.keptByApp(it.name) }
 
     suspend fun item(name: String) = call<ItemEnvelope>("GET", "items/${segment(name)}").item
 
