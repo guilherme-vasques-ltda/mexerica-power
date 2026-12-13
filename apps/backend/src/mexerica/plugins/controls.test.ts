@@ -1,0 +1,117 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { readFileSync } from 'node:fs'
+
+import { expect, test } from 'bun:test'
+
+import { systemSender } from '@/lib/agent/message-system-sender'
+import { queueHead } from '@/lib/agent/pending-queue'
+import { hiddenSkills } from '@/lib/claude-code-preview/hidden-skills'
+import { resourceInstructions } from '@/lib/agent/resource-instructions'
+
+import { operation, providers } from './contract'
+import { requirePerson } from './routes'
+import { attestedDirect } from './runtime'
+
+test('management and approval require a signed-in human session', () => {
+  expect(() => requirePerson({ sessionId: 'human' })).not.toThrow()
+  for (const auth of [
+    {},
+    { sessionId: 's', agentRun: true as const },
+    { sessionId: 's', cliToken: {} as never },
+  ]) {
+    expect(() => requirePerson(auth)).toThrow()
+  }
+})
+
+test('direct access is bound to the exact signed-in post and live stream', () => {
+  const stamp = { streamId: 'current', messageId: 'signed' }
+
+  expect(attestedDirect('signed', stamp, 'current')).toBe(true)
+  expect(attestedDirect('signed', undefined, 'current')).toBe(false)
+  expect(attestedDirect('signed', { ...stamp, channelId: 'shared' }, 'current')).toBe(false)
+  expect(attestedDirect('forged', stamp, 'current')).toBe(false)
+  expect(attestedDirect('signed', stamp, 'stale')).toBe(false)
+  expect(resourceInstructions('mexerica:plugins')).toContain('assigned local steps')
+  expect(resourceInstructions('mexerica:plugins')).not.toContain('GitHub')
+})
+
+test('rejects forged identities, unspecified services, raw tool and approval payloads', () => {
+  for (const op of [
+    { kind: 'list', userId: 'other' },
+    { kind: 'list', sessionId: '__proto__' },
+    { kind: 'list', teamId: 'other' },
+    { kind: 'tools/call', name: 't3_thread_launch' },
+    { kind: 'confirm', id: crypto.randomUUID(), revision: crypto.randomUUID(), steps: [] },
+    {
+      kind: 'connect',
+      name: 'X',
+      target: { provider: 'external', project: 'p' },
+      token: 'fake',
+      grants: {},
+    },
+    {
+      kind: 'connect',
+      name: 'X',
+      target: { provider: 'capy', project: 'p' },
+      token: 'fake',
+      grants: { bot: 'admin' },
+    },
+  ])
+    expect(operation.safeParse(op).success).toBe(false)
+})
+
+test('built-in skills follow the supported providers and native tool contract', () => {
+  const read = (name: string) =>
+    readFileSync(
+      new URL(`../../lib/agent/builtin-skills/skills/${name}/SKILL.md`, import.meta.url),
+      'utf8',
+    )
+  const orchestration = read('coding-plugins')
+
+  for (const tool of [
+    'plugin_destinations',
+    'plugin_propose',
+    'plugin_status',
+    'plugin_result',
+    'plugin_local_finish',
+  ])
+    expect(orchestration).toContain(tool)
+  for (const provider of providers) {
+    const skill = read(`plugin-${provider}`)
+
+    expect(skill).toContain(`name: plugin-${provider}`)
+    expect(skill).toContain('plugin_destinations')
+    expect(skill).toContain('plugin_propose')
+    expect(skill).toContain('human confirmation')
+  }
+  expect(read('composio-catalog')).toContain('coding-plugins')
+})
+
+test('the private plugin wake is isolated even in a backlog', () => {
+  const other = {
+    source: 'agent.resource',
+    id: 'a',
+    renderedText: 'a',
+    receivedAt: new Date().toISOString(),
+  }
+  const wake = {
+    ...other,
+    id: 'plugins-local',
+    metadata: systemSender('mexerica:plugins', 'Mexerica Plugins'),
+  }
+
+  expect(queueHead([other, wake, other], 'u')).toEqual([other])
+  expect(queueHead([wake, other], 'u')).toEqual([wake])
+})
+
+test('development skill discovery depends on the Bot grants, never on a generic MCP connection', () => {
+  const none = hiddenSkills([{ provider: 'capy', id: 'connector' }])
+
+  expect(none).toContain('coding-plugins')
+  for (const provider of providers) expect(none).toContain('plugin-' + provider)
+  const one = hiddenSkills([], ['capy'])
+
+  expect(one).not.toContain('coding-plugins')
+  expect(one).not.toContain('plugin-capy')
+  expect(one).toContain('plugin-devin')
+})
