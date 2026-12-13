@@ -52,7 +52,8 @@ const immutable = [
 
 const preflight = [
   '[[ $(id -u) == 0 ]]',
-  'for tool in awk blockdev busctl cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getconf getent gnome-keyring-daemon grep install lsblk mktemp mount passwd python3 rm rmdir setpriv sha256sum sleep sort stat sysctl systemctl systemd-analyze systemd-run timeout uname unshare useradd wc; do',
+  '[[ -x /usr/bin/fuser ]]',
+  'for tool in awk blockdev busctl cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getconf getent gnome-keyring-daemon grep id install losetup lsblk mktemp mount passwd pgrep python3 rm rmdir setpriv sha256sum sleep sort stat sysctl systemctl systemd-analyze systemd-run timeout uname unshare useradd wc; do',
   '  command -v "$tool" >/dev/null',
   'done',
   '[[ -n $(systemctl --system show --value --property=Version) ]]',
