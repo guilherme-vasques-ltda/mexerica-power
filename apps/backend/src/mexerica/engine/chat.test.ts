@@ -16,7 +16,7 @@ import { agentSessions } from '@/routes/agent-sessions'
 
 import { verifyMexericaAiTurnToken, withMexericaAiTurn } from '../ai-gateway-turn'
 
-import { engineChat } from './chat'
+import { chatTools, engineChat } from './chat'
 import { ENGINE } from './report'
 
 import type { ToolHandler } from '@/lib/mcp/protocol'
@@ -155,6 +155,23 @@ test('an ordinary conversation credential cannot use the engine chat actions', a
   expect(await call(token, 'channel_read', { channelId })).toMatchObject({
     result: { isError: true },
   })
+})
+
+test('the engine grant always limits the session to chat actions regardless of plugin access', async () => {
+  for (const blockCodingPlugins of [true, false]) {
+    const { tools } = await chatTools(
+      { ...context, blockCodingPlugins },
+      { method: 'tools/call', params: { name: 'plugin_destinations' } },
+      grant,
+    )
+
+    expect(Object.keys(tools).sort((a, b) => a.localeCompare(b))).toEqual([
+      'channel_post',
+      'channel_read',
+      'request_user_decision',
+      'update_self',
+    ])
+  }
 })
 
 test('stale grants and unrelated roles never receive handlers', () => {
