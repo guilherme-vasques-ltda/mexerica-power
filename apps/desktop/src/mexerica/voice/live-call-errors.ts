@@ -9,6 +9,7 @@ export const LIVE_CALL_ERROR_CODES = [
   'voice_voice_unavailable',
   'voice_provider_limited',
   'voice_calls_limited',
+  'voice_call_active',
   'not_found',
   'ai_consent_required',
   'voice_insecure_server',
@@ -66,7 +67,9 @@ export function liveCallErrorText(code: string | undefined): string {
     case 'voice_provider_limited':
       return t('The provider is limiting requests. Wait a few minutes and try again.')
     case 'voice_calls_limited':
-      return t('Too many previews in a short time. Try again later.')
+      return t('Too many voice requests in a short time. Try again later.')
+    case 'voice_call_active':
+      return t('End your current call before starting another.')
     case 'not_found':
       return t('Live voice is not available on this server.')
     case 'ai_consent_required':

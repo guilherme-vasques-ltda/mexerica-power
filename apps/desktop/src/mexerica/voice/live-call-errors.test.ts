@@ -46,7 +46,7 @@ test('an error toast reads the voice refusals in the language of the app, and on
   )
   assert.equal(
     voiceErrorText('voice_calls_limited', 'Too many calls in the last hour; try again later'),
-    'Muitas prévias em pouco tempo. Tente de novo mais tarde.',
+    'Muitos pedidos de voz em pouco tempo. Tente de novo mais tarde.',
   )
   assert.equal(voiceErrorText('not_found', 'Conversation not found'), undefined)
   assert.equal(voiceErrorText('ai_consent_required', 'Consent needed'), undefined)
@@ -67,6 +67,8 @@ test('a voice request the provider, the consent or the server turned down reads 
     'Aceite o compartilhamento com IA em Configurações para usar a voz.',
   )
   assert.equal(text('not_found'), 'A voz não está disponível neste servidor.')
+  assert.equal(text('voice_call_active'), 'Encerre a ligação em andamento antes de iniciar outra.')
+  assert.notEqual(text('voice_call_active'), text('voice_relay_busy'))
   assert.equal(
     text('account_deletion_pending'),
     'Não dá para usar a voz enquanto esta conta está sendo excluída.',
