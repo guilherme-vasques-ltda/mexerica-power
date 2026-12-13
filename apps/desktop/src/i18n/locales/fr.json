@@ -6304,7 +6304,7 @@
   "The names changed meanwhile. Review the request again.": "Les noms ont changé entre-temps. Examinez à nouveau la demande.",
   "The one-year token this runtime signed in with has expired. Sign in again.": "Le token d’un an utilisé par cet environnement d’exécution pour se connecter a expiré. Reconnectez-vous.",
   "The open source Grok Bot alternative": "L’alternative open source à Grok Bot",
-  "The original image and instructions will go to {host}. The provider may charge you.": "L’image d’origine et les instructions seront envoyées à {host}. Le fournisseur peut facturer l’analyse.",
+  "The image and instructions will go to {host}. The provider may charge you.": "L’image et les instructions seront envoyées à {host}. Le fournisseur peut facturer l’analyse.",
   "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.": "Le propriétaire de ce groupe a quitté l'équipe. Le groupe reste en lecture seule jusqu'à ce que les documents passent à l'emplacement du propriétaire de l'équipe.",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "Le tableau de bord des performances est d’abord conçu pour MongoDB. Les métriques et analyses de requêtes PostgreSQL suivront.",
   "The pipeline was truncated by the metadata safety budget.": "Le pipeline a été tronqué par la limite de sécurité des métadonnées.",

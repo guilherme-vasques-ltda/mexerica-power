@@ -6304,7 +6304,7 @@
   "The names changed meanwhile. Review the request again.": "Nama-nama berubah sementara itu. Tinjau permintaan lagi.",
   "The one-year token this runtime signed in with has expired. Sign in again.": "Token satu tahun yang digunakan runtime ini untuk masuk telah berakhir. Masuk lagi.",
   "The open source Grok Bot alternative": "Alternatif open source untuk Grok Bot",
-  "The original image and instructions will go to {host}. The provider may charge you.": "Gambar asli dan instruksi akan dikirim ke {host}. Penyedia mungkin mengenakan biaya.",
+  "The image and instructions will go to {host}. The provider may charge you.": "Gambar dan instruksi akan dikirim ke {host}. Penyedia mungkin mengenakan biaya.",
   "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.": "Pemilik grup ini telah keluar dari tim. Grup hanya dapat dibaca sampai dokumen dipindahkan ke tempat pemilik tim.",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "Dasbor performa sedang dibentuk untuk MongoDB terlebih dahulu. Metrik dan wawasan kueri PostgreSQL akan menyusul.",
   "The pipeline was truncated by the metadata safety budget.": "Pipeline terpotong oleh batas aman metadata.",

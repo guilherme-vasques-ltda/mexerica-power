@@ -7,22 +7,7 @@ import type { VisionRequest } from '../../../../src/mexerica/vision/types.ts'
 
 const REQUEST_ID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/iu
 const MAX_RESPONSE_BYTES = 256 * 1024
-
-function imageMatches(bytes: unknown, mime: unknown) {
-  if (!(bytes instanceof Uint8Array) || bytes.byteLength > MAX_VISION_BYTES) return false
-  const head = Buffer.from(bytes.subarray(0, 12))
-
-  switch (mime) {
-    case 'image/png':
-      return head.subarray(0, 8).toString('hex') === '89504e470d0a1a0a'
-    case 'image/jpeg':
-      return head.subarray(0, 3).toString('hex') === 'ffd8ff'
-    case 'image/webp':
-      return head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8) === 'WEBP'
-    default:
-      return false
-  }
-}
+const IMAGE_TYPES = new Set<unknown>(['image/jpeg', 'image/png', 'image/webp'])
 
 export function validRequest(value: unknown): value is VisionRequest {
   if (!value || typeof value !== 'object') return false
@@ -41,7 +26,9 @@ export function validRequest(value: unknown): value is VisionRequest {
     typeof model === 'string' &&
     model.length > 0 &&
     model.length <= 200 &&
-    imageMatches(image, mime)
+    image instanceof Uint8Array &&
+    image.byteLength <= MAX_VISION_BYTES &&
+    IMAGE_TYPES.has(mime)
   )
 }
 

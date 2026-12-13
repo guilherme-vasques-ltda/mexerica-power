@@ -6304,7 +6304,7 @@
   "The names changed meanwhile. Review the request again.": "ชื่อมีการเปลี่ยนแปลงในระหว่างนั้น ตรวจสอบคำขออีกครั้ง",
   "The one-year token this runtime signed in with has expired. Sign in again.": "โทเค็นหนึ่งปีที่รันไทม์นี้ใช้ลงชื่อเข้าใช้หมดอายุแล้ว ลงชื่อเข้าใช้อีกครั้ง",
   "The open source Grok Bot alternative": "ทางเลือกโอเพนซอร์สแทน Grok Bot",
-  "The original image and instructions will go to {host}. The provider may charge you.": "รูปต้นฉบับและคำสั่งจะส่งไปยัง {host} ผู้ให้บริการอาจเรียกเก็บเงิน",
+  "The image and instructions will go to {host}. The provider may charge you.": "รูปภาพและคำสั่งจะส่งไปยัง {host} ผู้ให้บริการอาจเรียกเก็บเงิน",
   "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.": "เจ้าของกลุ่มนี้ออกจากทีมแล้ว กลุ่มจะเป็นแบบอ่านอย่างเดียวจนกว่าเอกสารจะย้ายไปยังที่ของเจ้าของทีม",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "แดชบอร์ดประสิทธิภาพกำลังออกแบบโดยเน้น MongoDB ก่อน เมตริกและข้อมูลเชิงลึกของคิวรี PostgreSQL จะตามมาภายหลัง",
   "The pipeline was truncated by the metadata safety budget.": "ไปป์ไลน์ถูกตัดทอนเนื่องจากขีดจำกัดความปลอดภัยของเมตาดาต้า",

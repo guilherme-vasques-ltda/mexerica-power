@@ -6304,7 +6304,7 @@
   "The names changed meanwhile. Review the request again.": "그사이 이름이 변경되었습니다. 요청을 다시 검토하세요.",
   "The one-year token this runtime signed in with has expired. Sign in again.": "이 런타임이 로그인에 사용한 1년짜리 토큰이 만료되었습니다. 다시 로그인하세요.",
   "The open source Grok Bot alternative": "오픈 소스 Grok Bot 대안",
-  "The original image and instructions will go to {host}. The provider may charge you.": "원본 이미지와 지침이 {host}에 전송됩니다. 제공업체가 요금을 부과할 수 있습니다.",
+  "The image and instructions will go to {host}. The provider may charge you.": "이미지와 지침이 {host}에 전송됩니다. 제공업체가 요금을 부과할 수 있습니다.",
   "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.": "이 그룹의 소유자가 팀을 떠났습니다. 문서가 팀 소유자의 위치로 옮겨질 때까지 그룹은 읽기 전용입니다.",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "성능 대시보드는 MongoDB를 중심으로 먼저 구성되고 있습니다. PostgreSQL 지표와 쿼리 인사이트는 추후 제공됩니다.",
   "The pipeline was truncated by the metadata safety budget.": "파이프라인이 메타데이터 안전 한도로 인해 잘렸습니다.",

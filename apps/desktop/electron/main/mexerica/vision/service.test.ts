@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
+import { crc32 } from 'node:zlib'
 
 import { MAX_VISION_BYTES, MAX_VISION_INSTRUCTION } from '../../../../src/mexerica/vision/types.ts'
 import { writeInstances } from '../../local-runtime/agent-instances.ts'
@@ -34,6 +35,65 @@ const linked = {
 }
 const ok = () => Response.json({ choices: [{ message: { content: 'Result' } }] })
 const unavailable = { ok: false, reason: 'unavailable' }
+const jpeg = Buffer.from(
+  '/9j/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgf/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCLAGVxf//Z',
+  'base64',
+)
+const png = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR42mP8z8DAwMDAxMDAwMDAAAANHQEDaB7T3gAAAABJRU5ErkJggg==',
+  'base64',
+)
+const webp = Buffer.from(
+  'UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoCAAIAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=',
+  'base64',
+)
+const progressiveJpeg = Buffer.from(
+  '/9j/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wgARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAVAQEBAAAAAAAAAAAAAAAAAAAFBv/aAAwDAQACEAMQAAABigy4/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPyF//9oADAMBAAIAAwAAABAH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAwEBPxB//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPxB//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxB//9k=',
+  'base64',
+)
+const animatedWebp = Buffer.from(
+  'UklGRoQAAABXRUJQVlA4WAoAAAASAAAAAQAAAQAAQU5JTQYAAAAAAAAAAABBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAAJWUDhMDwAAAC8BQAAQBxD9j+IFIqL/AQBBTk1GKAAAAAAAAAAAAAEAAAEAAGQAAAJWUDhMDwAAAC8BQAAQB9D/iHIHIqL/AQA=',
+  'base64',
+)
+const metadata = Buffer.from('fictional-image-metadata')
+
+function jpegSegment(marker: number, label = '') {
+  const payload = Buffer.concat([Buffer.from(label), metadata])
+  const header = Buffer.from([0xff, marker, 0, 0])
+
+  header.writeUInt16BE(payload.length + 2, 2)
+
+  return Buffer.concat([header, payload])
+}
+
+function pngChunk(type: string, payload: Buffer) {
+  const chunk = Buffer.alloc(payload.length + 12)
+
+  chunk.writeUInt32BE(payload.length)
+  chunk.write(type, 4)
+  payload.copy(chunk, 8)
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4)
+
+  return chunk
+}
+
+function webpChunk(type: string, payload: Buffer) {
+  const chunk = Buffer.alloc(8 + payload.length + (payload.length % 2))
+
+  chunk.write(type)
+  chunk.writeUInt32LE(payload.length, 4)
+  payload.copy(chunk, 8)
+
+  return chunk
+}
+
+function webpFile(...chunks: Buffer[]) {
+  const file = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), ...chunks])
+
+  file.writeUInt32LE(file.length - 8, 4)
+
+  return file
+}
 
 function deferred() {
   let resolve!: () => void
@@ -95,7 +155,7 @@ async function fixture(t: TestContext, timeoutMs?: number) {
     requestId: randomUUID(),
     providerId: providers[0].id,
     model: 'beta',
-    image: Uint8Array.from([0xff, 0xd8, 0xff, 0xdb]),
+    image: jpeg,
     mime: 'image/jpeg',
     instruction: 'Identify the shape.',
     confirmed: true,
@@ -321,7 +381,10 @@ test('sends only the selected model, local image and question to the saved endpo
       {
         role: 'user',
         content: [
-          { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,/9j/2w==' } },
+          {
+            type: 'image_url',
+            image_url: { url: `data:image/jpeg;base64,${jpeg.toString('base64')}` },
+          },
           { type: 'text', text: input.instruction },
         ],
       },
@@ -371,7 +434,10 @@ test('an explicit card uses its own Messages API and only text blocks are return
       {
         role: 'user',
         content: [
-          { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: '/9j/2w==' } },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: 'image/jpeg', data: jpeg.toString('base64') },
+          },
           { type: 'text', text: input.instruction },
         ],
       },
@@ -538,25 +604,157 @@ test('a silent provider has a deadline', async (t) => {
   assert.deepEqual(await service.analyze(1, input), { ok: false, reason: 'timeout' })
 })
 
-test('PNG and WebP images keep their media types', async (t) => {
+for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
+  test(`${protocol} sends only image data and not container metadata`, async (t) => {
+    const { service, calls, input, providers, stub } = await fixture(t)
+    const anthropic = protocol === 'anthropic-messages'
+    const selection = anthropic ? { providerId: providers[1].id, model: 'other' } : {}
+    const canvas = Buffer.from([0, 0, 0, 0, 1, 0, 0, 1, 0, 0])
+    const extended = Buffer.from(canvas)
+
+    extended[0] = 0x2c
+    stub.respond = async () =>
+      anthropic ? Response.json({ content: [{ type: 'text', text: 'Result' }] }) : ok()
+
+    for (const [mime, image, clean] of [
+      [
+        'image/jpeg',
+        Buffer.concat([
+          jpeg.subarray(0, 2),
+          jpegSegment(0xe1, 'Exif\0\0'),
+          jpegSegment(0xe1, 'http://ns.adobe.com/xap/1.0/\0'),
+          jpegSegment(0xed, 'Photoshop 3.0\0'),
+          jpegSegment(0xfe),
+          jpeg.subarray(2),
+          metadata,
+        ]),
+        jpeg,
+      ],
+      [
+        'image/png',
+        Buffer.concat([
+          png.subarray(0, 33),
+          pngChunk('eXIf', metadata),
+          pngChunk('tEXt', Buffer.concat([Buffer.from('Description\0'), metadata])),
+          pngChunk('iTXt', metadata),
+          pngChunk('zTXt', metadata),
+          pngChunk('vpAg', metadata),
+          png.subarray(33),
+          metadata,
+        ]),
+        png,
+      ],
+      [
+        'image/webp',
+        webpFile(
+          webpChunk('VP8X', extended),
+          webpChunk('ICCP', metadata),
+          webp.subarray(12),
+          webpChunk('EXIF', metadata),
+          webpChunk('XMP ', metadata),
+          webpChunk('FAKE', metadata),
+        ),
+        webpFile(webpChunk('VP8X', canvas), webp.subarray(12)),
+      ],
+    ] as const) {
+      assert.deepEqual(
+        await service.analyze(1, {
+          ...input,
+          ...selection,
+          requestId: randomUUID(),
+          image,
+          mime,
+        }),
+        { ok: true, text: 'Result' },
+      )
+
+      const { messages } = JSON.parse(String(calls.at(-1)?.options.body))
+      const picture = messages[0].content[0]
+      const data = clean.toString('base64')
+
+      assert.deepEqual(
+        picture,
+        anthropic
+          ? { type: 'image', source: { type: 'base64', media_type: mime, data } }
+          : { type: 'image_url', image_url: { url: `data:${mime};base64,${data}` } },
+      )
+    }
+    assert.equal(calls.length, 3)
+  })
+}
+
+test('truncated or inconsistent image containers never reach a provider', async (t) => {
   const { service, calls, input } = await fixture(t)
+  const corruptPng = Buffer.from(png)
 
-  for (const [mime, bytes] of [
-    ['image/png', '89504e470d0a1a0a'],
-    ['image/webp', '524946460000000057454250'],
+  corruptPng[43] ^= 1
+  for (const [mime, image] of [
+    ['image/jpeg', jpeg.subarray(0, -1)],
+    ['image/jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff])],
+    ['image/png', png.subarray(0, -1)],
+    ['image/png', corruptPng],
+    ['image/webp', webp.subarray(0, -1)],
+    ['image/webp', webpFile(Buffer.from('VP8 \xff\xff\xff\xff', 'latin1'))],
   ]) {
-    const image = Buffer.from(bytes, 'hex')
+    assert.deepEqual(await service.analyze(1, { ...input, image, mime }), {
+      ok: false,
+      reason: 'invalid',
+    })
+  }
+  assert.equal(calls.length, 0)
+})
 
-    assert.deepEqual(await service.analyze(1, { ...input, requestId: randomUUID(), image, mime }), {
+test('preserves progressive JPEG scans and animated WebP frames', async (t) => {
+  const { service, calls, input } = await fixture(t)
+  const nextTable = progressiveJpeg.indexOf(
+    Buffer.from([0xff, 0xc4]),
+    progressiveJpeg.indexOf(Buffer.from([0xff, 0xda])),
+  )
+  const webpWithMetadata = webpFile(animatedWebp.subarray(12), webpChunk('XMP ', metadata))
+
+  assert.ok(nextTable > 0)
+  webpWithMetadata[20] |= 0x04
+  for (const [mime, image, clean] of [
+    [
+      'image/jpeg',
+      Buffer.concat([
+        progressiveJpeg.subarray(0, nextTable),
+        jpegSegment(0xfe),
+        progressiveJpeg.subarray(nextTable),
+      ]),
+      progressiveJpeg,
+    ],
+    ['image/webp', webpWithMetadata, animatedWebp],
+  ] as const) {
+    assert.deepEqual(await service.analyze(1, { ...input, image, mime }), {
       ok: true,
       text: 'Result',
     })
-    assert.ok(
-      (calls.at(-1)?.options.body as string).includes(
-        `data:${mime};base64,${image.toString('base64')}`,
-      ),
+    const { messages } = JSON.parse(String(calls.at(-1)?.options.body))
+
+    assert.equal(
+      messages[0].content[0].image_url.url,
+      `data:${mime};base64,${clean.toString('base64')}`,
     )
   }
+})
+
+test('enforces the input size limit before removing metadata', async (t) => {
+  const { service, calls, input } = await fixture(t)
+  const text = pngChunk('tEXt', Buffer.alloc(MAX_VISION_BYTES - png.length - 12, 0x61))
+  const image = Buffer.concat([png.subarray(0, 33), text, png.subarray(33)])
+  const request = { ...input, mime: 'image/png', image }
+
+  assert.equal(image.length, MAX_VISION_BYTES)
+  assert.deepEqual(await service.analyze(1, request), { ok: true, text: 'Result' })
+  assert.deepEqual(
+    await service.analyze(1, { ...request, image: Buffer.concat([image, metadata]) }),
+    {
+      ok: false,
+      reason: 'invalid',
+    },
+  )
+  assert.equal(calls.length, 1)
 })
 
 test('an active analysis stops when a saved card is unlinked or the runtime shuts down', async (t) => {

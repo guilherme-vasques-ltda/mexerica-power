@@ -169,10 +169,9 @@ export function VisionDialog({
                   disabled={!ready || busy}
                   onChange={(event) => confirm(event.currentTarget.checked)}
                 />
-                {t(
-                  'The original image and instructions will go to {host}. The provider may charge you.',
-                  { host: provider.host },
-                )}
+                {t('The image and instructions will go to {host}. The provider may charge you.', {
+                  host: provider.host,
+                })}
               </label>
             )}
           </>

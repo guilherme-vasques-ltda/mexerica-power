@@ -6304,7 +6304,7 @@
   "The names changed meanwhile. Review the request again.": "在此期間名稱已變更。請重新審核該要求。",
   "The one-year token this runtime signed in with has expired. Sign in again.": "此執行環境登入所用的一年期權杖已過期。請重新登入。",
   "The open source Grok Bot alternative": "開源的 Grok Bot 替代方案",
-  "The original image and instructions will go to {host}. The provider may charge you.": "原圖和指示將傳送至 {host}。供應商可能會收費。",
+  "The image and instructions will go to {host}. The provider may charge you.": "圖片和指示將傳送至 {host}。供應商可能會收費。",
   "The owner of this group left the team. The group stays read-only until the documents move to the team owner's place.": "此群組的擁有者已離開團隊。在文件移到團隊擁有者的儲存位置之前，群組維持唯讀。",
   "The performance dashboard is being shaped around MongoDB first. PostgreSQL metrics and query insights will follow later.": "效能儀表板會先以 MongoDB 為核心設計。PostgreSQL 指標與查詢洞察將於之後推出。",
   "The pipeline was truncated by the metadata safety budget.": "管線因中繼資料安全上限而遭截斷。",

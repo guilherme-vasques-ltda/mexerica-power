@@ -1,6 +1,7 @@
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
 import { visionCards } from './cards.ts'
+import { cleanVisionImage } from './image.ts'
 import { requestDescription, validRequest } from './request.ts'
 
 import type { VisionSession } from './cards.ts'
@@ -97,10 +98,16 @@ export function createVisionService({
 
     active.set(windowId, { requestId, providerId, cancel })
     try {
+      const image = cleanVisionImage(input.image, input.mime)
+
+      if (!image) return { ok: false, reason: 'invalid' }
       const key = await interruptible(signal, card.readKey())
 
       if (!key || !current()) return unavailable
-      const text = await interruptible(signal, requestDescription(card, input, key, signal, send))
+      const text = await interruptible(
+        signal,
+        requestDescription(card, { ...input, image }, key, signal, send),
+      )
 
       if (!current()) return unavailable
       const currentKey = await interruptible(signal, card.readKey())
