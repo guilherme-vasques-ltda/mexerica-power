@@ -3,6 +3,9 @@ import path from 'node:path'
 
 import { PROJECT_FOLDER, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
+import { atlasErrorInfo } from '../atlas/error.ts'
+
+import { privateOperation } from './project-notes/private-notes.ts'
 
 import type { ProjectOperation, ProjectResponse } from '../../src/mexerica/projects/contract.ts'
 
@@ -21,6 +24,9 @@ export async function runProjects(teamId: string, op: ProjectOperation): Promise
   try {
     if ((op as ProjectOperation | null)?.kind === 'localFolder')
       return { ok: true, value: localProjectFolder((op as { folder: unknown }).folder) }
+    const own = await privateOperation(teamId, op)
+
+    if (own) return own
     const { method, path: route, body } = projectRequest(teamId, op)
     const account = await agentAccount()
 
@@ -28,6 +34,9 @@ export async function runProjects(teamId: string, op: ProjectOperation): Promise
   } catch (error) {
     if (error instanceof AtlasHttpError)
       return { ok: false, status: error.status, message: error.message }
+    // A refusal main or the Vault wrote for the person (no device, key elsewhere, changed key).
+    if (error instanceof Error && atlasErrorInfo(error).code)
+      return { ok: false, status: 0, message: error.message }
 
     return { ok: false, status: 0, message: 'Projects unavailable' }
   }

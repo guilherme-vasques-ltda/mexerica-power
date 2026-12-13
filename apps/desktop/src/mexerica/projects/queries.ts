@@ -4,7 +4,13 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { listNotes, listProjects, projectCapabilities } from './client'
+import {
+  listNotes,
+  listPrivateDevices,
+  listPrivateNotes,
+  listProjects,
+  projectCapabilities,
+} from './client'
 
 import type { ServerProject } from './contract'
 
@@ -70,6 +76,29 @@ export function useProjectNotesEnabled(teamId: string | undefined): boolean {
 
   return Boolean(teamId && userId) && check.data?.notes === true
 }
+
+/** Whether this server keeps "só eu" notes sealed on the author's devices. */
+export function usePrivateNotesEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const check = useQuery(
+    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && check.data?.privateNotes === true
+}
+
+export const privateNotesQuery = (teamId: string, userId: string, projectId: string) =>
+  queryOptions({
+    queryKey: [...projectKeys.all(teamId, userId), 'notes', projectId, 'private'] as const,
+    queryFn: () => listPrivateNotes(teamId, projectId),
+  })
+
+export const privateDevicesQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: [...projectKeys.all(teamId, userId), 'private-devices'] as const,
+    queryFn: () => listPrivateDevices(teamId),
+  })
 
 export const projectNotesQuery = (
   teamId: string,

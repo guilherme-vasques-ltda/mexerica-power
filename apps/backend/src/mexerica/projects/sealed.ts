@@ -37,6 +37,13 @@ export const sealedSchema = z
   })
   .strict()
 export type SealedInput = z.infer<typeof sealedSchema>
+/** The app names a new entry itself, because the entry id is bound into the sealed bytes. */
+export const sealedCreateSchema = sealedSchema.extend({
+  id: z
+    .string()
+    .regex(/^[a-f0-9-]{36}$/u)
+    .optional(),
+})
 export const epochSchema = z.object({ from: keyId.nullable(), to: keyId }).strict()
 
 const conflict = (
@@ -136,7 +143,7 @@ export async function createSealed(
   store: ProjectStore,
   actor: ProjectActor,
   projectId: string,
-  input: SealedInput,
+  { id: wanted, ...input }: z.infer<typeof sealedCreateSchema>,
 ) {
   const project = await store.get(actor.teamId, projectId)
 
@@ -151,7 +158,7 @@ export async function createSealed(
       'project_notes_full',
       `A project keeps up to ${String(NOTE_LIMITS.perKind)} of each`,
     )
-  const id = randomUUID()
+  const id = wanted ?? randomUUID()
   const now = new Date()
   const row: NotebookEntry = {
     _id: id,
@@ -177,7 +184,12 @@ export async function createSealed(
     ...input,
   }
 
-  await entries().insertOne(row)
+  try {
+    await entries().insertOne(row)
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) conflict()
+    throw error
+  }
 
   return view(row)
 }
