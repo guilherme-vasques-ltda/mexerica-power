@@ -6,6 +6,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { resultText } from './dispatch-brief'
 import { bergaDispatchDeps, isBergaOrigin, reasonOf } from './dispatch-deps'
 import { bergaRequests, isSatisfied, LIMITS } from './dispatch-store'
+import { BERGA_NAME } from './marker'
 
 import type { BergaRequestDoc, BergaRequestStatus, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -63,7 +64,7 @@ async function sendToOrigin(
     origin,
     reply + resultText(doc, await botNames(doc), late),
     'agent.resource',
-    systemSender('berga', 'BERGA'),
+    systemSender('berga', BERGA_NAME),
   )
 }
 

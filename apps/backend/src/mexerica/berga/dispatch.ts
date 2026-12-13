@@ -91,7 +91,7 @@ async function originOf(
     throw new AppError(
       403,
       'berga_origin_refused',
-      "Only BERGA's private chat or one of your own Bots can start a BERGA request.",
+      "Only Berga's private chat or one of your own Bots can start a Berga request.",
     )
 
   if (
@@ -122,7 +122,7 @@ async function resume(existing: BergaRequestDoc, origin: AgentConversation, step
 async function view(id: string) {
   const doc = await bergaRequests().findOne({ _id: id })
 
-  if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such BERGA request.')
+  if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such Berga request.')
 
   return requestView(doc)
 }
@@ -138,10 +138,10 @@ export async function dispatchBerga(
     throw new AppError(
       503,
       'berga_queue_unavailable',
-      'BERGA delegation needs the server job queue (Redis), which is off on this server. Nothing was started.',
+      'Berga delegation needs the server job queue (Redis), which is off on this server. Nothing was started.',
     )
   if (typeof turnKey !== 'string' || !turnKey.trim() || turnKey.length > LIMITS.turnKey)
-    throw new AppError(400, 'berga_turn_invalid', 'A BERGA request needs its turn key.')
+    throw new AppError(400, 'berga_turn_invalid', 'A Berga request needs its turn key.')
   const parsed = parseSteps(steps)
   const origin = await originOf(actor)
 
@@ -202,7 +202,7 @@ export async function stopBerga(scope: BergaScope, requestId: string): Promise<B
   await assertMember(scope)
   const doc = await bergaRequests().findOne({ _id: requestId, ...scope })
 
-  if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such BERGA request.')
+  if (!doc) throw new AppError(404, 'berga_request_not_found', 'No such Berga request.')
   await stopRequest(doc, scope)
 
   return view(doc._id)

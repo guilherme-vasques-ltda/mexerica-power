@@ -17,7 +17,7 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
     if (error instanceof AtlasHttpError)
       return { ok: false, status: error.status, message: error.message }
 
-    return { ok: false, status: 0, message: 'BERGA unavailable' }
+    return { ok: false, status: 0, message: 'Berga unavailable' }
   }
 }
 

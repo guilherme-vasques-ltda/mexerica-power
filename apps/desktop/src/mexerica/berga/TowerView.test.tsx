@@ -297,8 +297,8 @@ test('a new specialist is created only after an explicit confirmation', async ()
 test('with no computer, chatting offers to connect one and the tower stays usable', async () => {
   const view = await render()
 
-  await view.click('Chat with BERGA')
-  assert.match(view.text(), /BERGA needs a computer with an AI account to chat/)
+  await view.click('Chat with Berga')
+  assert.match(view.text(), /Berga needs a computer with an AI account to chat/)
   assert.match(view.text(), /Contrato da Aurora/)
   assert.deepEqual(view.opened, [])
   await act(() => view.root.unmount())

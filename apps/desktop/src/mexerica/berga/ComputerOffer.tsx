@@ -33,7 +33,7 @@ export function ComputerOffer({
           className="z-floating"
         >
           <Popover.Popup
-            aria-label={t('BERGA needs a computer')}
+            aria-label={t('Berga needs a computer')}
             className={(state) =>
               clsx(
                 't-dropdown w-[272px] rounded-lg border border-line-control/60 bg-main p-3 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] outline-none',
@@ -43,7 +43,7 @@ export function ComputerOffer({
             }
           >
             <Popover.Title className="text-[13px] font-semibold text-primary">
-              {t('BERGA needs a computer')}
+              {t('Berga needs a computer')}
             </Popover.Title>
             <Popover.Description className="mt-1 text-[12.5px] leading-snug text-secondary">
               {t(

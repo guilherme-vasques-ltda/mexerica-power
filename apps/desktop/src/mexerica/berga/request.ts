@@ -103,7 +103,7 @@ export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpReque
   // The renderer's value crosses IPC: it is checked, not trusted to match the type.
   const unchecked = op as BergaOperation | null | undefined
 
-  if (!unchecked) throw new Error('Invalid BERGA request')
+  if (!unchecked) throw new Error('Invalid Berga request')
   switch (unchecked.kind) {
     case 'capabilities':
     case 'brief':
@@ -128,6 +128,6 @@ export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpReque
     case 'setRoute':
       return routeWrite(base, unchecked)
     default:
-      throw new Error('Invalid BERGA request')
+      throw new Error('Invalid Berga request')
   }
 }

@@ -51,7 +51,7 @@ function NoticesSection({ teamId, userId }: { teamId: string; userId: string }) 
     <div>
       <SectionHeader
         title={t('Notices and focus')}
-        description={t('When BERGA tells you something, and when it waits.')}
+        description={t('When Berga tells you something, and when it waits.')}
       />
       {brief.isPending && <p className="text-[13px] text-tertiary">{t('Loading…')}</p>}
       {brief.isError && (

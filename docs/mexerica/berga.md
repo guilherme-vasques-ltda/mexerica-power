@@ -1,13 +1,13 @@
-# BERGA e a Torre de controle
+# Berga e a Torre de controle
 
-O BERGA fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resultado que quer obter. Cada pessoa tem uma conversa privada por equipe. Trocar de equipe troca o histórico, os especialistas disponíveis e as permissões. Um bot que já se chame BERGA continua independente.
+O Berga fica na barra lateral do Mexerica Desktop. Abra a conversa e diga o resultado que quer obter. Cada pessoa tem uma conversa privada por equipe. Trocar de equipe troca o histórico, os especialistas disponíveis e as permissões. Um bot que já se chame Berga continua independente.
 
 ## Primeiro pedido
 
 > Confira se a Aurora devolveu o contrato. Se estiver assinado, separe dois horários para uma reunião. Deixe a resposta para eu revisar.
 
-1. Abra o BERGA. Se ainda não houver uma IA disponível, conecte um computador ou abra a Torre para acompanhar o trabalho existente.
-2. O BERGA consulta os especialistas. Se faltar um, revise a proposta na Torre. O especialista começa sem conexões. Libere somente as que o trabalho exige.
+1. Abra o Berga. Se ainda não houver uma IA disponível, conecte um computador ou abra a Torre para acompanhar o trabalho existente.
+2. O Berga consulta os especialistas. Se faltar um, revise a proposta na Torre. O especialista começa sem conexões. Libere somente as que o trabalho exige.
 3. Na Torre, expanda o pedido. A primeira tarefa pode ficar com o Inbox e a segunda com a Agenda. As etapas que dependem de outra esperam pelo relatório dela.
 4. Abra a etapa para conferir a execução. Perguntas ficam na Caixa de entrada. Uma ferramenta pode pedir aprovação na própria sessão de trabalho.
 5. O resultado consolidado volta à conversa de origem. **Parar pedido** impede novas etapas e pede a interrupção das que já começaram. Ações já concluídas permanecem válidas.
@@ -22,13 +22,13 @@ Se você pedir ajuda a um bot fora da especialidade dele, ele pode oferecer um r
 
 > Você aprovou 5 de 5 repasses iguais. Posso aprovar os próximos seguindo esse critério?
 
-Depois de cinco aprovações manuais consecutivas em até 30 dias, o BERGA sugere uma regra na Torre. **A quinta aprovação só gera a sugestão.** Até você aceitar, o BERGA continua perguntando.
+Depois de cinco aprovações manuais consecutivas em até 30 dias, o Berga sugere uma regra na Torre. **A quinta aprovação só gera a sugestão.** Até você aceitar, o Berga continua perguntando.
 
 ![Sugestão de repasse do Inbox para a Agenda na Torre, com dados de demonstração.](images/berga-autonomia.png)
 
 1. Em **Aprovações automáticas**, clique em **Revisar**. Confira a origem, o destino, o título, as instruções completas e as datas das decisões.
-2. Confirme se quiser automatizar o mesmo repasse na mesma conversa privada. Se o título ou as instruções mudarem, o BERGA volta a perguntar. Uma mudança nas permissões de conexão ou na configuração do especialista também exige nova confirmação.
-3. A regra vale por **10 usos ou 30 dias**, o que acontecer primeiro. Veja o uso e o vencimento na Torre. Você pode revogar a regra ali a qualquer momento. Uma recusa reinicia a sequência. Se dispensar a sugestão ou revogar a regra, o BERGA só volta a sugeri-la depois de cinco novas aprovações manuais.
+2. Confirme se quiser automatizar o mesmo repasse na mesma conversa privada. Se o título ou as instruções mudarem, o Berga volta a perguntar. Uma mudança nas permissões de conexão ou na configuração do especialista também exige nova confirmação.
+3. A regra vale por **10 usos ou 30 dias**, o que acontecer primeiro. Veja o uso e o vencimento na Torre. Você pode revogar a regra ali a qualquer momento. Uma recusa reinicia a sequência. Se dispensar a sugestão ou revogar a regra, o Berga só volta a sugeri-la depois de cinco novas aprovações manuais.
 
 Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à pessoa e à equipe que a criou. Autorizar um repasse permite iniciar a tarefa. As permissões das ferramentas continuam valendo. A regra não concede acesso total, autorização para pagamentos, publicações ou envio de mensagens externas.
 
@@ -37,7 +37,7 @@ No Claude via ACP, a Torre também pode sugerir uma regra para uma consulta inte
 ## Regras e limites
 
 - **Computador e regra** permite escolher máquinas, modelos, esforço e limites mensais para cada especialista. Uma alternativa automática precisa estar autorizada, usar o mesmo provedor e manter o mesmo tipo de hospedagem. Quando o custo de uma execução não é medido, prefira limitar o número de execuções.
-- O BERGA aceita até cinco pedidos simultâneos por pessoa e equipe, com até seis etapas por pedido. Uma pergunta aberta renova o prazo de duas horas. Um pedido sem resposta ocupa uma vaga até você responder ou pará-lo. Uma aprovação temporária de ferramenta tem o prazo do próprio runtime.
+- O Berga aceita até cinco pedidos simultâneos por pessoa e equipe, com até seis etapas por pedido. Uma pergunta aberta renova o prazo de duas horas. Um pedido sem resposta ocupa uma vaga até você responder ou pará-lo. Uma aprovação temporária de ferramenta tem o prazo do próprio runtime.
 - As tarefas coordenadas não herdam o acesso total do especialista. O servidor restringe as ferramentas de coordenação e recusa outros pedidos de execução que passam pela ponte de permissões. O provedor ainda controla o que seu processo pode acessar sem perguntar. Use uma máquina e uma conta adequadas ao trabalho.
 - A troca de provedor mantém a conversa no Mexerica. O novo modelo recebe um resumo e as mensagens recentes. Arquivos locais podem não estar disponíveis em outra máquina. A importação de históricos externos aceita sessões compatíveis do Claude Code e do Codex.
 

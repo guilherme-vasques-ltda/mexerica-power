@@ -28,6 +28,7 @@ import {
   BERGA_SOURCE,
   findBerga,
   openBerga,
+  renameStoredTitles,
   resetBergaIdentityIndexCheck,
   setupBergaIdentity,
 } from './identity'
@@ -80,7 +81,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
     expect(berga?.generalAccess).toBe('none')
     expect(berga?.participantIds).toBeUndefined()
     expect(berga?.watcherIds).toEqual([member.userId])
-    expect(berga?.title).toBe('BERGA')
+    expect(berga?.title).toBe('Berga')
     expect(berga?.titleManuallySet).toBe(true)
     expect(berga?.runtimeId).toBe('rt-1')
     expect(berga?.credentialAccess?.allCredentials).toBe(false)
@@ -132,6 +133,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA identity on a real databas
     expect(sessionId).not.toBe(lookalike)
     expect((await findBerga(member))?.sessionId).toBe(sessionId)
     expect(await claimBotAvatar(lookalike, '05-rembrandt', member.userId)).toBe(true)
+  })
+
+  test('a chat stored under the capitalized name takes the current one; a lookalike keeps its title', async () => {
+    const member = scope()
+    const { sessionId } = await openBerga(member, 'en-US', runtime)
+    const lookalike = randomUUID()
+
+    await agentConversations().updateOne({ sessionId }, { $set: { title: 'BERGA' } })
+    await agentConversations().insertOne({
+      sessionId: lookalike,
+      userId: member.userId,
+      teamId: member.teamId,
+      title: 'BERGA',
+      firstMessage: '',
+      messageCount: 0,
+      createdAt: new Date(),
+      lastActiveAt: new Date(),
+      metadata: { source: 'app' },
+    })
+    await renameStoredTitles()
+
+    expect((await findBerga(member))?.title).toBe('Berga')
+    expect((await agentConversations().findOne({ sessionId: lookalike }))?.title).toBe('BERGA')
   })
 
   test('reopening keeps the history, and brings back one archived before it was protected', async () => {

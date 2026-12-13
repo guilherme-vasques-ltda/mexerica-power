@@ -65,7 +65,7 @@ export function TowerHeader({
       />
       <Button size="sm" disabled={chatPending} onClick={onChat}>
         <MexeriquinhaImage art="berga" state="livre" size={20} className="size-5 object-contain" />
-        {t('Chat with BERGA')}
+        {t('Chat with Berga')}
       </Button>
     </header>
   )
@@ -94,7 +94,7 @@ export function TowerBanners({
         >
           <span className="min-w-0 flex-1 text-secondary">
             {t(
-              'BERGA needs a computer with an AI account to chat. The Control tower works without AI.',
+              'Berga needs a computer with an AI account to chat. The Control tower works without AI.',
             )}
           </span>
           {openComputers && (

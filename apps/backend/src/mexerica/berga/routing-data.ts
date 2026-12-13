@@ -7,7 +7,7 @@ export const BERGA_ROUTING_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_berga_route_policies',
     holds:
-      "Each owner's rule for where their Bots run BERGA's work: machines, models and monthly ceilings",
+      "Each owner's rule for where their Bots run Berga's work: machines, models and monthly ceilings",
     exported: false,
     why: "A setting of the person's own Bots, tied to their own machines",
     eraseTeam: (teamId) => routePolicies().deleteMany({ teamId }),
@@ -15,7 +15,7 @@ export const BERGA_ROUTING_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_berga_route_receipts',
-    holds: 'Which machine and model each step BERGA delegated ran on, and why; never the prompt',
+    holds: 'Which machine and model each step Berga delegated ran on, and why; never the prompt',
     exported: false,
     why: 'A record of use that counts against the monthly ceiling',
     eraseTeam: (teamId) => routeReceipts().deleteMany({ teamId }),
