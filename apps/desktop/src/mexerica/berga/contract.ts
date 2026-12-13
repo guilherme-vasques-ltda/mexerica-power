@@ -4,3 +4,8 @@ export * from './types.ts'
 export { bergaRequest } from './request.ts'
 export { parseAttention, parseBot, parseTower, parseTowerItem } from './parse-tower.ts'
 export { parseBrief, parseRouteView } from './parse-brief.ts'
+export {
+  parseAutopilotDiagnose,
+  parseAutopilotProposal,
+  parseAutopilotProposals,
+} from './parse-autopilot.ts'

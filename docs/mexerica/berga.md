@@ -34,6 +34,12 @@ Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à
 
 No Claude via ACP, a Torre também pode sugerir uma regra para uma consulta interna específica na conversa privada, como ver a Torre, listar os bots ou listar os ambientes de execução. Quando o provedor não identifica a chamada de forma verificável, a aprovação continua manual. Isso inclui as consultas via Codex.
 
+## Tarefas paradas (diagnóstico manual)
+
+Em **Tarefas paradas**, clique em **Verificar agora** para inspecionar tarefas privadas próprias que ficaram paradas por mais de 3 minutos sem execução ativa, fila pendente ou pergunta aberta. Tarefas compartilhadas, delegadas ou com Acesso Total ficam fora da análise.
+
+A verificação roda em uma sessão isolada e sem ferramentas, sem tocar no histórico do BERGA. Ela gera apenas propostas de diagnóstico na Torre (**Resposta sugerida** ou **Precisa da sua decisão**) para você abrir a tarefa ou dispensar — nenhuma mensagem é enviada automaticamente.
+
 ## Regras e limites
 
 - **Computador e regra** permite escolher máquinas, modelos, esforço e limites mensais para cada especialista. Uma alternativa automática precisa estar autorizada, usar o mesmo provedor e manter o mesmo tipo de hospedagem. Quando o custo de uma execução não é medido, prefira limitar o número de execuções.
@@ -49,6 +55,6 @@ O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e
 
 ## Operação do servidor
 
-O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities`. Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
+O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (e exibe **Tarefas paradas** quando `autopilot: 1` também está anunciado). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
 
 Para testar, use uma equipe de teste com dois especialistas próprios. Abra a Torre em uma segunda janela, encaminhe o pedido acima e interrompa uma etapa antes de ela terminar. Confira as sessões sob cada especialista, a ausência de duplicatas e a entrega do resumo no chat de origem. Repita com uma pergunta pendente, uma troca de provedor e um segundo membro da equipe para verificar que cada pessoa continua vendo apenas seu trabalho autorizado.

@@ -491,3 +491,67 @@ test('history and inactive rules disclose status but never offer authorization',
   assert.deepEqual(decisions(), [])
   await act(() => view.root.unmount())
 })
+
+test('stalled tasks diagnostic panel stays hidden without autopilot capability', async () => {
+  const hidden = await render()
+
+  assert.doesNotMatch(hidden.text(), /Stalled tasks/)
+  assert.equal(
+    calls.some((op) => op.kind === 'autopilotProposals'),
+    false,
+  )
+  await act(() => hidden.root.unmount())
+})
+
+test('stalled tasks diagnostic panel runs read-only checks, opens tasks and dismisses proposals', async () => {
+  const id = 'ab'.repeat(32)
+  let proposals = [
+    {
+      id,
+      sessionId: 'stalled-1',
+      taskTitle: 'Fix login tests',
+      verdict: 'nudge',
+      reasonCode: 'awaiting_confirmation',
+      summary: 'Asked whether to run the unit tests.',
+      suggestedReply: 'Yes, run the unit tests.',
+      confidence: 'high',
+      analyzedAt: '2026-12-13T10:00:00Z',
+    },
+  ]
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, autopilot: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals } }
+    if (op.kind === 'autopilotDiagnose')
+      return { ok: true, value: { checked: 1, created: 1, failed: 0, proposals } }
+    if (op.kind === 'autopilotDismiss') {
+      proposals = []
+
+      return { ok: true, value: { ok: true } }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.match(view.text(), /Stalled tasks/)
+  assert.match(view.text(), /Fix login tests/)
+  assert.match(view.text(), /Yes, run the unit tests\./)
+  assert.match(view.text(), /Diagnostic only/)
+  await view.click('Check now')
+  await settle()
+  assert.equal(
+    calls.some((op) => op.kind === 'autopilotDiagnose'),
+    true,
+  )
+  await view.click('Open task')
+  assert.deepEqual(view.opened, ['stalled-1'])
+  await view.click('Dismiss')
+  await settle()
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'autopilotDismiss'),
+    [{ kind: 'autopilotDismiss', id }],
+  )
+  assert.doesNotMatch(view.text(), /Fix login tests/)
+  await act(() => view.root.unmount())
+})

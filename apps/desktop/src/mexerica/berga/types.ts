@@ -88,6 +88,38 @@ export type BergaProposal = {
 }
 
 export const AUTONOMY_ID = /^[a-f0-9]{64}$/iu
+export const AUTOPILOT_PROPOSAL_ID = /^[a-f0-9]{64}$/iu
+export const AUTOPILOT_VERDICTS = ['nudge', 'needs_user'] as const
+export type AutopilotVerdict = (typeof AUTOPILOT_VERDICTS)[number]
+export const AUTOPILOT_REASON_CODES = [
+  'awaiting_confirmation',
+  'transient_failure',
+  'needs_decision',
+  'completed',
+  'unclear',
+] as const
+export type AutopilotReasonCode = (typeof AUTOPILOT_REASON_CODES)[number]
+export const AUTOPILOT_CONFIDENCES = ['high', 'medium', 'low'] as const
+export type AutopilotConfidence = (typeof AUTOPILOT_CONFIDENCES)[number]
+
+export type AutopilotProposal = {
+  id: string
+  sessionId: string
+  taskTitle: string
+  verdict: AutopilotVerdict
+  reasonCode: AutopilotReasonCode
+  summary: string
+  suggestedReply?: string
+  confidence: AutopilotConfidence
+  analyzedAt: string
+}
+
+export type AutopilotDiagnoseResult = {
+  checked: number
+  created: number
+  failed: number
+  proposals: AutopilotProposal[]
+}
 export const AUTONOMY_STATUSES = [
   'suggested',
   'active',
@@ -238,6 +270,9 @@ export type BergaOperation =
   | { kind: 'preferences'; preferences: Partial<BriefPreferences> }
   | { kind: 'route'; botId: string }
   | { kind: 'setRoute'; botId: string; revision: number; policy: RoutePolicy | null }
+  | { kind: 'autopilotProposals' }
+  | { kind: 'autopilotDiagnose'; locale?: string }
+  | { kind: 'autopilotDismiss'; id: string }
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string }

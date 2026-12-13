@@ -1,4 +1,5 @@
 import { setupAutonomy } from './autonomy-store'
+import { setupAutopilot } from './autopilot-store'
 import { setupBriefIndexes } from './brief-store'
 import { setupBergaDispatch } from './dispatch-store'
 import { setupBergaIdentity } from './identity'
@@ -9,6 +10,7 @@ export async function setupBergaIndexes() {
   await Promise.all([
     setupBergaIdentity(),
     setupAutonomy(),
+    setupAutopilot(),
     setupBergaDispatch(),
     setupBergaProposals(),
     setupBergaRoutingIndexes(),

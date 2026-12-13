@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { bergaRequest, parseBrief, parseRouteView, parseTower } from './contract.ts'
+import {
+  bergaRequest,
+  parseAutopilotDiagnose,
+  parseAutopilotProposals,
+  parseBrief,
+  parseRouteView,
+  parseTower,
+} from './contract.ts'
 import { stepReason } from './labels.ts'
 
 import type { BergaOperation } from './contract.ts'
@@ -265,4 +272,74 @@ test('the brief suggestion flag is read-only and never counts as an interruption
       preferences: { autonomySuggested: true },
     } as unknown as BergaOperation),
   )
+})
+
+test('autopilot diagnostic routes validate digest ids and parse defensively', () => {
+  const id = 'cd'.repeat(32)
+
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotProposals' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/proposals`,
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotDiagnose', locale: 'pt-BR' }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/diagnose`,
+    body: { locale: 'pt-BR' },
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotDismiss', id }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/proposals/${id}/dismiss`,
+    body: {},
+  })
+  assert.throws(() =>
+    bergaRequest(team, { kind: 'autopilotDismiss', id: '../bad' } as BergaOperation),
+  )
+
+  const parsed = parseAutopilotProposals({
+    proposals: [
+      {
+        id,
+        sessionId: 's1',
+        taskTitle: 'Run tests',
+        verdict: 'nudge',
+        reasonCode: 'awaiting_confirmation',
+        summary: 'Asked whether to run tests.',
+        suggestedReply: 'Yes, run tests.',
+        confidence: 'high',
+        analyzedAt: '2026-12-13T10:00:00Z',
+        extra: 'dropped',
+      },
+      {
+        id: 'ee'.repeat(32),
+        sessionId: 's2',
+        taskTitle: 'Deploy',
+        verdict: 'needs_user',
+        reasonCode: 'needs_decision',
+        summary: 'Needs deploy confirmation.',
+        suggestedReply: 'should be stripped',
+        confidence: 'medium',
+        analyzedAt: '2026-12-13T10:00:00Z',
+      },
+      // Nudge without suggestedReply is dropped.
+      {
+        id: 'ff'.repeat(32),
+        sessionId: 's3',
+        taskTitle: 'Broken',
+        verdict: 'nudge',
+        reasonCode: 'awaiting_confirmation',
+        summary: 'Missing reply.',
+        confidence: 'low',
+      },
+    ],
+  })
+
+  assert.equal(parsed.length, 2)
+  assert.equal(parsed[0].suggestedReply, 'Yes, run tests.')
+  assert.equal('extra' in parsed[0], false)
+  assert.equal(parsed[1].suggestedReply, undefined)
+
+  const diagnosed = parseAutopilotDiagnose({ checked: 2, created: 1, failed: 0, proposals: [] })
+
+  assert.deepEqual(diagnosed, { checked: 2, created: 1, failed: 0, proposals: [] })
+  assert.throws(() => parseAutopilotProposals({ nope: true }))
 })
