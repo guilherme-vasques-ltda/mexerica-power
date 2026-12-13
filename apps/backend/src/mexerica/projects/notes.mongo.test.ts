@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb } from '@/lib/db'
 import { entries } from '@/mexerica/notebooks/store'
 
@@ -14,6 +15,7 @@ import {
   noteTarget,
   removeProjectNotes,
 } from './notes'
+import { projectBlock } from './prompt'
 import { mongoProjectStore as store, projects } from './store'
 
 import type { ProjectDoc } from './schema'
@@ -153,5 +155,31 @@ describe.skipIf(!mongoEnabled)('project notes in Mongo', () => {
     ).toBe(409)
     await removeProjectNotes(team, loja._id)
     expect(await entries().countDocuments({ target: noteTarget(loja._id) })).toBe(0)
+  })
+
+  test('a private task of someone who sees the project gets its notes, only with the flag on', async () => {
+    const loja = await made({ visibility: 'members', memberIds: [bia] })
+
+    await createNote(store, as(ana), loja._id, { kind: 'decision', text: 'Desconto na API.' })
+    const task = {
+      userId: ana,
+      teamId: team,
+      sessionId: randomUUID(),
+      generalAccess: 'none' as const,
+      mexericaProjectId: loja._id,
+    }
+    const before = config.projectNotes
+
+    try {
+      config.projectNotes = false
+      expect(await projectBlock(task)).not.toContain('Desconto na API.')
+      config.projectNotes = true
+      expect(await projectBlock(task)).toContain('- Decision: Desconto na API.')
+      expect(await projectBlock({ ...task, participantIds: [caio] })).not.toContain('Desconto')
+      expect(await projectBlock({ ...task, generalAccess: 'view' })).not.toContain('Desconto')
+      expect(await projectBlock({ ...task, avatar: '05-rembrandt' })).not.toContain('Desconto')
+    } finally {
+      config.projectNotes = before
+    }
   })
 })

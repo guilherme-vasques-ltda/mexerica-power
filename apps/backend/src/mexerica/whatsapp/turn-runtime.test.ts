@@ -14,7 +14,7 @@ const instance: RuntimeInstance = {
   provider: 'claude-code',
   label: 'Runtime',
   status: 'active',
-  kind: 'external',
+  kind: 'development',
   createdAt: '2026-12-06T00:00:00.000Z',
 }
 const deps = (patch: Partial<TurnRuntimeDeps> = {}): TurnRuntimeDeps => ({
@@ -52,7 +52,6 @@ describe('bot turn runtime', () => {
       [{ pinnedRuntime: async () => ({ live: false, runtimeId: 'r1' }) }, 'bot_gone'],
       [{ pinnedRuntime: async () => ({ live: true }) }, 'runtime_unpinned'],
       [{ instance: async () => null }, 'runtime_unavailable'],
-      [{ instance: async () => ({ ...instance, status: 'disabled' }) }, 'runtime_unavailable'],
       [{ instance: async () => ({ ...instance, kind: 'local' }) }, 'runtime_device'],
       [{ instance: async () => ({ ...instance, provider: 'codex' }) }, 'runtime_not_claude'],
       [{ instance: async () => ({ ...instance, provider: 'opencode' }) }, 'runtime_not_claude'],

@@ -19,6 +19,7 @@ let chatIsPrivate = true
 const turns: {
   text: string
   sender: string
+  snapshot?: unknown
   session: string
   answers?: Record<string, unknown>
 }[] = []
@@ -49,7 +50,7 @@ const concluded =
 let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'owner' }]
 
 useDb({
-  db: (() => ({
+  db: () => ({
     collection: () => ({
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (JSON.stringify(filter).includes('"answered"')) reopened++
@@ -64,6 +65,10 @@ useDb({
 
         return message ? { waitingAnswers: [{ message }] } : null
       },
+      // The open request, read before it is closed.
+      findOne: async (filter: Record<string, unknown>) => ({
+        inputRequests: [{ id: filter['inputRequests.id'], question: 'Ship it?' }],
+      }),
       find: () => ({
         toArray: async () => {
           if (ownerChatLookupFails) throw new Error('chat lookup unavailable')
@@ -72,9 +77,9 @@ useDb({
         },
       }),
     }),
-  })) as unknown as typeof dbActual.db,
+  }),
 })
-useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
+useIdentity({ getTeamMembership: async () => ({ role: 'member' }) })
 useAgentDb({
   getConversationBySessionId: async (sessionId) =>
     ({ sessionId, userId: 'owner', teamId: 't1', ...others[sessionId] }) as never,
@@ -92,9 +97,10 @@ useConversationTurn({
     if (chatOpenedToTeamDuringWake) chatIsPrivate = false
     turns.push({
       text,
+      snapshot: metadata?.answeredCard,
       sender: metadata?.sender.id ?? '',
       session: data.targetSessionId,
-      answers: data.answers as Record<string, unknown> | undefined,
+      answers: data.answers,
     })
 
     return { status: 'started' as const, run: Promise.resolve(undefined) }
@@ -428,8 +434,8 @@ test('a Mexerica Plugins card whose bot cannot be woken never opens again: the a
       teamId: 't1',
     }),
   ).rejects.toThrow('runtime offline')
-  // Any other question opens again, as before.
-  expect(pushed).toEqual(['inputRequests'])
+  // Any other question opens again, as before: closed (kept as answered), then put back.
+  expect(pushed).toEqual(['closedInputRequests', 'inputRequests'])
 })
 
 test('a dismissal closes the question and wakes the asking agent to carry on without it', async () => {
@@ -723,4 +729,20 @@ test("a teammate's answer to a computer card wakes only the Task it was asked in
   })
 
   expect(turns.map((turn) => turn.session)).toEqual(['bot'])
+})
+
+test('only the asking conversation keeps the full card when the answer outlives the loaded history', async () => {
+  const body = `${'x'.repeat(600)}private tail`
+
+  await answerDecision({
+    conversation: ask({ body, about: ['reviewer'] }),
+    requestId: 'q1',
+    answer: { choices: ['eu-west'] },
+    actor,
+    teamId: 't1',
+  })
+  expect(turns[0]?.snapshot).toEqual({ body, options: [['us-east', 'eu-west']] })
+  expect(turns[1]?.session).toBe('reviewer')
+  expect(turns[1]?.snapshot).toBeUndefined()
+  for (const turn of turns) expect(turn.text).not.toContain('private tail')
 })

@@ -14,6 +14,8 @@ import type { SocketLike, TunnelClientDeps } from './tunnel-streams.ts'
 export type { SocketEvent, SocketLike } from './tunnel-streams.ts'
 
 const OPEN = 1
+const CLOSE_SUPERSEDED = 4000
+const CLOSE_REVOKED = 4003
 const RECONNECT_BACKOFF_MS = [500, 1_000, 2_000, 5_000, 10_000]
 
 /** The backend pings every 5s; silence this long means the socket is dead. */
@@ -26,9 +28,6 @@ export function tunnelIdleTimeout(heartbeatMs: unknown): number {
 
   return Math.min(Math.max(Math.round(heartbeatMs * 2.4), 500), TUNNEL_IDLE_TIMEOUT_MS)
 }
-
-const CLOSE_SUPERSEDED = 4000
-const CLOSE_REVOKED = 4003
 
 /** The socket in use, with the time of the last frame it received; unset until it opens. */
 type Live = { socket: SocketLike; lastFrameAt?: number; idleMs?: number }
@@ -107,6 +106,7 @@ export class RuntimeTunnelClient {
         fileImport: Boolean(this.deps.connectFile),
         secureFileRead: Boolean(this.deps.connectFile),
         whatsappBridge: Boolean(this.deps.connectWhatsapp),
+        secureFileWrite: Boolean(this.deps.connectAttachments && this.deps.connectFile),
       },
     })
   }

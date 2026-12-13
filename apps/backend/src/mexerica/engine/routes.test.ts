@@ -14,7 +14,6 @@ import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useLocalRuntimeCatalog } from '@/lib/test/doubles/local-runtime-catalog'
-import { useRuntimeRegistry } from '@/lib/test/doubles/runtime-registry'
 import { useSlackAgentBot } from '@/lib/test/doubles/slack-agent-bot'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 import { agent } from '@/routes/agent/router'
@@ -79,10 +78,6 @@ useAgentDb({
 
     return { isNew: true }
   },
-})
-useRuntimeRegistry({
-  listTeamRuntimes: async () => [],
-  resolveTeamRuntimeEndpoints: async () => [],
 })
 useLocalRuntimeCatalog({
   resolveLocalRuntimeEndpoint: (_team, runtimeId) =>

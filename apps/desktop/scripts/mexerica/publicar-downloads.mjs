@@ -197,7 +197,7 @@ export function whatsappBridgePlan(hostBytes, licenseBytes, pin) {
 /** Version and checksums pinned in the app; the publish must build exactly these bytes. */
 export function whatsappBridgePin(componentSource) {
   const grab = (name) => {
-    const match = new RegExp(`${name} = '([^']+)'`, 'u').exec(componentSource)
+    const match = new RegExp(`${name}\\s*=\\s*'([^']+)'`, 'u').exec(componentSource)
 
     if (!match) fail(`cannot read ${name} from whatsapp-bridge-component.ts`)
 
@@ -219,14 +219,16 @@ export function buildWhatsappBridge(here) {
   )
   const out = join(mkdtempSync(join(tmpdir(), 'whatsapp-bridge-')), 'host.mjs')
 
-  runFile('bun', [
-    'build',
-    join(bridgeDir, 'src', 'host-index.ts'),
-    '--target=node',
-    '--format=esm',
-    '--outfile',
-    out,
-  ])
+  // Bun writes module paths relative to its working directory into the bundle, so the
+  // pinned bytes are built from the bridge folder with its locked dependencies.
+  runFile('bun', ['install', '--frozen-lockfile'], { cwd: bridgeDir, stdio: 'inherit' })
+  runFile(
+    'bun',
+    ['build', 'src/host-index.ts', '--target=node', '--format=esm', '--outfile', out],
+    {
+      cwd: bridgeDir,
+    },
+  )
 
   return whatsappBridgePlan(readFileSync(out), readFileSync(join(bridgeDir, 'LICENSE')), pin)
 }
@@ -536,7 +538,9 @@ async function main([kind, dir, version]) {
       'usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z> | whatsapp-bridge',
     )
   }
-  plan = withSignatures(plan, keychainKey())
+  // The bridge component is pinned by checksum in the app, so it needs no release key.
+  if ([...plan.files, ...plan.feeds].some((item) => item.signed))
+    plan = withSignatures(plan, keychainKey())
   const etags = await announcementState(plan)
 
   console.log(`publishing ${kind} ${plan.version}`)

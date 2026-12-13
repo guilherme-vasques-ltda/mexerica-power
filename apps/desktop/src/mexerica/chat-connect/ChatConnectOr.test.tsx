@@ -91,25 +91,29 @@ mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
 mock.module('../../views/settings/shared', () => ({
   AdminOnlyHint: () => createElement('p', null, 'Only team administrators can change this'),
 }))
-// The Settings dialog itself is unchanged; this stands in for a person filling it in.
-mock.module('../../views/settings/McpServerEditorDialog', () => ({
+// The Connectors dialog itself is unchanged; this stands in for a person filling it in.
+mock.module('../../views/connector-info/McpServerEditorDialog', () => ({
   McpServerEditorDialog: ({
+    teamId,
     target,
-    onSubmit,
+    onCreated,
   }: {
+    teamId: string
     target: unknown
-    onSubmit: (input: unknown) => Promise<void>
+    onCreated?: (server: unknown) => void
   }) =>
     target === 'new'
       ? createElement(
           'button',
           {
-            onClick: () =>
-              void onSubmit({
-                name: 'homelab',
-                url: server.url,
-                headers: [{ name: 'Authorization', value: `Bearer ${MARKER}` }],
-              }),
+            onClick: async () =>
+              onCreated?.(
+                await windowApi.atlasCreateMcpServer(teamId, {
+                  name: 'homelab',
+                  url: server.url,
+                  headers: [{ name: 'Authorization', value: `Bearer ${MARKER}` }],
+                }),
+              ),
           },
           'Save server',
         )
@@ -526,7 +530,7 @@ test('a member who is not an administrator is told who adds MCP servers, and not
 
   role = 'ADMINISTRATOR'
   capabilities = { catalog: true, connections: true, chatConnect: 2 }
-  assert.match(container.textContent ?? '', /A team administrator adds MCP servers in Settings/)
+  assert.match(container.textContent ?? '', /A team administrator adds MCP servers in Connectors/)
   assert.equal(
     [...container.querySelectorAll('button')].some((b) => b.textContent === 'Add an MCP server'),
     false,

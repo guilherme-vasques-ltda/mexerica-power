@@ -51,7 +51,9 @@ export const ADAPTERS = {
     dir: 'claude-agent-acp',
     patchTarget: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js',
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
-    version: 'claude-agent-acp@0.74.0',
+    // Mexerica: the image's WhatsApp and guest turn profile, reported the way the image does.
+    profile: 'mexerica/whatsapp-turn-profile.mjs',
+    version: 'claude-agent-acp@0.74.0+mexerica-whatsapp-turn.1+mexerica-guest-turn.1',
   },
   codex: {
     dir: 'codex-acp',
@@ -179,6 +181,7 @@ async function buildAdapter(provider) {
   const target = join(adapterDir, adapter.patchTarget)
 
   run(process.execPath, ['patch-adapter.mjs', target], adapterDir)
+  if (adapter.profile) run(process.execPath, [join(work, adapter.profile), target], adapterDir)
   writeFileSync(target, patchDesktopAdapter(readFileSync(target, 'utf8'), provider))
   rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })

@@ -144,6 +144,7 @@ export const localRuntimeStatusSchema = z.object({
   privateRoomHost: z.boolean().optional(),
   secureFileRead: z.boolean().optional(),
   whatsappBridge: z.boolean().optional(),
+  secureFileWrite: z.boolean().optional(),
   localExec: z.boolean().optional(),
   localUpload: z.boolean().optional(),
   localDownload: z.boolean().optional(),
