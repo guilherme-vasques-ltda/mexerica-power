@@ -6,6 +6,8 @@ import path from 'node:path'
 
 import { rememberVaultValue, vaultMasker } from '../../../runtime/image/mexerica/vault-mask.mjs'
 
+import { runtimeOverridePath } from './cli-host-paths.ts'
+
 /** How long an opened value's file stays, so a command can still read it. */
 export const VAULT_FILE_TTL_MS = 10 * 60_000
 
@@ -25,6 +27,25 @@ export function vaultTempDir(): string {
 
 /** Where the prints are, for the agents' shims (MEXERICA_VAULT_MASKS). */
 export const vaultMasksFile = () => path.join(vaultTempDir(), 'masks.json')
+
+/**
+ * What runtime-guard.sh needs to run an agent's shell output through the mask filter: this
+ * app as Node, and the filter in the bundle beside the guard. Nothing without the app's path.
+ */
+export function vaultFilterEnv(launch: { nodeExecPath?: string; bundle: { root: string } }): {
+  MEXERICA_VAULT_NODE?: string
+  MEXERICA_VAULT_FILTER?: string
+} {
+  if (!launch.nodeExecPath) return {}
+
+  return {
+    MEXERICA_VAULT_NODE: launch.nodeExecPath,
+    MEXERICA_VAULT_FILTER: runtimeOverridePath(
+      launch.bundle.root,
+      'mexerica/vault-mask-filter.mjs',
+    ),
+  }
+}
 
 const removals = new Map<string, NodeJS.Timeout>()
 
