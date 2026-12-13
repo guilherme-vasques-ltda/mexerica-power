@@ -120,13 +120,18 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
       )
     },
 
-    async read(id: string): Promise<{ entry: Entry; revision: number; deviceIds: string[] }> {
+    async read(asked: string): Promise<{ entry: Entry; revision: number; deviceIds: string[] }> {
+      const id = asked.toLowerCase()
       const userId = await d.userId()
       const { entry: found } = await d.call<{ entry: Stored }>(
         'GET',
         `${base}/entries/${encodeURIComponent(id)}`,
       )
-      const bound = { userId, id: found.id }
+
+      // The id asked for, never the one the server answers with: a server handing back entry B
+      // for A is refused here, and B's blobs would not open under A's id anyway.
+      if (found.id !== id) throw fail('The server answered with another entry.')
+      const bound = { userId, id }
       const key = await keyFor(found, bound)
 
       if (!key) throw fail('This entry is not shared with this device.')
@@ -156,7 +161,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
 
       if (!checked.ok) throw new InvalidEntry(checked.errors)
       const [userId, mine, known] = await Promise.all([d.userId(), d.mine(), d.devices()])
-      const id = at.id ?? d.newId()
+      const id = (at.id ?? d.newId()).toLowerCase()
       const revision = (at.revision ?? 0) + 1
       const bound = { userId, id }
       const key = newEntryKey()
@@ -191,7 +196,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
     async remove(id: string, revision: number): Promise<void> {
       await d.call(
         'DELETE',
-        `${base}/entries/${encodeURIComponent(id)}?revision=${String(revision)}`,
+        `${base}/entries/${encodeURIComponent(id.toLowerCase())}?revision=${String(revision)}`,
         undefined,
         { retry: false },
       )

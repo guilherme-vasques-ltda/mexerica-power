@@ -8,6 +8,8 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
 
+import { countVaultHoldings } from './count'
+
 import type { VaultKey } from '@/lib/vault'
 import type { Collection } from 'mongodb'
 
@@ -98,8 +100,7 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
       throw new AppError(404, 'not_found', 'Entry not found')
     if ((current?.revision ?? null) !== write.revision) changed()
     if (!current) {
-      const held =
-        (await items().countDocuments({ userId })) + (await entries().countDocuments({ userId }))
+      const held = await countVaultHoldings(userId, items())
 
       if (held >= MAX_ITEMS)
         throw new AppError(409, 'vault_item_limit', `A vault holds at most ${MAX_ITEMS} items`)

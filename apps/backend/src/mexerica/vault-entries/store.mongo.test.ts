@@ -170,6 +170,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault entries on a real da
 
     await write()
     expect(await fails(write())).toMatchObject({ status: 409, code: 'vault_item_limit' })
+    // The legacy item write counts entries too.
+    expect(
+      await fails(putVaultItem(user, 'one-more', 'c', keysFor(laptop.id), null)),
+    ).toMatchObject({
+      status: 409,
+      code: 'vault_item_limit',
+    })
   })
 
   test('deleting the account erases its entries and no one else’s', async () => {

@@ -9,6 +9,7 @@ import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { countVaultHoldings } from '@/mexerica/vault-entries/count'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
 import type { Collection } from 'mongodb'
@@ -269,7 +270,7 @@ export function putVaultItem(
     if ((current?.updatedAt.toISOString() ?? null) !== seen) {
       throw new AppError(409, 'vault_item_changed', 'The item changed since it was read')
     }
-    if (!current && (await items().countDocuments({ userId })) >= MAX_ITEMS) {
+    if (!current && (await countVaultHoldings(userId, items())) >= MAX_ITEMS) {
       throw new AppError(409, 'vault_item_limit', `A vault holds at most ${MAX_ITEMS} items`)
     }
     const now = later(current?.updatedAt)

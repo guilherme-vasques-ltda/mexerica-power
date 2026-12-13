@@ -3,6 +3,7 @@
 // for the summary (type and title, for the list) and one for the body (the whole entry), each
 // sealed with AES-256-GCM. The associated data binds each to its person, id and revision, so a
 // server cannot move a blob to another entry, another person or another revision unnoticed.
+// The id is always the lowercase UUID the server keeps; seal-vectors.json pins the bytes.
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto'
 
 import { unwrapWithInfo, wrapWithInfo } from '../../vault/crypto.ts'
@@ -26,8 +27,8 @@ export function sealPart(
   bound: Bound,
   revision: number,
   plain: Buffer,
+  nonce: Buffer = randomBytes(12),
 ): string {
-  const nonce = randomBytes(12)
   const cipher = createCipheriv('aes-256-gcm', subkey(entryKey, purpose), nonce).setAAD(
     aad(purpose, bound, revision),
   )

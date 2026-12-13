@@ -204,6 +204,38 @@ test('a blob moved to another entry, person or revision does not open', async ()
   await assert.rejects(clientAs(laptop).read(saved.id))
 })
 
+test('a server answering with another entry is refused', async () => {
+  const client = clientAs(laptop)
+  const a = await createEntryClient({
+    ...clientDeps(),
+    newId: () => 'aaaaaaaa-e89b-42d3-a456-426614174000',
+  }).save(bank)
+  const b = await createEntryClient({
+    ...clientDeps(),
+    newId: () => 'bbbbbbbb-e89b-42d3-a456-426614174000',
+  }).save({
+    ...bank,
+    title: 'Banco B',
+  })
+
+  server.entries.set(a.id, { ...server.entries.get(b.id)! })
+  await assert.rejects(client.read(a.id), /another entry/)
+  // Even relabelled with A's id, B's blobs do not open under A.
+  server.entries.set(a.id, { ...server.entries.get(b.id)!, id: a.id })
+  await assert.rejects(client.read(a.id))
+})
+
+test('an id is lowercase on the wire, whatever case the caller gives', async () => {
+  const upper = 'CCCCCCCC-E89B-42D3-A456-426614174000'
+  const client = createEntryClient({ ...clientDeps(), newId: () => upper })
+  const saved = await client.save(bank)
+
+  assert.equal(saved.id, upper.toLowerCase())
+  assert.equal((await client.read(upper)).entry.title, 'Banco X')
+  await client.remove(upper, 1)
+  assert.ok(server.calls.every((call) => !call.includes('CCCC')))
+})
+
 test('an invalid entry never reaches the server', async () => {
   await assert.rejects(
     clientAs(laptop).save({ ...bank, fields: { ...bank.fields, site: 'http://x.com' } }),

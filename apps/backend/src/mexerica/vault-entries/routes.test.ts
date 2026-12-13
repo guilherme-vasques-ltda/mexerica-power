@@ -154,9 +154,16 @@ test('an id that is no UUID is not found; a bad write or revision is refused', a
   expect(calls).toEqual([])
 })
 
-test('an id in capitals is the same entry', async () => {
-  await call(`/entries/${ID.toUpperCase()}`)
-  expect(calls).toEqual([['get', OWNER, ID]])
+test('an id in capitals is refused, never folded to another entry', async () => {
+  for (const [method, path] of [
+    ['GET', `/entries/${ID.toUpperCase()}`],
+    ['PUT', `/entries/${ID.toUpperCase()}`],
+    ['DELETE', `/entries/${ID.toUpperCase()}?revision=1`],
+  ])
+    expect(
+      (await call(path!, { method, body: method === 'PUT' ? write() : undefined })).status,
+    ).toBe(404)
+  expect(calls).toEqual([])
 })
 
 test('a stale delete is refused with its own code', async () => {

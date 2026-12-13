@@ -43,7 +43,12 @@ const base64 = (max: number) =>
     .min(1)
     .max(max)
     .regex(/^[A-Za-z0-9+/]+={0,2}$/)
-const entryId = z.string().uuid()
+// Lowercase only: every client seals with the id as the server keeps it (vectors in
+// seal-vectors.json), so a UUID in capitals is refused, never folded.
+const entryId = z
+  .string()
+  .uuid()
+  .regex(/^[0-9a-f-]+$/)
 const writeBody = z
   .object({
     // A summary holds a type and a title of at most 80 code points; the body 64 KiB, as a
@@ -73,7 +78,7 @@ function idParam(c: Context): string {
 
   if (!entryId.safeParse(id).success) throw new AppError(404, 'not_found', 'Entry not found')
 
-  return id.toLowerCase()
+  return id
 }
 
 /** The signed-in routes, mounted under /mexerica-vault. */
