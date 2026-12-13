@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ffc3f17d8a3b79af8fcb0f65b48ae01ad5b1ef5687c907662dfd51f37999b7ee",
+  "pageVersion": "sha256:0266671aadff7a940bfbbeacbae005af93505d89a5324312e3226de90dd57321",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -87,6 +87,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
           "version": "repo-file-v1:sha256:0695248511c59bf0141007db96a1c6cb497cd8ebf614db4d4e26c9bf74bac30d"
+        }
+      ]
+    },
+    {
+      "id": "claim_00e505820676776b03877e23ac92cdbf",
+      "statement": "Only drafts awaiting confirmation stay pinned in an owned Bot's private chat. Other plans appear as collapsed timeline rows.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx",
+          "version": "repo-file-v1:sha256:103519af63dcab3266fb54b679e237791a9e29e6f3c9958fcfd861d495fd6327"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
+          "version": "repo-file-v1:sha256:35cb6893e4d5f3a9edc32c604ed6a6d670e5a83a5ea1a4ff95310770a46ff7e1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
+          "version": "repo-file-v1:sha256:74bf821f738dd042932fd96ec7880c566f0a6c82660eb075cba3c8d0bf1fef53"
         }
       ]
     }
