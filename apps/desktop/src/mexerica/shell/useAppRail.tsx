@@ -86,6 +86,9 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
   const archive = useSidebarArchive(teamId, teamView && !isFullWidthTeamPage(active))
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
+  const chatActive =
+    props.chatShown !== false && Boolean(bergaSession) && props.agentSessionId === bergaSession
+  const openSession = (sessionId: string) => onSelect(`agent-session:${sessionId}`)
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
   const rail = (
     <AppRail
@@ -96,6 +99,8 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
             teamId={teamId}
             userId={userId}
             towerActive={active === BERGA_TOWER_PAGE}
+            chatActive={chatActive}
+            onOpenSession={openSession}
             onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
             onOpenComputers={props.onOpenComputers}
             urgent={attention.urgent}
@@ -134,13 +139,9 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
         key={`${userId}:${teamId}`}
         teamId={teamId}
         userId={userId}
-        chatActive={
-          props.chatShown !== false &&
-          Boolean(bergaSession) &&
-          props.agentSessionId === bergaSession
-        }
+        chatActive={chatActive}
         pending={pending}
-        onOpenSession={(sessionId) => onSelect(`agent-session:${sessionId}`)}
+        onOpenSession={openSession}
         onOpenTower={() => onSelect(BERGA_TOWER_PAGE)}
         onOpenComputers={props.onOpenComputers}
       />
