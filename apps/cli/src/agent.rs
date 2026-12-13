@@ -205,10 +205,11 @@ async fn fetch() -> Result<PathBuf> {
     let base = runtime_base(std::env::var("NUPHOS_DOWNLOAD_URL").ok());
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
-    let checksum = get(format!("{base}/{asset}.sha256")).await?;
-    let signature = get(format!("{base}/{asset}.sha256.sig")).await?;
+    let client = crate::update::client()?;
+    let checksum = get_release(&client, &format!("{base}/{asset}.sha256"), LINE_MAX_BYTES).await?;
+    let signature = get_release(&client, &format!("{base}/{asset}.sha256.sig"), LINE_MAX_BYTES).await?;
     let expected = runtime_checksum(&crate::update::release_key(), &asset, &checksum, &signature)?;
-    let archive = get(format!("{base}/{asset}")).await?;
+    let archive = get_release(&client, &format!("{base}/{asset}"), RUNTIME_MAX_BYTES).await?;
     unpack(&archive, &expected, &asset, &root, &dir, &[])?;
     std::fs::write(dir.join(".version"), VERSION)?;
     Ok(dir)
@@ -227,6 +228,34 @@ fn runtime_checksum(key: &[u8], asset: &str, checksum: &[u8], signature: &[u8]) 
         bail!("the checksum of {asset} is not signed with the Mexerica release key");
     }
     crate::update::named_checksum(checksum)
+}
+
+/// The most the runtime archive may be.
+const RUNTIME_MAX_BYTES: usize = 1024 * 1024 * 1024;
+/// The most its checksum or signature file may be: one line each.
+const LINE_MAX_BYTES: usize = 64 * 1024;
+
+/// A release file, read over HTTPS from exactly `url` (no redirect, as `update.rs` reads them)
+/// and refused once it passes `max` bytes.
+async fn get_release(client: &reqwest::Client, url: &str, max: usize) -> Result<Vec<u8>> {
+    let response = client.get(url).send().await.and_then(|r| r.error_for_status());
+    let mut response = response.with_context(|| format!("could not download {url}"))?;
+    if response.content_length().is_some_and(|len| len > max as u64) {
+        bail!("{url} is larger than {max} bytes");
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.context("download interrupted")? {
+        append_within(&mut bytes, &chunk, max).with_context(|| format!("{url} is larger than {max} bytes"))?;
+    }
+    Ok(bytes)
+}
+
+fn append_within(bytes: &mut Vec<u8>, chunk: &[u8], max: usize) -> Result<()> {
+    if bytes.len() + chunk.len() > max {
+        bail!("over {max} bytes");
+    }
+    bytes.extend_from_slice(chunk);
+    Ok(())
 }
 
 async fn get(url: String) -> Result<Vec<u8>> {
@@ -270,7 +299,9 @@ fn unpack(archive: &[u8], expected: &str, asset: &str, root: &Path, dir: &Path, 
 mod tests {
     use sha2::{Digest, Sha256};
 
-    use super::{fetched_node, node_asset, runtime_base, runtime_checksum, unpack, VERSION};
+    use super::{
+        append_within, fetched_node, get_release, node_asset, runtime_base, runtime_checksum, unpack, VERSION,
+    };
 
     const SUMS: &str = "\
 1111  node-v22.21.1-darwin-arm64.tar.gz
@@ -321,6 +352,22 @@ mod tests {
         // The real release key did not sign a checksum made up here.
         let release = crate::update::release_key();
         assert!(runtime_checksum(&release, asset, sum.as_bytes(), &sign(&pair, &name, &sum)).is_err());
+    }
+
+    #[test]
+    fn stops_reading_a_release_file_past_its_limit() {
+        let mut bytes = Vec::new();
+        append_within(&mut bytes, b"abc", 5).unwrap();
+        append_within(&mut bytes, b"de", 5).unwrap();
+        assert!(append_within(&mut bytes, b"f", 5).is_err());
+        assert_eq!(bytes, b"abcde");
+    }
+
+    #[tokio::test]
+    async fn reads_release_files_only_over_https() {
+        let client = crate::update::client().unwrap();
+        let refused = get_release(&client, "http://download.mexerica.app/cli/latest", 1024).await;
+        assert!(refused.is_err());
     }
 
     #[test]

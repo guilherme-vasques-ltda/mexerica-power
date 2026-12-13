@@ -49,7 +49,7 @@ fn signed_by_release(name: &str, bytes: &[u8], signature: &[u8]) -> bool {
 }
 
 /// HTTPS only and no redirects: every file is read from exactly the address named.
-fn client() -> Result<reqwest::Client> {
+pub(crate) fn client() -> Result<reqwest::Client> {
     Ok(reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
