@@ -5,9 +5,12 @@ import { isDeepStrictEqual } from 'node:util'
 
 import { startCompatibleProviderBridge } from '../compatible-provider-bridge.ts'
 
+import { startBoxBridge } from './box-bridge.ts'
+import { boxWorkerPreload } from './box-worker.ts'
 import { engineVersion } from './inventory.ts'
 import { expectedSettings } from './policy.ts'
 
+import type { BoxTransport } from './box-bridge.ts'
 import type { ManagedGrant } from './managed.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 
@@ -43,6 +46,7 @@ type Launch = {
   protocol: CompatibleProtocol
   model: string
   history?: unknown[]
+  box?: BoxTransport
   tools: readonly EngineTool[]
   check: () => void
   key: () => Promise<string | null>
@@ -60,8 +64,12 @@ type WorkerEvent =
 const IDLE_TIMEOUT_MS = 300_000
 const failed = () => new Error('Mexerica Engine could not complete this request.')
 
-function startWorker({ home }: Launch) {
-  return spawn(process.execPath, ['--input-type=module', '-'], {
+function startWorker({ home, box }: Launch) {
+  const args = ['--input-type=module', '-']
+
+  if (box) args.unshift('--import', boxWorkerPreload)
+
+  return spawn(process.execPath, args, {
     cwd: home,
     env: {
       ...(process.platform === 'win32' && { SystemRoot: process.env.SystemRoot }),
@@ -81,7 +89,7 @@ function startWorker({ home }: Launch) {
   })
 }
 
-type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge>>
+type Bridge = Awaited<ReturnType<typeof startCompatibleProviderBridge | typeof startBoxBridge>>
 
 /** Use the exact verified bytes. A probe stops after inspecting the initialized agent. */
 function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
@@ -167,6 +175,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           stage = 'settings'
           child.send({
             origin,
+            ...('worker' in bridge ? { box: bridge.worker } : {}),
             protocol,
             model,
             tools: tools.map(({ name, description, parameters }) => ({
@@ -217,12 +226,15 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
 }
 
 export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
-  const bridge = await startCompatibleProviderBridge({
+  const connection = {
     protocol: launch.protocol,
     baseUrl,
     models: [launch.model],
     key: launch.key,
-  })
+  }
+  const bridge = await (launch.box
+    ? startBoxBridge(connection, launch.box)
+    : startCompatibleProviderBridge(connection))
 
   try {
     return await worker(launch, bridge, turn)
@@ -232,7 +244,7 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
 }
 
 export async function inspectWorker(
-  { home, bytes, check, tools }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools'>,
+  { home, bytes, check, tools, box }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools' | 'box'>,
   { model, protocol, baseUrl }: { model: string; protocol: CompatibleProtocol; baseUrl: string },
 ) {
   await runTurn(
@@ -243,6 +255,7 @@ export async function inspectWorker(
       bytes,
       check,
       tools,
+      box,
       signal: AbortSignal.timeout(15000),
       key: () => Promise.resolve(null),
     },

@@ -58,6 +58,13 @@ enum Command {
     #[cfg(target_os = "linux")]
     #[command(hide = true)]
     EngineVault,
+    #[cfg(target_os = "linux")]
+    #[command(hide = true)]
+    EngineBoxBridge {
+        socket: std::path::PathBuf,
+        pid: i32,
+        uid: u32,
+    },
     /// Send a message without the TUI and print the reply (reads stdin if no PROMPT).
     Exec {
         prompt: Option<String>,
@@ -359,6 +366,12 @@ async fn main() {
         }
         std::process::exit(i32::from(mexerica::vps::exchange().await.is_err()));
     }
+    #[cfg(target_os = "linux")]
+    if let Some(Command::EngineBoxBridge { socket, pid, uid }) = &args.command {
+        std::process::exit(i32::from(
+            mexerica::box_bridge::relay(socket, *pid, *uid).await.is_err(),
+        ));
+    }
     match run(args).await {
         Ok(code) => std::process::exit(code),
         Err(e) => {
@@ -544,6 +557,8 @@ async fn run(args: Args) -> Result<i32> {
         }
         #[cfg(target_os = "linux")]
         Some(Command::EngineVault) => unreachable!("handled before sign-in"),
+        #[cfg(target_os = "linux")]
+        Some(Command::EngineBoxBridge { .. }) => unreachable!("handled before sign-in"),
         Some(Command::Private(private)) => mexerica::private::command(&ctx, private).await,
         Some(Command::Projects { name }) => mexerica::projects::command(&ctx, name).await,
         Some(
