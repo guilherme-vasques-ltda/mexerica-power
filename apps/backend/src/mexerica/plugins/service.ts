@@ -294,7 +294,10 @@ export async function change(
     )
     forgetConnection(scope, c.id)
 
-    return deps.store.overview(scope, c.id, op.bots)
+    await deps.store.overview(scope, c.id, op.bots)
+    await markBots(scope, op.bots)
+
+    return
   }
   if (op.kind === 'access') {
     await checkGrants(deps, scope, op.grants)

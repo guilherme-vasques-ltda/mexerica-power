@@ -169,3 +169,7 @@ export function foreignLinks(text: string) {
     }
   })
 }
+
+/** The same Bots, in any order. */
+export const sameBots = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id))

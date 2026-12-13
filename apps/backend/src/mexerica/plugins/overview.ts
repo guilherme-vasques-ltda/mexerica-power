@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { Rejected } from './adapter'
 import { missing, sharedBot, tooMany } from './contract'
 import { remember, resumePoint } from './overview-cursors'
+import { markBots } from './private-bots'
 import { allowed } from './service'
 
 import type { ProjectOverview, ThreadDetail } from './adapter'
@@ -78,6 +79,7 @@ export async function projectOverview(
   const { connection, adapter } = await readable(deps, scope, id, bot)
 
   take(scope, id, 'list', bot?.turnKey)
+  if (bot) await markBots(scope, [bot.botId])
   const { token } = await deps.store.credentials(scope, id)
   const overview = await call(() => adapter.overview!(connection.target, token))
 
@@ -96,6 +98,7 @@ export async function projectThread(
   const { connection, adapter } = await readable(deps, scope, id, bot)
 
   take(scope, id, 'thread', bot?.turnKey)
+  if (bot) await markBots(scope, [bot.botId])
   const from = resumePoint(scope, id, thread)
   const { token } = await deps.store.credentials(scope, id)
   const result = await call(() => adapter.thread!(connection.target, token, thread, from))

@@ -9,6 +9,7 @@ import { connectDb, closeDb } from '@/lib/db'
 import { missing, providers } from './contract'
 import { cursorCount } from './overview-cursors'
 import { requirePerson, respond } from './routes'
+import { markedBots, pluginMarkedBots } from './private-bots'
 import { mongoStore, pluginConnections, pluginPlans, pluginReads } from './store'
 import { botRequest, pluginTools } from './tools'
 import { guardProjectReads } from './turn-guard'
@@ -121,6 +122,7 @@ describe.skipIf(!database)('Plugins • project overview', () => {
     await pluginConnections().deleteMany({ teamId })
     await pluginPlans().deleteMany({ teamId })
     await pluginReads().deleteMany({ teamId })
+    await pluginMarkedBots().deleteMany({ teamId })
     await closeDb()
   })
 
@@ -170,6 +172,7 @@ describe.skipIf(!database)('Plugins • project overview', () => {
     expect(JSON.stringify(thread)).toContain('untrustedExternalData')
     expect(JSON.stringify(list)).not.toContain(token)
     expect(h.calls).toEqual(['overview', 'thread thread_1 -'])
+    expect(await markedBots(['bento'])).toEqual(new Set(['bento']))
     expect((await h.user({ kind: 'list' })).plans).toHaveLength(0)
     const planId = (
       (await h.ask('plugin_propose', {

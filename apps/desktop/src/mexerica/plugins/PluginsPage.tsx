@@ -7,205 +7,15 @@ import { useAgentSessions } from '../../components/sidebar/agentSessions'
 import { t } from '../../i18n'
 import { isBotRow } from '../../lib/agentAvatarChoices'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
-import { localizedServerError } from '../serverErrors'
 
-import { BotGrants, ConnectForm } from './ConnectForm'
-import { canViewProject, targetText, providerNames } from './model'
-import { ProviderMark } from './ProviderMark'
+import { ConnectForm } from './ConnectForm'
+import { canViewProject } from './model'
 import { usePlugins } from './queries'
+import { PluginsAlert, ServiceCard } from './ServiceCard'
 import { PluginTask } from './Task'
 import './plugins.css'
 
-import type { OwnedBot } from './ConnectForm'
-import type { SaveRefusal } from './save-error'
-import type { Destination, PluginOp } from './contract'
-
-function Service({
-  destination,
-  bots,
-  busy,
-  viewable,
-  onOperation,
-}: {
-  destination: Destination
-  bots: OwnedBot[]
-  busy: boolean
-  viewable: boolean
-  onOperation: (op: PluginOp) => Promise<unknown>
-}) {
-  const botCount = bots.filter((bot) => destination.grants[bot.sessionId]).length
-  const viewers = bots.filter((bot) => destination.overview?.includes(bot.sessionId)).length
-  const [overview, setOverview] = useState(destination.overview ?? [])
-  const [editing, setEditing] = useState(false)
-  const [removing, setRemoving] = useState(false)
-  const [grants, setGrants] = useState(destination.grants)
-  const perform = (op: PluginOp) => {
-    void onOperation(op)
-      .then(() => {
-        setEditing(false)
-        setRemoving(false)
-      })
-      .catch(() => {})
-  }
-
-  return (
-    <article className="plugin-service">
-      <div className="flex items-center gap-4">
-        <ProviderMark provider={destination.target.provider} />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold">
-            {providerNames[destination.target.provider]} · {destination.name}
-          </h3>
-          <p className="text-sm text-secondary">{destination.detail}</p>
-          <p className="mt-1 text-xs text-secondary">{targetText(destination.target)}</p>
-          <p className="mt-2 text-xs text-secondary">
-            {botCount === 1
-              ? t('1 Bot with access')
-              : t('{count} Bots with access', { count: botCount })}
-            {viewable &&
-              viewers > 0 &&
-              ` · ${
-                viewers === 1
-                  ? t('1 Bot sees project progress')
-                  : t('{count} Bots see project progress', { count: viewers })
-              }`}
-          </p>
-        </div>
-        <button
-          className="plugin-button"
-          onClick={() => {
-            setGrants(destination.grants)
-            setOverview(destination.overview ?? [])
-            setEditing(!editing)
-          }}
-        >
-          {t('Manage')}
-        </button>
-      </div>
-      {editing && (
-        <>
-          <BotGrants
-            bots={bots}
-            grants={grants}
-            onChange={setGrants}
-            disabled={busy}
-            {...(viewable ? { overview: { bots: overview, onChange: setOverview } } : {})}
-          />
-          {Object.keys(grants)
-            .filter((id) => !bots.some((bot) => bot.sessionId === id))
-            .map((id) => (
-              <button
-                key={id}
-                className="plugin-button"
-                disabled={busy}
-                onClick={() => {
-                  const next = { ...grants }
-
-                  delete next[id]
-                  setGrants(next)
-                }}
-              >
-                {t('Remove')} · {id}
-              </button>
-            ))}
-          <p className="text-sm text-secondary">
-            {t(
-              'Removing access cancels unsent work. Work already accepted may continue in the service.',
-            )}
-          </p>
-          <div className="flex justify-end gap-3">
-            {destination.target.provider === 't3' && destination.target.endpoint && (
-              <button
-                className="plugin-button"
-                disabled={busy}
-                onClick={() =>
-                  perform({
-                    kind: 'reauthorize',
-                    id: destination.id,
-                    endpoint: destination.target.endpoint ?? '',
-                    token: '',
-                  })
-                }
-              >
-                {t('Reconnect T3 Code')}
-              </button>
-            )}
-            <button className="plugin-button" disabled={busy} onClick={() => setRemoving(true)}>
-              {t('Disconnect')}
-            </button>
-            <button
-              className="plugin-button primary"
-              disabled={busy}
-              onClick={() => {
-                const changed =
-                  viewable &&
-                  [...overview].sort().join() !== [...(destination.overview ?? [])].sort().join()
-
-                void onOperation({ kind: 'access', id: destination.id, grants })
-                  .then(() =>
-                    changed
-                      ? onOperation({ kind: 'overview', id: destination.id, bots: overview })
-                      : undefined,
-                  )
-                  .then(() => setEditing(false))
-                  .catch(() => {})
-              }}
-            >
-              {t('Save access')}
-            </button>
-          </div>
-          {removing && (
-            <div className="plugin-notice">
-              <p>
-                {t('Disconnect this project? This does not stop work already running externally.')}
-              </p>
-              <div className="mt-2 flex gap-3">
-                <button
-                  className="plugin-button"
-                  disabled={busy}
-                  onClick={() => perform({ kind: 'disconnect', id: destination.id })}
-                >
-                  {t('Confirm disconnect')}
-                </button>
-                <button onClick={() => setRemoving(false)}>{t('Back')}</button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
-    </article>
-  )
-}
-
-/** A list that did not load reads as a connection problem; a save the server refused, as its reason. */
-function PluginsAlert({
-  listError,
-  saveError,
-  refusal,
-  onRetry,
-}: {
-  listError: unknown
-  saveError: boolean
-  refusal: SaveRefusal
-  onRetry: () => void
-}) {
-  if (refusal && !listError)
-    return (
-      <p role="alert" className="text-sm text-error">
-        {localizedServerError(refusal.code, refusal.message)}
-      </p>
-    )
-  if (!listError && !saveError) return null
-
-  return (
-    <p role="alert" className="text-sm text-error">
-      {t('Could not update Plugins. Check your connection and try again.')}{' '}
-      <button className="underline" onClick={onRetry}>
-        {t('Try again')}
-      </button>
-    </p>
-  )
-}
+import type { PluginOp } from './contract'
 
 export function PluginsPage({ teamId }: { teamId: string }) {
   const plugins = usePlugins(teamId)
@@ -273,7 +83,7 @@ export function PluginsPage({ teamId }: { teamId: string }) {
                 </p>
               )}
               {snapshot.destinations.map((destination) => (
-                <Service
+                <ServiceCard
                   viewable={canViewProject(snapshot, destination)}
                   key={destination.id}
                   destination={destination}
