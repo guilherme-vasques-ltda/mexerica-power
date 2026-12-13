@@ -210,6 +210,7 @@ export function teamPageLocation(
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/monitoring`)
   }
   if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)
+  if (active === 'team.plugins') return pageLocation(`/teams/${pathSegment(scope.teamId)}/plugins`)
   if (active === 'team.schedule') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
   }

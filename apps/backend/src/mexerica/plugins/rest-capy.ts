@@ -1,0 +1,155 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { z } from 'zod'
+
+import {
+  capyThread,
+  id,
+  input,
+  mutation,
+  parse,
+  receipt,
+  remoteInput,
+  state,
+  summary,
+  text,
+  validate,
+} from './rest-shared'
+
+import type { Adapter, Remote, Target } from './adapter'
+import type { ApiRequest } from './rest-shared'
+
+function capyRemote(data: unknown, target: Target, expected?: string): Remote {
+  const thread = parse(capyThread, data)
+
+  if (thread.projectId !== target.project || (expected && thread.id !== expected))
+    throw new Error('Destino divergente.')
+  const statuses: Record<string, Remote['status']> = {
+    working: 'running',
+    waiting: 'waiting',
+    idle: 'completed',
+    failed: 'failed',
+    archived: 'stopped',
+  }
+
+  return {
+    id: thread.id,
+    status: thread.needsYou ? 'waiting' : (statuses[thread.status] ?? 'unknown'),
+  }
+}
+
+export function createCapy(request: ApiRequest): Adapter {
+  const capy: Adapter = {
+    validate: (target) => {
+      validate(target, 'capy')
+    },
+    async verify(target, token) {
+      validate(target, 'capy')
+      const project = parse(
+        z.object({ id, visibility: z.enum(['org', 'private']) }),
+        await request('capy', token, `/projects/${target.project}`),
+      )
+
+      if (project.id !== target.project) throw new Error('Projeto divergente.')
+      if (target.captain) {
+        const captain = parse(
+          capyThread.extend({ visibility: z.enum(['org', 'private']) }),
+          await request('capy', token, `/captains/${target.captain}`),
+        )
+
+        if (captain.id !== target.captain || captain.projectId !== target.project)
+          throw new Error('Captain não pertence ao projeto.')
+
+        return `Capy: projeto e Captain acessíveis. Visibilidade herdada do Captain: ${captain.visibility}. Escrita validada no envio.`
+      }
+
+      return `Capy: projeto acessível (${project.visibility}). A conversa herda a visibilidade padrão do titular/organização. Escrita validada no envio.`
+    },
+    async launch(target, token, prompt, requestId) {
+      validate(target, 'capy')
+      input(prompt, requestId)
+
+      return mutation(async () =>
+        capyRemote(
+          await request('capy', token, '/threads', 'POST', {
+            projectId: target.project,
+            message: prompt,
+            requestId,
+            ...(target.captain ? { captainId: target.captain } : {}),
+          }),
+          target,
+        ),
+      )
+    },
+    async status(target, token, remote, includeResult) {
+      validate(target, 'capy')
+      remoteInput(remote)
+      const result = capyRemote(
+        await request('capy', token, `/threads/${remote.id}`),
+        target,
+        remote.id,
+      )
+
+      if (includeResult) {
+        // Bounded transcript reads. Do not fetch any messages for status-only callers.
+        let cursor: string | null = null
+
+        for (let page = 0; page < 3; page++) {
+          const after = cursor ? `&after=${encodeURIComponent(cursor)}` : ''
+          const response: { items: { source: string; text?: string }[]; cursor: string | null } =
+            parse(
+              z.object({
+                items: z.array(z.object({ source: state, text: text.optional() })).max(200),
+                cursor: z.string().max(512).nullable(),
+              }),
+              await request('capy', token, `/threads/${remote.id}/messages?limit=200${after}`),
+            )
+
+          for (const message of response.items)
+            if (message.source === 'assistant' && message.text)
+              result.summary = summary(message.text, token)
+          if (!response.cursor) break
+          if (response.cursor === cursor) {
+            result.summary = undefined
+            break
+          }
+          cursor = response.cursor
+          if (page === 2) result.summary = undefined // Never present an old page as the final result.
+        }
+      }
+
+      return result
+    },
+    async followUp(target, token, remote, prompt, requestId) {
+      validate(target, 'capy')
+      remoteInput(remote)
+      input(prompt, requestId)
+      await capy.status(target, token, remote, false)
+
+      return mutation(async () => {
+        parse(
+          receipt,
+          await request('capy', token, `/threads/${remote.id}/message`, 'POST', {
+            text: prompt,
+            clientKey: requestId,
+            delivery: 'steer',
+          }),
+        )
+
+        return { id: remote.id, status: 'running' }
+      }, remote)
+    },
+    async stop(target, token, remote) {
+      validate(target, 'capy')
+      remoteInput(remote)
+      await capy.status(target, token, remote, false)
+
+      return mutation(async () => {
+        parse(receipt, await request('capy', token, `/threads/${remote.id}/interrupt`, 'POST'))
+
+        return { id: remote.id, status: 'unknown' } // Receipt admits interrupt; polling confirms actual state.
+      }, remote)
+    },
+  }
+
+  return capy
+}

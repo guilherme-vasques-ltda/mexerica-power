@@ -119,6 +119,11 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
           : undefined
       }
       calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
+      plugins={
+        teamId
+          ? { active: active === 'team.plugins', onOpen: () => onSelect('team.plugins') }
+          : undefined
+      }
       connectors={{
         open: props.connectorsOpen ?? false,
         onOpen: () => onSelect('team.integrations'),

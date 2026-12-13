@@ -179,7 +179,7 @@ teamScoped.post('/mcp-tools', (c) =>
     })
 
     return usesTools(payload)
-      ? nuphosToolsMcp(ctx)
+      ? nuphosToolsMcp({ ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') })
       : { surface: nuphosToolsSurface([], ctx.agentRuntime, ctx.bergaRole), tools: {} }
   }),
 )

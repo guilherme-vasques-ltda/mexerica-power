@@ -1,0 +1,172 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import React from 'react'
+import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+
+localStorage.setItem('nuphos.locale', 'pt-BR')
+localStorage.setItem('nuphos.theme', 'dark')
+document.documentElement.classList.add('dark')
+const { PluginPlanCard } = await import('../../src/mexerica/plugins/PlanCard')
+const { PluginsPage } = await import('../../src/mexerica/plugins/PluginsPage')
+const { queryClient } = await import('../../src/lib/query/client')
+const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
+const { queryKeys } = await import('../../src/lib/query/keys')
+const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
+await import('../../src/index.css')
+
+const destinations = [
+  {
+    id: 'capy',
+    name: 'Checkout',
+    target: { provider: 'capy', project: 'checkout', captain: 'atlas' },
+    detail: 'Visível à equipe Pomar',
+    grants: { bento: 'approve' },
+    actions: ['followUp', 'stop'],
+  },
+  {
+    id: 'devin',
+    name: 'Checkout',
+    target: {
+      provider: 'devin',
+      project: 'pomar/checkout',
+      organization: 'org-pomar',
+      acuLimit: 5,
+    },
+    detail: 'Acesso verificado',
+    grants: { bento: 'approve', lia: 'status' },
+    actions: ['followUp', 'stop'],
+  },
+  {
+    id: 'cursor',
+    name: 'Site',
+    target: { provider: 'cursor', project: 'https://github.com/pomar/site' },
+    detail: 'Conta conectada',
+    grants: { lia: 'approve' },
+    actions: ['followUp', 'stop'],
+  },
+]
+let plan = {
+  id: 'plan',
+  revision: 'r1',
+  sessionId: 'private',
+  botId: 'bento',
+  project: 'Checkout',
+  state: 'draft',
+  createdAt: new Date().toISOString(),
+  steps: [
+    {
+      destination: 'local',
+      prompt:
+        'Corrigir a duplicação de pedidos ao voltar à tela de pagamento. Trabalhar somente na implementação do checkout.',
+      result: false,
+      status: 'draft',
+      label: 'Mexerica',
+    },
+    {
+      destination: 'capy',
+      prompt:
+        'Criar testes de regressão para pedidos duplicados. Trabalhar apenas nos testes do checkout.',
+      result: false,
+      status: 'draft',
+      label: 'Capy · Atlas',
+    },
+    {
+      destination: 'devin',
+      prompt: 'Revisar a lógica existente de pagamento e apontar riscos. Não alterar arquivos.',
+      result: true,
+      status: 'draft',
+      label: 'Devin',
+    },
+  ],
+}
+const single = new URLSearchParams(location.search).has('single')
+if (single) plan = { ...plan, steps: [plan.steps[1]!] }
+const user = { id: 'demo', name: 'Guilherme', email: 'demo@example.invalid' }
+const bots = [
+  { sessionId: 'bento', title: 'Bento', avatar: 'bot', isOwner: true },
+  { sessionId: 'lia', title: 'Lia', avatar: 'bot', isOwner: true },
+]
+queryClient.setQueryData(queryKeys.agentSessions('demo'), bots)
+let snapshot = {
+  destinations,
+  plans: [plan],
+  providers: ['capy', 'devin', 'cursor', 'paradev', 't3'],
+}
+window.api = {
+  mexericaPlugins: async (_team, op) => {
+    if (op.kind === 'revise')
+      plan = {
+        ...plan,
+        revision: crypto.randomUUID(),
+        steps: op.steps.map((step, index) => ({
+          ...step,
+          label: plan.steps[index]?.label ?? 'Mexerica',
+          status: 'draft',
+        })),
+      }
+    if (op.kind === 'confirm')
+      plan = {
+        ...plan,
+        revision: crypto.randomUUID(),
+        state: 'active',
+        steps: plan.steps.map((step) => ({ ...step, status: 'queued' })),
+      }
+    if (op.kind === 'cancel')
+      plan = {
+        ...plan,
+        revision: crypto.randomUUID(),
+        state: 'cancelled',
+        steps: plan.steps.map((step) => ({ ...step, status: 'cancelled' })),
+      }
+    snapshot = { ...snapshot, plans: [plan] }
+    return snapshot
+  },
+  agentListConversations: async () => ({ conversations: bots, nextCursor: null }),
+} as never
+queryClient.setQueryData(pluginKeys.list('demo', 'demo'), snapshot)
+
+function Demo() {
+  const [page, setPage] = React.useState(new URLSearchParams(location.search).get('page') ?? 'plan')
+  const [current, setCurrent] = React.useState(plan)
+  return (
+    <div className="min-h-screen bg-appBg text-main">
+      <header className="flex items-center justify-between border-b border-border p-4">
+        <strong className="text-xl">mexerica</strong>
+        <nav className="flex gap-4">
+          <button onClick={() => setPage('plan')}>Plano no chat</button>
+          <button onClick={() => setPage('plugins')}>Plugins</button>
+        </nav>
+        <span className="text-xs text-secondary">Demonstração · dados fictícios</span>
+      </header>
+      {page === 'plugins' ? (
+        <PluginsPage teamId="demo" />
+      ) : (
+        <main className="mx-auto max-w-4xl space-y-6 p-8">
+          <h1 className="font-semibold">Bento · Desenvolvimento</h1>
+          <p className="ml-auto max-w-xl rounded-2xl bg-orange-500/10 p-4">
+            {single
+              ? 'Manda ao Capy no projeto Checkout criar testes para pedidos duplicados.'
+              : 'No Checkout, corrija aqui os pedidos duplicados. Peça ao Capy os testes e ao Devin a revisão do pagamento.'}
+          </p>
+          <PluginPlanCard
+            key={current.revision}
+            plan={current}
+            destinations={destinations}
+            busy={false}
+            onOperation={async (op) => {
+              await window.api.mexericaPlugins('demo', op)
+              setCurrent(plan)
+            }}
+          />
+        </main>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(
+  <QueryClientProvider client={queryClient}>
+    <CurrentUserContext.Provider value={user}>
+      <Demo />
+    </CurrentUserContext.Provider>
+  </QueryClientProvider>,
+)

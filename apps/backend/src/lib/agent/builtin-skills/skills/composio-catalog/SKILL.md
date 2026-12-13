@@ -1,11 +1,16 @@
 ---
 name: composio-catalog
-description: "Use services connected from Mexerica Plugins: find and run actions, or find one to connect."
+description: "Find and run app actions in Mexerica Plugins. Coding work uses coding-plugins."
 ---
+
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Mexerica Plugins catalog
 
-Every Mexerica Plugins connection enabled for this bot works through one script. The
+Development services use the separate `coding-plugins` skill and native approval card.
+Never use catalog actions to delegate development work.
+
+Each catalog connection enabled for this bot works through one script. The
 server keeps the account; no token reaches you. It checks the connection, its
 owner, this bot's permission and the account on every call.
 

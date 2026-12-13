@@ -1,0 +1,165 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+
+import type { Remote, Target, Provider } from './adapter'
+
+export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3'] as const
+const id = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,128}$/u)
+  .refine((k) => !Object.hasOwn(Object.prototype, k))
+const uuid = z.string().uuid()
+const field = z.string().trim().min(1).max(512).regex(/^\S+$/u)
+
+export const projectName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80)
+  .regex(/^[\p{L}\p{M}\p{N} ._()/-]+$/u)
+const target = z
+  .object({
+    provider: z.enum(providers),
+    project: field,
+    organization: field.optional(),
+    branch: field.optional(),
+    captain: field.optional(),
+    acuLimit: z.number().finite().positive().optional(),
+    host: field.optional(),
+    agent: field.optional(),
+    endpoint: field.optional(),
+  })
+  .strict()
+const grants = z
+  .record(id, z.enum(['approve', 'status']))
+  .refine((v) => Object.keys(v).length <= 100)
+
+export const prompt = z.string().trim().min(1).max(8000)
+export const instructions = z
+  .array(
+    z
+      .object({
+        destination: z.union([uuid, z.literal('local')]),
+        prompt,
+        result: z.boolean(),
+        after: z.number().int().min(0).max(4).optional(),
+      })
+      .strict(),
+  )
+  .min(1)
+  .max(6)
+const credential = z
+  .string()
+  .min(1)
+  .max(16384)
+  .regex(/^[!-~]+$/u)
+const version = { id: uuid, revision: uuid }
+const receipt = { id: uuid, index: z.number().int().min(0).max(5) }
+
+export const operation = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('list'), sessionId: id.optional() }).strict(),
+  z
+    .object({
+      kind: z.literal('connect'),
+      name: projectName,
+      target,
+      token: credential,
+      grants,
+    })
+    .strict(),
+  z
+    .object({ kind: z.literal('reauthorize'), id: uuid, endpoint: field, token: credential })
+    .strict(),
+  z.object({ kind: z.literal('access'), id: uuid, grants }).strict(),
+  z.object({ kind: z.literal('disconnect'), id: uuid }).strict(),
+  z.object({ kind: z.literal('revise'), ...version, steps: instructions }).strict(),
+  z.object({ kind: z.literal('confirm'), ...version }).strict(),
+  z.object({ kind: z.literal('cancel'), ...version }).strict(),
+  z.object({ kind: z.literal('refresh'), id: uuid }).strict(),
+  z.object({ kind: z.literal('followUp'), ...receipt, prompt, result: z.boolean() }).strict(),
+  z.object({ kind: z.literal('stop'), ...receipt }).strict(),
+])
+export type Operation = z.infer<typeof operation>
+export type StepInput = z.infer<typeof instructions>[number]
+export type Scope = { teamId: string; userId: string }
+export type Audience = Scope & { botId: string; sessionId: string; wake?: string }
+export type Grant = 'status' | 'approve'
+export type Destination = {
+  id: string
+  name: string
+  target: Target
+  detail: string
+  grants: Record<string, Grant>
+  actions: ('followUp' | 'stop')[]
+}
+export type Connection = Destination & { version: string; permits?: Record<string, string> }
+export const permit = (connection: Connection, botId: string) =>
+  connection.permits?.[botId] ?? connection.version
+export type Step = StepInput & {
+  label: string
+  status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
+  localStartedAt?: number
+  remote?: Remote
+  error?: string
+}
+export type Plan = {
+  id: string
+  revision: string
+  sessionId: string
+  botId: string
+  project: string
+  state: 'draft' | 'active' | 'closed' | 'cancelled'
+  steps: Step[]
+  createdAt: string
+  action?: 'followUp' | 'stop'
+}
+export type Snapshot = { destinations: Destination[]; plans: Plan[]; providers: Provider[] }
+export type RecordPlan = Plan & {
+  turnKey?: string
+  versions: string[]
+  // A stale worker never reissues an operation that might already have run.
+  busyUntil?: number
+  notified?: boolean
+  approvedAt?: number
+  source?: { planId: string; index: number; remote: Remote }
+}
+export const missing = () =>
+  new AppError(404, 'plugin_not_found', 'Destino ou tarefa indisponível.')
+export const conflict = () =>
+  new AppError(409, 'plugin_stale', 'A tarefa ou o acesso mudou. Confira a versão atual.')
+export const invalid = () =>
+  new AppError(400, 'plugin_invalid', 'Confira o projeto, as permissões e as etapas.')
+export const publicPlan = ({
+  id,
+  revision,
+  sessionId,
+  botId,
+  project,
+  state,
+  steps,
+  createdAt,
+  action,
+}: RecordPlan): Plan => ({
+  id,
+  revision,
+  sessionId,
+  botId,
+  project,
+  state,
+  steps,
+  createdAt,
+  ...(action ? { action } : {}),
+})
+export const publicDestination = ({
+  id,
+  name,
+  target,
+  detail,
+  grants,
+  actions,
+}: Connection): Destination => ({ id, name, target, detail, grants, actions })
+export const equalProject = (a: string, b: string) =>
+  a.normalize().toLowerCase() === b.normalize().toLowerCase()
+export const day = 86_400_000

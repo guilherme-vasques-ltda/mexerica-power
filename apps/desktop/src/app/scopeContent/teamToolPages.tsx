@@ -19,6 +19,7 @@ import { DRIVE_NAV_ITEMS } from '../../lib/teamOverviewNav'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
 import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page'
 import { renderBergaTower } from '../../mexerica/berga/TowerPage'
+import { PluginsPage } from '../../mexerica/plugins/PluginsPage'
 import { ArchivedChatsView } from '../../views/ArchivedChatsView'
 import { BrowserView } from '../../views/BrowserView'
 import { InboxView } from '../../views/InboxView'
@@ -73,6 +74,8 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
   } = ctx
 
   if (scope.kind !== 'team') return undefined
+  if (active === 'team.plugins')
+    return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
   if (active === 'team.home') return renderTeamHomePage(ctx)
 
   const drive = DRIVE_NAV_ITEMS.find((item) => item.key === active)

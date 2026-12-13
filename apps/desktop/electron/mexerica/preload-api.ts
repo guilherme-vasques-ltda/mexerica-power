@@ -20,6 +20,7 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
+import type { PluginOp } from '../../src/mexerica/plugins/contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
@@ -200,6 +201,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       }
     },
     ...storagePreloadApi,
+    mexericaPlugins: (teamId: string, op: PluginOp) =>
+      ipcRenderer.invoke('mexerica:plugins', teamId, op),
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,

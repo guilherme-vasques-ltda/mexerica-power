@@ -1,0 +1,8 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
+# Plugins preview
+
+From `apps/desktop`, run `node_modules/.bin/vite --config vite.plugins-preview.config.mjs`.
+Open `http://127.0.0.1:52388` for the editable plan or `http://127.0.0.1:52388/?page=plugins` for the Plugins page. These are the production components, PT-BR, with fictional destinations and an in-memory IPC stand-in. No real service receives any work. The form opens from **Adicionar serviço**. T3 switches to OAuth copy and removes the token field.
+
+Open http://127.0.0.1:52388/?single for one Capy task. Stop the preview process after capture.

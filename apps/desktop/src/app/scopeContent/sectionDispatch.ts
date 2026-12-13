@@ -24,6 +24,7 @@ export type ScopeSectionKey =
 const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.home',
   'team.schedule',
+  'team.plugins',
   BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',

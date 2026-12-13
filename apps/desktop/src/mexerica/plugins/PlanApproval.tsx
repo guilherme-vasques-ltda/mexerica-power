@@ -1,0 +1,156 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../../i18n'
+
+import type { Destination, Plan, PluginOp, StepInput } from './contract'
+
+export function PlanApproval({
+  plan,
+  steps,
+  setSteps,
+  destinations,
+  busy,
+  stale,
+  dirty,
+  valid,
+  run,
+}: {
+  plan: Plan
+  steps: StepInput[]
+  setSteps: (next: StepInput[]) => void
+  destinations: Destination[]
+  busy: boolean
+  stale: boolean
+  dirty: boolean
+  valid: boolean
+  run: (op: PluginOp) => void
+}) {
+  const permanent =
+    plan.action === 'stop' &&
+    steps.some(
+      (step) =>
+        destinations.find((destination) => destination.id === step.destination)?.target.provider ===
+        'devin',
+    )
+  const external = steps.some((step) => step.destination !== 'local')
+  const confirmLabel = permanent
+    ? t('Terminate permanently')
+    : plan.action === 'stop'
+      ? t('Confirm interruption')
+      : external
+        ? t('Confirm plan and send')
+        : t('Start in Mexerica')
+
+  return (
+    <>
+      {!plan.action && (
+        <div className="flex flex-wrap gap-3 text-sm text-secondary">
+          {steps.length < 6 && (
+            <button
+              disabled={busy}
+              onClick={() =>
+                setSteps([...steps, { destination: 'local', prompt: '', result: false }])
+              }
+            >
+              + {steps.length === 1 ? t('Split into steps') : t('Add step')}
+            </button>
+          )}
+          {steps.length > 1 && (
+            <button disabled={busy} onClick={() => setSteps(steps.slice(0, -1))}>
+              {t('Remove last step')}
+            </button>
+          )}
+        </div>
+      )}
+      {external && (
+        <p className="plugin-notice">
+          {t(
+            'Each service receives only the instructions shown for its step. People with access there may see them. External work may consume paid credits. Local changes are not automatically available remotely.',
+          )}
+        </p>
+      )}
+      {plan.action === 'stop' && (
+        <p className="plugin-notice">
+          {permanent
+            ? t('This permanently terminates the Devin session. It cannot be resumed.')
+            : t('Only the current work is interrupted; the service keeps its history.')}
+        </p>
+      )}
+      {!valid && (
+        <p role="alert">
+          {t('Review the instructions and choose an authorized destination before confirming.')}
+        </p>
+      )}
+      <footer className="flex flex-wrap justify-end gap-3">
+        <button
+          className="plugin-button"
+          disabled={busy}
+          onClick={() => run({ kind: 'cancel', id: plan.id, revision: plan.revision })}
+        >
+          {t('Cancel plan')}
+        </button>
+        {dirty ? (
+          <button
+            className="plugin-button primary"
+            disabled={busy || stale || !valid}
+            onClick={() => run({ kind: 'revise', id: plan.id, revision: plan.revision, steps })}
+          >
+            {t('Save changes to review')}
+          </button>
+        ) : (
+          <button
+            className="plugin-button primary"
+            disabled={busy || stale || !valid}
+            onClick={() => run({ kind: 'confirm', id: plan.id, revision: plan.revision })}
+          >
+            {confirmLabel}
+          </button>
+        )}
+      </footer>
+    </>
+  )
+}
+
+function planTitle(plan: Plan) {
+  if (plan.state !== 'draft') return t('Development plan')
+  if (plan.action === 'stop') return t('Confirm interruption')
+  if (plan.action === 'followUp') return t('Review follow-up')
+
+  return t('Review the plan')
+}
+
+export function PlanHeader({
+  plan,
+  busy,
+  run,
+}: {
+  plan: Plan
+  busy: boolean
+  run: (op: PluginOp) => void
+}) {
+  return (
+    <>
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <h3 className="text-base font-semibold">{planTitle(plan)}</h3>
+          <p className="text-sm text-secondary">
+            {plan.project} · {t('Mexerica coordinates the work and the final response.')}
+          </p>
+        </div>
+        {plan.state === 'active' && (
+          <button
+            className="plugin-button"
+            disabled={busy}
+            onClick={() => run({ kind: 'refresh', id: plan.id })}
+          >
+            {t('Refresh')}
+          </button>
+        )}
+      </header>
+      {plan.action && (
+        <p className="text-sm text-secondary">
+          {t('Target task')}: {plan.steps[0]?.remote?.id ?? '—'}
+        </p>
+      )}
+    </>
+  )
+}

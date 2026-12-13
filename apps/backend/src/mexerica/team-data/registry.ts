@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What Mexerica keeps in its own collections, and what happens to each piece when a team is
 // exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
@@ -72,6 +73,14 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...['mexerica_coding_connections', 'mexerica_coding_plans'].map((name) => ({
+    collection: name,
+    holds: 'Private coding plugin credentials, project permissions or sealed task receipts',
+    exported: false as const,
+    why: 'Personal credentials and private work do not migrate to another server',
+    eraseAccount: (userId: string) => collection(name).deleteMany({ userId }),
+    eraseTeam: (teamId: string) => collection(name).deleteMany({ teamId: sameTeam(teamId) }),
+  })),
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

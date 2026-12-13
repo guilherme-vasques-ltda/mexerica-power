@@ -6,6 +6,8 @@ import { useStableCallback } from '../../hooks/useStableCallback'
 import { t } from '../../i18n'
 import { runtimeStateOf, subscribeRuntimeStates } from '../../lib/agentRuntimeStates'
 import { runtimeTurnActive } from '../../lib/runtimeExecution'
+import { ChatPluginPlans } from '../../mexerica/plugins/ChatPlans'
+
 import { useBotChatFailure } from '../../mexerica/turn-failure/useBotChatFailure'
 import { BotWhatsappPane } from '../../mexerica/whatsapp/WhatsappPane'
 import { makeAttachmentTurn } from '../agent/panel/attachments'
@@ -262,6 +264,16 @@ export function ChannelPane({
                     onReply={detail.readOnly ? undefined : handleReply}
                   />
                 </VisualizePromptContext.Provider>
+              )}
+              {bot && botOwned && detail && !detail.readOnly && (
+                <ChatPluginPlans
+                  key={`${teamId}:${channelId}:${bot}`}
+                  teamId={teamId}
+                  sessionId={channelId}
+                  botId={bot}
+                  visible={visible}
+                  responseRevision={`${messages.length}:${messages.at(-1)?.id ?? ''}`}
+                />
               )}
             </ChatColumn>
           </div>
