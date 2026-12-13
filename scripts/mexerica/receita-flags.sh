@@ -58,7 +58,28 @@ while IFS= read -r flag; do
   fi
 done <<<"$lidas"
 
+# Todo subcomando do mexerica-admin (ou do nome antigo nuphos-admin) citado nas
+# receitas de deploy tem de existir no script. Os que a receita cita so para
+# versoes antigas ficam listados aqui, cada um com o motivo.
+declare -A admin_antigo=(
+  [remove-registered-runtimes]='so existe ate o backend 0.184.x; producao.md explica a ordem da subida'
+)
+admin_script="$root/apps/backend/scripts/nuphos-admin.ts"
+if [[ -f $admin_script ]]; then
+  # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
+  existentes="$(perl -0777 -ne 'if (/const commands[^{]*\{(.*?)\n\}/s) { my $b = $1; while ($b =~ /^\s*'"'"'?([a-z][a-z-]*)'"'"'?\s*[:,]/mg) { print "$1\n" } }' "$admin_script" | sort -u)"
+  citados="$(find "$root/deploy" -name '*.md' -print0 |
+    xargs -0 grep -ohE '\b(mexerica|nuphos)-admin [a-z][a-z-]*' 2>/dev/null | awk '{print $2}' | sort -u)"
+  while IFS= read -r cmd; do
+    [[ -z $cmd ]] && continue
+    grep -qx -- "$cmd" <<<"$existentes" && continue
+    [[ -n ${admin_antigo[$cmd]+x} ]] && continue
+    echo "comando citado na receita que nao existe no mexerica-admin: $cmd (corrija deploy/ ou ponha em admin_antigo com o motivo)"
+    faltam=$((faltam + 1))
+  done <<<"$citados"
+fi
+
 if [[ $faltam -gt 0 ]]; then
   exit 1
 fi
-echo "receita repassa as $(wc -l <<<"$lidas") flags do backend (${#fora[@]} fora de proposito)"
+echo "receita repassa as $(wc -l <<<"$lidas") flags do backend (${#fora[@]} fora de proposito) e so cita comandos do mexerica-admin que existem"
