@@ -150,7 +150,7 @@ for (const size of [1, 2, 3, 4])
 
 const MIN_PIECE = 12
 
-test('streams are kept apart: another session goes on, and its own next update releases the tail', (t) => {
+test('streams are kept apart: another session waits for its own turn to end', (t) => {
   const { masker } = masked(t)
   const sent = [
     ...masker.messages(chunk('s1', `a ${value.slice(0, 10)}`)),
@@ -215,4 +215,63 @@ test('prints already read keep masking when the file goes missing or is emptied'
   assert.equal(masker.text(value), MASK)
   assert.equal(masker.text(value), MASK)
   assert.equal(lost, 1)
+})
+
+test("a thought between two pieces of the reply does not let the reply's tail out", (t) => {
+  const { masker } = masked(t)
+  const sent = [
+    ...masker.messages(chunk('s1', `a ${value.slice(0, 10)}`)),
+    ...masker.messages(chunk('s1', 'pondering', 'agent_thought_chunk')),
+    ...masker.messages(chunk('s1', `${value.slice(10)} b`)),
+    ...masker.messages({ jsonrpc: '2.0', id: 9, result: {} }),
+  ]
+
+  assert.equal(textOf(sent), `a ${MASK} b`)
+  for (const m of sent)
+    assert.equal(JSON.stringify(m).includes(value.slice(0, 10)), false, JSON.stringify(m))
+})
+
+test('one terminal between two pieces of another does not let its tail out; its end does', (t) => {
+  const { masker } = masked(t)
+  const piece = (toolCallId, text, status) => ({
+    jsonrpc: '2.0',
+    method: 'session/update',
+    params: {
+      sessionId: 's1',
+      update: {
+        sessionUpdate: 'tool_call_update',
+        toolCallId,
+        terminal_output: text,
+        ...(status ? { status } : {}),
+      },
+    },
+  })
+  const sent = [
+    ...masker.messages(piece('A', value.slice(0, 10))),
+    ...masker.messages(piece('B', 'other tool output')),
+    ...masker.messages(piece('A', value.slice(10))),
+    ...masker.messages({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: {
+        sessionId: 's1',
+        update: { sessionUpdate: 'tool_call_update', toolCallId: 'A', status: 'completed' },
+      },
+    }),
+  ]
+  const of = (id) =>
+    sent
+      .filter(
+        (m) =>
+          m.params?.update?.toolCallId === id &&
+          typeof m.params.update.terminal_output === 'string',
+      )
+      .map((m) => m.params.update.terminal_output)
+      .join('')
+
+  assert.equal(of('A'), MASK)
+  // B's tail still waits: its tool has not ended, nor the turn.
+  assert.equal(of('B'), '')
+  sent.push(...masker.messages({ jsonrpc: '2.0', id: 2, result: {} }))
+  assert.equal(of('B'), 'other tool output')
 })

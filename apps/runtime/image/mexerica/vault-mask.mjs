@@ -309,28 +309,38 @@ export function vaultMasker(file, { onLost = () => {} } = {}) {
 
       if (!active) return [message]
       const out = []
-      const sessionId = message?.params?.sessionId
+      const session = `${String(message?.params?.sessionId)}|`
+      const update = message?.params?.update
       const stream = streamOf(message)
+      // Each stream lets out only its own tail: on its next piece, when its tool ends, or when
+      // the turn does (the prompt's response, the session going idle). Releasing another
+      // stream's tail early would let a value be put back together across streams.
+      const toolEnded =
+        update?.sessionUpdate === 'tool_call_update' &&
+        (update.status === 'completed' || update.status === 'failed')
+      const turnEnded =
+        (message?.id !== undefined && message?.method === undefined) ||
+        update?.sessionUpdate === 'turn_completed' ||
+        update?._meta?.['ai.nuphos/sessionState']?.state === 'idle'
 
       if (!stream) {
-        release(
-          active,
-          out,
-          (key) => sessionId === undefined || key.startsWith(`${String(sessionId)}|`),
-        )
+        if (turnEnded)
+          release(active, out, (key) => message?.method === undefined || key.startsWith(session))
+        else if (toolEnded)
+          release(active, out, (key) => key === `${session}terminal|${String(update.toolCallId)}`)
         out.push(deep(message, active))
 
         return out
       }
-      release(active, out, (key) => key.startsWith(`${String(sessionId)}|`) && key !== stream.key)
       const text = (held.get(stream.key)?.text ?? '') + stream.text
       const spans = spansOf(active, text)
-      const keep = Math.max(...active.map((masks) => masks.longest)) - 1
+      const keep = toolEnded ? 0 : Math.max(...active.map((masks) => masks.longest)) - 1
       let cut = Math.max(0, text.length - keep)
 
       // A value found across the cut goes out whole now.
       for (const span of spans) if (span.start < cut && span.end > cut) cut = span.end
-      held.set(stream.key, { text: text.slice(cut), with: stream.with })
+      if (cut < text.length) held.set(stream.key, { text: text.slice(cut), with: stream.with })
+      else held.delete(stream.key)
       const now = applySpans(
         text.slice(0, cut),
         spans.filter((span) => span.end <= cut),
