@@ -135,14 +135,22 @@ private fun MexericaCategoryText(@StringRes title: Int) {
 
 /** A native connector's logo: the bundled one the native list has no entry for (Slack, Discord), else the native list's. */
 @Composable
-fun MexericaConnectorLogo(provider: String, loader: ImageLoader) {
+fun MexericaConnectorLogo(provider: String, loader: ImageLoader, size: Dp = 20.dp) {
     val bundled = when (provider) {
         "slack" -> "logo-slack-light.svg"
         "discord" -> "logo-discord-light.svg"
-        else -> return ConnectorLogo(provider, loader)
+        else -> return ConnectorLogo(provider, loader, size)
     }
     AsyncImage(model = "file:///android_asset/connector-logos/$bundled", imageLoader = loader,
-        contentDescription = ConnectorCatalog.named(provider)?.title ?: provider, modifier = Modifier.size(20.dp))
+        contentDescription = ConnectorCatalog.named(provider)?.title ?: provider, modifier = Modifier.size(size))
+}
+
+/** A team connection's detail line, with GitHub's account kind in the app's language. */
+@Composable
+fun mexericaBindingDetail(row: ConnectorBinding): String? = when (row.detail.takeIf { row.provider == "github" }) {
+    "Organization" -> stringResource(R.string.mexerica_github_account_organization)
+    "User" -> stringResource(R.string.mexerica_github_account_user)
+    else -> row.detail
 }
 
 /** "More services": the rest of the catalog and its next page. */

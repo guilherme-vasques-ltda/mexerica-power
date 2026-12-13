@@ -106,6 +106,12 @@ export const waText = {
     t(
       "WhatsApp runs on the bot's computer, not on the Mexerica server. Turn that computer on to link, read and answer.",
     ),
+  hostMissingTitle: () => t('WhatsApp needs a computer with Mexerica Desktop'),
+  hostMissingBody: () =>
+    t(
+      "This Bot runs on a server runtime or on a computer that is off. WhatsApp connects only on the Bot's own computer, never on the server: move the Bot to a computer with Mexerica Desktop open, then link the number.",
+    ),
+  hostMissingWhere: () => t("Change it in Runtime, in the Bot's details."),
   loadOlder: () => t('Load older messages'),
   byBot: () => t('Bot'),
   byPhone: () => t('You (phone)'),
@@ -205,7 +211,8 @@ export const refusalText: Record<TurnRefusalReason, () => string> = {
   runtime_unpinned: () => t('Choose a Claude Code runtime for this bot'),
   runtime_unavailable: () =>
     t("This bot's runtime is not available. Check it in Settings → Computers."),
-  runtime_device: () => t('For WhatsApp, choose a cloud runtime for this bot, not this computer'),
+  runtime_device: () =>
+    t('This server cannot answer WhatsApp on a computer yet. Ask the server admin to update it.'),
   runtime_not_claude: () => t('For WhatsApp, choose a Claude Code runtime for this bot'),
   runtime_transport: () =>
     t("This bot's runtime is not available. Check it in Settings → Computers."),

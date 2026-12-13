@@ -27,7 +27,10 @@ export const inputSchema = z
 type Input = z.infer<typeof inputSchema>
 type State = 'active' | 'expired' | 'forgotten'
 
-type Entry = Pick<Grant, 'teamId' | 'target' | 'readers' | 'invited' | 'publicEpoch' | 'source'> & {
+export type NotebookEntry = Pick<
+  Grant,
+  'teamId' | 'target' | 'readers' | 'invited' | 'publicEpoch' | 'source'
+> & {
   _id: string
   conversationObjectId?: NonNullable<Grant['conversationObjectId']>
   authorId: string
@@ -44,12 +47,16 @@ type Entry = Pick<Grant, 'teamId' | 'target' | 'readers' | 'invited' | 'publicEp
   version: number
   purged?: boolean
   hybridVector?: HybridVector
-}
+  /** A project's notebook (MEP-501), read by the project; "me" is sealed by the author's device. */
+  audience?: 'project' | 'me'
+  projectId?: string
+  sealed?: true
+} & Partial<Record<'ciphertext' | 'nonce' | 'keyId' | 'alg', string>>
 
-export const entries = () => db().collection<Entry>('mexerica_notebook_entries')
+export const entries = () => db().collection<NotebookEntry>('mexerica_notebook_entries')
 let ready: Promise<unknown> | undefined
 
-function indexes() {
+export function indexes() {
   // A unique multikey index includes prior spellings and tombstones. An edit
   // cannot silently make the old assertion eligible for automatic reentry.
   ready ??= entries()
@@ -65,12 +72,12 @@ function indexes() {
   return ready
 }
 
-const normalize = (text: string) =>
+export const normalize = (text: string) =>
   text
     .normalize('NFKD')
     .replace(/[\p{Cf}\p{M}]/gu, '')
     .toLowerCase()
-const terms = (text: string) => [
+export const terms = (text: string) => [
   ...new Set(
     (normalize(text).match(/[\p{L}\p{N}]+/gu) ?? []).map(
       (word) => singularPortuguese(word) ?? word,
@@ -119,7 +126,7 @@ function hash(grant: Grant, input: Input) {
   return digest(grant.target, author, text || input.text)
 }
 
-function summary(grant: Grant, row: Entry) {
+function summary(grant: Grant, row: NotebookEntry) {
   const canManage = grant.canWrite && (grant.owner || row.authorId === grant.userId)
 
   return {
@@ -143,7 +150,7 @@ export async function search(resolve: Resolve, query = '', state: State = 'activ
 
   if (grant.source && state !== 'active') denied()
   const limit = grant.source ? 5 : 100
-  const scope = async (refresh?: boolean): Promise<Filter<Entry>> => ({
+  const scope = async (refresh?: boolean): Promise<Filter<NotebookEntry>> => ({
     ...visible(refresh ? await confirmed(resolve, grant) : grant),
     ...(state !== 'active' && !grant.owner ? { authorId: grant.userId } : {}),
     ...(state === 'forgotten'
@@ -155,7 +162,7 @@ export async function search(resolve: Resolve, query = '', state: State = 'activ
             : { $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }] }),
         }),
   })
-  const found = await searchHybrid<Entry>({
+  const found = await searchHybrid<NotebookEntry>({
     collection: entries(),
     scope,
     viewer: JSON.stringify([grant.teamId, grant.userId]),
@@ -211,7 +218,7 @@ export async function create(resolve: Resolve, input: Input) {
   await indexes()
 
   return commit(resolve, async (grant, session) => {
-    const row: Entry = {
+    const row: NotebookEntry = {
       _id: randomUUID(),
       teamId: grant.teamId,
       target: grant.target,
@@ -265,7 +272,7 @@ export async function change(
       return { ok: true }
     }
     const meta = { updatedAt: new Date(), editorId: grant.userId }
-    let update: UpdateFilter<Entry>
+    let update: UpdateFilter<NotebookEntry>
 
     if (action === 'forget') {
       if (before.forgottenAt) conflict()

@@ -48,7 +48,7 @@ export async function startSecondComputer(
 
   mkdirSync(agentHome, { recursive: true })
   mkdirSync(dirname(cliConfig), { recursive: true })
-  writeFileSync(cliConfig, `token: ${token}\n`, { mode: 0o600 })
+  writeFileSync(cliConfig, `token: ${token}\napi: ${apiUrl}\n`, { mode: 0o600 })
   writeFileSync(
     join(agentHome, 'device-identity.json'),
     JSON.stringify({ deviceId, label, createdAt: new Date().toISOString() }),

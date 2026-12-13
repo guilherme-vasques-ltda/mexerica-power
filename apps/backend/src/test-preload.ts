@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { configureTurnRunner } from '@/lib/agent/turn-runner'
+
 // Global bun-test preload (bunfig.toml [test].preload) — runs before ANY test
 // file or module is loaded, so env-derived singletons like @/config freeze
 // with these values regardless of which test file happens to import them
@@ -50,3 +52,22 @@ process.env.MEXERICA_CLI_INSTALL_URL ??= 'https://unit-test.mexerica.app/install
 // The Nuphos reaction suites run with reactions on, as upstream ships them; the
 // Mexerica gate and the off state are tested with their own flags.
 process.env.MEXERICA_REACTIONS ??= 'true'
+// The same for files on an agent's question; the off state is tested in mexerica/decision-files.
+process.env.MEXERICA_DECISION_FILES ??= 'true'
+
+// Tests can use real operations without starting index-app. Resolve individual
+// implementations lazily so preloading does not import routes or freeze config.
+configureTurnRunner({
+  runAgentForTrigger: async (...args) =>
+    (await import('@/routes/agent/trigger-run')).runAgentForTrigger(...args),
+  launchQueuedChatTurn: async (...args) =>
+    (await import('@/routes/agent/session-queue-turn')).launchQueuedChatTurn(...args),
+  admitChannelTurn: async (...args) =>
+    (await import('@/routes/agent/run-registry')).admitChannelTurn(...args),
+  claimAgentRunOrEnqueue: async (...args) =>
+    (await import('@/routes/agent/claim-or-enqueue')).claimAgentRunOrEnqueue(...args),
+  claimAgentRunForSession: async (...args) =>
+    (await import('@/lib/agent/run-admission')).claimAgentRunForSession(...args),
+  hasActiveAgentRunForSession: async (...args) =>
+    (await import('@/lib/agent/run-admission')).hasActiveAgentRunForSession(...args),
+})

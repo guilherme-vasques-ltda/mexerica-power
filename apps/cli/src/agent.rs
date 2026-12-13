@@ -202,18 +202,60 @@ async fn fetch() -> Result<PathBuf> {
         return Ok(dir);
     }
 
-    // No release carries this runtime yet, so there is no default place to fetch it from.
-    let base = std::env::var("NUPHOS_DOWNLOAD_URL").map_err(|_| {
-        anyhow!("no local runtime is published for this build yet; set NUPHOS_DOWNLOAD_URL to a mirror of the release assets, or NUPHOS_LOCAL_RUNTIME_DIR to a runtime built from source")
-    })?;
+    let base = runtime_base(std::env::var("NUPHOS_DOWNLOAD_URL").ok());
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
-    let checksum = get(format!("{base}/{asset}.sha256")).await?;
-    let archive = get(format!("{base}/{asset}")).await?;
-    let expected = String::from_utf8_lossy(&checksum).split_whitespace().next().unwrap_or_default().to_string();
+    let client = crate::update::client()?;
+    let checksum = get_release(&client, &format!("{base}/{asset}.sha256"), LINE_MAX_BYTES).await?;
+    let signature = get_release(&client, &format!("{base}/{asset}.sha256.sig"), LINE_MAX_BYTES).await?;
+    let expected = runtime_checksum(&crate::update::release_key(), &asset, &checksum, &signature)?;
+    let archive = get_release(&client, &format!("{base}/{asset}"), RUNTIME_MAX_BYTES).await?;
     unpack(&archive, &expected, &asset, &root, &dir, &[])?;
     std::fs::write(dir.join(".version"), VERSION)?;
     Ok(dir)
+}
+
+/// Where this CLI version's runtime is published (`v<version>/` beside its archives), or a mirror
+/// of those files.
+fn runtime_base(mirror: Option<String>) -> String {
+    mirror.filter(|url| !url.is_empty()).unwrap_or_else(|| format!("{}/v{VERSION}", crate::update::DOWNLOADS))
+}
+
+/// The SHA-256 the runtime's `.sha256` names, only when the release key signed that file as this
+/// version's: the runtime runs as the person, so a mirror or the site alone cannot change it.
+fn runtime_checksum(key: &[u8], asset: &str, checksum: &[u8], signature: &[u8]) -> Result<String> {
+    if !crate::update::signed_by(key, &format!("cli/v{VERSION}/{asset}.sha256"), checksum, signature) {
+        bail!("the checksum of {asset} is not signed with the Mexerica release key");
+    }
+    crate::update::named_checksum(checksum)
+}
+
+/// The most the runtime archive may be.
+const RUNTIME_MAX_BYTES: usize = 1024 * 1024 * 1024;
+/// The most its checksum or signature file may be: one line each.
+const LINE_MAX_BYTES: usize = 64 * 1024;
+
+/// A release file, read over HTTPS from exactly `url` (no redirect, as `update.rs` reads them)
+/// and refused once it passes `max` bytes.
+async fn get_release(client: &reqwest::Client, url: &str, max: usize) -> Result<Vec<u8>> {
+    let response = client.get(url).send().await.and_then(|r| r.error_for_status());
+    let mut response = response.with_context(|| format!("could not download {url}"))?;
+    if response.content_length().is_some_and(|len| len > max as u64) {
+        bail!("{url} is larger than {max} bytes");
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.context("download interrupted")? {
+        append_within(&mut bytes, &chunk, max).with_context(|| format!("{url} is larger than {max} bytes"))?;
+    }
+    Ok(bytes)
+}
+
+fn append_within(bytes: &mut Vec<u8>, chunk: &[u8], max: usize) -> Result<()> {
+    if bytes.len() + chunk.len() > max {
+        bail!("over {max} bytes");
+    }
+    bytes.extend_from_slice(chunk);
+    Ok(())
 }
 
 async fn get(url: String) -> Result<Vec<u8>> {
@@ -257,7 +299,9 @@ fn unpack(archive: &[u8], expected: &str, asset: &str, root: &Path, dir: &Path, 
 mod tests {
     use sha2::{Digest, Sha256};
 
-    use super::{fetched_node, node_asset, unpack};
+    use super::{
+        append_within, fetched_node, get_release, node_asset, runtime_base, runtime_checksum, unpack, VERSION,
+    };
 
     const SUMS: &str = "\
 1111  node-v22.21.1-darwin-arm64.tar.gz
@@ -267,6 +311,64 @@ mod tests {
 5555  node-v22.21.1-linux-x64-musl.tar.gz
 6666  node-v22.21.1-win-x64.zip
 ";
+
+    #[test]
+    fn fetches_the_runtime_from_this_versions_release_unless_a_mirror_is_named() {
+        assert_eq!(runtime_base(None), format!("https://download.mexerica.app/cli/v{VERSION}"));
+        assert_eq!(runtime_base(Some(String::new())), format!("https://download.mexerica.app/cli/v{VERSION}"));
+        assert_eq!(runtime_base(Some("https://mirror.test/cli".into())), "https://mirror.test/cli");
+    }
+
+    #[test]
+    fn trusts_only_a_runtime_checksum_the_release_key_signed_for_this_version() {
+        use base64::Engine as _;
+        use ring::signature::KeyPair as _;
+        let rng = ring::rand::SystemRandom::new();
+        let pair = ring::signature::Ed25519KeyPair::from_pkcs8(
+            ring::signature::Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref(),
+        )
+        .unwrap();
+        let other = ring::signature::Ed25519KeyPair::from_pkcs8(
+            ring::signature::Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref(),
+        )
+        .unwrap();
+        let key = pair.public_key().as_ref();
+        let asset = "nuphos-agent-linux-x64.tar.gz";
+        let sum = format!("{}  {asset}\n", "ab".repeat(32));
+        let sign = |by: &ring::signature::Ed25519KeyPair, name: &str, body: &str| {
+            let message = [format!("mexerica-release:{name}\n").as_bytes(), body.as_bytes()].concat();
+            base64::engine::general_purpose::STANDARD.encode(by.sign(&message).as_ref()).into_bytes()
+        };
+        let name = format!("cli/v{VERSION}/{asset}.sha256");
+
+        assert_eq!(runtime_checksum(key, asset, sum.as_bytes(), &sign(&pair, &name, &sum)).unwrap(), "ab".repeat(32));
+        // Another version's checksum, another key, another body or no signature are refused.
+        let old = format!("cli/v0.0.1/{asset}.sha256");
+        assert!(runtime_checksum(key, asset, sum.as_bytes(), &sign(&pair, &old, &sum)).is_err());
+        assert!(runtime_checksum(key, asset, sum.as_bytes(), &sign(&other, &name, &sum)).is_err());
+        let tampered = format!("{}  {asset}\n", "cd".repeat(32));
+        assert!(runtime_checksum(key, asset, tampered.as_bytes(), &sign(&pair, &name, &sum)).is_err());
+        assert!(runtime_checksum(key, asset, sum.as_bytes(), b"").is_err());
+        // The real release key did not sign a checksum made up here.
+        let release = crate::update::release_key();
+        assert!(runtime_checksum(&release, asset, sum.as_bytes(), &sign(&pair, &name, &sum)).is_err());
+    }
+
+    #[test]
+    fn stops_reading_a_release_file_past_its_limit() {
+        let mut bytes = Vec::new();
+        append_within(&mut bytes, b"abc", 5).unwrap();
+        append_within(&mut bytes, b"de", 5).unwrap();
+        assert!(append_within(&mut bytes, b"f", 5).is_err());
+        assert_eq!(bytes, b"abcde");
+    }
+
+    #[tokio::test]
+    async fn reads_release_files_only_over_https() {
+        let client = crate::update::client().unwrap();
+        let refused = get_release(&client, "http://download.mexerica.app/cli/latest", 1024).await;
+        assert!(refused.is_err());
+    }
 
     #[test]
     fn picks_this_platforms_tar_gz() {

@@ -2,6 +2,7 @@
 // question is resolved, the person's reply is recorded where it was asked, and
 // the asking agent is woken with the card and the answer, as a Trigger fire is.
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 
 import { randomUUID } from 'node:crypto'
 
@@ -9,14 +10,14 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
 
-import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
+import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { systemSender } from './message-metadata'
 import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
 import type { AgentConversation } from './db'
-import type { Actor, DecisionAnswer } from './decision-channel-reply'
 import type { InputRequest } from './db/pending-decision'
+import type { Actor, DecisionAnswer } from './decision-channel-reply'
 
 export type { DecisionAnswer }
 
@@ -143,7 +144,15 @@ export async function answerDecision(args: {
   const answer = withHandBack(request, await chatConnect.closeAnswer(args, asked, notice))
 
   if (args.verifiedChatConnect) await chatConnect.deliver(args, () => import('./conversation-turn'))
-  else await wakeAsker(conversation, asked, teamId, notice(answer))
+  // Only the original conversation may see the full card. Related conversations and
+  // the model still receive only the excerpt in the notice.
+  else
+    await wakeAsker(conversation, asked, teamId, notice(answer), {
+      body: ownBody(asked.body, asked.questions),
+      options: asked.questions?.length
+        ? asked.questions.map((q) => q.options ?? [])
+        : [asked.options ?? []],
+    })
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
@@ -209,6 +218,7 @@ async function wakeAsker(
   request: InputRequest,
   teamId: string,
   notice: string,
+  answeredCard?: { body?: string; options: string[][] },
 ) {
   const { startConversationTurn } = await import('./conversation-turn')
   const { run } = await startConversationTurn(
@@ -223,7 +233,7 @@ async function wakeAsker(
     conversation,
     notice,
     'agent.resource',
-    systemSender(SENDER, 'Nuphos'),
+    { ...systemSender(SENDER, 'Nuphos'), ...(answeredCard ? { answeredCard } : {}) },
   ).catch(async (error: unknown) => {
     await reopenInputRequest(conversation.sessionId, conversation.userId, request)
     throw error
