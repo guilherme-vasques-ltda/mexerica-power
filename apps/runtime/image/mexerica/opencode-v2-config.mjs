@@ -20,7 +20,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 /** Refusals that say what is wrong; anything else is reported as an unreadable configuration. */
 export class OpenCodeConfigRefusal extends Error {}
 
-/** False only for a CLI that reports major version 2 or later; an unknown version keeps --pure. */
+/** True only for a CLI that reports a major version below 2; an unknown version is taken as 2.x. */
 export async function openCodeAcceptsPure(executable, env, run = runFile) {
   const cmd = cmdShell(executable, ['--version'])
   try {
@@ -31,9 +31,9 @@ export async function openCodeAcceptsPure(executable, env, run = runFile) {
       windowsHide: true,
     })
 
-    return !(Number(/(\d+)\.\d+\.\d+/u.exec(stdout)?.[1]) >= 2)
+    return Number(/(\d+)\.\d+\.\d+/u.exec(stdout)?.[1]) < 2
   } catch {
-    return true
+    return false
   }
 }
 
