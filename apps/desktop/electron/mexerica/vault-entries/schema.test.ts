@@ -6,10 +6,11 @@ import {
   FIELDS,
   MAX_ENTRY_BYTES,
   botLabel,
+  canonicalJson,
   checkEntry,
   maskedValues,
-  siteOrigin,
 } from './schema.ts'
+import { siteOrigin } from './site.ts'
 
 import type { Entry } from './schema.ts'
 
@@ -21,6 +22,7 @@ type Vector = {
   errors?: { field: string; code: string }[]
   botLabel?: unknown
   masked?: unknown
+  canonicalBytes?: number
 }
 const { today, maxEntryBytes, vectors } = JSON.parse(
   readFileSync(new URL('./vectors.json', import.meta.url), 'utf8'),
@@ -28,6 +30,7 @@ const { today, maxEntryBytes, vectors } = JSON.parse(
 
 test('the vectors every client checks against', async (t) => {
   assert.equal(maxEntryBytes, MAX_ENTRY_BYTES)
+  assert.ok(vectors.some((v) => v.ok && v.canonicalBytes === MAX_ENTRY_BYTES))
   for (const vector of vectors)
     await t.test(vector.name, () => {
       const checked = checkEntry(vector.input, today)
@@ -39,6 +42,7 @@ test('the vectors every client checks against', async (t) => {
       assert.deepEqual(checkEntry(checked.entry, today), checked)
       if (vector.botLabel) assert.deepEqual(botLabel(checked.entry), vector.botLabel)
       if (vector.masked) assert.deepEqual(maskedValues(checked.entry), vector.masked)
+      assert.equal(Buffer.byteLength(canonicalJson(checked.entry), 'utf8'), vector.canonicalBytes)
     })
 })
 
@@ -66,18 +70,6 @@ test('no masked field reaches a Bot label', () => {
     )
     for (const field of Object.keys(label.fields)) assert.ok(!masked.has(field), vector.name)
   }
-})
-
-test('an entry over 64 KiB is refused whole, never cut', () => {
-  const key = 'k'.repeat(MAX_ENTRY_BYTES)
-
-  assert.deepEqual(checkEntry({ v: 1, type: 'api_key', title: 'Big', fields: { key } }, today), {
-    ok: false,
-    errors: [{ field: '', code: 'too_large' }],
-  })
-  const fits = 'k'.repeat(MAX_ENTRY_BYTES - 200)
-
-  assert.ok(checkEntry({ v: 1, type: 'api_key', title: 'Big', fields: { key: fits } }, today).ok)
 })
 
 test('a site is only ever its origin', () => {

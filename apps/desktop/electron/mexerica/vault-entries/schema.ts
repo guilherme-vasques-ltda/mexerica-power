@@ -5,10 +5,25 @@
 // A field is either `bot` (shown on the person's devices and, once the item is shared with a
 // computer, the label a Bot sees: the site's origin, the login, the username) or `masked` (never
 // sent to the AI, shown only when the person reveals that one field). Owner's decision 13/12/2026.
+//
+// The alias, when the person sets one, is the name a Bot sees for the item (owner's decision): it
+// is in botLabel, and the screens that create or edit an entry say so next to it ("this name is
+// shown to the Bot"). The title never leaves the person's devices.
+//
+// `v` is 2: an item saved before typed entries holds a bare value (format 1, "legacy"), so a body
+// that says v 2 is a typed entry and nothing else. A legacy value that happens to be JSON, even
+// one with a `v`, is never read as an entry.
 
-export const ENTRY_VERSION = 1
+import { checkFile } from './file.ts'
+import { siteOrigin } from './site.ts'
+
+import type { FileRef } from './file.ts'
+
+export { FILE_MIMES, MAX_FILE_BYTES } from './file.ts'
+export type { FileRef } from './file.ts'
+
+export const ENTRY_VERSION = 2
 export const MAX_ENTRY_BYTES = 64 * 1024
-export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
 export const ENTRY_TYPES = ['site', 'api_key', 'login', 'document', 'identity', 'note'] as const
 export type EntryType = (typeof ENTRY_TYPES)[number]
@@ -52,10 +67,6 @@ export const FIELDS: Record<EntryType, readonly FieldSpec[]> = {
   note: [f('text', 'masked', 'multiline', true)],
 }
 
-/** The file a document holds: encrypted apart, under its own key, by reference only. */
-export type FileRef = { object: string; name: string; mime: string; size: number; key: string }
-export const FILE_MIMES = ['application/pdf', 'image/jpeg', 'image/png'] as const
-
 export type Entry = {
   v: typeof ENTRY_VERSION
   type: EntryType
@@ -74,23 +85,21 @@ const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
 const CONTROL_OR_NEWLINE = /[\u0000-\u001F\u007F]/
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const PHONE = /^\+?[\d\s().-]{3,30}(?:\s*(?:x|ext\.?|ramal)\s*\d{1,6})?$/i
-const BASE64_KEY = /^[A-Za-z0-9+/]{43}=$/
+
+const ENTRY_KEYS = new Set(['v', 'type', 'title', 'alias', 'fields', 'file'])
+// A lone UTF-16 surrogate has no UTF-8 form: Swift and Kotlin could not hold the same text.
+const LONE_SURROGATE = /[\uD800-\uDFFF]/u
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The site's origin only: https, no user or password; path, query and fragment are dropped. */
-export function siteOrigin(input: string): string | null {
-  let url: URL
-
-  try {
-    url = new URL(input.trim())
-  } catch {
-    return null
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || !url.hostname) return null
-
-  return url.origin
+/**
+ * The text an entry is measured by: at most 64 KiB of its UTF-8 bytes. Keys in the order of Entry
+ * and FIELDS, no whitespace, strings escaped only for `"`, `\` and U+0000 to U+001F, as
+ * JSON.stringify does. vectors.json spells the same rule for the other clients.
+ */
+export function canonicalJson(entry: Entry): string {
+  return JSON.stringify(entry)
 }
 
 function realDate(value: string): boolean {
@@ -124,39 +133,12 @@ function checkField(spec: FieldSpec, raw: string, today: string): FieldResult {
     case 'phone':
       return PHONE.test(value) ? { value } : { error: 'invalid_phone' }
     case 'multiline':
-      return CONTROL.test(raw) ? { error: 'control_character' } : { value: raw }
+      return CONTROL.test(raw) ? { error: 'control_character' } : { value: raw.normalize('NFC') }
     case 'text':
-      return CONTROL_OR_NEWLINE.test(value) ? { error: 'control_character' } : { value }
+      return CONTROL_OR_NEWLINE.test(value)
+        ? { error: 'control_character' }
+        : { value: value.normalize('NFC') }
   }
-}
-
-const validObject = (object: unknown): object is string =>
-  typeof object === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(object)
-const validFileName = (name: unknown): name is string =>
-  typeof name === 'string' &&
-  name.trim().length > 0 &&
-  name.length <= 255 &&
-  !CONTROL_OR_NEWLINE.test(name)
-const validMime = (mime: unknown): mime is string =>
-  typeof mime === 'string' && (FILE_MIMES as readonly string[]).includes(mime)
-const validSize = (size: unknown): size is number =>
-  typeof size === 'number' && Number.isInteger(size) && size >= 1 && size <= MAX_FILE_BYTES
-const validKey = (key: unknown): key is string => typeof key === 'string' && BASE64_KEY.test(key)
-
-function checkFile(file: unknown): FileRef | null {
-  if (!isRecord(file)) return null
-  const { object, name, mime, size, key } = file
-
-  if (
-    !validObject(object) ||
-    !validFileName(name) ||
-    !validMime(mime) ||
-    !validSize(size) ||
-    !validKey(key)
-  )
-    return null
-
-  return { object, name: name.trim(), mime, size, key }
 }
 
 /** Code points, the same count Swift's unicodeScalars and Kotlin's codePointCount give. */
@@ -171,6 +153,11 @@ function labelError(value: string, max: number): string | null {
 }
 
 function checkLabel(field: string, input: unknown, max: number, errors: EntryError[]) {
+  if (typeof input === 'string' && LONE_SURROGATE.test(input)) {
+    errors.push({ field, code: 'invalid_text' })
+
+    return
+  }
   const value = typeof input === 'string' ? input.normalize('NFC').trim() : ''
   const code = labelError(value, max)
 
@@ -187,6 +174,7 @@ function checkAlias(type: EntryType, input: unknown, errors: EntryError[]) {
 
 function checkOne(spec: FieldSpec, raw: unknown, today: string): FieldResult | null {
   if (raw === undefined) return null
+  if (typeof raw === 'string' && LONE_SURROGATE.test(raw)) return { error: 'invalid_text' }
   const checked = typeof raw === 'string' ? checkField(spec, raw, today) : { error: 'not_a_string' }
 
   return 'value' in checked && checked.value.trim().length === 0 ? null : checked
@@ -242,7 +230,9 @@ export function checkEntry(input: unknown, today: string): Checked {
   const type = input.type as EntryType
 
   if (!(ENTRY_TYPES as readonly unknown[]).includes(type)) return refused('type', 'unknown_type')
-  const errors: EntryError[] = []
+  const errors: EntryError[] = Object.keys(input)
+    .filter((key) => !ENTRY_KEYS.has(key))
+    .map((field) => ({ field, code: 'unknown_field' }))
   const title = checkLabel('title', input.title, 80, errors)
   const alias = checkAlias(type, input.alias, errors)
   const fields = checkFields(type, input.fields, today, errors)
@@ -258,7 +248,7 @@ export function checkEntry(input: unknown, today: string): Checked {
     ...(file ? { file } : {}),
   }
 
-  if (Buffer.byteLength(JSON.stringify(entry), 'utf8') > MAX_ENTRY_BYTES)
+  if (Buffer.byteLength(canonicalJson(entry), 'utf8') > MAX_ENTRY_BYTES)
     return refused('', 'too_large')
 
   return { ok: true, entry }
