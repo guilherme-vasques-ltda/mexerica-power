@@ -177,11 +177,10 @@ test('a window without the preload API treats usage data as off', async () => {
   await settle()
   Object.assign(dom, { api: undefined })
   requests.length = 0
-  try {
-    analytics.initAnalytics()
-    await use(analytics)
-    assert.deepEqual(requests, [])
-  } finally {
-    Object.assign(dom, { api })
-  }
+  analytics.initAnalytics()
+  await use(analytics)
+  const sentWithoutApi = [...requests]
+
+  Object.assign(dom, { api })
+  assert.deepEqual(sentWithoutApi, [])
 })
