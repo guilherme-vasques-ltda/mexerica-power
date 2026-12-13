@@ -1,14 +1,22 @@
 ---
 type: operations
 title: Releases and distribution
-description: How each Nuphos component is versioned and released — per-component tags, dispatch-from-main release workflows gated by a merge-queue provenance check, protected release environments, and what Desktop, Backend, Runtime, CLI, iOS and Android releases publish.
+description: How each Mexerica component is versioned and released — per-component tags, dispatch-from-main release workflows gated by a merge-queue provenance check, protected release environments, and what Desktop, Backend, Runtime, CLI, iOS and Android releases publish.
 tags: [operations, releases, ci, provenance, signing]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-faf9b23d544f7b940f16665f
+    resource: repo://apps/backend/Dockerfile
+  - id: openwiki-source-33984bff61222b388cee423e
+    resource: repo://apps/backend/package.json
+  - id: openwiki-source-61b70127d256bcefaa5382c7
+    resource: repo://apps/cli/Cargo.toml
+  - id: openwiki-source-bd419873501c28f93dc23d21
+    resource: repo://apps/desktop/package.json
+  - id: openwiki-source-9c844a9300bc4b496cfc2bb9
+    resource: repo://apps/runtime/package.json
   - id: openwiki-source-850ce4df05017c059ef1c57e
     resource: repo://docs/releases.md
   - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
@@ -20,6 +28,8 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Releases and distribution
 
+> **Scope:** the following describes inherited release definitions, not a list of active deployments. In this fork the Android artifact job and provenance check are separate from store publication. Check workflow status and published artifacts before assuming a tag shipped. Desktop, backend, runtime, CLI and iOS release definitions can be disabled independently.
+
 Each component has its own version in its `package.json` and its own tag.
 Release workflows publish software for download, self-hosting, TestFlight or app
 stores; they do **not** deploy the hosted service, which is managed separately
@@ -28,11 +38,11 @@ stores; they do **not** deploy the hosted service, which is managed separately
 | Component | Version file                | Tag              | Workflow              | Publishes                                                                                         |
 | --------- | --------------------------- | ---------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
 | Desktop   | `apps/desktop/package.json` | `vX.Y.Z`         | `release-desktop.yml` | macOS (arm64, x64, signed + notarized), Windows and Linux AppImage (x64, arm64), update manifests |
-| Backend   | `apps/backend/package.json` | `backend-vX.Y.Z` | `release-backend.yml` | `ghcr.io/nuphos/backend:vX.Y.Z` for amd64 and arm64, signed                                       |
+| Backend   | `apps/backend/package.json` | `backend-vX.Y.Z` | `release-backend.yml` | `backend container` for amd64 and arm64, signed                                                   |
 | CLI       | `apps/cli`                  | `cli-vX.Y.Z`     | `release-cli.yml`     | macOS and Linux binaries for the install script                                                   |
 | iOS       | `apps/ios/package.json`     | `ios-vX.Y.Z`     | `release-ios.yml`     | TestFlight (External Beta) and App Store submission                                               |
 | Android   | `apps/android/package.json` | `android-vX.Y.Z` | `android-release.yml` | signed AAB to Google Play                                                                         |
-| Runtime   | `apps/runtime/package.json` | `runtime-vX.Y.Z` | `runtime-release.yml` | `ghcr.io/nuphos/runtime` images per provider                                                      |
+| Runtime   | `apps/runtime/package.json` | `runtime-vX.Y.Z` | `runtime-release.yml` | `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` images per provider                             |
 
 ## The release procedure
 
@@ -95,5 +105,13 @@ release objects. External pull requests never run release workflows.
   workflow tag `runtime-vX.Y.Z` and publish every provider. Each provider gets a
   semantic tag (`X.Y.Z-<provider>`) and a revision tag naming the monorepo commit
   (`commit-<sha>-<provider>`); gateway-only base images are tagged by the git tree
-  of `openab/`, so they change only with the gateway source. Nuphos pins runtimes
+  of `openab/`, so they change only with the gateway source. Mexerica pins runtimes
   by **immutable digest**, never by tag. See [Runtime image](../runtime/runtime-image.md).
+
+## Checking an import
+
+A source import is not a release. For example, the Desktop 0.167 import was
+followed by 0.168.0 in the source tree. Read each component's own version
+file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
+to the server or runtime. Check contract changes against older clients and
+self-hosted servers before publishing.

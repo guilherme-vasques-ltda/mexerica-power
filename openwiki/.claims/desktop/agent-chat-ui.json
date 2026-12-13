@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a25ebfd7eba29dbe7bb930eae8201795b70063ed31f6f60ece1d77aa2efcf4f0",
+  "pageVersion": "sha256:ffc3f17d8a3b79af8fcb0f65b48ae01ad5b1ef5687c907662dfd51f37999b7ee",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L16-L56",
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L17-L57",
           "version": "repo-lines-v1:sha256:071108c53c17d58f5874d7b9ca29008cce18cfc38e7697fdfbd2800aa5b4ff69:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
         }
       ]
@@ -17,7 +17,7 @@
       "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L255-L265",
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L275-L285",
           "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -27,7 +27,7 @@
       "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L70-L80",
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L72-L82",
           "version": "repo-lines-v1:sha256:bf34790db0e082c029a36c734c0967119c6d3e1ff0b7b4c6a6e5ae3da571a4ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNjdiYjNkYTNjMzU4NDZhZWEzMWM3NjRiN2E0NmNjMmYzMTY0NGQ3MWY1MzQ4YjhhNzdhOTdlYjBlNjlmMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2E4ZGVjZjFmMDJkZWEzYjI5NDhjNjdhZDk1NDVkY2JlMDg1YTc0ZTI1M2I3NTBmNGYxOTIwZjQ1ZGY4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjA1MTJhMzNjZmExMGM5NDgzYTljMzRkZmI2NDNlMjdlNTM5YmJkZjJkYzJmYjg1MmIxZWMzN2RmNDIyYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNmJlZTQxZjRjMjgzM2M1NmY2ZjFlOTI3NjY2NmE4NjA3YmM2NGM5YzI5ODliNzY0YTUyMjk5YTNmYjI2MDkifQ"
         }
       ]
@@ -37,7 +37,7 @@
       "statement": "Chat stream reconnects use exponential backoff from 500 ms to 5 s with at most 20 attempts.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L9-L11",
+          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L10-L12",
           "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVlZWY3OGRjZTdmMzA3YzU5YjEwMTllYTAwYjM0NWFlZmZhNjY3ZmZkOTQ1MTRmYThkN2Y3MjcyNTM5YzIwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
         }
       ]
@@ -64,11 +64,29 @@
     },
     {
       "id": "claim_224a9597725949c291bcb6ab2780d1b8",
-      "statement": "Desktop supports English, Traditional Chinese, Simplified Chinese, Japanese, Korean, Thai, Indonesian and Spanish.",
+      "statement": "Desktop language options include Brazilian Portuguese and French.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/i18n/languages.ts#L4-L13",
-          "version": "repo-lines-v1:sha256:63bc48788f2257052f677675625a251e4c558aa5aecf43e7cf3ce45e3498fb11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZmVhNzc3ZGJiODRlZTcwOTZjODhkYjA5ZmQxMmI1NjI1ZmJhNGI4YzhjY2E2M2ZhYTYyZTljNTBmZTc2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MWU5MTk1MzAyMmZiMjBlNTA0ZTg1MjFmOWJiZmJhNTE4Y2VmZTNmNTYwODA0NzU5ZWY1MjczYTY1NTk4ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZmExNGExMDc2MDRmNjMxODBlZDNjYzU2ZDViZWY0MmE5ZTFjNGZjMzE4ZTViM2VhOTIyZGUwZWNmMjAyNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZGU2NDFjNmRlMDlkZmQ1MDU2ZTE2MmU2ZGQ0NzZiZjRjYjk2YWY4MTVjYTNmOWQ0MzY1YzM0ODc0YjkzYWEifQ"
+          "resource": "repo://apps/desktop/src/i18n/languages.ts",
+          "version": "repo-file-v1:sha256:287e0d3051f5c3e8b586cb1f217d05711cde02e9e505859bcb437968ddf7c85c"
+        }
+      ]
+    },
+    {
+      "id": "claim_11503c6df3019a0209b9c977e464fcb7",
+      "statement": "A post may reference several objects. Desktop lists pending questions accessible to the viewer first, then overdue tasks, then the rest in their original order. Three are visible before expansion. Changes to referenced objects refresh their state without requiring the author to post a new message.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/entity-refs/order.ts",
+          "version": "repo-file-v1:sha256:3ad31bac4b13e80d991e68728f505f3e26c796ec6b75259f2ccc90abddf6d2e0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx",
+          "version": "repo-file-v1:sha256:39dcb11321569bbf421582bfd56e524a104e952819e2208d54b4acd81234dc73"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/entity-ref-changes.ts",
+          "version": "repo-file-v1:sha256:0695248511c59bf0141007db96a1c6cb497cd8ebf614db4d4e26c9bf74bac30d"
         }
       ]
     }

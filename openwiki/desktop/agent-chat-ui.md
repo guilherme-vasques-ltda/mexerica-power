@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-90b58fe5937b1359cf5ddafd
+    resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
@@ -21,6 +23,10 @@ sources:
     resource: repo://apps/desktop/src/i18n/languages.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
+  - id: openwiki-source-59dabadd2d214f52b944d88c
+    resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
+  - id: openwiki-source-327745052834d3f4243d3da4
+    resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -101,7 +107,7 @@ per account (`workspacePersistence.ts`).
 - **Components**: prefer Base UI (`@base-ui/react`), then existing components in
   `src/components/ui/`. Native controls are never restyled in a view — dropdowns
   use `AppSelect`, toggles `Switch`, actions `Button`, dialogs `Modal`;
-  `primitiveGuard.test.ts` fails CI on a raw `<select>`, `role="switch"` or a
+  `primitiveGuard.test.ts` fails on a raw `<select>`, `role="switch"` or a
   filled rounded `<button>`.
 - **Errors**: user-facing errors go through the global toast
   (`src/components/ui/toast.ts`), never inline. Caught errors use
@@ -118,5 +124,12 @@ per account (`workspacePersistence.ts`).
   (agent SSE, WebSockets, Kubernetes watches, terminals) and local IPC stay
   outside the query cache.
 - **i18n** (`src/i18n/`): English plus Traditional and Simplified Chinese,
-  Japanese, Korean, Thai, Indonesian and Spanish. The mobile apps reuse these
+  Japanese, Korean, Thai, Indonesian, Spanish, Brazilian Portuguese and French. The mobile apps reuse these
   translations.
+
+## Live cards in channel posts
+
+A post may reference several objects. Desktop lists pending questions accessible
+to the viewer first, then overdue tasks, then the rest in their original order.
+Three are visible before expansion. Changes to referenced objects refresh their
+state without requiring the author to post a new message.

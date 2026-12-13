@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Conversations, messages and turns
-description: The Nuphos conversation model (owner, participants, access, archive), how POST /agent/chat admits a message as a running turn or queues it, how runs are streamed and re-attached, how decisions and approvals wait, and how idle conversations are archived.
+description: The Mexerica conversation model (owner, participants, access, archive), how POST /agent/chat admits a message as a running turn or queues it, how runs are streamed and re-attached, how decisions and approvals wait, and how idle conversations are archived.
 tags: [backend, conversations, turns, queue, streaming]
 verified:
   - by: openwiki/0.9.0
@@ -17,10 +17,18 @@ sources:
     resource: repo://apps/backend/src/lib/agent/pending-messages.ts
   - id: openwiki-source-ba12308d700629e537f6e474
     resource: repo://apps/backend/src/lib/agent/run-admission.ts
+  - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
+  - id: openwiki-source-baee66008cd0f76c2b37f676
+    resource: repo://apps/cli/src/config.rs
+  - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
+    resource: repo://apps/desktop/src/lib/permissionMode.ts
+  - id: openwiki-source-c2136518ab15313b5e1a09d6
+    resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -130,7 +138,7 @@ Turn phases are appended as frames (`saving-turn`, `connecting-model`,
 ## Decisions and approvals
 
 A turn can wait for a person: tool permission requests, permission grants,
-client-side tools that run in Desktop, and approval cards a Nuphos tool shows
+client-side tools that run in Desktop, and approval cards a Mexerica tool shows
 (`PreviewWaitKind` in `lib/claude-code-preview/decision-waiter.ts`). Blocking
 requests live in OpenAB; Redis holds only the index that routes a wait to its
 runtime, never a pending flag or decision payload. Agents also ask questions with
@@ -152,3 +160,10 @@ idle longer than `config.agent.autoArchiveIdleDays`, counting from both
 nobody ever wrote to it, in which case an empty "New Bot" is filed away like a
 Task. Archived conversations stay intact and readable; lists hide them only when
 asked.
+
+## Auto Mode
+
+New conversations default to Auto Mode when no valid choice is saved. Desktop
+remembers the last composer choice. Auto Mode is not Full Access: commands
+requiring a decision can still prompt the person, including in a Bot chat.
+Check both the client selection and the server's permission path when debugging.

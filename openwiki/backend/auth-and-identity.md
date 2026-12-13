@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Authentication, identity and teams
-description: How the Nuphos backend signs people in, which bearer tokens it accepts (sessions, CLI/bot tokens, agent-run JWTs), MFA and step-up checks, device login for terminals, and team membership and role gates.
+description: How the Mexerica backend signs people in, which bearer tokens it accepts (sessions, CLI/bot tokens, agent-run JWTs), MFA and step-up checks, device login for terminals, and team membership and role gates.
 tags: [backend, auth, identity, teams, mfa, tokens]
 verified:
   - by: openwiki/0.9.0
@@ -13,6 +13,10 @@ sources:
     resource: repo://apps/backend/src/lib/identity/cli-tokens.ts
   - id: openwiki-source-ce4f4fa16f5467c38b459766
     resource: repo://apps/backend/src/lib/identity/device-login.ts
+  - id: openwiki-source-40a4731b3cc4c85ec13d20c1
+    resource: repo://apps/backend/src/lib/identity/mfa-codes.ts
+  - id: openwiki-source-009b412a924b1354b3a01884
+    resource: repo://apps/backend/src/lib/identity/mfa.ts
   - id: openwiki-source-fcefe852e6cdf6a154335ef4
     resource: repo://apps/backend/src/lib/identity/sessions.ts
   - id: openwiki-source-208db8b51c9dd67e96cb497f
@@ -84,7 +88,7 @@ token runs the request inside that team (`runInTokenTeamScope`).
 
 - **Email code**: `POST /auth/email/request-code` and `/auth/email/verify-code`.
   Sending codes needs an email provider; self-hosted deployments without one use
-  the `nuphos-admin` tool to print codes (see
+  the `mexerica-admin` tool to print codes (see
   [Self-hosting](../operations/self-hosting-deployment.md)).
 - **Password**: `/auth/password/sign-in` and `/auth/password/set`.
 - **Google / social**: `/auth/google/sign-in` and `routes/auth-social.ts`
@@ -104,7 +108,9 @@ sign-in alerts and the signup source are recorded in `sign-in-alert.ts` and
 factors: TOTP (setup/confirm), recovery codes and WebAuthn passkeys
 (`mfa-passkeys.ts`, `webauthn.ts`). Turning MFA on or changing factors requires a
 recent verification. With MFA enabled, sign-in itself requires the second factor
-(`/auth/mfa/verify`).
+(`/auth/mfa/verify`). Check `available` separately from `enabled`: a server
+without the required storage cannot offer enrollment. Authenticator setup uses
+the Mexerica issuer.
 
 ### Device login for terminals
 

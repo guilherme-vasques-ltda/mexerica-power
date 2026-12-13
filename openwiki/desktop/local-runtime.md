@@ -1,12 +1,14 @@
 ---
 type: subsystem
 title: Desktop local runtime
-description: The agent runtime Nuphos Desktop (and the CLI) runs on a person's own computer — how prepare.mjs stages OpenAB and patched ACP adapters per platform, which runtime-image files are shared, how the main process runs OpenAB on loopback and holds the reverse tunnel, local exec/browser/Computer Use tools, credential refresh, skills sync and Box desktops.
+description: The agent runtime Mexerica Desktop (and the CLI) runs on a person's own computer — how prepare.mjs stages OpenAB and patched ACP adapters per platform, which runtime-image files are shared, how the main process runs OpenAB on loopback and holds the reverse tunnel, local exec/browser/Computer Use tools, credential refresh, skills sync and Box desktops.
 tags: [desktop, local-runtime, openab, tunnel, computer-use]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
   - id: openwiki-source-578e2ba315b96af1793f9fd1
     resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
   - id: openwiki-source-73906fac8b6515cd5c734008
@@ -19,17 +21,15 @@ sources:
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
-  - id: openwiki-source-50653d85dd136bcea03c759a
-    resource: repo://apps/desktop/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Desktop local runtime
 
-A person's computer can be a Nuphos runtime: the Claude Code, Codex and other
+A person's computer can be a Mexerica runtime: the Claude Code, Codex and other
 agent CLIs installed there show up as agents in every team they belong to (see
-[Devices, Boxes and runtime registry](../backend/devices-and-runtimes.md)). The
-same bundle runs inside Desktop and under the CLI's `nuphos agent` (see
+[Devices, Boxes and runtime catalog](../backend/devices-and-runtimes.md)). The
+same bundle runs inside Desktop and under the CLI's `mexerica agent` (see
 [CLI](../clients/cli.md)).
 
 ## The bundle
@@ -54,9 +54,8 @@ build/local-runtime/<platform>-<arch>/{openab[.exe], adapters/<agent>/, manifest
 `apps/runtime/image/` the local runtime reuses (runtime defaults, login programs,
 `acp-shim.mjs`, the MCP HTTP bridge, `runtime-guard.sh`, `session-home.mjs`,
 reply-image helpers, …). The stamp digests these and the OpenAB tree, so a
-changed source produces a new bundle. CI fails a desktop build if a listed file is
-missing or a staged bundle lacks `runtime-guard.sh` or the inlined session-home
-helpers; this is why desktop CI runs on every change under `apps/runtime/image/`
+changed source produces a new bundle. Check the staged bundle for missing
+files, `runtime-guard.sh` and the inlined session-home helpers when changing shared sources
 (see [Runtime image](../runtime/runtime-image.md#shared-with-the-desktop-local-runtime)).
 
 ## Running it
@@ -73,7 +72,7 @@ main process:
   The backend pings every 5 s and prolonged silence means the socket is dead.
   The backend relays ACP streams, terminals, file transfers, browser and screen
   streams over it (`*-stream.ts`, `tunnel-protocol.ts`).
-- **Registration**: a dev window may use Nuphos Cloud but never registers its
+- **Registration**: a dev window may use Mexerica Cloud but never registers its
   computer there (`deviceRegistrationAllowed`).
 - **Agent CLIs** (`agent-cli*.ts`): finds installed CLIs, installs or updates
   them, probes their models and usage, and drives their sign-ins
@@ -95,7 +94,7 @@ main process:
 ## Local tools
 
 The backend's `nuphos-tools` surface includes tools that act on the device
-(see [ACP bridge](../backend/acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent)),
+(see [ACP bridge](../backend/acp-runtime-bridge.md#mexerica-tools-exposed-to-the-agent)),
 relayed by Desktop over the tunnel:
 
 - **`local_exec`** runs commands on the computer; it is gated to the owner's own
@@ -104,7 +103,7 @@ relayed by Desktop over the tunnel:
   pages, runs JavaScript and takes screenshots through each tab's `webContents`
   (`browser-tabs.ts`); it is gated like `local_exec` and opens no debugging port.
 - **`local_cua`** drives a Mac or Windows computer. With `tool`, it runs one tool
-  of the bundled Cua Driver; on macOS Desktop runs it embedded so it uses Nuphos's
+  of the bundled Cua Driver; on macOS Desktop runs it embedded so it uses Mexerica's
   own Screen Recording and Accessibility grants. With `code`, it runs the OpenAI
   App's `cua_repl` through the App's own `codex`. Approval prompts appear as the
   conversation's approval card, and an app allowed once stays allowed for that

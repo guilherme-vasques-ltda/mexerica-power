@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: Desktop Electron architecture
-description: How Nuphos Desktop is built — Vite builds the React renderer and the Electron main and preload scripts; the main process owns accounts, network, local runtime and OS integration and exposes typed channel maps over IPC; the preload bridge exposes `window.api`; plus userData/profile isolation, single-instance deep links, auto-update and quit teardown.
+description: How Mexerica Desktop is built — Vite builds the React renderer and the Electron main and preload scripts; the main process owns accounts, network, local runtime and OS integration and exposes typed channel maps over IPC; the preload bridge exposes `window.api`; plus userData/profile isolation, single-instance deep links, auto-update and quit teardown.
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
@@ -24,7 +24,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Desktop Electron architecture
 
-Nuphos Desktop (`apps/desktop`) is an Electron app with a React renderer, built
+Mexerica Desktop (`apps/desktop`) is an Electron app with a React renderer, built
 with Vite (`vite.config.ts` uses `vite-plugin-electron` to build
 `electron/main.ts` and the `preload` and `browser-preload` scripts into
 `dist-electron/`; `package.json` points `main` at `dist-electron/main.js`).
@@ -82,7 +82,7 @@ flowchart LR
 Request/response IPC is organised as **channel maps**: objects whose keys are
 channel names such as `agent:start`, `app:setApiEndpoint` or
 `agent:resolveDecision` and whose values are handlers
-(`electron/main/channels-*.ts`, about 30 files). `main.ts` spreads them into one
+(`electron/main/channels-*.ts`). `main.ts` spreads them into one
 `channels` object and registers each with `ipcMain.handle`. Push events from
 main to renderer use `webContents.send` on named channels (for example
 `agent:event` for chat streams, `app:nativeThemeUpdated` for theme changes),

@@ -455,3 +455,65 @@ describe('step-up', () => {
     await expect(requireRecentVerification(USER_ID, SESSION_ID)).resolves.toBeUndefined()
   })
 })
+
+describe('authenticator label', () => {
+  test('the app that scans the setup shows the product name, not the one it was forked from', async () => {
+    const { otpauthUrl } = await mfa.startTotpSetup(USER_ID)
+    const url = new URL(otpauthUrl)
+
+    expect(url.searchParams.get('issuer')).toBe('Mexerica')
+    expect(decodeURIComponent(url.pathname)).toBe('/Mexerica:bruce@example.com')
+    expect(otpauthUrl).not.toContain('Nuphos')
+    expect(url.protocol).toBe('otpauth:')
+    expect(url.host).toBe('totp')
+    expect(url.searchParams.get('image')).toBe(
+      'https://mexerica.app/assets/apple-touch-icon-180.png',
+    )
+    expect(url.searchParams.get('secret')).toMatch(/^[A-Z2-7]+$/)
+    expect(url.searchParams.get('digits')).toBe('6')
+    expect(url.searchParams.get('period')).toBe('30')
+    // A longer URI means a denser QR code; this one must stay easy to scan.
+    expect(otpauthUrl.length).toBeLessThan(300)
+  })
+})
+
+describe('server without a key to seal secrets', () => {
+  async function withoutKey<T>(run: () => Promise<T>): Promise<T> {
+    const saved = [
+      process.env.LINODE_BYOK_ENCRYPTION_KEY,
+      process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY,
+    ]
+
+    delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    delete process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY
+    try {
+      return await run()
+    } finally {
+      if (saved[0]) process.env.LINODE_BYOK_ENCRYPTION_KEY = saved[0]
+      if (saved[1]) process.env.CLOUDFLARE_BYOK_ENCRYPTION_KEY = saved[1]
+    }
+  }
+
+  test('the status announces it, and still announces it on a server with the key', async () => {
+    expect((await mfa.mfaStatus(USER_ID)).available).toBe(true)
+    expect((await withoutKey(() => mfa.mfaStatus(USER_ID))).available).toBe(false)
+  })
+
+  test('starting setup answers the stable code with a sentence free of setting names', async () => {
+    const app = new Hono()
+
+    app.onError(errorHandler)
+    app.post('/', async (c) => c.json(await mfa.startTotpSetup(USER_ID)))
+    const res = await withoutKey(async () =>
+      app.request('/', { method: 'POST', headers: { 'X-Atlas-Locale': 'pt-BR' } }),
+    )
+    const { error } = (await res.json()) as { error: { code: string; message: string } }
+
+    expect(res.status).toBe(503)
+    expect(error.code).toBe('credential_key_unavailable')
+    expect(error.message).toBe(
+      'O armazenamento seguro não está disponível neste servidor. Avise quem administra.',
+    )
+    expect(users().docs[0]?.mfaPending).toBeUndefined()
+  })
+})

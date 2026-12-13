@@ -1,7 +1,7 @@
 ---
 type: architecture
 title: System overview
-description: How the Nuphos backend, Desktop, agent runtimes, mobile apps and CLI fit together, and the path one agent turn takes from a client message to a runtime and back.
+description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and CLI fit together, and the path one agent turn takes from a client message to a runtime and back.
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
@@ -13,6 +13,24 @@ sources:
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-97d7dc3d09a88319801cb00c
+    resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
+  - id: openwiki-source-70ada000ecd457eaa8d6fca6
+    resource: repo://apps/backend/src/mexerica/berga/brief.ts
+  - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
+    resource: repo://apps/backend/src/mexerica/drive/access.ts
+  - id: openwiki-source-59d66e6315250f88e44a91b6
+    resource: repo://apps/backend/src/mexerica/gestao/app.ts
+  - id: openwiki-source-4fc308dec394fbb8df70d7fd
+    resource: repo://apps/backend/src/mexerica/gestao/audit-read.ts
+  - id: openwiki-source-ca501b7073d20977249deb66
+    resource: repo://apps/backend/src/mexerica/gestao/sessions.ts
+  - id: openwiki-source-674992775aefa324982fd8ae
+    resource: repo://apps/backend/src/mexerica/gestao/usage.ts
+  - id: openwiki-source-fe224bd98b8625590a4a7d75
+    resource: repo://apps/backend/src/mexerica/private-rooms/routes.ts
+  - id: openwiki-source-0d796455088d9502c92133a5
+    resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-104487670d1f73c0bce87ea8
     resource: repo://apps/backend/src/routes/agent/claim-or-enqueue.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
@@ -32,7 +50,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # System overview
 
-Nuphos runs coding agents (Claude Code, Codex and other ACP-speaking agents) for
+Mexerica runs coding agents (Claude Code, Codex and other ACP-speaking agents) for
 teams. People talk to an agent in a shared conversation from Desktop, iOS,
 Android, the CLI or a chat platform; the backend owns the conversation and
 streams the agent's output; a separate **runtime** process actually runs the
@@ -167,7 +185,7 @@ sequenceDiagram
 6. **Stream back.** ACP `session/update` messages become run frames (text,
    reasoning, tool cards). Permission requests become approval cards that any
    participant can answer; the decision flows back to the runtime.
-7. **Agent tools.** The agent reaches Nuphos features (files, resources,
+7. **Agent tools.** The agent reaches Mexerica features (files, resources,
    credentials, webhooks, memory) through the backend's MCP endpoint, bridged
    into the runtime over HTTP. See [MCP endpoints](../backend/mcp-server.md).
 
@@ -188,3 +206,12 @@ storage holds files and attachments. See
 - Running everything locally: [Local development stack](../operations/local-development.md).
 - Deploying your own: [Self-hosting and deployment](../operations/self-hosting-deployment.md).
 - Repository conventions and CI: [Repository layout and tooling](repository-layout-and-tooling.md).
+
+## Product modules and data ownership
+
+The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory),
+Drive items and comments, private rooms, and BERGA's briefs and autonomy controls.
+The backend owns visibility and persistence. When adding team or account data,
+check the export and deletion registry as well as normal request handlers.
+The management area has separate access checks, session and usage views, and
+an audit trail for reads. Do not infer management access from ordinary team membership.
