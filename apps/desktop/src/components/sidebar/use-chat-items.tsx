@@ -7,7 +7,7 @@ import { useAgentActivityTimes, useAgentUnreadSessions } from '../../lib/agentUn
 import { runtimeTurnActive, runtimeBackgroundRunning } from '../../lib/runtimeExecution'
 import { botOfChannel } from '../channels/botChannel'
 
-import { botChatRows } from './bot-status'
+import { botChatRow } from './bot-status'
 import { chatSidebarItem } from './chat-item'
 import { nextReplyInbox } from './replyInbox'
 import { RowMenuButton } from './row-menu-button'
@@ -85,10 +85,7 @@ function sameEntry(prev: SessionCacheEntry, next: SessionCacheInput): boolean {
   return true
 }
 
-/**
- * The sidebar's chat rows: one per conversation, and under each Bot's chat its
- * sub-agents, with what they are doing.
- */
+/** The sidebar's chat rows, one per conversation, with what each is doing. */
 export function useChatItems({
   agentSessions,
   teamId,
@@ -231,21 +228,18 @@ export function useChatItems({
     if (!botId) {
       rows = [row]
     } else {
-      const built = botChatRows({
-        openId,
-        faces: conversation.faces,
-        chat: row,
-        bot: botConversation && { conversation: botConversation, runtimeState: botRuntimeState },
-        kids: kids.map(({ conversation: kid, runtimeState: kidState }) => ({
-          conversation: kid,
-          runtimeState: kidState,
-        })),
-        teamId,
-        unread,
-      })
-
-      // A Bot's own row already has its sub-agents under it; only a chat gathers copies of them.
-      rows = conversation.kind === 'channel' ? built : built.slice(0, 1)
+      rows = [
+        botChatRow({
+          faces: conversation.faces,
+          chat: row,
+          bot: botConversation && { conversation: botConversation, runtimeState: botRuntimeState },
+          kids: kids.map(({ conversation: kid, runtimeState: kidState }) => ({
+            conversation: kid,
+            runtimeState: kidState,
+          })),
+          unread,
+        }),
+      ]
     }
 
     nextBySession.set(conversation.sessionId, { ...nextInput, rows })

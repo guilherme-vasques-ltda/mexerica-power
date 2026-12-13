@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // Decision tools for the Claude Code runtime. request_user_decision asks and
 // returns at once; its card is the agent's own call. Client-side local tools
 // park the turn as BLOCKING MCP calls: each publishes its card frames,
@@ -45,6 +46,7 @@ import {
   checkedCall,
   followUpHandler,
   isRequestFollowUp,
+  questionFiles,
   requestOwner,
 } from './decision-requests'
 import { awaitDecisionOnce } from './decision-wait'
@@ -173,6 +175,9 @@ function requestHandler(
     const about = await aboutRefs(ctx, args.about)
 
     if (typeof about === 'string') return toolError(about)
+    const files = await questionFiles(ctx, args.files)
+
+    if (typeof files === 'string') return toolError(files)
     const device = typeof args.device === 'string' ? args.device : undefined
     const desktop =
       args.category === 'computer'
@@ -214,7 +219,9 @@ function requestHandler(
         ...chatConnectOf(args),
         ...chatSettingsOf(args),
         ...(about.length ? { about } : {}),
+        ...(files.length ? { files } : {}),
         ...(desktop ? { desktop } : {}),
+        ...(typeof args.expiresAt === 'string' ? { expiresAt: new Date(args.expiresAt) } : {}),
         askedAt: new Date(),
       }).catch((err: unknown) => {
         // The card is already in the transcript; only the Inbox misses it.

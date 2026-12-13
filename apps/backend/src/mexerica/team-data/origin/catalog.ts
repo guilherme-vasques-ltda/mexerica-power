@@ -10,6 +10,13 @@ import type { Kind } from './types'
 
 export type { Fate } from './fates'
 
+/**
+ * Collections the origin stopped using (backend 0.185 and 0.186: the runtime registry and the
+ * legacy computer share approvals). Their rows stay in a database that ran an older version, so
+ * they keep their fate here although no code opens them any more.
+ */
+export const RETIRED_COLLECTIONS = new Set(['claude_code_runtimes', 'agent_device_share_approvals'])
+
 /** Each collection: its fate when a team is erased, then when an account is. */
 export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   ...FIRST_HALF,
