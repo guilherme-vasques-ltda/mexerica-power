@@ -37,6 +37,10 @@ outside the runtime's separately verified confinement mechanism.
 
 ## Opening the host keyring
 
+Include `/usr/bin/fuser` (Debian `psmisc`) explicitly in the image. Do not
+rely on recommended packages of `procps` (which supplies `pgrep`). The loop
+backing check also requires `losetup`.
+
 Only the trusted provisioner can supply the unlock input. After the units are
 installed and loaded, run `/usr/bin/python3 -I -S unlock-keyring.py` as the
 provisioner with a private pipe on standard input. The input must come directly

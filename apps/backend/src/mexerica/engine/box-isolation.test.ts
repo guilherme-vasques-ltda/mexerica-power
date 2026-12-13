@@ -32,6 +32,15 @@ const proof = proofCommand(artifacts)
 const provision = provisionCommand(artifacts)
 
 describe('Box isolation integration gate', () => {
+  test('checks unlock, process and loop tools before changing the image', () => {
+    for (const command of [provision, proof]) {
+      const gate = command.split('exec 9>')[0]
+
+      expect(gate).toContain('[[ -x /usr/bin/fuser ]]')
+      expect(gate).toMatch(/for tool in .* losetup .* pgrep /u)
+    }
+  })
+
   test('the keyring check never attempts to open a locked collection or relaunch a daemon', async () => {
     const commands: string[] = []
 
