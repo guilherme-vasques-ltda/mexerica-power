@@ -18,8 +18,8 @@ const FIGURES_MS = 60 * 1000
 const read = <T>(op: AdminOp) => window.api.mexericaAdmin(op) as Promise<T>
 
 /**
- * Whether the signed-in person is an admin of this server, checked again every 5 minutes, which
- * is also how long the server keeps an admin's membership. Off until the server says yes.
+ * Whether the signed-in person is an admin of this server, checked again every 5 minutes; the
+ * server itself checks the membership on every request. Off until the server says yes.
  */
 export function useAdminAccess(): boolean {
   const user = useCurrentUser()
