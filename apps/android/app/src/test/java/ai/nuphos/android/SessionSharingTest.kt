@@ -17,6 +17,9 @@ class SessionSharingTest {
     private val member = TeamMember("new", "New teammate", "new@example.invalid")
     /** Like the backend: an invitee without the computer is refused with 409 until the invite grants it. */
     private class Fake(var state: SessionAccess, val withComputer: MutableSet<String> = mutableSetOf()) : SharingTransport {
+        var resolveComputer: (String?) -> BoxSharing? = { BoxSharing(it) }
+        override suspend fun computerSharing(deviceId: String?) = resolveComputer(deviceId)
+        var computer = """{"deviceId":"box"}"""
         var writes = 0
         var fail = false
         var hold: CompletableDeferred<Unit>? = null
@@ -28,7 +31,7 @@ class SessionSharingTest {
         override suspend fun invite(userId: String, grantComputerUse: Boolean): SessionAccess {
             grants += grantComputerUse
             // The real parser, so the state matches what the transport throws.
-            if (userId !in withComputer && !grantComputerUse) throw AgentChatApi.conflict(409, """{"error":{"code":"computer_use_required","message":"Adding this person to the task also gives them use of Mac. Continue?"}}""")
+            if (userId !in withComputer && !grantComputerUse) throw AgentChatApi.conflict(409, """{"error":{"code":"computer_use_required","message":"Adding this person requires computer use.","details":{"computer":$computer}}}""")
             withComputer += userId
             val joined = state.participants.filterNot { it.id == userId } + SessionAccess.Participant(userId, "New", "", false, "reply")
             return write(state.copy(participants = joined))
@@ -87,6 +90,27 @@ class SessionSharingTest {
         assertTrue(state.confirmComputer())
         assertTrue(state.access!!.participants.first { it.id == viewer.id }.canReply)
         assertNull(state.added)
+    }
+    @Test fun isolatedShareUsesConflictTargetAndNeverGrantsAfterDeclineOrMetadataLoss() = runTest {
+        val fake = Fake(initial)
+        val isolated = RuntimeDevice("box", "Isolated fixture", true, RuntimeDevice.Box("running", mode = BoxMode.ISOLATED), "unavailable", null, null, null, "owner")
+        var inventory = BoxInventory(listOf(isolated.copy(id = "other"), isolated), true, BoxMode.ISOLATED)
+        fake.resolveComputer = { BoxMode.sharing(inventory, it) }
+        val state = SharingState(fake) { true }; state.load()
+        assertFalse(state.invite(member))
+        assertEquals(BoxSharing("box", "Isolated fixture"), state.needsComputer?.computer)
+        state.cancelComputer()
+        assertFalse(state.confirmComputer())
+        assertFalse(state.invite(member))
+        inventory = inventory.copy(devices = inventory.devices.filterNot { it.id == "box" })
+        assertFalse(state.confirmComputer())
+        assertFalse(state.invite(member))
+        assertNull(state.needsComputer)
+        assertEquals(listOf(false, false, false), fake.grants)
+        inventory = inventory.copy(devices = listOf(isolated))
+        assertFalse(state.invite(member))
+        assertTrue(state.confirmComputer())
+        assertEquals(listOf(false, false, false, false, true), fake.grants)
     }
     @Test fun duplicateWritesAreBlockedWhilePendingAndPermissionIsRechecked() = runTest {
         val fake = Fake(initial)

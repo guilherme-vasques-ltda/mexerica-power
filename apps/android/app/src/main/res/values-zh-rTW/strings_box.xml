@@ -32,4 +32,5 @@
     <string name="box_visit">前往 Mexerica</string>
     <string name="box_name">名稱</string>
     <string name="box_not_available">這個團隊目前無法建立 Mexerica 電腦。</string>
+    <string name="box_isolated_notice">此 Box 中的機器人和終端機無法安裝系統套件、使用 Docker 或變更服務。它們可以處理專案檔案並安裝本機相依項目。請只分享必要的內容。</string>
 </resources>

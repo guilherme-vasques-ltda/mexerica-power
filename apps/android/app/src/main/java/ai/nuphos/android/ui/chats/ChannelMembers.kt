@@ -175,7 +175,7 @@ internal fun ChannelMembersSheet(members: ChannelMembers, title: String, agents:
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
         }
     }
-    ComputerUseDialog(members.sharing) { scope.launch { members.confirmComputer(); if (members.failure == null) page = MembersPage.Members } }
+    ComputerUseDialog(members.sharing, teamName) { scope.launch { members.confirmComputer(); if (members.failure == null) page = MembersPage.Members } }
     if (leaving) LeaveDialog(members, title, onDismiss = { leaving = false }) {
         leaving = false
         run("leave") { members.leave() }

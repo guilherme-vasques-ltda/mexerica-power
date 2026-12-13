@@ -46,7 +46,7 @@ internal fun ConnectComputerFlow(onDismiss: () -> Unit) {
             auth.aiAllowed && access() && agents.workspaceRevision == workspace && agents.selectedTeam == team } }
         val api = remember { AgentRuntimeApi(token, team.id) }
         val expired = remember { { if (current()) auth.signOut(NuphosApi.Failure.Unauthorized.message) } }
-        val store = remember { NewBoxStore(BoxApi(token, team.id), api::catalog, scope, current, expired) }
+        val store = remember { NewBoxStore(BoxApi(token, team.id), api::catalog, scope, current, expired, teamName = team.name) }
         DisposableEffect(store) { onDispose { store.close() } }
         LaunchedEffect(store, lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -104,6 +104,13 @@ internal fun NewBoxSheet(store: NewBoxStore, onDismiss: () -> Unit,
                         label = { Text(stringResource(R.string.box_name)) }, placeholder = { Text(store.placeholder) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("box-name"))
                     Text(stringResource(R.string.box_name_help, store.placeholder))
+                    if (store.isolated) {
+                        Text(store.teamName)
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(checked = store.acceptedIsolation, onCheckedChange = store::acceptIsolation, enabled = !store.busy)
+                            Text(stringResource(R.string.box_isolated_notice))
+                        }
+                    }
                     Button(onClick = store::create, enabled = store.canCreate, modifier = Modifier.testTag("box-create")) {
                         Text(stringResource(if (store.busy) R.string.box_creating else R.string.box_create))
                     }

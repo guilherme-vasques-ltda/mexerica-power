@@ -534,6 +534,7 @@ enum AgentChatAPI {
         case runtimeBusy
         case conversationNotRunning
         case conversationInUseByTeammate
+        case computerUseRequired(deviceId: String?, message: String)
         case other(code: String?, message: String, status: Int)
 
         var errorDescription: String? {
@@ -551,6 +552,7 @@ enum AgentChatAPI {
             case .runtimeBusy: String(localized: "Wait for the current reply to finish before changing model settings.")
             case .conversationNotRunning: String(localized: "This task is no longer running.")
             case .conversationInUseByTeammate: String(localized: "A teammate is using this task right now. Try again after their turn finishes.")
+            case .computerUseRequired(_, let message): message
             case .other(_, let message, _): message
             }
         }
@@ -567,12 +569,14 @@ enum AgentChatAPI {
         var code: String?
         var message = body ?? String(localized: "Mexerica returned status \(status).")
         var stored: Int?
+        var computerId: String?
         if let body, let data = body.data(using: .utf8),
            let json = try? JSONDecoder().decode(JSONValue.self, from: data) {
             let error = json["error"] ?? json
             code = error["code"]?.stringValue
             message = error["message"]?.stringValue.map(PluginsCopy.errorMessage) ?? message
             stored = error["details"]?["storedMessageCount"]?.numberValue.map(Int.init)
+            computerId = error["details"]?["computer"]?["deviceId"]?.stringValue
         }
         switch code {
         case "transcript_out_of_sync": return .transcriptOutOfSync(storedMessageCount: stored)
@@ -588,6 +592,9 @@ enum AgentChatAPI {
         case "runtime_busy": return .runtimeBusy
         case "conversation_not_running": return .conversationNotRunning
         case "conversation_in_use_by_teammate": return .conversationInUseByTeammate
+        case "computer_use_required": return .computerUseRequired(
+            deviceId: computerId.flatMap { !$0.isEmpty && $0.utf8.count <= 200 ? $0 : nil }, message: message
+        )
         default: return .other(code: code, message: message, status: status)
         }
     }
@@ -630,7 +637,8 @@ enum AgentChatAPI {
             if path.hasSuffix("/transcript") { try ChatPayload.check(data) }
             request.httpBody = data
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let transport = path == NewBox.isolatedPath ? MexericaNoRedirect.session : URLSession.shared
+        let (data, response) = try await transport.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw NuphosAPI.Failure.invalidResponse }
         switch http.statusCode {
         case 200..<300: return data

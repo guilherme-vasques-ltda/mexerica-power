@@ -631,26 +631,34 @@ final class AgentStore {
     private(set) var canCreateBox = false
     /// The deployment makes Boxes, whoever the viewer is: a member is told only administrators rent one.
     private(set) var boxAvailable = false
+    private(set) var boxCreationMode: String?
     /// The team's devices have loaded at least once.
     private(set) var agentDevicesLoaded = false
 
     /// `metrics`: asks every online host to sample, which only a meters view needs.
     func loadAgentDevices(metrics: Bool = true) async {
-        guard let team = selectedTeam else { return }
-        struct Envelope: Decodable { let devices: [AgentDevice]; let boxAvailable: Bool?; let canCreateBox: Bool? }
+        await refreshAgentDevices(metrics: metrics)
+    }
+
+    @discardableResult
+    func refreshAgentDevices(metrics: Bool) async -> NewBox.Inventory<AgentDevice>? {
+        guard let team = selectedTeam else { return nil }
+        let account = token
         do {
             let query = (metrics ? [URLQueryItem(name: "metrics", value: "true")] : []) + [URLQueryItem(name: "teamId", value: team.id)]
-            let data = try await AgentChatAPI.send("GET", "agent/devices", query: query, token: token, body: JSONValue?.none)
-            let result = try JSONDecoder().decode(Envelope.self, from: data)
-            guard !Task.isCancelled, selectedTeam?.id == team.id else { return }
+            let data = try await AgentChatAPI.send("GET", "agent/devices", query: query, token: account, body: JSONValue?.none)
+            let result = try JSONDecoder().decode(NewBox.Inventory<AgentDevice>.self, from: data)
+            guard !Task.isCancelled, selectedTeam?.id == team.id, token == account else { return nil }
             agentDevices = result.devices
             agentDevicesError = false
             canCreateBox = NewBox.offered(boxAvailable: result.boxAvailable, canCreateBox: result.canCreateBox)
             boxAvailable = result.boxAvailable == true
+            boxCreationMode = result.boxCreationMode
             agentDevicesLoaded = true
+            return result
         } catch {
-            guard !Task.isCancelled, selectedTeam?.id == team.id else { return }
-            agentDevicesError = true
+            if !Task.isCancelled, selectedTeam?.id == team.id, token == account { agentDevicesError = true }
+            return nil
         }
     }
 
@@ -770,6 +778,7 @@ final class AgentStore {
         agentDevicesError = false
         canCreateBox = false
         boxAvailable = false
+        boxCreationMode = nil
         agentDevicesLoaded = false
         runtimesLoaded = false
         quotas = [:]

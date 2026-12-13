@@ -4,6 +4,26 @@ import Testing
 
 /// The Box rules `NewBoxView`, `RuntimesPage` and `AgentStore` follow (#3624).
 struct NewBoxTests {
+    @Test static func isolatedSharingUsesTheBoxNamedByTheServer() throws {
+        let inventory = try JSONDecoder().decode(NewBox.Inventory<AgentDevice>.self, from: Data("""
+        {"boxCreationMode":"isolated-v1","devices":[
+          {"deviceId":"legacy","label":"Legacy Box","box":{"state":"running"}},
+          {"deviceId":"isolated","label":"New Box","box":{"state":"running","mode":"isolated-v1"}}
+        ]}
+        """.utf8))
+        let conflict = AgentChatAPI.conflict(status: 409, body: """
+        {"error":{"code":"computer_use_required","message":"Confirm use.","details":{"computer":{"deviceId":"isolated","label":"Not the inventory label"}}}}
+        """)
+        guard case .computerUseRequired(let id, _) = conflict else {
+            Issue.record("Expected a computer use confirmation")
+            return
+        }
+        let devices = inventory.devices.map { (id: $0.deviceId, label: $0.label, mode: $0.box?.mode) }
+        #expect(NewBox.sharing(deviceId: id, devices: devices) == NewBox.Sharing(deviceId: "isolated", isolatedLabel: "New Box"))
+        #expect(NewBox.sharing(deviceId: "legacy", devices: devices) == NewBox.Sharing(deviceId: "legacy"))
+        #expect(NewBox.sharing(deviceId: id, devices: Array(devices.dropLast())) == nil)
+    }
+
     @Test static func run() throws {
         offersABoxToAnAdministratorWhereBoxesAreMade()
         sendsDesktopsRequest()

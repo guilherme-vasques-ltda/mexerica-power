@@ -141,6 +141,8 @@ swiftc nuphos-ios/Models/TeamRoleCapabilities.swift tests/TeamRoleCapabilitiesTe
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings
+swiftc -enable-bare-slash-regex tests/support/LinuxLocalized.swift nuphos-ios/Views/Home/NewBox.swift tests/BoxModeTests.swift -o "$test_dir/box-mode-tests"
+"$test_dir/box-mode-tests"
 # A chat's real read builds against UIKit: as Mac Catalyst, it runs here without a simulator.
 macos_sdk=$(xcrun --sdk macosx --show-sdk-path)
 chat_sources=(
@@ -184,6 +186,8 @@ chat_sources=(
   nuphos-ios/Services/Chat/OpenQuestions.swift \
   nuphos-ios/Services/BotFaces.swift \
   nuphos-ios/Services/Chat/AgentChatAPI.swift \
+  nuphos-ios/Mexerica/MexericaNoRedirect.swift \
+  nuphos-ios/Views/Home/NewBox.swift \
   nuphos-ios/Models/SessionAccess.swift \
   nuphos-ios/Services/LaunchCache.swift \
   nuphos-ios/Views/Home/ComposerAttachment.swift \
@@ -255,7 +259,6 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Views/Chat/ShareSessionSheet.swift \
   nuphos-ios/Views/Components/AvatarView.swift \
   nuphos-ios/Views/Home/HomePage.swift \
-  nuphos-ios/Views/Home/NewBox.swift \
   "tests/$store_test.swift" -o "$test_dir/$store_test"
 "$test_dir/$store_test"
 done

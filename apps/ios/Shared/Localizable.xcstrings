@@ -15081,6 +15081,64 @@
         }
       }
     },
+    "Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los bots y las terminales de este Box no pueden instalar paquetes del sistema, usar Docker ni modificar servicios. Pueden trabajar con los archivos del proyecto e instalar dependencias locales. Comparte solo lo necesario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bots et les terminaux de ce Box ne peuvent pas installer de paquets système, utiliser Docker ni modifier les services. Ils peuvent travailler sur les fichiers du projet et installer des dépendances locales. Ne partagez que le nécessaire."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot dan terminal di Box ini tidak dapat memasang paket sistem, menggunakan Docker, atau mengubah layanan. Bot dan terminal dapat bekerja dengan berkas proyek dan memasang dependensi lokal. Bagikan hanya yang diperlukan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このBoxのボットとターミナルは、システムパッケージのインストール、Dockerの使用、サービスの変更ができません。プロジェクトのファイルを扱い、ローカルの依存関係をインストールできます。必要なものだけを共有してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 Box의 봇과 터미널에서는 시스템 패키지를 설치하거나 Docker를 사용하거나 서비스를 변경할 수 없습니다. 프로젝트 파일을 작업하고 로컬 종속 항목을 설치할 수 있습니다. 필요한 것만 공유하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os bots e terminais deste Box não podem instalar pacotes do sistema, usar Docker nem alterar serviços. Podem trabalhar nos arquivos do projeto e instalar dependências locais. Compartilhe apenas o necessário."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอตและเทอร์มินัลใน Box นี้ไม่สามารถติดตั้งแพ็กเกจระบบ ใช้ Docker หรือเปลี่ยนแปลงบริการได้ แต่สามารถทำงานกับไฟล์โครงการและติดตั้งแพ็กเกจที่โปรเจกต์ต้องใช้ในเครื่องได้ แชร์เฉพาะสิ่งที่จำเป็น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Box 中的机器人和终端不能安装系统软件包、使用 Docker 或更改服务。它们可以处理项目文件和安装本地依赖项。请仅共享必要内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Box 中的機器人和終端機無法安裝系統套件、使用 Docker 或變更服務。它們可以處理專案檔案並安裝本機相依項目。請只分享必要的內容。"
+          }
+        }
+      }
+    },
     "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox." : {
       "localizations" : {
         "es" : {

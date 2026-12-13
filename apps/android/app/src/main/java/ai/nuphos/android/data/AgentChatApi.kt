@@ -250,7 +250,7 @@ object AgentChatApi {
             private fun readResolve(): Any = ConversationBusy
             override val message: String get() = Words(R.string.convtext_conflict_busy)
         }
-        data class Other(val code: String?, val serverMessage: String, val status: Int) : Conflict() {
+        data class Other(val code: String?, val serverMessage: String, val status: Int, val computerId: String? = null) : Conflict() {
             override val message = serverMessage
         }
         /** The conversation's runtime can't take a turn; another runtime gets past it. */
@@ -313,11 +313,15 @@ object AgentChatApi {
         var code: String? = null
         var message = body ?: Words(R.string.convtext_server_status, status)
         var stored: Int? = null
+        var computerId: String? = null
         body?.let { JsonValue.parse(it) }?.let { json ->
             val error = json["error"] ?: json
             code = error["code"]?.stringValue
             message = error["message"]?.stringValue?.let(PluginsCopy::errorMessage) ?: message
             stored = error["details"]?.get("storedMessageCount")?.numberValue?.toInt()
+            if (code == "computer_use_required") {
+                computerId = error["details"]?.get("computer")?.get("deviceId")?.stringValue?.takeIf { it.isNotBlank() && it.length <= 200 }
+            }
         }
         return when (code) {
             "transcript_out_of_sync" -> Conflict.TranscriptOutOfSync(stored)
@@ -325,7 +329,7 @@ object AgentChatApi {
             "stream_conflict" -> Conflict.StreamConflict
             "conversation_busy" -> Conflict.ConversationBusy
             in RUNTIME_BLOCKED -> Conflict.RuntimeBlocked(code!!)
-            else -> Conflict.Other(code, message, status)
+            else -> Conflict.Other(code, message, status, computerId)
         }
     }
 

@@ -137,6 +137,14 @@ struct MexericaNoRedirectTests {
             }
         }
 
+        let boxPath = "/redirect/307/agent/devices/boxes/isolated"
+        let boxStart = server.seen.count
+        let boxRequest = MexericaNoRedirect.request("POST", server.base.appending(path: boxPath), token: "tok", headers: [:],
+                                                   body: Data(#"{"label":"Fixture Box","teamId":"fixture-team"}"#.utf8))
+        let boxResponse = try? await MexericaNoRedirect.session.data(for: boxRequest)
+        check((boxResponse?.1 as? HTTPURLResponse)?.statusCode == 307, "an isolated Box order receives the redirect without following it")
+        check(server.seen.dropFirst(boxStart).map(\.path) == [boxPath], "an isolated Box order reaches only its original route")
+
         let before = server.seen.count
         let request = MexericaNoRedirect.request("POST", server.base.appending(path: "/teams/t/composio-connections/complete"),
                                                  token: "tok", headers: ["x-atlas-client": "test"], body: Data(secret.utf8))
