@@ -34,11 +34,13 @@ Reenvios e decisões automáticas ficam fora da contagem. Cada regra pertence à
 
 No Claude via ACP, a Torre também pode sugerir uma regra para uma consulta interna específica na conversa privada, como ver a Torre, listar os bots ou listar os ambientes de execução. Quando o provedor não identifica a chamada de forma verificável, a aprovação continua manual. Isso inclui as consultas via Codex.
 
-## Tarefas paradas (diagnóstico manual)
+## Tarefas paradas (diagnóstico e modo assistido)
 
 Em **Tarefas paradas**, clique em **Verificar agora** para inspecionar tarefas privadas próprias que ficaram paradas por mais de 3 minutos sem execução ativa, fila pendente ou pergunta aberta. Tarefas compartilhadas, delegadas ou com Acesso Total ficam fora da análise.
 
-A verificação usa a IA do Mexerica (ou, sem ela, uma sessão isolada do Claude Code com perfil estritamente sem ferramentas `mexerica-toolless-turn.1`, recusando provedores sem essa garantia) sem tocar no histórico do BERGA. A privacidade e o estado da tarefa são revalidados imediatamente antes e depois da classificação. Ela gera apenas propostas de diagnóstico na Torre (**Resposta sugerida** ou **Precisa da sua decisão**) para você abrir a tarefa ou dispensar — nenhuma mensagem é enviada automaticamente.
+A verificação usa a IA do Mexerica (ou, sem ela, uma sessão isolada do Claude Code com perfil estritamente sem ferramentas `mexerica-toolless-turn.1`, recusando provedores sem essa garantia) sem tocar no histórico do BERGA. A privacidade e o estado da tarefa são revalidados imediatamente antes e depois da classificação. Ela gera propostas na Torre (**Resposta sugerida** ou **Precisa da sua decisão**) — nenhuma mensagem é enviada automaticamente.
+
+No modo assistido (`autopilotAssisted: 1`), cada proposta de **Resposta sugerida** permite editar o texto e clicar em **Enviar resposta** diretamente da Torre. O servidor adquire reserva exclusiva da sessão (`claimAgentRunForSession`), recusa imediatamente se a tarefa estiver ocupada, com fila pendente, estado incerto no Redis, pergunta aberta/adiada, atividade mais nova, compartilhada ou com Acesso Total (sem nunca enfileirar), garante idempotência por `messageId` determinístico, atribui a mensagem como `BERGA Autopilot` (`agent.resource`, sem conceder Acesso Total ou permissões extras) e grava o histórico estruturado em `mexerica_berga_autopilot_audit`.
 
 ## Regras e limites
 
@@ -55,6 +57,6 @@ O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e
 
 ## Operação do servidor
 
-O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (e exibe **Tarefas paradas** quando `autopilot: 1` também está anunciado). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
+O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (exibe **Tarefas paradas** quando `autopilot: 1` está anunciado e libera o envio assistido quando `autopilotAssisted: 1` também está presente). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
 
 Para testar, use uma equipe de teste com dois especialistas próprios. Abra a Torre em uma segunda janela, encaminhe o pedido acima e interrompa uma etapa antes de ela terminar. Confira as sessões sob cada especialista, a ausência de duplicatas e a entrega do resumo no chat de origem. Repita com uma pergunta pendente, uma troca de provedor e um segundo membro da equipe para verificar que cada pessoa continua vendo apenas seu trabalho autorizado.

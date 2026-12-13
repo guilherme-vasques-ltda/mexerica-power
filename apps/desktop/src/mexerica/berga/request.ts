@@ -1,4 +1,4 @@
-import { AUTONOMY_ID, AUTOPILOT_PROPOSAL_ID, isMinute } from './types.ts'
+import { AUTONOMY_ID, AUTOPILOT_MAX_REPLY_CHARS, AUTOPILOT_PROPOSAL_ID, isMinute } from './types.ts'
 
 import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
 
@@ -103,13 +103,39 @@ function diagnoseRequest(base: string, op: Op<'autopilotDiagnose'>): BergaHttpRe
   return { method: 'POST', path: `${base}/autopilot/diagnose`, body }
 }
 
+function sendAutopilotRequest(base: string, op: Op<'autopilotSend'>): BergaHttpRequest {
+  const id = checked(op.id, AUTOPILOT_PROPOSAL_ID)
+  const body: { reply?: string; locale?: string } = {}
+
+  if (op.reply !== undefined) {
+    if (
+      typeof op.reply !== 'string' ||
+      !op.reply.trim() ||
+      op.reply.trim().length > AUTOPILOT_MAX_REPLY_CHARS
+    )
+      throw new Error('Invalid autopilot reply')
+    body.reply = op.reply.trim()
+  }
+  if (typeof op.locale === 'string') body.locale = op.locale.slice(0, 35)
+
+  return { method: 'POST', path: `${base}/autopilot/proposals/${id}/send`, body }
+}
+
 function autopilotRequest(
   base: string,
-  op: Op<'autopilotProposals' | 'autopilotDiagnose' | 'autopilotDismiss'>,
+  op: Op<
+    | 'autopilotProposals'
+    | 'autopilotDiagnose'
+    | 'autopilotDismiss'
+    | 'autopilotSend'
+    | 'autopilotAudit'
+  >,
 ): BergaHttpRequest {
   if (op.kind === 'autopilotProposals')
     return { method: 'GET', path: `${base}/autopilot/proposals` }
+  if (op.kind === 'autopilotAudit') return { method: 'GET', path: `${base}/autopilot/audit` }
   if (op.kind === 'autopilotDiagnose') return diagnoseRequest(base, op)
+  if (op.kind === 'autopilotSend') return sendAutopilotRequest(base, op)
 
   return {
     method: 'POST',
@@ -141,6 +167,8 @@ const HANDLERS: {
   autopilotProposals: autopilotRequest,
   autopilotDiagnose: autopilotRequest,
   autopilotDismiss: autopilotRequest,
+  autopilotSend: autopilotRequest,
+  autopilotAudit: autopilotRequest,
 }
 
 /** Main's only way from an operation to an authenticated route; anything else throws. */

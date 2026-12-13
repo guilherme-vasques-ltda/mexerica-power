@@ -3,8 +3,10 @@ import { test } from 'node:test'
 
 import {
   bergaRequest,
+  parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotSend,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -342,4 +344,59 @@ test('autopilot diagnostic routes validate digest ids and parse defensively', ()
 
   assert.deepEqual(diagnosed, { checked: 2, created: 1, failed: 1, proposals: [] })
   assert.throws(() => parseAutopilotProposals({ nope: true }))
+
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'autopilotSend', id, reply: '  Run tests  ', locale: 'pt-BR' }),
+    {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/proposals/${id}/send`,
+      body: { reply: 'Run tests', locale: 'pt-BR' },
+    },
+  )
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotAudit' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/audit`,
+  })
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id, reply: '   ' }))
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id, reply: 'x'.repeat(501) }))
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id: '../bad' } as BergaOperation))
+
+  assert.deepEqual(
+    parseAutopilotSend({
+      ok: true,
+      id,
+      sessionId: 's1',
+      messageId: `berga-autopilot-${id}`,
+      sentAt: '2026-12-13T12:00:00Z',
+      mode: 'assisted',
+    }),
+    {
+      ok: true,
+      id,
+      sessionId: 's1',
+      messageId: `berga-autopilot-${id}`,
+      sentAt: '2026-12-13T12:00:00Z',
+      mode: 'assisted',
+    },
+  )
+  assert.throws(() => parseAutopilotSend({ ok: false }))
+  const audit = parseAutopilotAudit({
+    entries: [
+      {
+        id: 'a1',
+        proposalId: id,
+        sessionId: 's1',
+        taskTitle: 'Run tests',
+        mode: 'assisted',
+        outcome: 'sent_assisted',
+        reasonCode: 'awaiting_confirmation',
+        messageId: `berga-autopilot-${id}`,
+        createdAt: '2026-12-13T12:00:00Z',
+      },
+      { id: 'bad', proposalId: 'nope', outcome: 'unknown' },
+    ],
+  })
+
+  assert.equal(audit.length, 1)
+  assert.equal(audit[0].outcome, 'sent_assisted')
 })

@@ -133,3 +133,14 @@ export function useBergaAutopilotEnabled(teamId: string | undefined): boolean {
 
   return Boolean(teamId && userId) && !check.isError && check.data?.autopilot === true
 }
+
+export function useBergaAutopilotAssistedEnabled(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotAssisted === true
+}

@@ -1,0 +1,224 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+
+import { privateAppTask } from '../internal-audience'
+
+import { buildExcerpt } from './autopilot-excerpt'
+import { isBaseEligible } from './autopilot-gate'
+
+import type { AutopilotAuditOutcome, RecordAutopilotAuditInput, SendClaim } from './autopilot-audit'
+import type { GateDeps } from './autopilot-gate'
+import type { AutopilotDeliveryMode, AutopilotProposalDoc } from './autopilot-store'
+import type { Scope } from './proposal-store'
+
+export const MAX_REPLY_CHARS = 500
+
+export type SafetyRefusal = {
+  ok: false
+  outcome: AutopilotAuditOutcome
+  markStale: boolean
+  error: AppError
+}
+
+export const busyRefusal = (
+  detail = 'This task is busy or has queued messages.',
+): SafetyRefusal => ({
+  ok: false,
+  outcome: 'refused_busy',
+  markStale: false,
+  error: new AppError(409, 'berga_autopilot_busy', detail),
+})
+
+export const unavailableRefusal = (): SafetyRefusal => ({
+  ok: false,
+  outcome: 'refused_unavailable',
+  markStale: false,
+  error: new AppError(
+    503,
+    'berga_autopilot_unavailable',
+    'Could not confirm this task is idle right now.',
+  ),
+})
+
+export const privacyRefusal = (): SafetyRefusal => ({
+  ok: false,
+  outcome: 'refused_privacy',
+  markStale: true,
+  error: new AppError(
+    409,
+    'berga_autopilot_privacy_changed',
+    'This task is no longer private or has Full Access enabled.',
+  ),
+})
+
+export const staleRefusal = (
+  detail = 'This task changed since the diagnostic check.',
+): SafetyRefusal => ({
+  ok: false,
+  outcome: 'refused_stale',
+  markStale: true,
+  error: new AppError(409, 'berga_autopilot_stale', detail),
+})
+
+export function normalizeReplyText(
+  reply: string | undefined,
+  fallback: string | undefined,
+): string {
+  const raw = reply ?? fallback
+
+  if (typeof raw !== 'string' || raw.includes('\0'))
+    throw new AppError(400, 'berga_autopilot_invalid_reply', 'Enter a valid reply to send.')
+  const trimmed = raw.trim()
+
+  if (!trimmed || trimmed.length > MAX_REPLY_CHARS)
+    throw new AppError(400, 'berga_autopilot_invalid_reply', 'Reply must be 1 to 500 characters.')
+
+  return trimmed
+}
+
+export function isAcceptedPhaseFrame(frame: string): boolean {
+  if (!frame.startsWith('data: ')) return false
+  try {
+    const parsed = JSON.parse(frame.slice('data: '.length).trimEnd()) as {
+      type?: unknown
+      phase?: unknown
+    }
+
+    return parsed.type === 'phase' && parsed.phase === 'connecting-model'
+  } catch {
+    return false
+  }
+}
+
+export function auditEntry(
+  proposal: AutopilotProposalDoc,
+  mode: AutopilotDeliveryMode,
+  outcome: AutopilotAuditOutcome,
+  extra: { detailCode?: string; messageId?: string; replyChars?: number } = {},
+): RecordAutopilotAuditInput {
+  return {
+    proposalId: proposal._id,
+    sessionId: proposal.sessionId,
+    lastHumanMessageId: proposal.lastHumanMessageId,
+    taskTitle: proposal.taskTitle,
+    mode,
+    outcome,
+    reasonCode: proposal.reasonCode,
+    ...extra,
+  }
+}
+
+export type AuditSink = {
+  now: () => Date
+  completeSend: (
+    scope: Scope,
+    id: string,
+    leaseId: string,
+    receipt: { messageId: string; mode: AutopilotDeliveryMode },
+    now: Date,
+  ) => Promise<boolean>
+  releaseSend: (
+    scope: Scope,
+    id: string,
+    leaseId: string,
+    nextStatus: 'open' | 'stale',
+    now: Date,
+  ) => Promise<void>
+  recordAudit: (scope: Scope, input: RecordAutopilotAuditInput, now: Date) => Promise<void>
+}
+
+export async function safeAudit(sink: AuditSink, scope: Scope, input: RecordAutopilotAuditInput) {
+  await sink.recordAudit(scope, input, sink.now()).catch((error: unknown) => {
+    logError('mexerica.berga.autopilot_audit_failed', error, {
+      team_id: scope.teamId,
+      proposal_id: input.proposalId,
+    })
+  })
+}
+
+export async function refuseClaimed(
+  sink: AuditSink,
+  scope: Scope,
+  claim: SendClaim,
+  mode: AutopilotDeliveryMode,
+  refusal: SafetyRefusal,
+): Promise<never> {
+  await sink.releaseSend(
+    scope,
+    claim.proposal._id,
+    claim.sendLeaseId,
+    refusal.markStale ? 'stale' : 'open',
+    sink.now(),
+  )
+  await safeAudit(
+    sink,
+    scope,
+    auditEntry(claim.proposal, mode, refusal.outcome, { detailCode: refusal.error.code }),
+  )
+  throw refusal.error
+}
+
+export async function rejectDuplicate(
+  sink: AuditSink,
+  scope: Scope,
+  claim: SendClaim,
+  mode: AutopilotDeliveryMode,
+  messageId: string,
+): Promise<never> {
+  const { proposal, sendLeaseId } = claim
+
+  await sink.completeSend(scope, proposal._id, sendLeaseId, { messageId, mode }, sink.now())
+  await safeAudit(
+    sink,
+    scope,
+    auditEntry(proposal, mode, 'refused_duplicate', {
+      detailCode: 'berga_autopilot_already_sent',
+      messageId,
+    }),
+  )
+  throw new AppError(
+    409,
+    'berga_autopilot_already_sent',
+    'A reply was already sent for this proposal.',
+  )
+}
+
+/** Verifies the target task is still private, non-Full-Access, idle, unqueued and unchanged. */
+export async function inspectDeliverySafety(
+  scope: Scope,
+  proposal: AutopilotProposalDoc,
+  gate: GateDeps,
+): Promise<{ ok: true } | SafetyRefusal> {
+  const row = await gate.findConversation(scope, proposal.sessionId)
+
+  if (!row || row.archivedAt) return staleRefusal('This task is no longer available.')
+  let links: Set<string>
+  let runStates: Awaited<ReturnType<GateDeps['activeRuns']>>
+  let fullAccess: boolean
+  let queue: Awaited<ReturnType<GateDeps['queueState']>>
+
+  try {
+    ;[links, runStates, fullAccess, queue] = await Promise.all([
+      gate.externalLinks([proposal.sessionId]),
+      gate.activeRuns([{ userId: scope.userId, sessionId: proposal.sessionId }]),
+      gate.hasFullAccess(proposal.sessionId, scope.userId),
+      gate.queueState(scope.userId, proposal.sessionId),
+    ])
+  } catch {
+    return unavailableRefusal()
+  }
+  if (!privateAppTask(row, { ...scope, sessionId: row.sessionId }, links) || fullAccess)
+    return privacyRefusal()
+  if (!isBaseEligible(row, scope, links) || row.lastActiveAt > proposal.analyzedAt)
+    return staleRefusal()
+  if (runStates[0] === 'busy' || queue === 'busy') return busyRefusal()
+  if (runStates[0] !== 'idle' || queue !== 'idle') return unavailableRefusal()
+  const messages = await gate.readRecentMessages(scope.userId, proposal.sessionId)
+  const parsed = buildExcerpt(messages, scope.userId)
+
+  if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
+    return staleRefusal('This task has newer activity.')
+
+  return { ok: true }
+}

@@ -644,3 +644,78 @@ test('stalled tasks panel surfaces total failure, partial failure, runtime error
   assert.match(view.text(), /Update your computer or turn on IA do Mexerica/)
   await act(() => view.root.unmount())
 })
+
+test('assisted mode lets the user edit and send a suggested reply explicitly and handles busy refusal', async () => {
+  const id = 'ab'.repeat(32)
+  const sentCalls: BergaOperation[] = []
+  let openProposals = [
+    {
+      id,
+      sessionId: 'stalled-assisted',
+      taskTitle: 'Patch API routes',
+      verdict: 'nudge',
+      reasonCode: 'awaiting_confirmation',
+      summary: 'Waiting to run backend tests.',
+      suggestedReply: 'Yes, run backend tests.',
+      confidence: 'high',
+      analyzedAt: '2026-12-13T10:00:00Z',
+    },
+  ]
+  let sendResponse: BergaResponse = {
+    ok: false,
+    status: 409,
+    code: 'berga_autopilot_busy',
+    message: 'busy',
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotAssisted: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: openProposals } }
+    if (op.kind === 'autopilotSend') {
+      sentCalls.push(op)
+      if (sendResponse.ok) openProposals = []
+
+      return sendResponse
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+  const textarea = view.container.querySelector('textarea') as HTMLTextAreaElement | null
+
+  assert.ok(textarea)
+  assert.equal(textarea.value, 'Yes, run backend tests.')
+  assert.match(view.text(), /Nothing is sent until you click Send reply\./)
+  assert.equal(
+    view.button('Send reply')?.getAttribute('aria-label'),
+    'Send reply to Patch API routes',
+  )
+
+  // First click hits busy refusal -> proposal stays open and clear notice is surfaced.
+  await view.click('Send reply')
+  await settle()
+  assert.equal(sentCalls.length, 1)
+  assert.match(view.text(), /This task is busy or has queued messages\./)
+  assert.match(view.text(), /Patch API routes/)
+
+  // Second click succeeds -> proposal disappears after invalidation and receipt is confirmed.
+  sendResponse = {
+    ok: true,
+    value: {
+      ok: true,
+      id,
+      sessionId: 'stalled-assisted',
+      messageId: `berga-autopilot-${id}`,
+      sentAt: '2026-12-13T12:00:00Z',
+      mode: 'assisted',
+    },
+  }
+  await view.click('Send reply')
+  await settle()
+  assert.equal(sentCalls.length, 2)
+  assert.equal(view.container.querySelector('textarea'), null)
+  assert.doesNotMatch(view.text(), /Waiting to run backend tests\./)
+  assert.match(view.text(), /Reply sent to Patch API routes/)
+  await act(() => view.root.unmount())
+})

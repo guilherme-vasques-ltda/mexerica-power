@@ -90,5 +90,28 @@ test('a channel wake names the newest post in one line that opens the channel at
   assert.match(container.textContent!, /Mei.*Sent a file$/)
   await render(wake())
   assert.match(container.textContent!, /New messages in#ops$/)
+
+  // BERGA Autopilot messages display explicit attribution badges.
+  const assistedMeta = parseMessageMetadata({
+    version: 1,
+    sender: { type: 'system', id: 'berga-autopilot:assisted', displayName: 'BERGA Autopilot' },
+    source: 'agent.resource',
+    sentAt: '2026-12-13T12:00:00.000Z',
+  })
+
+  assert.ok(assistedMeta)
+  await render(assistedMeta)
+  assert.match(container.textContent ?? '', /BERGA Autopilot.*Approved reply/)
+
+  const autoMeta = parseMessageMetadata({
+    version: 1,
+    sender: { type: 'system', id: 'berga-autopilot:auto', displayName: 'BERGA Autopilot' },
+    source: 'agent.resource',
+    sentAt: '2026-12-13T12:00:00.000Z',
+  })
+
+  assert.ok(autoMeta)
+  await render(autoMeta)
+  assert.match(container.textContent ?? '', /BERGA Autopilot.*Auto nudge/)
   await act(() => root.unmount())
 })

@@ -21,7 +21,10 @@ export type AutopilotReasonCode = (typeof AUTOPILOT_REASON_CODES)[number]
 export const AUTOPILOT_CONFIDENCES = ['high', 'medium', 'low'] as const
 export type AutopilotConfidence = (typeof AUTOPILOT_CONFIDENCES)[number]
 
-export type AutopilotProposalStatus = 'analyzing' | 'open' | 'dismissed' | 'stale' | 'no_action'
+export type AutopilotProposalStatus =
+  'analyzing' | 'open' | 'sending' | 'sent' | 'dismissed' | 'stale' | 'no_action'
+
+export type AutopilotDeliveryMode = 'assisted' | 'auto'
 
 export type AutopilotProposalDoc = Scope & {
   _id: string
@@ -39,6 +42,11 @@ export type AutopilotProposalDoc = Scope & {
   purgeAt: Date
   leaseId?: string
   leaseUntil?: Date
+  sendLeaseId?: string
+  sendLeaseUntil?: Date
+  sentAt?: Date
+  sentMessageId?: string
+  deliveryMode?: AutopilotDeliveryMode
 }
 
 export type AutopilotProposalView = {

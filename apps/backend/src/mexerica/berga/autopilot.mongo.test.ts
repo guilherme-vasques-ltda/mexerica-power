@@ -12,6 +12,14 @@ import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { dismissAutopilot, listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
 import {
+  claimAutopilotSend,
+  completeAutopilotSend,
+  listAutopilotAudit,
+  recordAutopilotAudit,
+  releaseAutopilotSend,
+  setupAutopilotAudit,
+} from './autopilot-audit'
+import {
   abortAutopilotAnalysis,
   autopilotProposals,
   claimAutopilotAnalysis,
@@ -97,6 +105,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on Mongo
   beforeAll(async () => {
     await connectDb()
     await setupAutopilot()
+    await setupAutopilotAudit()
   })
 
   afterAll(async () => {
@@ -230,5 +239,100 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on Mongo
 
     expect(stored?.status).toBe('open')
     expect(stored?.leaseId).toBeUndefined()
+  })
+
+  test('send lease is mutually exclusive, rejects needs_user, and isolates audit records per member', async () => {
+    const t0 = new Date('2026-12-13T12:00:00Z')
+    const tExpired = new Date('2026-12-13T12:05:00Z')
+    const nudgeInput = {
+      sessionId: randomUUID(),
+      lastHumanMessageId: 'turn-send',
+      taskTitle: 'Send lease test',
+    }
+    const nudgeClaim = await claimAutopilotAnalysis(scope, nudgeInput, t0)
+
+    expect(nudgeClaim.claimed).toBe(true)
+    if (!nudgeClaim.claimed) return
+    await finishAutopilotAnalysis(scope, nudgeClaim.id, nudgeClaim.leaseId, sampleNudge, t0)
+
+    const needsUserInput = {
+      sessionId: randomUUID(),
+      lastHumanMessageId: 'turn-needs-user',
+      taskTitle: 'Decision test',
+    }
+    const decisionClaim = await claimAutopilotAnalysis(scope, needsUserInput, t0)
+
+    if (!decisionClaim.claimed) return
+    await finishAutopilotAnalysis(
+      scope,
+      decisionClaim.id,
+      decisionClaim.leaseId,
+      {
+        verdict: 'needs_user',
+        reasonCode: 'needs_decision',
+        summary: 'Needs deploy confirmation.',
+        confidence: 'high',
+      },
+      t0,
+    )
+    await expect(claimAutopilotSend(scope, decisionClaim.id, t0)).rejects.toMatchObject({
+      status: 409,
+      code: 'berga_autopilot_not_sendable',
+    })
+    await expect(claimAutopilotSend(otherScope, nudgeClaim.id, t0)).rejects.toMatchObject({
+      status: 404,
+      code: 'berga_autopilot_missing',
+    })
+
+    // Two concurrent send claims: exactly one wins, the other gets 409 sending.
+    const raced = await Promise.allSettled([
+      claimAutopilotSend(scope, nudgeClaim.id, t0),
+      claimAutopilotSend(scope, nudgeClaim.id, t0),
+    ])
+    const won = raced.filter((entry) => entry.status === 'fulfilled')
+    const lost = raced.filter((entry) => entry.status === 'rejected')
+
+    expect(won).toHaveLength(1)
+    expect(lost).toHaveLength(1)
+    const firstLease = won[0]!.value.sendLeaseId
+
+    // After lease expires, a retry reclaims and completes cleanly; stale lease cannot release it.
+    const reclaimed = await claimAutopilotSend(scope, nudgeClaim.id, tExpired)
+
+    expect(reclaimed.sendLeaseId).not.toBe(firstLease)
+    await releaseAutopilotSend(scope, nudgeClaim.id, firstLease, 'open', tExpired)
+    expect(
+      await completeAutopilotSend(
+        scope,
+        nudgeClaim.id,
+        reclaimed.sendLeaseId,
+        { messageId: `berga-autopilot-${nudgeClaim.id}`, mode: 'assisted' },
+        tExpired,
+      ),
+    ).toBe(true)
+    await expect(claimAutopilotSend(scope, nudgeClaim.id, tExpired)).rejects.toMatchObject({
+      status: 409,
+      code: 'berga_autopilot_already_sent',
+    })
+
+    await recordAutopilotAudit(
+      scope,
+      {
+        proposalId: nudgeClaim.id,
+        sessionId: nudgeInput.sessionId,
+        lastHumanMessageId: nudgeInput.lastHumanMessageId,
+        taskTitle: nudgeInput.taskTitle,
+        mode: 'assisted',
+        outcome: 'sent_assisted',
+        reasonCode: 'awaiting_confirmation',
+        messageId: `berga-autopilot-${nudgeClaim.id}`,
+        replyChars: 19,
+      },
+      tExpired,
+    )
+    expect(await listAutopilotAudit(scope, tExpired)).toMatchObject([
+      { proposalId: nudgeClaim.id, outcome: 'sent_assisted', mode: 'assisted' },
+    ])
+    expect(await listAutopilotAudit(otherScope, tExpired)).toEqual([])
   })
 })
