@@ -29,6 +29,7 @@ class ChannelMembersFixtureDeviceTest {
 
     /** The server's rules for the chat's people and Bots, kept in memory. */
     class Fake(var people: List<SessionAccess.Participant>, private val team: List<TeamMember> = emptyList()) : ChannelMembers.Transport {
+        override suspend fun computerSharing(deviceId: String?) = ai.nuphos.android.data.BoxSharing(deviceId)
         val calls = CopyOnWriteArrayList<String>()
         @Volatile var failures = 0
         private fun call(name: String) {

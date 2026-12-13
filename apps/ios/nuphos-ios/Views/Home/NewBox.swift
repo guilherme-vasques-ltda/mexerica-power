@@ -17,7 +17,40 @@ enum NewBox {
 
     /// `POST agent/devices/boxes`, Desktop's request: the backend picks the size.
     static let path = "agent/devices/boxes"
+    static let isolatedPath = "\(path)/isolated"
+    static let isolatedMode = "isolated-v1"
+    struct Inventory<Device: Decodable>: Decodable {
+        let devices: [Device]
+        let boxAvailable: Bool?
+        let canCreateBox: Bool?
+        let boxCreationMode: String?
+    }
+    static func confirmedPath(shown mode: String?, refreshed: String?, offered: Bool, accepted: Bool) -> String? {
+        guard offered, mode == refreshed else { return nil }
+        return creationPath(mode: mode, accepted: accepted)
+    }
+    static func creationPath(mode: String?, accepted: Bool) -> String? {
+        switch mode {
+        case nil: path
+        case isolatedMode where accepted: isolatedPath
+        default: nil
+        }
+    }
     struct Request: Encodable { let label: String; let teamId: String }
+    struct Sharing: Equatable {
+        let deviceId: String?
+        var isolatedLabel: String?
+    }
+
+    static func sharing(deviceId: String?, devices: [(id: String, label: String, mode: String?)]) -> Sharing? {
+        let matches = devices.filter { $0.id == deviceId }
+        guard matches.count == 1, let device = matches.first else { return nil }
+        switch device.mode {
+        case nil: return Sharing(deviceId: device.id)
+        case isolatedMode where !device.label.isEmpty: return Sharing(deviceId: device.id, isolatedLabel: device.label)
+        default: return nil
+        }
+    }
 
     /// The name shown as the default is the one sent.
     static func request(typed: String, labels: [String], teamId: String) -> Request {

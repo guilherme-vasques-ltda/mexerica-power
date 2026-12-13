@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareSessionSheet(state: SharingState, url: String?, viewerId: String?, onDismiss: () -> Unit) {
+fun ShareSessionSheet(state: SharingState, url: String?, viewerId: String?, teamName: String? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -140,7 +140,7 @@ fun ShareSessionSheet(state: SharingState, url: String?, viewerId: String?, onDi
             }
         }
     }
-    ComputerUseDialog(state) { scope.launch { state.confirmComputer() } }
+    ComputerUseDialog(state, teamName) { scope.launch { state.confirmComputer() } }
     state.error?.let { message -> AlertDialog(onDismissRequest = state::clearError, title = { Text(stringResource(R.string.chat_share_update_failed)) }, text = { Text(message) },
         confirmButton = { TextButton(onClick = state::clearError) { Text(stringResource(R.string.chat_ok)) } }) }
 }
@@ -150,11 +150,19 @@ private val SingleRow = RoundedCornerShape(24.dp)
 
 /** "Also give use of this computer?": an invite the server refused until it does. A group chat's Members asks it too. */
 @Composable
-internal fun ComputerUseDialog(state: SharingState, onConfirm: () -> Unit) {
-    if (state.needsComputer == null) return
+internal fun ComputerUseDialog(state: SharingState, teamName: String?, onConfirm: () -> Unit) {
+    val pending = state.needsComputer ?: return
     AlertDialog(onDismissRequest = state::cancelComputer, title = { Text(stringResource(R.string.chat_share_computer_title)) },
-        text = { Text(stringResource(R.string.chat_share_computer_body)) },
-        confirmButton = { TextButton(enabled = state.canInvite, onClick = onConfirm) { Text(stringResource(R.string.chat_continue)) } },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.chat_share_computer_body))
+                pending.computer?.isolatedLabel?.let { box ->
+                    Text(listOfNotNull(box, teamName, pending.name).joinToString(" · "))
+                    Text(stringResource(R.string.box_isolated_notice))
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = state.canInvite && (pending.computer?.isolatedLabel == null || !teamName.isNullOrBlank()), onClick = onConfirm) { Text(stringResource(R.string.chat_continue)) } },
         dismissButton = { TextButton(onClick = state::cancelComputer) { Text(stringResource(R.string.cancel)) } })
 }
 

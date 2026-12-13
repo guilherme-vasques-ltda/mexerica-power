@@ -44,7 +44,7 @@ class NewBoxFixtureDeviceTest {
             scope = rememberCoroutineScope()
             store = remember { NewBoxStore(object : BoxTransport {
                 override suspend fun inventory() = BoxInventory(listOf(device), true)
-                override suspend fun createBox(label: String): String { created++; return "made" }
+                override suspend fun createBox(label: String, mode: String?, accepted: Boolean): String { created++; return "made" }
                 override suspend fun resumeBox(deviceId: String) = Unit
             }, { rows }, scope, { true }, {}) }
             LaunchedEffect(store) { store.refresh() }
@@ -79,7 +79,7 @@ class NewBoxFixtureDeviceTest {
             val scope = rememberCoroutineScope()
             store = remember { NewBoxStore(object : BoxTransport {
                 override suspend fun inventory() = BoxInventory(emptyList(), false)
-                override suspend fun createBox(label: String): String = error("A member must never order")
+                override suspend fun createBox(label: String, mode: String?, accepted: Boolean): String = error("A member must never order")
                 override suspend fun resumeBox(deviceId: String) = Unit
             }, { emptyList() }, scope, { true }, {}) }
             LaunchedEffect(store) { store.refresh() }

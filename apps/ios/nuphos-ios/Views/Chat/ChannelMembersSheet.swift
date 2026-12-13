@@ -26,7 +26,7 @@ struct ChannelMembersSheet: View {
     @State private var confirmLeave = false
     @State private var failure: Failure?
     /// An invite refused until it also gives this person use of the chat's computer.
-    @State private var needsComputer: (id: String, name: String)?
+    @State private var needsComputer: ComputerUse.Pending?
 
     private struct Failure { let title: LocalizedStringKey; let message: String }
 
@@ -85,7 +85,8 @@ struct ChannelMembersSheet: View {
             Text(failure?.message ?? "")
         }
         .computerUseConfirmation($needsComputer, message: "Adding this person to the chat also gives them use of this computer. Continue?") {
-            invite($0, grantComputerUse: true)
+            guard store.token == $0.account else { return }
+            invite($0.id, name: $0.name, approvedComputer: $0.computer)
         }
         .task {
             do { access = try await channel.access("GET") } catch { if !Task.isCancelled { loadError = error.localizedDescription } }
@@ -224,15 +225,27 @@ struct ChannelMembersSheet: View {
     }
 
     /// Always says whether to give use of the computer, as the Share sheet does.
-    private func invite(_ id: String, name: String = "", grantComputerUse: Bool = false) {
+    private func invite(_ id: String, name: String = "", approvedComputer: NewBox.Sharing? = nil) {
         struct Body: Encodable { let userIds: [String]; let grantComputerUse: Bool }
+        let account = store.token
         pending = id
         Task {
             defer { pending = nil }
             do {
-                access = try await channel.access("POST", body: Body(userIds: [id], grantComputerUse: grantComputerUse))
-            } catch where !grantComputerUse && ComputerUse.needsConfirmation(error) {
-                needsComputer = (id, name)
+                if let approvedComputer {
+                    guard let fresh = try await ComputerUse.resolve(deviceId: approvedComputer.deviceId, token: account, teamId: channel.teamId),
+                          fresh == approvedComputer, store.token == account, !Task.isCancelled,
+                          fresh.isolatedLabel == nil || store.selectedTeam?.id == channel.teamId else { return }
+                }
+                access = try await channel.access("POST", body: Body(userIds: [id], grantComputerUse: approvedComputer != nil))
+            } catch AgentChatAPI.Conflict.computerUseRequired(let deviceId, _) where approvedComputer == nil {
+                if let computer = try? await ComputerUse.resolve(deviceId: deviceId, token: account, teamId: channel.teamId),
+                   store.token == account, !Task.isCancelled {
+                    let teamName = store.selectedTeam.flatMap { $0.id == channel.teamId ? $0.name : nil }
+                    needsComputer = .init(id: id, name: name, computer: computer, teamName: teamName, account: account)
+                } else {
+                    failure = Failure(title: "Couldn’t add this person", message: String(localized: "Try again"))
+                }
             } catch {
                 failure = Failure(title: "Couldn’t add this person", message: error.localizedDescription)
             }

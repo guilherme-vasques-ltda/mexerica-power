@@ -16,6 +16,7 @@ class ChannelMembersTest {
     private val taylor = TeamMember("taylor", "Taylor", "taylor@example.invalid")
 
     private class Fake(var people: List<SessionAccess.Participant>) : ChannelMembers.Transport {
+        override suspend fun computerSharing(deviceId: String?) = ai.nuphos.android.data.BoxSharing(deviceId)
         val calls = mutableListOf<String>()
         var failures = 0
         private fun call(name: String) {

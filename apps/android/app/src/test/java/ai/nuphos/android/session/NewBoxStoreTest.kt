@@ -15,7 +15,10 @@ class NewBoxStoreTest {
         val labels = mutableListOf<String>()
         var failure: Exception? = null
         override suspend fun inventory() = result
-        override suspend fun createBox(label: String): String { labels += label; failure?.let { throw it }; return "made" }
+        val modes = mutableListOf<Pair<String?, Boolean>>()
+        override suspend fun createBox(label: String, mode: String?, accepted: Boolean): String {
+            labels += label; modes += mode to accepted; failure?.let { throw it }; return "made"
+        }
         override suspend fun resumeBox(deviceId: String) = Unit
     }
     @Test fun namingPhasesAndExplicitResumeAccess() {
@@ -71,5 +74,19 @@ class NewBoxStoreTest {
         val store = NewBoxStore(api, { emptyList() }, this, { current }, {})
         store.refresh(); store.create(); current = false; advanceUntilIdle()
         assertTrue(api.labels.isEmpty()); assertNull(store.deviceId)
+    }
+    @Test fun isolatedOrderRequiresAcceptanceOfTheModeStillAdvertised() = runTest {
+        val isolated = BoxInventory(emptyList(), true, BoxMode.ISOLATED)
+        val api = Api().apply { result = isolated }
+        val store = NewBoxStore(api, { emptyList() }, this, { true }, {})
+        store.refresh()
+        store.create(); advanceUntilIdle()
+        assertTrue(api.labels.isEmpty())
+        api.result = isolated.copy(creationMode = null)
+        store.acceptIsolation(true); store.create(); advanceUntilIdle()
+        assertTrue(api.labels.isEmpty())
+        api.result = isolated
+        store.refresh(); store.acceptIsolation(true); store.create(); advanceUntilIdle()
+        assertEquals(listOf(BoxMode.ISOLATED to true), api.modes)
     }
 }
