@@ -68,6 +68,7 @@ O `.env` e o override, que entram no backup, levam as variáveis novas.
 - Decida como os usuários recebem o código de login. No perfil de produção o código não sai mais no log:
   - com `RESEND_API_KEY` e `MEXERICA_EMAIL_FROM` no `.env` (o nome antigo `NUPHOS_EMAIL_FROM` também vale), o código vai por e-mail;
   - sem eles, quem administra gera o código com `docker compose exec backend mexerica-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
+- Se o computador na nuvem estiver ligado só com a conta instabox da equipe (`MEXERICA_BOX_TEAM_ACCOUNT_ONLY=true`), defina `LINODE_BYOK_ENCRYPTION_KEY` no `.env`. É ela que cifra a chave de API de cada conta conectada. Sem ela, no perfil de produção, conectar a conta dá erro 503 (`credential_key_unavailable`). Gere uma vez, no servidor, com `openssl rand -hex 32` (64 caracteres hexadecimais), guarde uma cópia no cofre e nunca troque nem perca o valor: as contas já conectadas ficariam ilegíveis e teriam de ser conectadas de novo.
 - Leve ao servidor o pacote novo da `main`, como no passo 3 do README.
 
 ## No dia
