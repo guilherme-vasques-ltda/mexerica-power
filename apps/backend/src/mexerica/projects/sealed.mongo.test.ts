@@ -96,6 +96,19 @@ describe.skipIf(!mongoEnabled)('sealed "só eu" notes in Mongo', () => {
     expect(await listNotes(store, as(ana), loja._id)).toEqual([])
   })
 
+  test('the app names a new entry, bound into its sealed bytes, once', async () => {
+    const loja = await project()
+    const id = randomUUID()
+    const [caio, duda] = [new ObjectId().toHexString(), new ObjectId().toHexString()]
+
+    await moveEpoch(as(caio), null, K1)
+    await moveEpoch(as(duda), null, K1)
+    expect((await createSealed(store, as(caio), loja._id, { ...sealed(), id })).id).toBe(id)
+    expect(await status(createSealed(store, as(caio), loja._id, { ...sealed(), id }))).toBe(409)
+    expect(await status(createSealed(store, as(duda), loja._id, { ...sealed(), id }))).toBe(409)
+    expect(await entries().countDocuments({ _id: id, authorId: caio })).toBe(1)
+  })
+
   test("a sealed note never reaches a turn, not even its author's", async () => {
     const loja = await project()
 

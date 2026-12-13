@@ -12,17 +12,25 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { addNote, dropNote, editNote } from './client'
+import { addNote, addPrivateNote, dropNote, editNote, editPrivateNote } from './client'
 import { NOTE_LIMITS } from './contract'
-import { projectKeys, projectNotesQuery } from './queries'
+import { PrivateNotes } from './PrivateNotes'
+import { projectKeys, projectNotesQuery, usePrivateNotesEnabled } from './queries'
 
 import type { NoteDraft, NoteKind, ProjectNote } from './contract'
+import type { PrivateNote } from './private-contract'
+
+type Audience = 'me' | 'project'
+type Editing = { audience: 'project'; note: ProjectNote } | { audience: 'me'; note: PrivateNote }
 
 export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId: string }) {
   const userId = useCurrentUser()?.id ?? ''
   const [state, setState] = useState<'active' | 'forgotten'>('active')
   const [draft, setDraft] = useState<NoteDraft>({ kind: 'decision', text: '' })
-  const [editing, setEditing] = useState<ProjectNote>()
+  const [editing, setEditing] = useState<Editing>()
+  const privateNotes = usePrivateNotesEnabled(teamId)
+  const [chosen, setAudience] = useState<Audience>('me')
+  const audience: Audience = editing?.audience ?? (privateNotes ? chosen : 'project')
   const notes = useQuery(projectNotesQuery(teamId, userId, projectId, state), queryClient)
   const refresh = () =>
     queryClient.invalidateQueries({
@@ -30,8 +38,15 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
     })
   const save = useMutation(
     {
-      mutationFn: () =>
-        editing ? editNote(teamId, projectId, editing, draft) : addNote(teamId, projectId, draft),
+      mutationFn: () => {
+        if (editing?.audience === 'me')
+          return editPrivateNote(teamId, projectId, editing.note, draft)
+        if (editing) return editNote(teamId, projectId, editing.note, draft)
+
+        return audience === 'me'
+          ? addPrivateNote(teamId, projectId, draft)
+          : addNote(teamId, projectId, draft)
+      },
       onSuccess: async () => {
         setDraft({ kind: draft.kind, text: '' })
         setEditing(undefined)
@@ -77,6 +92,17 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
           'Everyone who sees the project reads these. They also go into tasks where every reader sees the project.',
         )}
       </p>
+      {privateNotes && state === 'active' && (
+        <PrivateNotes
+          teamId={teamId}
+          projectId={projectId}
+          busy={busy}
+          onEdit={(note) => {
+            setEditing({ audience: 'me', note })
+            setDraft({ kind: note.kind, text: note.text })
+          }}
+        />
+      )}
       {(notes.data ?? []).map((note) => (
         <div
           key={note.id}
@@ -94,7 +120,7 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
                 aria-label={t('Edit')}
                 disabled={busy}
                 onClick={() => {
-                  setEditing(note)
+                  setEditing({ audience: 'project', note })
                   setDraft({ kind: note.kind, text: note.text })
                 }}
               >
@@ -138,6 +164,19 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
               disabled={busy}
               onValueChange={(value) => setDraft({ ...draft, kind: value as NoteKind })}
             />
+            {privateNotes && (
+              <AppSelect
+                size="sm"
+                value={audience}
+                ariaLabel={t('Who reads it')}
+                options={[
+                  { value: 'me', label: t('Only me') },
+                  { value: 'project', label: t('Project') },
+                ]}
+                disabled={busy || Boolean(editing)}
+                onValueChange={(value) => setAudience(value as Audience)}
+              />
+            )}
             <span className="ml-auto text-[11px] text-tertiary">
               {draft.text.length}/{limit}
             </span>

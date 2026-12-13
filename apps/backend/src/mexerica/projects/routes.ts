@@ -28,6 +28,7 @@ import {
   keyState,
   listSealed,
   moveEpoch,
+  sealedCreateSchema,
   sealedSchema,
   updateSealed,
 } from './sealed'
@@ -184,18 +185,23 @@ export function createProjectRoutes(
 
     return c.body(null, 204)
   })
-  app.post('/:projectId/notes/sealed', notesOnly, project, zv('json', sealedSchema), async (c) =>
-    c.json(
-      {
-        item: await createSealed(
-          live.store,
-          actor(c),
-          c.req.valid('param').projectId,
-          c.req.valid('json'),
-        ),
-      },
-      201,
-    ),
+  app.post(
+    '/:projectId/notes/sealed',
+    notesOnly,
+    project,
+    zv('json', sealedCreateSchema),
+    async (c) =>
+      c.json(
+        {
+          item: await createSealed(
+            live.store,
+            actor(c),
+            c.req.valid('param').projectId,
+            c.req.valid('json'),
+          ),
+        },
+        201,
+      ),
   )
   app.get('/:projectId/notes', notesOnly, project, notesQuery, async (c) => {
     const { query, state } = c.req.valid('query')
