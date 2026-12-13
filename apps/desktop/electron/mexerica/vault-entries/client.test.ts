@@ -293,6 +293,10 @@ test('typed entries are offered only when the server announces version 2', async
   assert.equal(await client.available(), true)
   server.capabilities = { vaultEntries: { version: 3 } }
   assert.equal(await client.available(), false)
+  server.capabilities = { vaultEntries: { version: 2 } }
+  assert.equal(await client.documents(), false)
+  server.capabilities = { vaultEntries: { version: 2, documents: true } }
+  assert.equal(await client.documents(), true)
 })
 
 test('an entry a departed device held is sealed again under a new key, for the same devices', async () => {
@@ -338,4 +342,29 @@ test('an entry this device cannot open is left for a device that can', async () 
   server.entries.set(saved.id, { ...server.entries.get(saved.id)!, rekey: true })
   assert.equal(await clientAs(phone).rotateLeft(), 0)
   assert.equal(server.entries.get(saved.id)!.revision, 1)
+})
+
+test('a document write lists its file id for the server to attach; other writes list none', async () => {
+  const bodies: Record<string, unknown>[] = []
+  const client = createEntryClient({
+    ...clientDeps(),
+    call: (async (method: string, url: string, body?: Record<string, unknown>) => {
+      if (method === 'PUT') bodies.push(body!)
+
+      return route(method, url, body)
+    }) as never,
+  })
+  const file = {
+    object: '423e4567-e89b-42d3-a456-426614174000',
+    name: 'rg.png',
+    mime: 'image/png',
+    size: 10,
+    key: 'A'.repeat(43) + '=',
+  }
+
+  await client.save({ v: 2, type: 'document', title: 'RG', fields: {}, file })
+  await client.save(bank)
+  assert.deepEqual(bodies[0]!.files, [file.object])
+  assert.deepEqual(bodies[1]!.files, [])
+  assert.ok(!JSON.stringify(bodies[0]).includes(file.key))
 })

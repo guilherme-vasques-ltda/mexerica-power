@@ -30,8 +30,8 @@
       "gitHead": "aeaaa19879003c3c98140e04576fb46cc17cfd68"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:f02eddd43a56858a119110500ac77f5a772f17295592d38addfe0e08f1bea304",
-      "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
+      "pageVersion": "sha256:ddab04389a98d65a8cd95523521b0d7da72ca932deec7fae0575a9e0ce395a78",
+      "gitHead": "545c17f0a435ffe28ee7e8d23c31769dd65cbefd"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:902766d151a771784c56b28b2b4dfb4a0a5d7a7675e20f9d8385d81a594e47e6",
@@ -78,8 +78,8 @@
       "gitHead": "2b594fd8b2b4769f57dc3101ae7bec39a17d28db"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:356abaaa4cb731ca3b317d4cf08b246e997f950ab5f1f11b780a1d556c0c954b",
-      "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
+      "pageVersion": "sha256:0ce5287f1d672b1c6ad08a75b67f527a734710d81d6f19d8d020b86d8fef696c",
+      "gitHead": "545c17f0a435ffe28ee7e8d23c31769dd65cbefd"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
@@ -98,8 +98,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:44f2be7b14c4e5e3e7cca65e1ee75dac62cedc4c4d682210ac92bc58fd5d1df5",
-      "gitHead": "0bbfda9c433c1d563d74cca063910d5b31d8a072"
+      "pageVersion": "sha256:689af40227cfc02b6a3aaa7291b1a9d47e2ec5ff44314a2c117f1838011a650d",
+      "gitHead": "545c17f0a435ffe28ee7e8d23c31769dd65cbefd"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:d0e3d083088a70e1b863fa6fa03f54543d9fa47a265314b2956ed530c8c75ca9",
@@ -114,8 +114,8 @@
       "gitHead": "92eb9269fbd124412eb196adcf3456c3b0971f9e"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:f1e4212d2a9dfbc6249956a326620348c17ddb912c0048e6d001536228a47da6",
-      "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
+      "pageVersion": "sha256:d89e5059a556a064d5c106c0a769a1e36c9fbd099f982feff03e4d9dfe855ea5",
+      "gitHead": "545c17f0a435ffe28ee7e8d23c31769dd65cbefd"
     }
   }
 }

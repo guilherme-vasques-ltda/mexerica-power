@@ -8,7 +8,7 @@ import { vaultCard } from '../../views/settings/VaultDevices'
 
 import { ENTRY_FIELDS, errorText, fieldLabel, typeLabel } from './entryTypes'
 
-import type { EntryForm as Form, EntrySaved, EntryType, EntryView } from './contract'
+import type { EntryForm as Form, EntrySaved, EntryType, EntryView, PickedFile } from './contract'
 
 type Props = {
   type: EntryType
@@ -29,6 +29,31 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
   const [values, setValues] = useState<Partial<Record<string, string>>>(editing?.shown ?? {})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [file, setFile] = useState<PickedFile | null>(null)
+
+  async function pick() {
+    setBusy(true)
+    try {
+      const chosen = await window.api.vaultEntryPickFile()
+
+      if (chosen && 'refused' in chosen)
+        setErrors((e) => ({
+          ...e,
+          file:
+            chosen.refused === 'too_large'
+              ? t('A document file holds at most 10 MiB.')
+              : t('Use a PDF, JPEG or PNG.'),
+        }))
+      else if (chosen) {
+        setFile(chosen)
+        setErrors(({ file: _, ...rest }) => rest)
+      }
+    } catch (err) {
+      toast.apiError(t('Could not save the item'), err)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function save() {
     const fields: Form['fields'] = {}
@@ -41,7 +66,13 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
     setBusy(true)
     try {
       const result: EntrySaved = await window.api.vaultEntrySave(
-        { type, title, ...(alias.trim() ? { alias } : {}), fields },
+        {
+          type,
+          title,
+          ...(alias.trim() ? { alias } : {}),
+          fields,
+          ...(type === 'document' ? { file: file ? { token: file.token } : null } : {}),
+        },
         editing ? { id: editing.id, revision: editing.revision, deviceIds: editing.deviceIds } : {},
       )
 
@@ -100,6 +131,30 @@ export function EntryForm({ type, editing, onSaved, onCancel }: Props) {
           />,
           t('Optional. This name is shown to the Bot; leave out personal data.'),
         )}
+      {type === 'document' && (
+        // Not a label: it would name the button with the whole block.
+        <div role="group" aria-label={fieldLabel('file')}>
+          <span className="mb-1 block text-[12px] text-tertiary">{fieldLabel('file')}</span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void pick()}
+            >
+              {t('Choose a file…')}
+            </Button>
+            <span className="truncate text-[12.5px] text-main">
+              {file?.name ?? editing?.file?.name ?? t('No file chosen')}
+            </span>
+          </div>
+          <span className="mt-1 block text-[12px] text-tertiary">
+            {t('A PDF, JPEG or PNG up to 10 MiB, encrypted on this device. Never sent to the AI.')}
+          </span>
+          {errors.file && <span className="mt-1 block text-[12px] text-danger">{errors.file}</span>}
+        </div>
+      )}
       {ENTRY_FIELDS[type].map((spec) => {
         const value = values[spec.id] ?? ''
         const set = (next: string) => setValues((v) => ({ ...v, [spec.id]: next }))

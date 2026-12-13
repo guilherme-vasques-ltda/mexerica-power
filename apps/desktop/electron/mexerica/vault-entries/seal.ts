@@ -66,3 +66,31 @@ export const wrapEntryKey = (entryKey: Buffer, bound: Bound, publicKey: Buffer) 
 
 export const unwrapEntryKey = (wrapped: string, bound: Bound, privateKey: Buffer) =>
   unwrapWithInfo(wrapped, ENTRY_KEY_INFO, wrapAad(bound), privateKey)
+
+/** A document's file: sealed under a key of its own, bound to its person and object id. */
+export type FileBound = { userId: string; object: string }
+
+const fileAad = ({ userId, object }: FileBound) =>
+  Buffer.from(['mexerica-vault/v2', 'file', userId, object].join('\0'))
+
+export function sealFile(
+  fileKey: Buffer,
+  bound: FileBound,
+  plain: Buffer,
+  nonce = randomBytes(12),
+) {
+  const cipher = createCipheriv('aes-256-gcm', fileKey, nonce).setAAD(fileAad(bound))
+
+  return Buffer.concat([nonce, cipher.update(plain), cipher.final(), cipher.getAuthTag()])
+}
+
+export function openFile(fileKey: Buffer, bound: FileBound, sealed: Buffer): Buffer {
+  if (sealed.length < 12 + 16) throw new Error('too short')
+  const decipher = createDecipheriv('aes-256-gcm', fileKey, sealed.subarray(0, 12)).setAAD(
+    fileAad(bound),
+  )
+
+  decipher.setAuthTag(sealed.subarray(sealed.length - 16))
+
+  return Buffer.concat([decipher.update(sealed.subarray(12, sealed.length - 16)), decipher.final()])
+}

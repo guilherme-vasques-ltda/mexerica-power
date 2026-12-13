@@ -4,8 +4,14 @@ import { mock, test } from 'node:test'
 import type { Entry } from './schema.ts'
 
 mock.module('electron', {
-  namedExports: { clipboard: { readText: () => '', writeText: () => {} } },
+  namedExports: {
+    app: { isPackaged: true },
+    BrowserWindow: {},
+    dialog: {},
+    clipboard: { readText: () => '', writeText: () => {} },
+  },
 })
+mock.module('../../consent.ts', { namedExports: { requireMainProcessConsent: async () => true } })
 mock.module('../../vault/vault.ts', {
   namedExports: {
     getItem: async () => '',
@@ -198,4 +204,32 @@ test('rotation runs on request', async () => {
 
   assert.equal(await channels['vaultEntries:rotate'](), 1)
   assert.equal(rotated(), 1)
+})
+
+test('a document keeps its file on an edit, and takes a newly picked one by its token', async () => {
+  const { picked } = await import('./file-channels.ts')
+  const ref = { object: 'o1', name: 'rg.png', mime: 'image/png', size: 10, key: 'k' }
+  const doc: Entry = { v: 2, type: 'document', title: 'RG', fields: {}, file: ref }
+  const { channels, saves } = setup(doc)
+  const at = { id: ID, revision: 3 }
+
+  const view = await channels['vaultEntries:open'](null, ID)
+
+  assert.deepEqual(view.file, { name: 'rg.png', mime: 'image/png', size: 10 })
+  assert.ok(!JSON.stringify(view).includes('"k"'))
+  await channels['vaultEntries:save'](
+    null,
+    { type: 'document', title: 'RG', fields: {}, file: null },
+    at,
+  )
+  assert.deepEqual(saves[0]!.input.file, ref)
+  const next = { ...ref, object: 'o2', name: 'rg-novo.png' }
+  const token = picked.add(next)
+
+  await channels['vaultEntries:save'](
+    null,
+    { type: 'document', title: 'RG', fields: {}, file: { token } },
+    at,
+  )
+  assert.deepEqual(saves[1]!.input.file, next)
 })

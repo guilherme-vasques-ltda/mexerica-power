@@ -11,6 +11,7 @@ import { MAX_DEVICES } from '@/lib/vault'
 import { denyRestrictedBoxVault } from '@/mexerica/engine/box-vault-access'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { MAX_SEALED_FILE_BYTES, getVaultFile, putVaultFile } from './files'
 import { deleteVaultEntry, getVaultEntry, listVaultEntries, putVaultEntry } from './store'
 
 import type { MexericaVaultEntriesSettings } from '@/config/mexerica-vault-entries'
@@ -23,6 +24,8 @@ export type VaultEntryDeps = {
   get: typeof getVaultEntry
   put: typeof putVaultEntry
   remove: typeof deleteVaultEntry
+  putFile: typeof putVaultFile
+  getFile: typeof getVaultFile
 }
 
 const liveDeps: VaultEntryDeps = {
@@ -31,11 +34,15 @@ const liveDeps: VaultEntryDeps = {
   get: getVaultEntry,
   put: putVaultEntry,
   remove: deleteVaultEntry,
+  putFile: putVaultFile,
+  getFile: getVaultFile,
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
 export function vaultEntryCapabilities(settings: MexericaVaultEntriesSettings) {
-  return settings.enabled ? { vaultEntries: { version: 2 } } : {}
+  return settings.enabled
+    ? { vaultEntries: { version: 2, documents: Boolean(settings.files) } }
+    : {}
 }
 
 const base64 = (max: number) =>
@@ -62,6 +69,7 @@ const writeBody = z
       .max(MAX_DEVICES),
     /** The revision the writer read, null for a new entry. */
     revision: z.number().int().min(1).nullable(),
+    files: z.array(entryId).max(4).optional(),
   })
   .strict()
 
@@ -84,7 +92,7 @@ function idParam(c: Context): string {
 
 /** The signed-in routes, mounted under /mexerica-vault. */
 export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
-  const { settings, list, get, put, remove } = { ...liveDeps, ...deps }
+  const { settings, list, get, put, remove, putFile, getFile } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', denyRestrictedBoxVault, requireAuth)
@@ -102,6 +110,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
 
   app.use('/entries', ready)
   app.use('/entries/*', ready)
+  app.use('/files/*', ready)
 
   app.get('/entries', async (c) => c.json({ entries: await list(c.get('userId')) }))
   app.get('/entries/:id', async (c) => c.json({ entry: await get(c.get('userId'), idParam(c)) }))
@@ -122,6 +131,25 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
     await remove(c.get('userId'), id, revision)
 
     return c.body(null, 204)
+  })
+
+  // A sealed file, uploaded before the entry that names it (files.ts).
+  app.put('/files/:id', async (c) => {
+    const id = idParam(c)
+    const bytes = new Uint8Array(await c.req.arrayBuffer())
+
+    if (bytes.byteLength > MAX_SEALED_FILE_BYTES)
+      throw new AppError(413, 'vault_file_too_large', 'A Vault file holds at most 10 MiB')
+
+    return c.json({ file: await putFile(c.get('userId'), id, bytes) }, 201)
+  })
+  app.get('/files/:id', async (c) => {
+    const bytes = await getFile(c.get('userId'), idParam(c))
+
+    return c.body(bytes as Uint8Array<ArrayBuffer>, 200, {
+      'content-type': 'application/octet-stream',
+      'cache-control': 'no-store',
+    })
   })
 
   return app
