@@ -177,7 +177,11 @@ teamScoped.post('/mcp-tools', (c) =>
       sessionId: agent.sessionId,
     })
 
-    return chatTools(ctx, payload, c.get('engineGrant'))
+    return chatTools(
+      { ...ctx, blockCodingPlugins: !c.get('previewConversationOwnerUserId') },
+      payload,
+      c.get('engineGrant'),
+    )
   }),
 )
 

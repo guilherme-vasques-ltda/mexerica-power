@@ -6,6 +6,7 @@ import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
+import { pluginsPreloadApi } from './plugins-preload'
 import { privateRoomPreloadApi } from './private-room-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
@@ -202,6 +203,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       }
     },
     ...storagePreloadApi,
+    ...pluginsPreloadApi,
     mexericaBerga: (teamId: string, op: BergaOperation) =>
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,

@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
   activeScheduledTriggerId?: string
+  /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
+  pluginWake?: { streamId: string; messageId: string }
   /** Server-attested app send or single channel wake. Discarded at turn end. */
   notebookSource?: { messageId: string; channelId?: string; streamId: string }
   /** Whether that turn's client declared it can run local (Desktop) tools. */

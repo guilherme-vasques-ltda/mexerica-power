@@ -20,6 +20,7 @@ import {
   Network,
   Palette,
   Sparkles,
+  Puzzle,
 } from 'lucide-react'
 
 import { t } from '../i18n/index.ts'
@@ -95,6 +96,7 @@ export function isFullWidthTeamPage(active: string): boolean {
   return (
     active === 'team.home' ||
     active === 'team.schedule' ||
+    active === 'team.plugins' ||
     active === BERGA_TOWER_PAGE ||
     isDrivePage(active)
   )
@@ -102,6 +104,7 @@ export function isFullWidthTeamPage(active: string): boolean {
 
 const MAIN_PANE_NAV_ITEMS = [
   ...DRIVE_NAV_ITEMS,
+  { key: 'team.plugins', label: t('Plugins'), icon: Puzzle },
   HOME_NAV_ITEM,
   BERGA_TOWER_NAV_ITEM,
   { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },

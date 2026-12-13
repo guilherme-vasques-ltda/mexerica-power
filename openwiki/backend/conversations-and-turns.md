@@ -177,7 +177,10 @@ requiring a decision can still prompt the person, including in a Bot chat.
 Check both the client selection and the server's permission path when debugging.
 
 For an unattended turn, the server requires an eligible owner–Bot chat before
-asking for command approval. The card names the waking schedule when known.
+asking for command approval. The card shows the schedule name as one plain
+line, truncating after 40 characters and falling back to “a schedule” if empty.
 An unanswered command does not run: the server remembers that request for
 the turn and declines repeated attempts on the same computer while cached.
+The process keeps at most 500 requests, evicting the oldest first and dropping
+entries older than 30 minutes during lookup.
 In a user-initiated turn, the person can ask again after a timeout.

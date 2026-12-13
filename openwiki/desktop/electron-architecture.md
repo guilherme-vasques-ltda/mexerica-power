@@ -7,16 +7,26 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-0b9e87afc071b4c108653e48
+    resource: repo://apps/desktop/electron/analytics.ts
+  - id: openwiki-source-d9b2b46a62e94fe33010575c
+    resource: repo://apps/desktop/electron/crash-reporter.test.ts
   - id: openwiki-source-234b0115ee4a03e0d6dce57b
     resource: repo://apps/desktop/electron/main.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
+    resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-14937bb3719ca781e165de09
+    resource: repo://apps/desktop/src/lib/analytics.test.tsx
+  - id: openwiki-source-b87f501ab7e57c0be6e99ff7
+    resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -126,6 +136,14 @@ back on the same profile, the older app can restore the text and confirmed
 attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
+
+## Diagnostics and usage
+
+Crash reporting and usage analytics are off by default. A missing or unreadable
+preference does not opt the person in. The Privacy setting is local to this
+computer. Turning it off stops usage analytics immediately. Restart Desktop
+to apply the crash reporter setting; uploads in transit after opt-out are
+discarded. See [server storage](../backend/data-model-and-persistence.md#object-storage).
 
 ## Updates and quitting
 

@@ -171,6 +171,21 @@ export async function persistPreviewTurnContext(
       source?.source === 'agent.resource' &&
       source.sender.id.startsWith(CHANNEL_SENDER_PREFIX) &&
       source.sender.id.slice(CHANNEL_SENDER_PREFIX.length)
+    const pluginWake =
+      args.origin === 'trigger' &&
+      !args.scheduledTriggerId &&
+      !args.resume &&
+      incoming.length === 1 &&
+      incoming.every((message) => {
+        const metadata = parseMessageMetadata(message.metadata)
+
+        return (
+          message.id.startsWith('plugins-') &&
+          metadata?.source === 'agent.resource' &&
+          metadata.sender.type === 'system' &&
+          metadata.sender.id === 'mexerica:plugins'
+        )
+      })
     const notebookSource =
       ownerRequestId && isDirectTaskTurn(args, 0)
         ? { messageId: ownerRequestId }
@@ -187,6 +202,9 @@ export async function persistPreviewTurnContext(
         ? { notebookSource: { ...notebookSource, streamId: args.run.streamId } }
         : {}),
       ...(ownerRequestId ? { ownerRequestId } : {}),
+      ...(pluginWake && args.run.streamId
+        ? { pluginWake: { streamId: args.run.streamId, messageId: incoming[0]!.id } }
+        : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
       ...(args.origin === 'trigger' && args.scheduledTriggerId
@@ -284,7 +302,12 @@ export async function preparePreviewTurn(
   if (carried.length && (!conversation || isBot(conversation))) {
     await agentConversations().updateOne(
       { sessionId, teamId, 'claudeCodePreviewContext.activeTurnKey': requestId },
-      { $unset: { 'claudeCodePreviewContext.notebookSource': '' } },
+      {
+        $unset: {
+          'claudeCodePreviewContext.notebookSource': '',
+          'claudeCodePreviewContext.pluginWake': '',
+        },
+      },
     )
   }
   const messages = turnPromptMessages(args.messages, args.resume)

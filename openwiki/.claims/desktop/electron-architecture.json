@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f337e0e2983cdf5ef85819f3fd7be566326c55c6068d009ee6b909df87924d97",
+  "pageVersion": "sha256:78364adb3a9c6c5164007922124af762f77926f871da2bab25749cd54a77c912",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -83,6 +83,32 @@
         {
           "resource": "repo://apps/desktop/electron/main/auto-update.ts#L1-L10",
           "version": "repo-lines-v1:sha256:dc9e5f5a69b79671ff5d824711aaeabdd93624b31a04dffa5b93b6f4ae8e399b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjY2RiODRkZDg3NmUzM2RjYzU2YmYxMzEzMzMxNzJmNWNlY2JkOTIzZGExODA4NmVkOWFjMDQwYmNiYzE2ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMTdiYTJkZTNkZTA0Nzg4YmIwODQzYzI2OTE4Zjk3YzlhOTYwZWI5NWVmYTU5OGJjZTU2OTZjNzA3YjUxYzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_44ccb7826fc01f0d6e90ae527c3d5995",
+      "statement": "Desktop defaults to no diagnostics or usage reporting, stops analytics immediately on opt-out and requires a restart for the crash reporter setting.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/crash-reporter.test.ts",
+          "version": "repo-file-v1:sha256:4bbb3b0b65615c7deb43d7a7bb76e9ee519c09614ef6e85445162ae6d668cbc7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/analytics.ts",
+          "version": "repo-file-v1:sha256:097554ec07203bd07410b085cc1317787e511cb5fbc3adedad01d9016c5c391f"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/preload-parts/boot-config.ts",
+          "version": "repo-file-v1:sha256:bf6dd9c94ce9c45130fbc6806263f8159f2cc85c6892f4ed0855cb6b6ee4f5c8"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/PrivacySection.tsx",
+          "version": "repo-file-v1:sha256:a026ff94c781ba2aae4b24e46ee106df03ed290216f71150c30ce36fe70a9270"
+        },
+        {
+          "resource": "repo://apps/desktop/src/lib/analytics.test.tsx",
+          "version": "repo-file-v1:sha256:c87b1100603ce600cfed6e4ec881fcf88f77ce3fb4de4661a0808c714f99c199"
         }
       ]
     }
