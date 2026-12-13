@@ -16,13 +16,13 @@ enum MexericaReplyFailureTests {
         check(!offered(#"{"error":{"message":"Not found"}}"#) && !offered("not json") && !offered("[]"), "anything else is not an offer")
         check(MexericaReplyFailure.ask.name == "replyFailures" && MexericaReplyFailure.ask.value == "include", "asks with the exact value")
 
-        for code in ["tools", "offline", "auth", "usage", "timeout", "opencode_config", "unknown"] {
+        for code in ["tools", "offline", "auth", "usage", "timeout", "opencode_config", "no_model", "unknown"] {
             check(MexericaReplyFailure.Reason(code: code).rawValue == code, "reads \(code)")
         }
         check(MexericaReplyFailure.Reason(code: "brand_new") == .unknown, "an unknown code reads as unknown")
         check(MexericaReplyFailure.Reason(code: nil) == .unknown, "no code reads as unknown")
-        let words = Set(["tools", "offline", "auth", "usage", "timeout", "opencode_config", "unknown"].map { MexericaReplyFailure.Reason(code: $0).text })
-        check(words.count == 7 && !words.contains("A Bot could not reply."), "each reason has its own words, never the server's line")
+        let words = Set(["tools", "offline", "auth", "usage", "timeout", "opencode_config", "no_model", "unknown"].map { MexericaReplyFailure.Reason(code: $0).text })
+        check(words.count == 8 && !words.contains("A Bot could not reply."), "each reason has its own words, never the server's line")
         print("Reply failure contract passed")
     }
 }

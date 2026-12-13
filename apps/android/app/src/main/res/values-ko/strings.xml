@@ -38,5 +38,6 @@
     <string name="reply_failed_usage">사용 한도에 도달했습니다.</string>
     <string name="reply_failed_timeout">봇이 답하는 데 너무 오래 걸렸습니다.</string>
     <string name="reply_failed_opencode_config">이 컴퓨터의 Mexerica가 이 봇에 비해 오래되었습니다. 앱을 업데이트하세요.</string>
+    <string name="reply_failed_no_model">선택된 모델이 없습니다. AI를 연결하거나 이 봇의 모델을 선택한 뒤 메시지를 다시 보내세요.</string>
     <string name="reply_failed_unknown">봇이 답할 수 없었습니다.</string>
 </resources>

@@ -1,6 +1,12 @@
+import { isOpenCodeOwnModel } from '@/mexerica/opencode-default/own-model'
+
 import type { RuntimeDefaults } from './openab-acp-session'
 import type { RuntimeModelCatalog } from './runtime-models'
 import type { SessionConfigOption, SessionConfigState } from './session-config-options'
+
+/** What a setting reads while nobody picked it: the runtime's default, except OpenCode's own model. */
+const unpickedDefault = (id: keyof RuntimeDefaults, fallback: string) =>
+  id === 'model' && isOpenCodeOwnModel(fallback) ? '' : fallback
 
 /** The runtime's own choices as session options; a pick it still offers is the current value. */
 export function catalogSessionConfig(
@@ -17,7 +23,9 @@ export function catalogSessionConfig(
     id,
     name,
     kind: id,
-    currentValue: choices.some((choice) => choice.value === chosen[id]) ? chosen[id]! : fallback,
+    currentValue: choices.some((choice) => choice.value === chosen[id])
+      ? chosen[id]!
+      : unpickedDefault(id, fallback),
     options: choices.map(({ value, name, description }) => ({ value, name, description })),
   })
 
