@@ -1,6 +1,8 @@
 import { withoutObjectLinks } from './external-refs.ts'
 
 export const BRAND_NAME = 'Mexerica'
+/** The app icon on the public site: authenticators that show a logo (FreeOTP) fetch it; the rest ignore it. */
+export const BRAND_ICON_URL = 'https://mexerica.app/assets/apple-touch-icon-180.png'
 export const PLUGINS_BRAND_NAME = `${BRAND_NAME} Plugins`
 export const downloadPage: { url?: string } = {}
 

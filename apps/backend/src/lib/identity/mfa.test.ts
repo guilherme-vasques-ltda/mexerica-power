@@ -456,6 +456,27 @@ describe('step-up', () => {
   })
 })
 
+describe('authenticator label', () => {
+  test('the app that scans the setup shows the product name, not the one it was forked from', async () => {
+    const { otpauthUrl } = await mfa.startTotpSetup(USER_ID)
+    const url = new URL(otpauthUrl)
+
+    expect(url.searchParams.get('issuer')).toBe('Mexerica')
+    expect(decodeURIComponent(url.pathname)).toBe('/Mexerica:bruce@example.com')
+    expect(otpauthUrl).not.toContain('Nuphos')
+    expect(url.protocol).toBe('otpauth:')
+    expect(url.host).toBe('totp')
+    expect(url.searchParams.get('image')).toBe(
+      'https://mexerica.app/assets/apple-touch-icon-180.png',
+    )
+    expect(url.searchParams.get('secret')).toMatch(/^[A-Z2-7]+$/)
+    expect(url.searchParams.get('digits')).toBe('6')
+    expect(url.searchParams.get('period')).toBe('30')
+    // A longer URI means a denser QR code; this one must stay easy to scan.
+    expect(otpauthUrl.length).toBeLessThan(300)
+  })
+})
+
 describe('server without a key to seal secrets', () => {
   async function withoutKey<T>(run: () => Promise<T>): Promise<T> {
     const saved = [
