@@ -19,76 +19,39 @@ import {
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { engineBoxPresence, engineBoxReport, engineBoxTunnel } from '@/mexerica/engine/box-tunnel'
 import {
   ENGINE,
   enginePlatform,
   engineProfiles,
   engineStatus,
   externalVersion,
+  ISOLATED_BOX_MODE,
 } from '@/mexerica/engine/report'
 
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { runtimeLabel } from './runtime-provider'
 import { runtimeGone } from './runtime-refusal'
 
-import type { EngineSummary } from '@/mexerica/engine/report'
-import type { LocalAgentSignIn } from './local-agent-access'
+import type { LocalRuntimeInstance } from './local-runtime-summary'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
 import type { DeviceAccessDeps } from '@/lib/agent/devices/box-access'
 import type { LocalAgentRef } from '@/lib/agent/devices/local-runtime/address'
 import type { LocalRuntimePresence } from '@/lib/agent/devices/local-runtime/presence'
 import type {
-  LocalAgentProvider,
   LocalAgentStatus,
   LocalRuntimeStatus,
 } from '@/lib/agent/devices/local-runtime/protocol'
-import type { LocalShareLevel } from '@/lib/agent/devices/local-share-types'
-import type { AgentDeviceBox } from '@/lib/agent/devices/store'
+import type { EngineBoxTunnel } from '@/mexerica/engine/box-tunnel'
 
-export type LocalRuntimeSummary = LocalAgentSignIn & {
-  engine?: EngineSummary
-  /** Who owns the computer; its address names the transport owner, which a handover keeps. */
-  ownerUserId: string
-  deviceId: string
-  deviceLabel: string
-  /** The agent's own name; absent while it has its provider's. */
-  agentLabel?: string
-  instanceId?: string
-  /** The team member who added this agent through Nuphos; absent for older and default agents. */
-  addedBy?: { userId: string; at: string }
-  /** Whether the computer reports this agent right now. */
-  online: boolean
-  /** Why the CLI is unusable, as reported by its existing probe. */
-  probeError?: string
-  /** Provider usage the computer reported, raw; normalized in runtime-quota. */
-  usage?: unknown
-  /** When that computer read the usage above. */
-  usageAt?: string
-  /** Which account's quota the agent spends, hashed by that computer; see runtime-quota-shape. */
-  accountKey?: string
-  /** Present when the computer is a Box Nuphos made, rather than someone's own machine. */
-  box?: Pick<AgentDeviceBox, 'provider'>
-  /** Present when it is a teammate's own computer they share with the viewer; see local-share. */
-  shared?: { level: Exclude<LocalShareLevel, 'off'> }
-  /** The computer opens its desktop on request (runtime-desktop). */
-  desktopOpen?: true
-}
-
-export type LocalRuntimeInstance = {
-  id: string
-  provider: LocalAgentProvider
-  label: string
-  status: 'active'
-  kind: 'local'
-  createdAt: string
-  local: LocalRuntimeSummary
-}
+export type { LocalRuntimeInstance, LocalRuntimeSummary } from './local-runtime-summary'
 
 export type LocalRuntimeCatalogDeps = {
   access: DeviceAccessDeps
   isMember: (userId: string, teamId: string) => Promise<boolean>
   getPresence: (userId: string, deviceId: string) => Promise<LocalRuntimePresence | null>
+  getEnginePresence?: typeof engineBoxPresence
 }
 
 const defaultDeps: LocalRuntimeCatalogDeps = {
@@ -127,13 +90,20 @@ export async function listOwnLocalRuntimes(
       // A teammate's computer: the desktop's approval wait still reads its level.
       const shared = !device.box && deviceOwner(device) !== userId
       const presence = await deps.getPresence(device.userId, device.deviceId)
+      const host = engineBoxTunnel(device)
+      const isolated =
+        host?.teamId === teamId && host.ownerId === userId
+          ? await (deps.getEnginePresence ?? engineBoxPresence)(host)
+          : null
       // Every agent this computer ever had signed in, plus whatever it reports now (an
       // added agent appears once signed in; until then only its sign-in reaches it).
       const known = new Map<string, RegisteredAgent>()
       const registered = new Set((device.agents ?? []).map(registryKey))
       // One removed while the computer was offline stays gone until the computer deletes it.
       const seen = [...(device.agents ?? []), ...reportedAgents(presence?.status)].filter(
-        (agent) => !isPendingRemoval(agent, device.removedAgents ?? []),
+        (agent) =>
+          !(device.box && agent.provider === ENGINE) &&
+          !isPendingRemoval(agent, device.removedAgents ?? []),
       )
 
       for (const agent of seen)
@@ -143,6 +113,16 @@ export async function listOwnLocalRuntimes(
 
         for (const profile of engineProfiles(report, device.platform))
           known.set(registryKey(profile), profile)
+      }
+      if (isolated) {
+        const profiles = engineProfiles(engineBoxReport(isolated))
+
+        for (const profile of profiles)
+          if (profile.signedIn && profile.engine)
+            known.set(registryKey(profile), {
+              ...profile,
+              engine: { ...profile.engine, box: true },
+            })
       }
       // A host from before its inventory (#6501) reports every installed CLI's own agent: one
       // never signed in, such as a CLI no one set up, is left out.
@@ -163,7 +143,8 @@ export async function listOwnLocalRuntimes(
             provider,
             instanceId,
           })
-          const reported = presence ? reportedLocalAgent(presence.status, agent) : undefined
+          const current = device.box && provider === ENGINE ? isolated : presence
+          const reported = reportedLocalAgent(current?.status, agent)
           const engine =
             reported && provider !== ENGINE
               ? externalVersion(provider, reported).engine
@@ -187,8 +168,19 @@ export async function listOwnLocalRuntimes(
                 ? { engine: { ...engine, profileMissing: true as const } }
                 : {}),
               ...(label ? { agentLabel: label } : {}),
-              ...(presence?.status?.desktopOpen === true ? { desktopOpen: true as const } : {}),
-              ...(device.box ? { box: { provider: device.box.provider } } : {}),
+              ...(current?.status?.desktopOpen === true && !(device.box && provider === ENGINE)
+                ? { desktopOpen: true as const }
+                : {}),
+              ...(device.box
+                ? {
+                    box: {
+                      provider: device.box.provider,
+                      ...(device.box.credentialScope === 'engine-restricted'
+                        ? { mode: ISOLATED_BOX_MODE }
+                        : {}),
+                    },
+                  }
+                : {}),
               ...(shared ? { shared: { level: 'full' as const } } : {}),
               ...(instanceId ? { instanceId } : {}),
               ...(added ? { addedBy: { userId: added.userId, at: added.at.toISOString() } } : {}),
@@ -231,6 +223,7 @@ export async function resolveLocalRuntimeEndpoint(
   if (!ref || !(await deps.isMember(userId, teamId))) throw runtimeGone()
   let label: string
   let kept: boolean
+  let host: EngineBoxTunnel | undefined
 
   try {
     const device = await requireLocalAgentAccess(userId, teamId, ref, purpose, deps.access)
@@ -238,19 +231,18 @@ export async function resolveLocalRuntimeEndpoint(
     // One removed while its computer was offline is gone, not waiting for the computer.
     if (device.userId !== ref.userId || isPendingRemoval(ref, device.removedAgents ?? []))
       throw runtimeGone()
-    if (
-      ref.provider === ENGINE &&
-      (purpose === 'login' ||
-        userId !== deviceOwner(device) ||
-        userId !== ref.userId ||
-        device.box ||
-        !enginePlatform(device.platform))
-    )
-      throw runtimeGone()
+    if (ref.provider === ENGINE) {
+      if (purpose === 'login' || userId !== deviceOwner(device)) throw runtimeGone()
+      if (device.box) {
+        host = engineBoxTunnel(device)
+        if (host?.ownerId !== userId || host.teamId !== teamId) throw runtimeGone()
+      } else if (userId !== ref.userId || !enginePlatform(device.platform)) throw runtimeGone()
+    }
     label = `${runtimeLabel(ref.provider)} in ${device.label}`
     kept =
       ref.provider === ENGINE
         ? Boolean(
+            !host &&
             device.mexericaEngine?.profiles.some(
               (profile) => profile.instanceId === ref.instanceId,
             ),
@@ -261,8 +253,12 @@ export async function resolveLocalRuntimeEndpoint(
     throw error
   }
   // An offline Box is not woken here: the session queue waits for it (queued-turn.ts).
-  const presence = await deps.getPresence(ref.userId, ref.deviceId)
-  const agent = reportedLocalAgent(presence?.status, ref)
+  const presence = host
+    ? await (deps.getEnginePresence ?? engineBoxPresence)(host)
+    : await deps.getPresence(ref.userId, ref.deviceId)
+  const agent = host
+    ? engineStatus(engineBoxReport(presence), ref.instanceId)
+    : reportedLocalAgent(presence?.status, ref)
   const offlineCause = presence ? 'agent_unreported' : 'no_presence' // logged by adopt_failed
 
   // Removed from its computer: no report will bring it back, so it is gone, not offline.
@@ -290,11 +286,12 @@ export async function resolveLocalRuntimeEndpoint(
 
   return {
     url: localRuntimeUrl(ref, teamId, userId),
+    ...(host ? { tunnelUrl: localRuntimeUrl(ref, teamId, userId, host.installationId) } : {}),
     authKey: purpose === 'transport' ? 'transport' : 'control',
     runtimeId,
     external: true,
     local: { userId: ref.userId, deviceId: ref.deviceId },
     ...(ref.provider === 'claude-code' ? {} : { provider: ref.provider }),
-    ...(presence.status?.backendUrl ? { backendUrl: presence.status.backendUrl } : {}),
+    ...(!host && presence.status?.backendUrl ? { backendUrl: presence.status.backendUrl } : {}),
   }
 }

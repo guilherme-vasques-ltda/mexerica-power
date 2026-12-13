@@ -79,10 +79,16 @@ export async function startIsolatedBox(
 
     if (!result.matchedCount) throw failed()
   }
+  const deactivate = async (id: string) => {
+    await agentDevices().updateOne(
+      { ...filter, 'box.engineHost.installationId': id },
+      { $set: { 'box.engineHost.active': false } },
+    )
+  }
 
   if (stage === 'resume') {
     if (!box.engineHost?.publicKey) throw failed()
-    await resumeIsolatedBox(image, box.engineHost.installationId, { execute, activate })
+    await resumeIsolatedBox(image, box.engineHost.installationId, { execute, activate, deactivate })
 
     return
   }
@@ -92,6 +98,7 @@ export async function startIsolatedBox(
     {
       execute,
       activate,
+      deactivate,
       issue: async () =>
         (await issueDeviceJoinToken(userId, { deviceId, label, expiresInSec: 180 })).token,
       bind: async (host) => {

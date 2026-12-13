@@ -42,6 +42,7 @@ export async function listRuntimeInstances(
   teamId: string,
   userId?: string,
   includeEngine = false,
+  includeEngineBox = false,
 ): Promise<RuntimeInstance[]> {
   const groups = OPENAB_PROVIDERS.map((provider) => {
     const development = developmentRuntimeEndpoint(provider)
@@ -64,7 +65,11 @@ export async function listRuntimeInstances(
 
   return [
     ...groups.flat(),
-    ...local.filter((entry) => includeEngine || entry.provider !== 'mexerica-engine'),
+    ...local.filter(
+      (entry) =>
+        entry.provider !== 'mexerica-engine' ||
+        (includeEngine && (!entry.local.box || includeEngineBox)),
+    ),
   ]
 }
 
@@ -73,7 +78,7 @@ export async function requireRuntimeInstance(
   runtimeId: string,
   userId?: string,
 ): Promise<RuntimeInstance> {
-  const instance = (await listRuntimeInstances(teamId, userId, true)).find(
+  const instance = (await listRuntimeInstances(teamId, userId, true, true)).find(
     (candidate) => candidate.id === runtimeId,
   )
 

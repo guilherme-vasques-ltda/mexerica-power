@@ -64,16 +64,19 @@ export type LocalRuntimePresenceStore = {
   clear(userId: string, deviceId: string, conn: string): Promise<void>
 }
 
-function presenceKey(userId: string, deviceId: string): string {
-  return `agent:device:runtime:presence:${userId}:${deviceId}`
-}
+type PresenceNamespace = 'presence' | 'engine-box-presence'
+const keyFor = (namespace: PresenceNamespace) => (userId: string, deviceId: string) =>
+  `agent:device:runtime:${namespace}:${userId}:${deviceId}`
 
 const CLEAR_IF_CONN = `
 local raw = redis.call('GET', KEYS[1])
 if raw and cjson.decode(raw).conn == ARGV[1] then return redis.call('DEL', KEYS[1]) end
 return 0`
 
-export function createRedisPresenceStore(): LocalRuntimePresenceStore {
+export function createRedisPresenceStore(
+  namespace: PresenceNamespace = 'presence',
+): LocalRuntimePresenceStore {
+  const presenceKey = keyFor(namespace)
   // Reads issued in the same tick share one MGET, so a list of N computers costs one
   // round trip and one timeout rather than N.
   let batch: { keys: string[]; values: Promise<(string | null)[] | null> } | null = null
@@ -147,7 +150,11 @@ export function createRedisPresenceStore(): LocalRuntimePresenceStore {
   }
 }
 
-export function createMemoryPresenceStore(now = () => Date.now()): LocalRuntimePresenceStore {
+export function createMemoryPresenceStore(
+  now = () => Date.now(),
+  namespace: PresenceNamespace = 'presence',
+): LocalRuntimePresenceStore {
+  const presenceKey = keyFor(namespace)
   const entries = new Map<string, { presence: LocalRuntimePresence; expiresAt: number }>()
 
   return {
@@ -194,8 +201,12 @@ export function createMemoryPresenceStore(now = () => Date.now()): LocalRuntimeP
   }
 }
 
-export function runtimePresenceStore(): LocalRuntimePresenceStore {
-  return processSingleton('presence', () =>
-    redisEnabled() ? createRedisPresenceStore() : createMemoryPresenceStore(),
+export function runtimePresenceStore(
+  namespace: PresenceNamespace = 'presence',
+): LocalRuntimePresenceStore {
+  return processSingleton(namespace, () =>
+    redisEnabled()
+      ? createRedisPresenceStore(namespace)
+      : createMemoryPresenceStore(undefined, namespace),
   )
 }
