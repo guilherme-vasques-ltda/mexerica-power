@@ -9,6 +9,7 @@ import {
   readFileSync,
   renameSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -314,6 +315,12 @@ test(
       const inventory = JSON.parse(readFileSync(path.join(out, 'engine-inventory.json'), 'utf8'))
 
       assert.equal(inventory.target, target)
+      for (const file of [
+        'engine-inventory.json',
+        path.join(engineProvider, inventory.file),
+        path.join(engineProvider, inventory.notices),
+      ])
+        assert.equal(statSync(path.join(out, file)).mode & 0o777, 0o444)
       assert.equal(inventory.sha256, sha256(core))
       assert.deepEqual(verifiedProgram(path.join(out, engineProvider, inventory.file)), core)
       assert.throws(() => stageAgentEngine(cache, out, target))
