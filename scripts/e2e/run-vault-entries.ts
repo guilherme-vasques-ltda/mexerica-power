@@ -1,23 +1,22 @@
-// `bun run e2e:vault-entries`: the Desktop app's typed Vault entries (MEP-561) against a real
-// backend and MongoDB with MEXERICA_VAULT_ENTRIES on. It creates one entry of each type the
-// screens offer, searches and filters, reveals a masked field and sees it hide again, copies one
-// and sees the clipboard clear, edits leaving a masked field blank, deletes one, and checks that
-// removing a second device has the app seal again what that device could open.
-import { execFileSync } from 'node:child_process'
+// `bun run e2e:vault-entries`: typed Vault entries (MEP-561) on Desktop with a real backend:
+// each type created, search, filter, reveal and hide, copy and clear, a blank masked field kept
+// on edit, a delete, and an entry sealed again after a second device leaves.
 import { randomUUID } from 'node:crypto'
-import { resolve } from 'node:path'
 
 import { generateDeviceKey } from '../../apps/desktop/electron/vault/crypto.ts'
-import {
-  newEntryKey,
-  sealPart,
-  unwrapEntryKey,
-  wrapEntryKey,
-} from '../../apps/desktop/electron/mexerica/vault-entries/seal.ts'
+import { unwrapEntryKey } from '../../apps/desktop/electron/mexerica/vault-entries/seal.ts'
 
 import { startDesktop } from './desktop.ts'
-import { artifacts, freePorts, signInCode, spawn, stopAll, until } from './processes.ts'
+import { artifacts, freePorts, signInCode, stopAll, until } from './processes.ts'
 import { initiateReplicaSet, startMongo } from './stack.ts'
+import {
+  create,
+  nameDevice,
+  openVault,
+  save,
+  sealedForAll,
+  startBackend,
+} from './vault-entries-ui.ts'
 
 import type { Desktop } from './desktop.ts'
 
@@ -58,56 +57,10 @@ const entries = async () => (await ok('GET', '/mexerica-vault/entries')).entries
 const shot = (name: string) => desktop!.page.screenshot({ path: `${artifacts}/${name}.png` })
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-async function openVault(fresh = false) {
-  const { page } = desktop!
-
-  if (fresh) await page.reload()
-  await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await page.getByRole('button', { name: 'Vault', exact: true }).click()
-}
-
-async function create(type: string, values: Record<string, string>, title: string) {
-  const { page } = desktop!
-
-  await page.getByRole('button', { name: 'New entry', exact: true }).click()
-  await page
-    .getByRole('group', { name: 'New entry' })
-    .getByRole('button', { name: type, exact: true })
-    .click()
-  await page.getByLabel(/^Title/).fill(title)
-  for (const [label, value] of Object.entries(values))
-    await page.getByLabel(new RegExp(`^${label}`)).fill(value)
-}
-
-async function save(title: string) {
-  const { page } = desktop!
-
-  await page
-    .locator('form')
-    .filter({ hasText: 'Shown only on your devices.' })
-    .getByRole('button', { name: 'Save', exact: true })
-    .click()
-  await page.getByText(`Saved ${title}`).first().waitFor()
-}
-
 try {
   console.log(`Artifacts: ${artifacts}`)
   await until('MongoDB to become primary', async () => initiateReplicaSet(mongoUri))
-  spawn('backend', ['bun', 'run', 'src/index.ts'], {
-    cwd: resolve(import.meta.dirname, '../../apps/backend'),
-    env: {
-      NODE_ENV: 'development',
-      PORT: String(backendPort),
-      NUPHOS_JWT_SECRET: 'local-e2e-jwt-secret-not-a-production-credential',
-      MONGODB_URI: mongoUri,
-      MONGODB_DB: 'nuphos_e2e_vault_entries',
-      ATLAS_REDIS_ENABLED: 'false',
-      NUPHOS_DEV_EMAIL_OTP_LOG: 'true',
-      NUPHOS_LOCAL_STACK: 'true',
-      NUPHOS_BACKEND_URL: apiUrl,
-      MEXERICA_VAULT_ENTRIES: 'true',
-    },
-  })
+  startBackend(String(backendPort), apiUrl, mongoUri)
   await until('the backend to be ready', async () => (await fetch(`${apiUrl}/health/ready`)).ok)
   await ok('POST', '/auth/email/request-code', { email })
   await until('the sign-in code', async () => signInCode(email))
@@ -141,48 +94,38 @@ try {
   await page.getByText('Enter the 6-digit code').waitFor()
   await until('a second sign-in code', async () => signInCode(email) !== first)
   await page.locator('input[placeholder="000000"]').fill(signInCode(email) ?? '')
-  await openVault()
+  await openVault(page)
   await page.getByRole('button', { name: 'Add this computer' }).click()
   await page.getByRole('heading', { name: 'Entries' }).waitFor()
   const mine = ((await ok('GET', '/vault/devices')).devices as Json[])[0]!.id as string
 
-  execFileSync(
-    'bun',
-    [
-      '-e',
-      `import { MongoClient } from 'mongodb'
-      const client = await new MongoClient(process.argv[1]).connect()
-      await client.db('nuphos_e2e_vault_entries').collection('vault_devices')
-        .updateOne({ _id: process.argv[2] }, { $set: { name: 'This Mac (Desktop)' } })
-      await client.close()`,
-      mongoUri,
-      mine,
-    ],
-    { cwd: resolve(import.meta.dirname, '../../apps/backend'), timeout: 10_000 },
-  )
+  nameDevice(mongoUri, 'nuphos_e2e_vault_entries', mine, 'This Mac (Desktop)')
 
   // Read the vault again, so the screenshots show the fixed name and never the host's.
-  await openVault(true)
+  await openVault(page, true)
   await page.getByText('This Mac (Desktop)').first().waitFor()
 
   // One entry of each type the screens offer.
   await create(
+    page,
     'Website login',
     { Website: 'https://banco.example/entrar', Login: 'maria.souza', Password: PASSWORD },
     'Banco X',
   )
   await page.getByLabel(/^Name for Bots/).fill('Banco X')
   await shot('01-novo-login-de-site')
-  await save('Banco X')
-  await create('API key', { Key: API_KEY }, 'Pagamentos · testes')
-  await save('Pagamentos · testes')
+  await save(page, 'Banco X')
+  await create(page, 'API key', { Key: API_KEY }, 'Pagamentos · testes')
+  await save(page, 'Pagamentos · testes')
   await create(
+    page,
     'Username and password',
     { Username: 'admin.equipe', Password: PASSWORD },
     'Painel da equipe',
   )
-  await save('Painel da equipe')
+  await save(page, 'Painel da equipe')
   await create(
+    page,
     'Identity',
     {
       'Full name': 'Maria Exemplo Souza',
@@ -192,13 +135,14 @@ try {
     'Perfil pessoal',
   )
   await shot('02-nova-identidade')
-  await save('Perfil pessoal')
+  await save(page, 'Perfil pessoal')
   await create(
+    page,
     'Secure note',
     { Text: 'Passo 1: ligar para o suporte.\nPasso 2: pedir o código.' },
     'Instruções de recuperação',
   )
-  await save('Instruções de recuperação')
+  await save(page, 'Instruções de recuperação')
   check('five entries are saved', (await entries()).length === 5)
   const stored = JSON.stringify(await entries())
 
@@ -270,7 +214,7 @@ try {
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await page.getByLabel(/^Title/).fill('Banco X (conta PJ)')
   await shot('08-editar-senha-em-branco')
-  await save('Banco X (conta PJ)')
+  await save(page, 'Banco X (conta PJ)')
   // A saved entry stays open.
   await page.getByRole('button', { name: 'Show', exact: true }).click()
   check(
@@ -303,27 +247,13 @@ try {
   const devices = (await ok('GET', '/vault/devices')).devices as Json[]
   const id = randomUUID()
   const bound = { userId, id }
-  const key = newEntryKey()
-  const entry = {
-    v: 2,
-    type: 'api_key',
-    title: 'Chave compartilhada',
-    fields: { key: 'shared-fictional-key' },
-  }
-  const summary = Buffer.from(
-    JSON.stringify({ v: 2, type: entry.type, title: entry.title }).padEnd(1024),
-  )
 
-  await ok('PUT', `/mexerica-vault/entries/${id}`, {
-    summary: sealPart(key, 'summary', bound, 1, summary),
-    body: sealPart(key, 'body', bound, 1, Buffer.from(JSON.stringify(entry))),
-    keys: devices.map((d) => ({
-      deviceId: d.id,
-      wrapped: wrapEntryKey(key, bound, Buffer.from(d.publicKey as string, 'base64')),
-    })),
-    revision: null,
-  })
-  await openVault(true)
+  await ok(
+    'PUT',
+    `/mexerica-vault/entries/${id}`,
+    sealedForAll(bound, 'Chave compartilhada', devices),
+  )
+  await openVault(page, true)
   await page.getByText('Chave compartilhada').waitFor()
   await shot('09-ficha-compartilhada-com-studio')
   await page.getByRole('button', { name: 'Remove', exact: true }).nth(1).click()
