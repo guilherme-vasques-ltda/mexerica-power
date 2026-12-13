@@ -25,7 +25,7 @@ export function mexericaGestaoConfig() {
   const serviceAudience = optional('MEXERICA_GESTAO_SERVICE_AUDIENCE')
   const serviceClientId = optional('MEXERICA_GESTAO_SERVICE_CLIENT_ID')
   const access: GestaoAccessSettings | null =
-    issuer && operatorAudience && serviceAudience && serviceClientId
+    issuer?.startsWith('https://') && operatorAudience && serviceAudience && serviceClientId
       ? { issuer, operatorAudience, serviceAudience, serviceClientId }
       : null
 

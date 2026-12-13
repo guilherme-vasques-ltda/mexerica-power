@@ -1,6 +1,6 @@
 // Who may open the management area: one row per operator, keyed by the identity provider's issuer
 // and stable subject. Read on every request, with no cache, so a revocation takes effect at once.
-import { ObjectId } from 'mongodb'
+import type { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
@@ -20,7 +20,14 @@ export type GestaoOperatorRow = {
   /** Every grant has an end; a renewal is a new grant. */
   expiresAt: Date
   revokedAt?: Date
+  /** Every earlier grant of this operator, oldest first, with its revocation if it had one. */
+  history?: GestaoGrantRecord[]
 }
+
+export type GestaoGrantRecord = Pick<
+  GestaoOperatorRow,
+  'role' | 'grantedAt' | 'grantedBy' | 'expiresAt' | 'revokedAt'
+>
 
 export type ActiveOperator = { id: string; role: GestaoRole }
 
@@ -49,12 +56,20 @@ export async function findActiveOperator(
     subject: identity.subject,
   })
 
-  if (!row || row.revokedAt || row.expiresAt <= now || !isGestaoRole(row.role)) return null
+  // A grant without a real end date, or with any other shape, is not live: every grant ends.
+  if (
+    !row ||
+    row.revokedAt ||
+    !(row.expiresAt instanceof Date) ||
+    row.expiresAt <= now ||
+    !isGestaoRole(row.role)
+  )
+    return null
 
   return { id: row._id.toHexString(), role: row.role }
 }
 
-/** Grants or renews; the previous grant, revoked or not, is replaced. */
+/** Grants or renews; the previous grant, revoked or not, moves to the operator's history. */
 export async function grantOperator(input: {
   identity: OperatorIdentity
   role: GestaoRole
@@ -66,18 +81,36 @@ export async function grantOperator(input: {
 
   if (input.expiresAt <= now) throw new RangeError('A grant must end in the future')
   await ensureIndexes()
+  const previous = {
+    role: '$role',
+    grantedAt: '$grantedAt',
+    grantedBy: '$grantedBy',
+    expiresAt: '$expiresAt',
+    revokedAt: '$revokedAt',
+  }
   const row = await gestaoOperators().findOneAndUpdate(
     { issuer: input.identity.issuer, subject: input.identity.subject },
-    {
-      $set: {
-        role: input.role,
-        grantedAt: now,
-        grantedBy: input.grantedBy,
-        expiresAt: input.expiresAt,
+    [
+      {
+        $set: {
+          history: {
+            $concatArrays: [
+              { $ifNull: ['$history', []] },
+              { $cond: [{ $ifNull: ['$grantedAt', false] }, [previous], []] },
+            ],
+          },
+        },
       },
-      $unset: { revokedAt: '' },
-      $setOnInsert: { _id: new ObjectId() },
-    },
+      {
+        $set: {
+          role: input.role,
+          grantedAt: now,
+          grantedBy: input.grantedBy,
+          expiresAt: input.expiresAt,
+        },
+      },
+      { $unset: 'revokedAt' },
+    ],
     { upsert: true, returnDocument: 'after' },
   )
 

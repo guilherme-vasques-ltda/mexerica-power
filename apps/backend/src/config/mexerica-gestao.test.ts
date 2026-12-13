@@ -42,6 +42,8 @@ describe('mexericaGestaoConfig', () => {
       serviceAudience: 'entry-aud',
       serviceClientId: 'client.access',
     })
+    process.env.MEXERICA_GESTAO_ACCESS_ISSUER = 'http://team.example.test'
+    expect(mexericaGestaoConfig().access).toBeNull()
     for (const missing of keys.slice(1)) {
       setAll()
       delete process.env[missing]

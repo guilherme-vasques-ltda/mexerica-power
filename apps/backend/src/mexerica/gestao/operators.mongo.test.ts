@@ -59,6 +59,38 @@ describe.skipIf(!mongoEnabled)('management area operators', () => {
 
     expect(await findActiveOperator(owner, NOW)).toEqual(again)
     expect(await gestaoOperators().countDocuments({ issuer })).toBe(1)
+    const row = await gestaoOperators().findOne(owner)
+
+    expect(row?.revokedAt).toBeUndefined()
+    expect(row?.history).toEqual([
+      {
+        role: 'owner',
+        grantedAt: NOW,
+        grantedBy: 'bootstrap',
+        expiresAt: later(90),
+        revokedAt: NOW,
+      },
+    ])
+  })
+
+  test('a grant written without a real end date is not live', async () => {
+    for (const [name, expiresAt] of [
+      ['missing', undefined],
+      ['text', later(30).toISOString()],
+      ['number', later(30).getTime()],
+      ['null', null],
+    ] as const) {
+      const odd = { issuer, subject: `no-end-${name}-${tag}` }
+
+      await gestaoOperators().insertOne({
+        ...odd,
+        role: 'owner',
+        grantedAt: NOW,
+        grantedBy: 'x',
+        ...(expiresAt === undefined ? {} : { expiresAt }),
+      } as never)
+      expect(await findActiveOperator(odd, NOW)).toBeNull()
+    }
   })
 
   test('a grant that already ended is refused', async () => {
