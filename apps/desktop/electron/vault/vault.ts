@@ -86,7 +86,7 @@ async function forgetDevice(): Promise<void> {
   else await fs.rm(file, { force: true })
 }
 
-const devices = async () =>
+export const devices = async () =>
   (await call<{ devices: RemoteDevice[] }>('GET', '/vault/devices')).devices
 const item = async (name: string) =>
   (await call<{ item: Item }>('GET', `/vault/items/${name}`)).item
@@ -110,7 +110,7 @@ async function thisDevice(remote: RemoteDevice[]) {
     : null
 }
 
-async function enrolledKey() {
+export async function enrolledKey() {
   const mine = await thisDevice(await devices())
 
   if (mine?.state !== 'enrolled')

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:02ec1779725de4d7d906911764c641424d0cc60c4ed85eb188d071843379a028",
+  "pageVersion": "sha256:254889a61c58f65bc5174612aa0c67659e172333f8c59d4a95e14f68558cdd98",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:6647cdfc68fef08e57095bfacbb084421f188d5508ef402252c75481f5afcefd"
+          "version": "repo-file-v1:sha256:20f16387537cb8ba3afc130818388dd1dccb396651e90bca726c4478ca58045f"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift#L59-L63",
-          "version": "repo-lines-v1:sha256:e2a87588e6bedc6b190c1c027c7b76bbc92f0535dd09a3b4c9599083b4cacf70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg4NGI3ZTAyNDJlYTdkODRiM2QxMDUxOGE4YTFkYTlmYzJjYmNmNDc4ZDBhODk0YjdiNWUxZDk0NGZkMDA1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjliNmExZTQ4ODFhYmNlNzEwOGZkMWE2M2M0MDgxODVmYTNlNGMyYmU3Njk0OTZkZjI0YjI3MWQ4YWJhYTI1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU0YWRkMTU3NzU4ZjJhMDljN2JlOTNkNTkwMzBhN2JkMGE0MGFmMGIwY2M1OGYyMjliYjAwNjA3NmUzNjM2YyJ9"
+          "version": "repo-lines-v1:sha256:e2a87588e6bedc6b190c1c027c7b76bbc92f0535dd09a3b4c9599083b4cacf70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg4NGI3ZTAyNDJlYTdkODRiM2QxMDUxOGE4YTFkYTlmYzJjYmNmNDc4ZDBhODk0YjdiNWUxZDk0NGZkMDA1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjliNmExZTQ4ODFhYmNlNzEwOGZkMWE2M2M0MDgxODVmYTNlNGMyYmU3Njk0OTZkZjI0YjI3MWQ4YWJhYTI1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTY1MjYwOWM0MDYxMmI5ZmI4OTNiODk3ODk2M2Q0M2Y2ZWQ1NDQwNjY1ODgzMWM5ODc4ZDM3Yzk3ZDFjMTAwZCJ9"
         }
       ]
     },
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/README.md#L96-L103",
-          "version": "repo-lines-v1:sha256:a8216b4eb4d6a6c6ce3ce616b08029402818c1196eb6f2b1893960a45a457e29:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU2MDRhNTc1Y2U3OWY3YjUyNjI4MjNhZGRlYWExODYyZTdjZThiYjNkOWEzM2Q2ZmJmODE0ODljMWQ2NjI0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFlZTk3YzZlZjFiYzY5ZDUwYzdlMzQ0NmZhZTQ4Y2Y2ZDY2ODhiNjg1OWZmOTRjZTE4YjM2NjE3Y2EwNGVkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDliMjFlNDJhMzBlZDQ0MWU4ZTM2NjU5Mzk3ODIyMmI0MmQ2MDk5YjQ4YTdjYTAxZGY1MGIzNDJiZTYxNTBlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThiNzlmNzk3OTdiM2E1YzIyMjYyYzJlYTI0NzUyZTU1ODc2N2ZlODFkMzljNzMyZjE4MDQ1OTllMTgxNTQxMyJ9"
+          "version": "repo-lines-v1:sha256:a8216b4eb4d6a6c6ce3ce616b08029402818c1196eb6f2b1893960a45a457e29:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU2MDRhNTc1Y2U3OWY3YjUyNjI4MjNhZGRlYWExODYyZTdjZThiYjNkOWEzM2Q2ZmJmODE0ODljMWQ2NjI0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFlZTk3YzZlZjFiYzY5ZDUwYzdlMzQ0NmZhZTQ4Y2Y2ZDY2ODhiNjg1OWZmOTRjZTE4YjM2NjE3Y2EwNGVkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI1ZDZhOWY5ZTU0YzllNzc5YmMzOGZlYWM0NGJhMzRhY2YxZjRlMWJjZGQ4ZTgxMGU5NzRmMTc5ZjAxMDNiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThiNzlmNzk3OTdiM2E1YzIyMjYyYzJlYTI0NzUyZTU1ODc2N2ZlODFkMzljNzMyZjE4MDQ1OTllMTgxNTQxMyJ9"
         }
       ]
     },
@@ -79,6 +79,20 @@
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Analytics.swift",
           "version": "repo-file-v1:sha256:609e941a165362632101cc6bc3a748f01ce493f5dc0d0023921c793dc355a638"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c80d51a59ec9355e28a9c68c00b1dce",
+      "statement": "Two-factor enrollment is disabled when storage is unavailable or setup refuses it during the visit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift",
+          "version": "repo-file-v1:sha256:9cea315d105dff49703bf898e20785c488f58a4947ecad1caa64d9905a18f100"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift",
+          "version": "repo-file-v1:sha256:cc42e3e4daaad02d1c9b75f9a49a96a13f9a103708244238114807171f44219e"
         }
       ]
     }

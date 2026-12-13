@@ -115,7 +115,10 @@ export async function localExecToolModule(ctx: PreviewToolContext): Promise<Prev
         ...createVaultTools(devices, turn),
       },
       (name) => (name === 'local_terminal' ? terminals : devices),
-      commandApproval(turn, ctx.agentRuntime),
+      commandApproval(
+        { ...turn, ...(ctx.turnKey ? { turnKey: ctx.turnKey } : {}) },
+        ctx.agentRuntime,
+      ),
     ),
   )
 }

@@ -19,15 +19,16 @@ import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
-import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
 import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
-import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
+import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
+import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
+import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaSkillPacksConfig } from './config/mexerica-skill-packs'
@@ -68,6 +69,7 @@ export const config = {
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
+  mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),

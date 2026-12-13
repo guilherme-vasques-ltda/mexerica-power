@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { sealers } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import {
@@ -98,7 +99,7 @@ export async function startTotpSetup(userId: string) {
     { $set: { mfaPending: { totp: sealers.mfa.seal(secret), createdAt: new Date() } } },
   )
 
-  return { secret, otpauthUrl: otpauthUrl(account.email, secret) }
+  return { secret, otpauthUrl: otpauthUrl(account.email, secret, config.mfa.authenticatorIconUrl) }
 }
 
 /** Finishes enrollment with a code from the authenticator; returns the recovery codes. */

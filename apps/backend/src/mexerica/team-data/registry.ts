@@ -32,6 +32,7 @@ import {
   sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
+import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
@@ -281,6 +282,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,
   ...ADMIN_DATA,
+  ...VAULT_ENTRIES_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',
