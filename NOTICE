@@ -1518,6 +1518,13 @@ Modified paths for keeping Bots and tasks off vault writes:
 - apps/backend/src/lib/identity/cli-token-access.ts
 - apps/backend/src/lib/identity/device-login.test.ts
 
+Modified paths for keeping the private notes keyring out of generic vault commands:
+
+- apps/backend/src/lib/vault-computer.ts
+- apps/backend/src/lib/vault.mongo.test.ts
+- apps/backend/src/lib/vault.ts
+- apps/cli/src/vault.rs
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

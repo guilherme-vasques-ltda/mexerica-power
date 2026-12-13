@@ -160,7 +160,17 @@ pub(crate) fn check_name(name: &str) -> Result<&str> {
     if !first || name.len() > 128 || !chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
         bail!("an item name is up to 128 letters, digits, `.`, `_` or `-`, starting with a letter or digit");
     }
+    if kept_by_app(name) {
+        bail!("this item is kept by the app and cannot be used here");
+    }
     Ok(name)
+}
+
+/// Mexerica: the private project notes keyring (MEP-501) is the only copy of that key, so
+/// no `vault` command lists, reads, writes or deletes it (MEP-538). Desktop keeps the same
+/// prefix in project-notes/reserved.ts, and the backend refuses to delete it.
+fn kept_by_app(name: &str) -> bool {
+    name.starts_with("mexerica.project-notes.")
 }
 
 /// The item's key, unwrapped with this device's key.
@@ -398,7 +408,13 @@ fn open_computer_item(found: &Value, name: &str, key: PrivateKey) -> Result<Vec<
 
 /// `nuphos vault list`
 pub async fn list(ctx: &Ctx) -> Result<()> {
-    let items = ctx.api.vault_items().await?;
+    let items: Vec<Value> = ctx
+        .api
+        .vault_items()
+        .await?
+        .into_iter()
+        .filter(|item| !kept_by_app(item["name"].as_str().unwrap_or_default()))
+        .collect();
     if ctx.json {
         ctx.print_json(&Value::Array(items));
         return Ok(());
@@ -489,6 +505,14 @@ mod tests {
         for bad in ["", ".", "..", "-x", "a/b", "a b", &"a".repeat(129)] {
             assert!(check_name(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn the_private_notes_keyring_is_not_a_name_the_cli_takes() {
+        assert!(check_name("mexerica.project-notes.team-1").is_err());
+        assert!(check_name("mexerica.project-notes").is_ok());
+        assert!(kept_by_app("mexerica.project-notes.team-1"));
+        assert!(!kept_by_app("project-notes.team-1"));
     }
 
     #[test]

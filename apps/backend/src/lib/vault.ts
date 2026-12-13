@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Nuphos Vault: a user's secrets, encrypted on their own devices. The backend keeps
 // public keys, ciphertext and item keys wrapped for the devices an item is shared
 // with (#5088), never a private key or plaintext, and keeps every item readable by at
@@ -8,6 +9,7 @@ import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
 import type { Collection } from 'mongodb'
 
@@ -286,6 +288,8 @@ export function putVaultItem(
 
 export function deleteVaultItem(userId: string, name: string): Promise<void> {
   return exclusive(userId, async () => {
+    refuseDeletingKept(name)
+
     const { deletedCount } = await items().deleteOne({ userId, name })
 
     if (!deletedCount) throw new AppError(404, 'not_found', 'Item not found')
