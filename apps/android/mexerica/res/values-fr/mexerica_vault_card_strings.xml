@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">Enregistrer un secret dans le Coffre</string>
+    <string name="mexerica_vault_card_requested_in">Demandé dans %1$s</string>
+    <string name="mexerica_vault_card_saves">Enregistré dans votre Coffre, chiffré sur ce téléphone.</string>
+    <string name="mexerica_vault_card_who_new">Qui peut l\'utiliser : vous et les Bots de %1$s.</string>
+    <string name="mexerica_vault_card_who_existing">Qui peut l\'utiliser : les appareils avec lesquels il est déjà partagé.</string>
+    <string name="mexerica_vault_card_placeholder">Collez la valeur</string>
+    <string name="mexerica_vault_card_reveal">Afficher les valeurs</string>
+    <string name="mexerica_vault_card_hide">Masquer les valeurs</string>
+    <string name="mexerica_vault_card_exists">Un secret porte déjà ce nom ; enregistrer remplace sa valeur sur tous ses appareils.</string>
+    <string name="mexerica_vault_card_no_target">Activez le Coffre sur l\'ordinateur où tourne ce Bot, dans Paramètres › Coffre de l\'app de bureau, puis réessayez.</string>
+    <string name="mexerica_vault_card_footer">Jamais affiché dans le chat ni à l’IA.</string>
+    <string name="mexerica_vault_card_cancel">Annuler</string>
+    <string name="mexerica_vault_card_save">Enregistrer</string>
+    <string name="mexerica_vault_card_replace">Remplacer</string>
+    <string name="mexerica_vault_card_saving">Enregistrement…</string>
+    <string name="mexerica_vault_card_failed">Impossible de l\'enregistrer dans le Coffre : %1$s</string>
+    <string name="mexerica_vault_card_saved">Enregistré dans le Coffre.</string>
+    <string name="mexerica_vault_card_dismissed">Ignorée. La suite se fait sans réponse.</string>
+    <string name="mexerica_vault_card_closed">Cette demande est close. Redemandez le secret dans le chat.</string>
+</resources>
