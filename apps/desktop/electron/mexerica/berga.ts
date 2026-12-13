@@ -11,11 +11,17 @@ export async function runBerga(teamId: string, op: BergaOperation): Promise<Berg
   try {
     const { method, path, body } = bergaRequest(teamId, op)
     const account = await agentAccount()
+    const timeout = op.kind === 'autopilotDiagnose' ? 60_000 : 30_000
 
-    return { ok: true, value: await callJson(method, path, body, 30_000, account) }
+    return { ok: true, value: await callJson(method, path, body, timeout, account) }
   } catch (error) {
     if (error instanceof AtlasHttpError)
-      return { ok: false, status: error.status, message: error.message }
+      return {
+        ok: false,
+        status: error.status,
+        ...(error.code ? { code: error.code } : {}),
+        message: error.message,
+      }
 
     return { ok: false, status: 0, message: 'Berga unavailable' }
   }

@@ -73,6 +73,7 @@ fun TwoFactorSheet(onDismiss: () -> Unit, title: String? = null, header: (@Compo
     var load by remember(token) { mutableStateOf<TwoFactorLoad>(TwoFactorLoad.Loading) }
     var confirming by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var storageMissing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<PasskeyInfo?>(null) }
     val activity = androidx.activity.compose.LocalActivity.current
     suspend fun refresh() {
@@ -142,13 +143,20 @@ fun TwoFactorSheet(onDismiss: () -> Unit, title: String? = null, header: (@Compo
                                 }) { Text(stringResource(R.string.profile_two_factor_add_passkey)) }
                             }
                         } else {
-                            Button(onClick = {
+                            val canTurnOn = current.status.canTurnOn(storageMissing)
+
+                            if (!canTurnOn) {
+                                Text(stringResource(R.string.profile_two_factor_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(enabled = canTurnOn, onClick = {
                                 notice = null
                                 scope.launch {
                                     try { load = TwoFactorLoad.Setup(AccountApi(token).startMfaSetup()) }
                                     catch (e: CancellationException) { throw e }
                                     catch (e: Exception) {
-                                        if (e.needsFreshSignIn()) load = TwoFactorLoad.SignInAgain else notice = e.message
+                                        if (e.needsFreshSignIn()) load = TwoFactorLoad.SignInAgain
+                                        else if (e is NuphosApi.Failure.Http && e.errorCode == MfaStatus.STORAGE_UNAVAILABLE) storageMissing = true
+                                        else notice = e.message
                                     }
                                 }
                             }) { Text(stringResource(R.string.profile_two_factor_turn_on)) }

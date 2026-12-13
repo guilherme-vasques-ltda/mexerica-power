@@ -7,7 +7,7 @@ import { cloudErrorResponse } from '@/lib/cloud-errors'
 import { errorTelemetryProperties, logError } from '@/lib/observability'
 import { captureException } from '@/lib/posthog'
 import { brandText, pluginsBrandText } from '@/mexerica/brand'
-import { localizedErrorMessage, resolveLanguage } from '@/mexerica/error-copy'
+import { localizedErrorMessage, resolveLanguage, withoutEnvNames } from '@/mexerica/error-copy'
 
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
@@ -52,7 +52,14 @@ export const errorHandler: ErrorHandler = (err, c) => {
         error: {
           code: err.code,
           message: brandText(
-            pluginsBrandText(localizedErrorMessage(err.code, err.message, requestLanguage(c))),
+            pluginsBrandText(
+              withoutEnvNames(
+                err.status,
+                err.code,
+                localizedErrorMessage(err.code, err.message, requestLanguage(c)),
+                requestLanguage(c),
+              ),
+            ),
           ),
           details: err.details,
           requestId: c.get('requestId'),

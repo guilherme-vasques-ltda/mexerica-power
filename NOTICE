@@ -1531,6 +1531,17 @@ Modified paths for keeping the private notes keyring out of generic vault comman
 - apps/ios/nuphos-ios/Services/Vault/VaultFormat.swift
 - apps/ios/nuphos-iosTests/VaultFormatTests.swift
 
+Modified paths for typed Vault entries:
+
+- apps/backend/src/config.ts
+- apps/backend/src/index-app.ts
+- apps/backend/src/lib/identity/cli-token-access.ts
+- apps/backend/src/lib/identity/device-login.test.ts
+- apps/backend/src/lib/vault.ts
+- apps/backend/src/models/indexes.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/vault/vault.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

@@ -1,0 +1,16 @@
+// What typed Vault entries keep, for the registry (MEP-561): the person's own, sealed on their
+// devices, gone with the account as the legacy items are.
+import { eraseVaultEntries } from '../vault-entries/store'
+
+import type { TeamDataEntry } from './registry'
+
+export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_vault_entries',
+    holds:
+      "A person's typed Vault entries: an opaque id, a revision, sealed summary and body, and the entry key wrapped for their devices; never a type, title or field",
+    exported: false,
+    why: 'A personal vault is not team data, and only the person’s devices can open it',
+    eraseAccount: eraseVaultEntries,
+  },
+]

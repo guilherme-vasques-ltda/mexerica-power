@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">คุณออฟไลน์อยู่ โปรดตรวจสอบการเชื่อมต่อและลองอีกครั้ง</string>
     <string name="mx_server_error_timeout">เซิร์ฟเวอร์ใช้เวลานานเกินไป โปรดลองอีกครั้ง</string>
     <string name="mx_server_error_unreachable">ติดต่อเซิร์ฟเวอร์ไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="mx_server_error_credential_key_unavailable">เซิร์ฟเวอร์นี้ไม่มีที่เก็บข้อมูลแบบปลอดภัย โปรดแจ้งผู้ดูแล</string>
 </resources>

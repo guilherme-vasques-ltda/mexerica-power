@@ -170,20 +170,21 @@ test('metadata drops unsafe or unknown values', () => {
   ).toEqual({ platform: 'darwin' })
 })
 
-test('keeps the raw dump only for main-process crashes', () => {
-  const dump = new Uint8Array([0x4d, 0x44, 0x4d, 0x50])
+test('never stores the raw dump, for any process type', () => {
+  const dump = new Uint8Array([0x4d, 0x44, 0x4d, 0x50, 0xff, 0xee])
   const at = '2026-10-26T03:00:00.000Z'
-  const keys = (processType: string) =>
-    crashReportObjects('id-1', at, dump, { processType }).map((object) => object.key)
 
-  expect(keys('browser')).toEqual([
-    'crash-reports/2026-10-26/id-1.dmp',
-    'crash-reports/2026-10-26/id-1.json',
-  ])
-  expect(keys('renderer')).toEqual(['crash-reports/2026-10-26/id-1.json'])
-  expect(JSON.parse(crashReportObjects('id-1', at, dump, {})[0]!.body as string)).toMatchObject({
-    dumpKept: false,
-  })
+  for (const processType of ['browser', 'renderer', 'gpu-process']) {
+    const objects = crashReportObjects('id-1', at, dump, { processType })
+
+    expect(objects.map((object) => object.key)).toEqual(['crash-reports/2026-10-26/id-1.json'])
+    expect(objects.every((object) => typeof object.body === 'string')).toBe(true)
+    expect(JSON.parse(objects[0]!.body as string)).toMatchObject({
+      id: 'id-1',
+      sizeBytes: dump.byteLength,
+      processType,
+    })
+  }
 })
 
 test('IPv6 addresses share a quota per /64', () => {

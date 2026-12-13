@@ -80,6 +80,7 @@ object ServerErrorText {
         "invalid_user_code" -> R.string.mx_server_error_invalid_user_code
         "email_not_configured" -> R.string.mx_server_error_email_not_configured
         "session_required" -> R.string.mx_server_error_session_required
+        "credential_key_unavailable", "database_credential_key_unavailable" -> R.string.mx_server_error_credential_key_unavailable
         "ai_consent_required" -> R.string.mx_server_error_ai_consent_required
         else -> null
     }

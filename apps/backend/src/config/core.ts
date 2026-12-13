@@ -132,6 +132,10 @@ export function coreConfig() {
       // Local stacks only: print sign-in codes to the log instead of sending them.
       devLogOtp: process.env.NODE_ENV !== 'production' && bool('MEXERICA_DEV_EMAIL_OTP_LOG', false),
     },
+    mfa: {
+      // Image the authenticator app may show for the account; unset sends none.
+      authenticatorIconUrl: optional('MEXERICA_AUTHENTICATOR_ICON_URL'),
+    },
     server: {
       // Address to listen on; unset = every interface. The e2e stack sets 127.0.0.1.
       listenHost: optional('MEXERICA_LISTEN_HOST'),

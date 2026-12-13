@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">Sem conexão com a internet. Confira e tente de novo.</string>
     <string name="mx_server_error_timeout">O servidor demorou para responder. Tente de novo.</string>
     <string name="mx_server_error_unreachable">Não deu para falar com o servidor. Tente de novo.</string>
+    <string name="mx_server_error_credential_key_unavailable">O armazenamento seguro não está disponível neste servidor. Avise quem administra.</string>
 </resources>

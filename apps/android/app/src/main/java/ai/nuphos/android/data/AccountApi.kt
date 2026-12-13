@@ -239,7 +239,16 @@ data class MfaStatus(
     val recoveryCodesRemaining: Int = 0,
     /** Empty from a backend without passkeys. */
     val passkeys: List<PasskeyInfo> = emptyList(),
-)
+    /** `false` when the server cannot store the secret; null from an older backend, which means "try". */
+    val available: Boolean? = null,
+) {
+    /** [refused]: setup already failed on this server for lack of secret storage. */
+    fun canTurnOn(refused: Boolean) = available != false && !refused
+
+    companion object {
+        const val STORAGE_UNAVAILABLE = "credential_key_unavailable"
+    }
+}
 
 @kotlinx.serialization.Serializable
 data class PasskeyInfo(val id: String, val name: String, val createdAt: String)

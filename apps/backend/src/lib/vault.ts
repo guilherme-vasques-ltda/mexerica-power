@@ -9,6 +9,7 @@ import { MongoServerError } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
 import type { Collection } from 'mongodb'
@@ -60,7 +61,7 @@ const locks = (): Collection<{ _id: string; token: string; until: Date }> =>
   db().collection('vault_locks')
 
 /** One write of a user's vault at a time: each checks the devices or items it writes against. */
-async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
+export async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
   const token = randomUUID()
   const now = new Date()
 
@@ -222,8 +223,10 @@ export function removeVaultDevice(userId: string, deviceId: string): Promise<voi
     if (await items().countDocuments({ userId, 'keys.deviceId': { $nin: others } }, { limit: 1 })) {
       throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
     }
+    await entries.refuseLastReader(userId, others)
     await devices().deleteOne({ _id: deviceId, userId })
     await items().updateMany({ userId }, { $pull: { keys: { deviceId } } })
+    await entries.dropEntryKeys(userId, deviceId)
   })
 }
 
@@ -269,7 +272,7 @@ export function putVaultItem(
     if ((current?.updatedAt.toISOString() ?? null) !== seen) {
       throw new AppError(409, 'vault_item_changed', 'The item changed since it was read')
     }
-    if (!current && (await items().countDocuments({ userId })) >= MAX_ITEMS) {
+    if (!current && (await entries.countVaultHoldings(userId, items())) >= MAX_ITEMS) {
       throw new AppError(409, 'vault_item_limit', `A vault holds at most ${MAX_ITEMS} items`)
     }
     const now = later(current?.updatedAt)

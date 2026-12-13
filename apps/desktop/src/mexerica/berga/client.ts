@@ -1,4 +1,11 @@
-import { parseAttention, parseBrief, parseRouteView, parseTower } from './contract.ts'
+import {
+  parseAttention,
+  parseAutopilotDiagnose,
+  parseAutopilotProposals,
+  parseBrief,
+  parseRouteView,
+  parseTower,
+} from './contract.ts'
 
 import type {
   AutonomyDecision,
@@ -12,32 +19,46 @@ import type {
 /** A refused request, with the HTTP status the server answered (0 when none). */
 export class BergaError extends Error {
   readonly status: number
+  readonly code?: string
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.name = 'BergaError'
     this.status = status
+    this.code = code
   }
 }
 
 async function request(teamId: string, op: BergaOperation): Promise<unknown> {
   const response = await window.api.mexericaBerga(teamId, op)
 
-  if (!response.ok) throw new BergaError(response.message, response.status)
+  if (!response.ok) throw new BergaError(response.message, response.status, response.code)
 
   return response.value
 }
 
-/** BERGA on this server; an old one answers 404 and the app shows nothing of it. */
-export async function bergaSupported(teamId: string): Promise<boolean> {
-  try {
-    const value = (await request(teamId, { kind: 'capabilities' })) as { berga?: unknown } | null
+export type BergaCapabilities = { berga: boolean; autopilot: boolean }
 
-    return value?.berga === 1
+/** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
+export async function bergaCapabilities(teamId: string): Promise<BergaCapabilities> {
+  try {
+    const value = (await request(teamId, { kind: 'capabilities' })) as {
+      berga?: unknown
+      autopilot?: unknown
+    } | null
+    const berga = value?.berga === 1
+
+    return { berga, autopilot: berga && value.autopilot === 1 }
   } catch (error) {
-    if (error instanceof BergaError && error.status === 404) return false
+    if (error instanceof BergaError && error.status === 404)
+      return { berga: false, autopilot: false }
     throw error
   }
+}
+
+/** BERGA on this server; an old one answers 404 and the app shows nothing of it. */
+export async function bergaSupported(teamId: string): Promise<boolean> {
+  return (await bergaCapabilities(teamId)).berga
 }
 
 /** The person's private BERGA conversation; a 409 says no computer can run it yet. */
@@ -118,3 +139,24 @@ export const saveRoute = async (
   revision: number,
   policy: RoutePolicy | null,
 ) => parseRouteView(await request(teamId, { kind: 'setRoute', botId, revision, policy }))
+
+export async function readAutopilotProposals(teamId: string) {
+  try {
+    return parseAutopilotProposals(await request(teamId, { kind: 'autopilotProposals' }))
+  } catch (error) {
+    if (error instanceof BergaError && error.status === 404) return []
+    throw error
+  }
+}
+
+export const runAutopilotDiagnose = async (teamId: string, locale?: string) =>
+  parseAutopilotDiagnose(
+    await request(teamId, { kind: 'autopilotDiagnose', ...(locale ? { locale } : {}) }),
+  )
+
+export async function dismissAutopilotProposal(teamId: string, id: string) {
+  const value = await request(teamId, { kind: 'autopilotDismiss', id })
+
+  if (!value || typeof value !== 'object' || !('ok' in value) || value.ok !== true)
+    throw new Error('Invalid autopilot dismiss answer')
+}

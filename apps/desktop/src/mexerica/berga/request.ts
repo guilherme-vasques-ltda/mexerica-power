@@ -1,4 +1,4 @@
-import { AUTONOMY_ID, isMinute } from './types.ts'
+import { AUTONOMY_ID, AUTOPILOT_PROPOSAL_ID, isMinute } from './types.ts'
 
 import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
 
@@ -97,37 +97,64 @@ function chatRequest(base: string, op: Op<'chat'>): BergaHttpRequest {
   return { method: 'POST', path: `${base}/chat`, body }
 }
 
+function diagnoseRequest(base: string, op: Op<'autopilotDiagnose'>): BergaHttpRequest {
+  const body = typeof op.locale === 'string' ? { locale: op.locale.slice(0, 35) } : {}
+
+  return { method: 'POST', path: `${base}/autopilot/diagnose`, body }
+}
+
+function autopilotRequest(
+  base: string,
+  op: Op<'autopilotProposals' | 'autopilotDiagnose' | 'autopilotDismiss'>,
+): BergaHttpRequest {
+  if (op.kind === 'autopilotProposals')
+    return { method: 'GET', path: `${base}/autopilot/proposals` }
+  if (op.kind === 'autopilotDiagnose') return diagnoseRequest(base, op)
+
+  return {
+    method: 'POST',
+    path: `${base}/autopilot/proposals/${checked(op.id, AUTOPILOT_PROPOSAL_ID)}/dismiss`,
+    body: {},
+  }
+}
+
+const HANDLERS: {
+  [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
+} = {
+  capabilities: (base) => ({ method: 'GET', path: `${base}/capabilities` }),
+  brief: (base) => ({ method: 'GET', path: `${base}/brief` }),
+  attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
+  chat: chatRequest,
+  tower: towerRequest,
+  stop: (base, op) => ({
+    method: 'POST',
+    path: `${base}/requests/${segment(op.id)}/stop`,
+    body: {},
+  }),
+  answer: answerRequest,
+  autonomy: autonomyRequest,
+  dismiss: briefWrite,
+  opened: briefWrite,
+  preferences: briefWrite,
+  route: (base, op) => ({ method: 'GET', path: `${base}/bots/${segment(op.botId)}/route` }),
+  setRoute: routeWrite,
+  autopilotProposals: autopilotRequest,
+  autopilotDiagnose: autopilotRequest,
+  autopilotDismiss: autopilotRequest,
+}
+
 /** Main's only way from an operation to an authenticated route; anything else throws. */
 export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpRequest {
   const base = `/teams/${segment(teamId)}/berga`
   // The renderer's value crosses IPC: it is checked, not trusted to match the type.
   const unchecked = op as BergaOperation | null | undefined
 
-  if (!unchecked) throw new Error('Invalid Berga request')
-  switch (unchecked.kind) {
-    case 'capabilities':
-    case 'brief':
-    case 'attention':
-      return { method: 'GET', path: `${base}/${unchecked.kind}` }
-    case 'chat':
-      return chatRequest(base, unchecked)
-    case 'tower':
-      return towerRequest(base, unchecked)
-    case 'stop':
-      return { method: 'POST', path: `${base}/requests/${segment(unchecked.id)}/stop`, body: {} }
-    case 'answer':
-      return answerRequest(base, unchecked)
-    case 'autonomy':
-      return autonomyRequest(base, unchecked)
-    case 'dismiss':
-    case 'opened':
-    case 'preferences':
-      return briefWrite(base, unchecked)
-    case 'route':
-      return { method: 'GET', path: `${base}/bots/${segment(unchecked.botId)}/route` }
-    case 'setRoute':
-      return routeWrite(base, unchecked)
-    default:
-      throw new Error('Invalid Berga request')
-  }
+  if (!unchecked || !Object.hasOwn(HANDLERS, unchecked.kind))
+    throw new Error('Invalid Berga request')
+  const handler = HANDLERS[unchecked.kind] as (
+    base: string,
+    value: BergaOperation,
+  ) => BergaHttpRequest
+
+  return handler(base, unchecked)
 }

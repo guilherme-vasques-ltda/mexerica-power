@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7905d1d37d4fa397d8de7603c578d6f5f0677dcc07124448f213f7b3172568eb",
+  "pageVersion": "sha256:b02f610a1b7d2ecef118e0a5afbaa4ddd558f27ba5bc573412494772609ac7b0",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -17,8 +17,8 @@
       "statement": "MONGODB_URI is required and the database name defaults to `atlas`.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/core.ts#L18-L22",
-          "version": "repo-lines-v1:sha256:d2e27b910f010da24ff33b44c9d83a226209bda87057b5ee5b557918e4a2b91b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMzZDZmODBmZjU1M2U2OGM5OTVmZTliZjFkNmQxYThjZWY0MDk0Y2UwOWQ3ZmJiNDY0Y2Q1NjBjY2I3OTAzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWViMjE5ZmUxMGYwMDhmY2NhZTBhNGVmZTdlMDhmZGZkZmY3NmIxYWVhNTg1NTBjNTMzM2I2ZDJhMmFiN2VhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRhMjMyMzE2ZjI4YWM3NTRjMWJkOWI4MjFmYzRjZjdjYWM5YjE4NTYwZWUwZWRiZDFkYmQ0YWE1ZDdmZDUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjFmNGEzOTVmYWYxNDBiZDBkOTM5Y2Q5ZDY2ZmY2MjBhZDNhYzkwOTk0ODExOGI3MTY3OThmNDU2YjA2ZmM5NiJ9"
+          "resource": "repo://apps/backend/src/config/core.ts",
+          "version": "repo-file-v1:sha256:7476411cd9f1860ab044072614ad9193cee9b7616ff3a4ed16d06e8061fa1502"
         }
       ]
     },
@@ -37,8 +37,8 @@
       "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/models/indexes.ts#L64-L110",
-          "version": "repo-lines-v1:sha256:fb8796b8864d606e1c4612d22f2e6583a672cea867a92dfbd78e73544e5a18ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMzBmNzAyYjUzMGRlYzg4YTRkOTE4ZWRlN2U0NGVlNTA5ZTJkMjdhMDFkY2Y3YzE0MjBmYTdhZmE5YmY1MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYmMyMmU2ZWJiMmQ3ZTc1YmI1OTU3NmU5YTA0NTQ5MmJmYjc2MmZhNTZmZTI2OGMzYTM1ZGNkMjYyOTczYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0YTcwZTNiNDg1YTlkYzcyZTE0NTNjYjYyMGU0ZmVlYzMxMDZiODI5YTAxOTM4ZWI2YTgyMmVjMGM0N2U4NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlMzcxZWM4N2VjOGMxYzlhYTQwMjcxZDAzYzdmNDQ5MTMzYThjZmE0Y2UyMGE2ZWVmZDYwMWM5MGM5NmM4MDMifQ"
+          "resource": "repo://apps/backend/src/models/indexes.ts",
+          "version": "repo-file-v1:sha256:fa5374794fa45b9d6eb371b818242845973a6c9e42952f0b18fc7e15c1483c47"
         }
       ]
     },
@@ -65,8 +65,8 @@
       "statement": "Object storage is resolved by getStorageProvider to an S3-compatible provider configured through NUPHOS_FILE_TRANSFER_* variables, with a teamId parameter reserved for future per-team buckets.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/config/storage.ts#L10-L26",
-          "version": "repo-lines-v1:sha256:6961514ca6f7ddfa6dc0e6108f3536a9b8a7e2243cc9767dfc7361808dde1f7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOGMzNzE0OWEyNjdlM2Q5OWUwMmEyZmMzZWYwNWJhMzVkMmVjYTA5YmRmNDY0NTZlMTliNGEyNzY1NWY1YTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYTUxMmZkYmM1NGMxNTBmNTE2MjNkNzg4ZDQzODU1YmNjMDU2ZTcxMTBjZjI3YmI5NjBiZGU5YzlkMjkwY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlOTYwMzRkY2QzYzJmMjBiOTljMTNlNmVlYjE3MWEyMDkzZjc5NTI2NTA2NTIzNDhjZWI5ZmEyMmY1ZjgxMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTA2ODM0YmE1NTNlMzIyMTc1N2NlMTk4M2RlMzliNzg2ODg4MTU2MDg4MjUyNWJmNTAyOGI2NjUwNDU3ZDIifQ"
+          "resource": "repo://apps/backend/src/config/storage.ts",
+          "version": "repo-file-v1:sha256:904f4c4c495cff342fe404ee367840123984422d957e20eb51bdf44a79aca2ec"
         },
         {
           "resource": "repo://apps/backend/src/lib/storage/index.ts#L1-L23",
@@ -79,18 +79,130 @@
       "statement": "Secrets are sealed as AES-256-GCM envelopes under a key read from env vars, and rotation pairs the key with a `_PREVIOUS` key that still opens old envelopes until scripts/rewrap-byok-secrets.ts re-seals them.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts#L1-L75",
-          "version": "repo-lines-v1:sha256:a43fa099bf3c61cb56e26fe72df4b4f70ef5f6af48d0e379296fef922a276fcb:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2RmNzY2ZjQ0ZDkyYTU1MTgxZDFkMjMxODI1M2JhMTJhNTFiYTVkYzU0MWVlYzc3YjFiODNkNGQzNDU4ZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOWViMTUxNWU4MjE1NGY5MjdkMDlkNzNkNjkzYzUyMjM5MmMzOTFlYzAwMmVhZGI3ZmY0ZGRmNjM1Y2YyZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NjkzMzRkMDAwZGJjZDU1ZDI5NThlNTZhZTllMzk3NDYyZTZiNzU4MGY5MDhkM2RlN2MyMjI5OGQ5MWFmMmQifQ"
+          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts",
+          "version": "repo-file-v1:sha256:e4becf7e59206201ec79d7543d0243cdafed08bc9a243bc88eb2a471a1bd6bae"
         }
       ]
     },
     {
       "id": "claim_ec149769a7b64854abc89d03ae359ebe",
-      "statement": "The Nuphos Vault keeps only device public keys, ciphertext and HPKE-wrapped item keys on the server, never private keys or plaintext, with limits of 50 devices and 1000 items and a 30-second per-user write lock.",
+      "statement": "The Mexerica Vault keeps only device public keys, ciphertext and HPKE-wrapped item keys on the server, never private keys or plaintext, with limits of 50 devices and 1000 items and a 30-second per-user write lock.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/vault.ts#L1-L60",
-          "version": "repo-lines-v1:sha256:9ee593bd391c73cf130a2427aa496fc5379e541dd6d586f071087f242d541699:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZDIxZjYwZTQ0NTdlMWZlMjllOGQ1YjE0MjExYjBlNWQzMDc0MDIyMDc3NjQzNWE4M2ZkOGVhYWMyMWRiNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhODI2ZDNkOTdjNTI2ZmU5M2RmNmEzMDgxZDk1MjU5NDE1NWZhNjc5NGQ5NjQ5OTA3YjdkMzE4NWZkZGJjN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMTc0M2FmYjVmNDM2MDIwOTgyNzE3ODhkMzU2YjhlNmUxMzIyZjdiNDIzNmVkNTNiOGY5YWEyNTNhMjhlYjcifQ"
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+        }
+      ]
+    },
+    {
+      "id": "claim_958a68902c36ca134d6b9cc164da8911",
+      "statement": "A credential card requesting a single secret can direct Desktop, iOS or Android to save it to the Vault instead of posting it to chat. Older clients retain the file-card fallback. Local command output and the runtime adapter mask known Vault values; this is not a guarantee for transformed data. The private project notes keyring is reserved: generic deletion and computer reads are refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",
+          "version": "repo-file-v1:sha256:ddaa41379110ef92732cf6103c0ee6fa48c2f32f17934b53a05d73c53182bcbd"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-kept.ts",
+          "version": "repo-file-v1:sha256:afda2b450840e34d49a197dcd556a098062143647ce3549713969264415313f0"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts",
+          "version": "repo-file-v1:sha256:e1f4858f788cc12104b1ed40580850ee3b9352ef2dccd5813a5f313e6303abac"
+        },
+        {
+          "resource": "repo://apps/runtime/image/acp-shim.mjs",
+          "version": "repo-file-v1:sha256:467bdf523f12981189c79bad265d4fcfa3f4b153bcf32d416528f8f349680cec"
+        },
+        {
+          "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
+          "version": "repo-file-v1:sha256:55c44ee296b79ac028073d27b92a698622c0da221dc1b4807f348d31693bebe4"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1e62801e08d2f4d902afc095834ff0f",
+      "statement": "Only a person can use the optional version 2 Vault entry API; Bots and tasks cannot access it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:a476f41bc0803b0c2ce89e41ed5240c02b9b7a85a772e27a9f286942c475a03e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:2d6587f1c531e35f9c9f328e793504a8216ee76f91fa023c815c8743cc9db7ea"
+        }
+      ]
+    },
+    {
+      "id": "claim_43738af386f25264a0395eb943906379",
+      "statement": "Typed entries use separate sealed summaries and bodies, lowercase IDs and revision checks. Desktop rejects a mismatched ID.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
+          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
+          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
+          "version": "repo-file-v1:sha256:78e841cea4c8fb745f5df89ddd55c372e8b99cdb5f6ede061dab96885745dee3"
+        }
+      ]
+    },
+    {
+      "id": "claim_fda88e8a58d84ce6894b548b65113d54",
+      "statement": "Entries and legacy items share the count limit and lock; account erasure covers typed entries.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:c328f90c0f55933cbf0b7aa9690c26d2406128ec5fdfc5f82fe9a510c3f2ae18"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
+          "version": "repo-file-v1:sha256:23e94526f5561f30dc62f5e7f7cd50b017dd5a31172f333d66ab2271941db24a"
+        }
+      ]
+    },
+    {
+      "id": "claim_f8a71f1fe450d4df7270df854034c369",
+      "statement": "Device removal preserves a last recipient and marks affected entries for key rotation. Desktop rotates only entries it can open.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:c328f90c0f55933cbf0b7aa9690c26d2406128ec5fdfc5f82fe9a510c3f2ae18"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b61f284e848f1f93b58dbb2c6dea85428c4366bc00e46c5526c989e48b58bdf9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
+          "version": "repo-file-v1:sha256:cb7a794a7bd923e47c6a96d064819c5c1ba4762777c6cacdc728e91efcc653a7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
+          "version": "repo-file-v1:sha256:d53b3fbc4f2696f0b47a02da8313bf6513f30c3f123e85853a1cba1ca62cbeae"
+        }
+      ]
+    },
+    {
+      "id": "claim_927ec1bc2c67ce52363fa21115b9a9ec",
+      "statement": "Desktop crash reports retain only metadata, not the raw dump.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/crash-reports.ts",
+          "version": "repo-file-v1:sha256:28e65932da387761a35d0be5c484782ce2add500595d08de66c21c4ce72b3f32"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
+          "version": "repo-file-v1:sha256:3a530cca04c4979e35dab6d40d3c38ffb97777b16c8e57b60da9a4996f08ad91"
         }
       ]
     }

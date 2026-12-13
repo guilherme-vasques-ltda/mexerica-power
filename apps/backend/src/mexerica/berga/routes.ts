@@ -7,6 +7,7 @@ import { zv } from '@/lib/validate'
 
 import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
+import { dismissAutopilot, listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
   deliverBergaReport,
@@ -22,6 +23,7 @@ import { proposeBerga, answerBergaProposal, listBergaProposals } from './proposa
 import { catalogBerga, readBergaRoutePolicy, updateBergaRoutePolicy } from './routing'
 import { towerPage } from './tower'
 
+import type { AutopilotDeps } from './autopilot'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
@@ -50,7 +52,9 @@ const ruleAnswer = z
 const answer = z.object({ accept: z.boolean() }).strict()
 const record = z.record(z.string(), z.unknown())
 const id = z.string().regex(/^[\w.:-]{1,128}$/u)
+const digestId = z.string().regex(/^[a-f0-9]{64}$/iu)
 const resource = zv('param', z.object({ id }))
+const autopilotProposal = zv('param', z.object({ id: digestId }))
 const bot = zv('param', z.object({ botId: id }))
 
 export function registerBerga() {
@@ -68,7 +72,7 @@ export function registerBerga() {
   registerBergaOpenWork(listBergaRequests)
 }
 
-export function createBergaRoutes() {
+export function createBergaRoutes(options?: { autopilot?: Partial<AutopilotDeps> }) {
   registerBerga()
   const app = new Hono<Env>()
 
@@ -86,7 +90,7 @@ export function createBergaRoutes() {
   })
   app.use('*', bodyLimit({ maxSize: 32_768 }))
 
-  app.get('/capabilities', (c) => c.json({ berga: 1 }))
+  app.get('/capabilities', (c) => c.json({ berga: 1, autopilot: 1 }))
   app.post('/chat', zv('json', chat), async (c) =>
     c.json(await openBerga(scope(c), c.req.valid('json').locale ?? 'en')),
   )
@@ -113,6 +117,24 @@ export function createBergaRoutes() {
   )
   app.post('/autonomy/:id/answer', resource, zv('json', ruleAnswer), async (c) =>
     c.json(await answerAutonomy(scope(c), c.req.valid('param').id, c.req.valid('json'))),
+  )
+  app.get('/autopilot/proposals', async (c) =>
+    c.json({ proposals: await listAutopilotProposals(scope(c), options?.autopilot) }),
+  )
+  app.post('/autopilot/diagnose', zv('json', chat), async (c) =>
+    c.json(
+      await runAutopilotDiagnostic(
+        scope(c),
+        c.req.valid('json').locale ?? 'en',
+        options?.autopilot,
+      ),
+    ),
+  )
+  app.post(
+    '/autopilot/proposals/:id/dismiss',
+    autopilotProposal,
+    zv('json', z.object({}).strict()),
+    async (c) => c.json(await dismissAutopilot(scope(c), c.req.valid('param').id)),
   )
   app.get('/brief', async (c) => {
     const member = scope(c)

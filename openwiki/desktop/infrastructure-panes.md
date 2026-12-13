@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Desktop infrastructure and integration panes
-description: The professional GUI panes beside the chat in Nuphos Desktop — a multi-context Kubernetes client with logs, port-forward and pod shells, Grafana through the backend proxy, Nuphos dashboards whose panels run as scripts on agent runtimes, cloud, Git and database views — and how they reach accounts through main-process modules and the backend.
+description: The professional GUI panes beside the chat in Mexerica Desktop — a multi-context Kubernetes client with logs, port-forward and pod shells, Grafana through the backend proxy, Mexerica dashboards whose panels run as scripts on agent runtimes, cloud, Git and database views — and how they reach accounts through main-process modules and the backend.
 tags: [desktop, kubernetes, grafana, dashboards, cloud, browser]
 verified:
   - by: openwiki/0.9.0
@@ -34,10 +34,10 @@ channel (see [Electron architecture](electron-architecture.md#ipc)).
 
 Two main-process families back them:
 
-| Family                     | Where                                                    | Talks to                                                                                 |
-| -------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Kubernetes                 | `electron/k8s/`, `electron/pod-exec/`, `channels-k8s.ts` | the cluster API directly, with kubeconfigs from disk or fetched from Nuphos              |
-| Backend-mediated ("atlas") | `electron/atlas/*.ts`                                    | the Nuphos backend's per-provider routes, which hold the team's bindings and credentials |
+| Family                     | Where                                                    | Talks to                                                                                   |
+| -------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Kubernetes                 | `electron/k8s/`, `electron/pod-exec/`, `channels-k8s.ts` | the cluster API directly, with kubeconfigs from disk or fetched from Mexerica              |
+| Backend-mediated ("atlas") | `electron/atlas/*.ts`                                    | the Mexerica backend's per-provider routes, which hold the team's bindings and credentials |
 
 ## Kubernetes
 
@@ -47,7 +47,7 @@ Two main-process families back them:
   its clients through `getClients(context)`, so two tabs on different clusters
   share no mutable state (`k8s/kubeconfig.ts`).
 - **Contexts** are the union of the on-disk kubeconfig and kubeconfigs registered
-  at runtime with `loadKubeconfigYaml` — clusters Nuphos fetched for the team
+  at runtime with `loadKubeconfigYaml` — clusters Mexerica fetched for the team
   (on-prem clusters, cloud-managed clusters via the team's bindings). A kubeconfig
   without a current context is rejected rather than silently mis-routed, and
   short-lived credentials are refreshed (`context-refreshers.ts`).
@@ -87,7 +87,7 @@ and the data-source query POST — enforced by `requireGrafanaWriteRole` on the
 backend. Panel rendering (time series, bar gauges, heatmaps, pie charts) is
 implemented in `src/grafana/`.
 
-### Nuphos dashboards
+### Mexerica dashboards
 
 `src/dashboards/` implements Grafana-style blank canvases whose **panels are
 stored JavaScript scripts**. Each panel re-executes on one of the team's agent

@@ -1,10 +1,9 @@
 // Native crash reports from Nuphos Desktop: Electron's crashReporter (Crashpad)
-// uploads a minidump as multipart/form-data. The raw dump and a small metadata
-// object go to the Zeabur-owned S3 store under `crash-reports/`, so a crash can
-// be symbolicated later against Electron's public symbols for that version.
-// Only allowlisted, non-identifying fields are kept, and only main-process
-// dumps: a dump can hold fragments of stack memory, so the ones we don't need
-// are not kept at all.
+// uploads a minidump as multipart/form-data. A small metadata
+// object goes to the Zeabur-owned S3 store under `crash-reports/`, so crashes
+// can be counted by version and platform.
+// Only allowlisted, non-identifying fields are kept. The raw dump is not
+// stored: it is read for its size and dropped.
 import { createHash, randomUUID } from 'node:crypto'
 
 import { PutObjectCommand } from '@aws-sdk/client-s3'
@@ -118,7 +117,7 @@ export function isMinidump(bytes: Uint8Array): boolean {
 
 type CrashReportObject = { key: string; body: Uint8Array | string; contentType: string }
 
-/** The metadata object, plus the dump only when it comes from the main process. */
+/** The metadata object only; the dump itself is read for its size and dropped. */
 export function crashReportObjects(
   id: string,
   receivedAt: string,
@@ -126,15 +125,9 @@ export function crashReportObjects(
   metadata: CrashReportMetadata,
 ): CrashReportObject[] {
   const prefix = `crash-reports/${receivedAt.slice(0, 10)}/${id}`
-  const dumpKept = metadata.processType === 'browser'
-  const record = { id, receivedAt, sizeBytes: dump.byteLength, dumpKept, ...metadata }
+  const record = { id, receivedAt, sizeBytes: dump.byteLength, ...metadata }
 
-  return [
-    ...(dumpKept
-      ? [{ key: `${prefix}.dmp`, body: dump, contentType: 'application/octet-stream' }]
-      : []),
-    { key: `${prefix}.json`, body: JSON.stringify(record), contentType: 'application/json' },
-  ]
+  return [{ key: `${prefix}.json`, body: JSON.stringify(record), contentType: 'application/json' }]
 }
 
 export async function saveCrashReport(
@@ -165,7 +158,6 @@ export async function saveCrashReport(
     properties: {
       report_id: id,
       size_bytes: dump.byteLength,
-      dump_kept: objects.length === 2,
       ...metadata,
     },
   })

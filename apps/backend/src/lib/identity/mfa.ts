@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { sealers } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import {
@@ -75,6 +76,8 @@ export async function mfaStatus(userId: string) {
 
   return {
     enabled: Boolean(mfa),
+    /** False when this server cannot store the secret, so apps offer no "turn on". */
+    available: sealers.mfa.available(),
     enabledAt: mfa?.enabledAt.toISOString() ?? null,
     recoveryCodesRemaining: mfa?.recoveryCodes.length ?? 0,
     passkeys: publicPasskeys(mfa?.passkeys),
@@ -96,7 +99,7 @@ export async function startTotpSetup(userId: string) {
     { $set: { mfaPending: { totp: sealers.mfa.seal(secret), createdAt: new Date() } } },
   )
 
-  return { secret, otpauthUrl: otpauthUrl(account.email, secret) }
+  return { secret, otpauthUrl: otpauthUrl(account.email, secret, config.mfa.authenticatorIconUrl) }
 }
 
 /** Finishes enrollment with a code from the authenticator; returns the recovery codes. */

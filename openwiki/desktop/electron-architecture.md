@@ -1,22 +1,32 @@
 ---
 type: architecture
 title: Desktop Electron architecture
-description: How Nuphos Desktop is built — Vite builds the React renderer and the Electron main and preload scripts; the main process owns accounts, network, local runtime and OS integration and exposes typed channel maps over IPC; the preload bridge exposes `window.api`; plus userData/profile isolation, single-instance deep links, auto-update and quit teardown.
+description: How Mexerica Desktop is built — Vite builds the React renderer and the Electron main and preload scripts; the main process owns accounts, network, local runtime and OS integration and exposes typed channel maps over IPC; the preload bridge exposes `window.api`; plus userData/profile isolation, single-instance deep links, auto-update and quit teardown.
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-0b9e87afc071b4c108653e48
+    resource: repo://apps/desktop/electron/analytics.ts
+  - id: openwiki-source-d9b2b46a62e94fe33010575c
+    resource: repo://apps/desktop/electron/crash-reporter.test.ts
   - id: openwiki-source-234b0115ee4a03e0d6dce57b
     resource: repo://apps/desktop/electron/main.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
+    resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-14937bb3719ca781e165de09
+    resource: repo://apps/desktop/src/lib/analytics.test.tsx
+  - id: openwiki-source-b87f501ab7e57c0be6e99ff7
+    resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -24,7 +34,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Desktop Electron architecture
 
-Nuphos Desktop (`apps/desktop`) is an Electron app with a React renderer, built
+Mexerica Desktop (`apps/desktop`) is an Electron app with a React renderer, built
 with Vite (`vite.config.ts` uses `vite-plugin-electron` to build
 `electron/main.ts` and the `preload` and `browser-preload` scripts into
 `dist-electron/`; `package.json` points `main` at `dist-electron/main.js`).
@@ -82,7 +92,7 @@ flowchart LR
 Request/response IPC is organised as **channel maps**: objects whose keys are
 channel names such as `agent:start`, `app:setApiEndpoint` or
 `agent:resolveDecision` and whose values are handlers
-(`electron/main/channels-*.ts`, about 30 files). `main.ts` spreads them into one
+(`electron/main/channels-*.ts`). `main.ts` spreads them into one
 `channels` object and registers each with `ipcMain.handle`. Push events from
 main to renderer use `webContents.send` on named channels (for example
 `agent:event` for chat streams, `app:nativeThemeUpdated` for theme changes),
@@ -126,6 +136,14 @@ back on the same profile, the older app can restore the text and confirmed
 attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
+
+## Diagnostics and usage
+
+Crash reporting and usage analytics are off by default. A missing or unreadable
+preference does not opt the person in. The Privacy setting is local to this
+computer. Turning it off stops usage analytics immediately. Restart Desktop
+to apply the crash reporter setting; uploads in transit after opt-out are
+discarded. See [server storage](../backend/data-model-and-persistence.md#object-storage).
 
 ## Updates and quitting
 
