@@ -1,6 +1,7 @@
 import { createHmac, randomInt } from 'node:crypto'
 
 import { hashToken } from '@/lib/oauth/tokens'
+import { BRAND_ICON_URL, BRAND_NAME } from '@/mexerica/brand'
 
 const STEP_SECONDS = 30
 const DIGITS = 6
@@ -96,13 +97,14 @@ export function newRecoveryCodes(): { codes: string[]; hashes: string[] } {
 export function otpauthUrl(email: string, secret: string): string {
   const params = new URLSearchParams({
     secret,
-    issuer: 'Nuphos',
+    issuer: BRAND_NAME,
+    image: BRAND_ICON_URL,
     algorithm: 'SHA1',
     digits: String(DIGITS),
     period: String(STEP_SECONDS),
   })
 
-  const label = encodeURIComponent(`Nuphos:${email}`)
+  const label = encodeURIComponent(`${BRAND_NAME}:${email}`)
 
   return `otpauth://totp/${label}?${params.toString()}`
 }

@@ -272,6 +272,45 @@
       "th": "โปรดตรวจสอบและยอมรับประกาศการแชร์ข้อมูล AI ปัจจุบันในแอปก่อนใช้ฟีเจอร์ AI",
       "zh-Hans": "在使用 AI 功能前，请在应用内查看并接受当前的 AI 数据共享声明。",
       "zh-Hant": "在使用 AI 功能前，請在應用程式內查看並接受目前的 AI 資料共享聲明。"
+    },
+    "credential_key_unavailable": {
+      "match": "any",
+      "en": "Secure storage is not available on this server. Tell whoever manages it.",
+      "pt-BR": "O armazenamento seguro não está disponível neste servidor. Avise quem administra.",
+      "es": "El almacenamiento seguro no está disponible en este servidor. Avisa a quien lo administra.",
+      "fr": "Le stockage sécurisé n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.",
+      "id": "Penyimpanan aman tidak tersedia di server ini. Beri tahu pengelolanya.",
+      "ja": "このサーバーでは安全な保管領域を利用できません。管理者にお知らせください。",
+      "ko": "이 서버에서는 보안 저장소를 사용할 수 없습니다. 관리자에게 알려 주세요.",
+      "th": "เซิร์ฟเวอร์นี้ไม่มีที่เก็บข้อมูลแบบปลอดภัย โปรดแจ้งผู้ดูแล",
+      "zh-Hans": "此服务器无法使用安全存储。请告知管理员。",
+      "zh-Hant": "此伺服器無法使用安全儲存空間。請告知管理員。"
+    },
+    "database_credential_key_unavailable": {
+      "match": "any",
+      "en": "Secure storage is not available on this server. Tell whoever manages it.",
+      "pt-BR": "O armazenamento seguro não está disponível neste servidor. Avise quem administra.",
+      "es": "El almacenamiento seguro no está disponible en este servidor. Avisa a quien lo administra.",
+      "fr": "Le stockage sécurisé n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.",
+      "id": "Penyimpanan aman tidak tersedia di server ini. Beri tahu pengelolanya.",
+      "ja": "このサーバーでは安全な保管領域を利用できません。管理者にお知らせください。",
+      "ko": "이 서버에서는 보안 저장소를 사용할 수 없습니다. 관리자에게 알려 주세요.",
+      "th": "เซิร์ฟเวอร์นี้ไม่มีที่เก็บข้อมูลแบบปลอดภัย โปรดแจ้งผู้ดูแล",
+      "zh-Hans": "此服务器无法使用安全存储。请告知管理员。",
+      "zh-Hant": "此伺服器無法使用安全儲存空間。請告知管理員。"
+    },
+    "server_not_configured": {
+      "match": "any",
+      "en": "This feature is not set up on this server. Tell whoever manages it.",
+      "pt-BR": "Este recurso não está configurado neste servidor. Avise quem administra.",
+      "es": "Esta función no está configurada en este servidor. Avisa a quien lo administra.",
+      "fr": "Cette fonction n’est pas configurée sur ce serveur. Prévenez la personne qui l’administre.",
+      "id": "Fitur ini belum disiapkan di server ini. Beri tahu pengelolanya.",
+      "ja": "この機能はこのサーバーで設定されていません。管理者にお知らせください。",
+      "ko": "이 서버에는 이 기능이 설정되어 있지 않습니다. 관리자에게 알려 주세요.",
+      "th": "เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าฟีเจอร์นี้ โปรดแจ้งผู้ดูแล",
+      "zh-Hans": "此服务器尚未设置该功能。请告知管理员。",
+      "zh-Hant": "此伺服器尚未設定此功能。請告知管理員。"
     }
   },
   "forbiddenRoles": {
