@@ -74,7 +74,7 @@ export function ProjectNotes({ teamId, projectId }: { teamId: string; projectId:
       </div>
       <p className="text-[12px] text-secondary">
         {t(
-          'Everyone who sees the project reads these. The agent gets them in tasks where every reader sees the project.',
+          'Everyone who sees the project reads these. They also go into tasks where every reader sees the project.',
         )}
       </p>
       {(notes.data ?? []).map((note) => (

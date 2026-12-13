@@ -2377,7 +2377,7 @@
   "Everyone loses access to this server copy. Local folders, private notes and files are kept.": "서버에 있는 이 사본에 더 이상 아무도 액세스할 수 없습니다. 로컬 폴더, 비공개 메모, 파일은 그대로 유지됩니다.",
   "Everyone on the team who has not customized their home will see your cards, their settings and where they sit.": "홈을 사용자 지정하지 않은 모든 팀원에게 내 카드와 설정, 배치가 표시됩니다.",
   "Everyone on the team will be able to read this snapshot, including people without access to the document. Later edits stay separate until you publish again.": "문서에 접근할 권한이 없는 사람을 포함해 팀원 모두가 이 버전을 읽을 수 있습니다. 이후 변경 사항은 다시 게시할 때까지 Wiki에 반영되지 않습니다.",
-  "Everyone who sees the project reads these. The agent gets them in tasks where every reader sees the project.": "프로젝트를 보는 모든 사람이 이 내용을 읽습니다. 에이전트는 모든 독자가 프로젝트를 볼 수 있는 작업에서 이를 받습니다.",
+  "Everyone who sees the project reads these. They also go into tasks where every reader sees the project.": "프로젝트를 볼 수 있는 모든 사람이 이 메모를 읽습니다. 모든 독자가 프로젝트를 볼 수 있는 작업에도 들어갑니다.",
   "Everything an Editor can do, plus members, roles and team settings.": "편집자가 할 수 있는 모든 작업에 더해 멤버, 역할, 팀 설정을 관리합니다.",
   "Everything is up to date": "모두 최신 상태입니다",
   "Everything you configured — scopes and events — stays pending until the app is published. Click {create} in the banner at the top of the app (or {manage} in the sidebar), submit it for release, and wait until it goes live. The bot won’t respond until the version is published.": "설정한 모든 내용(스코프와 이벤트)은 앱이 게시되기 전까지 보류 상태로 유지됩니다. 앱 상단 배너의 {create}(또는 사이드바의 {manage})를 클릭해 릴리스를 제출하고 게시될 때까지 기다리세요. 버전이 게시되기 전에는 봇이 응답하지 않습니다.",

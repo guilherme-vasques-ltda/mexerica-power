@@ -2377,7 +2377,7 @@
   "Everyone loses access to this server copy. Local folders, private notes and files are kept.": "サーバー上のこのコピーには誰もアクセスできなくなります。ローカルフォルダ、非公開のメモ、ファイルはそのまま残ります。",
   "Everyone on the team who has not customized their home will see your cards, their settings and where they sit.": "ホームをカスタマイズしていないチームの全員に、あなたのカードとその設定、配置が表示されます。",
   "Everyone on the team will be able to read this snapshot, including people without access to the document. Later edits stay separate until you publish again.": "ドキュメントへのアクセス権がない人も含め、チーム全員がこのバージョンを閲覧できます。その後の変更は、再度公開するまで Wiki に反映されません。",
-  "Everyone who sees the project reads these. The agent gets them in tasks where every reader sees the project.": "プロジェクトを見られる人は全員これを読めます。エージェントは、読者全員がプロジェクトを見られるタスクでこれを受け取ります。",
+  "Everyone who sees the project reads these. They also go into tasks where every reader sees the project.": "プロジェクトを見られる人は全員これを読めます。読む人全員がプロジェクトを見られるタスクにも含まれます。",
   "Everything an Editor can do, plus members, roles and team settings.": "編集者ができることすべてに加え、メンバー、ロール、チーム設定を管理できます。",
   "Everything is up to date": "すべて最新です",
   "Everything you configured — scopes and events — stays pending until the app is published. Click {create} in the banner at the top of the app (or {manage} in the sidebar), submit it for release, and wait until it goes live. The bot won’t respond until the version is published.": "設定した内容（スコープとイベント）は、アプリが公開されるまで保留状態のままです。アプリ上部のバナーで {create} をクリックし（またはサイドバーの {manage} から）、リリースを申請して、公開されるまで待ってください。バージョンが公開されるまで、ボットは応答しません。",

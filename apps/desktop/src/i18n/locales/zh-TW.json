@@ -2377,7 +2377,7 @@
   "Everyone loses access to this server copy. Local folders, private notes and files are kept.": "所有人都將無法再存取伺服器上的這份副本。本機資料夾、私人筆記與檔案都會保留。",
   "Everyone on the team who has not customized their home will see your cards, their settings and where they sit.": "團隊中所有未自訂首頁的人都會看到你的卡片、卡片設定和位置。",
   "Everyone on the team will be able to read this snapshot, including people without access to the document. Later edits stay separate until you publish again.": "所有團隊成員都能查看這個版本，包括沒有原始文件存取權的成員。後續變更會在你重新發布後才顯示在 Wiki 上。",
-  "Everyone who sees the project reads these. The agent gets them in tasks where every reader sees the project.": "能看到專案的人都能閱讀這些內容。在所有讀者都能看到專案的任務中，代理會收到它們。",
+  "Everyone who sees the project reads these. They also go into tasks where every reader sees the project.": "能看到這個專案的人都能讀到這些內容。在所有讀者都能看到專案的任務中，它們也會被帶入。",
   "Everything an Editor can do, plus members, roles and team settings.": "可執行編輯者的所有操作，並管理成員、角色和團隊設定。",
   "Everything is up to date": "全部都是最新版本",
   "Everything you configured — scopes and events — stays pending until the app is published. Click {create} in the banner at the top of the app (or {manage} in the sidebar), submit it for release, and wait until it goes live. The bot won’t respond until the version is published.": "你設定的所有內容（權限範圍與事件）在應用程式發布前都不會生效。請點擊應用程式頂部橫幅中的 {create}（或側邊欄的 {manage}），提交發布並等待其上線。在版本發布之前，機器人不會回應。",
