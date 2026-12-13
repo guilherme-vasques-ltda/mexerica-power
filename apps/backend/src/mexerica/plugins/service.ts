@@ -32,6 +32,8 @@ export type Services = {
   available: (scope: Scope) => Provider[]
   identify: (scope: Scope, sessionId: string) => Promise<Audience>
   notify: (audience: Audience, id: string, text: string) => Promise<void>
+  /** True only while no person but the owner can read the Bot's chats (see audience.ts). */
+  ownerOnly: (scope: Scope, botId: string) => Promise<boolean>
 }
 
 const busy = () => new AppError(409, 'plugin_limit', 'Conclua ou cancele os pedidos anteriores.')

@@ -129,6 +129,8 @@ export const missing = () =>
   new AppError(404, 'plugin_not_found', 'Destino ou tarefa indisponível.')
 export const conflict = () =>
   new AppError(409, 'plugin_stale', 'A tarefa ou o acesso mudou. Confira a versão atual.')
+export const sharedBot = () =>
+  new AppError(409, 'plugin_shared_bot', 'Este Bot participa de canais com outras pessoas.')
 export const invalid = () =>
   new AppError(400, 'plugin_invalid', 'Confira o projeto, as permissões e as etapas.')
 export const publicPlan = ({

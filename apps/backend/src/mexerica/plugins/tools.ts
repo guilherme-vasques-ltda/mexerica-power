@@ -5,7 +5,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { AppError } from '@/lib/errors'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
-import { permit, instructions, missing, projectName } from './contract'
+import { permit, instructions, missing, projectName, sharedBot } from './contract'
 import { finishLocal } from './dispatch'
 import { activeAudience, services } from './runtime'
 import { allowed, propose } from './service'
@@ -139,6 +139,7 @@ export async function botRequest(
     permit(current, who.botId) !== plan.versions[input.index]
   )
     throw missing()
+  if (!(await deps.ownerOnly(who, who.botId))) throw sharedBot()
 
   return {
     untrustedExternalData: { summary: step.remote?.summary ?? null, pr: step.remote?.pr ?? null },
@@ -197,6 +198,10 @@ export async function pluginTools(
 
             return toolResult(data)
           } catch (error) {
+            if (error instanceof AppError && error.code === 'plugin_shared_bot')
+              return toolError(
+                'This Bot takes part in chats with other people, so plugin results are not shown here. Tell the person, in their language: this Bot is in channels with other people; use a Bot of your own to see plugin results. Do not retry.',
+              )
             if (name === 'plugin_local_finish' && error instanceof AppError && error.status === 409)
               return toolError(
                 'Check plugin_status. If the local step is still running, retry only plugin_local_finish. Never repeat the work.',

@@ -9,6 +9,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { botOfConversation } from '@/mexerica/bot-storage/bots'
 import { internalBot } from '@/mexerica/drive/turn-audience'
 
+import { ownerOnlyBot } from './audience'
 import { missing, providers } from './contract'
 import { paradev, t3 } from './mcp'
 import { capy, cursor, devin } from './rest'
@@ -63,6 +64,7 @@ export const services: Services = {
   adapters: { capy, devin, cursor, paradev, t3 },
   identify,
   notify,
+  ownerOnly: ownerOnlyBot,
   available({ teamId }) {
     const { teams, disabled } = config.codingPlugins
 
