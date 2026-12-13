@@ -8,6 +8,7 @@ import { nextUtcMidnight, utcDay } from '../ai-gateway-budget'
 import { usageEvents } from '../metering/events'
 
 const DAY_MS = 86_400_000
+
 export const USAGE_WINDOW_DAYS = 30
 
 export type GestaoUsageRow = {
