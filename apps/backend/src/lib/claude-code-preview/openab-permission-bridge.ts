@@ -120,8 +120,30 @@ export async function handleOpenAbPermissionRequest(
 
     return cancelled()
   }
+  const settleDenied = (
+    errorText: string,
+    answer: 'cancel' | 'reject' = 'cancel',
+  ): OpenAbPermissionOutcome => {
+    args.handleTool({
+      kind: 'tool',
+      toolCallId,
+      title: request.toolCall.title,
+      status: 'failed',
+      contentText: errorText,
+      revealed: true,
+    })
+    logEvent('info', 'agent.openab_permission.denied', {
+      conversation_id: args.conversationId,
+      tool_call_id: toolCallId,
+      reason: errorText,
+    })
+
+    return deniedOutcome(request.options, answer)
+  }
+
+  // Mexerica: shown as failed, or a runtime that ends its turn on a refusal (Antigravity) spins.
   if (await deps.refuseExecution?.(args.conversationId, request.toolCall, args.knownTool))
-    return deniedOutcome(request.options, 'reject')
+    return settleDenied('Permission denied', 'reject')
   const bypass = await deps.getSessionBypass(
     args.conversationId,
     args.conversationOwnerUserId ?? args.userId,
@@ -165,27 +187,6 @@ export async function handleOpenAbPermissionRequest(
     allowedUnattended(request.toolCall, unattended.wokenChannelIds, args.knownTool)
   )
     return allow('unattended', 'An automatic turn may read, and reply where it was called.')
-
-  const settleDenied = (
-    errorText: string,
-    answer: 'cancel' | 'reject' = 'cancel',
-  ): OpenAbPermissionOutcome => {
-    args.handleTool({
-      kind: 'tool',
-      toolCallId,
-      title: request.toolCall.title,
-      status: 'failed',
-      contentText: errorText,
-      revealed: true,
-    })
-    logEvent('info', 'agent.openab_permission.denied', {
-      conversation_id: args.conversationId,
-      tool_call_id: toolCallId,
-      reason: errorText,
-    })
-
-    return deniedOutcome(request.options, answer)
-  }
 
   // Nobody is there to answer, so asking would only time out; a reject lets the turn reply.
   // The owner's own Bot chat, and a sub-Task's sidebar, still ask.
