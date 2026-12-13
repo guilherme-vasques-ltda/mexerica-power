@@ -441,6 +441,22 @@ describe('what each token kind may call', () => {
     }
   })
 
+  test('typed Vault entries are the person’s alone, reads included (MEP-561)', () => {
+    const id = '123e4567-e89b-42d3-a456-426614174000'
+
+    for (const [method, path] of [
+      ['GET', '/mexerica-vault/entries'],
+      ['GET', `/mexerica-vault/entries/${id}`],
+      ['PUT', `/mexerica-vault/entries/${id}`],
+      ['DELETE', `/mexerica-vault/entries/${id}`],
+    ]) {
+      for (const kind of [agent, run]) expect(cliTokenDenied(kind, method!, path!)).not.toBeNull()
+      expect(cliTokenDenied(personal, method!, path!)).toBeNull()
+    }
+    for (const kind of [agent, run, personal])
+      expect(cliTokenDenied(kind, 'GET', '/mexerica-vault/capabilities')).toBeNull()
+  })
+
   test('only a person or a personal token answers a question card', () => {
     const answer = '/agent/conversations/c1/decisions/q1/answer'
 

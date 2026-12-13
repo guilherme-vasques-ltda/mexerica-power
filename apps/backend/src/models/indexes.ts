@@ -55,6 +55,7 @@ import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
+import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -98,6 +99,7 @@ export async function setupIndexes(): Promise<void> {
     ['vault', setupVaultIndexes],
     ['berga', setupBergaIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
+    ['vault-entries', setupVaultEntryIndexes],
     ['token-revocation', setupTokenRevocationIndexes],
     ['password-login', setupPasswordIndexes],
     ['download-link-email', setupDownloadLinkEmailIndexes],

@@ -1,0 +1,205 @@
+// The Desktop client of typed Vault entries (MEP-561), in the main process where the device key
+// lives. Nothing calls it yet: the Vault screens (fatia 3) do, once the server announces
+// vaultEntries. An entry is checked before it is sealed and again after it is opened, so neither
+// a bad form nor a newer client's entry is ever written back as something else.
+import { signedIn } from '../../account-request.ts'
+import { call } from '../../atlas/client.ts'
+import { devices, enrolledKey, fail } from '../../vault/vault.ts'
+
+import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
+import { newEntryKey, openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
+
+import type { Entry, EntryError, EntryType } from './schema.ts'
+import type { Bound } from './seal.ts'
+
+type Key = { deviceId: string; wrapped: string }
+type Listed = { id: string; revision: number; summary: string; keys: Key[]; updatedAt: string }
+type Stored = Listed & { body: string }
+
+export type EntryDeps = {
+  call: typeof call
+  userId: () => Promise<string>
+  devices: typeof devices
+  mine: () => Promise<{ deviceId: string; privateKey: Buffer }>
+  today: () => string
+  newId: () => string
+}
+
+const liveDeps: EntryDeps = {
+  call,
+  userId: async () => {
+    const { userId } = await signedIn()
+
+    if (!userId) throw fail('Sign in again to use the vault.')
+
+    return userId
+  },
+  devices,
+  mine: enrolledKey,
+  today: () => new Date().toLocaleDateString('en-CA'),
+  newId: () => crypto.randomUUID(),
+}
+
+export type EntrySummary = {
+  id: string
+  revision: number
+  updatedAt: string
+  deviceIds: string[]
+  /** Null when this device cannot open it: not shared with it, or from a newer client. */
+  shown: { type: EntryType; title: string } | null
+}
+
+export class InvalidEntry extends Error {
+  readonly errors: EntryError[]
+
+  constructor(errors: EntryError[]) {
+    super('This entry is not valid.')
+    this.errors = errors
+  }
+}
+
+const base = '/mexerica-vault'
+/** A title is at most 80 code points, 320 UTF-8 bytes; JSON escapes may double a few. */
+const SUMMARY_BYTES = 1024
+
+function summaryOf(raw: Buffer): EntrySummary['shown'] {
+  const parsed = JSON.parse(raw.toString('utf8')) as Record<string, unknown>
+
+  return parsed.v === ENTRY_VERSION &&
+    (ENTRY_TYPES as readonly unknown[]).includes(parsed.type) &&
+    typeof parsed.title === 'string'
+    ? { type: parsed.type as EntryType, title: parsed.title }
+    : null
+}
+
+export function createEntryClient(deps: Partial<EntryDeps> = {}) {
+  const d = { ...liveDeps, ...deps }
+
+  const keyFor = async (found: Listed, bound: Bound) => {
+    const mine = await d.mine()
+    const wrapped = found.keys.find((key) => key.deviceId === mine.deviceId)
+
+    if (!wrapped) return null
+
+    return unwrapEntryKey(wrapped.wrapped, bound, mine.privateKey)
+  }
+
+  return {
+    /** Whether this server keeps typed entries; an old one answers 404 or nothing. */
+    async available(): Promise<boolean> {
+      const found = await d
+        .call<{ vaultEntries?: { version?: number } }>('GET', `${base}/capabilities`)
+        .catch(() => null)
+
+      return found?.vaultEntries?.version === ENTRY_VERSION
+    },
+
+    async list(): Promise<EntrySummary[]> {
+      const userId = await d.userId()
+      const { entries } = await d.call<{ entries: Listed[] }>('GET', `${base}/entries`)
+
+      return Promise.all(
+        entries.map(async (found) => {
+          const bound = { userId, id: found.id }
+          const shown = await keyFor(found, bound)
+            .then((key) =>
+              key
+                ? summaryOf(openPart(key, 'summary', bound, found.revision, found.summary))
+                : null,
+            )
+            .catch(() => null)
+
+          return {
+            id: found.id,
+            revision: found.revision,
+            updatedAt: found.updatedAt,
+            deviceIds: found.keys.map((key) => key.deviceId),
+            shown,
+          }
+        }),
+      )
+    },
+
+    async read(asked: string): Promise<{ entry: Entry; revision: number; deviceIds: string[] }> {
+      const id = asked.toLowerCase()
+      const userId = await d.userId()
+      const { entry: found } = await d.call<{ entry: Stored }>(
+        'GET',
+        `${base}/entries/${encodeURIComponent(id)}`,
+      )
+
+      // The id asked for, never the one the server answers with: a server handing back entry B
+      // for A is refused here, and B's blobs would not open under A's id anyway.
+      if (found.id !== id) throw fail('The server answered with another entry.')
+      const bound = { userId, id }
+      const key = await keyFor(found, bound)
+
+      if (!key) throw fail('This entry is not shared with this device.')
+      const opened = checkEntry(
+        JSON.parse(openPart(key, 'body', bound, found.revision, found.body).toString('utf8')),
+        d.today(),
+      )
+
+      if (!opened.ok) throw fail('This entry was saved by a newer app. Update Mexerica to open it.')
+
+      return {
+        entry: opened.entry,
+        revision: found.revision,
+        deviceIds: found.keys.map((k) => k.deviceId),
+      }
+    },
+
+    /**
+     * Saves an entry under a new key, for this device and the enrolled `deviceIds`. `id` and
+     * `revision` are the ones read; none for a new entry. Returns the saved id and revision.
+     */
+    async save(
+      input: unknown,
+      at: { id?: string; revision?: number; deviceIds?: string[] } = {},
+    ): Promise<{ id: string; revision: number }> {
+      const checked = checkEntry(input, d.today())
+
+      if (!checked.ok) throw new InvalidEntry(checked.errors)
+      const [userId, mine, known] = await Promise.all([d.userId(), d.mine(), d.devices()])
+      const id = (at.id ?? d.newId()).toLowerCase()
+      const revision = (at.revision ?? 0) + 1
+      const bound = { userId, id }
+      const key = newEntryKey()
+      const wanted = new Set([mine.deviceId, ...(at.deviceIds ?? [])])
+      const keys = known
+        .filter((device) => device.state === 'enrolled' && wanted.has(device.id))
+        .map((device) => ({
+          deviceId: device.id,
+          wrapped: wrapEntryKey(key, bound, Buffer.from(device.publicKey, 'base64')),
+        }))
+      const { entry } = checked
+      // Padded with spaces to a fixed size, so it says nothing of the title's length.
+      const json = Buffer.from(
+        JSON.stringify({ v: ENTRY_VERSION, type: entry.type, title: entry.title }),
+      )
+      const summary = Buffer.concat([json, Buffer.alloc(SUMMARY_BYTES - json.length, ' ')])
+      const saved = await d.call<{ entry: Listed }>(
+        'PUT',
+        `${base}/entries/${encodeURIComponent(id)}`,
+        {
+          summary: sealPart(key, 'summary', bound, revision, summary),
+          body: sealPart(key, 'body', bound, revision, Buffer.from(JSON.stringify(entry))),
+          keys,
+          revision: at.revision ?? null,
+        },
+        { retry: false },
+      )
+
+      return { id: saved.entry.id, revision: saved.entry.revision }
+    },
+
+    async remove(id: string, revision: number): Promise<void> {
+      await d.call(
+        'DELETE',
+        `${base}/entries/${encodeURIComponent(id.toLowerCase())}?revision=${String(revision)}`,
+        undefined,
+        { retry: false },
+      )
+    },
+  }
+}
