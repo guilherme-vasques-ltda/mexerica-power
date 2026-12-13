@@ -9,8 +9,9 @@ import { test } from 'node:test'
 
 import type { TestContext } from 'node:test'
 
-const artifact = process.env.MEXERICA_TEST_BOX_CONFINEMENT
-const skip = process.platform !== 'linux' || !artifact
+import { testBoxGuard as artifact } from './test-box-guard.ts'
+
+const skip = process.platform !== 'linux' && 'The Box process policy requires Linux seccomp.'
 const idle = `
   if (process.argv[2] === 'protect') {
     const guard = require(process.argv[1])
