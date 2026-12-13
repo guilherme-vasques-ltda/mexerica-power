@@ -20,6 +20,9 @@ export type EngineTool = {
 
 export type Turn = {
   conversation: string
+  revision?: string
+  tools?: readonly EngineTool[]
+  systemPrompt?: string
   prompt: string
   text: (part: string) => void
   signal?: AbortSignal
@@ -183,6 +186,7 @@ function worker(launch: Launch, bridge: Bridge, turn?: Turn): Promise<Reply> {
           child.send({
             ticket: bridge.localSession(),
             prompt: turn.prompt,
+            systemPrompt: turn.systemPrompt,
             history: launch.history,
           })
 
@@ -218,4 +222,24 @@ export async function runTurn(launch: Launch, baseUrl: string, turn?: Turn) {
   } finally {
     bridge.close()
   }
+}
+
+export async function inspectWorker(
+  { home, bytes, check, tools }: Pick<Launch, 'home' | 'bytes' | 'check' | 'tools'>,
+  { model, protocol, baseUrl }: { model: string; protocol: CompatibleProtocol; baseUrl: string },
+) {
+  await runTurn(
+    {
+      protocol,
+      model,
+      home,
+      bytes,
+      check,
+      tools,
+      signal: AbortSignal.timeout(15000),
+      key: () => Promise.resolve(null),
+    },
+    baseUrl,
+  )
+  check()
 }

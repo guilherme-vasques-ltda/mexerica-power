@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, CircleAlert, WifiOff, X } from 'lucide-react'
 
@@ -9,7 +10,7 @@ import type { ReactNode } from 'react'
 const NAMES: Record<CustomProviderAgent, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
-  opencode: 'Mexerica Engine',
+  opencode: 'OpenCode',
   antigravity: 'Antigravity',
 }
 

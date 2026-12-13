@@ -1,0 +1,289 @@
+import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
+
+import { readBinding, unavailable } from './bindings.ts'
+import { engineVersion } from './inventory.ts'
+import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
+
+import type { EngineHost } from './host.ts'
+import type { Identity } from './profile.ts'
+import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
+import type { KeyStore } from '../compatible-connection.ts'
+
+type Settings = {
+  host: EngineHost
+  file: string
+  root: string
+  keys: KeyStore
+  identity: () => Identity | null
+  notify: () => void
+}
+const cards = new Set<string>(['other', 'mexerica', ...CONNECT_AI_PROVIDERS.map(({ id }) => id)])
+const valid = (value: unknown, max = 200): value is string =>
+  typeof value === 'string' &&
+  Boolean(value.trim()) &&
+  value.length <= max &&
+  !/[\r\n]/u.test(value)
+
+function checked(row: Profile): Profile {
+  const { instanceId, label, model, sourceInstanceId, kind, card } = row
+
+  if (
+    !cards.has(card) ||
+    !valid(label, 100) ||
+    !valid(model) ||
+    !/^engine-[a-f0-9-]{36}$/u.test(instanceId) ||
+    (sourceInstanceId !== undefined &&
+      !(kind === 'managed' && sourceInstanceId === 'default') &&
+      !/^[a-f0-9-]{36}$/u.test(sourceInstanceId)) ||
+    kind !== (card === 'mexerica' ? 'managed' : 'card')
+  )
+    throw unavailable()
+
+  return {
+    instanceId,
+    label,
+    model,
+    sourceInstanceId,
+    kind,
+    card,
+    ...(row.primary === true ? { primary: true as const } : {}),
+  }
+}
+
+export function selectionCatalog({ host, file, root, keys, identity, notify }: Settings) {
+  let live: { scope: string; data: LocalEngine } | undefined
+  let serial = Promise.resolve()
+  let epoch = 0
+
+  function owner() {
+    const current = identity()
+
+    if (!current) throw unavailable()
+    const scope = scopeOf(current)
+    const check = () => {
+      if (scopeOf(identity()) !== scope) throw unavailable()
+    }
+
+    return {
+      scope,
+      check,
+      store: `mexerica-engine.catalog.${scope}`,
+      id: (instance: string) =>
+        `local_${current.owner}_${current.device}_mexerica-engine_${instance}`,
+    }
+  }
+  type Owner = ReturnType<typeof owner>
+  async function read(account: Owner) {
+    const value = await keys.get(account.store)
+
+    account.check()
+    const rows: unknown = value ? JSON.parse(value) : []
+
+    if (!Array.isArray(rows) || rows.length > 100) throw unavailable()
+
+    return (rows as Profile[]).map(checked)
+  }
+  async function publish(account: Owner, profiles: Profile[]) {
+    const state: LocalEngine = { build: engineVersion, profiles: [] }
+
+    for (const profile of profiles) {
+      account.check()
+      let ready = false
+
+      try {
+        const { account: key } = engineProfile(root, account.scope, profile.instanceId)
+        const binding = await readBinding(keys, key)
+
+        if (
+          binding.model !== profile.model ||
+          (binding.kind === 'managed') !== (profile.kind === 'managed') ||
+          (binding.kind === 'card' && binding.sourceInstanceId !== profile.sourceInstanceId)
+        )
+          throw unavailable()
+        await host.probe(profile.instanceId)
+        ready = true
+      } catch {
+        /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
+      }
+      state.profiles.push({ ...profile, runtimeId: account.id(profile.instanceId), ready })
+    }
+    account.check()
+    live = { scope: account.scope, data: state }
+    notify()
+
+    return state
+  }
+  function run<T>(task: (account: Owner, rows: Profile[]) => Promise<T>) {
+    const account = owner()
+    const current = epoch
+    const check = account.check
+
+    account.check = () => {
+      check()
+      if (current !== epoch) throw unavailable()
+    }
+    const result = serial.then(async () => {
+      account.check()
+
+      return task(account, await read(account))
+    })
+
+    serial = result.then(
+      () => {},
+      () => {},
+    )
+
+    return result
+  }
+  async function save(account: Owner, rows: Profile[]) {
+    account.check()
+    await keys.set(account.store, JSON.stringify(rows.map(checked)))
+
+    return publish(account, rows)
+  }
+  const current = () => {
+    try {
+      if (owner().scope !== live?.scope) return
+      verifiedProgram(file)
+
+      return live.data
+    } catch {
+      return
+    }
+  }
+
+  return {
+    current,
+    status() {
+      const state = current()
+
+      if (!state) return {}
+
+      return {
+        mexericaEngine: {
+          version: 1,
+          build: state.build,
+          profiles: state.profiles.map(
+            ({ instanceId, label, kind, model, sourceInstanceId, ready }) => ({
+              instanceId,
+              label,
+              kind,
+              model,
+              sourceInstanceId,
+              ready,
+            }),
+          ),
+        },
+      }
+    },
+    reset() {
+      epoch++
+      live = undefined
+    },
+    refresh: () =>
+      run(async (account, rows) => {
+        verifiedProgram(file)
+
+        return publish(account, rows)
+      }),
+    remove: (id: string) =>
+      run(async (account, rows) => {
+        if (!rows.some((row) => row.instanceId === id)) throw unavailable()
+        await host.signOut(id)
+        account.check()
+        await host.remove(id).catch(() => {})
+
+        return save(
+          account,
+          rows.filter((row) => row.instanceId !== id),
+        )
+      }),
+    connect: (setup: EngineSetup, model: string, sourceInstanceId?: string) =>
+      run(async (account, rows) => {
+        const { card, value, label } = setup
+        const previous = rows.find(
+          (p) =>
+            p.card === card &&
+            (sourceInstanceId ? p.sourceInstanceId === sourceInstanceId : p.primary) &&
+            (!sourceInstanceId || p.model === model),
+        )
+
+        if (previous?.primary && sourceInstanceId) throw unavailable()
+        if (!previous && rows.length >= 100) throw unavailable()
+        const instanceId = previous?.instanceId ?? host.create().instanceId
+        const profile = checked({
+          card,
+          label,
+          model,
+          instanceId,
+          kind: card === 'mexerica' ? 'managed' : 'card',
+          sourceInstanceId: sourceInstanceId ?? previous?.sourceInstanceId,
+          primary: previous?.primary ?? (sourceInstanceId ? undefined : true),
+        })
+
+        try {
+          if (card === 'mexerica') await host.connectManaged(instanceId, model)
+          else if (sourceInstanceId) await host.connectCard(instanceId, sourceInstanceId, model)
+          else {
+            if (
+              !value?.apiKey ||
+              !value.models.includes(model) ||
+              (value.type !== 'openai-chat' && value.type !== 'anthropic-messages')
+            )
+              throw unavailable()
+            await host.connect(
+              instanceId,
+              { model, protocol: value.type, baseUrl: value.baseUrl },
+              value.apiKey,
+            )
+          }
+          account.check()
+          await host.probe(instanceId)
+          const state = await save(account, [...rows.filter((p) => p !== previous), profile])
+          const item = state.profiles.find((row) => row.instanceId === instanceId && row.ready)
+
+          if (!item) throw unavailable()
+
+          return item
+        } catch (error) {
+          if (!previous) await host.remove(instanceId).catch(() => {})
+          throw error
+        }
+      }),
+    async share(
+      id: string,
+      install: (profile: Profile, settings: EngineSetup['value']) => Promise<string>,
+    ) {
+      return run(async (account, rows) => {
+        const item = rows.find((p) => p.instanceId === id)
+
+        if (!item || item.sourceInstanceId) throw unavailable()
+        const runtime = await host.runtime(id)
+        const binding = await readBinding(keys, engineProfile(root, account.scope, id).account)
+
+        account.check()
+        runtime.check()
+        if (binding.revision !== runtime.revision || binding.kind === 'card') throw unavailable()
+        const external = await install(
+          item,
+          binding.kind === 'managed'
+            ? undefined
+            : {
+                name: item.label,
+                type: binding.protocol,
+                baseUrl: binding.baseUrl,
+                models: [item.model],
+                apiKey: binding.key,
+              },
+        )
+
+        account.check()
+        runtime.check()
+        item.sourceInstanceId = external
+        await save(account, rows)
+
+        return external
+      })
+    },
+  }
+}

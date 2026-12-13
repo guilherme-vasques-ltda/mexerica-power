@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -87,6 +88,9 @@ enum LocalAgentTests {
         }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
         override func startLoading() {
+            if request.url?.lastPathComponent == "agent-runtimes" {
+                #expect(request.url?.query == "mexericaEngine=1")
+            }
             let body = switch request.url!.lastPathComponent {
             case "agent-runtimes": #"{"runtimes":[{"id":"local_u2_dev1_claude-code","provider":"claude-code","label":"Claude Code","status":"active","kind":"local","local":{"ownerUserId":"u2","deviceId":"dev1","deviceLabel":"Studio Mac","online":true,"signedIn":false}}]}"#
             case "devices": #"{"devices":[{"deviceId":"dev1","label":"Studio Mac","access":"manage"}]}"#
@@ -288,8 +292,26 @@ enum LocalAgentTests {
         #expect(grok.providerName == "Grok Build" && RuntimeInstance.Provider.logo("grok") == "logo-grok")
         #expect(antigravity.providerName == "Antigravity" && RuntimeInstance.Provider.logo("antigravity") == "logo-antigravity")
         let opencode = agent(#"{"id":"rt_4","provider":"opencode","label":"Team OpenCode","status":"active","kind":"managed"}"#)
-        #expect(opencode.providerName == "Mexerica Engine" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
+        #expect(opencode.providerName == "OpenCode" && RuntimeInstance.Provider.logo("opencode") == "logo-opencode")
+        #expect(opencode.engineDescription == nil)
         let dsh = agent(#"{"id":"rt_5","provider":"dsh","label":"Team DSH","status":"active","kind":"managed"}"#)
         #expect(dsh.providerName == "DeepSeek Harness" && RuntimeInstance.Provider.logo("dsh") == "logo-deepseek")
+    }
+
+    @Test static func offlineEngineIdentityIsSeparateFromUserNames() {
+        let embedded = agent(#"{"id":"local_mac","provider":"mexerica-engine","label":"Studio in Mac","status":"active","kind":"local","local":{"ownerUserId":"owner","deviceId":"mac","deviceLabel":"Mac","agentLabel":"Studio","online":false,"signedIn":true,"engine":{"origin":"embedded","version":"1.8.0"}}}"#)
+        #expect(SelectorBox.agentName(embedded) == "Studio")
+        #expect(embedded.engineDescription == "\(String(localized: "Mexerica Engine — included and tested")) · 1.8.0")
+        #expect(!embedded.isSelectable)
+        let old = agent(#"{"id":"local_old","provider":"opencode","label":"Mexerica Engine","status":"active","kind":"local","local":{"ownerUserId":"owner","deviceId":"mac","deviceLabel":"Mac","agentLabel":"Mexerica Engine","online":false,"signedIn":true}}"#)
+        #expect(SelectorBox.agentName(old) == "Mexerica Engine")
+        #expect(old.engineDescription == String(localized: "OpenCode — previous configuration"))
+        var local = old.local
+        local?.engine = .init(origin: "external", version: "2.1.0")
+        let external = RuntimeInstance(id: old.id, provider: .opencode, label: old.label, status: .active, kind: "local", local: local)
+        #expect(external.engineDescription == "\(String(localized: "OpenCode — installed on this computer")) · 2.1.0")
+        #expect(external.isSelectable)
+        let pi = RuntimeInstance(id: "local_pi", provider: .pi, label: "Pi", status: .active, kind: "local", local: local)
+        #expect(pi.engineDescription == "\(String(localized: "Pi — installed on this computer")) · 2.1.0")
     }
 }

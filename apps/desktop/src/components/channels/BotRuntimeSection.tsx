@@ -2,6 +2,7 @@
 
 import { t } from '../../i18n'
 import { useConnectAiCard } from '../../mexerica/connect-ai/state'
+import { EngineChoice } from '../../mexerica/engine/EngineChoice'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { ModelSelector } from '../agent/panel/ModelSelector'
@@ -44,11 +45,12 @@ export function BotRuntimeSection({
   const provider = runtime?.value?.provider ?? listed?.agentRuntime
   const card = useConnectAiCard(listed?.runtimeId)
 
+  const runtimeId = runtime?.value?.id ?? listed?.runtimeId
   if (owned && !runtime) return null
 
   return (
     <SummarySection title={t('Runtime')}>
-      {owned && runtime ? (
+      {owned && runtime && provider !== 'mexerica-engine' ? (
         <RuntimeSelector {...runtime} asRow />
       ) : (
         <SummaryRow
@@ -63,6 +65,18 @@ export function BotRuntimeSection({
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
+      {runtimeId &&
+        (provider === 'opencode' || provider === 'pi' || provider === 'mexerica-engine') && (
+          <EngineChoice
+            key={runtimeId}
+            teamId={teamId}
+            bot={bot}
+            runtimeId={runtimeId}
+            owned={owned}
+            disabled={runtime?.selectDisabled || model.saving}
+            model={model.data?.options.find((option) => option.kind === 'model')?.currentValue}
+          />
+        )}
       {usage(runtime)}
       <ModelSelector
         control={model}

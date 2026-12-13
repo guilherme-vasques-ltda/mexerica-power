@@ -20,6 +20,8 @@ const introductions: string[] = []
 mock.module('../agent/panel/useNewConversationRuntime', () => ({
   useNewConversationRuntime: () => ({
     newConversationRuntime: runtime,
+    botComputer: { userId: 'owner', deviceId: 'computer' },
+    newConversationSessionConfig: { model: 'nuphos-custom/chosen' },
     runtimeInstancesLoading: false,
     runtimeInstancesError: null,
   }),
@@ -276,19 +278,53 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
     assert.equal(created.length, 0)
     assert.ok(container.querySelector('[data-modal="Connect your AI"]'))
     // The AI connects and its runtime lists: the form carries on with the name it held.
+    const local = {
+      ownerUserId: 'owner',
+      deviceId: 'computer',
+      deviceLabel: 'Computer',
+      signedIn: true,
+      online: true,
+    }
+
     runtime = {
-      id: 'new-runtime',
-      provider: 'claude-code',
-      label: 'Claude Code',
-      kind: 'managed',
+      id: 'local_owner_computer_opencode_card',
+      provider: 'opencode',
+      label: 'Card',
+      local: { ...local, instanceId: 'card', engine: { origin: 'external', version: '2' } },
+      kind: 'local',
       status: 'active',
       createdAt: '',
     }
+    const calls: unknown[] = []
+
+    Object.assign(dom, {
+      api: {
+        engineDefault: async (...args: unknown[]) => {
+          calls.push(args)
+
+          return {
+            ...runtime,
+            id: 'local_owner_computer_mexerica-engine_profile',
+            label: 'Studio',
+            provider: 'mexerica-engine',
+            local: {
+              ...local,
+              engine: { origin: 'embedded', version: '1', sourceInstanceId: 'card' },
+            },
+          }
+        },
+      },
+    })
     await act(() => (container.querySelector('[data-ai-ready]') as unknown as HTMLElement).click())
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
+    assert.deepEqual(calls, [['team', runtime.id, 'nuphos-custom/chosen']])
+    assert.equal(
+      (created[0] as { runtimeId: string }).runtimeId,
+      'local_owner_computer_mexerica-engine_profile',
+    )
     assert.deepEqual(created[0] && (created[0] as { title: string }).title, 'Helper')
     assert.deepEqual(opened, ['made-chat'])
   } finally {

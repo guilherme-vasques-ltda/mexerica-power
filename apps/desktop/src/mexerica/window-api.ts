@@ -72,7 +72,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
 
-type MexericaBridge = {
+type MexericaBridge = import('./engine/contract').EngineApi & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>

@@ -1,0 +1,48 @@
+import type { CustomProviderSaved } from '../compatible-provider-types'
+import type { CardId } from '../connect-ai/connectAiDraft'
+
+export type EngineOrigin = {
+  origin: 'embedded' | 'external'
+  version: string
+  sourceInstanceId?: string
+  model?: string
+  kind?: 'card' | 'managed'
+}
+export type Profile = {
+  instanceId: string
+  /** This connection was created directly here, even if later paired with OpenCode. */
+  primary?: true
+  label: string
+  card: CardId
+  model: string
+  sourceInstanceId?: string
+  kind: 'card' | 'managed'
+}
+export type LocalEngine = {
+  build: string
+  profiles: (Profile & { ready: boolean; runtimeId: string })[]
+}
+export type EngineSetup = {
+  card: CardId
+  label: string
+  value?: CustomProviderSaved & { apiKey?: string }
+}
+export type EngineSwitch = {
+  model?: string
+  teamId: string
+  sessionId: string
+  fromRuntimeId: string
+  runtimeId: string
+}
+
+export type EngineApi = {
+  engineDefault(
+    team: string,
+    source: string,
+    model?: string,
+  ): Promise<import('../../types/runtime').RuntimeInstance | null>
+  engineOffer(): Promise<LocalEngine | null>
+  engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
+  engineRemove(instance: string): Promise<void>
+  engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
+}

@@ -9,6 +9,7 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
+import { newBotBinding } from '../../mexerica/engine/newBot'
 import {
   clearConnectOnLanding,
   clearFirstBotDraft,
@@ -236,12 +237,13 @@ function NewBotForm({
   } | null>(null)
   const channel = useRef<string | null>(null)
   const creating = useRef(false)
-  // The Bot runs where a new chat would, so it is ready the moment it opens.
   const {
+    botComputer,
+    newConversationSessionConfig: pick,
     newConversationRuntime: runtime,
     runtimeInstancesLoading: loading,
     runtimeInstancesError: runtimeError,
-  } = useNewConversationRuntime(teamId)
+  } = useNewConversationRuntime(teamId, 'bot')
 
   const resume = useStableCallback(() => void create())
   const resumed = useRef(0)
@@ -281,9 +283,7 @@ function NewBotForm({
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(runtime
-            ? { runtimeId: runtime.id, agentRuntime: runtime.provider, runtimeLabel: runtime.label }
-            : {}),
+          ...(await newBotBinding(teamId, runtime, botComputer, pick.model)),
         }))
 
       setCreatedBot(bot)

@@ -15,9 +15,12 @@ import { ProjectCatalog } from '../../../electron/project-memory/catalog.ts'
 
 import { checkMacEngine } from './mac.mjs'
 import { connections, speak, watchProcess } from './test-connection.mjs'
+import { chatSessions, flowTimeout } from './test-chat.mjs'
 
 function testModule() {
   const [app, arch] = process.argv.slice(2)
+  if (app === '--prepared' && !process.versions.electron && path.isAbsolute(arch))
+    return path.join(arch, enginePackage.file)
   const isPackaged = Boolean(app || process.versions.electron)
   const getAppPath = () => fileURLToPath(new URL('../../../', import.meta.url))
   const resources = path.join(app ?? '', 'Contents', 'Resources')
@@ -41,6 +44,8 @@ function testModule() {
 
 const file = testModule()
 
+chatSessions(file)
+
 for (const [kind, protocol] of [
   ['direct', 'openai-chat'],
   ['direct', 'anthropic-messages'],
@@ -51,7 +56,7 @@ for (const [kind, protocol] of [
   test(
     'verified Pi library through the local ' + kind + ' ' + protocol + ' bridge',
     // One flow launches many fresh workers. Allow for translation on Intel builds under Rosetta.
-    { timeout: process.platform === 'darwin' && process.arch === 'x64' ? 180000 : 30000 },
+    { timeout: flowTimeout },
     async (t) => {
       const root = mkdtempSync(path.join(tmpdir(), 'engine-'))
       const marker = 'project-instruction-marker'
@@ -286,11 +291,7 @@ for (const [kind, protocol] of [
       await host.remove(id)
       assert.equal(store.size, kind === 'card' ? 1 : 0)
       t.diagnostic(
-        'Pi ' +
-          engineVersion +
-          ' SHA-256 ' +
-          enginePackage.sha256 +
-          ' • stream, projects, cancel, resume, unknown tool, switch OK',
+        `Pi ${engineVersion} SHA-256 ${enginePackage.sha256} • stream, projects, cancel, resume, unknown tool, switch OK`,
       )
     },
   )

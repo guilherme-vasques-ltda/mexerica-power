@@ -93,7 +93,7 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
     return c.json({
       runtimes: await withRuntimeReadiness(
         teamId,
-        await listRuntimeInstances(teamId, c.get('userId')),
+        await listRuntimeInstances(teamId, c.get('userId'), c.req.query('mexericaEngine') === '1'),
       ),
     })
   })

@@ -1,6 +1,6 @@
 // One turn per process. Only the host chooses a model, bridge and tool definitions.
 import { Agent } from '@earendil-works/pi-agent-core'
-import { PI_AI_VERSION } from '@earendil-works/pi-ai'
+import { createInitialSystemMessage, PI_AI_VERSION, toToolDeclaration } from '@earendil-works/pi-ai'
 import { streamSimple as chat } from '@earendil-works/pi-ai/api/openai-completions'
 import { streamSimple as messages } from '@earendil-works/pi-ai/api/anthropic-messages'
 
@@ -17,7 +17,14 @@ function call(name, args) {
 async function turn({ model, protocol, origin, tools }) {
   if (protocol !== 'openai-chat' && protocol !== 'anthropic-messages')
     throw new Error('Invalid protocol')
-  if (tools.length > 1 || tools.some((tool) => tool.name !== 'list_projects'))
+  const names = tools.map((tool) => tool.name)
+  const chatTools = ['channel_read', 'channel_post', 'request_user_decision', 'update_self']
+  const fixture = names.length === 1 && names[0] === 'list_projects'
+
+  if (
+    !fixture &&
+    (new Set(names).size !== names.length || names.some((name) => !chatTools.includes(name)))
+  )
     throw new Error('Invalid tools')
   let ticket
   const anthropic = protocol === 'anthropic-messages'
@@ -82,8 +89,12 @@ async function turn({ model, protocol, origin, tools }) {
   })
   ticket = request.ticket
   if (!ticket) throw new Error('Missing local session')
-  const { prompt, history } = request
-  if (history) agent.state.messages = history
+  const { prompt, history, systemPrompt } = request
+  // Pi derives the prompt and tools from the transcript. Only this turn's verified
+  // declarations and current instructions may be applied to restored messages.
+  const initial = createInitialSystemMessage(systemPrompt, agent.state.tools.map(toToolDeclaration))
+  const previous = (history ?? []).filter((entry) => entry.role !== 'system')
+  agent.state.messages = initial ? [initial, ...previous] : previous
   process.on('message', ({ name, result }) => {
     pending.get(name)?.(result)
     pending.delete(name)

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { engineChat } from '@/mexerica/engine/chat'
 import { Hono } from 'hono'
 
 import { agentSubjectId, verifyAgentForActor } from '@/lib/agents/identity'
@@ -178,6 +179,11 @@ teamScoped.post('/mcp-tools', (c) =>
       sessionId: agent.sessionId,
     })
 
+    const grant = verifyPreviewMcpToken(
+      bearerOf(c.req.header('Authorization')) ?? '',
+      c.req.path,
+    )?.engine
+    if (grant || ctx.agentRuntime === 'mexerica-engine') return engineChat(ctx, grant)
     return usesTools(payload)
       ? nuphosToolsMcp(ctx)
       : { surface: nuphosToolsSurface([], ctx.agentRuntime, ctx.bergaRole), tools: {} }

@@ -89,3 +89,28 @@ export async function resolveBinding(
       return { ...stored, key: () => Promise.resolve(stored.key) }
   }
 }
+
+export function runtimeBinding({
+  identity,
+  check,
+  binding,
+  session,
+}: {
+  identity: Identity
+  check: () => void
+  binding: Stored
+  session: { histories: Map<string, unknown[]> }
+}) {
+  const { model, revision } = binding
+  const historyId = (name: string) => JSON.stringify([revision, name])
+
+  return {
+    identity,
+    check,
+    model,
+    revision,
+    managed: binding.kind === 'managed',
+    alive: (name: string) => session.histories.has(historyId(name)),
+    discard: (name: string) => session.histories.delete(historyId(name)),
+  }
+}

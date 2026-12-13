@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentProvider } from '../types/runtime.ts'
 
 import type { LocalAgentProvider, LocalRuntimeState } from '../api/device-types.ts'
@@ -57,7 +58,7 @@ export function shortAccount(account: string | undefined): string | undefined {
 
 /** The providers this app signs in itself; a catalog also carries ones only Nuphos runs. */
 function localProvider(provider: AgentProvider): LocalAgentProvider | undefined {
-  return provider === 'antigravity' ? undefined : provider
+  return provider === 'antigravity' || provider === 'mexerica-engine' ? undefined : provider
 }
 
 /**

@@ -5,7 +5,62 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 75] = [
+const TEXTS: [(&str, [&str; 9]); 80] = [
+    ("Mexerica Engine — included and tested", [
+        "Mexerica Engine — incluído e testado",
+        "Mexerica Engine — incluido y probado",
+        "Mexerica Engine — inclus et testé",
+        "Mexerica Engine — disertakan dan diuji",
+        "Mexerica Engine — 同梱・テスト済み",
+        "Mexerica Engine — 기본 제공 및 테스트 완료",
+        "Mexerica Engine — มาพร้อมแอปและผ่านการทดสอบแล้ว",
+        "Mexerica Engine — 内置且已测试",
+        "Mexerica Engine — 內建且已測試",
+    ]),
+    ("OpenCode — installed on this computer", [
+        "OpenCode — instalado neste computador",
+        "OpenCode — instalado en este equipo",
+        "OpenCode — installé sur cet ordinateur",
+        "OpenCode — terinstal di komputer ini",
+        "OpenCode — このコンピュータにインストール済み",
+        "OpenCode — 이 컴퓨터에 설치됨",
+        "OpenCode — ติดตั้งในคอมพิวเตอร์เครื่องนี้",
+        "OpenCode — 已安装在此电脑上",
+        "OpenCode — 已安裝在此電腦上",
+    ]),
+    ("OpenCode — previous configuration", [
+        "OpenCode — configuração anterior",
+        "OpenCode — configuración anterior",
+        "OpenCode — configuration précédente",
+        "OpenCode — konfigurasi sebelumnya",
+        "OpenCode — 以前の設定",
+        "OpenCode — 이전 구성",
+        "OpenCode — การตั้งค่าก่อนหน้า",
+        "OpenCode — 之前的配置",
+        "OpenCode — 先前的設定",
+    ]),
+    ("Pi — installed on this computer", [
+        "Pi — instalado neste computador",
+        "Pi — instalado en este equipo",
+        "Pi — installé sur cet ordinateur",
+        "Pi — terinstal di komputer ini",
+        "Pi — このコンピュータにインストール済み",
+        "Pi — 이 컴퓨터에 설치됨",
+        "Pi — ติดตั้งในคอมพิวเตอร์เครื่องนี้",
+        "Pi — 已安装在此电脑上",
+        "Pi — 已安裝在此電腦上",
+    ]),
+    ("Choose Mexerica Engine in the Bot settings on your computer.", [
+        "Escolha o Mexerica Engine nas configurações do bot no seu computador.",
+        "Elige Mexerica Engine en la configuración del Bot en tu equipo.",
+        "Choisissez Mexerica Engine dans les paramètres du Bot sur votre ordinateur.",
+        "Pilih Mexerica Engine di pengaturan Bot pada komputer Anda.",
+        "コンピュータのボット設定で Mexerica Engine を選択してください。",
+        "컴퓨터의 봇 설정에서 Mexerica Engine을 선택하세요.",
+        "เลือก Mexerica Engine ในการตั้งค่าบอทบนคอมพิวเตอร์ของคุณ",
+        "请在电脑上的 Bot 设置中选择 Mexerica Engine。",
+        "請在電腦上的 Bot 設定中選擇 Mexerica Engine。",
+    ]),
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",

@@ -267,6 +267,15 @@ export class RuntimeTunnelClient {
     instanceId?: string,
   ): void {
     if (this.streams.has(s) || this.instanceStreams.has(s)) return
+    const embedded =
+      (provider as string) === 'mexerica-engine' ||
+      (typeof instanceId === 'string' && instanceId.startsWith('engine-'))
+
+    if (embedded && !['transport', 'control'].includes(purpose)) {
+      this.send({ t: 'close', s, reason: 'Unsupported local operation' })
+
+      return
+    }
     if (purpose === 'instances') {
       this.instanceStreams.open(s)
 
@@ -283,7 +292,7 @@ export class RuntimeTunnelClient {
       return
     }
     const transport =
-      purpose === 'transport'
+      purpose === 'transport' && !embedded
         ? projectTransport(
             runtime,
             () => this.streams.get(s)?.runtime === runtime,

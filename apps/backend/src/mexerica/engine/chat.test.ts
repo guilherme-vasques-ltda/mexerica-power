@@ -1,0 +1,268 @@
+import { beforeEach, expect, test } from 'bun:test'
+
+import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { promptMeta, sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
+import { useDb } from '@/lib/test/doubles/db'
+import { useDbChannels } from '@/lib/test/doubles/db-channels'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { usePreviewToolContextResolve } from '@/lib/test/doubles/preview-tool-context-resolve'
+import { useRedis } from '@/lib/test/doubles/redis'
+import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
+import { agentSessions } from '@/routes/agent-sessions'
+
+import { verifyMexericaAiTurnToken, withMexericaAiTurn } from '../ai-gateway-turn'
+
+import { engineChat } from './chat'
+import { ENGINE } from './report'
+
+import type { ToolHandler } from '@/lib/mcp/protocol'
+
+const userId = '64b000000000000000000001'
+const teamId = '64b000000000000000000002'
+const channelId = '006adc12-b4ab-4bd0-8a8c-c72bdcdf7f27'
+const sessionId = 'bot'
+const path = '/bot/teams/' + teamId + '/mcp-tools'
+const grant = { turn: 'turn', runtime: 'host', channels: [channelId] }
+const context = {
+  sessionId,
+  teamId,
+  userId,
+  turnKey: grant.turn,
+  locale: 'en',
+  agentRuntime: ENGINE,
+  turnOrigin: 'trigger' as const,
+}
+const bot = {
+  sessionId,
+  teamId,
+  userId,
+  avatar: 'bot',
+  agentRuntime: ENGINE,
+  runtimeId: grant.runtime,
+  claudeCodePreviewContext: { activeTurnKey: grant.turn },
+}
+const channel = {
+  sessionId: channelId,
+  teamId,
+  userId,
+  kind: 'channel',
+  agentSessionIds: [sessionId],
+}
+const updates: unknown[] = []
+const question = { title: 'Choose a color', body: 'For the title', options: ['Red', 'Blue'] }
+
+useTokenRevocation({ isTokenRevoked: async () => false, waitPastSessionCutoffs: async () => {} })
+useAgentsIdentity({ verifyAgentForActor: async () => ({ sessionId, userId }) })
+useIdentity({ getTeamMembership: async () => ({ role: 'EDITOR', team: { id: teamId } }) })
+useRedis({ redisEnabled: () => false, withRedis: async () => null })
+usePreviewToolContextResolve({ resolvePreviewToolContext: async () => context })
+const conversations = useAgentDb({
+  getConversationBySessionId: async (id) => (id === sessionId ? bot : channel),
+})
+
+useDbChannels({ readChannelMessages: async () => ({ messages: [{ text: 'hello', index: 0 }] }) })
+useDb({
+  db: () => ({
+    collection: () => ({
+      find: () => ({ limit: () => ({ toArray: async () => [] }), toArray: async () => [] }),
+      findOne: async () => null,
+      countDocuments: async (filter: Record<string, unknown>) =>
+        filter.sessionId === sessionId &&
+        filter.userId === userId &&
+        filter['claudeCodePreviewContext.activeTurnKey'] === grant.turn &&
+        filter['claudeCodePreviewContext.mexericaAiNonce'] === 'execution'
+          ? 1
+          : 0,
+      updateOne: async (_query: unknown, update: unknown) => {
+        updates.push(update)
+
+        return { matchedCount: 1 }
+      },
+    }),
+  }),
+})
+
+beforeEach(() => {
+  updates.length = 0
+})
+
+async function call(token: string, name: string, args: object) {
+  const response = await agentSessions.request(path, {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }),
+  })
+
+  expect(response.status).toBe(200)
+
+  return response.json()
+}
+
+test('initial and renewed credentials only grant this turn on the tools endpoint', async () => {
+  for (const includeCustomMcp of [true, false]) {
+    const access = await previewSessionAccess(sessionId, teamId, userId, userId, {
+      backendUrl: 'https://test.invalid',
+      engine: grant,
+      includeCustomMcp,
+      agentRuntime: ENGINE,
+    })
+    const token = access.runtimeEnv?.NUPHOS_TOKEN ?? ''
+
+    expect(access.mcpServers).toEqual([])
+    expect(Object.keys(access.runtimeEnv ?? {}).sort((a, b) => a.localeCompare(b))).toEqual([
+      'NUPHOS_SESSION_ID',
+      'NUPHOS_TEAM_ID',
+      'NUPHOS_TOKEN',
+    ])
+    expect(verifyMexericaAiTurnToken(token)).toBeNull()
+    expect(verifyPreviewMcpToken(token, '/agent-sessions' + path)?.engine).toEqual(grant)
+    for (const other of [
+      undefined,
+      path.replace('bot/', 'other/'),
+      path.replace(teamId, 'other'),
+      path.replace('mcp-tools', 'mcp'),
+      path.replace('mcp-tools', 'selected-credentials'),
+    ]) {
+      expect(verifyPreviewMcpToken(token, other)).toBeNull()
+    }
+    expect(await call(token, 'channel_read', { channelId })).toMatchObject({
+      result: { structuredContent: { messages: [{ index: 0, text: 'hello' }] } },
+    })
+    expect(await call(token, 'local_exec', {})).toMatchObject({ result: { isError: true } })
+  }
+})
+
+test('an ordinary conversation credential cannot use the engine chat actions', async () => {
+  const token = await mintPreviewMcpToken({
+    userId,
+    sessionId,
+    teamId,
+    apiOrigin: 'https://test.invalid',
+  })
+
+  expect(await call(token, 'channel_read', { channelId })).toMatchObject({
+    result: { isError: true },
+  })
+})
+
+test('stale grants and unrelated roles never receive handlers', () => {
+  expect(engineChat(context, undefined).tools).toEqual({})
+  expect(engineChat({ ...context, turnKey: 'next' }, grant).tools).toEqual({})
+  expect(engineChat({ ...context, agentRuntime: 'pi' }, grant).tools).toEqual({})
+  expect(engineChat({ ...context, bergaRole: 'leader' }, grant).tools).toEqual({})
+})
+
+test('a live grant stops working after changing the bot, membership or turn', async () => {
+  const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
+
+  for (const replacement of [
+    { ...bot, userId: 'other' },
+    { ...bot, archivedAt: new Date() },
+    { ...bot, runtimeId: 'other' },
+    { ...bot, agentRuntime: 'opencode' },
+    { ...bot, claudeCodePreviewContext: { activeTurnKey: 'next' } },
+  ]) {
+    conversations({
+      getConversationBySessionId: async (id) => (id === sessionId ? replacement : channel),
+    })
+    expect((await tools.channel_read!({ channelId })).isError).toBe(true)
+  }
+  conversations({
+    getConversationBySessionId: async (id) =>
+      id === sessionId ? bot : { ...channel, agentSessionIds: [] },
+  })
+  expect((await tools.channel_read!({ channelId })).isError).toBe(true)
+})
+
+test('group chats cannot request private decisions and triggers cannot change settings', async () => {
+  const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
+
+  expect((await tools.update_self!({ instructions: 'Brief answers.' })).isError).toBe(true)
+  conversations({
+    getConversationBySessionId: async (id) =>
+      id === sessionId ? bot : { ...channel, group: true },
+  })
+  expect((await tools.request_user_decision!(question)).isError).toBe(true)
+  expect(updates).toEqual([])
+})
+
+test('the owner can receive one preference card with no automatic application', async () => {
+  const tools: Record<string, ToolHandler> = engineChat(context, grant).tools
+
+  expect((await tools.request_user_decision!(question)).structuredContent).toEqual({
+    asked: true,
+    applied: false,
+  })
+  expect(updates).toContainEqual(
+    expect.objectContaining({
+      $push: expect.objectContaining({
+        inputRequests: expect.objectContaining({
+          $each: [expect.objectContaining({ category: 'preference', question: question.title })],
+        }),
+      }),
+    }),
+  )
+})
+
+test('session and prompt carry separate chat and managed permissions only for a live execution', async () => {
+  const turn = {
+    sessionId,
+    teamId,
+    actorUserId: userId,
+    ownerUserId: userId,
+    turnKey: grant.turn,
+    nonce: 'execution',
+  }
+  const access = await previewSessionAccess(sessionId, teamId, userId, userId, {
+    backendUrl: 'https://test.invalid',
+    engine: grant,
+    agentRuntime: ENGINE,
+  })
+  const stale = await withMexericaAiTurn(access, { ...turn, nonce: 'stale' }, true, [])
+  const managed = await withMexericaAiTurn(access, turn, true, [])
+  const token = managed.runtimeEnv?.MEXERICA_AI_TOKEN ?? ''
+  const runtime = { provider: ENGINE, env: managed.runtimeEnv, defaults: { model: 'selected' } }
+
+  expect(stale.runtimeEnv).not.toHaveProperty('MEXERICA_AI_TOKEN')
+  expect(verifyMexericaAiTurnToken(token)).toMatchObject({
+    trn: grant.turn,
+    sid: sessionId,
+    tid: teamId,
+  })
+  expect(verifyPreviewMcpToken(token, path)).toBeNull()
+  const session = sessionMeta(undefined, runtime)._meta as Record<string, unknown>
+
+  expect(
+    Object.keys(session['dev.openab/credentials'] as object).sort((a, b) => a.localeCompare(b)),
+  ).toEqual(['MEXERICA_AI_TOKEN', 'NUPHOS_TOKEN'])
+  expect(session).not.toHaveProperty('dev.openab/workingDir')
+  expect(session['ai.nuphos/session']).toMatchObject({
+    env: { NUPHOS_SESSION_ID: sessionId, NUPHOS_TEAM_ID: teamId },
+  })
+  expect(session['ai.nuphos/runtimeDefaults']).toEqual({ model: 'selected' })
+  const prompt = promptMeta(true, { runtime, mcpServers: managed.mcpServers })._meta as Record<
+    string,
+    unknown
+  >
+
+  expect(prompt['dev.openab/mcpServers']).toEqual([])
+  expect(prompt['dev.openab/sessionMeta']).toMatchObject(session)
+})
+
+test('restoring the engine without an active grant sends only conversation identifiers', async () => {
+  const access = await previewSessionAccess(sessionId, teamId, userId, userId, {
+    agentRuntime: ENGINE,
+    backendUrl: 'https://test.invalid',
+  })
+
+  expect(access.mcpServers).toEqual([])
+  expect(access.runtimeEnv).toEqual({ NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: sessionId })
+})

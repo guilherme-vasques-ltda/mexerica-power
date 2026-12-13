@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { unlinkSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { otherEngine } from '../../../../src/mexerica/engine/choice.ts'
+
+import { config, setup } from './test-host.ts'
+
+import type { LocalEngine } from '../../../../src/mexerica/engine/contract.ts'
+import type { RuntimeInstance } from '../../../../src/types/runtime.ts'
+
+const { selectionCatalog } = await import('./catalog.ts')
+const value = {
+  baseUrl: config.baseUrl,
+  models: [config.model],
+  type: config.protocol,
+  apiKey: 'fictional',
+}
+
+test('only the verified build and current account can advertise an embedded profile', async (t) => {
+  const fixtures = setup(t)
+  const { identity, file } = fixtures
+  let updates = 0
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => identity,
+    notify: () => {
+      updates++
+    },
+  })
+
+  assert.deepEqual(catalog.status(), {})
+  assert.equal((await catalog.refresh()).profiles.length, 0)
+  const row = await catalog.connect({ label: 'My connection', card: 'other', value }, config.model)
+
+  assert.equal(row.ready, true)
+  assert.equal(row.runtimeId, `local_owner_device_mexerica-engine_${row.instanceId}`)
+  assert.ok(!JSON.stringify(catalog.status()).includes(value.apiKey))
+  assert.equal(updates, 2)
+  catalog.reset()
+  assert.equal(catalog.current(), undefined)
+  assert.deepEqual((await catalog.refresh()).profiles, [row])
+  identity.owner = 'next'
+  assert.deepEqual(catalog.status(), {})
+  assert.equal((await catalog.refresh()).profiles.length, 0)
+  await assert.rejects(catalog.remove(row.instanceId))
+  identity.owner = 'owner'
+  await catalog.refresh()
+  unlinkSync(file)
+  assert.deepEqual(catalog.status(), {})
+  await assert.rejects(catalog.refresh())
+  await catalog.remove(row.instanceId)
+  assert.equal(
+    [...fixtures.store.values()].some((s) => s.includes(value.apiKey)),
+    false,
+  )
+})
+
+const external: RuntimeInstance = {
+  id: 'external-one',
+  label: 'My name',
+  provider: 'opencode',
+  kind: 'local',
+  status: 'active',
+  createdAt: '',
+  local: {
+    ownerUserId: 'owner',
+    deviceId: 'here',
+    signedIn: true,
+    online: true,
+    deviceLabel: 'Computer',
+    instanceId: randomUUID(),
+    engine: { origin: 'external', version: '2.0.0' },
+  },
+}
+
+test('invite only a linked card or managed model, and return to exactly its external profile', () => {
+  const sourceInstanceId = external.local?.instanceId
+  const offer: LocalEngine = {
+    build: '1.8.0',
+    profiles: [
+      {
+        runtimeId: 'embedded-one',
+        instanceId: `engine-${randomUUID()}`,
+        card: 'other',
+        model: 'demo',
+        label: 'Mine',
+        ready: true,
+        kind: 'card',
+        sourceInstanceId,
+      },
+    ],
+  }
+
+  assert.equal(otherEngine(external, [], offer, false, 'free'), undefined)
+  assert.equal(
+    otherEngine({ ...external, local: { ...external.local!, engine: undefined } }, [], offer, true),
+    undefined,
+  )
+  assert.equal(
+    otherEngine({ ...external, local: { ...external.local!, online: false } }, [], offer, true),
+    undefined,
+  )
+  assert.equal(otherEngine(external, [], offer, true)?.id, 'embedded')
+  assert.equal(otherEngine(external, [], offer, false, 'mexerica-ai/demo')?.id, 'embedded')
+  const embedded: RuntimeInstance = {
+    ...external,
+    id: 'embedded-one',
+    provider: 'mexerica-engine',
+    local: {
+      ...external.local!,
+      engine: { origin: 'embedded', version: offer.build, sourceInstanceId },
+    },
+  }
+  const different = { ...external, id: 'another', local: { ...external.local!, deviceId: 'there' } }
+
+  assert.equal(otherEngine(embedded, [different], offer, false)?.available, false)
+  assert.equal(otherEngine(embedded, [different, external], offer, false)?.id, external.id)
+})
+
+test('setting up OpenCode keeps a primary connection visible for rotation and removal', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: () => {},
+  })
+  const setupCard = { label: 'Original', card: 'other' as const, value }
+  const row = await catalog.connect(setupCard, config.model)
+  const externalId = randomUUID()
+
+  await catalog.share(row.instanceId, async (profile, settings) => {
+    assert.equal(profile.instanceId, row.instanceId)
+    assert.equal(settings?.type, value.type)
+
+    return externalId
+  })
+  const paired = catalog.current()?.profiles[0]
+
+  assert.equal(paired?.primary, true)
+  assert.equal(paired?.sourceInstanceId, externalId)
+  const updated = await catalog.connect(setupCard, config.model)
+
+  assert.equal(updated.instanceId, row.instanceId)
+  assert.equal(updated.sourceInstanceId, externalId)
+  assert.equal(catalog.current()?.profiles.length, 1)
+  await catalog.remove(updated.instanceId)
+  assert.deepEqual(catalog.current()?.profiles, [])
+})

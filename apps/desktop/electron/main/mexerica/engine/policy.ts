@@ -49,8 +49,17 @@ export function projectSettings(home: string, current: () => string | undefined)
   return check
 }
 
+const chatTools = new Set(['channel_read', 'channel_post', 'request_user_decision', 'update_self'])
+
 export function checkedTools(tools: readonly EngineTool[]) {
-  if (tools.length > 1 || tools.some(({ name }) => name !== 'list_projects')) throw invalid()
+  const names = tools.map(({ name }) => name)
+  const fixture = names.length === 1 && names[0] === 'list_projects'
+
+  if (
+    !fixture &&
+    (new Set(names).size !== names.length || names.some((name) => !chatTools.has(name)))
+  )
+    throw invalid()
 
   return tools.map(({ name, description, parameters, run }) => ({
     name,

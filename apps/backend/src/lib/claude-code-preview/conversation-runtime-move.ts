@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -38,6 +39,12 @@ export async function moveConversationRuntime(
   if (!teamId || conversation.userId !== userId)
     throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
   const provider = runtimeProvider(conversation.agentRuntime)
+
+  if (
+    provider === 'mexerica-engine' ||
+    parseLocalRuntimeId(targetId)?.provider === 'mexerica-engine'
+  )
+    throw new AppError(409, 'engine_choice_required', 'Choose the engine in Bot settings.')
   const sourceUrl = conversation.claudeCodePreview?.runtimeUrl
   const target = await requireRuntimeInstance(teamId, targetId, userId)
 
@@ -250,7 +257,7 @@ async function claimSession(conversation: AgentConversation, stopTurn: boolean) 
  * computer. Best effort, since the move is already done; the hourly reclaim
  * sweep retries a home still in use, and the runtime's idle sweep frees the rest.
  */
-function closeMovedSession(teamId: string, conversationId: string) {
+export function closeMovedSession(teamId: string, conversationId: string) {
   const key = `${teamId}:${conversationId}`
   const session = sessionsByConversation.get(key)
 

@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { resolveNewConversationRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
+import { assertBotPlacement } from '@/mexerica/engine/choice'
 import { gmailAccountsEnabled, legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { publicBotsEnabled } from '@/mexerica/public-bots'
 import { defaultCredentialAccess } from '@/routes/agent/credential-access'
@@ -63,6 +64,8 @@ export async function createBot(
   const { agentRuntime, runtimeId, runtimeLabel } = bot.agentRuntime
     ? bot
     : await resolveNewConversationRuntime(teamId, userId, bot.runtimeId)
+
+  assertBotPlacement(agentRuntime, runtimeId, source.via)
   const background = bot.background === 'none' ? undefined : bot.background
   const credentialAccess =
     bot.credentialAccess === undefined
@@ -91,7 +94,12 @@ export async function createBot(
     ...(bot.instructions
       ? { instructions: bot.instructions }
       : bot.onboarding || bot.starter
-        ? { instructions: botStarterInstructions(bot.starter) }
+        ? {
+            instructions:
+              agentRuntime === 'mexerica-engine'
+                ? 'Ask what the owner needs in their language. Use the chat to answer and propose standing instructions for the owner to approve.'
+                : botStarterInstructions(bot.starter),
+          }
         : {}),
     ...(bot.onboarding ? { botOnboarding: 'pending' as const } : {}),
     ...(bot.locale ? { locale: bot.locale } : {}),

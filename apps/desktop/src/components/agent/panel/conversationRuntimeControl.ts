@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../../api'
@@ -11,6 +12,8 @@ import { toast } from '../../ui/toast'
 import type { PanelViewCtx } from './ctx'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { RuntimeInstance } from '../../../types/runtime'
+
+const ENGINE = 'mexerica-engine'
 
 /** The runtime chip in an open conversation's composer: names the agent the
  *  conversation runs on, and lists the others — picking one moves it there. */
@@ -73,6 +76,12 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
   const sessionId = tab?.sessionId
   const tabId = tab?.id
   const provider = tab?.agentRuntime
+  const current = runtimeInstances.find((instance) => instance.id === tab?.runtimeId)
+  // Only the Bot's engine picker can switch origins and retain the previous binding.
+  const embedded =
+    provider === ENGINE ||
+    current?.provider === ENGINE ||
+    Boolean(tab?.runtimeId?.includes('_mexerica-engine_'))
   const moving = Boolean(tab?.movingTo)
   const moveInFlight = useRef(false)
 
@@ -81,7 +90,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
       const target = runtimeInstances.find((instance) => instance.id === runtimeId)
       const bot = Boolean(sessionId && agentAvatarPick(sessionId))
 
-      if (moving || moveInFlight.current) return
+      if (embedded || target?.provider === ENGINE || moving || moveInFlight.current) return
       if (!sessionId || !tabId || !teamId || !target) {
         console.warn('[agent] conversation move skipped', {
           sessionId,
@@ -138,7 +147,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         moveInFlight.current = false
       }
     },
-    [moving, refreshHistory, runtimeInstances, sessionId, setTab, tabId, teamId],
+    [embedded, moving, refreshHistory, runtimeInstances, sessionId, setTab, tabId, teamId],
   )
 
   // Explain host trust, and who would lose reply, before a move.
@@ -153,8 +162,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
     if (!sessionId || !teamId || tab?.readOnly) return
     // A teammate's conversation: its agent's state and fixes, nothing to pick, as only its
     // owner can move it.
-    const canMove = !tab?.foreign
-    const current = runtimeInstances.find((instance) => instance.id === tab?.runtimeId)
+    const canMove = !tab?.foreign && !embedded
 
     return {
       teamId,
@@ -169,11 +177,14 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
             status: current?.status,
           }
         : null,
-      options: runtimeInstances,
+      options: runtimeInstances.filter(
+        (instance) => instance.provider !== ENGINE || instance === current,
+      ),
       ...(canMove && {
         onSelect: (runtimeId: string, access) => {
           const target = runtimeInstances.find((instance) => instance.id === runtimeId)
 
+          if (target?.provider === ENGINE) return
           if (!target) return void move(runtimeId)
           const hostTrust = localAgentMoveWarning(target, access, c.currentUser?.id)
 
@@ -194,14 +205,14 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
             })
         },
       }),
-      selectDisabled: moving,
+      selectDisabled: moving || embedded,
       quotas: runtimeQuotas,
       unavailable:
         !runtimeInstancesLoading && !runtimeInstancesError && current?.status !== 'active',
       loading: runtimeInstancesLoading,
       error: runtimeInstancesError,
       onSettings: onOpenAgentSettings,
-      ...(pendingMove
+      ...(canMove && pendingMove
         ? {
             confirm: {
               title: t('Move to {name}?', { name: pendingMove.target.label }),
@@ -218,6 +229,8 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
         : {}),
     }
   }, [
+    current,
+    embedded,
     pendingMove,
     c.currentUser?.id,
     move,

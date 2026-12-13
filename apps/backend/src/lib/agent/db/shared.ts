@@ -135,6 +135,7 @@ export type AgentConversation = ConversationTaskState & {
   runtimeLabel?: string
   /** Runtimes this conversation left, so its files there stay readable after a move. */
   previousRuntimeUrls?: string[]
+  mexericaPreviousEngine?: { runtimeId: string; config?: RuntimeDefaults }
   runtimeOperation?: { token: string; expiresAt: Date }
   runtimeMigration?: {
     fromRuntimeId?: string

@@ -116,7 +116,7 @@ export function connections(root, identity, keys, watch, kind) {
   }
 }
 
-export const speak = async (res, anth, tool, wait) => {
+export const speak = async (res, anth, tool, wait, args) => {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
   const send = (type, obj) =>
     res.write('event: ' + type + '\ndata: ' + JSON.stringify({ type, ...obj }) + '\n\n')
@@ -156,7 +156,7 @@ export const speak = async (res, anth, tool, wait) => {
   } else chat({ role: 'assistant' })
   if (tool) {
     if (anth) {
-      for (const part of ['{"fil', 'ter":"shar', 'ed"}'])
+      for (const part of args ? [JSON.stringify(args)] : ['{"fil', 'ter":"shar', 'ed"}'])
         block({ type: 'input_json_delta', partial_json: part })
     } else
       chat({
@@ -165,7 +165,7 @@ export const speak = async (res, anth, tool, wait) => {
             index: 0,
             id: 'call_demo',
             type: 'function',
-            function: { name: tool, arguments: '{}' },
+            function: { name: tool, arguments: JSON.stringify(args ?? {}) },
           },
         ],
       })

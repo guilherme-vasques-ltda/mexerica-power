@@ -97,6 +97,7 @@ export function previewSessionActor(
 }
 
 export type PreviewSessionAccessOptions = {
+  engine?: import('@/mexerica/engine/actions').ChatGrant
   coordinationOnly?: boolean
   external?: boolean
   backendUrl?: string
@@ -120,6 +121,12 @@ export async function previewSessionAccess(
   conversationOwnerUserId = userId,
   options?: PreviewSessionAccessOptions,
 ): Promise<PreviewSessionAccess> {
+  if (options?.agentRuntime === 'mexerica-engine' && !options.engine)
+    return {
+      mcpServers: [],
+      notices: [],
+      runtimeEnv: { NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: conversationId },
+    }
   const base = previewMcpBaseUrl(options?.external, options?.backendUrl)
 
   if (!base || !userId) return { mcpServers: [], notices: [] }
@@ -135,11 +142,22 @@ export async function previewSessionAccess(
     teamId,
     apiOrigin: base,
     humanTurn: options?.humanTurn,
+    engine: options?.engine,
     coordinationOnly: options?.coordinationOnly,
     ...(options?.parentSessionId ? { actor: `session:${options.parentSessionId}` } : {}),
   })
   const headers = [{ name: 'Authorization', value: `Bearer ${token}` }]
 
+  if (options?.engine)
+    return {
+      mcpServers: [],
+      notices: [],
+      runtimeEnv: {
+        NUPHOS_TOKEN: token,
+        NUPHOS_TEAM_ID: teamId,
+        NUPHOS_SESSION_ID: conversationId,
+      },
+    }
   if (options?.coordinationOnly) {
     const tools = options.toolsVersion ? `?tools=${options.toolsVersion}` : ''
 

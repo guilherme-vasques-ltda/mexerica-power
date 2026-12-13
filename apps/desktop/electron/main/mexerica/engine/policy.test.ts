@@ -17,7 +17,7 @@ for (const model of ['altered', 'substitute', 'redirect', 'provider']) {
   })
 }
 
-test('only the built-in project listing can be offered', async (t) => {
+test('a tool outside the chat allowlist is never offered', async (t) => {
   const tools = [{ name: 'other', description: 'other', parameters: {}, run: async () => 'other' }]
   const { host, id } = setup(t, { tools })
 

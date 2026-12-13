@@ -4,7 +4,7 @@ import { scopeOf } from './profile.ts'
 
 import type { Identity } from './profile.ts'
 
-function permission(credentials: unknown) {
+export function managedPermission(credentials: unknown) {
   const value = (credentials as Record<string, unknown> | null)?.MEXERICA_AI_TOKEN
 
   return typeof value === 'string' && PROVIDER_KEY_PATTERN.test(value) ? value : null
@@ -20,7 +20,7 @@ export function managedTurn(
 ) {
   const scope = scopeOf(identity)
   const controller = new AbortController()
-  let value = permission(metadata['dev.openab/credentials'])
+  let value = managedPermission(metadata['dev.openab/credentials'])
   let claimed = false
 
   const revoke = () => {
@@ -31,8 +31,8 @@ export function managedTurn(
   return {
     revoke,
     refresh(expected: unknown, credentials: unknown) {
-      if (!value || permission(expected) !== value) return false
-      value = permission(credentials)
+      if (!value || managedPermission(expected) !== value) return false
+      value = managedPermission(credentials)
       if (!value) revoke()
 
       return Boolean(value)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// Thin client for api.nuphos.ai, or the self-hosted backend chosen on the
@@ -131,7 +132,8 @@ extension NuphosAPI {
             init(from decoder: Decoder) throws { runtime = try? RuntimeInstance(from: decoder) }
         }
         struct Envelope: Decodable { let runtimes: [Entry] }
-        let envelope: Envelope = try await get("teams/\(teamId)/agent-runtimes", token: token, timeout: 20)
+        let query = [URLQueryItem(name: "mexericaEngine", value: "1")]
+        let envelope: Envelope = try await get("teams/\(teamId)/agent-runtimes", query: query, token: token, timeout: 20)
         return envelope.runtimes.compactMap(\.runtime)
     }
 

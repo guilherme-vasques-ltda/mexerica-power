@@ -25,7 +25,7 @@ function linksFile(): string | null {
   return userId ? path.join(app.getPath('userData'), 'local-runtime', 'users', userId, FILE) : null
 }
 
-function readLinks(): ConnectAiLink[] {
+export function readLinks(): ConnectAiLink[] {
   const file = linksFile()
 
   if (!file) return []
@@ -44,7 +44,7 @@ function readLinks(): ConnectAiLink[] {
   }
 }
 
-function writeLinks(links: ConnectAiLink[]) {
+export function writeLinks(links: ConnectAiLink[]) {
   const file = linksFile()
 
   if (!file) throw new Error('Sign in first.')

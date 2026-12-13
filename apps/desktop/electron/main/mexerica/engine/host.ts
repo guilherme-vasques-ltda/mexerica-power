@@ -3,18 +3,22 @@ import { rmSync } from 'node:fs'
 
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 
-import { encode, readBinding, resolveBinding, unavailable } from './bindings.ts'
+import { encode, readBinding, resolveBinding, runtimeBinding, unavailable } from './bindings.ts'
 import { engineProvider, engineVersion } from './inventory.ts'
 import { checkedTools, projectSettings } from './policy.ts'
 import { createProfile, engineProfile, scopeOf, verifiedProgram } from './profile.ts'
-import { runTurn } from './turn.ts'
+import { inspectWorker, runTurn } from './turn.ts'
 
 import type { Binding, Connection, Sources } from './bindings.ts'
 import type { TurnPermission } from './grant.ts'
 import type { Identity } from './profile.ts'
 import type { EngineTool, Turn } from './turn.ts'
 
-type Session = { histories: Map<string, unknown[]>; tokens: number }
+type Session = {
+  histories: Map<string, unknown[]>
+  tokens: number
+  active: Map<string, AbortController>
+}
 type Options = Sources & {
   root: string
   file: string
@@ -26,7 +30,6 @@ type Options = Sources & {
 /** Main-process API only. No CLI, shell, remote create request or default account. */
 export class EngineHost {
   private readonly options: Options
-  private readonly active = new Map<string, AbortController>()
   private readonly sessions = new Map<string, Session>()
   private readonly changing = new Set<string>()
   private epoch = 0
@@ -36,11 +39,10 @@ export class EngineHost {
   }
 
   create() {
-    const scope = scopeOf(this.options.identity())
-
     verifiedProgram(this.options.file)
+    const instanceId = createProfile(this.options.root, scopeOf(this.options.identity()))
 
-    return { provider: engineProvider, instanceId: createProfile(this.options.root, scope) }
+    return { provider: engineProvider, instanceId }
   }
 
   private profile(id: string) {
@@ -87,6 +89,7 @@ export class EngineHost {
     const session = this.sessions.get(account) ?? {
       histories: new Map<string, unknown[]>(),
       tokens: 0,
+      active: new Map<string, AbortController>(),
     }
 
     this.sessions.set(account, session)
@@ -94,7 +97,7 @@ export class EngineHost {
     return session
   }
 
-  private async ready(id: string, turn?: Turn) {
+  private async context(id: string) {
     const profile = this.resolve(id)
     const session = this.session(profile.account)
     const binding = await readBinding(this.options.keys, profile.account)
@@ -105,33 +108,33 @@ export class EngineHost {
 
     check()
 
+    return { ...profile, check, binding, session }
+  }
+
+  /** Only public metadata and a lifetime guard leave the key store. */
+  async runtime(id: string) {
+    return runtimeBinding(await this.context(id))
+  }
+
+  private async ready(id: string, turn?: Turn) {
+    const profile = await this.context(id)
+    const { binding, check } = profile
+
+    if (turn?.revision && turn.revision !== binding.revision) throw unavailable()
     if (turn && (binding.kind === 'managed') !== Boolean(turn.grant)) throw unavailable()
     const connection = await resolveBinding(this.options, profile.identity, binding, turn?.grant)
 
     check()
 
-    return { ...profile, check, connection, binding, session }
+    return { ...profile, connection }
   }
 
   async probe(id: string) {
-    const { session, connection, binding, home, bytes, check, tools } = await this.ready(id)
+    const { session, connection, binding, ...profile } = await this.ready(id)
 
-    await runTurn(
-      {
-        protocol: connection.protocol,
-        model: connection.model,
-        home,
-        bytes,
-        check,
-        tools,
-        signal: AbortSignal.timeout(15000),
-        key: () => Promise.resolve(null),
-      },
-      connection.baseUrl,
-    )
-    check()
+    await inspectWorker(profile, connection)
     if (binding.kind === 'card' && !(await connection.key())) throw unavailable()
-    check()
+    profile.check()
 
     return {
       provider: engineProvider,
@@ -142,18 +145,14 @@ export class EngineHost {
     }
   }
 
-  private forget(account: string) {
-    this.active.get(account)?.abort()
-    this.sessions.delete(account)
-  }
-
   private async change(
     { account, check, folder }: ReturnType<EngineHost['profile']>,
     operation: (account: string) => Promise<unknown>,
   ) {
     if (this.changing.has(account)) throw unavailable()
     this.changing.add(account)
-    this.forget(account)
+    for (const controller of this.sessions.get(account)?.active.values() ?? []) controller.abort()
+    this.sessions.delete(account)
     try {
       await operation(account)
       check()
@@ -211,7 +210,7 @@ export class EngineHost {
   async restart(id: string) {
     const { account } = this.resolve(id)
 
-    this.active.get(account)?.abort()
+    for (const controller of this.sessions.get(account)?.active.values() ?? []) controller.abort()
 
     return this.probe(id)
   }
@@ -231,12 +230,14 @@ export class EngineHost {
   private async execute(id: string, turn: Turn) {
     turn.signal?.throwIfAborted()
     turn.grant?.signal.throwIfAborted()
-    const { account, home, bytes, connection, binding, tools, check, session } = await this.ready(
+    const { account, home, bytes, connection, binding, check, session, tools } = await this.ready(
       id,
       turn,
     )
 
-    if (this.active.has(account)) throw new Error('Mexerica Engine is busy.')
+    const slot = turn.revision ? turn.conversation : ''
+
+    if (session.active.has(slot)) throw unavailable()
     const controller = new AbortController()
     const signals = [controller.signal]
 
@@ -262,7 +263,7 @@ export class EngineHost {
     const historyId = JSON.stringify([binding.revision, turn.conversation])
     const { histories } = session
 
-    this.active.set(account, controller)
+    session.active.set(slot, controller)
     try {
       current()
       const reply = await runTurn(
@@ -273,7 +274,7 @@ export class EngineHost {
           bytes,
           signal,
           key,
-          tools,
+          tools: turn.tools ? checkedTools(turn.tools) : tools,
           history: histories.get(historyId),
           check: current,
         },
@@ -285,14 +286,15 @@ export class EngineHost {
       histories.set(historyId, reply.history)
       session.tokens += reply.tokens
     } finally {
-      this.active.delete(account)
+      session.active.delete(slot)
       controller.abort()
     }
   }
 
   close() {
     this.epoch++
-    for (const controller of this.active.values()) controller.abort()
+    for (const { active } of this.sessions.values())
+      for (const controller of active.values()) controller.abort()
     this.sessions.clear()
   }
 }

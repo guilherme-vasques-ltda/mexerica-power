@@ -21,6 +21,9 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
+import { engineAnnouncement } from '../mexerica/engine/announcement.ts'
+import { selectionCatalog } from '../mexerica/engine/catalog.ts'
+import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
 import { reserveEngine } from '../mexerica/engine/external.ts'
 import { EngineHost } from '../mexerica/engine/host.ts'
@@ -169,6 +172,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       connectStorage: () => new BotStorageDeviceStream(),
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
+        if ((provider as string) === 'mexerica-engine')
+          return instanceId &&
+            engineCatalog?.current()?.profiles.some((p) => p.ready && p.instanceId === instanceId)
+            ? (transport?.open(purpose, instanceId) ?? null)
+            : null
+        if (instanceId?.startsWith('engine-')) return null
         const running = runtime(provider, instanceId)
 
         if (!running) return null
@@ -179,7 +188,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status,
+      status: () => engineAnnouncement(status(), engineCatalog),
       onChange,
       ...macScreen.deps(status, () => controller.state().userId, instances),
     })
@@ -192,6 +201,13 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
 // Reserve the local engine before starting any external updates, even if its file is missing.
 const engineDir = engineDirectory(app, process.resourcesPath, devBuild())
 
+function engineIdentity() {
+  const { userId, token, api } = authSession.context()
+
+  return token && userId && userId === controller.state().userId
+    ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
+    : null
+}
 export const embeddedEngine = !engineDir
   ? undefined
   : new EngineHost({
@@ -202,14 +218,26 @@ export const embeddedEngine = !engineDir
         authSession.context().userId === owner ? readEngineCardLinks(dataDir(), owner) : [],
       ),
       managed: engineManaged(() => authSession.context()),
-      identity: () => {
-        const { userId, token, api } = authSession.context()
-
-        return token && userId && userId === controller.state().userId
-          ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
-          : null
-      },
+      identity: engineIdentity,
     })
+export const engineCatalog =
+  app.isPackaged && secureStorageEnabled() && embeddedEngine && engineDir
+    ? selectionCatalog({
+        host: embeddedEngine,
+        file: reserveEngine(engineDir),
+        root: dataDir(),
+        keys: providerKeys,
+        identity: engineIdentity,
+        notify: () => tunnel?.sendStatus(),
+      })
+    : undefined
+const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
+
+function closeEngine() {
+  engineCatalog?.reset()
+  transport?.close()
+  embeddedEngine?.close()
+}
 
 // The tunnel status names the app's update: announce a change, not every progress tick.
 let announcedApp = ''
@@ -273,9 +301,11 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
-    embeddedEngine?.close()
+    closeEngine()
     mexericaAi.follow(account.token ? account.userId : null)
-    void controller.setUser(userId)
+    void controller.setUser(userId).then(() => {
+      if (userId) void engineCatalog?.refresh().catch(() => {})
+    })
   }
 
   authSession.subscribe(follow)
@@ -289,7 +319,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
-  embeddedEngine?.close()
+  closeEngine()
   mexericaAi.close()
   memoryGuard.stop()
   sleep.stopSleepPrevention()

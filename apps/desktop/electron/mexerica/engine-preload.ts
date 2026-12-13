@@ -1,0 +1,11 @@
+import { ipcRenderer } from 'electron'
+
+export const enginePreload = {
+  engineDefault: (team: string, source: string, model?: string) =>
+    ipcRenderer.invoke('agent:engineDefault', team, source, model),
+  engineOffer: () => ipcRenderer.invoke('agent:engineOffer'),
+  engineConnect: (team: string, setup: unknown) =>
+    ipcRenderer.invoke('agent:engineConnect', team, setup),
+  engineRemove: (instance: string) => ipcRenderer.invoke('agent:engineRemove', instance),
+  engineChange: (input: unknown) => ipcRenderer.invoke('agent:engineChange', input),
+}

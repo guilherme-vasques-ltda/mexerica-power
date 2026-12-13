@@ -22,6 +22,7 @@ import {
 import { logEvent } from '@/lib/observability'
 
 const AUDIENCE = 'nuphos-preview-mcp'
+const ENGINE = 'mexerica-engine'
 const COORDINATION = 'mexerica-coordination'
 const DEFAULT_TTL_SEC = 24 * 60 * 60
 
@@ -36,7 +37,8 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  aud: typeof AUDIENCE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  engine?: import('@/mexerica/engine/actions').ChatGrant
+  aud: typeof AUDIENCE | typeof ENGINE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
   /** Execution actor. */
   sub: string
   /** Durable conversation owner. */
@@ -82,6 +84,7 @@ export async function mintPreviewMcpToken(args: {
   teamId: string
   apiOrigin: string
   ttlSec?: number
+  engine?: PreviewMcpClaims['engine']
   coordinationOnly?: boolean
   humanTurn?: boolean
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
@@ -105,6 +108,7 @@ export async function mintPreviewMcpToken(args: {
       : args.resources?.length
         ? [AUDIENCE, ...args.resources]
         : AUDIENCE,
+    ...(args.engine ? { aud: ENGINE, engine: args.engine } : {}),
     sub: args.userId,
     own: args.conversationOwnerUserId ?? args.userId,
     sid: args.sessionId,
@@ -224,7 +228,8 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (!payload) return null
   const claims = payload as PreviewMcpClaims
 
-  if (claims.aud === COORDINATION) {
+  if ((claims.aud === ENGINE) !== Boolean(claims.engine)) return null
+  if (claims.aud === COORDINATION || claims.aud === ENGINE) {
     // All other verifiers (including credential exchange) reject this audience by default.
     const expected = `/${claims.sid}/teams/${claims.tid}/mcp-tools`
 

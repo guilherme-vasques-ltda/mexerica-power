@@ -11,7 +11,7 @@ object RuntimeIdentity {
     }
     fun name(provider: String?): String = when (provider) {
         "codex" -> "Codex"; "claude-code" -> "Claude Code"; "grok" -> "Grok Build"
-        "opencode" -> "Mexerica Engine"; "antigravity" -> "Antigravity"; "hermes" -> "Hermes Agent"; "dsh" -> "DeepSeek Harness"; "pi" -> "Pi"; "cursor" -> "Cursor"; "codebuddy" -> "CodeBuddy"; "minimax" -> "MiniMax Code"; "custom" -> "Custom ACP"; "maritaca" -> "Maritaca"; "openrouter" -> "OpenRouter"; "nuphos" -> "Mexerica"
+        "mexerica-engine" -> "Mexerica Engine"; "opencode" -> "OpenCode"; "antigravity" -> "Antigravity"; "hermes" -> "Hermes Agent"; "dsh" -> "DeepSeek Harness"; "pi" -> "Pi"; "cursor" -> "Cursor"; "codebuddy" -> "CodeBuddy"; "minimax" -> "MiniMax Code"; "custom" -> "Custom ACP"; "maritaca" -> "Maritaca"; "openrouter" -> "OpenRouter"; "nuphos" -> "Mexerica"
         null, "" -> Words(R.string.agent_runtime); else -> Words(R.string.storetext_runtime_unknown)
     }
     fun detail(provider: String?, instance: String?): String =

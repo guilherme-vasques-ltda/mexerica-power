@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   agentConversations,
   stampConversationAgentRuntime,
@@ -162,6 +163,11 @@ async function resolveChatRuntime(
     resolveConversationAgentRuntime(conversation, teamDefault, requestedRuntime)
 
   if (!teamId) throw new Error('OpenAB conversation is missing its Team scope.')
+  if (
+    runtime === 'mexerica-engine' &&
+    (instance?.kind !== 'local' || !instance.local?.engine || instance.local.ownerUserId !== owner)
+  )
+    throw new AppError(409, 'engine_unavailable', 'Choose a connected engine on your computer.')
   if (instance?.kind === 'local' && localAgentUser) {
     const endpoint = await resolveLocalRuntimeEndpoint(teamId, instance.id, localAgentUser, purpose)
 

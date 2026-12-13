@@ -330,6 +330,15 @@ export async function preparePreviewTurn(
     accessOptions: {
       humanTurn: args.humanTurn,
       ...(coordinationOnly ? { coordinationOnly } : {}),
+      ...(args.endpoint.provider === 'mexerica-engine'
+        ? {
+            engine: {
+              turn: requestId,
+              runtime: args.endpoint.runtimeId ?? '',
+              channels: [...new Set(args.run.channelIds ?? [])],
+            },
+          }
+        : {}),
       toolsVersion,
       parentSessionId: conversation?.parentSessionId,
       sessionHomeEpoch: conversation?.sessionHomeEpoch,

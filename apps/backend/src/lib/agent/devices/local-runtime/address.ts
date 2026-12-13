@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ENGINE, ENGINE_INSTANCE } from '@/mexerica/engine/report'
 import { LOCAL_AGENT_PROVIDERS } from './protocol'
 
 import type { LocalAgentProvider, TunnelPurpose } from './protocol'
@@ -11,6 +13,13 @@ const RUNTIME_ID_PREFIX = 'local_'
 // Claude Code's ids predate the others and carry no provider.
 const DEFAULT_PROVIDER = 'claude-code'
 const INSTANCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
+
+function validInstance(provider: LocalAgentProvider, id?: string) {
+  if (provider === ENGINE) return Boolean(id && ENGINE_INSTANCE.test(id))
+
+  return id === undefined || INSTANCE_ID.test(id)
+}
+
 const URL_SCHEME = 'nuphos-device:'
 const SEGMENT = /^[A-Za-z0-9-]{1,128}$/u
 
@@ -18,9 +27,8 @@ const SEGMENT = /^[A-Za-z0-9-]{1,128}$/u
 export function localRuntimeId({ userId, deviceId, provider, instanceId }: LocalAgentRef): string {
   const id = `${RUNTIME_ID_PREFIX}${userId}_${deviceId}`
 
+  if (!validInstance(provider, instanceId)) throw new Error('Invalid agent instance id')
   if (instanceId) {
-    if (!INSTANCE_ID.test(instanceId)) throw new Error('Invalid agent instance id')
-
     return `${id}_${provider}_${instanceId}`
   }
 
@@ -40,9 +48,9 @@ export function parseLocalRuntimeId(runtimeId: string): LocalAgentRef | undefine
   if (rest.length || !userId || !deviceId || !SEGMENT.test(userId) || !SEGMENT.test(deviceId))
     return undefined
   if (instanceId !== undefined) {
-    const provider = localProvider(suffix)
+    const provider = suffix === ENGINE ? ENGINE : localProvider(suffix)
 
-    if (!INSTANCE_ID.test(instanceId) || !provider) return undefined
+    if (!provider || !validInstance(provider, instanceId)) return undefined
 
     return { userId, deviceId, provider, instanceId }
   }
@@ -61,6 +69,7 @@ export function isLocalRuntimeId(runtimeId: string | undefined): boolean {
  * the runtime only through the tunnel its computer holds open.
  */
 export function localRuntimeUrl(ref: LocalAgentRef, teamId: string, actorId = ref.userId): string {
+  if (!validInstance(ref.provider, ref.instanceId)) throw new Error('Invalid agent instance id')
   const query = new URLSearchParams({ team: teamId })
 
   // Only someone other than the owner (a Box's member) adds an actor; owners' URLs stay as they were.
@@ -108,12 +117,13 @@ export function parseLocalRuntimeUrl(
     const actorId = parsed.searchParams.get('actor') ?? userId
     const rawProvider = parsed.searchParams.get('provider')
 
-    const provider = rawProvider === null ? DEFAULT_PROVIDER : localProvider(rawProvider)
+    const provider =
+      rawProvider === ENGINE ? ENGINE : localProvider(rawProvider ?? DEFAULT_PROVIDER)
 
     if (!provider) return undefined
     const instanceId = parsed.searchParams.get('instance')
 
-    if (instanceId !== null && !INSTANCE_ID.test(instanceId)) return undefined
+    if (!validInstance(provider, instanceId ?? undefined)) return undefined
 
     if (rest.length || !userId || !deviceId || !teamId || !actorId) return undefined
     if (![userId, deviceId, teamId, actorId].every((part) => SEGMENT.test(part))) return undefined

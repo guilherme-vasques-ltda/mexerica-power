@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.engineDescription
 import kotlinx.coroutines.test.runTest
 import okhttp3.*
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -31,6 +33,25 @@ class AgentRuntimeApiTest {
         assertNull(requests.last().url.queryParameter("metrics"))
         response = """{"runtimes":[{"id":"local","provider":"codex","label":"Computer agent","status":"active","kind":"local","local":{"deviceId":"host","deviceLabel":"Laptop","online":false,"signedIn":true}}]}"""
         assertEquals(RuntimeHost("host", "Laptop", false), api.catalog().single().local)
+    }
+    @Test fun offlineCatalogKeepsNamesAndShowsOnlyKnownEngineOriginsAndVersions() = runTest {
+        suspend fun read(provider: String, engine: String): AgentRuntime {
+            response = """{"runtimes":[{"id":"local","provider":"$provider","label":"Studio in Mac","status":"active","kind":"local",
+                "local":{"deviceId":"host","deviceLabel":"Mac","agentLabel":"Studio","online":false,"signedIn":true$engine}}]}"""
+            return api.catalog().single()
+        }
+        val embedded = read("mexerica-engine", ""","engine":{"origin":"embedded","version":"1.8.0","model":"not-retained"}""")
+        assertEquals("Studio", embedded.local?.agentLabel)
+        assertEquals(false, embedded.local?.online)
+        assertEquals("Mexerica Engine — included and tested · 1.8.0", embedded.engineDescription)
+        assertFalse(embedded.toString().contains("not-retained"))
+        assertFalse(embedded.selectable)
+        val external = ""","engine":{"origin":"external","version":"2.1.0"}"""
+        assertEquals("OpenCode — installed on this computer · 2.1.0", read("opencode", external).engineDescription)
+        assertEquals("Pi — installed on this computer · 2.1.0", read("pi", external).engineDescription)
+        assertNull(read("mexerica-engine", external).engineDescription)
+        assertEquals("OpenCode — previous configuration", read("opencode", "").engineDescription)
+        assertEquals("OpenCode — installed on this computer", read("opencode", external.replace("2.1.0", "opencode 2.1.0")).engineDescription)
     }
     @Test fun statusWakesTheRuntimeAndRequiresAnOnlineAnswer() = runTest {
         response = """{"online":false,"kind":"local"}"""
@@ -86,6 +107,7 @@ class AgentRuntimeApiTest {
         assertTrue(api.catalog().single().selectable)
         assertEquals("GET", requests.single().method)
         assertEquals("/teams/507f1f77bcf86cd799439011/agent-runtimes", requests.single().url.encodedPath)
+        assertEquals("1", requests.single().url.queryParameter("mexericaEngine"))
     }
     @Test fun exactLoginCodeAndCancelBodiesAndStates() = runTest {
         status = 202; response = login(); val attempt = api.start("saved-id")

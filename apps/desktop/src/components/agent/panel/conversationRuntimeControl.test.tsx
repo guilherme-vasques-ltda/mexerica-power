@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, test } from 'bun:test'
 
 let moveCalls = 0
@@ -89,6 +90,29 @@ function render(overrides = {}) {
   return useSessionRuntimeControl({ ...base, ...overrides } as never)
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+test('ordinary moves cannot enter or leave an embedded Bot binding', async () => {
+  const engine = { ...runtime, id: 'embedded', provider: 'mexerica-engine' }
+  const list = { runtimeInstances: [runtime, engine] }
+  const before = [checks, moveCalls]
+  const ordinary = render(list)
+
+  expect(ordinary?.options).toEqual([runtime])
+  ordinary?.onSelect?.(engine.id)
+  await settle()
+  expect([checks, moveCalls]).toEqual(before)
+  const current = render({
+    ...list,
+    activeTab: { ...base.activeTab, runtimeId: engine.id, agentRuntime: engine.provider },
+  })
+
+  expect(current?.value?.provider).toBe(engine.provider)
+  expect(current?.onSelect).toBeUndefined()
+  expect(current?.confirm).toBeUndefined()
+  expect(
+    render({ activeTab: { ...base.activeTab, agentRuntime: engine.provider } })?.onSelect,
+  ).toBeUndefined()
+})
 
 test('Bot and Task runtime controls preserve access, confirmation, and move deduplication', async () => {
   globalThis.window = new EventTarget() as never

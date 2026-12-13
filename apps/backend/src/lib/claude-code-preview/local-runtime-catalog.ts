@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   isPendingRemoval,
   keepsAgent,
@@ -18,11 +19,13 @@ import {
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { ENGINE, engineProfiles, engineStatus, externalVersion } from '@/mexerica/engine/report'
 
 import { localAgentSignIn, requireLocalAgentAccess } from './local-agent-access'
 import { runtimeLabel } from './runtime-provider'
 import { runtimeGone } from './runtime-refusal'
 
+import type { EngineSummary } from '@/mexerica/engine/report'
 import type { LocalAgentSignIn } from './local-agent-access'
 import type { TeamRuntimeEndpoint } from './team-openab-runtime'
 import type { RegisteredAgent } from '@/lib/agent/devices/agent-registry'
@@ -38,6 +41,7 @@ import type { LocalShareLevel } from '@/lib/agent/devices/local-share-types'
 import type { AgentDeviceBox } from '@/lib/agent/devices/store'
 
 export type LocalRuntimeSummary = LocalAgentSignIn & {
+  engine?: EngineSummary
   /** Who owns the computer; its address names the transport owner, which a handover keeps. */
   ownerUserId: string
   deviceId: string
@@ -92,6 +96,8 @@ export function reportedLocalAgent(
   status: LocalRuntimeStatus | undefined,
   ref: Pick<LocalAgentRef, 'provider' | 'instanceId'>,
 ): LocalAgentStatus | undefined {
+  if (ref.provider === ENGINE) return engineStatus(status?.mexericaEngine, ref.instanceId)
+
   return ref.instanceId
     ? status?.instances?.find(
         (instance) => instance.instanceId === ref.instanceId && instance.provider === ref.provider,
@@ -126,6 +132,11 @@ export async function listOwnLocalRuntimes(
 
       for (const agent of seen)
         known.set(registryKey(agent), withReport(known.get(registryKey(agent)), agent))
+      if (!shared && !device.box && device.platform === 'darwin' && userId === device.userId) {
+        const report = presence?.status?.mexericaEngine ?? device.mexericaEngine
+
+        for (const profile of engineProfiles(report)) known.set(registryKey(profile), profile)
+      }
       // A host from before its inventory (#6501) reports every installed CLI's own agent: one
       // never signed in, such as a CLI no one set up, is left out.
       const running = [...known.values()].filter(
@@ -146,6 +157,10 @@ export async function listOwnLocalRuntimes(
             instanceId,
           })
           const reported = presence ? reportedLocalAgent(presence.status, agent) : undefined
+          const engine =
+            reported && provider !== ENGINE
+              ? externalVersion(provider, reported).engine
+              : agent.engine
           const added =
             instanceId && device.addedAgents?.find((entry) => entry.instanceId === instanceId)
 
@@ -160,6 +175,7 @@ export async function listOwnLocalRuntimes(
               ownerUserId: deviceOwner(device),
               deviceId: device.deviceId,
               deviceLabel: device.label,
+              ...(engine ? { engine } : {}),
               ...(label ? { agentLabel: label } : {}),
               ...(presence?.status?.desktopOpen === true ? { desktopOpen: true as const } : {}),
               ...(device.box ? { box: { provider: device.box.provider } } : {}),
@@ -212,8 +228,24 @@ export async function resolveLocalRuntimeEndpoint(
     // One removed while its computer was offline is gone, not waiting for the computer.
     if (device.userId !== ref.userId || isPendingRemoval(ref, device.removedAgents ?? []))
       throw runtimeGone()
+    if (
+      ref.provider === ENGINE &&
+      (purpose === 'login' ||
+        userId !== deviceOwner(device) ||
+        userId !== ref.userId ||
+        device.box ||
+        device.platform !== 'darwin')
+    )
+      throw runtimeGone()
     label = `${runtimeLabel(ref.provider)} in ${device.label}`
-    kept = keepsAgent(ref, device)
+    kept =
+      ref.provider === ENGINE
+        ? Boolean(
+            device.mexericaEngine?.profiles.some(
+              (profile) => profile.instanceId === ref.instanceId,
+            ),
+          )
+        : keepsAgent(ref, device)
   } catch (error) {
     if (error instanceof AppError && error.status === 404) throw runtimeGone()
     throw error
