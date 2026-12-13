@@ -105,7 +105,8 @@ fun ConversationMenu(session: ChatSession, store: AgentStore, onArchived: () -> 
     if (dock && session.isOwner && session.canManage) BrowserDockDialog(session, store, onOpenDesktop, onOpenConversation, onOpenConnectors) { dock = false }
     if (share && session.shareable) {
         val sharing = remember(session) { session.sharingState() }
-        ShareSessionSheet(sharing, ConversationActions.shareUrl(session.teamId, session.sessionId), LocalAuthSession.current.user?.id) { share = false }
+        ShareSessionSheet(sharing, ConversationActions.shareUrl(session.teamId, session.sessionId), LocalAuthSession.current.user?.id,
+            store.selectedTeam?.takeIf { it.id == session.teamId }?.name) { share = false }
     }
     if (rename) AlertDialog(onDismissRequest = { if (!busy) rename = false }, title = { Text(stringResource(R.string.chat_rename_task_title)) },
         text = { TextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.chat_rename_title_label)) }, enabled = !busy, singleLine = true) },

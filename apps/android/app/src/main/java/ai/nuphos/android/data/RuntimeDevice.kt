@@ -50,7 +50,7 @@ data class RuntimeDevice(val id: String, val label: String, val online: Boolean,
     /** MEP-393: standing agent access, present only for who manages the computer. */
     data class ComputerAccess(val screen: Boolean = false, val apps: Boolean = false, val terminal: Boolean = false)
     /** `state`: what instabox says of its machine, such as `paused`. */
-    data class Box(val state: String?)
+    data class Box(val state: String?, val mode: String? = null)
     data class Capacity(val used: Double, val total: Double) {
         val percent get() = (used / total * 100).toInt().coerceIn(0, 100)
     }
@@ -73,7 +73,10 @@ fun decodeRuntimeDevices(value: JsonObject): List<RuntimeDevice> {
             return if (used.isFinite() && total.isFinite() && used >= 0 && total > 0 && used <= total)
                 RuntimeDevice.Capacity(used, total) else null
         }
-        val box = (obj["box"] as? JsonObject)?.let { RuntimeDevice.Box((it["state"] as? JsonPrimitive)?.takeIf { state -> state.isString }?.content) }
+        val box = (obj["box"] as? JsonObject)?.let {
+            RuntimeDevice.Box((it["state"] as? JsonPrimitive)?.takeIf { state -> state.isString }?.content,
+                it["mode"]?.takeUnless { value -> value is JsonNull }?.let { value -> (value as? JsonPrimitive)?.takeIf { mode -> mode.isString }?.content ?: "" })
+        }
         val accessObj = obj["computerAccess"] as? JsonObject
         val standing = accessObj?.let {
             RuntimeDevice.ComputerAccess(

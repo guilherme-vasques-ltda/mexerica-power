@@ -9,10 +9,29 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
 /** Only presentation fields survive the device response. */
-data class BoxInventory(val devices: List<RuntimeDevice>, val offered: Boolean)
+data class BoxInventory(val devices: List<RuntimeDevice>, val offered: Boolean, val creationMode: String? = null)
+
+object BoxMode {
+    const val ISOLATED = "isolated-v1"
+    fun creationPath(mode: String?, accepted: Boolean): String? = when (mode) {
+        null -> "agent/devices/boxes"
+        ISOLATED -> if (accepted) "agent/devices/boxes/isolated" else null
+        else -> null
+    }
+    fun sharing(inventory: BoxInventory, deviceId: String?): BoxSharing? {
+        val device = inventory.devices.singleOrNull { it.id == deviceId } ?: return null
+        return when (device.box?.mode) {
+            ISOLATED -> device.label.takeIf { it.isNotBlank() }?.let { BoxSharing(device.id, it) }
+            null -> BoxSharing(device.id)
+            else -> null
+        }
+    }
+}
+data class BoxSharing(val deviceId: String?, val isolatedLabel: String? = null)
+
 interface BoxTransport {
     suspend fun inventory(): BoxInventory
-    suspend fun createBox(label: String): String
+    suspend fun createBox(label: String, mode: String? = null, accepted: Boolean = false): String
     suspend fun resumeBox(deviceId: String)
 }
 class BoxApi internal constructor(private val token: String, private val teamId: String, private val client: OkHttpClient) : BoxTransport {
@@ -20,11 +39,13 @@ class BoxApi internal constructor(private val token: String, private val teamId:
     init { require(teamId.matches(Regex("[a-fA-F0-9]{24}"))) }
     override suspend fun inventory(): BoxInventory {
         val result = request("agent/devices?teamId=$teamId", "GET", null, 200)
-        return BoxInventory(decodeRuntimeDevices(result), result["boxAvailable"]?.jsonPrimitive?.booleanOrNull == true && result["canCreateBox"]?.jsonPrimitive?.booleanOrNull == true)
+        return BoxInventory(decodeRuntimeDevices(result), result["boxAvailable"]?.jsonPrimitive?.booleanOrNull == true && result["canCreateBox"]?.jsonPrimitive?.booleanOrNull == true,
+            result["boxCreationMode"]?.takeUnless { it is JsonNull }?.let { (it as? JsonPrimitive)?.takeIf { text -> text.isString }?.content ?: "" })
     }
-    override suspend fun createBox(label: String): String {
+    override suspend fun createBox(label: String, mode: String?, accepted: Boolean): String {
         require(label.trim().length in 1..200)
-        val result = request("agent/devices/boxes", "POST", buildJsonObject { put("teamId", teamId); put("label", label.trim()) }, 201)
+        val path = requireNotNull(BoxMode.creationPath(mode, accepted))
+        val result = request(path, "POST", buildJsonObject { put("teamId", teamId); put("label", label.trim()) }, 201, noRedirect = mode == BoxMode.ISOLATED)
         return result["deviceId"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() && it.length <= 200 } ?: throw NuphosApi.Failure.InvalidResponse
     }
     override suspend fun resumeBox(deviceId: String) {
@@ -37,11 +58,12 @@ class BoxApi internal constructor(private val token: String, private val teamId:
         val id = java.net.URLEncoder.encode(deviceId, "UTF-8").replace("+", "%20")
         request("agent/devices/$id/box?teamId=$teamId", "DELETE", null, 200)
     }
-    private suspend fun request(path: String, method: String, body: JsonObject?, status: Int): JsonObject = withContext(Dispatchers.IO) {
+    private suspend fun request(path: String, method: String, body: JsonObject?, status: Int, noRedirect: Boolean = false): JsonObject = withContext(Dispatchers.IO) {
         val request = Request.Builder().url("${NuphosApi.baseUrl(token)}/$path").header("Authorization", "Bearer $token")
             .header("Accept", "application/json").header("x-atlas-client", Http.clientHeader())
             .method(method, body?.toString()?.toRequestBody(Http.jsonMedia)).build()
-        client.newCall(request).execute().use { response ->
+        val transport = if (noRedirect) client.newBuilder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build() else client
+        transport.newCall(request).execute().use { response ->
             val result = runCatching { Http.json.parseToJsonElement(response.body.string()).jsonObject }.getOrNull()
             if (response.code == 401) throw NuphosApi.Failure.Unauthorized
             if (!response.isSuccessful) {

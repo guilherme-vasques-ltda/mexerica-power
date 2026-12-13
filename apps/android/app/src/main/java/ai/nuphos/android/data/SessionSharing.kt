@@ -38,6 +38,7 @@ interface SharingTransport {
      * a request without it comes from a release that predates asking.
      */
     suspend fun invite(userId: String, grantComputerUse: Boolean): SessionAccess
+    suspend fun computerSharing(deviceId: String?): BoxSharing? = null
     suspend fun remove(userId: String): SessionAccess
 }
 
@@ -53,6 +54,8 @@ class SessionSharingApi(private val token: String, private val team: String, ses
     override suspend fun members() = NuphosApi.teamMembers(token, team, includeRemoved = false)
     override suspend fun general(value: GeneralAccess) = access("PATCH", "access", JsonValue.obj("generalAccess" to JsonValue.Str(value.raw)))
     override suspend fun invite(userId: String, grantComputerUse: Boolean) = invite(listOf(userId), grantComputerUse)
+    override suspend fun computerSharing(deviceId: String?): BoxSharing? =
+        BoxMode.sharing(BoxApi(token, team).inventory(), deviceId)
     /** Several people in one request, as a new group chat brings in the ones picked for it. */
     suspend fun invite(userIds: List<String>, grantComputerUse: Boolean) = access("POST", "participants", JsonValue.obj(
         "userIds" to JsonValue.Arr(userIds.map { JsonValue.Str(it) }), "grantComputerUse" to JsonValue.Bool(grantComputerUse)))

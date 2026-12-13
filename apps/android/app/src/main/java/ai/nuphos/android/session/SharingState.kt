@@ -1,8 +1,10 @@
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.*
+import ai.nuphos.android.R
 import ai.nuphos.android.data.*
 import ai.nuphos.android.model.TeamMember
+import ai.nuphos.android.model.Words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -18,7 +20,7 @@ class SharingState(val transport: SharingTransport, private val owner: () -> Boo
     var pending by mutableStateOf<String?>(null); private set
     var added by mutableStateOf<TeamMember?>(null); private set
     /** An invite refused until it also gives this person use of the session's computer. */
-    data class NeedsComputer(val id: String, val name: String, val member: TeamMember?)
+    data class NeedsComputer(val id: String, val name: String, val member: TeamMember?, val computer: BoxSharing? = null)
     var needsComputer by mutableStateOf<NeedsComputer?>(null); private set
     var loading by mutableStateOf(false); private set
     val editable get() = canManage && access != null && pending == null && !loading
@@ -79,12 +81,20 @@ class SharingState(val transport: SharingTransport, private val owner: () -> Boo
         if (!canInvite) return false
         pending = invite.id; error = null
         return try {
+            if (grantComputerUse && (invite.computer == null || readComputer(invite.computer.deviceId) != invite.computer || !canManage)) {
+                error = Words(R.string.box_not_available)
+                return false
+            }
             access = transport.invite(invite.id, grantComputerUse)
             invite.member?.let { added = it }
             true
         } catch (e: Exception) {
             e.rethrowCancellation()
-            if (!grantComputerUse && e.needsComputerUse) needsComputer = invite
+            if (!grantComputerUse && e is AgentChatApi.Conflict.Other && e.code == "computer_use_required") {
+                val computer = readComputer(e.computerId)
+                if (computer != null) needsComputer = invite.copy(computer = computer)
+                else error = Words(R.string.box_not_available)
+            }
             else error = e.message ?: "Couldn't update sharing."
             false
         } finally { pending = null }
@@ -93,7 +103,7 @@ class SharingState(val transport: SharingTransport, private val owner: () -> Boo
         val member = added ?: return
         if (change(member.id) { transport.remove(member.id) }) added = null
     }
-    /** The backend's answer while an invitee cannot use the session's computer yet. */
-    private val Exception.needsComputerUse get() = this is AgentChatApi.Conflict.Other && code == "computer_use_required"
+    private suspend fun readComputer(deviceId: String?): BoxSharing? =
+        try { transport.computerSharing(deviceId) } catch (e: Exception) { e.rethrowCancellation(); null }
     private fun Exception.rethrowCancellation() { if (this is CancellationException) throw this }
 }

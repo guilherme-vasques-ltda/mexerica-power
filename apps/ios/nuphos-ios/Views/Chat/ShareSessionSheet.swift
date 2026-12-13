@@ -3,9 +3,19 @@ import SwiftUI
 /// The backend refuses an invite with `computer_use_required` while an invitee
 /// cannot use the session's computer, until the invite confirms giving them `use` of it.
 enum ComputerUse {
-    static func needsConfirmation(_ error: Error) -> Bool {
-        if case AgentChatAPI.Conflict.other(code: "computer_use_required", _, _) = error { return true }
-        return false
+    struct Pending {
+        let id: String
+        let name: String
+        let computer: NewBox.Sharing
+        let teamName: String?
+        let account: String
+    }
+
+    static func resolve(deviceId: String?, token: String, teamId: String) async throws -> NewBox.Sharing? {
+        let data = try await AgentChatAPI.send("GET", "agent/devices", query: [URLQueryItem(name: "teamId", value: teamId)],
+                                               token: token, body: JSONValue?.none)
+        let inventory = try JSONDecoder().decode(NewBox.Inventory<AgentDevice>.self, from: data)
+        return NewBox.sharing(deviceId: deviceId, devices: inventory.devices.map { ($0.deviceId, $0.label, $0.box?.mode) })
     }
 }
 
@@ -17,13 +27,14 @@ struct ShareSessionSheet: View {
     let session: ChatSession
 
     @Environment(AuthSession.self) private var auth
+    @Environment(AgentStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
     @State private var access: SessionAccess?
     @State private var members: [TeamMember]?
     @State private var membersError: String?
     /// An invite refused until it also gives this person use of the session's computer.
-    @State private var needsComputer: (id: String, name: String)?
+    @State private var needsComputer: ComputerUse.Pending?
     @State private var search = ""
     /// What a request is changing: `access`, or a user id.
     @State private var pending: String?
@@ -64,7 +75,8 @@ struct ShareSessionSheet: View {
                 Text(error ?? "")
             }
             .computerUseConfirmation($needsComputer, message: "Adding this person to the task also gives them use of this computer. Continue?") {
-                invite($0, grantComputerUse: true)
+                guard store.token == $0.account else { return }
+                invite($0.id, name: $0.name, approvedComputer: $0.computer)
             }
             .task {
                 do { access = try await session.access("GET") } catch { if !Task.isCancelled { loadError = error.localizedDescription } }
@@ -170,15 +182,27 @@ struct ShareSessionSheet: View {
 
     /// Always says whether to give use of the computer: a request without it
     /// comes from a release that predates asking, and invites to read only.
-    private func invite(_ id: String, name: String = "", grantComputerUse: Bool = false) {
+    private func invite(_ id: String, name: String = "", approvedComputer: NewBox.Sharing? = nil) {
         struct Body: Encodable { let userIds: [String]; let grantComputerUse: Bool }
+        let account = store.token
         pending = id
         Task {
             defer { pending = nil }
             do {
-                access = try await session.access("POST", body: Body(userIds: [id], grantComputerUse: grantComputerUse))
-            } catch where !grantComputerUse && ComputerUse.needsConfirmation(error) {
-                needsComputer = (id, name)
+                if let approvedComputer {
+                    guard let fresh = try await ComputerUse.resolve(deviceId: approvedComputer.deviceId, token: account, teamId: session.teamId),
+                          fresh == approvedComputer, store.token == account, !Task.isCancelled,
+                          fresh.isolatedLabel == nil || store.selectedTeam?.id == session.teamId else { return }
+                }
+                access = try await session.access("POST", body: Body(userIds: [id], grantComputerUse: approvedComputer != nil))
+            } catch AgentChatAPI.Conflict.computerUseRequired(let deviceId, _) where approvedComputer == nil {
+                if let computer = try? await ComputerUse.resolve(deviceId: deviceId, token: account, teamId: session.teamId),
+                   store.token == account, !Task.isCancelled {
+                    let teamName = store.selectedTeam.flatMap { $0.id == session.teamId ? $0.name : nil }
+                    needsComputer = .init(id: id, name: name, computer: computer, teamName: teamName, account: account)
+                } else {
+                    self.error = String(localized: "Try again")
+                }
             } catch {
                 self.error = error.localizedDescription
             }
@@ -236,14 +260,22 @@ struct InviteRows: View {
 extension View {
     /// Asks before an invite refused with `computer_use_required` is sent again giving use of the computer.
     func computerUseConfirmation(
-        _ person: Binding<(id: String, name: String)?>, message: LocalizedStringKey, confirm: @escaping (String) -> Void
+        _ person: Binding<ComputerUse.Pending?>, message: LocalizedStringKey, confirm: @escaping (ComputerUse.Pending) -> Void
     ) -> some View {
         alert("Also give use of this computer?", isPresented: Binding(get: { person.wrappedValue != nil }, set: { if !$0 { person.wrappedValue = nil } }),
               presenting: person.wrappedValue) { person in
-            Button("Continue") { confirm(person.id) }
+            if person.computer.isolatedLabel == nil || person.teamName?.isEmpty == false {
+                Button("Continue") { confirm(person) }
+            }
             Button("Cancel", role: .cancel) {}
-        } message: { _ in
-            Text(message)
+        } message: { person in
+            if let box = person.computer.isolatedLabel {
+                Text(message)
+                    + Text(verbatim: "\n\n" + [box, person.teamName, person.name].compactMap { $0 }.joined(separator: " · ") + "\n\n")
+                    + Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary.")
+            } else {
+                Text(message)
+            }
         }
     }
 }
