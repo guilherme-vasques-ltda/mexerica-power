@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
@@ -6,7 +6,8 @@ import { ObjectId } from 'mongodb'
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { runGestaoCommand } from './operator-command'
-import { findActiveOperator, gestaoOperators } from './operators'
+import { authorizeGestao } from './authorize'
+import { findActiveOperator, gestaoOperators, grantOperator } from './operators'
 import {
   SESSION_IDLE_MS,
   SESSION_MAX_MS,
@@ -135,5 +136,29 @@ describe.skipIf(!mongoEnabled)('management area sessions', () => {
         NOW,
       ),
     ).rejects.toThrow('No live account')
+  })
+
+  test('a request refused for want of a grant keeps no session alive; an allowed one does', async () => {
+    const { token } = await startGestaoSession(bruno.toHexString(), NOW, NOW)
+    const later = plus(10 * 60_000)
+    const seen = async () =>
+      (
+        await gestaoSessions().findOne({
+          tokenHash: createHash('sha256').update(token).digest('hex'),
+        })
+      )?.lastSeenAt
+
+    await deletions().deleteMany({ _id: bruno.toHexString() })
+    expect((await authorizeGestao(token, later)).ok).toBe(false)
+    expect(await seen()).toEqual(NOW)
+    await grantOperator({
+      userId: bruno.toHexString(),
+      role: 'viewer',
+      grantedBy: 'server',
+      expiresAt: plus(86_400_000),
+      now: NOW,
+    })
+    expect((await authorizeGestao(token, later)).ok).toBe(true)
+    expect(await seen()).toEqual(later)
   })
 })

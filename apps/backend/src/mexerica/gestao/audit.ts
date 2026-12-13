@@ -41,6 +41,9 @@ function ensureIndexes(): Promise<unknown> {
       { expireAfterSeconds: GESTAO_AUDIT_RETENTION_DAYS * 86_400 },
     ),
     gestaoAudit().createIndex({ 'target.kind': 1, 'target.id': 1 }, { sparse: true }),
+    // The trail's filters, newest first.
+    gestaoAudit().createIndex({ operatorId: 1, _id: -1 }),
+    gestaoAudit().createIndex({ action: 1, _id: -1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error

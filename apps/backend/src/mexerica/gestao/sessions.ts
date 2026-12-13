@@ -98,10 +98,16 @@ export async function findGestaoSession(
   ])
 
   if (!user || deletion) return null
-  await gestaoSessions().updateOne({ _id: row._id }, { $set: { lastSeenAt: now } })
 
   return { id: row._id.toHexString(), userId: row.userId, passkeyAt: row.passkeyAt }
 }
+
+/** Counts as use only once the grant was checked too, so a refused request keeps no session alive. */
+export const touchGestaoSession = (id: string, now = new Date()) =>
+  gestaoSessions().updateOne(
+    { _id: new ObjectId(id), endedAt: { $exists: false } },
+    { $set: { lastSeenAt: now } },
+  )
 
 export async function endGestaoSession(token: string | undefined, now = new Date()) {
   if (!token || !TOKEN.test(token)) return false

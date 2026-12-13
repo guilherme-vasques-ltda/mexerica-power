@@ -143,9 +143,9 @@ describe('the access record', () => {
   })
 })
 
-describe('reads by id share the search limit', () => {
+describe('reads by id have a limit of their own', () => {
   test('an operator cannot walk account → team → members without a brake', async () => {
-    const { app, entries } = setup({ data, searchesPer10Minutes: 2 })
+    const { app, entries } = setup({ data, readsPer10Minutes: 2 })
     const statuses = []
 
     for (const path of ['/v1/accounts/read', '/v1/teams/read', '/v1/accounts/read'])
