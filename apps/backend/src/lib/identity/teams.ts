@@ -2,6 +2,7 @@ import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { mapTeam, mapUser, teams, users } from '@/lib/identity/shared'
 import { inTokenTeamScope } from '@/lib/identity/token-team-scope'
+import { guardTeamJoin } from '@/mexerica/plugins/private-bots'
 
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
 import type {
@@ -173,6 +174,8 @@ export async function addUserToTeam(
   })
 
   if (!user) return false
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardTeamJoin(teamId)
 
   const filter: Filter<NuphosTeamDoc> = {
     _id: teamObjectId,

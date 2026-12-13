@@ -4,6 +4,7 @@ import {
   parseAutopilotDiagnose,
   parseAutopilotProposals,
   parseAutopilotSend,
+  parseAutopilotSettings,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -12,6 +13,7 @@ import {
 import type {
   AutonomyDecision,
   AutonomyRule,
+  AutopilotSettingsPatch,
   BergaOperation,
   BriefPreferences,
   ProposalAnswer,
@@ -43,6 +45,7 @@ export type BergaCapabilities = {
   berga: boolean
   autopilot: boolean
   autopilotAssisted: boolean
+  autopilotSchedule: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -52,6 +55,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       berga?: unknown
       autopilot?: unknown
       autopilotAssisted?: unknown
+      autopilotSchedule?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
@@ -60,10 +64,11 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       berga,
       autopilot,
       autopilotAssisted: autopilot && value.autopilotAssisted === 1,
+      autopilotSchedule: autopilot && value.autopilotSchedule === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
-      return { berga: false, autopilot: false, autopilotAssisted: false }
+      return { berga: false, autopilot: false, autopilotAssisted: false, autopilotSchedule: false }
     throw error
   }
 }
@@ -195,3 +200,9 @@ export async function readAutopilotAudit(teamId: string) {
     throw error
   }
 }
+
+export const readAutopilotSettings = async (teamId: string) =>
+  parseAutopilotSettings(await request(teamId, { kind: 'autopilotSettings' }))
+
+export const saveAutopilotSettings = async (teamId: string, settings: AutopilotSettingsPatch) =>
+  parseAutopilotSettings(await request(teamId, { kind: 'autopilotSetSettings', settings }))

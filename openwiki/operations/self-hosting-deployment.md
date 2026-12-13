@@ -13,8 +13,12 @@ sources:
     resource: repo://apps/backend/bin/nuphos-admin
   - id: openwiki-source-9cbadc6dcb63392414974201
     resource: repo://apps/backend/src/config.ts
+  - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
+    resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
@@ -144,6 +148,11 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+`MEXERICA_BERGA_AUTOPILOT_SCHEDULER` defaults to true. This permits the
+[Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
+to run, but automatic checks remain off until a person opts in for a team.
+Set the switch to false to prevent the backend from starting the timer.
 
 For [development plugins](../backend/integrations-and-credentials.md#development-plugins),
 the overlay forwards two comma-separated lists. `MEXERICA_CODING_PLUGIN_TEAMS`

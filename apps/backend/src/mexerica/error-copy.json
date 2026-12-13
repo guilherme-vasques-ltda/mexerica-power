@@ -402,6 +402,45 @@
       "th": "พยายามเชื่อมต่อบริการหลายครั้งเกินไป รอหนึ่งนาทีแล้วลองอีกครั้ง",
       "zh-Hans": "连接服务的尝试次数过多。请等待一分钟后再试。",
       "zh-Hant": "連接服務的嘗試次數過多。請等待一分鐘後再試。"
+    },
+    "plugin_private_bot": {
+      "match": "exact",
+      "en": "This Bot read Mexerica Plugins data and talks only with the person who created it. Use another Bot here.",
+      "pt-BR": "Este Bot já leu dados dos Mexerica Plugins e só conversa com quem o criou. Use outro Bot aqui.",
+      "es": "Este Bot ya leyó datos de Mexerica Plugins y solo conversa con quien lo creó. Usa otro Bot aquí.",
+      "fr": "Ce Bot a lu des données de Mexerica Plugins et ne parle qu'avec la personne qui l'a créé. Utilisez un autre Bot ici.",
+      "id": "Bot ini sudah membaca data Mexerica Plugins dan hanya berbicara dengan orang yang membuatnya. Gunakan Bot lain di sini.",
+      "ja": "この Bot は Mexerica Plugins のデータを読んだため、作成した人とだけ会話します。ここでは別の Bot を使ってください。",
+      "ko": "이 Bot은 Mexerica Plugins 데이터를 읽었기 때문에 만든 사람과만 대화합니다. 여기서는 다른 Bot을 사용하세요.",
+      "th": "Bot นี้อ่านข้อมูลจาก Mexerica Plugins แล้ว จึงคุยได้เฉพาะกับผู้สร้าง ใช้ Bot อื่นที่นี่",
+      "zh-Hans": "此 Bot 已读取 Mexerica Plugins 数据，只与创建它的人对话。请在这里使用其他 Bot。",
+      "zh-Hant": "此 Bot 已讀取 Mexerica Plugins 資料，只與建立它的人對話。請在這裡使用其他 Bot。"
+    },
+    "plugin_team_join_blocked": {
+      "match": "exact",
+      "en": "This team cannot take new members right now. The team owner was told what to do.",
+      "pt-BR": "Esta equipe não pode receber novos membros agora. O dono da equipe foi avisado do que fazer.",
+      "es": "Este equipo no puede recibir nuevos miembros ahora. Se avisó al propietario del equipo qué hacer.",
+      "fr": "Cette équipe ne peut pas accueillir de nouveaux membres pour le moment. Le propriétaire de l'équipe a été prévenu.",
+      "id": "Tim ini belum bisa menerima anggota baru. Pemilik tim sudah diberi tahu apa yang perlu dilakukan.",
+      "ja": "このチームは現在、新しいメンバーを受け入れられません。チームのオーナーに対応方法を伝えました。",
+      "ko": "이 팀은 지금 새 멤버를 받을 수 없습니다. 팀 소유자에게 해야 할 일을 알렸습니다.",
+      "th": "ทีมนี้ยังรับสมาชิกใหม่ไม่ได้ในขณะนี้ แจ้งเจ้าของทีมแล้วว่าต้องทำอย่างไร",
+      "zh-Hans": "此团队目前无法接收新成员。已告知团队所有者该怎么做。",
+      "zh-Hant": "此團隊目前無法接收新成員。已告知團隊擁有者該怎麼做。"
+    },
+    "plugin_team_invite_blocked": {
+      "match": "exact",
+      "en": "Rooms open to the whole team have a Bot that read Mexerica Plugins data, so a new member could not join. Before inviting, limit those rooms to invited people, or remove that Bot from them.",
+      "pt-BR": "Há salas abertas para toda a equipe com um Bot que já leu dados dos Mexerica Plugins, e por isso a pessoa nova não conseguiria entrar. Antes de convidar, deixe essas salas só para convidados ou tire esse Bot delas.",
+      "es": "Hay salas abiertas a todo el equipo con un Bot que ya leyó datos de Mexerica Plugins, así que la persona nueva no podría entrar. Antes de invitar, deja esas salas solo para invitados o quita ese Bot de ellas.",
+      "fr": "Des salons ouverts à toute l'équipe contiennent un Bot qui a lu des données de Mexerica Plugins : la nouvelle personne ne pourrait pas rejoindre l'équipe. Avant d'inviter, réservez ces salons aux personnes invitées ou retirez-en ce Bot.",
+      "id": "Ada ruang yang terbuka untuk seluruh tim dengan Bot yang sudah membaca data Mexerica Plugins, jadi anggota baru tidak bisa bergabung. Sebelum mengundang, batasi ruang itu untuk orang yang diundang atau keluarkan Bot tersebut.",
+      "ja": "チーム全体に公開されたルームに Mexerica Plugins のデータを読んだ Bot がいるため、新しいメンバーは参加できません。招待する前に、それらのルームを招待者のみにするか、その Bot をルームから外してください。",
+      "ko": "팀 전체에 열린 방에 Mexerica Plugins 데이터를 읽은 Bot이 있어 새 멤버가 들어올 수 없습니다. 초대하기 전에 그 방을 초대된 사람만 볼 수 있게 하거나 그 Bot을 방에서 빼세요.",
+      "th": "มีห้องที่เปิดให้ทั้งทีมซึ่งมี Bot ที่อ่านข้อมูลจาก Mexerica Plugins แล้ว สมาชิกใหม่จึงเข้าร่วมไม่ได้ ก่อนเชิญ ให้จำกัดห้องเหล่านั้นไว้เฉพาะผู้ได้รับเชิญ หรือเอา Bot นั้นออกจากห้อง",
+      "zh-Hans": "有对整个团队开放的房间中有一个已读取 Mexerica Plugins 数据的 Bot，新成员因此无法加入。邀请前，请将这些房间限制为仅受邀者可见，或将该 Bot 移出房间。",
+      "zh-Hant": "有對整個團隊開放的房間中有一個已讀取 Mexerica Plugins 資料的 Bot，新成員因此無法加入。邀請前，請將這些房間限制為僅受邀者可見，或將該 Bot 移出房間。"
     }
   },
   "forbiddenRoles": {

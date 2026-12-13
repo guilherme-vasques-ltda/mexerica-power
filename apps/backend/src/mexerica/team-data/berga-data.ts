@@ -40,5 +40,9 @@ export const BERGA_TEAM_DATA: TeamDataEntry[] = [
     'mexerica_berga_autopilot_audit',
     'Private stalled-task delivery attempts, outcomes and reasons',
   ),
+  personal(
+    'mexerica_berga_autopilot_settings',
+    'Private stalled-task scheduled check preferences and daily budgets',
+  ),
   ...BERGA_ROUTING_TEAM_DATA,
 ]

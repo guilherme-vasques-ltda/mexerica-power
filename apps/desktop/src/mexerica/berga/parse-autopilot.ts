@@ -4,8 +4,12 @@ import {
   AUTOPILOT_AUDIT_OUTCOMES,
   AUTOPILOT_CONFIDENCES,
   AUTOPILOT_DELIVERY_MODES,
+  AUTOPILOT_INTERVAL_OPTIONS,
+  AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
+  AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
   AUTOPILOT_PROPOSAL_ID,
   AUTOPILOT_REASON_CODES,
+  AUTOPILOT_SKIP_REASONS,
   AUTOPILOT_VERDICTS,
 } from './types.ts'
 
@@ -15,6 +19,7 @@ import type {
   AutopilotDiagnoseResult,
   AutopilotProposal,
   AutopilotSendResult,
+  AutopilotSettings,
 } from './types.ts'
 
 function nonNegativeInt(value: unknown): number {
@@ -121,4 +126,66 @@ export function parseAutopilotAudit(raw: unknown): AutopilotAuditEntry[] {
   if (!isRaw(raw) || !Array.isArray(raw.entries)) throw new Error('Invalid autopilot audit')
 
   return list(raw.entries).map(parseAuditEntry).filter(present)
+}
+
+const INVALID_SETTINGS = 'Invalid autopilot settings'
+
+function parseDailyScanLimit(value: unknown): number {
+  if (
+    typeof value !== 'number' ||
+    !Number.isSafeInteger(value) ||
+    value < AUTOPILOT_MIN_DAILY_SCAN_LIMIT ||
+    value > AUTOPILOT_MAX_DAILY_SCAN_LIMIT
+  )
+    throw new Error(INVALID_SETTINGS)
+
+  return value
+}
+
+function parseScheduleOptionalMeta(
+  raw: Raw,
+): Pick<AutopilotSettings, 'nextScanAt' | 'lastScanAt' | 'lastSkipReason' | 'lastSkipAt'> {
+  const nextScanAt = nonEmpty(raw.nextScanAt)
+  const lastScanAt = nonEmpty(raw.lastScanAt)
+  const lastSkipReason = AUTOPILOT_SKIP_REASONS.find((entry) => entry === raw.lastSkipReason)
+  const lastSkipAt = nonEmpty(raw.lastSkipAt)
+
+  return {
+    ...(nextScanAt ? { nextScanAt } : {}),
+    ...(lastScanAt ? { lastScanAt } : {}),
+    ...(lastSkipReason ? { lastSkipReason } : {}),
+    ...(lastSkipAt ? { lastSkipAt } : {}),
+  }
+}
+
+export function parseAutopilotSettings(raw: unknown): AutopilotSettings {
+  if (!isRaw(raw) || typeof raw.scheduleEnabled !== 'boolean' || typeof raw.paused !== 'boolean')
+    throw new Error(INVALID_SETTINGS)
+  const intervalMinutes = AUTOPILOT_INTERVAL_OPTIONS.find((entry) => entry === raw.intervalMinutes)
+
+  if (!intervalMinutes) throw new Error(INVALID_SETTINGS)
+  const dailyScanLimit = parseDailyScanLimit(raw.dailyScanLimit)
+  const { revision } = raw
+
+  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+    throw new Error(INVALID_SETTINGS)
+  const scansToday = nonNegativeInt(raw.scansToday)
+  const remaining = raw.scansRemainingToday
+  const scansRemainingToday =
+    typeof remaining === 'number' && Number.isSafeInteger(remaining) && remaining >= 0
+      ? remaining
+      : Math.max(0, dailyScanLimit - scansToday)
+
+  return {
+    scheduleEnabled: raw.scheduleEnabled,
+    paused: raw.paused,
+    intervalMinutes,
+    dailyScanLimit,
+    scansToday,
+    scansRemainingToday,
+    revision,
+    quietNow: raw.quietNow === true,
+    focusNow: raw.focusNow === true,
+    ...parseScheduleOptionalMeta(raw),
+  }
 }
