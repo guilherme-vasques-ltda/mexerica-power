@@ -2,6 +2,7 @@
 import { spawn } from 'node:child_process'
 
 import { localExecShell } from '../localExecShell.ts'
+import { maskVaultValues } from '../mexerica/vault-masks.ts'
 import { resolveShellEnv } from '../shell-env.ts'
 
 import type { ChildProcess } from 'node:child_process'
@@ -83,7 +84,11 @@ export function runLocalCommand(
     child?.stderr?.destroy()
     const extra = exitNote ? (stderr && !stderr.endsWith('\n') ? '\n' : '') + exitNote : ''
 
-    resolveResult({ stdout, stderr: stderr + extra, exitCode })
+    resolveResult({
+      stdout: maskVaultValues(stdout),
+      stderr: maskVaultValues(stderr + extra),
+      exitCode,
+    })
   }
 
   const killTree = (signal: NodeJS.Signals) => {
