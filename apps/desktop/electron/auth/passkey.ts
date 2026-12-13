@@ -17,11 +17,12 @@ import {
 } from './passkey-ceremony.ts'
 
 /**
- * Runs a passkey ceremony in the system browser. Passkeys belong to nuphos.ai,
- * which this app cannot claim as its relying party, so nuphos.ai/passkey runs
- * `navigator.credentials` with the backend's options and sends the answer back
- * to a loopback listener here. The answer is only good for the challenge in
- * `options`, on this app's own request to the backend.
+ * Runs a passkey ceremony in the system browser. The passkeys belong to this
+ * product's domain, which the app cannot claim as its relying party, so the
+ * product's own /passkey page runs `navigator.credentials` with the backend's
+ * options and sends the answer back to a loopback listener here. The answer is
+ * only good for the challenge in `options`, on this app's own request to the
+ * backend.
  */
 export async function runPasskeyCeremony(
   mode: 'get' | 'create',
