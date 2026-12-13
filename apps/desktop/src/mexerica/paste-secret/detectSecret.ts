@@ -12,7 +12,7 @@ const KNOWN: readonly { pattern: RegExp; name: string }[] = [
   },
   { pattern: /\bsk-ant-[A-Za-z0-9_-]{20,200}/, name: 'ANTHROPIC_API_KEY' },
   { pattern: /\bsk-[A-Za-z0-9_-]{20,200}/, name: 'OPENAI_API_KEY' },
-  { pattern: /\bgithub_pat_[A-Za-z0-9_]{40,120}/, name: 'GITHUB_TOKEN' },
+  { pattern: /\bgithub_pat_\w{40,120}/, name: 'GITHUB_TOKEN' },
   { pattern: /\bgh[pousr]_[A-Za-z0-9]{30,80}/, name: 'GITHUB_TOKEN' },
   { pattern: /\bglpat-[A-Za-z0-9_-]{20,80}/, name: 'GITLAB_TOKEN' },
   { pattern: /\bxox[abprs]-[A-Za-z0-9-]{10,200}/, name: 'SLACK_TOKEN' },
@@ -70,7 +70,7 @@ export function detectSecret(text: string): DetectedSecret | null {
  * when the value is split across the editor's markup, and the draft is left as it was.
  */
 export function replaceInEditor(root: Node, value: string, name: string): boolean {
-  const walker = root.ownerDocument!.createTreeWalker(root, 4)
+  const walker = (root.ownerDocument ?? (root as Document)).createTreeWalker(root, 4)
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.nodeValue ?? ''
