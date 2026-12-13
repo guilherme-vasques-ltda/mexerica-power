@@ -106,3 +106,43 @@ export function visiblePlans(plans: Plan[], history: boolean) {
     return true
   })
 }
+
+/** Only a plan waiting for the person stays above the composer; the rest belong to the chat. */
+export const pinnedPlan = (plan: Plan) => plan.state === 'draft'
+
+const statusOrder: Plan['steps'][number]['status'][] = [
+  'failed',
+  'unknown',
+  'waiting',
+  'running',
+  'sending',
+  'queued',
+  'draft',
+  'stopped',
+  'completed',
+  'cancelled',
+]
+
+/** One state for a whole plan: the step that most needs attention. */
+export function planStatus(plan: Plan): Plan['steps'][number]['status'] {
+  if (plan.state === 'cancelled') return 'cancelled'
+
+  return plan.steps.reduce<Plan['steps'][number]['status']>(
+    (worst, step) =>
+      statusOrder.indexOf(step.status) < statusOrder.indexOf(worst) ? step.status : worst,
+    'cancelled',
+  )
+}
+
+/** Service names only: a step label carries project and account IDs for the details. */
+export function planServices(plan: Plan) {
+  const names = plan.steps.map((step) => {
+    const provider = step.label.split(' · ')[0] as keyof typeof providerNames
+
+    return step.destination === 'local' || !Object.hasOwn(providerNames, provider)
+      ? 'Mexerica'
+      : providerNames[provider]
+  })
+
+  return [...new Set(names)].join(', ')
+}
