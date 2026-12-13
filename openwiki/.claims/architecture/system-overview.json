@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/index-app.ts",
-          "version": "repo-file-v1:sha256:3520beaecb3d6d099184d59adf5d4b56614f25c05521b4f39caaa6e4bde06b19"
+          "version": "repo-file-v1:sha256:8f824e2639728326aff36099bd45c4a563e8c45dc183a043b2d1ed4339fa71d4"
         }
       ]
     },
@@ -28,11 +28,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L39-L44",
-          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhiMzYwMTc0NTM0MTQxODFiOGMwZWUwOWFhMDA2OTg0ZDY4NzY3MWZkZDM0YjNlN2VjOTc3YzhkMzY2ZWM4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
+          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEyYjJkNWU3N2RkN2Q4MmU5OWQzODMzYjRmNmVhM2Q3NjdiY2M3YTIyYjZjMjg3MWQzYmU3ZTMxNDQ2MTJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
-          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
         },
         {
           "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L72-L82",
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:c8d4a634e3ebdaaaec4a8392e1d2cb37deeea66dc25651d8a716aaa7eb3e5eae"
+          "version": "repo-file-v1:sha256:2d528849918429c544cc933e9d78de8dea576a2d7f08f5518856276de8b864bb"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
