@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
+import { readableRefText } from '../../mexerica/entity-refs/text.ts'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata.ts'
 
 import type { AgentMessageReply, AgentPersistedMessage } from '../../api/agent-types'
@@ -22,7 +24,10 @@ export function replyTo(message: AgentPersistedMessage): AgentMessageReply | nul
     ? {
         id: message.id,
         authorName: sender.displayName,
-        text: Array.from(textOf(message).trim()).slice(0, 200).join('') || t('File'),
+        text:
+          Array.from(readableRefText(textOf(message)).trim())
+            .slice(0, 200)
+            .join('') || t('File'),
       }
     : null
 }
