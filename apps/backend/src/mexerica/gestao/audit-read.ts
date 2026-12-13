@@ -15,7 +15,18 @@ export type GestaoAuditFilter = {
   to?: Date
 }
 
-export type GestaoAuditView = Omit<GestaoAuditEntry, '_id' | 'at'> & { id: string; at: string }
+export type GestaoAuditView = Pick<
+  GestaoAuditEntry,
+  | 'correlationId'
+  | 'operatorId'
+  | 'role'
+  | 'action'
+  | 'outcome'
+  | 'reason'
+  | 'target'
+  | 'targetErased'
+  | 'termHmac'
+> & { id: string; at: string }
 
 export type GestaoAuditPage = { entries: GestaoAuditView[]; nextCursor: string | null }
 
@@ -48,10 +59,19 @@ export async function readGestaoAudit(
   const shown = rows.slice(0, limit)
 
   return {
-    entries: shown.map(({ _id, at: when, ...entry }) => ({
-      ...entry,
-      id: (_id as ObjectId).toHexString(),
-      at: when.toISOString(),
+    // A closed list of fields: one added to the record later is not shown until it is chosen here.
+    entries: shown.map((row) => ({
+      id: (row._id as ObjectId).toHexString(),
+      at: row.at.toISOString(),
+      correlationId: row.correlationId,
+      operatorId: row.operatorId,
+      role: row.role,
+      action: row.action,
+      outcome: row.outcome,
+      ...(row.reason ? { reason: row.reason } : {}),
+      ...(row.target ? { target: { kind: row.target.kind, id: row.target.id } } : {}),
+      ...(row.targetErased ? { targetErased: true as const } : {}),
+      ...(row.termHmac ? { termHmac: row.termHmac } : {}),
     })),
     nextCursor:
       rows.length > limit

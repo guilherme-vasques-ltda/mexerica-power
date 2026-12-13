@@ -67,4 +67,28 @@ describe.skipIf(!mongoEnabled)('reading the access record', () => {
   test('a broken cursor is refused', async () => {
     await expect(readGestaoAudit({ before: 'nope' })).rejects.toThrow(RangeError)
   })
+
+  test('only the chosen fields leave, even if the record grows a new one', async () => {
+    await gestaoAudit().insertOne({
+      at: at(9),
+      correlationId: `${tag}-extra`,
+      operatorId: op,
+      role: 'owner',
+      action: 'overview.read',
+      outcome: 'allowed',
+      secretField: 'should-not-leave',
+    } as never)
+    const page = await readGestaoAudit({ filter: { operatorId: op }, limit: 1 })
+
+    expect(Object.keys(page.entries[0]!).sort()).toEqual([
+      'action',
+      'at',
+      'correlationId',
+      'id',
+      'operatorId',
+      'outcome',
+      'role',
+    ])
+    expect(JSON.stringify(page)).not.toContain('should-not-leave')
+  })
 })
