@@ -138,6 +138,9 @@ test('initial and renewed credentials only grant this turn on the tools endpoint
       result: { structuredContent: { messages: [{ index: 0, text: 'hello' }] } },
     })
     expect(await call(token, 'local_exec', {})).toMatchObject({ result: { isError: true } })
+    expect(await call(token, 'plugin_destinations', { label: 'List actions' })).toMatchObject({
+      result: { isError: true },
+    })
   }
 })
 

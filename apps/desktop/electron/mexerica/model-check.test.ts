@@ -136,6 +136,10 @@ test('only the window can confirm one generation, with cancel as the default on 
     assert.ok(detail.includes(input.model))
     assert.match(detail, /may charge/u)
     assert.match(appDialogHtml(prompt), /<button autofocus>Cancel<\/button>/u)
+    assert.match(
+      appDialogHtml({ ...prompt, cancelLabel: '<Back>' }),
+      /<button autofocus>&lt;Back&gt;<\/button>/u,
+    )
     assert.equal(prompt.confirmLabel, 'Run test')
   }
 })
