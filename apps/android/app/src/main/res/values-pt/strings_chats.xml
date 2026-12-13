@@ -111,4 +111,6 @@
     <string name="chats_loading">Carregando conversas…</string>
     <string name="chats_load_failed_title">Não foi possível carregar esta conversa</string>
     <string name="chats_empty_history">Ver mensagens anteriores com %1$s</string>
+    <string name="chats_bot_inbox_entry">Caixa de entrada, %1$d pendentes</string>
+    <string name="chats_working_open">Abrir tarefa</string>
 </resources>

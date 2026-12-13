@@ -293,6 +293,7 @@ export function Composer({
           </div>
         </div>
         {modelSession && !readOnly && <ChatContextStatus />}
+        {actions.secretDialog}
       </div>
     </div>
   )

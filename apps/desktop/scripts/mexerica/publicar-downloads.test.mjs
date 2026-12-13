@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, verify } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -142,6 +142,31 @@ test('a CLI release needs all four archives, each with a matching checksum', () 
   assert.throws(() => cliPlan(dir, '0.36.3', join(dir, 'install.sh')), /no \.sha256/u)
   writeFileSync(join(dir, `${linux}.sha256`), 'deadbeef  x\n')
   assert.throws(() => cliPlan(dir, '0.36.3', join(dir, 'install.sh')), /does not match/u)
+})
+
+test('the local runtime beside a CLI release goes up with its checksum signed for that version', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  const raw = publicKey.export({ type: 'spki', format: 'der' }).subarray(12).toString('base64')
+  const dir = cliRelease()
+  const runtime = 'nuphos-agent-linux-x64.tar.gz'
+
+  writeFileSync(join(dir, runtime), 'runtime')
+  writeFileSync(join(dir, `${runtime}.sha256`), `${sha256('runtime')}  ${runtime}\n`)
+  const plan = withSignatures(cliPlan(dir, '0.39.1', join(dir, 'install.sh')), privateKey, raw)
+  const file = (key) => plan.files.find((f) => f.key === key)
+  // The name the CLI checks the signature for (apps/cli/src/agent.rs, runtime_checksum).
+  const key = `cli/v0.39.1/${runtime}.sha256`
+
+  assert.ok(file(`cli/v0.39.1/${runtime}`))
+  assert.ok(
+    verify(
+      null,
+      signedMessage(key, file(key).bytes),
+      publicKeyOf(raw),
+      Buffer.from(String(file(`${key}.sig`).bytes), 'base64'),
+    ),
+  )
+  rmSync(dir, { recursive: true, force: true })
 })
 
 test('every file that announces a release goes up with its signatures', () => {
@@ -424,4 +449,16 @@ test('the WhatsApp bridge component is published under its pinned version', () =
     () => whatsappBridgePin('export const WHATSAPP_BRIDGE_VERSION = "0.1.0"\n'),
     /cannot read/u,
   )
+})
+
+test('the WhatsApp bridge pin is read from the app source as formatted', () => {
+  const source = readFileSync(
+    new URL('../../electron/mexerica/whatsapp-bridge-component.ts', import.meta.url),
+    'utf8',
+  )
+  const pin = whatsappBridgePin(source)
+
+  assert.match(pin.version, /^\d+\.\d+\.\d+$/u)
+  assert.match(pin.hostSha256, /^[a-f0-9]{64}$/u)
+  assert.match(pin.licenseSha256, /^[a-f0-9]{64}$/u)
 })

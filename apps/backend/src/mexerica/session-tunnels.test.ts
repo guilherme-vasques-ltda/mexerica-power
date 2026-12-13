@@ -312,6 +312,7 @@ test('a sign-in made while signing out everywhere is neither deleted nor closed'
   const made = new ObjectId()
   const heard: string[] = []
 
+  // Once: the sign-in lands between the read and the deletes, and later reads see it.
   afterFind = () => {
     afterFind = () => {}
     rows.push({ _id: made, userId: 'owner', expiresAt: later() })

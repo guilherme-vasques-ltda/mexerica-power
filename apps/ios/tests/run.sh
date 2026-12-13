@@ -11,13 +11,19 @@ bash tests/auth-session.sh
 
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
+# The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
+swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
+"$test_dir/mexerica-vault-card-tests"
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"
-swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
 # Which images the app fetches on its own, and which wait for a tap (MEP-479).
-swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
   nuphos-ios/Services/Chat/MarkdownImages.swift nuphos-ios/Services/Chat/Visualize.swift tests/ExternalImagePolicyTests.swift -o "$test_dir/external-image-policy-tests"
+# Catalog logos are SVG: what counts as one and the page that draws it (MEP-534).
+swiftc -parse-as-library nuphos-ios/Mexerica/SvgImage.swift tests/SvgImageTests.swift -o "$test_dir/svg-image-tests"
+"$test_dir/svg-image-tests"
 "$test_dir/external-image-policy-tests"
 # Connect your AI: which sign-in option and which runtime is a card (MEP-271).
 swiftc -parse-as-library nuphos-ios/Mexerica/ConnectAiCards.swift tests/support/LinuxLocalized.swift tests/ConnectAiCardsTests.swift -o "$test_dir/connect-ai-cards-tests"
@@ -163,7 +169,7 @@ chat_sources=(
   nuphos-ios/Views/Home/ComposerAttachment.swift \
   nuphos-ios/Views/Chat/VideoFrame.swift \
   nuphos-ios/Services/Chat/TransferFiles.swift \
-  nuphos-ios/Mexerica/RemoteImages.swift \
+  nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift \
   nuphos-ios/Services/AccountAPI.swift \
   nuphos-ios/Models/TeamMember.swift \
   nuphos-ios/Services/StepUp.swift \
@@ -200,8 +206,8 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   "${chat_sources[@]}" BotAvatars/BotWidgetSnapshot.swift NuphosWidgets/BotWidgetFeed.swift tests/BotWidgetFeedParityTests.swift -o "$test_dir/bot-widget-feed-parity-tests"
 "$test_dir/bot-widget-feed-parity-tests"
 
-# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, and a queued message taken back that a read in flight must not bring back, with what they name. Analytics and AuthSession are stand-ins in the tests.
-for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests QueueTakeBackTests; do
+# The share sheet suggesting only the listed Bots (#5840), the store and the session it keeps (#3525), a kept chat the list shows changed (#5791), the runtimes it reloads, a chat moved between them (#4214), a run over that the conversation still names (#5248), the archived read Retry repeats (#5470), a model picked during a reply that outlives the app (#5613), the pins a cold start shows before the favorites are read, a pinned Bot whose Task's only question is snoozed (#6646), and a queued message taken back that a read in flight must not bring back, with what they name. Analytics and AuthSession are stand-ins in the tests.
+for store_test in BotShareListingTests ChannelListCatchUpTests ChatReopenTests RuntimeReloadTests RuntimeMoveTests EndedRunTests RuntimePollTests ArchivedRetryTests PendingModelTests LaunchPinsTests PinStateSnoozeTests QueueTakeBackTests; do
 swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk/System/iOSSupport/System/Library/Frameworks" \
   -I "$macos_sdk/System/iOSSupport/usr/lib/swift" -L "$macos_sdk/System/iOSSupport/usr/lib/swift" -parse-as-library -default-isolation MainActor \
   "${chat_sources[@]}" \

@@ -23,9 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VpnKey
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.foundation.layout.Row
@@ -157,7 +154,7 @@ fun LoginScreen(
                                     Icon(when (provider) {
                                         NuphosWeb.Provider.Apple -> painterResource(R.drawable.login_apple)
                                         NuphosWeb.Provider.Google -> painterResource(R.drawable.login_google)
-                                        NuphosWeb.Provider.Oidc -> rememberVectorPainter(Icons.Outlined.VpnKey)
+                                        NuphosWeb.Provider.Oidc -> painterResource(R.drawable.composer_lucide_key_round)
                                     }, contentDescription = null, modifier = Modifier.size(when (provider) {
                                         NuphosWeb.Provider.Google -> 16.dp
                                         NuphosWeb.Provider.Oidc -> 20.dp

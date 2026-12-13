@@ -39,7 +39,10 @@ export function usePersonalConnectionNames(
   }
 }
 
-/** Team connections of one connector, from the shared space and the member's private space. */
+/**
+ * Team connections of one connector, from the shared space and the member's private space. Team
+ * MCP servers have their own names API, open only to administrators.
+ */
 export function useTeamConnectionNames(
   teamId: string,
   provider: string,
@@ -47,26 +50,14 @@ export function useTeamConnectionNames(
 ): Map<string, ConnectionNameEntry> | null {
   const targets = useMemo<ConnectionNameTarget[]>(
     () =>
-      connectionNameServices(provider).flatMap((service) => [
-        { kind: 'team', teamId, service, space: 'team' },
-        { kind: 'team', teamId, service, space: 'mine' },
-      ]),
+      provider === 'mcp'
+        ? [{ kind: 'mcp', teamId }]
+        : connectionNameServices(provider).flatMap((service) => [
+            { kind: 'team', teamId, service, space: 'team' },
+            { kind: 'team', teamId, service, space: 'mine' },
+          ]),
     [teamId, provider],
   )
 
   return useConnectionNames(teamId, targets, connectionIds)
-}
-
-/** Team MCP servers; the names API is only open to administrators. */
-export function useMcpConnectionNames(
-  teamId: string,
-  serverIds: readonly string[],
-  enabled: boolean,
-): Map<string, ConnectionNameEntry> | null {
-  const targets = useMemo<ConnectionNameTarget[]>(
-    () => (enabled ? [{ kind: 'mcp', teamId }] : []),
-    [enabled, teamId],
-  )
-
-  return useConnectionNames(teamId, targets, serverIds)
 }
