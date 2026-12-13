@@ -5,6 +5,8 @@ import { claimAgentRunForSession, conversationTurnInFlight } from '@/lib/agent/r
 import { listPendingPreviewWaits } from '@/lib/claude-code-preview/decision-waiter'
 import { AppError } from '@/lib/errors'
 
+import { ENGINE } from './report'
+
 import type { AgentConversation } from '@/lib/agent/db/shared'
 
 export const busy = () =>
@@ -12,7 +14,13 @@ export const busy = () =>
 
 type Work = Pick<
   AgentConversation,
-  'userId' | 'sessionId' | 'inputRequests' | 'claudeCodePreviewContext' | 'taskReport'
+  | 'userId'
+  | 'sessionId'
+  | 'agentRuntime'
+  | 'runtimeId'
+  | 'inputRequests'
+  | 'claudeCodePreviewContext'
+  | 'taskReport'
 >
 
 export function pendingWork(task: Work) {
@@ -45,6 +53,8 @@ async function tasks(bot: AgentConversation) {
           projection: {
             userId: 1,
             sessionId: 1,
+            agentRuntime: 1,
+            runtimeId: 1,
             inputRequests: 1,
             claudeCodePreviewContext: 1,
             taskReport: 1,
@@ -78,6 +88,7 @@ export async function whileIdle<T>(
   bot: AgentConversation,
   change: () => Promise<T>,
   deps = checks,
+  recover = false,
 ) {
   const releases: (() => void)[] = []
   const reserve = async (task: Work) => {
@@ -86,11 +97,14 @@ export async function whileIdle<T>(
 
     if (!release) throw busy()
     releases.push(release)
+    // The embedded host never holds permission waits. Its decision cards are
+    // stored in inputRequests, checked above even after the profile is gone.
+    const lost = recover && task.agentRuntime === ENGINE && task.runtimeId === bot.runtimeId
 
     if (
       (await deps.running(task.userId, task.sessionId)) ||
       (await deps.queued(task.userId, task.sessionId)) ||
-      (await deps.approvals(task.userId, task.sessionId)).length
+      (!lost && (await deps.approvals(task.userId, task.sessionId)).length)
     )
       throw busy()
   }

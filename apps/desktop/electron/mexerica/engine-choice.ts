@@ -49,14 +49,32 @@ async function capable(account: SignedIn) {
 const id = (value: unknown): value is string =>
   typeof value === 'string' && /^[\w-]{1,200}$/u.test(value)
 
-async function installed(account: SignedIn, team: string, runtimeId: string, source?: string) {
+async function installed(
+  account: SignedIn,
+  team: string,
+  runtimeId: string,
+  source?: string,
+  externalId?: string,
+) {
   if (!id(team) || !id(runtimeId)) throw unavailable()
   for (const wait of [0, 150, 300, 600, 1200, 2400]) {
     if (wait) await delay(wait, undefined, { signal: account.signal })
     stillCurrent(account)
-    const entry = (await listRuntimeInstances(team)).find((row) => row.id === runtimeId)
+    const catalog = await listRuntimeInstances(team)
+    const entry = catalog.find((row) => row.id === runtimeId)
+    const external = externalId ? catalog.find((row) => row.id === externalId) : undefined
 
     stillCurrent(account)
+    if (
+      externalId &&
+      (external?.provider !== 'opencode' ||
+        external.status !== 'active' ||
+        !external.local?.online ||
+        external.local.signedIn !== true ||
+        external.local.ownerUserId !== account.userId ||
+        external.local.instanceId !== source)
+    )
+      continue
     if (
       entry?.local?.online &&
       entry.local.signedIn === true &&
@@ -180,9 +198,11 @@ async function installExternal(account: SignedIn, team: string, from: string) {
     }
   })
 
-  await installed(account, team, from, source)
+  const target = `local_${account.userId}_${device}_opencode_${source}`
 
-  return `local_${account.userId}_${device}_opencode_${source}`
+  await installed(account, team, from, source, target)
+
+  return target
 }
 
 async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
@@ -193,6 +213,11 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
   const account = await agentAccount()
 
   if (!(await capable(account))) throw unavailable()
+  if (
+    input.recover &&
+    (!fromRuntimeId.includes('_mexerica-engine_') || !runtimeId.startsWith('local_'))
+  )
+    throw unavailable()
   let target = runtimeId
 
   if (target === 'embedded') {
@@ -207,7 +232,12 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
   return callJson(
     'POST',
     `/agent/bots/${encodeURIComponent(sessionId)}/engine`,
-    { teamId, fromRuntimeId, runtimeId: target },
+    {
+      teamId,
+      fromRuntimeId,
+      runtimeId: target,
+      ...(input.recover === true ? { recover: true } : {}),
+    },
     undefined,
     account,
   )

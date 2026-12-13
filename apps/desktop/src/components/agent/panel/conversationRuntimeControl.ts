@@ -205,7 +205,7 @@ export function useSessionRuntimeControl(c: SessionRuntimeContext): RuntimeContr
             })
         },
       }),
-      selectDisabled: moving || embedded,
+      selectDisabled: moving,
       quotas: runtimeQuotas,
       unavailable:
         !runtimeInstancesLoading && !runtimeInstancesError && current?.status !== 'active',

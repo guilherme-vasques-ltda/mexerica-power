@@ -59,9 +59,10 @@ export function requireEmbedded(target: RuntimeInstance, owner: string) {
 /** Moves are limited to the two installations that share this one connection. */
 export function chooseEngine(
   bot: AgentConversation,
-  source: RuntimeInstance,
+  source: RuntimeInstance | undefined,
   target: RuntimeInstance,
 ) {
+  if (!source) throw unavailable()
   const local = requireLiveTarget(target, bot.userId)
   const from = parseLocalRuntimeId(source.id)
 

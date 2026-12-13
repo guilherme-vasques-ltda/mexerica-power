@@ -107,6 +107,7 @@ test('ordinary moves cannot enter or leave an embedded Bot binding', async () =>
   })
 
   expect(current?.value?.provider).toBe(engine.provider)
+  expect(current?.selectDisabled).toBe(false)
   expect(current?.onSelect).toBeUndefined()
   expect(current?.confirm).toBeUndefined()
   expect(

@@ -142,3 +142,12 @@ test('a switch is app-only and cannot accept a command or path', async () => {
   expect((await post(move, 'run-token', url)).status).toBe(403)
   expect((await post({ ...move, path: 'other' }, 'app-token', url)).status).toBe(400)
 })
+
+test('recovery accepts only an explicit confirmation from the owner app', async () => {
+  const url = '/agent/bots/bot/engine'
+  const move = { teamId, runtimeId: id, fromRuntimeId: 'previous', recover: true }
+
+  expect((await post(move, 'run-token', url)).status).toBe(403)
+  expect((await post(move, 'app-token', url)).status).toBe(404)
+  expect((await post({ ...move, recover: 'true' }, 'app-token', url)).status).toBe(400)
+})

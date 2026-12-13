@@ -7,6 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { chooseEngine, unavailable } from './choice'
 import { busy, whileIdle } from './idle'
+import { recoverEngine } from './recovery'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
@@ -17,6 +18,7 @@ type Request = {
   teamId: string
   runtimeId: string
   fromRuntimeId: string
+  recover?: boolean
 }
 
 const store = {
@@ -32,7 +34,7 @@ function endpoints(instances: RuntimeInstance[], request: Request) {
   const source = instances.find((item) => item.id === request.fromRuntimeId)
   const target = instances.find((item) => item.id === request.runtimeId)
 
-  if (!source || !target) throw unavailable()
+  if (!target) throw unavailable()
 
   return { source, target }
 }
@@ -46,9 +48,11 @@ export async function switchEngine(request: Request, deps = store) {
   if (bot.runtimeId !== fromRuntimeId) throw busy()
   if (bot.workspace) throw unavailable()
 
-  return deps.idle(bot, async () => {
+  const change = async () => {
     const { source, target } = endpoints(await deps.catalog(teamId, userId, true), request)
-    const { selection, config, previous } = chooseEngine(bot, source, target)
+    const { selection, config, previous } = request.recover
+      ? recoverEngine(bot, source, target)
+      : chooseEngine(bot, source, target)
     const now = new Date()
     const oldUrl = bot.claudeCodePreview?.runtimeUrl
     const saved = await deps.write(
@@ -57,7 +61,7 @@ export async function switchEngine(request: Request, deps = store) {
         sessionId,
         userId,
         runtimeId: fromRuntimeId,
-        agentRuntime: source.provider,
+        agentRuntime: bot.agentRuntime,
         settingsRevision: bot.settingsRevision ?? { $exists: false },
         avatar: { $type: 'string' },
         kind: { $ne: 'channel' },
@@ -74,8 +78,8 @@ export async function switchEngine(request: Request, deps = store) {
       {
         $set: {
           ...selection,
-          mexericaPreviousEngine: previous,
-          initialSessionConfig: config,
+          ...(previous ? { mexericaPreviousEngine: previous } : {}),
+          ...(config ? { initialSessionConfig: config } : {}),
           runtimeMigration: {
             fromRuntimeId,
             toRuntimeId: target.id,
@@ -85,6 +89,8 @@ export async function switchEngine(request: Request, deps = store) {
         },
         ...(oldUrl ? { $addToSet: { previousRuntimeUrls: oldUrl } } : {}),
         $unset: {
+          ...(!previous ? { mexericaPreviousEngine: '' as const } : {}),
+          ...(!config ? { initialSessionConfig: '' as const } : {}),
           claudeCodePreview: '',
           claudeCodePreviewContext: '',
           runtimeFallback: '',
@@ -99,5 +105,7 @@ export async function switchEngine(request: Request, deps = store) {
     deps.close(teamId, sessionId)
 
     return selection
-  })
+  }
+
+  return deps.idle(bot, change, undefined, request.recover)
 }

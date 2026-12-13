@@ -13,6 +13,8 @@ let capabilities = 0
 let connects = 0
 let selected = ''
 let sourceInstanceId = ''
+let polls = 0
+let installing = false
 const posts: unknown[] = []
 const entry = () => ({
   id: runtimeId,
@@ -28,7 +30,15 @@ const entry = () => ({
 const linked = { card: 'other', instanceId, runtimeId: source }
 const declared = {
   engineCatalog: {
-    current: () => ({ profiles: [] }),
+    current: () => ({ profiles: installing ? [{ runtimeId, instanceId: 'engine-one' }] : [] }),
+    share: async (
+      id: string,
+      create: (row: { label: string; card: string }) => Promise<string>,
+    ) => {
+      assert.equal(id, 'engine-one')
+      sourceInstanceId = await create({ label: 'Demo', card: 'mexerica' })
+      return sourceInstanceId
+    },
     connect: (_setup: unknown, model: string, id: string) => {
       connects++
       selected = model
@@ -61,10 +71,35 @@ mock.module('../agent/http.ts', {
   },
 })
 mock.module('../atlas/boxes.ts', {
-  namedExports: { createDeviceAgent: assert.fail, removeDeviceAgent: assert.fail },
+  namedExports: {
+    createDeviceAgent: async () => {
+      assert.ok(installing)
+      return { instanceId, runtimeId: source }
+    },
+    removeDeviceAgent: assert.fail,
+  },
 })
 mock.module('../atlas/runtime-instances.ts', {
-  namedExports: { listRuntimeInstances: async () => [entry()] },
+  namedExports: {
+    listRuntimeInstances: async () =>
+      installing
+        ? [
+            entry(),
+            {
+              id: source,
+              provider: 'opencode',
+              status: 'active',
+              local: {
+                ownerUserId: 'owner',
+                deviceId: 'mac',
+                instanceId,
+                online: true,
+                signedIn: ++polls > 1,
+              },
+            },
+          ]
+        : [entry()],
+  },
 })
 mock.module('../main/device-identity.ts', {
   namedExports: { readDeviceIdentity: () => ({ deviceId: 'mac' }) },
@@ -110,4 +145,47 @@ test('card and managed defaults use the exact selection and only explicit accept
       body: { teamId: 'team', fromRuntimeId: source, runtimeId },
     },
   ])
+})
+
+test('recovery requests explicitly name a live destination and never install a fallback', async () => {
+  capabilities = 1
+  const body = {
+    teamId: 'team',
+    fromRuntimeId: runtimeId,
+    runtimeId: source,
+    recover: true as const,
+  }
+  const move = { ...body, sessionId: 'bot' }
+  const before = posts.length
+
+  await engineChannels['agent:engineChange'](event, move)
+  assert.deepEqual(posts.slice(before), [{ method: 'POST', path: '/agent/bots/bot/engine', body }])
+  await assert.rejects(
+    engineChannels['agent:engineChange'](event, { ...move, runtimeId: 'external' }),
+  )
+  assert.equal(posts.length, before + 1)
+})
+
+test('first-time OpenCode setup waits for both profiles before asking the server to move', async () => {
+  capabilities = 1
+  installing = true
+  const before = posts.length
+  try {
+    await engineChannels['agent:engineChange'](event, {
+      teamId: 'team',
+      sessionId: 'bot',
+      fromRuntimeId: runtimeId,
+      runtimeId: 'external',
+    })
+    assert.equal(polls, 2)
+    assert.deepEqual(posts.slice(before), [
+      {
+        method: 'POST',
+        path: '/agent/bots/bot/engine',
+        body: { teamId: 'team', fromRuntimeId: runtimeId, runtimeId: source },
+      },
+    ])
+  } finally {
+    installing = false
+  }
 })

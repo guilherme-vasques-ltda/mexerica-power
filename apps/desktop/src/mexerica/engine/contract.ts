@@ -28,6 +28,7 @@ export type EngineSetup = {
   value?: CustomProviderSaved & { apiKey?: string }
 }
 export type EngineSwitch = {
+  recover?: true
   model?: string
   teamId: string
   sessionId: string

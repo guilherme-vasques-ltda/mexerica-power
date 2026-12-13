@@ -13,6 +13,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { connectAiLinksQuery, useConnectAiCard } from '../connect-ai/state'
 
 import { otherEngine } from './choice'
+import { EngineRecovery } from './EngineRecovery'
 import { useEngineOffer } from './useEngineOffer'
 
 import type { EngineSwitch } from './contract'
@@ -23,11 +24,20 @@ type Props = {
   runtimeId: string
   model?: string
   owned: boolean
+  embeddedBot?: boolean
   disabled?: boolean
 }
 
-export function EngineChoice({ teamId, bot, runtimeId, model, owned, disabled }: Props) {
-  const { instances } = useRuntimeInstances(teamId)
+export function EngineChoice({
+  teamId,
+  bot,
+  runtimeId,
+  model,
+  owned,
+  disabled,
+  embeddedBot,
+}: Props) {
+  const { instances, loading, error } = useRuntimeInstances(teamId)
   const here = useThisComputer()
   const offer = useEngineOffer()
   const linked = useConnectAiCard(runtimeId)
@@ -37,24 +47,47 @@ export function EngineChoice({ teamId, bot, runtimeId, model, owned, disabled }:
       mutationFn: (input: EngineSwitch) => window.api.engineChange(input),
       onSuccess: () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.agentSessions(teamId) })
+        window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
+      },
+      onSettled: () => {
+        setPending(undefined)
         if (here)
           void queryClient.invalidateQueries({
             queryKey: connectAiLinksQuery(here.userId).queryKey,
           })
         void offer.refetch()
         window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
-        window.dispatchEvent(new Event('nuphos:conversation-runtime-moved'))
       },
       onError: (cause) =>
         toast.apiError(t('Could not switch engines'), cause, {
           fallback: t('Finish active tasks, approvals and routines before switching.'),
         }),
-      onSettled: () => setPending(undefined),
     },
     queryClient,
   )
   const active = instances.find((row) => row.id === runtimeId)
 
+  if (
+    embeddedBot &&
+    owned &&
+    !loading &&
+    !error &&
+    (!active || (active.local?.online && active.local.signedIn === false))
+  ) {
+    return (
+      <EngineRecovery
+        key={bot}
+        teamId={teamId}
+        bot={bot}
+        from={runtimeId}
+        choices={
+          offer.data && here ? instances.filter((row) => agentTier(row, here) === 'local') : []
+        }
+        disabled={disabled || change.isPending}
+        onRecover={(input) => change.mutateAsync(input)}
+      />
+    )
+  }
   if (!active?.local) return null
   const embedded = active.provider === 'mexerica-engine'
   const embeddedName = t('Mexerica Engine — included and tested')

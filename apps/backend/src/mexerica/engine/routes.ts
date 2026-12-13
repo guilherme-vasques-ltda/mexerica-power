@@ -33,6 +33,7 @@ const choice = z
     teamId: z.string().min(1).max(64),
     fromRuntimeId: address,
     runtimeId: address,
+    recover: z.literal(true).optional(),
   })
   .strict()
 

@@ -4,6 +4,7 @@ import { unavailable } from './bindings.ts'
 
 import type { EngineTool } from './turn.ts'
 
+const declined = 'Action declined. Check the request or choose another available action.'
 const channelId = { type: 'string', description: 'The current chat UUID.' }
 const maxLength = { title: 64, body: 8000, text: 20000, instructions: 500, option: 300 }
 const definitions = {
@@ -38,10 +39,14 @@ const definitions = {
 }
 
 type Fields = Record<string, unknown>
-export function fields(value: unknown): Fields {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw unavailable()
+function isFields(value: unknown): value is Fields {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
 
-  return value as Fields
+export function fields(value: unknown): Fields {
+  if (!isFields(value)) throw unavailable()
+
+  return value
 }
 
 function text(value: unknown, limit: number) {
@@ -76,7 +81,7 @@ function toolText(raw: unknown, credential: string) {
     reply.id !== 1 ||
     reply.jsonrpc !== '2.0' ||
     'error' in reply ||
-    result.isError ||
+    (result.isError !== undefined && typeof result.isError !== 'boolean') ||
     !Array.isArray(result.content) ||
     !result.content.length
   )
@@ -91,7 +96,8 @@ function toolText(raw: unknown, credential: string) {
     return item.text
   })
 
-  return parts.join('\n')
+  // Only a well-formed text refusal is recoverable. Never expose its details.
+  return result.isError ? declined : parts.join('\n')
 }
 
 // Only the identity from the signed-in host determines the origin. Ignore every proposed MCP server.
@@ -109,16 +115,16 @@ export function chatTools(server: string, env: Fields, token: () => string): Eng
       description,
       parameters: { type: 'object', properties, required, additionalProperties: false },
       async run(input: unknown, signal: AbortSignal) {
-        const args = fields(input)
-
-        if (
-          Object.keys(args).length !== required.length ||
-          !required.every((key) => Object.hasOwn(args, key) && validate(key, args[key]))
-        )
-          throw unavailable()
-
         signal.throwIfAborted()
         const credential = token()
+
+        if (
+          !isFields(input) ||
+          Object.keys(input).length !== required.length ||
+          !required.every((key) => Object.hasOwn(input, key) && validate(key, input[key]))
+        )
+          return declined
+
         const response = await fetch(url, {
           method: 'POST',
           headers: { authorization: `Bearer ${credential}`, 'content-type': 'application/json' },
@@ -128,7 +134,7 @@ export function chatTools(server: string, env: Fields, token: () => string): Eng
             jsonrpc: '2.0',
             id: 1,
             method: 'tools/call',
-            params: { name, arguments: args },
+            params: { name, arguments: input },
           }),
         })
 

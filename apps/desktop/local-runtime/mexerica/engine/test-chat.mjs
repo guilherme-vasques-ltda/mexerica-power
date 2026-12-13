@@ -50,6 +50,7 @@ async function chat(t, file, kind) {
   let credentials = fresh()
   let calls = 0
   let models = 0
+  let retries = 0
   let control, sessionId
   let failed
 
@@ -77,13 +78,28 @@ async function chat(t, file, kind) {
 
     if (req.url === '/agent-sessions/bot/teams/team/mcp-tools') {
       assert.ok(req.headers.authorization === 'Bearer ' + credentials.NUPHOS_TOKEN)
-      const name = Object.keys(actions)[calls++]
+      const name = Object.keys(actions)[calls]
       assert.deepEqual(body, {
         jsonrpc: '2.0',
         id: 1,
         method: 'tools/call',
         params: { name, arguments: actions[name] },
       })
+      if (kind === 'direct' && retries === 2 && !models) {
+        res.writeHead(200, { 'content-type': 'application/json' })
+        res.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            result: {
+              isError: true,
+              content: [{ type: 'text', text: 'internal refusal details' }],
+            },
+          }),
+        )
+        return
+      }
+      calls++
       if (calls === 1) {
         const next = fresh()
         await control.get('_openab/session/credentials', {
@@ -117,6 +133,16 @@ async function chat(t, file, kind) {
       body.tools.map((tool) => tool.name ?? tool.function.name),
       Object.keys(actions),
     )
+    if (kind === 'direct' && !models) {
+      // A malformed argument and a declined call must both leave this turn usable.
+      assert.ok(!raw.includes('internal refusal details'))
+      assert.equal(raw.split('Action declined.').length - 1, retries)
+      if (retries < 2) {
+        const input = retries === 0 ? { channelId: 'invalid' } : actions.channel_read
+        retries++
+        return speak(res, anth, 'channel_read', false, input)
+      }
+    }
     if (models > 0) assert.ok(raw.includes('accepted-' + Object.keys(actions)[models - 1]))
     const action = Object.keys(actions)[models++]
     await speak(res, anth, action, false, actions[action])

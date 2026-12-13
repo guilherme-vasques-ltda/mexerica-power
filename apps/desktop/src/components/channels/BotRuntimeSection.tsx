@@ -46,7 +46,7 @@ export function BotRuntimeSection({
   const card = useConnectAiCard(listed?.runtimeId)
 
   const runtimeId = runtime?.value?.id ?? listed?.runtimeId
-  if (owned && !runtime) return null
+  if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
     <SummarySection title={t('Runtime')}>
@@ -73,6 +73,7 @@ export function BotRuntimeSection({
             bot={bot}
             runtimeId={runtimeId}
             owned={owned}
+            embeddedBot={provider === 'mexerica-engine'}
             disabled={runtime?.selectDisabled || model.saving}
             model={model.data?.options.find((option) => option.kind === 'model')?.currentValue}
           />
