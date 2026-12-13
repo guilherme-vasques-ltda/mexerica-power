@@ -10,7 +10,6 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
 
-
 export type VaultEntryDoc = {
   _id: string
   userId: string

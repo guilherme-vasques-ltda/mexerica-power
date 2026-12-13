@@ -16,8 +16,6 @@ import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
 import { requireAuth } from '@/middleware/auth/core'
 
-
-
 export type VaultEntryDeps = {
   settings: () => MexericaVaultEntriesSettings
   list: typeof listVaultEntries

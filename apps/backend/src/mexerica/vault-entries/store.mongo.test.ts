@@ -16,7 +16,6 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { MAX_ITEMS, addVaultDevice, listVaultItems, putVaultItem } from '@/lib/vault'
 import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
 
-
 const KEY = Buffer.alloc(32, 1).toString('base64')
 const keysFor = (...ids: string[]) =>
   ids.map((deviceId) => ({ deviceId, wrapped: `w-${deviceId}` }))

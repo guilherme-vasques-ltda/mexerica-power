@@ -6,7 +6,6 @@ import type { EntryWrite } from './store'
 import { AppError, errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
-
 // Run with: cd apps/backend && bun test src/mexerica/vault-entries/routes.test.ts
 
 const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
