@@ -136,6 +136,34 @@ const vps: RuntimeInstance = {
   local: vpsProfile,
 }
 
+test('only an explicitly isolated Box with a live host can be selected for a new Bot', async () => {
+  const { vps: _vps, ...engine } = vpsProfile.engine
+  const box = { provider: 'instabox', mode: 'isolated-v1' } as const
+  const remote = { ...vpsProfile, box, engine: { ...engine, box: true as const } }
+  const target = { ...vps, local: remote }
+
+  assert.deepEqual(creationRuntimes([target], owner, true), { options: [target], candidates: [] })
+  assert.deepEqual(creationRuntimes([target], owner, false).options, [])
+  assert.equal(
+    (await newBotBinding('team', target, owner, 'chosen', async () => target)).runtimeId,
+    target.id,
+  )
+  for (const bad of [
+    { ...remote, box: { provider: 'instabox' as const } },
+    { ...remote, box: undefined },
+    { ...remote, engine },
+    { ...remote, engine: { ...remote.engine, vps: true as const } },
+    { ...remote, ownerUserId: 'other' },
+    { ...remote, online: false },
+  ]) {
+    const row = { ...target, local: bad }
+
+    assert.deepEqual(creationRuntimes([row], owner, true).options, [])
+    await assert.rejects(newBotBinding('team', target, owner, 'chosen', async () => row))
+  }
+  await assert.rejects(newBotBinding('team', target, owner, 'chosen', async () => vps))
+})
+
 test('a personal VPS is a manual Bot choice, never selected automatically or for a task', () => {
   for (const saved of [undefined, vps.id, card.id, direct.id]) {
     const { options, candidates } = creationRuntimes([vps, direct, card], owner, true, saved)

@@ -1,14 +1,16 @@
 import type { RuntimeInstance } from '../../types/runtime.ts'
 
-/** Only an explicitly advertised personal server can be chosen from another computer. */
-export function availableVps(row: RuntimeInstance, owner: string | null | undefined) {
+export function remoteEngine(row: RuntimeInstance) {
+  return row.local?.engine?.vps === true || row.local?.engine?.box === true
+}
+
+export function availableRemoteEngine(row: RuntimeInstance, owner: string | null | undefined) {
   const local = row.local
   const engine = local?.engine
 
   if (
     !owner ||
     local?.ownerUserId !== owner ||
-    local.box ||
     local.shared ||
     local.signedIn !== true ||
     !local.online ||
@@ -17,7 +19,13 @@ export function availableVps(row: RuntimeInstance, owner: string | null | undefi
     return false
 
   if (
-    engine?.vps !== true ||
+    !engine ||
+    (local.box
+      ? local.box.provider !== 'instabox' ||
+        local.box.mode !== 'isolated-v1' ||
+        engine.box !== true ||
+        engine.vps
+      : engine.vps !== true || engine.box) ||
     engine.origin !== 'embedded' ||
     engine.sourceInstanceId ||
     engine.profileMissing ||
