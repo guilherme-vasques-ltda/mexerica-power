@@ -46,6 +46,7 @@ export function questionPart(question: ReplyQuestion): ToolPart {
       ...(question.multiSelect ? { multiSelect: true } : {}),
       ...(question.questions ? { questions: question.questions } : {}),
       ...(question.secretName ? { secretName: question.secretName } : {}),
+      ...(question.secretDestination ? { secretDestination: question.secretDestination } : {}),
       ...(question.fields ? { fields: question.fields, site: question.site } : {}),
       ...(question.desktop ? { category: 'computer' } : {}),
       ...(question.mexericaConnect

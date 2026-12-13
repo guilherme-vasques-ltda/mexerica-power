@@ -90,6 +90,25 @@ test('a decision cannot request a secret or wake an unrelated session', async ()
   }
 })
 
+test('BERGA may open the Vault card by a secret’s name, and only with one', async () => {
+  const { tools } = await nuphosToolsMcp({ ...ctx, bergaRole: 'leader' })
+  const ask = (extra: Record<string, unknown>) =>
+    tools.request_user_decision!({
+      label: 'Ask',
+      category: 'credential',
+      question: 'Your Boat key',
+      body: 'Saved to your Vault, never shown here.',
+      ...extra,
+    })
+
+  expect(JSON.stringify((await ask({ secretName: 'BOAT_API_KEY' })).content)).not.toContain(
+    'ordinary decision',
+  )
+  for (const blocked of [{}, { secretName: 'not a name' }, { secretName: 'X', fields: [] }])
+    expect(JSON.stringify((await ask(blocked)).content)).toContain('ordinary decision')
+  expect(bergaInstructions()).toContain('category `credential` with `secretName`')
+})
+
 test('the decision card’s own id never reaches the coordinator, and an error passes as it is', async () => {
   const { toolError, toolResult } = await import('@/lib/mcp/protocol')
   const asked = toolResult({

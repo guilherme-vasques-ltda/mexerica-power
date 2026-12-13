@@ -305,6 +305,36 @@ describe('decision tool module', () => {
     })
   })
 
+  test('a single secret is marked for the Vault; a form with fields is not', async () => {
+    const ask = decisionToolModule({ publish: () => Promise.resolve() }).handlers(
+      ctx,
+    ).request_user_decision!
+    const single = await ask({
+      label: 'Ask for the key',
+      category: 'credential',
+      question: 'Your Boat key.',
+      secretName: 'BOAT_API_KEY',
+    })
+
+    expect(single.structuredContent).toMatchObject({ secretDestination: 'vault' })
+    expect(conversationUpdates.at(-1)?.[1]).toMatchObject({
+      $push: {
+        inputRequests: { $each: [{ secretName: 'BOAT_API_KEY', secretDestination: 'vault' }] },
+      },
+    })
+    const form = await ask({
+      label: 'Ask for the lookup details',
+      category: 'credential',
+      question: 'Needed for the lookup.',
+      secretName: 'CLINIC_LOOKUP',
+      fields: [{ name: 'NATIONAL_ID', label: 'National ID number' }],
+      site: 'www.clinic.example',
+    })
+
+    expect(JSON.stringify(form.structuredContent)).not.toContain('secretDestination')
+    expect(JSON.stringify(conversationUpdates.at(-1))).not.toContain('secretDestination')
+  })
+
   test("request_user_decision keeps a form's fields and site for its secure card", async () => {
     const fields = [
       { name: 'NATIONAL_ID', label: 'National ID number' },
