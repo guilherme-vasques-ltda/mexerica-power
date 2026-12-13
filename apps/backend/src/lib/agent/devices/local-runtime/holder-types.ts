@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { BoxMetrics } from '../metrics-schema'
 import type { TunnelBus } from './bus'
 import type { LocalRuntimePresenceStore } from './presence'

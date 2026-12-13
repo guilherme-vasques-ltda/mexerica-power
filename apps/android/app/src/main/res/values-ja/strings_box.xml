@@ -32,5 +32,5 @@
     <string name="box_visit">Mexerica を開く</string>
     <string name="box_name">名前</string>
     <string name="box_not_available">このチームでは現在 Mexerica コンピューターを作成できません。</string>
-    <string name="box_isolated_notice">このBoxのボットとターミナルは、システムパッケージのインストール、Dockerの使用、サービスの変更ができません。プロジェクトのファイルを扱い、ローカルの依存関係をインストールできます。必要なものだけを共有してください。</string>
+    <string name="box_isolated_notice">このBoxのボットとターミナルは、システムパッケージのインストール、Dockerの使用、サービスの変更ができません。プロジェクトのファイルを扱い、ローカルの依存関係をインストールできます。必要なものだけを共有してください。 gdb と strace によるプロセスのデバッグはできません。</string>
 </resources>

@@ -9,7 +9,7 @@ export function IsolatedBoxNotice({ mode }: { mode?: BoxMode }) {
   return (
     <p className="text-[12.5px] leading-5 text-secondary">
       {t(
-        'Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.',
+        'Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed. Process debugging with gdb and strace is unavailable.',
       )}
     </p>
   )

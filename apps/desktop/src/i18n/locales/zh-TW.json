@@ -892,7 +892,7 @@
   "Bots and tasks now ask for approval in the Inbox.": "Bot 與任務現在會在收件匣中請求核准。",
   "Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.": "你封存的 Bot 和任務，以及閒置超過一週的，都會保留在這裡。取消封存即可放回原處。",
   "Bots and tasks you open will appear here. Type to search your team.": "你開啟的 Bot 和任務會顯示在這裡。輸入文字即可搜尋團隊。",
-  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.": "這個 Box 中的機器人和終端機可以處理專案檔案並安裝專案依賴套件，但不能安裝系統套件、使用 Docker 或變更服務。請只分享必要的內容。",
+  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed. Process debugging with gdb and strace is unavailable.": "這個 Box 中的機器人和終端機可以處理專案檔案並安裝專案依賴套件，但不能安裝系統套件、使用 Docker 或變更服務。請只分享必要的內容。 無法使用 gdb 或 strace 偵錯程序。",
   "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.": "Bot 是記得你工作的隊友，可以自己做，也可以在頻道裡和團隊一起。任務會把一次性的工作交給 Claude Code、Codex 或 Grok Build。需要你處理的事情會進收件匣。",
   "Bots by {name}": "{name} 的 Bot",
   "Bots lose access to {name} right away, and the account is disconnected at the service.": "Bot 會立即失去對 {name} 的存取，帳號也會在服務端中斷連線。",

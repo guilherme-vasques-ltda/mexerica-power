@@ -32,5 +32,5 @@
     <string name="box_visit">Kunjungi Mexerica</string>
     <string name="box_name">Nama</string>
     <string name="box_not_available">Pembuatan komputer Mexerica tidak lagi tersedia untuk tim ini.</string>
-    <string name="box_isolated_notice">Bot dan terminal di Box ini tidak dapat memasang paket sistem, menggunakan Docker, atau mengubah layanan. Bot dan terminal dapat bekerja dengan berkas proyek dan memasang dependensi lokal. Bagikan hanya yang diperlukan.</string>
+    <string name="box_isolated_notice">Bot dan terminal di Box ini tidak dapat memasang paket sistem, menggunakan Docker, atau mengubah layanan. Bot dan terminal dapat bekerja dengan berkas proyek dan memasang dependensi lokal. Bagikan hanya yang diperlukan. Proses tidak dapat di-debug dengan gdb atau strace.</string>
 </resources>

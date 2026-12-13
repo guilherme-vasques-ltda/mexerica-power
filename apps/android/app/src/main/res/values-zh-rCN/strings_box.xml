@@ -32,5 +32,5 @@
     <string name="box_visit">前往 Mexerica</string>
     <string name="box_name">名称</string>
     <string name="box_not_available">此团队目前无法创建 Mexerica 电脑。</string>
-    <string name="box_isolated_notice">此 Box 中的机器人和终端不能安装系统软件包、使用 Docker 或更改服务。它们可以处理项目文件和安装本地依赖项。请仅共享必要内容。</string>
+    <string name="box_isolated_notice">此 Box 中的机器人和终端不能安装系统软件包、使用 Docker 或更改服务。它们可以处理项目文件和安装本地依赖项。请仅共享必要内容。 无法使用 gdb 或 strace 调试进程。</string>
 </resources>

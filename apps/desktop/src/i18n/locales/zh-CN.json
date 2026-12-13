@@ -892,7 +892,7 @@
   "Bots and tasks now ask for approval in the Inbox.": "Bot 和任务现在会在收件箱中请求批准。",
   "Bots and tasks you archive, and those left idle for a week, are kept here. Unarchive one to put it back.": "你归档的 Bot 和任务，以及闲置一周的，都会保存在这里。取消归档即可放回原处。",
   "Bots and tasks you open will appear here. Type to search your team.": "你打开的 Bot 和任务会显示在这里。输入文字即可搜索团队。",
-  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed.": "此 Box 中的机器人和终端可以处理项目文件并安装项目依赖，但不能安装系统软件包、使用 Docker 或更改服务。请只共享必要的内容。",
+  "Bots and terminals in this Box can work on project files and install project dependencies, but cannot install system packages, use Docker, or change services. Share only what is needed. Process debugging with gdb and strace is unavailable.": "此 Box 中的机器人和终端可以处理项目文件并安装项目依赖，但不能安装系统软件包、使用 Docker 或更改服务。请只共享必要的内容。 无法使用 gdb 或 strace 调试进程。",
   "Bots are teammates that remember your work, alone or with your team in a channel. Tasks take one-off jobs to Claude Code, Codex, or Grok Build. Anything that needs you lands in your Inbox.": "Bot 是记得你工作的队友，可以独自工作，也可以在频道里和团队一起。任务会把一次性的工作交给 Claude Code、Codex 或 Grok Build。需要你处理的事情会进收件箱。",
   "Bots by {name}": "{name} 的 Bot",
   "Bots lose access to {name} right away, and the account is disconnected at the service.": "Bot 会立即失去对 {name} 的访问，账号也会在服务端断开。",
