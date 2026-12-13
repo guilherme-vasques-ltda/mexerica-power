@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:de350c15c4662da118e695afa9c0b62e4c42b7eee8433e7e8b506f3a4306642b",
+  "pageVersion": "sha256:d405a12930186f75424a19fed7bb67cde308e56fa4220496265607463715ae03",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/Dockerfile#L21-L21",
-          "version": "repo-lines-v1:sha256:8466d300073e2fdcb4bc7797fb0e4d31b6b55823f2061394f55407f982a39087:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU3MjI5ZGE2ZDUxOGFkNjJjODY2OGQ2NTkxNGI5NjRjNmUyMjk0NDRiMjE0NDZkMTllZWNlZjlmOWQzN2QxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I4NDYwYmYxN2ZjNzU4NWMwNTFiOTdjYTJmMmIxMTgyZGE0NjRjMWYwYjk5OTNjNTg5ZTk5ZDAwMDE5YjA3NCJ9"
+          "version": "repo-lines-v1:sha256:8466d300073e2fdcb4bc7797fb0e4d31b6b55823f2061394f55407f982a39087:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDMzN2UxNjQ0MTIxN2RkMjMyNjk2MjEyNTdhOTcyY2U0ZWUxZWM1ZjllMTQyNjQyMWU2YWNkMzA3ODU1MjE5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I4NDYwYmYxN2ZjNzU4NWMwNTFiOTdjYTJmMmIxMTgyZGE0NjRjMWYwYjk5OTNjNTg5ZTk5ZDAwMDE5YjA3NCJ9"
         },
         {
           "resource": "repo://apps/backend/bin/nuphos-admin",
@@ -90,11 +90,25 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:72389af4cf059c2c709eae4b1ea2d2fb93ad91da03e3425eed4f270fcfe91a50"
+          "version": "repo-file-v1:sha256:892acaa7e8812cb2e5b3d38401de437e9fa134f79f8ef04d68463dafc2809786"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:6ce8e6da91cd8657bf1dae224f2729070189598704bf1896f5df6f7478d12666"
+          "version": "repo-file-v1:sha256:879f0eda943b15e8e18d49942ff947a39ccf3becb5640703df41970d36f7b096"
+        }
+      ]
+    },
+    {
+      "id": "claim_3f67099a887da068afd4103c341a3c4b",
+      "statement": "Typed entries are disabled by default and the deployment overlay passes the switch to the backend.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-vault-entries.ts",
+          "version": "repo-file-v1:sha256:8b0b08f19ba8cd8afe67a4773aeb2d57693984b3fb0b7a8748bd52352448a7ef"
+        },
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
+          "version": "repo-file-v1:sha256:892acaa7e8812cb2e5b3d38401de437e9fa134f79f8ef04d68463dafc2809786"
         }
       ]
     }
