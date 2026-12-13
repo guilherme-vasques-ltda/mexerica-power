@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:177444afa29efcdad91422970064481710d9e9a4dc30df6a96d69c4af90f48e7",
+  "pageVersion": "sha256:8ce8a9221154ae674a730e92ed483598dd9a5b85496096e8f60ca267af5b727c",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -32,11 +32,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L39-L44",
-          "version": "repo-lines-v1:sha256:3c287ca3cfd7a1ef562d0c8e68ca948e1ca8c4cb2d71919dada32862b67cacf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGFiMzEyMTI3OGJlMTU0NjBlZGMwNjk1ZjQwYTNlNTdiZDliNGIyYThlNmU0YTQzYmUwOGU1M2U4OWZhODU3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlNmY4NzhjYWUwMGM3ZGNlODMzMDRhOTA0NzllYWY5ZWZkOTlhYjJmNDViMTg4ZjkyMjI1YTk4NzY5ODRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JhYTcxN2Q3OWEzZjdlZjg0MThlOTk0NWQ4ZTg5OGMzMDYxOTIyNWFlMzYyZWVhMzdkNDUxNzVhOWJjMDc3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY4YTI1MmQ3NGQ5ZmQwZmIzMTQxZDMzZDA2MWI4ZTNmMjc4OWJjZWI0OGE3MmNhNmQ4MTgwOWRjN2ZlNjUwOCJ9"
+          "version": "repo-lines-v1:sha256:3c287ca3cfd7a1ef562d0c8e68ca948e1ca8c4cb2d71919dada32862b67cacf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGFiMzEyMTI3OGJlMTU0NjBlZGMwNjk1ZjQwYTNlNTdiZDliNGIyYThlNmU0YTQzYmUwOGU1M2U4OWZhODU3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlNmY4NzhjYWUwMGM3ZGNlODMzMDRhOTA0NzllYWY5ZWZkOTlhYjJmNDViMTg4ZjkyMjI1YTk4NzY5ODRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk3MGU4NzJmZTVmZmRhNzM5YTIyMmUxNThkZmU1MGVkMzRmMDYyMjJlNDBkZjE3MzMxMjExZWQ4YTYyMmI0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY4YTI1MmQ3NGQ5ZmQwZmIzMTQxZDMzZDA2MWI4ZTNmMjc4OWJjZWI0OGE3MmNhNmQ4MTgwOWRjN2ZlNjUwOCJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L97-L100",
-          "version": "repo-lines-v1:sha256:46ccad973b5ac6dfacaf5fafd2576b6465e394fbfea4677153399bd613f89f5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlMjg2Y2E5MjlkMmU4ODI5N2E3OTdiNWFmNjVjNjFlOTY4MzhmOWY2NDg3MjVhNTE3MjRkOTIyYmFiMGMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkNmZjMzRlNjdhOWZkZDFmNzI4NzVjODQzZjhiOTJmN2FkYTFiOTI0NmI5YmJlYmE3ZWNjMmQ2YTBhYjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ1MDY0M2Q3YTcwOWJiNGM3NDM4ZTU4ZTUxNTc3Y2U5MTQxNjgyMjRiYmQwYWVhY2RjMzZhYmQ5ZTM0NDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThiYWM2NGE4YWUwOWY0Mjg3NzhkZDFkMmFkZDhiMDFkMDEyZmJiOWY0MTU5ZDdjMzZhNDk0ZGE0NWE5MmUzYyJ9"
+          "version": "repo-lines-v1:sha256:46ccad973b5ac6dfacaf5fafd2576b6465e394fbfea4677153399bd613f89f5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlMjg2Y2E5MjlkMmU4ODI5N2E3OTdiNWFmNjVjNjFlOTY4MzhmOWY2NDg3MjVhNTE3MjRkOTIyYmFiMGMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkNmZjMzRlNjdhOWZkZDFmNzI4NzVjODQzZjhiOTJmN2FkYTFiOTI0NmI5YmJlYmE3ZWNjMmQ2YTBhYjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ1MDY0M2Q3YTcwOWJiNGM3NDM4ZTU4ZTUxNTc3Y2U5MTQxNjgyMjRiYmQwYWVhY2RjMzZhYmQ5ZTM0NDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBiZDU3ZWM5YmYzODNmOTI1OGQwNDYyZDcxNWMwM2QxMGQ3MTQyZWFlNmI0YjIxMTg0NmFiMDc3NmRjMTFkYyJ9"
         }
       ]
     },
@@ -94,7 +94,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L149-L189",
-          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwYWRjNWJkYzM0NmYxM2RmN2U3YzljYzQ2MTU2NTQyYmQ5NjZjZTBiZGI4NDFjNjY0OTM5ODMzNjg0NDgxM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NjRhZTQ1ZWM0OGQ0ZDRhZDRiZjYyYWU2MWIyZTIzZjcwZjBjYTQzMWRlMzQzZDZiMjBkOTRiNGRmODkzYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
         },
         {
           "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L33-L46",
@@ -120,7 +120,39 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx",
-          "version": "repo-file-v1:sha256:99aace69cb62d7de775e41ab2790ac64c19b9494f66ef6afbb99e62fd783b5ea"
+          "version": "repo-file-v1:sha256:9793cf2488ed2a373c377c97b4618909f503485de51f5b7aa40544d33ebf3652"
+        }
+      ]
+    },
+    {
+      "id": "claim_e9cae61330ec1f58ef24e73feb815c73",
+      "statement": "Only me project notes are encrypted on the author's devices and fetched only by their signed-in owner. An unfamiliar keyring requires code comparison.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.ts",
+          "version": "repo-file-v1:sha256:16a919af30c52c67fe4e37da7d1369fea4479f81e8a15b65035cab9fcc21bb9e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx",
+          "version": "repo-file-v1:sha256:389e8ac061b1a41066f4cc4ed2f4309451e79edefc5ca0af1039457c31c2a4ed"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.ts",
+          "version": "repo-file-v1:sha256:21a4a36a2f6bb6f4d154507671849c143903b52b4f6aef3f03feb0539fb8ad0d"
+        }
+      ]
+    },
+    {
+      "id": "claim_63ed0124d70f475385d02aa2fefdf0fc",
+      "statement": "Desktop rejects a keyring missing a known key, flags rollbacks and retries once after a key rotation conflict.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
+          "version": "repo-file-v1:sha256:298efc8172911b4c07c9607339a12e38283930e95fff8b00e7c7429d6f0ecb0a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
+          "version": "repo-file-v1:sha256:addb4819490c1a6364d0902c236a269ca866153d13e711333688e277114c061d"
         }
       ]
     }
