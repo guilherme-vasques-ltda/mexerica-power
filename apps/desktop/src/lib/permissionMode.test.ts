@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -17,8 +18,8 @@ function fakeStorage(initial?: Record<string, string>) {
   }
 }
 
-test('defaults to full access when nothing is stored', () => {
-  assert.equal(readDefaultPermissionMode(fakeStorage()), 'bypass')
+test('defaults to auto mode when nothing is stored', () => {
+  assert.equal(readDefaultPermissionMode(fakeStorage()), 'auto')
 })
 
 test('unrecognized stored values fail safe to auto', () => {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -797,9 +798,8 @@ final class AgentStore {
         get { credentials.selection }
         set { credentials.selection = newValue }
     }
-    /// Nothing stored yet means Full Access; anything unreadable fails safe
-    /// to Auto Mode.
-    var permissionMode: PermissionMode = .bypass {
+    /// Nothing stored yet, or anything unreadable, means Auto Mode.
+    var permissionMode: PermissionMode = .auto {
         didSet { UserDefaults.standard.set(permissionMode.rawValue, forKey: permissionModeKey) }
     }
 
