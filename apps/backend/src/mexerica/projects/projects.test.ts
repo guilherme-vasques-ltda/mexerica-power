@@ -133,7 +133,29 @@ describe('contract', () => {
       projects: 1,
       botProjects: 1,
       projectNotes: 1,
+      sealedProjectNotes: 1,
     })
+    expect((await off.call('GET', '/notes/key')).status).toBe(404)
+    expect((await off.call('GET', '/notes/sealed')).status).toBe(404)
+    const sealed = {
+      kind: 'note',
+      ciphertext: 'Y2lwaGVydGV4dC1ub3QtdGV4dA==',
+      nonce: 'dHdlbHZlIGJ5dGVz',
+      keyId: 'key-one-0001',
+      alg: 'A256GCM',
+    }
+
+    // The server refuses text beside ciphertext, another algorithm or a short nonce.
+    expect((await on.call('POST', `/${id}/notes/sealed`, { ...sealed, text: 'x' })).status).toBe(
+      400,
+    )
+    expect((await on.call('POST', `/${id}/notes/sealed`, { ...sealed, alg: 'none' })).status).toBe(
+      400,
+    )
+    expect(
+      (await on.call('POST', `/${id}/notes/sealed`, { ...sealed, nonce: 'c2hvcnQ=' })).status,
+    ).toBe(400)
+    expect((await on.call('PUT', '/notes/key', { from: null, to: 'k' })).status).toBe(400)
     expect((await off.call('GET', `/${id}/notes`)).status).toBe(404)
     expect((await off.call('POST', `/${id}/notes`, { kind: 'note', text: 'x' })).status).toBe(404)
     expect(
