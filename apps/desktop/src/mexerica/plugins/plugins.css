@@ -1,0 +1,90 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+.plugins-page {
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.plugin-plan,
+.plugin-service,
+.plugin-form {
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  overflow-wrap: anywhere;
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.plugin-step {
+  border-top: 1px solid rgb(var(--color-border));
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.plugin-plan textarea,
+.plugin-form input:not([type='checkbox']) {
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-appBg));
+  color: inherit;
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-width: 100%;
+}
+.plugin-plan textarea {
+  width: 100%;
+  resize: vertical;
+}
+.plugin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.plugin-button {
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.plugin-button.primary {
+  background: #f58b16;
+  color: #201509;
+  border-color: transparent;
+}
+.plugin-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.plugin-notice {
+  border-radius: 10px;
+  background: rgb(var(--color-appBg));
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgb(var(--color-text-secondary));
+}
+.plugin-plan a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.plugin-provider-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}

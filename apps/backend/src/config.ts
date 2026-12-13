@@ -13,6 +13,7 @@ import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
 import { coreConfig } from './config/core'
 import { dashboardsConfig } from './config/dashboards'
+import { optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
@@ -76,6 +77,11 @@ export const config = {
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
+  codingPlugins: {
+    // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.
+    teams: optionalList('MEXERICA_CODING_PLUGIN_TEAMS'),
+    disabled: optionalList('MEXERICA_CODING_PLUGIN_DISABLED'),
+  },
   mexericaWhatsapp: mexericaWhatsappConfig(),
   webhooks: webhooksConfig(),
 }

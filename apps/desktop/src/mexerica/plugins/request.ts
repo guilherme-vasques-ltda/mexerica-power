@@ -1,0 +1,131 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { PluginOp } from './contract.ts'
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Invalid plugin operation')
+
+  return value as Record<string, unknown>
+}
+function text(value: unknown, limit = 200): string {
+  if (typeof value !== 'string' || !value.trim() || value.length > limit)
+    throw new Error('Invalid plugin field')
+
+  return value
+}
+function id(value: unknown) {
+  const result = text(value)
+
+  if (!/^[\w.:-]+$/u.test(result)) throw new Error('Invalid plugin id')
+
+  return result
+}
+function grants(value: unknown) {
+  return Object.fromEntries(
+    Object.entries(record(value)).map(([key, grant]) => {
+      if (grant !== 'status' && grant !== 'approve') throw new Error('Invalid plugin grant')
+
+      return [id(key), grant]
+    }),
+  )
+}
+function steps(value: unknown) {
+  if (!Array.isArray(value) || !value.length || value.length > 6)
+    throw new Error('Invalid plugin steps')
+
+  return value.map((raw, index) => {
+    const step = record(raw)
+
+    if (typeof step.result !== 'boolean') throw new Error('Invalid result permission')
+    if (
+      step.after !== undefined &&
+      (!Number.isInteger(step.after) || Number(step.after) < 0 || Number(step.after) >= index)
+    )
+      throw new Error('Invalid dependency')
+
+    return {
+      destination: id(step.destination),
+      prompt: text(step.prompt, 8000),
+      result: step.result,
+      ...(step.after === undefined ? {} : { after: step.after }),
+    }
+  })
+}
+
+/** An allowlisted route and body. Never accepts URLs, account headers or arbitrary methods from IPC. */
+export function pluginRequest(teamId: string, operation: PluginOp) {
+  const op = record(operation)
+  let body: Record<string, unknown>
+
+  switch (op.kind) {
+    case 'list':
+      body = {
+        kind: 'list',
+        ...(op.sessionId === undefined ? {} : { sessionId: id(op.sessionId) }),
+      }
+      break
+    case 'connect': {
+      const raw = record(op.target)
+
+      if (!['capy', 'devin', 'cursor', 'paradev', 't3'].includes(String(raw.provider)))
+        throw new Error('Invalid provider')
+      const target: Record<string, unknown> = {
+        provider: raw.provider,
+        project: text(raw.project, 1000),
+      }
+
+      for (const key of ['captain', 'organization', 'branch', 'host', 'agent', 'endpoint']) {
+        if (raw[key] !== undefined) target[key] = text(raw[key], 1000)
+      }
+      if (raw.acuLimit !== undefined) {
+        if (typeof raw.acuLimit !== 'number' || !Number.isFinite(raw.acuLimit) || raw.acuLimit <= 0)
+          throw new Error('Invalid ACU limit')
+        target.acuLimit = raw.acuLimit
+      }
+      body = {
+        kind: op.kind,
+        name: text(op.name),
+        target,
+        token: raw.provider === 't3' ? '' : text(op.token, 20_000),
+        grants: grants(op.grants),
+      }
+      break
+    }
+    case 'reauthorize':
+      body = { kind: op.kind, id: id(op.id), endpoint: text(op.endpoint, 512), token: '' }
+      break
+    case 'access':
+      body = { kind: op.kind, id: id(op.id), grants: grants(op.grants) }
+      break
+    case 'disconnect':
+    case 'refresh':
+      body = { kind: op.kind, id: id(op.id) }
+      break
+    case 'revise':
+      body = { kind: op.kind, id: id(op.id), revision: text(op.revision), steps: steps(op.steps) }
+      break
+    case 'confirm':
+    case 'cancel':
+      body = { kind: op.kind, id: id(op.id), revision: text(op.revision) }
+      break
+    case 'followUp':
+    case 'stop': {
+      if (!Number.isInteger(op.index) || Number(op.index) < 0) throw new Error('Invalid step index')
+      body = { kind: op.kind, id: id(op.id), index: op.index }
+      if (op.kind === 'followUp') {
+        if (typeof op.result !== 'boolean') throw new Error('Invalid result permission')
+        body.prompt = text(op.prompt, 8000)
+        body.result = op.result
+      }
+      break
+    }
+    default:
+      throw new Error('Invalid plugin operation')
+  }
+
+  return {
+    method: 'POST' as const,
+    path: `/mexerica-plugins/${encodeURIComponent(id(teamId))}`,
+    body,
+  }
+}

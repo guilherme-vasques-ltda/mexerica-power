@@ -10,6 +10,7 @@ import type {
   SettingProposal,
 } from './chat-settings/contract'
 import type { CompatibleProtocol } from './compatible-provider-types'
+import type { PluginOp, Snapshot } from './plugins/contract'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -198,6 +199,7 @@ type MexericaBridge = {
   mexericaGeminiTerms(): Promise<{ version: number; accepted: boolean }>
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
   onMexericaStopReading(cb: () => void): () => void
+  mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>

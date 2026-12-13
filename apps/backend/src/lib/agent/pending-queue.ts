@@ -6,7 +6,7 @@ import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
 
-import { TRANSCRIPT_SOURCES } from './pending-message-types'
+import { requiresOwnTurn, TRANSCRIPT_SOURCES } from './pending-message-types'
 import { localQueues, pendingKey, QUEUED_SESSIONS_KEY, queuedSession } from './pending-messages'
 
 import type { PendingUserMessage } from './pending-message-types'
@@ -84,7 +84,7 @@ export function queueHead(
       isTranscriptMessage(message) &&
       (message.chat !== undefined || (message.actorUserId ?? ownerUserId) === ownerUserId),
   )
-  const chat = waiting.findIndex((message) => message.chat)
+  const chat = waiting.findIndex(requiresOwnTurn)
 
   if (chat === 0) return waiting.slice(0, 1)
 
