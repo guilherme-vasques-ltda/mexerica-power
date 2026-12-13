@@ -25,6 +25,7 @@ type Options = Sources & {
   identity: () => Identity | null
   project?: (instanceId: string) => string | undefined
   tools?: readonly EngineTool[]
+  box?: Parameters<typeof runTurn>[0]['box']
 }
 
 /** Main-process API only. No CLI, shell, remote create request or default account. */
@@ -130,7 +131,7 @@ export class EngineHost {
   async probe(id: string) {
     const { session, connection, binding, ...profile } = await this.ready(id)
 
-    await inspectWorker(profile, connection)
+    await inspectWorker({ ...profile, box: this.options.box }, connection)
     if (binding.kind === 'card' && !(await connection.key())) throw unavailable()
     profile.check()
 
@@ -260,7 +261,6 @@ export class EngineHost {
       return value
     }
     const historyId = JSON.stringify([binding.revision, turn.conversation])
-    const { histories } = session
 
     session.active.set(slot, controller)
     try {
@@ -273,8 +273,9 @@ export class EngineHost {
           bytes,
           signal,
           key,
+          box: this.options.box,
           tools: turn.tools ? checkedTools(turn.tools) : tools,
-          history: histories.get(historyId),
+          history: session.histories.get(historyId),
           check: current,
         },
         connection.baseUrl,
@@ -282,7 +283,7 @@ export class EngineHost {
       )
 
       current()
-      histories.set(historyId, reply.history)
+      session.histories.set(historyId, reply.history)
       session.tokens += reply.tokens
     } finally {
       session.active.delete(slot)
