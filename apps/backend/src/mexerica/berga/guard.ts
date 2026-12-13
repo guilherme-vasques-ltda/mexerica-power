@@ -12,6 +12,8 @@ import type { Context, MiddlewareHandler } from 'hono'
 
 type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
 
+export { isBerga } from './marker'
+
 /** An agent's run token or a Bot's agent token, rather than a person. */
 export function isAgentCaller(c: AgentCaller): boolean {
   return c.get('agentRun') === true || c.get('cliToken')?.kind === 'agent'

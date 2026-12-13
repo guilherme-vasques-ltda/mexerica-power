@@ -10,8 +10,7 @@ import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
-import { isAgentCaller, personBypass } from '@/mexerica/berga/guard'
-import { isBerga } from '@/mexerica/berga/marker'
+import { isAgentCaller, isBerga, personBypass } from '@/mexerica/berga/guard'
 
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -138,6 +137,7 @@ agent.post('/chat', async (c) => {
             ...resumeParams,
             appClick: appClick(c.var, conversationForResume),
             snapshot: runtimeSnapshot,
+            fromAgent: Boolean(c.get('agentRun')) || c.get('cliToken')?.kind === 'agent',
           })
 
     if (previewWait) {

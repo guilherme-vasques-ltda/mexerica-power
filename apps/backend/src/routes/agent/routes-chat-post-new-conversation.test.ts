@@ -362,3 +362,38 @@ test('the credentials a new chat asks for are the person’s choice, not a task�
   }
   expect(lookups).toEqual([1, 0])
 })
+
+test('an approval a task sends through the chat route is marked as not its person’s', async () => {
+  const seen: [string, boolean | undefined][] = []
+
+  state.conversation = { sessionId: 'wait-1', userId: USER, teamId: 'team-1' }
+  installPreviewResume({
+    resolvePreviewWaitFromChat: (args) => {
+      seen.push([args.streamId, args.fromAgent])
+
+      return Promise.resolve(null)
+    },
+  })
+
+  for (const [streamId, headers] of [
+    ['approve-run', { 'x-test-run': '1' }],
+    ['approve-person', {}],
+  ] as const) {
+    await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id: 'wait-1',
+        teamId: 'team-1',
+        streamId,
+        resumeReason: 'approval-decision',
+        continueAfterInterruption: true,
+        messages: [{ id: 'u1', role: 'user', parts: [{ type: 'text', text: 'ok' }] }],
+      }),
+    })
+  }
+  expect(seen).toEqual([
+    ['approve-run', true],
+    ['approve-person', false],
+  ])
+})
