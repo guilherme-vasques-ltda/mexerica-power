@@ -6,6 +6,7 @@
 import { DEFAULT_API_URL, Sandbox } from '@insforge/instabox-sdk'
 
 import { config } from '@/config'
+import { limitBoxChecks } from '@/mexerica/engine/box-check-limit'
 import { proveBoxIsolation } from '@/mexerica/engine/box-isolation'
 import { confirmMachineDelete } from '@/mexerica/instabox-confirm-delete'
 
@@ -37,7 +38,19 @@ export async function machineState(conn: ConnectionOptions, sandboxId: string): 
   return (await sandbox.getInfo()).state
 }
 
-export async function confirmEngineIsolation(conn: ConnectionOptions, sandboxId: string) {
+const limited = limitBoxChecks()
+
+export function confirmEngineIsolation(
+  conn: ConnectionOptions,
+  sandboxId: string,
+  installation: string,
+) {
+  return limited(JSON.stringify([sandboxId, installation]), () =>
+    verifyEngineIsolation(conn, sandboxId),
+  )
+}
+
+async function verifyEngineIsolation(conn: ConnectionOptions, sandboxId: string) {
   const image = config.box.isolatedImage
 
   if (!image) return false
