@@ -130,12 +130,18 @@ test('setting up OpenCode keeps a primary connection visible for rotation and re
   const row = await catalog.connect(setupCard, config.model)
   const externalId = randomUUID()
 
-  await catalog.share(row.instanceId, async (profile, settings) => {
-    assert.equal(profile.instanceId, row.instanceId)
-    assert.equal(settings?.type, value.type)
+  await catalog.share(
+    row.instanceId,
+    async (profile, settings) => {
+      assert.equal(profile.instanceId, row.instanceId)
+      assert.equal(settings?.type, value.type)
 
-    return externalId
-  })
+      return externalId
+    },
+    async (id) => {
+      assert.equal(id, externalId)
+    },
+  )
   const paired = catalog.current()?.profiles[0]
 
   assert.equal(paired?.primary, true)
@@ -147,4 +153,34 @@ test('setting up OpenCode keeps a primary connection visible for rotation and re
   assert.equal(catalog.current()?.profiles.length, 1)
   await catalog.remove(updated.instanceId)
   assert.deepEqual(catalog.current()?.profiles, [])
+})
+
+test('editing or unlinking a borrowed connection republishes its readiness', async (t) => {
+  const source = randomUUID()
+  let linked = true
+  const fixtures = setup(t, {
+    cards: {
+      bind: () => ({ kind: 'card', ref: 'ref', sourceInstanceId: source, model: config.model }),
+      resolve: () => ({ ...config, key: async () => (linked ? 'fictional' : null) }),
+    },
+  })
+  let updates = 0
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: () => {
+      updates++
+    },
+  })
+  const { refreshBorrowed } = await import('./announcement.ts')
+
+  await catalog.connect({ card: 'other', label: 'Card' }, config.model, source)
+  await refreshBorrowed(catalog, randomUUID())
+  assert.equal(updates, 1)
+  for (const ready of [false, true]) {
+    linked = ready
+    await refreshBorrowed(catalog, source)
+    assert.equal(catalog.current()?.profiles[0].ready, ready)
+  }
+  assert.equal(updates, 3)
 })

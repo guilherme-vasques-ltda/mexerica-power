@@ -176,6 +176,9 @@ export async function listOwnLocalRuntimes(
               deviceId: device.deviceId,
               deviceLabel: device.label,
               ...(engine ? { engine } : {}),
+              ...(provider === ENGINE && engine && presence?.status && !reported
+                ? { engine: { ...engine, profileMissing: true as const } }
+                : {}),
               ...(label ? { agentLabel: label } : {}),
               ...(presence?.status?.desktopOpen === true ? { desktopOpen: true as const } : {}),
               ...(device.box ? { box: { provider: device.box.provider } } : {}),

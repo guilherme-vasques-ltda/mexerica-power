@@ -7,7 +7,12 @@ import type { Identity } from './profile.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
 import type { KeyStore } from '../compatible-connection.ts'
 
-export type Connection = { protocol: CompatibleProtocol; model: string; baseUrl: string }
+export type Connection = {
+  protocol: CompatibleProtocol
+  model: string
+  baseUrl: string
+  models?: string[]
+}
 type Direct = Connection & { kind?: undefined; key: string }
 export type Binding = Direct | CardBinding | { kind: 'managed'; model: string }
 type Stored = Binding & { revision: string }
@@ -16,9 +21,16 @@ export type Sources = { keys: KeyStore; cards?: EngineCards; managed?: EngineMan
 export const unavailable = () => new Error('Connect a compatible provider to use Mexerica Engine.')
 
 function validDirect(value: Partial<Direct>) {
-  const { protocol, baseUrl, key } = value
+  const { protocol, baseUrl, key, models } = value
 
   return (
+    (models === undefined ||
+      (Array.isArray(models) &&
+        models.length <= 1000 &&
+        models.includes(value.model ?? '') &&
+        models.every(
+          (model) => typeof model === 'string' && model.trim() && model.length <= 200,
+        ))) &&
     typeof baseUrl === 'string' &&
     (protocol === 'openai-chat' || protocol === 'anthropic-messages') &&
     typeof key === 'string' &&

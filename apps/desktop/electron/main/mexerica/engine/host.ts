@@ -111,7 +111,6 @@ export class EngineHost {
     return { ...profile, check, binding, session }
   }
 
-  /** Only public metadata and a lifetime guard leave the key store. */
   async runtime(id: string) {
     return runtimeBinding(await this.context(id))
   }
@@ -171,9 +170,10 @@ export class EngineHost {
   }
 
   async connect(id: string, connection: Connection, key: string) {
-    const { protocol, model, baseUrl } = connection
+    const { protocol, model, models } = connection
+    const baseUrl = compatibleBaseUrl(connection.baseUrl)
 
-    await this.bind(this.resolve(id), { protocol, model, baseUrl: compatibleBaseUrl(baseUrl), key })
+    await this.bind(this.resolve(id), { protocol, model, models, baseUrl, key })
   }
 
   async connectCard(id: string, sourceInstanceId: string, model: string) {

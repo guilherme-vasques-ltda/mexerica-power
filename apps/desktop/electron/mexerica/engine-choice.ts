@@ -8,6 +8,8 @@ import { createDeviceAgent, removeDeviceAgent } from '../atlas/boxes.ts'
 import { listRuntimeInstances } from '../atlas/runtime-instances.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
 import {
+  commitLocalAgent,
+  discardLocalAgent,
   engineCatalog,
   getLocalRuntimeState,
   setLocalCustomProvider,
@@ -33,7 +35,6 @@ function check(event: IpcMainInvokeEvent) {
     throw unavailable()
 }
 async function capable(account: SignedIn) {
-  if (!engineCatalog) return false
   const features = await callJson<{ mexericaEngine?: unknown }>(
     'GET',
     '/agent/bots/capabilities',
@@ -57,7 +58,11 @@ async function installed(
   externalId?: string,
 ) {
   if (!id(team) || !id(runtimeId)) throw unavailable()
-  for (const wait of [0, 150, 300, 600, 1200, 2400]) {
+  const waits = [0, 150, 300, 600, 1200, 2400]
+
+  // A new installation also needs time for its first signed-in report to reach the server.
+  if (externalId) waits.push(...Array.from({ length: 15 }, () => 4000))
+  for (const wait of waits) {
     if (wait) await delay(wait, undefined, { signal: account.signal })
     stillCurrent(account)
     const catalog = await listRuntimeInstances(team)
@@ -72,6 +77,7 @@ async function installed(
         !external.local?.online ||
         external.local.signedIn !== true ||
         external.local.ownerUserId !== account.userId ||
+        external.local.deviceId !== entry?.local?.deviceId ||
         external.local.instanceId !== source)
     )
       continue
@@ -172,37 +178,62 @@ async function engineForNewBot(
 
 async function installExternal(account: SignedIn, team: string, from: string) {
   const profile = engineCatalog?.current()?.profiles.find((row) => row.runtimeId === from)
+  const { userId } = account
 
-  if (!profile || !engineCatalog || !account.userId) throw unavailable()
+  if (!profile || !engineCatalog || !userId) throw unavailable()
   const device = readDeviceIdentity().deviceId
-  const source = await engineCatalog.share(profile.instanceId, async (row, settings) => {
-    stillCurrent(account)
-    const agent = await createDeviceAgent(device, team, 'opencode', row.label)
+  const target = (source: string) => `local_${userId}_${device}_opencode_${source}`
+  const added: { created?: string; linked?: boolean } = {}
 
-    stillCurrent(account)
-    try {
-      if (settings) {
-        await setLocalCustomProvider('opencode', settings, agent.instanceId)
+  try {
+    const source = await engineCatalog.share(
+      profile.instanceId,
+      async (row, settings) => {
         stillCurrent(account)
-        writeLinks([
-          ...readLinks(),
-          { instanceId: agent.instanceId, runtimeId: agent.runtimeId, card: row.card },
-        ])
+        const agent = await createDeviceAgent(device, team, 'opencode', row.label)
+
+        stillCurrent(account)
+        if (!id(agent.instanceId) || agent.runtimeId !== target(agent.instanceId))
+          throw unavailable()
+        added.created = agent.instanceId
+        // Saving a card commits the pending instance. Managed connections have no card to save.
+        if (settings) await setLocalCustomProvider('opencode', settings, agent.instanceId)
+        else await commitLocalAgent(agent.instanceId)
+        stillCurrent(account)
+
+        return agent.instanceId
+      },
+      async (instanceId) => {
+        const runtimeId = target(instanceId)
+
+        await installed(account, team, from, instanceId, runtimeId)
+        stillCurrent(account)
+        if (profile.kind === 'card') {
+          writeLinks([...readLinks(), { instanceId, runtimeId, card: profile.card }])
+          added.linked = true
+        }
+      },
+    )
+
+    return target(source)
+  } catch {
+    stillCurrent(account)
+    const { created, linked } = added
+
+    if (created) {
+      try {
+        if (linked) writeLinks(readLinks().filter((link) => link.instanceId !== created))
+      } finally {
+        try {
+          await removeDeviceAgent(device, team, created, true)
+        } catch {
+          stillCurrent(account)
+          await discardLocalAgent(created)
+        }
       }
-
-      return agent.instanceId
-    } catch (error) {
-      if (!account.signal.aborted)
-        await removeDeviceAgent(device, team, agent.instanceId).catch(() => {})
-      throw error
     }
-  })
-
-  const target = `local_${account.userId}_${device}_opencode_${source}`
-
-  await installed(account, team, from, source, target)
-
-  return target
+    throw new Error('OpenCode setup failed.')
+  }
 }
 
 async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
@@ -212,7 +243,7 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
   if (!id(teamId) || !id(sessionId) || !id(fromRuntimeId) || !id(runtimeId)) throw unavailable()
   const account = await agentAccount()
 
-  if (!(await capable(account))) throw unavailable()
+  if ((!engineCatalog && input.recover !== true) || !(await capable(account))) throw unavailable()
   if (
     input.recover &&
     (!fromRuntimeId.includes('_mexerica-engine_') || !runtimeId.startsWith('local_'))

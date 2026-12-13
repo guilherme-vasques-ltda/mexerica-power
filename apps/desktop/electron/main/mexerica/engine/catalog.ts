@@ -1,6 +1,6 @@
-import { CONNECT_AI_PROVIDERS } from '../../../../src/mexerica/connect-ai/catalog.ts'
-
 import { readBinding, unavailable } from './bindings.ts'
+import { advertisedProfiles, checked } from './catalog-profile.ts'
+import { imageCard } from './image-cards.ts'
 import { engineVersion } from './inventory.ts'
 import { engineProfile, scopeOf, verifiedProgram } from './profile.ts'
 
@@ -8,8 +8,10 @@ import type { EngineHost } from './host.ts'
 import type { Identity } from './profile.ts'
 import type { EngineSetup, LocalEngine, Profile } from '../../../../src/mexerica/engine/contract'
 import type { KeyStore } from '../compatible-connection.ts'
+import type { ImageConnection, ImageConnections } from '../image-connections.ts'
 
 type Settings = {
+  connections?: ImageConnections
   host: EngineHost
   file: string
   root: string
@@ -17,41 +19,16 @@ type Settings = {
   identity: () => Identity | null
   notify: () => void
 }
-const cards = new Set<string>(['other', 'mexerica', ...CONNECT_AI_PROVIDERS.map(({ id }) => id)])
-const valid = (value: unknown, max = 200): value is string =>
-  typeof value === 'string' &&
-  Boolean(value.trim()) &&
-  value.length <= max &&
-  !/[\r\n]/u.test(value)
-
-function checked(row: Profile): Profile {
-  const { instanceId, label, model, sourceInstanceId, kind, card } = row
-
-  if (
-    !cards.has(card) ||
-    !valid(label, 100) ||
-    !valid(model) ||
-    !/^engine-[a-f0-9-]{36}$/u.test(instanceId) ||
-    (sourceInstanceId !== undefined &&
-      !(kind === 'managed' && sourceInstanceId === 'default') &&
-      !/^[a-f0-9-]{36}$/u.test(sourceInstanceId)) ||
-    kind !== (card === 'mexerica' ? 'managed' : 'card')
-  )
-    throw unavailable()
-
-  return {
-    instanceId,
-    label,
-    model,
-    sourceInstanceId,
-    kind,
-    card,
-    ...(row.primary === true ? { primary: true as const } : {}),
-  }
-}
-
-export function selectionCatalog({ host, file, root, keys, identity, notify }: Settings) {
-  let live: { scope: string; data: LocalEngine } | undefined
+export function selectionCatalog({
+  host,
+  file,
+  root,
+  keys,
+  identity,
+  notify,
+  connections,
+}: Settings) {
+  let live: { scope: string; data: LocalEngine; images: ImageConnection[] } | undefined
   let serial = Promise.resolve()
   let epoch = 0
 
@@ -84,6 +61,7 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
     return (rows as Profile[]).map(checked)
   }
   async function publish(account: Owner, profiles: Profile[]) {
+    const images: ImageConnection[] = []
     const state: LocalEngine = { build: engineVersion, profiles: [] }
 
     for (const profile of profiles) {
@@ -101,6 +79,18 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
         )
           throw unavailable()
         await host.probe(profile.instanceId)
+        if (profile.primary && !binding.kind) {
+          const { revision, protocol, baseUrl, model, models } = binding
+
+          images.push(
+            imageCard(host, keys, key, profile, account.check, {
+              revision,
+              type: protocol,
+              baseUrl,
+              models: models ?? [model],
+            }),
+          )
+        }
         ready = true
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
@@ -108,7 +98,8 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
       state.profiles.push({ ...profile, runtimeId: account.id(profile.instanceId), ready })
     }
     account.check()
-    live = { scope: account.scope, data: state }
+    live = { scope: account.scope, data: state, images }
+    connections?.changed?.()
     notify()
 
     return state
@@ -152,33 +143,23 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
     }
   }
 
+  if (connections) {
+    connections.list = (ownerId, api) => {
+      const session = identity()
+
+      if (!session || session.owner !== ownerId || session.server !== api || !current()) return []
+
+      return live?.images ?? []
+    }
+  }
+
   return {
     current,
-    status() {
-      const state = current()
-
-      if (!state) return {}
-
-      return {
-        mexericaEngine: {
-          version: 1,
-          build: state.build,
-          profiles: state.profiles.map(
-            ({ instanceId, label, kind, model, sourceInstanceId, ready }) => ({
-              instanceId,
-              label,
-              kind,
-              model,
-              sourceInstanceId,
-              ready,
-            }),
-          ),
-        },
-      }
-    },
+    status: () => advertisedProfiles(current()),
     reset() {
       epoch++
       live = undefined
+      connections?.changed?.()
     },
     refresh: () =>
       run(async (account, rows) => {
@@ -233,7 +214,12 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
               throw unavailable()
             await host.connect(
               instanceId,
-              { model, protocol: value.type, baseUrl: value.baseUrl },
+              {
+                model,
+                protocol: value.type,
+                baseUrl: value.baseUrl,
+                models: [...new Set(value.models)],
+              },
               value.apiKey,
             )
           }
@@ -253,6 +239,7 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
     async share(
       id: string,
       install: (profile: Profile, settings: EngineSetup['value']) => Promise<string>,
+      confirm: (instanceId: string) => Promise<void>,
     ) {
       return run(async (account, rows) => {
         const item = rows.find((p) => p.instanceId === id)
@@ -272,15 +259,30 @@ export function selectionCatalog({ host, file, root, keys, identity, notify }: S
                 name: item.label,
                 type: binding.protocol,
                 baseUrl: binding.baseUrl,
-                models: [item.model],
+                models: binding.models ?? [item.model],
                 apiKey: binding.key,
               },
         )
 
         account.check()
         runtime.check()
+        // Advertise the pair for confirmation, but keep the saved profile unchanged until then.
+        const previous = live
+
         item.sourceInstanceId = external
-        await save(account, rows)
+        try {
+          await publish(account, rows)
+          await confirm(external)
+          account.check()
+          runtime.check()
+          await keys.set(account.store, JSON.stringify(rows.map(checked)))
+        } catch (error) {
+          account.check()
+          live = previous
+          connections?.changed?.()
+          notify()
+          throw error
+        }
 
         return external
       })

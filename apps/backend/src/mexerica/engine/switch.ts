@@ -49,9 +49,10 @@ export async function switchEngine(request: Request, deps = store) {
   if (bot.workspace) throw unavailable()
 
   const change = async () => {
-    const { source, target } = endpoints(await deps.catalog(teamId, userId, true), request)
+    const catalog = await deps.catalog(teamId, userId, true)
+    const { source, target } = endpoints(catalog, request)
     const { selection, config, previous } = request.recover
-      ? recoverEngine(bot, source, target)
+      ? recoverEngine(bot, source, target, catalog)
       : chooseEngine(bot, source, target)
     const now = new Date()
     const oldUrl = bot.claudeCodePreview?.runtimeUrl

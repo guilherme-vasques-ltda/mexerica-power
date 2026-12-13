@@ -6,6 +6,7 @@ import {
 } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { getTeamAgentRuntime } from '@/lib/identity'
+import { assertEngineSession } from '@/mexerica/engine/placement'
 
 import { resolveLocalRuntimeEndpoint } from './local-runtime-catalog'
 import {
@@ -104,7 +105,7 @@ type RoutedConversation =
       AgentConversation,
       'sessionId' | 'userId' | 'agentRuntime' | 'claudeCodePreview' | 'runtimeId'
     > &
-      Partial<Pick<AgentConversation, 'metadata'>>)
+      Partial<Pick<AgentConversation, 'metadata' | 'kind' | 'avatar' | 'workspace'>>)
   | null
 
 /**
@@ -163,11 +164,8 @@ async function resolveChatRuntime(
     resolveConversationAgentRuntime(conversation, teamDefault, requestedRuntime)
 
   if (!teamId) throw new Error('OpenAB conversation is missing its Team scope.')
-  if (
-    runtime === 'mexerica-engine' &&
-    (instance?.kind !== 'local' || !instance.local?.engine || instance.local.ownerUserId !== owner)
-  )
-    throw new AppError(409, 'engine_unavailable', 'Choose a connected engine on your computer.')
+  if (runtime === 'mexerica-engine')
+    await assertEngineSession(teamId, conversation, instance, purpose === 'control')
   if (instance?.kind === 'local' && localAgentUser) {
     const endpoint = await resolveLocalRuntimeEndpoint(teamId, instance.id, localAgentUser, purpose)
 

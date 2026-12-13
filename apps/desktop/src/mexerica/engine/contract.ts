@@ -3,6 +3,7 @@ import type { CardId } from '../connect-ai/connectAiDraft'
 
 export type EngineOrigin = {
   origin: 'embedded' | 'external'
+  profileMissing?: true
   version: string
   sourceInstanceId?: string
   model?: string

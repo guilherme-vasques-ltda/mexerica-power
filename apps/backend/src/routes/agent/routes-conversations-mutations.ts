@@ -24,6 +24,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
 import { personBypass } from '@/mexerica/berga/guard'
+import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -218,8 +219,9 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   // than trusting any of those sources directly. If verification fails the
   // conversation is stored without a teamId rather than reassigned.
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
-
   const existing = await assertConversationWritable(sessionId, userId, teamId)
+
+  assertTranscriptRuntime(existing, body.import === true, body.agentRuntime, body.runtimeId)
   const instance =
     !existing && body.runtimeId && teamId
       ? await requireRuntimeInstance(teamId, body.runtimeId, userId)

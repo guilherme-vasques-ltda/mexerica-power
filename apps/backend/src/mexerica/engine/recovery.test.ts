@@ -209,3 +209,37 @@ test('renewed credentials during the idle check invalidate the request, as does 
   ).rejects.toThrow('not available')
   expect(writes).toEqual([])
 })
+
+test('a removed pair can be replaced without inheriting the former connection settings', async () => {
+  const alternate = installation('opencode')
+
+  alternate.local.instanceId = 'c1712a2a-a151-43a8-8689-41379a928ac1'
+  alternate.id = localRuntimeId({
+    userId: owner,
+    provider: 'opencode',
+    deviceId: alternate.local.deviceId,
+    instanceId: alternate.local.instanceId,
+  })
+  const { action, store, writes } = fixture([external, alternate])
+  const move = { ...action, runtimeId: alternate.id }
+
+  await expect(switchEngine(move, store)).rejects.toThrow()
+  store.catalog = async () => [{ ...alternate, local: { ...alternate.local, engine: undefined } }]
+  await expect(switchEngine(move, store)).rejects.toThrow()
+  store.catalog = async () => [alternate]
+  await switchEngine(move, store)
+  expect(writes).toMatchObject([
+    { update: { $unset: { initialSessionConfig: '', mexericaPreviousEngine: '' } } },
+  ])
+  expect(JSON.stringify(writes)).not.toContain(sourcePick.model)
+})
+
+test('an online host that no longer offers the previous profile allows an explicit replacement', async () => {
+  const source = installation(ENGINE)
+
+  source.local.online = false
+  source.local.engine = { ...source.local.engine!, profileMissing: true }
+  const { action, store } = fixture([source, replacement])
+
+  expect((await switchEngine(action, store)).runtimeId).toBe(replacement.id)
+})

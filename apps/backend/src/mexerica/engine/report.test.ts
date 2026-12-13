@@ -252,3 +252,17 @@ test('the tunnel opens only the live embedded profile and never consults an exte
   expect(opened).toHaveLength(1)
   expect(opened[0]).toMatchObject({ instanceId, provider: ENGINE, purpose: 'transport' })
 })
+
+test('a live host without an engine differs from a computer that is offline', async () => {
+  const online = fixture(localRuntimeStatusSchema.parse(externalHost))
+  const offline = { ...fixture(), getPresence: async () => null }
+
+  for (const deps of [online, offline]) {
+    const rows = await listOwnLocalRuntimes(team, owner, deps)
+    const previous = rows.find((item) => item.provider === ENGINE)!
+
+    expect(previous.local.online).toBe(false)
+    expect(previous.local.engine?.profileMissing).toBe(deps === online ? true : undefined)
+    expect(() => requireEmbedded(previous, owner)).toThrow()
+  }
+})

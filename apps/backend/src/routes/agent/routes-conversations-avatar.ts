@@ -31,6 +31,7 @@ import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { changeBotEngine, newBotPlacement } from '@/mexerica/engine/routes'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
@@ -71,6 +72,7 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
   const { avatar: requested, background } = body.data
   const legacyEdit = background !== undefined && requested !== null && UPSTREAM_FACE.test(requested)
 
+  if (requested === null) assertGeneralRuntime(conversation.agentRuntime, conversation.runtimeId)
   if (legacyEdit && !conversation.avatar)
     throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
   const avatar =

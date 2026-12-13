@@ -21,7 +21,7 @@ import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
-import { engineAnnouncement } from '../mexerica/engine/announcement.ts'
+import { engineAnnouncement, refreshBorrowed } from '../mexerica/engine/announcement.ts'
 import { selectionCatalog } from '../mexerica/engine/catalog.ts'
 import { engineTransport } from '../mexerica/engine/transport.ts'
 import { engineCards, readEngineCardLinks } from '../mexerica/engine/card.ts'
@@ -59,6 +59,7 @@ import type { AccountContext } from '../../auth-session.ts'
 import type { LocalRuntimeBundle } from './config.ts'
 import type { KeyStore } from './custom-provider.ts'
 import type { LocalRuntimeState, LocalRuntimeViewState } from './controller-types.ts'
+import type { ImageConnections } from '../mexerica/image-connections.ts'
 const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
@@ -77,6 +78,7 @@ function bundleRoot(): string {
 const findBundle = (): LocalRuntimeBundle | null => readBundle(bundleRoot())
 // A dev build keeps keys in memory until it quits, out of the OS credential store (token-store.ts).
 const devKeys = new Map<string, string>()
+const imageConnections: ImageConnections = {}
 const providerKeys: KeyStore = secureStorageEnabled()
   ? keychainFor(PROVIDER_KEYCHAIN_SERVICE)
   : {
@@ -223,6 +225,7 @@ export const embeddedEngine = !engineDir
 export const engineCatalog =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineDir
     ? selectionCatalog({
+        connections: imageConnections,
         host: embeddedEngine,
         file: reserveEngine(engineDir),
         root: dataDir(),
@@ -249,6 +252,12 @@ watchUpdater(() => {
   announcedApp = next
   tunnel?.sendStatus()
 })
+
+export const commitLocalAgent = (instanceId: string) =>
+  controller.instanceRequest({ method: 'commit', instanceId })
+
+export const discardLocalAgent = (instanceId: string) =>
+  controller.instanceRequest({ method: 'remove', instanceId })
 
 export const adoptLocalAgent = (provider: unknown) =>
   controller.instanceRequest({ method: 'adopt', provider }).then(getLocalRuntimeState)
@@ -355,7 +364,11 @@ export async function setLocalCustomProvider(
   value: unknown,
   instanceId?: unknown,
 ): Promise<LocalRuntimeState> {
-  await providers.set(provider, value, instanceId)
+  try {
+    await providers.set(provider, value, instanceId)
+  } finally {
+    if (provider === 'opencode') await refreshBorrowed(engineCatalog, instanceId)
+  }
 
   return getLocalRuntimeState()
 }

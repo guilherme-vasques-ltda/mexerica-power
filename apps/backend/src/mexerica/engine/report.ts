@@ -31,6 +31,7 @@ export const engineReport = z.object({
 type Report = z.infer<typeof engineReport>
 export type EngineSummary = {
   origin: 'embedded' | 'external'
+  profileMissing?: true
   version: string
   sourceInstanceId?: string
   model?: string

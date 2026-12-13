@@ -6,8 +6,8 @@ import { ENGINE } from './report'
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 
-// The catalog retains offline installations. Only a missing profile or an explicit
-// negative sign-in from its live host qualifies for owner-initiated recovery.
+// A stored offline profile is not evidence of removal. Only a live report can
+// mark it missing while retaining the last known version for display.
 function requireLostProfile(bot: AgentConversation, source: RuntimeInstance | undefined) {
   const from = parseLocalRuntimeId(bot.runtimeId ?? '')
 
@@ -24,8 +24,7 @@ function requireLostProfile(bot: AgentConversation, source: RuntimeInstance | un
     local.ownerUserId !== bot.userId ||
     local.instanceId !== from.instanceId ||
     local.deviceId !== from.deviceId ||
-    !local.online ||
-    local.signedIn !== false
+    !(local.online ? local.signedIn === false : local.engine.profileMissing)
   )
     throw unavailable()
 }
@@ -34,6 +33,7 @@ export function recoverEngine(
   bot: AgentConversation,
   source: RuntimeInstance | undefined,
   target: RuntimeInstance,
+  catalog: RuntimeInstance[],
 ) {
   requireLostProfile(bot, source)
   const selection = {
@@ -50,12 +50,21 @@ export function recoverEngine(
   const local = requireLiveTarget(target, bot.userId)
   const saved = bot.mexericaPreviousEngine
 
-  if (
-    target.provider !== 'opencode' ||
-    (saved ? saved.runtimeId !== target.id : local.engine?.origin !== 'external')
-  )
-    throw unavailable()
+  if (target.provider !== 'opencode') throw unavailable()
+  if (saved?.runtimeId === target.id)
+    return { selection, config: saved.config, previous: undefined }
+  if (saved) {
+    const prior = parseLocalRuntimeId(saved.runtimeId)
 
-  // Never send the removed profile's raw model to an unrelated OpenCode.
-  return { selection, config: saved?.config, previous: undefined }
+    if (
+      prior?.provider !== 'opencode' ||
+      prior.userId !== bot.userId ||
+      catalog.some((row) => row.id === saved.runtimeId)
+    )
+      throw unavailable()
+  }
+  // An explicitly selected replacement starts with its own defaults.
+  if (local.engine?.origin !== 'external') throw unavailable()
+
+  return { selection, config: undefined, previous: undefined }
 }

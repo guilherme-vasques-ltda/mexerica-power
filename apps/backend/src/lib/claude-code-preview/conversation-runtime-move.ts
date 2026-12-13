@@ -8,6 +8,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
+import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { lastFailedPrompt, resendFailedPrompt } from './failed-turn-retry'
@@ -40,11 +41,7 @@ export async function moveConversationRuntime(
     throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
   const provider = runtimeProvider(conversation.agentRuntime)
 
-  if (
-    provider === 'mexerica-engine' ||
-    parseLocalRuntimeId(targetId)?.provider === 'mexerica-engine'
-  )
-    throw new AppError(409, 'engine_choice_required', 'Choose the engine in Bot settings.')
+  assertGeneralRuntime(provider, conversation.runtimeId, targetId)
   const sourceUrl = conversation.claudeCodePreview?.runtimeUrl
   const target = await requireRuntimeInstance(teamId, targetId, userId)
 

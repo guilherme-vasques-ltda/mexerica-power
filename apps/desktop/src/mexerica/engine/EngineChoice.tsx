@@ -58,9 +58,12 @@ export function EngineChoice({
         void offer.refetch()
         window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
       },
-      onError: (cause) =>
+      onError: (cause, input) =>
         toast.apiError(t('Could not switch engines'), cause, {
-          fallback: t('Finish active tasks, approvals and routines before switching.'),
+          fallback:
+            input.runtimeId === 'external'
+              ? t('Could not connect {name}', { name: 'OpenCode' })
+              : t('Finish active tasks, approvals and routines before switching.'),
         }),
     },
     queryClient,
@@ -72,7 +75,9 @@ export function EngineChoice({
     owned &&
     !loading &&
     !error &&
-    (!active || (active.local?.online && active.local.signedIn === false))
+    (!active ||
+      active.local?.engine?.profileMissing ||
+      (active.local?.online && active.local.signedIn === false))
   ) {
     return (
       <EngineRecovery
@@ -81,7 +86,12 @@ export function EngineChoice({
         bot={bot}
         from={runtimeId}
         choices={
-          offer.data && here ? instances.filter((row) => agentTier(row, here) === 'local') : []
+          here
+            ? instances.filter(
+                (row) =>
+                  agentTier(row, here) === 'local' && (row.provider === 'opencode' || offer.data),
+              )
+            : []
         }
         disabled={disabled || change.isPending}
         onRecover={(input) => change.mutateAsync(input)}

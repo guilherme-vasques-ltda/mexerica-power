@@ -25,3 +25,17 @@ export function engineAnnouncement(
       : {}),
   }
 }
+
+export async function refreshBorrowed(
+  catalog: ReturnType<typeof selectionCatalog> | undefined,
+  instanceId: unknown,
+) {
+  if (
+    !catalog ||
+    typeof instanceId !== 'string' ||
+    !catalog.current()?.profiles.some((row) => !row.primary && row.sourceInstanceId === instanceId)
+  )
+    return
+
+  await catalog.refresh().catch(() => {})
+}

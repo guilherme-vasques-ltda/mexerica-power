@@ -14,6 +14,7 @@ let connects = 0
 let selected = ''
 let sourceInstanceId = ''
 let polls = 0
+let committed = false
 let installing = false
 const posts: unknown[] = []
 const entry = () => ({
@@ -29,14 +30,21 @@ const entry = () => ({
 })
 const linked = { card: 'other', instanceId, runtimeId: source }
 const declared = {
+  discardLocalAgent: assert.fail,
+  commitLocalAgent: async (id: string) => {
+    assert.equal(id, instanceId)
+    committed = true
+  },
   engineCatalog: {
     current: () => ({ profiles: installing ? [{ runtimeId, instanceId: 'engine-one' }] : [] }),
     share: async (
       id: string,
       create: (row: { label: string; card: string }) => Promise<string>,
+      confirm: (id: string) => Promise<void>,
     ) => {
       assert.equal(id, 'engine-one')
       sourceInstanceId = await create({ label: 'Demo', card: 'mexerica' })
+      await confirm(sourceInstanceId)
 
       return sourceInstanceId
     },
@@ -180,6 +188,7 @@ test('first-time OpenCode setup waits for both profiles before asking the server
       fromRuntimeId: runtimeId,
       runtimeId: 'external',
     })
+    assert.equal(committed, true)
     assert.equal(polls, 2)
     assert.deepEqual(posts.slice(before), [
       {

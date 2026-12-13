@@ -10,8 +10,9 @@ import { app } from 'electron'
 
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
 import { authSession } from '../auth-session.ts'
-import { reconnectLocalRuntime } from '../main/local-runtime/index.ts'
+import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
 import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
 import type { CompatibleProtocol } from '../../src/mexerica/compatible-provider-types.ts'
@@ -62,16 +63,18 @@ export const connectAiChannels = {
   /** "Connect this computer": dials it again, so the person never meets the tunnel. */
   'agent:mexericaConnectComputer': () => reconnectLocalRuntime(),
   'agent:mexericaConnectAiLinks': () => readLinks(),
-  'agent:mexericaConnectAiLink': (_e: unknown, value: unknown) => {
+  'agent:mexericaConnectAiLink': async (_e: unknown, value: unknown) => {
     const [link] = parseConnectAiLinks([value])
 
     if (!link) throw new Error('Invalid connection.')
     writeLinks([...readLinks().filter((item) => item.instanceId !== link.instanceId), link])
+    await refreshBorrowed(engineCatalog, link.instanceId)
 
     return readLinks()
   },
-  'agent:mexericaConnectAiUnlink': (_e: unknown, instanceId: unknown) => {
+  'agent:mexericaConnectAiUnlink': async (_e: unknown, instanceId: unknown) => {
     writeLinks(readLinks().filter((item) => item.instanceId !== instanceId))
+    await refreshBorrowed(engineCatalog, instanceId)
 
     return readLinks()
   },
