@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">Penyedia tidak menerima kunci Anda. Periksa di Pengaturan &gt; Suara.</string>
     <string name="mexerica_live_error_model">Model ini tidak tersedia di akun Anda. Pilih yang lain di Pengaturan &gt; Suara.</string>
     <string name="mexerica_live_error_voice">Suara ini tidak tersedia. Pilih yang lain di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_error_call_active">Akhiri panggilan saat ini sebelum memulai panggilan lain.</string>
     <string name="mexerica_live_error_calls_limited">Terlalu banyak panggilan untuk saat ini. Coba lagi nanti.</string>
     <string name="mexerica_live_error_provider_limited">Penyedia sedang sibuk atau kredit Anda habis. Coba lagi nanti.</string>
     <string name="mexerica_live_error_unreachable">Tidak dapat menghubungi penyedia suara. Coba lagi.</string>

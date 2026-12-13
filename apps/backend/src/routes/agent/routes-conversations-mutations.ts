@@ -23,7 +23,6 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
-import { personBypass } from '@/mexerica/berga/guard'
 import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
@@ -283,7 +282,11 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   })
 
   if (importing && isNew && requestedPermissionMode) {
-    await initializeSessionBypass(sessionId, userId, personBypass(c, requestedPermissionMode))
+    // Full Access is its person's to give: a task or agent token imports a session without it.
+    const fromAgent = Boolean(c.get('agentRun')) || c.get('cliToken')?.kind === 'agent'
+    const bypass = requestedPermissionMode === 'bypass' && !fromAgent
+
+    await initializeSessionBypass(sessionId, userId, bypass)
   }
 
   return c.json({ ok: true })

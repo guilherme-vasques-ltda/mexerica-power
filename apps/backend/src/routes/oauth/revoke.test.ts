@@ -32,10 +32,10 @@ const revoke = (token?: string) =>
 
 test('the holder of a conversation token can revoke it', async () => {
   const token = await mintPreviewMcpToken({
-    apiOrigin: 'https://unit-test.invalid',
     userId: 'u',
     sessionId: 'conv-1',
     teamId: 'team-1',
+    apiOrigin: 'https://backend.test',
   })
   const claims = verifyPreviewMcpToken(token)
   const res = await revoke(token)

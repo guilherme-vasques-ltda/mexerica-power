@@ -245,9 +245,11 @@ enum LiveCallModelTests {
         check(refused.errorDescription?.contains("sk-") == false, "the server's text is never shown")
         for code in ["voice_key_missing", "voice_key_invalid", "voice_voice_unavailable", "voice_calls_limited", "voice_provider_limited",
                      "voice_provider_unreachable", "voice_no_realtime_model", "not_found", "ai_consent_required",
-                     "voice_gemini_terms_required", "voice_relay_busy", "voice_relay_upgrade"] {
+                     "voice_gemini_terms_required", "voice_relay_busy", "voice_call_active", "voice_relay_upgrade"] {
             check(!(LiveCallRefusal(code: code).errorDescription ?? "").isEmpty, "\(code) has its own text")
         }
+        let active = LiveCallRefusal.parse(Data(#"{"error":{"code":"voice_call_active"}}"#.utf8), status: 409)
+        check(active.errorDescription == "End your current call before starting another.", "an active call is not a provider failure")
         check(LiveCallRefusal.parse(Data("<html>".utf8), status: 502).code == nil, "a page that is not JSON has no code")
         let deleting = LiveCallRefusal.parse(Data(#"{"error":{"code":"account_deletion_pending","message":"This account is being deleted"}}"#.utf8), status: 409)
         check(deleting.status == 409 && deleting.code == "account_deletion_pending", "a 409 for an account being deleted is read by its code")

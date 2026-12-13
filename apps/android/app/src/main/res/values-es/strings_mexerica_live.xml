@@ -4,6 +4,7 @@
     <string name="mexerica_live_error_key_invalid">El proveedor no aceptó tu clave. Revísala en Ajustes &gt; Voz.</string>
     <string name="mexerica_live_error_model">Este modelo no está disponible en tu cuenta. Elige otro en Ajustes &gt; Voz.</string>
     <string name="mexerica_live_error_voice">Esta voz no está disponible. Elige otra en Ajustes &gt; Voz.</string>
+    <string name="mexerica_live_error_call_active">Finaliza la llamada en curso antes de iniciar otra.</string>
     <string name="mexerica_live_error_calls_limited">Demasiadas llamadas por ahora. Inténtalo más tarde.</string>
     <string name="mexerica_live_error_provider_limited">El proveedor está ocupado o se acabó tu crédito. Inténtalo más tarde.</string>
     <string name="mexerica_live_error_unreachable">No se pudo contactar al proveedor de voz. Inténtalo de nuevo.</string>

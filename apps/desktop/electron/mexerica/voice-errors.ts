@@ -37,6 +37,7 @@ export const VOICE_ERRORS: Record<string, string> = {
   transcription_provider_limited: 'The transcription provider is limiting requests',
   transcription_provider_unreachable: 'Could not reach the transcription provider',
   voice_calls_limited: 'Too many calls in the last hour; try again later',
+  voice_call_active: 'End your current call before starting another.',
   voice_model_unavailable: 'This model is not available for calls with your key',
   voice_voice_unavailable: 'This voice is not available',
   voice_no_realtime_model: 'Your key has no model for calls',
