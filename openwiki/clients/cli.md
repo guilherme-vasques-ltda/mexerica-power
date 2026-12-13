@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/cli/src/api.rs
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
+  - id: openwiki-source-ba6ddab36397fdf97d2bd39e
+    resource: repo://apps/cli/src/main.rs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -60,7 +62,8 @@ command needing approval is denied unless `--approve` is given.
 - Over SSH or without a display it uses the **device flow** — a code entered at
   the verification address printed by the client and approved there as yourself or as a named agent (see
   [Authentication](../backend/auth-and-identity.md#device-login-for-terminals)).
-- `mexerica login --token -` takes an agent token on stdin; `NUPHOS_CLI_TOKEN` uses
+- `mexerica bots NAME --token` creates an agent token for the named Bot.
+  `mexerica login --token -` accepts it on standard input; `NUPHOS_CLI_TOKEN` uses
   one without saving it. `mexerica token list | revoke` manages them.
 
 The CLI's sign-in file is `~/.config/mexerica/cli.yaml` (`NUPHOS_CLI_CONFIG`

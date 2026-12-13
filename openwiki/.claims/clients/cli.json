@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0addf294727f510bbcde1ace43ac411a69107bccfca1ce5c41b14e5ad51290cf",
+  "pageVersion": "sha256:b6f361f90666687df6bc096b3a0d5e106ab8c78604db47a6198463a93c154258",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
         },
         {
           "resource": "repo://apps/cli/src/api.rs#L2-L4",
-          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
         }
       ]
     },
@@ -52,7 +52,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
         }
       ]
     },
@@ -72,7 +72,21 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/README.md",
-          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+        }
+      ]
+    },
+    {
+      "id": "claim_7dc6ca3011e5b2903688e51e56db2ffd",
+      "statement": "The CLI creates an agent token for a named Bot and accepts it on standard input at sign-in.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:f430b3e42b5d9f7991d283b1e1971838032271116b7058a739347556e19b4a7c"
+        },
+        {
+          "resource": "repo://apps/cli/src/main.rs",
+          "version": "repo-file-v1:sha256:efd062b46c8ed635da87f82e1d129c6972ddfc5adc69a08e331aee2dd584507f"
         }
       ]
     }

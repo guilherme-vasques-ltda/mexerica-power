@@ -62,8 +62,8 @@
       "gitHead": "b6df23fe213594a37b39b6694d61c3899941e7ca"
     },
     "/openwiki/clients/cli.md": {
-      "pageVersion": "sha256:0addf294727f510bbcde1ace43ac411a69107bccfca1ce5c41b14e5ad51290cf",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:b6f361f90666687df6bc096b3a0d5e106ab8c78604db47a6198463a93c154258",
+      "gitHead": "f6db64787e5b807a737b19e4c60a4c7eaf1927a0"
     },
     "/openwiki/clients/ios.md": {
       "pageVersion": "sha256:254889a61c58f65bc5174612aa0c67659e172333f8c59d4a95e14f68558cdd98",
@@ -107,7 +107,7 @@
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:e5109ed20a3c87115264f4641ae2f6553ac37fe253d1112ea6b0060539dc42a8",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "gitHead": "f6db64787e5b807a737b19e4c60a4c7eaf1927a0"
     },
     "/openwiki/runtime/runtime-image.md": {
       "pageVersion": "sha256:00ba46336c8c68db0fa710050ab17f0fee23128f468a647beca2bad8e79b0f15",
