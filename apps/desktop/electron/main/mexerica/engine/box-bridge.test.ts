@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { chmodSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { createConnection } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { engineVersion } from './inventory.ts'
+import { testBoxGuard } from './test-box-guard.ts'
 
 import type { BoxTransport } from './box-bridge.ts'
 import type { TestContext } from 'node:test'
@@ -50,7 +53,6 @@ function setup(t: TestContext): BoxTransport {
   const cli = join(socketDir, 'helper')
 
   t.after(() => rmSync(socketDir, { recursive: true, force: true }))
-  writeFileSync(join(socketDir, 'guard.cjs'), 'exports.confinePi = () => true')
   writeFileSync(
     cli,
     `#!${process.execPath}
@@ -76,8 +78,15 @@ function setup(t: TestContext): BoxTransport {
 
 test(
   'Box runs the worker over a private Unix socket, using only the configured provider fetch',
-  { skip: process.platform !== 'linux' },
+  { skip: !testBoxGuard },
   async (t) => {
+    assert.ok(testBoxGuard)
+    const guard = createRequire(import.meta.url)(testBoxGuard) as {
+      protectHost: () => unknown
+      checkHost: () => unknown
+    }
+
+    assert.equal(guard.protectHost(), true)
     const box = setup(t)
     const direct = t.mock.method(globalThis, 'fetch', () =>
       assert.fail('must not use ordinary fetch'),
@@ -97,8 +106,8 @@ test(
     t.mock.module('./box-provider.ts', { namedExports: { boxProviderFetch: upstream } })
     t.mock.module('./box-confinement.ts', {
       namedExports: {
-        boxConfinementFile:
-          process.env.MEXERICA_TEST_BOX_CONFINEMENT || join(box.socketDir, 'guard.cjs'),
+        boxConfinementFile: testBoxGuard,
+        requireProtectedBoxHost: () => assert.equal(guard.checkHost(), true),
       },
     })
     const { inspectWorker, runTurn } = await import('./turn.ts')
@@ -112,7 +121,7 @@ test(
 
     await inspectWorker(launch, connection)
     assert.equal(upstream.mock.callCount(), 0)
-    assert.deepEqual(readdirSync(box.socketDir).sort(), ['guard.cjs', 'helper'])
+    assert.deepEqual(readdirSync(box.socketDir), ['helper'])
 
     const parts: string[] = []
     const answer = await runTurn(
@@ -125,7 +134,7 @@ test(
     assert.equal(answer.tokens, 2)
     assert.equal(upstream.mock.callCount(), 1)
     assert.equal(direct.mock.callCount(), 0)
-    assert.deepEqual(readdirSync(box.socketDir).sort(), ['guard.cjs', 'helper'])
+    assert.deepEqual(readdirSync(box.socketDir), ['helper'])
 
     await assert.rejects(
       inspectWorker(
@@ -134,6 +143,43 @@ test(
       ),
       /bridge could not start/,
     )
+    let program = fixture
+
+    t.mock.module('./profile.ts', { namedExports: { verifiedProgram: () => program } })
+    const { startBoxLiveProof } = await import('./box-live-proof.ts')
+    const proof = await startBoxLiveProof('fixture', box)
+
+    t.after(() => proof.close())
+    const endpoint = join(box.socketDir, 'engine-proof.sock')
+    const query = (challenge: string) =>
+      new Promise<string>((resolve, reject) => {
+        const client = createConnection(endpoint)
+        let reply = ''
+
+        client.setEncoding('utf8')
+        client.on('data', (part: string) => {
+          reply += part
+        })
+        client.once('error', reject)
+        client.once('end', () => resolve(reply))
+        client.once('connect', () => client.end(JSON.stringify({ version: 1, challenge })))
+      })
+    const challenge = 'a'.repeat(64)
+
+    assert.equal(statSync(endpoint).mode & 0o777, 0o600)
+    assert.equal(await query('invalid'), '')
+    assert.deepEqual(JSON.parse(await query(challenge)), {
+      version: 1,
+      challenge,
+      hostPid: process.pid,
+      protected: true,
+      pi: true,
+    })
+    program = Buffer.from('process.exit(1)')
+    assert.equal(await query('b'.repeat(64)), '')
+    assert.equal(upstream.mock.callCount(), 1)
+    assert.equal(direct.mock.callCount(), 0)
+    proof.close()
     chmodSync(box.socketDir, 0o750)
     await assert.rejects(inspectWorker(launch, connection), /bridge could not start/)
   },

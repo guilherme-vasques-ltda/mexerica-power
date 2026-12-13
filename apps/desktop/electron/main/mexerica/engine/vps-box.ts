@@ -15,8 +15,9 @@ import { dialBackend } from '../../../backend-socket.ts'
 import { EXIT_REVOKED } from '../../local-runtime/device-credential.ts'
 
 import { unavailable } from './bindings.ts'
-import { protectBoxHost } from './box-confinement.ts'
+import { protectBoxHost, requireProtectedBoxHost } from './box-confinement.ts'
 import { boxHost } from './box-host.ts'
+import { startBoxLiveProof } from './box-live-proof.ts'
 import { linuxEngineIssue } from './platform.ts'
 import { readVpsVault } from './vps-vault.ts'
 import { agentProgram, requireBoxConfinement, vpsEngine } from './vps.ts'
@@ -193,12 +194,15 @@ export async function runBoxHost(
   const file = agentProgram(bundle)
   const identity = { owner: device.userId, device: device.deviceId, server: device.apiUrl }
   const box = { cli, socketDir: SOCKET_DIR, installationId: device.installationId }
+  const proof = await startBoxLiveProof(file, box)
 
   return new Promise<number>((resolve) => {
     const host = boxHost({
       device,
       current: () => {
         try {
+          requireProtectedBoxHost()
+
           return sameDevice(boxDevice(readSaved(root, uid), api), device)
         } catch {
           return false
@@ -224,5 +228,5 @@ export async function runBoxHost(
         resolve(0)
       })
     host.resume()
-  })
+  }).finally(() => proof.close())
 }
