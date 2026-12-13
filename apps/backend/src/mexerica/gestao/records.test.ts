@@ -73,3 +73,36 @@ describe('usage', () => {
       expect((await app.fetch(post('/v1/usage/read', body))).status).toBe(400)
   })
 })
+
+describe('sessions and computers', () => {
+  const access = {
+    access: (subject: { kind: string; id: string }) =>
+      Promise.resolve({ sessions: [], computers: [], subject }),
+  }
+
+  test('reads them with the sessions capability, recorded with the target; a bad subject is 400', async () => {
+    const { app, entries } = setup({ data: access as never })
+
+    expect(
+      (await (
+        await app.fetch(post('/v1/access/read', { kind: 'account', id: ID }))
+      ).json()) as unknown,
+    ).toMatchObject({
+      subject: { kind: 'account', id: ID },
+    })
+    expect(entries.at(-1)).toMatchObject({
+      action: 'access.read',
+      target: { kind: 'account', id: ID },
+    })
+    expect((await app.fetch(post('/v1/access/read', { kind: 'team', id: 'x' }))).status).toBe(400)
+  })
+
+  test('a viewer, who does not hold the sessions capability, is refused', async () => {
+    const { app } = setup({
+      data: access as never,
+      grants: { 'u-owner': { id: 'op-v', userId: 'u-owner', role: 'viewer' } },
+    })
+
+    expect((await app.fetch(post('/v1/access/read', { kind: 'account', id: ID }))).status).toBe(403)
+  })
+})

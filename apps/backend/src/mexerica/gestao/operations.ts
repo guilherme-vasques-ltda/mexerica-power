@@ -6,6 +6,7 @@ import { createHmac, hkdfSync } from 'node:crypto'
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
+import { accessOf } from './access'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
 import { usageOf } from './usage'
 
@@ -41,6 +42,13 @@ export type Operation = {
 
 const BAD = (code: string): OperationResult => ({ status: 400, body: { error: { code } } })
 
+/** An account or a team named by its id; null when the body names neither. */
+function subjectOf(body: Record<string, unknown>) {
+  const kind = body.kind === 'account' || body.kind === 'team' ? body.kind : null
+
+  return kind && isRecordId(body.id) ? { kind, id: body.id } : null
+}
+
 function date(value: unknown): Date | undefined | null {
   if (value === undefined || value === null) return undefined
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T[\d:.]+Z)?$/.test(value)) return null
@@ -65,6 +73,7 @@ export function createOperations(deps: {
   account?: typeof accountProfile
   team?: typeof teamProfile
   usage?: typeof usageOf
+  access?: typeof accessOf
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
@@ -72,6 +81,7 @@ export function createOperations(deps: {
   const account = deps.account ?? accountProfile
   const team = deps.team ?? teamProfile
   const usage = deps.usage ?? usageOf
+  const access = deps.access ?? accessOf
 
   return {
     'GET /v1/me': {
@@ -157,11 +167,22 @@ export function createOperations(deps: {
       action: 'usage.read',
       capability: 'usage.read',
       run: async ({ body, now }) => {
-        const kind = body.kind === 'account' || body.kind === 'team' ? body.kind : null
+        const subject = subjectOf(body)
 
-        if (!kind || !isRecordId(body.id)) return BAD('invalid_subject')
+        if (!subject) return BAD('invalid_subject')
 
-        return { body: await usage({ kind, id: body.id }, now), target: { kind, id: body.id } }
+        return { body: await usage(subject, now), target: subject }
+      },
+    },
+    'POST /v1/access/read': {
+      action: 'access.read',
+      capability: 'sessions.read',
+      run: async ({ body, now }) => {
+        const subject = subjectOf(body)
+
+        if (!subject) return BAD('invalid_subject')
+
+        return { body: await access(subject, now), target: subject }
       },
     },
   }
