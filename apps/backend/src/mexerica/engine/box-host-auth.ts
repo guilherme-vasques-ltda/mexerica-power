@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 import { boxConnection } from '@/lib/agent/devices/box-instabox-account'
-import { machineState } from '@/lib/agent/devices/instabox-machines'
+import { confirmEngineIsolation } from '@/lib/agent/devices/instabox-machines'
 import { hashDeviceSecret } from '@/lib/agent/devices/join-tokens'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
@@ -95,8 +95,7 @@ function bindingOf(device: AgentDevice | null, credentialHash: string) {
 async function runningNow(box: AgentDeviceBox, sandboxId: string): Promise<boolean> {
   return Promise.race([
     boxConnection(box, STATE_TIMEOUT_MS)
-      .then((conn) => machineState(conn, sandboxId))
-      .then((state) => state === 'running')
+      .then((conn) => confirmEngineIsolation(conn, sandboxId))
       .catch(() => false),
     sleep(STATE_TIMEOUT_MS, false, { ref: false }),
   ])
