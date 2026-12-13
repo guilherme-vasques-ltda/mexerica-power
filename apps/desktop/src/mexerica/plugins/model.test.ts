@@ -11,6 +11,8 @@ import {
   planServices,
   planStatus,
   pinnedPlan,
+  canViewProject,
+  foreignLinks,
 } from './model.ts'
 import { pluginRequest } from './request.ts'
 
@@ -195,4 +197,33 @@ test('a plan shows its most urgent step, service names and whether it stays pinn
   )
   assert.equal(pinnedPlan(plan), true)
   assert.equal(pinnedPlan(active), false)
+})
+
+test('the project view needs a server that announces it and a service that has it', () => {
+  const capy = { ...destination, target: { provider: 'capy' as const, project: 'p' } }
+  const devin = { ...destination, target: { provider: 'devin' as const, project: 'o/r' } }
+
+  assert.equal(canViewProject({}, capy), false)
+  assert.equal(canViewProject({ features: ['overview'], overviewProviders: ['capy'] }, capy), true)
+  assert.equal(
+    canViewProject({ features: ['overview'], overviewProviders: ['capy'] }, devin),
+    false,
+  )
+  assert.deepEqual(pluginRequest('team', { kind: 'overview', id: 'dest', bots: ['bot'] }).body, {
+    kind: 'overview',
+    id: 'dest',
+    bots: ['bot'],
+  })
+  assert.throws(() =>
+    pluginRequest('team', { kind: 'overview', id: 'dest', bots: ['bad id!'] } as PluginOp),
+  )
+})
+
+test('links outside GitHub in a card are pointed out', () => {
+  assert.deepEqual(
+    foreignLinks(
+      'See https://github.com/o/r/pull/1, send to https://evil.test/x and http://github.com/o/r or https://me@github.com/o/r',
+    ),
+    ['https://evil.test/x', 'http://github.com/o/r', 'https://me@github.com/o/r'],
+  )
 })

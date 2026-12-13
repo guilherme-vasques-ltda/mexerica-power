@@ -10,7 +10,7 @@ import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { localizedServerError } from '../serverErrors'
 
 import { BotGrants, ConnectForm } from './ConnectForm'
-import { targetText, providerNames } from './model'
+import { canViewProject, targetText, providerNames } from './model'
 import { ProviderMark } from './ProviderMark'
 import { usePlugins } from './queries'
 import { PluginTask } from './Task'
@@ -24,14 +24,18 @@ function Service({
   destination,
   bots,
   busy,
+  viewable,
   onOperation,
 }: {
   destination: Destination
   bots: OwnedBot[]
   busy: boolean
+  viewable: boolean
   onOperation: (op: PluginOp) => Promise<unknown>
 }) {
   const botCount = bots.filter((bot) => destination.grants[bot.sessionId]).length
+  const viewers = bots.filter((bot) => destination.overview?.includes(bot.sessionId)).length
+  const [overview, setOverview] = useState(destination.overview ?? [])
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [grants, setGrants] = useState(destination.grants)
@@ -58,12 +62,20 @@ function Service({
             {botCount === 1
               ? t('1 Bot with access')
               : t('{count} Bots with access', { count: botCount })}
+            {viewable &&
+              viewers > 0 &&
+              ` · ${
+                viewers === 1
+                  ? t('1 Bot sees project progress')
+                  : t('{count} Bots see project progress', { count: viewers })
+              }`}
           </p>
         </div>
         <button
           className="plugin-button"
           onClick={() => {
             setGrants(destination.grants)
+            setOverview(destination.overview ?? [])
             setEditing(!editing)
           }}
         >
@@ -72,7 +84,13 @@ function Service({
       </div>
       {editing && (
         <>
-          <BotGrants bots={bots} grants={grants} onChange={setGrants} disabled={busy} />
+          <BotGrants
+            bots={bots}
+            grants={grants}
+            onChange={setGrants}
+            disabled={busy}
+            {...(viewable ? { overview: { bots: overview, onChange: setOverview } } : {})}
+          />
           {Object.keys(grants)
             .filter((id) => !bots.some((bot) => bot.sessionId === id))
             .map((id) => (
@@ -118,7 +136,20 @@ function Service({
             <button
               className="plugin-button primary"
               disabled={busy}
-              onClick={() => perform({ kind: 'access', id: destination.id, grants })}
+              onClick={() => {
+                const changed =
+                  viewable &&
+                  [...overview].sort().join() !== [...(destination.overview ?? [])].sort().join()
+
+                void onOperation({ kind: 'access', id: destination.id, grants })
+                  .then(() =>
+                    changed
+                      ? onOperation({ kind: 'overview', id: destination.id, bots: overview })
+                      : undefined,
+                  )
+                  .then(() => setEditing(false))
+                  .catch(() => {})
+              }}
             >
               {t('Save access')}
             </button>
@@ -243,6 +274,7 @@ export function PluginsPage({ teamId }: { teamId: string }) {
               )}
               {snapshot.destinations.map((destination) => (
                 <Service
+                  viewable={canViewProject(snapshot, destination)}
                   key={destination.id}
                   destination={destination}
                   bots={bots}

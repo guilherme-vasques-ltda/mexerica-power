@@ -7,6 +7,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 import { invalid, operation } from './contract'
 import { advance, startWorker } from './dispatch'
 import { services } from './runtime'
+import { projectOverview, projectThread } from './overview'
 import { change, snapshot } from './service'
 
 import type { Operation, Scope } from './contract'
@@ -25,10 +26,23 @@ export async function perform(deps: Services, scope: Scope, input: unknown) {
   const op: Operation = parsed.data
 
   if (op.kind === 'list') return snapshot(deps, scope, op.sessionId)
+  if (op.kind === 'projectOverview' || op.kind === 'projectThread') throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else await change(deps, scope, op)
 
   return snapshot(deps, scope)
+}
+
+/** The person's own reads of a whole project; everything else answers with the snapshot. */
+export async function respond(deps: Services, scope: Scope, input: unknown) {
+  const parsed = operation.safeParse(input)
+
+  if (parsed.success && parsed.data.kind === 'projectOverview')
+    return projectOverview(deps, scope, parsed.data.id)
+  if (parsed.success && parsed.data.kind === 'projectThread')
+    return projectThread(deps, scope, parsed.data.id, parsed.data.thread)
+
+  return perform(deps, scope, input)
 }
 
 export function createPluginRoutes(deps: Services = services) {
@@ -40,7 +54,7 @@ export function createPluginRoutes(deps: Services = services) {
     if (!c.req.header('content-type')?.toLowerCase().startsWith('application/json')) throw invalid()
     const scope = { userId: c.get('userId'), teamId: c.req.param('teamId').toLowerCase() }
 
-    return c.json(await perform(deps, scope, await c.req.json().catch(() => null)))
+    return c.json(await respond(deps, scope, await c.req.json().catch(() => null)))
   })
 
   return app

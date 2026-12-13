@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Destination, Plan, StepInput } from './contract.ts'
+import type { Destination, Plan, Snapshot, StepInput } from './contract.ts'
 
 export const providerNames = {
   capy: 'Capy',
@@ -145,4 +145,27 @@ export function planServices(plan: Plan) {
   })
 
   return [...new Set(names)].join(', ')
+}
+
+/** The whole-project view exists only on a server that announces it, for a service that has it. */
+export const canViewProject = (
+  snapshot: Pick<Snapshot, 'features' | 'overviewProviders'>,
+  destination: Destination,
+) =>
+  Boolean(
+    snapshot.features?.includes('overview') &&
+    snapshot.overviewProviders?.includes(destination.target.provider),
+  )
+
+/** Links in a card's text that do not point at GitHub, which deserve a second look. */
+export function foreignLinks(text: string) {
+  return [...new Set(text.match(/\bhttps?:\/\/[^\s<>"')\]]+/giu) ?? [])].filter((value) => {
+    try {
+      const url = new URL(value)
+
+      return url.hostname !== 'github.com' || url.protocol !== 'https:' || Boolean(url.username)
+    } catch {
+      return true
+    }
+  })
 }

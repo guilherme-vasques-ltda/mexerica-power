@@ -13,6 +13,7 @@ import {
   publicPlan,
 } from './contract'
 import { draftSteps } from './draft'
+import { forgetConnection } from './overview-cursors'
 import { markBots } from './private-bots'
 import { connectQuota, tooFast, verificationError } from './verification'
 
@@ -74,6 +75,8 @@ export async function snapshot(
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
     providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
+    features: ['overview'],
+    overviewProviders: providers.filter((p) => deps.adapters[p].overview),
   }
 }
 
@@ -132,7 +135,7 @@ export async function propose(
   who: Audience,
   project: string,
   input: StepInput[],
-  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey'>,
+  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey' | 'readOverview'>,
 ) {
   const { sessionId, botId } = who
   const connections = await allowed(deps, who, botId)
@@ -257,7 +260,7 @@ async function updateDraft(
 export async function change(
   deps: Services,
   scope: Scope,
-  op: Exclude<Operation, { kind: 'list' | 'refresh' }>,
+  op: Exclude<Operation, { kind: 'list' | 'refresh' | 'projectOverview' | 'projectThread' }>,
 ) {
   if (op.kind === 'connect') return connect(deps, scope, op)
   if (op.kind === 'reauthorize') {
@@ -270,9 +273,29 @@ export async function change(
       throw invalid()
     }
 
+    forgetConnection(scope, c.id)
+
     return deps.store.reauthorize(scope, c, op.token)
   }
-  if (op.kind === 'disconnect') return deps.store.disconnect(scope, op.id)
+  if (op.kind === 'disconnect') {
+    forgetConnection(scope, op.id)
+
+    return deps.store.disconnect(scope, op.id)
+  }
+  if (op.kind === 'overview') {
+    const c = (await allowed(deps, scope)).find((item) => item.id === op.id)
+
+    if (!c) throw missing()
+    if (op.bots.length && !deps.adapters[c.target.provider].overview) throw invalid()
+    await checkGrants(
+      deps,
+      scope,
+      Object.fromEntries(op.bots.map((bot) => [bot, 'status' as const])),
+    )
+    forgetConnection(scope, c.id)
+
+    return deps.store.overview(scope, c.id, op.bots)
+  }
   if (op.kind === 'access') {
     await checkGrants(deps, scope, op.grants)
     await deps.store.access(scope, op.id, op.grants)

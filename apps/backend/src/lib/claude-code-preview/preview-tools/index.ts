@@ -19,6 +19,7 @@ import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { deviceAppsToolModule } from '@/mexerica/device-apps/tools'
 import { driveToolModule } from '@/mexerica/drive/tools'
+import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { brandModules } from '@/mexerica/model-brand'
@@ -233,13 +234,19 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
 
   return toolModulesForRuntime(
-    brandModules([
-      ...Object.values(sets)
-        .filter((tools) => Object.keys(tools).length > 0)
-        .map((tools) => toolModuleFromAiSdkTools(tools)),
-      ...(await withReactionTools(extras, ctx)),
-      ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
-    ]),
+    brandModules(
+      // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
+      guardProjectReads(
+        [
+          ...Object.values(sets)
+            .filter((tools) => Object.keys(tools).length > 0)
+            .map((tools) => toolModuleFromAiSdkTools(tools)),
+          ...(await withReactionTools(extras, ctx)),
+          ...(ctx.bergaRole === 'specialist' ? specialistTools() : []),
+        ],
+        ctx,
+      ),
+    ),
     ctx.agentRuntime,
   )
 }
