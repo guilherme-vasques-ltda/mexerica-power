@@ -25,6 +25,7 @@ let save: () => Promise<Consent> = async () => ({ version: '1', accepted: true }
 const saved: boolean[] = []
 
 mock.module('../../api', () => ({
+  decideErrorToast: () => ({ action: 'show', description: '' }),
   api: {
     authAIConsent: () => read(),
     authSetAIConsent: (accepted: boolean) => {
@@ -115,7 +116,7 @@ test('a save the backend does not accept, or that fails, keeps the notice up', a
 
   try {
     await flow.click('Agree and continue')
-    assert.match(flow.text(), /Please update Nuphos to read the latest AI notice\./)
+    assert.match(flow.text(), /Please update Mexerica to read the latest AI notice\./)
     assert.doesNotMatch(flow.text(), TOUR)
 
     save = async () => {

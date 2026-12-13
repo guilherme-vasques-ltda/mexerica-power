@@ -67,7 +67,11 @@ test('a computer that went offline or never answered says so', async () => {
     ['agent_instance_timeout', 'The computer did not answer in time.'],
   ] as const) {
     assert.deepEqual(await shownFor(refused(code, reason)), [
-      { title: 'Could not open the desktop', description: reason },
+      {
+        title: 'Could not open the desktop',
+        description:
+          code === 'runtime_offline' ? 'The computer is offline. Open it and try again.' : reason,
+      },
     ])
   }
 })
