@@ -62,6 +62,8 @@ export function valueVariants(value) {
     add(body)
     add(body.replaceAll('+', '-').replaceAll('/', '_'))
   }
+  // How a filter that passes bytes through sees a value that is not plain ASCII.
+  add(bytes.toString('latin1'))
   add(bytes.toString('base64'))
   add(bytes.toString('base64').replace(/=+$/, ''))
   add(bytes.toString('base64url'))

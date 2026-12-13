@@ -3,10 +3,19 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
-import { vaultMasksFile } from '../../mexerica/vault-masks.ts'
+import { vaultFilterEnv, vaultMasksFile } from '../../mexerica/vault-masks.ts'
 
-type GuardLaunch = { bundle: { root: string }; openabHome: string }
-type GuardEnv = { BASH_ENV: string; SHLVL: string; ZDOTDIR: string; MEXERICA_VAULT_MASKS: string }
+type GuardLaunch = {
+  bundle: { root: string }
+  openabHome: string
+  nodeExecPath?: string
+}
+type GuardEnv = {
+  BASH_ENV: string
+  SHLVL: string
+  ZDOTDIR: string
+  MEXERICA_VAULT_MASKS: string
+} & ReturnType<typeof vaultFilterEnv>
 
 /**
  * The conversation token in the spawn-time env expires after a day. Every shell an
@@ -23,6 +32,7 @@ export function shellGuardEnv(launch: GuardLaunch): GuardEnv {
     ZDOTDIR: path.join(launch.openabHome, 'zsh'),
     // Mexerica: where the agent's acp-shim reads the prints of opened Vault values.
     MEXERICA_VAULT_MASKS: vaultMasksFile(),
+    ...vaultFilterEnv(launch),
   }
 }
 
