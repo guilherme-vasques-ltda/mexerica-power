@@ -432,7 +432,6 @@ describe('OpenAbAcpClient', () => {
       userId: 'u1',
       sessionId: 'sess-redact',
       teamId: 't1',
-      apiOrigin: 'https://backend.test',
     })
     const seen: unknown[] = []
     const prompting = client.prompt('sess-redact', 'hello', (update) => seen.push(update))

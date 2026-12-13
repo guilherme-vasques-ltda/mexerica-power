@@ -12,7 +12,6 @@ import {
 describe('preview MCP token', () => {
   test('round-trips its (user, session, team) scope', async () => {
     const token = await mintPreviewMcpToken({
-      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
@@ -46,7 +45,6 @@ describe('preview MCP token', () => {
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
     })
 
     expect(verifyPreviewMcpToken(token)).toMatchObject({
@@ -63,7 +61,6 @@ describe('preview MCP token', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
     })
     const [head = '', payload = '', signature = ''] = token.split('.')
     const forged = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
@@ -84,7 +81,6 @@ describe('preview MCP token', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
       ttlSec: -10,
     })
 
@@ -147,7 +143,6 @@ describe('personalCredentialSubject', () => {
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
       humanTurn,
     })
 
@@ -181,7 +176,6 @@ describe('redactSignedTokens', () => {
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
     })
     const skills = mintRuntimeSkillsToken('team-1', 'user-1')
     const frame = JSON.stringify({ text: `NUPHOS_TOKEN=${token}\nBearer ${token}\tS=${skills}` })

@@ -19,7 +19,6 @@ const limited = () =>
     userId: '64b000000000000000000001',
     sessionId: 'conv-1',
     teamId: 'team-1',
-    apiOrigin: 'https://backend.test',
     credentialLimit: { awsRoleIds: ['role-1'] },
     resources: ['credential:aws/role-1'],
   })
@@ -53,7 +52,6 @@ describe('a limited token on the agent-session mount', () => {
       userId: '64b000000000000000000001',
       sessionId: 'conv-1',
       teamId: 'team-1',
-      apiOrigin: 'https://backend.test',
     })
 
     expect(await call('POST', '/mcp-tools', token)).not.toBe(PATH_DENIED)
@@ -67,7 +65,6 @@ test('a revoked conversation token is rejected before any handler runs', async (
     userId: '64b000000000000000000001',
     sessionId: 'conv-1',
     teamId: 'team-1',
-    apiOrigin: 'https://backend.test',
   })
 
   expect(await call('POST', '/mcp', token)).toBe('401 This conversation token has been revoked')
