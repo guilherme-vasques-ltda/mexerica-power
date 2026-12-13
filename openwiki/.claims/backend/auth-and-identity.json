@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a8e5738069ce371132a2228d85b46d974ae4cc2b33a05b44ab860c1bd3a44b1",
+  "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -147,6 +147,24 @@
         {
           "resource": "repo://apps/backend/src/config/core.ts",
           "version": "repo-file-v1:sha256:7476411cd9f1860ab044072614ad9193cee9b7616ff3a4ed16d06e8061fa1502"
+        }
+      ]
+    },
+    {
+      "id": "claim_ced2e8dccec721a79df386f2fe815b62",
+      "statement": "Team invitations and joining are checked against team-wide rooms with private plugin Bots. Team owner notifications are limited to one a day.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/teams/invitations.ts",
+          "version": "repo-file-v1:sha256:730d6347d44eb25b3fd6d87cc4f58cacc3177a43380b93a18423ebe8952687ad"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/identity/teams.ts",
+          "version": "repo-file-v1:sha256:fc0ee343a5c9498bee679bf1b1f65f7cd16110037bf9babe796dd759c29d1ce1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f9193ce624ed121ce6f9f4f8d40ec8e855a4454537dbaec3dfefb81cfaa0bb5a"
         }
       ]
     }
