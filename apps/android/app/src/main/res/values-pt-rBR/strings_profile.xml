@@ -135,4 +135,5 @@
     <string name="account_delete_account">Excluir conta</string>
     <string name="profile_usage_data">Enviar dados de uso</string>
     <string name="profile_usage_data_help">Este ajuste fica salvo neste aparelho. O Mexerica para Android ainda não envia dados de uso.</string>
+    <string name="profile_two_factor_unavailable">A autenticação em duas etapas não está disponível neste servidor. Avise quem administra.</string>
 </resources>

@@ -132,4 +132,5 @@
     <string name="account_delete_account">删除账号</string>
     <string name="profile_usage_data">发送使用数据</string>
     <string name="profile_usage_data_help">此设置保存在这台设备上。Mexerica Android 版目前不会发送使用数据。</string>
+    <string name="profile_two_factor_unavailable">此服务器无法使用两步验证。请告知管理员。</string>
 </resources>

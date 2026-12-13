@@ -6699,6 +6699,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "끄면 Bot이 팀원의 그룹 채팅에서 나가고 개별 채팅에서도 더는 응답하지 않습니다.",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "봇과 작업의 턴과 공유 스킬 변경 내역이 발생하는 대로 여기에 표시됩니다.",
   "Two-factor authentication": "2단계 인증",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "이 서버에서는 2단계 인증을 사용할 수 없습니다. 관리자에게 알려 주세요.",
   "Two-factor authentication is off": "2단계 인증을 껐습니다",
   "Two-factor authentication is on": "2단계 인증을 켰습니다",
   "Two-factor authentication isn’t available on this server yet.": "이 서버는 아직 2단계 인증을 지원하지 않습니다.",

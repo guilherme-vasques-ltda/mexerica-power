@@ -6699,6 +6699,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "關閉後，這個 Bot 會離開隊友的群組聊天，並在他們的私訊聊天中不再回覆。",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "Bot 與任務的輪次以及共用技能的變更會在發生時顯示在這裡。",
   "Two-factor authentication": "兩步驟驗證",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "此伺服器無法使用兩步驟驗證。請告知管理員。",
   "Two-factor authentication is off": "已關閉兩步驟驗證",
   "Two-factor authentication is on": "已開啟兩步驟驗證",
   "Two-factor authentication isn’t available on this server yet.": "此伺服器尚未支援兩步驟驗證。",

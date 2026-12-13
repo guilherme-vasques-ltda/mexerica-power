@@ -6699,6 +6699,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "Jika dimatikan, Bot keluar dari obrolan grup rekan tim dan berhenti membalas di obrolan langsung mereka.",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "Giliran dari Bot dan tugas serta perubahan skill bersama muncul di sini saat aktivitas terjadi.",
   "Two-factor authentication": "Autentikasi dua faktor",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "Autentikasi dua langkah tidak tersedia di server ini. Beri tahu pengelolanya.",
   "Two-factor authentication is off": "Autentikasi dua faktor nonaktif",
   "Two-factor authentication is on": "Autentikasi dua faktor aktif",
   "Two-factor authentication isn’t available on this server yet.": "Server ini belum mendukung autentikasi dua faktor.",
