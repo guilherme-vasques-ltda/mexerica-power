@@ -121,6 +121,13 @@ function squeeze(text) {
 /** `text` with every Vault value the masks know swapped for [vault:NAME]. */
 export function maskWith(masks, text) {
   if (!masks || typeof text !== 'string' || text.length < MIN_MASKED) return text
+
+  return applySpans(text, maskSpans(masks, text))
+}
+
+/** Where `text` holds a Vault value: each span's start and end, and the item's name. */
+export function maskSpans(masks, text) {
+  if (!masks || text.length < MIN_MASKED) return []
   const { key, byLength } = masks
   const { flat, from } = squeeze(text)
   const origin = (at) => (from ? from[at] : at)
@@ -148,8 +155,12 @@ export function maskWith(masks, text) {
       h2 = (Math.imul(h2 - Math.imul(out, top2), B2) + next) | 0
     }
   }
+  return spans.sort((a, b) => a.start - b.start || b.end - a.end)
+}
+
+/** `text` with each span swapped for [vault:NAME]; an overlapped span goes with the first. */
+export function applySpans(text, spans) {
   if (!spans.length) return text
-  spans.sort((a, b) => a.start - b.start || b.end - a.end)
   let masked = ''
   let copied = 0
 
@@ -179,13 +190,59 @@ export function loadMasks(raw) {
       byHash.get(hash).set(mac, name)
     }
 
-  return byLength.size ? { key: Buffer.from(parsed.key, 'hex'), byLength } : null
+  return byLength.size
+    ? { key: Buffer.from(parsed.key, 'hex'), byLength, longest: Math.max(...byLength.keys()) }
+    : null
 }
 
-/** A masker for `file`: it reads the file again only when it changes, and is a no-op without one. */
-export function vaultMasker(file) {
+/** Every span any of `sets` finds in `text`, in order. */
+function spansOf(sets, text) {
+  return sets
+    .flatMap((masks) => maskSpans(masks, text))
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+}
+
+const CHUNKS = new Set(['agent_message_chunk', 'agent_thought_chunk', 'user_message_chunk'])
+
+/** Where a session/update carries text that arrives in pieces, and how to put new text there. */
+function streamOf(message) {
+  const update = message?.params?.update
+  const sessionId = message?.params?.sessionId
+
+  if (message?.method !== 'session/update' || !update) return null
+  const at = (path, key) => ({
+    key: `${String(sessionId)}|${key}`,
+    text: path.reduce((value, step) => value?.[step], update),
+    with: (text) => {
+      const next = structuredClone(message)
+      const parent = path.slice(0, -1).reduce((value, step) => value[step], next.params.update)
+
+      parent[path.at(-1)] = text
+
+      return next
+    },
+  })
+  const candidates = CHUNKS.has(update.sessionUpdate)
+    ? [at(['content', 'text'], update.sessionUpdate)]
+    : update.sessionUpdate === 'tool_call_update'
+      ? [
+          at(['terminal_output'], `terminal|${String(update.toolCallId)}`),
+          at(['_meta', 'terminal_output', 'data'], `terminal|${String(update.toolCallId)}`),
+        ]
+      : []
+
+  return candidates.find((candidate) => typeof candidate.text === 'string') ?? null
+}
+
+/**
+ * A masker for `file`: it reads the file again only when it changes, and is a no-op until a
+ * Vault item is opened. Prints once read are kept for the life of the process, so a file that
+ * goes missing or unreadable never turns masking off; `onLost` hears of it once.
+ */
+export function vaultMasker(file, { onLost = () => {} } = {}) {
   let seen = null
-  let masks = null
+  let lost = false
+  const sets = []
   const current = () => {
     if (!file) return null
     try {
@@ -194,32 +251,92 @@ export function vaultMasker(file) {
       const stamp = `${ino}:${mtimeMs}`
 
       if (stamp !== seen) {
-        masks = loadMasks(readFileSync(file, 'utf8'))
+        const loaded = loadMasks(readFileSync(file, 'utf8'))
+        const same = loaded && sets.findIndex((masks) => masks.key.equals(loaded.key))
+
+        if (loaded && same >= 0) sets[same] = loaded
+        else if (loaded) sets.push(loaded)
         seen = stamp
       }
     } catch {
-      masks = null
-      seen = null
+      if (sets.length && !lost) {
+        lost = true
+        onLost()
+      }
     }
 
-    return masks
+    return sets.length ? sets : null
   }
+  const maskText = (active, text) =>
+    typeof text === 'string' && text.length >= MIN_MASKED
+      ? applySpans(text, spansOf(active, text))
+      : text
   const deep = (value, active) => {
-    if (typeof value === 'string') return maskWith(active, value)
+    if (typeof value === 'string') return maskText(active, value)
     if (Array.isArray(value)) return value.map((item) => deep(item, active))
     if (value && typeof value === 'object')
       return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, deep(v, active)]))
 
     return value
   }
+  // The tail of each piece of streamed text that a value could still be finishing in, by stream.
+  const held = new Map()
+  const release = (active, out, which) => {
+    for (const [key, tail] of held)
+      if (which(key)) {
+        held.delete(key)
+        const text = maskText(active, tail.text)
+
+        if (text) out.push(tail.with(text))
+      }
+  }
 
   return {
-    text: (text) => maskWith(current(), text),
-    /** Every string in a JSON-RPC message, keys left as they are. */
-    message: (message) => {
+    text: (text) => {
       const active = current()
 
-      return active ? deep(message, active) : message
+      return active ? maskText(active, text) : text
+    },
+    /**
+     * The messages to send for `message`, every string masked. Streamed text keeps back the
+     * last characters a value could span until the next piece, another update of its session,
+     * or a response (the end of a turn), so a value split across pieces is still found.
+     */
+    messages: (message) => {
+      const active = current()
+
+      if (!active) return [message]
+      const out = []
+      const sessionId = message?.params?.sessionId
+      const stream = streamOf(message)
+
+      if (!stream) {
+        release(
+          active,
+          out,
+          (key) => sessionId === undefined || key.startsWith(`${String(sessionId)}|`),
+        )
+        out.push(deep(message, active))
+
+        return out
+      }
+      release(active, out, (key) => key.startsWith(`${String(sessionId)}|`) && key !== stream.key)
+      const text = (held.get(stream.key)?.text ?? '') + stream.text
+      const spans = spansOf(active, text)
+      const keep = Math.max(...active.map((masks) => masks.longest)) - 1
+      let cut = Math.max(0, text.length - keep)
+
+      // A value found across the cut goes out whole now.
+      for (const span of spans) if (span.start < cut && span.end > cut) cut = span.end
+      held.set(stream.key, { text: text.slice(cut), with: stream.with })
+      const now = applySpans(
+        text.slice(0, cut),
+        spans.filter((span) => span.end <= cut),
+      )
+
+      if (now) out.push(deep(stream.with(now), active))
+
+      return out
     },
   }
 }

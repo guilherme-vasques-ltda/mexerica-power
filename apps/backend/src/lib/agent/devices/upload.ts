@@ -33,6 +33,8 @@ const fileErrors = new Set([
   'not_a_file',
   'file_not_found',
   'file_unreadable',
+  // Mexerica: the computer refuses to upload an opened Vault value's own file.
+  'vault_file',
 ])
 const transferErrors = new Set([
   'file_too_large',

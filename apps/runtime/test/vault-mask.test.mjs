@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -69,7 +69,8 @@ test('text without a value, and a runtime with no prints, are left as they are',
   assert.equal(vaultMasker(join(tmpdir(), 'no-such-masks.json')).text(value), value)
   const message = { a: 1 }
 
-  assert.equal(vaultMasker(undefined).message(message), message)
+  assert.deepEqual(vaultMasker(undefined).messages(message), [message])
+  assert.equal(vaultMasker(undefined).messages(message)[0], message)
 })
 
 test('every string of an outgoing message is masked, its shape kept', (t) => {
@@ -87,16 +88,18 @@ test('every string of an outgoing message is masked, its shape kept', (t) => {
     },
   }
 
-  assert.deepEqual(masker.message(update), {
-    ...update,
-    params: {
-      update: {
-        ...update.params.update,
-        content: [{ type: 'content', content: { type: 'text', text: `key=${MASK}` } }],
-        rawOutput: { output: `${MASK}\n`, exit_code: 0 },
+  assert.deepEqual(masker.messages(update), [
+    {
+      ...update,
+      params: {
+        update: {
+          ...update.params.update,
+          content: [{ type: 'content', content: { type: 'text', text: `key=${MASK}` } }],
+          rawOutput: { output: `${MASK}\n`, exit_code: 0 },
+        },
       },
     },
-  })
+  ])
 })
 
 test('a value saved again replaces its prints, and the file is read again when it changes', (t) => {
@@ -116,4 +119,100 @@ test('a megabyte of output is masked quickly', (t) => {
 
   assert.ok(masker.text(big).endsWith(MASK))
   assert.ok(performance.now() - started < 2000)
+})
+
+const chunk = (sessionId, text, kind = 'agent_message_chunk') => ({
+  jsonrpc: '2.0',
+  method: 'session/update',
+  params: { sessionId, update: { sessionUpdate: kind, content: { type: 'text', text } } },
+})
+const textOf = (sent) =>
+  sent
+    .filter((m) => m.params?.update?.sessionUpdate === 'agent_message_chunk')
+    .map((m) => m.params.update.content.text)
+    .join('')
+
+for (const size of [1, 2, 3, 4])
+  test(`a value streamed in pieces of ${size} is masked once put back together`, (t) => {
+    const { masker } = masked(t)
+    const reply = `here it is: ${value} and done`
+    const sent = []
+
+    for (let at = 0; at < reply.length; at += size)
+      sent.push(...masker.messages(chunk('s1', reply.slice(at, at + size))))
+    // The prompt's response ends the turn and lets the held tail out.
+    sent.push(...masker.messages({ jsonrpc: '2.0', id: 7, result: { stopReason: 'end_turn' } }))
+
+    assert.equal(textOf(sent), `here it is: ${MASK} and done`)
+    assert.equal(JSON.stringify(sent).includes(value.slice(0, MIN_PIECE)), false)
+    assert.deepEqual(sent.at(-1), { jsonrpc: '2.0', id: 7, result: { stopReason: 'end_turn' } })
+  })
+
+const MIN_PIECE = 12
+
+test('streams are kept apart: another session goes on, and its own next update releases the tail', (t) => {
+  const { masker } = masked(t)
+  const sent = [
+    ...masker.messages(chunk('s1', `a ${value.slice(0, 10)}`)),
+    ...masker.messages(chunk('s2', 'other session text')),
+    ...masker.messages(chunk('s1', `${value.slice(10)} b`)),
+    ...masker.messages({
+      jsonrpc: '2.0',
+      method: 'session/update',
+      params: { sessionId: 's1', update: { sessionUpdate: 'tool_call', toolCallId: 't1' } },
+    }),
+  ]
+  const s2Before = sent.some((m) => m.params?.sessionId === 's2')
+
+  sent.push(...masker.messages({ jsonrpc: '2.0', id: 3, result: {} }))
+  const s1 = sent.filter((m) => m.params?.sessionId === 's1' && m.params.update.content)
+
+  assert.equal(s1.map((m) => m.params.update.content.text).join(''), `a ${MASK} b`)
+  assert.ok(sent.some((m) => m.params?.update?.sessionUpdate === 'tool_call'))
+  // s1's update did not release s2's tail; the turn's end did.
+  assert.equal(s2Before, false)
+  assert.equal(
+    sent
+      .filter((m) => m.params?.sessionId === 's2')
+      .map((m) => m.params.update.content.text)
+      .join(''),
+    'other session text',
+  )
+})
+
+test('streamed terminal output is masked across pieces too', (t) => {
+  const { masker } = masked(t)
+  const piece = (text) => ({
+    jsonrpc: '2.0',
+    method: 'session/update',
+    params: {
+      sessionId: 's1',
+      update: { sessionUpdate: 'tool_call_update', toolCallId: 't1', terminal_output: text },
+    },
+  })
+  const sent = [
+    ...masker.messages(piece(value.slice(0, 3))),
+    ...masker.messages(piece(value.slice(3))),
+    ...masker.messages({ jsonrpc: '2.0', id: 1, result: {} }),
+  ]
+  const output = sent
+    .map((m) => m.params?.update?.terminal_output)
+    .filter((text) => typeof text === 'string')
+    .join('')
+
+  assert.equal(output, MASK)
+})
+
+test('prints already read keep masking when the file goes missing or is emptied', (t) => {
+  const { file } = masked(t)
+  let lost = 0
+  const masker = vaultMasker(file, { onLost: () => lost++ })
+
+  assert.equal(masker.text(value), MASK)
+  writeFileSync(file, JSON.stringify({ key: '00', items: {} }))
+  assert.equal(masker.text(value), MASK)
+  rmSync(file)
+  assert.equal(masker.text(value), MASK)
+  assert.equal(masker.text(value), MASK)
+  assert.equal(lost, 1)
 })
