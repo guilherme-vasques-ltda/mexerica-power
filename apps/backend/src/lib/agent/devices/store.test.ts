@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run with: cd apps/backend && bun test src/lib/agent/devices/store.test.ts
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
@@ -22,6 +23,8 @@ const agentField = (entry: Doc, key: string, value: unknown) =>
 // The operator filters the store uses: no added agent with that instance id yet, and no
 // pending entry for that agent yet.
 function matches(doc: Doc, [key, value]: [string, unknown]): boolean {
+  if (key === 'vaultRetired' && value && typeof value === 'object' && '$ne' in value)
+    return doc[key] !== value.$ne
   if (key === 'removedAgents' || key === 'pendingResets') {
     const same = (value as { $not: { $elemMatch: Doc } }).$not.$elemMatch
 
