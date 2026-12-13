@@ -68,7 +68,7 @@ O `.env` e o override, que entram no backup, levam as variáveis novas.
   - com `RESEND_API_KEY` e `MEXERICA_EMAIL_FROM` no `.env` (o nome antigo `NUPHOS_EMAIL_FROM` também vale), o código vai por e-mail;
   - sem eles, quem administra gera o código com `docker compose exec backend mexerica-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
 - Se o computador na nuvem estiver ligado só com a conta instabox da equipe (`MEXERICA_BOX_TEAM_ACCOUNT_ONLY=true`), defina `LINODE_BYOK_ENCRYPTION_KEY` no `.env`. É ela que cifra a chave de API de cada conta conectada. Sem ela, no perfil de produção, conectar a conta dá erro 503 (`credential_key_unavailable`). Gere uma vez, no servidor, com `openssl rand -hex 32` (64 caracteres hexadecimais), guarde uma cópia no cofre e nunca troque nem perca o valor: as contas já conectadas ficariam ilegíveis e teriam de ser conectadas de novo.
-- Leve ao servidor o pacote novo da `main`, como no passo 3 do README.
+- Leve ao servidor o pacote novo da `main`, como no passo 3 do README. Desempacote a pasta `deploy` inteira por cima da anterior: o `deploy/compose/docker-compose.yml` muda junto com o override (a partir do backend 0.187.0, por exemplo, ele repassa `MEXERICA_PUBLIC_BACKEND_URL` ao backend). Não guarde o `docker-compose.yml` da versão anterior para usar com o override novo.
 
 ## No dia
 
@@ -206,7 +206,7 @@ Trocar a chave: a atual vai para `MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS` e uma 
 
 A partir do servidor 0.184.0, o registro de runtime por endereço acabou: a rota responde 410, e o runtime entra como computador (`mexerica-admin join-token` e depois `mexerica agent --join`). Os runtimes registrados por endereço antes disso deixam de ser usados.
 
-Ao subir o backend 0.184.0 ou 0.185.x, **antes de atualizar os runtimes**, limpe os registros antigos (com a função `receita` de [No dia](#no-dia)):
+Ao subir o backend 0.184.x, **antes de atualizar os runtimes**, limpe os registros antigos (com a função `receita` de [No dia](#no-dia)):
 
 ```sh
 receita exec -T backend mexerica-admin remove-registered-runtimes --dry-run
@@ -216,6 +216,8 @@ receita exec -T backend mexerica-admin remove-registered-runtimes
 O primeiro comando só mostra as contagens: runtimes registrados, reservas que apontam para eles e conversas presas a eles. Confira os números e rode o segundo. Ele apaga os registros, as reservas e esses vínculos das conversas. Depois disso, atualize os runtimes e ligue cada um de novo como computador.
 
 **O comando só existe até o backend 0.184.x.** A partir do 0.185.0 a origem tirou o registro, a limpeza e o pareamento, e o servidor não lê mais esses registros. Por isso, quem está abaixo do 0.184.0 sobe primeiro para uma versão 0.184.x, roda a limpeza acima e só depois sobe para o 0.185.0 ou mais novo. Pular direto deixa conversas presas a runtimes que não existem mais, sem comando para soltá-las. A partir do 0.185.0, o backend também não lê mais a chave dos tokens de runtime das versões anteriores: depois que a troca estiver confirmada, a linha dela pode sair do `.env` (a volta para o 0.184.x usa o `.env` guardado em `~/troca`).
+
+**Senha da conta dona do runtime.** O computador do runtime entra com a conta de quem gerou o `join-token`. Trocar a senha dessa conta encerra todas as sessões dela, inclusive a do computador do runtime: o runtime tenta de novo o token já usado e fica reiniciando com "join token is invalid, used or expired". Não troque essa senha sem fazer o join de novo logo depois: gere outro token com `mexerica-admin join-token --team <id> --label <nome> --cli-provisioned`, ponha no `.env` no lugar do anterior e recrie só o `runtime`. O join novo cria outro computador; mova os Bots para ele (painel do Bot › Runtime no Desktop, ou "Trocar runtime" no celular) antes de remover o antigo.
 
 Num servidor ainda abaixo do 0.184.0, um runtime registrado como `ws://runtime.mexerica.svc:8080/acp` segue funcionando. No perfil de produção, o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
 
