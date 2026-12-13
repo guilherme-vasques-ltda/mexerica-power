@@ -86,6 +86,11 @@ export type WhatsappNumber = {
   settings: Partial<WhatsappSettings>
   riskAccepted: boolean
   turnRefusal: { reason: TurnRefusalReason; at: string } | null
+  /**
+   * With the bridge on the bot's computer: whether that computer runs it now. Absent on an
+   * older server, which leaves the screen as it was.
+   */
+  hostReady?: boolean
 }
 
 export type BotTranscription = {
@@ -193,6 +198,7 @@ export function parseWhatsappNumber(value: unknown): WhatsappNumber {
     },
     riskAccepted: body.riskAccepted === true,
     turnRefusal: parseRefusal(body.turnRefusal),
+    ...(typeof body.hostReady === 'boolean' ? { hostReady: body.hostReady } : {}),
   }
 }
 
