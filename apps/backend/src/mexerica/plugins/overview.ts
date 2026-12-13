@@ -81,9 +81,10 @@ export async function projectOverview(
   take(scope, id, 'list', bot?.turnKey)
   if (bot) await markBots(scope, [bot.botId])
   const { token } = await deps.store.credentials(scope, id)
-  const overview = await call(() => adapter.overview!(connection.target, token))
 
+  // Marked before the read: a turn that got data never runs unguarded.
   if (bot) await deps.store.markRead(scope, bot.turnKey)
+  const overview = await call(() => adapter.overview!(connection.target, token))
 
   return { destination: connection.id, overview }
 }
@@ -101,10 +102,11 @@ export async function projectThread(
   if (bot) await markBots(scope, [bot.botId])
   const from = resumePoint(scope, id, thread)
   const { token } = await deps.store.credentials(scope, id)
+
+  if (bot) await deps.store.markRead(scope, bot.turnKey)
   const result = await call(() => adapter.thread!(connection.target, token, thread, from))
 
   remember(scope, id, thread, result.from)
-  if (bot) await deps.store.markRead(scope, bot.turnKey)
 
   return { destination: connection.id, thread: result.detail }
 }

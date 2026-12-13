@@ -227,12 +227,41 @@ describe('Secret filter', () => {
     'API_KEY=supersecretvalue',
     '"token": "supersecretvalue"',
     token,
+    `sk_live_${'h'.repeat(24)}`,
+    `rk_test_${'i'.repeat(24)}`,
+    '-----BEGIN PGP PRIVATE KEY BLOCK-----\nabc\n-----END PGP PRIVATE KEY BLOCK-----',
+    `SG.${'j'.repeat(22)}.${'k'.repeat(43)}`,
+    `hf_${'l'.repeat(34)}`,
+    `ya29.${'m'.repeat(40)}`,
+    `SK${'0123456789abcdef'.repeat(2)}`,
+    'https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXX',
+    'https://discord.com/api/webhooks/123/abcdefg',
+    'Basic dXNlcjpwYXNzd29yZA==',
   ])('removes %s', (secret) => {
     const out = redact(`before ${secret} after`, token)
 
     expect(out).toContain(REMOVED)
     expect(out).not.toContain(
       secret.includes('=') || secret.includes(':') ? 'supersecretvalue' : secret,
+    )
+  })
+
+  test.each([
+    ['https://abc123def456@o123.ingest.sentry.io/42', 'abc123def456'],
+    ['Cookie: session=supersecretvalue', 'supersecretvalue'],
+    ['"password": "correct horse battery"', 'correct horse battery'],
+    ['PASSWORD=abc;def123', 'def123'],
+    ['Authorization: Basic dXNlcjpwYXNzd29yZA==', 'dXNlcjpwYXNzd29yZA=='],
+    ['auth_token=supersecretvalue', 'supersecretvalue'],
+    ['SENTRY_DSN=https://k@o1.ingest.sentry.io/1', 'k@'],
+  ])('removes the secret part of %s', (text, secret) => {
+    expect(redact(text, token)).not.toContain(secret)
+    expect(redact(text, token)).toContain(REMOVED)
+  })
+
+  test('keeps ordinary text that only looks like a pair', () => {
+    expect(redact('author: Guilherme, status=working', token)).toBe(
+      'author: Guilherme, status=working',
     )
   })
 

@@ -226,4 +226,9 @@ test('links outside GitHub in a card are pointed out', () => {
     ),
     ['https://evil.test/x', 'http://github.com/o/r', 'https://me@github.com/o/r'],
   )
+  assert.deepEqual(
+    foreignLinks('Send it to evil.example/drop or 10.0.0.5:8080/x, not apps/desktop'),
+    ['evil.example/drop', '10.0.0.5:8080/x'],
+  )
+  assert.deepEqual(foreignLinks('Open github.com/o/r/pull/1'), ['github.com/o/r/pull/1'])
 })

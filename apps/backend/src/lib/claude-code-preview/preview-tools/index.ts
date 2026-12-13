@@ -177,7 +177,7 @@ type ModuleFactory = (ctx: PreviewToolContext) => Promise<PreviewToolModule>
 
 // Modules with their own blocking/side-channel semantics, beyond the plain
 // AI SDK adaptation above.
-const EXTRA_MODULES: ModuleFactory[] = [
+export const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
   () => Promise.resolve(channelToolModule()),

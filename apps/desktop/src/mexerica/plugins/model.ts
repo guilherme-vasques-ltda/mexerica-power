@@ -157,13 +157,32 @@ export const canViewProject = (
     snapshot.overviewProviders?.includes(destination.target.provider),
   )
 
-/** Links in a card's text that do not point at GitHub, which deserve a second look. */
-export function foreignLinks(text: string) {
-  return [...new Set(text.match(/\bhttps?:\/\/[^\s<>"')\]]+/giu) ?? [])].filter((value) => {
-    try {
-      const url = new URL(value)
+const SCHEME = /^https?:\/\//iu
+const ADDRESS = /^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?(?:\/|$)/u
+const HOST_PATH = /^[a-z\d-]{1,63}(?:\.[a-z\d-]{1,63}){1,5}\//iu
+const EDGE = `()<>"'.,;:!?]`
+const trimEdges = (word: string) => {
+  let start = 0
+  let end = word.length
 
-      return url.hostname !== 'github.com' || url.protocol !== 'https:' || Boolean(url.username)
+  while (start < end && EDGE.includes(word.charAt(start))) start++
+  while (end > start && EDGE.includes(word.charAt(end - 1))) end--
+
+  return word.slice(start, end)
+}
+
+/** Links in a card's text that do not point at GitHub, with or without a scheme. */
+export function foreignLinks(text: string) {
+  const words = text
+    .split(/\s+/u)
+    .map(trimEdges)
+    .filter((word) => SCHEME.test(word) || ADDRESS.test(word) || HOST_PATH.test(word))
+
+  return [...new Set(words)].filter((value) => {
+    try {
+      const url = new URL(SCHEME.test(value) ? value : `https://${value}`)
+
+      return url.hostname !== 'github.com' || !/^https:/iu.test(value) || Boolean(url.username)
     } catch {
       return true
     }
