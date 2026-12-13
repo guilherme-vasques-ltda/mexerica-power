@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:78364adb3a9c6c5164007922124af762f77926f871da2bab25749cd54a77c912",
+  "pageVersion": "sha256:356abaaa4cb731ca3b317d4cf08b246e997f950ab5f1f11b780a1d556c0c954b",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/app-paths.ts",
-          "version": "repo-file-v1:sha256:e29f33d53ecd44000b60412de389b2172b6fda5bb452451a760e5e8227e3daa8"
+          "version": "repo-file-v1:sha256:1f2d7bb3b619fc54be5c909060907eeae846e02cf53ad7ec24e40b0b51d013b1"
         }
       ]
     },
@@ -109,6 +109,24 @@
         {
           "resource": "repo://apps/desktop/src/lib/analytics.test.tsx",
           "version": "repo-file-v1:sha256:c87b1100603ce600cfed6e4ec881fcf88f77ce3fb4de4661a0808c714f99c199"
+        }
+      ]
+    },
+    {
+      "id": "claim_9a8701b16e8e2b7abee35044362e24c4",
+      "statement": "Desktop Vault screens preserve blank masked edits, reveal fields individually, and request rotation on opening and device removal. The main process clears copied values only if unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
+          "version": "repo-file-v1:sha256:356795bdb499754a5b1e37f4ece13a4abf5689d02210be4f8f423ba8037420d7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
+          "version": "repo-file-v1:sha256:8440a59578ceb9e62701cc1e78ca483d39314eb7db3c4da3c96b6f0aff5e0760"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
+          "version": "repo-file-v1:sha256:404d0e5eaa6b4919f17316f334d7a0592cb3c349eb6774ea0877b33815e631b4"
         }
       ]
     }

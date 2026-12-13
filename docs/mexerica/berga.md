@@ -42,6 +42,8 @@ A verificação usa a IA do Mexerica (ou, sem ela, uma sessão isolada do Claude
 
 No modo assistido (`autopilotAssisted: 1`), cada proposta de **Resposta sugerida** permite editar o texto e clicar em **Enviar resposta** diretamente da Torre. O servidor adquire reserva exclusiva da sessão (`claimAgentRunForSession`), recusa imediatamente se a tarefa estiver ocupada, com fila pendente, estado incerto no Redis, pergunta aberta/adiada, atividade mais nova, compartilhada ou com Acesso Total (sem nunca enfileirar), garante idempotência por `messageId` determinístico, atribui a mensagem como `Berga Autopilot` (`agent.resource`, sem conceder Acesso Total ou permissões extras) e grava o histórico estruturado em `mexerica_berga_autopilot_audit`.
 
+Com o agendador assistido (`autopilotSchedule: 1`), você pode ativar opcionalmente **Verificações automáticas** em **Tarefas paradas → Agenda** (desligado por padrão, salvo por pessoa e equipe em `mexerica_berga_autopilot_settings`). O servidor verifica tarefas privadas paradas no intervalo escolhido (15, 30, 60 ou 120 min), respeita o horário de silêncio, o modo Foco e o limite diário de verificações por fuso horário local, e gera apenas propostas na Torre — nenhuma mensagem é enviada automaticamente.
+
 ## Regras e limites
 
 - **Computador e regra** permite escolher máquinas, modelos, esforço e limites mensais para cada especialista. Uma alternativa automática precisa estar autorizada, usar o mesmo provedor e manter o mesmo tipo de hospedagem. Quando o custo de uma execução não é medido, prefira limitar o número de execuções.
@@ -57,6 +59,6 @@ O horário da reunião é estimado pela antecedência do gatilho. Os avisos de e
 
 ## Operação do servidor
 
-O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (exibe **Tarefas paradas** quando `autopilot: 1` está anunciado e libera o envio assistido quando `autopilotAssisted: 1` também está presente). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
+O Desktop mostra as entradas quando o servidor anuncia a versão 1 em `GET /teams/:teamId/berga/capabilities` (exibe **Tarefas paradas** quando `autopilot: 1` está anunciado, libera o envio assistido com `autopilotAssisted: 1` e exibe **Agenda** com `autopilotSchedule: 1`). Para delegar, habilite a fila Redis e o processamento nativo de tarefas. Se a fila estiver desligada, o servidor recusa a delegação antes de criar o pedido. A recuperação usa o processamento dos relatórios de tarefas.
 
 Para testar, use uma equipe de teste com dois especialistas próprios. Abra a Torre em uma segunda janela, encaminhe o pedido acima e interrompa uma etapa antes de ela terminar. Confira as sessões sob cada especialista, a ausência de duplicatas e a entrega do resumo no chat de origem. Repita com uma pergunta pendente, uma troca de provedor e um segundo membro da equipe para verificar que cada pessoa continua vendo apenas seu trabalho autorizado.
