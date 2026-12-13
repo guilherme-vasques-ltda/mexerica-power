@@ -229,7 +229,11 @@ test('session and prompt carry separate chat and managed permissions only for a 
   const stale = await withMexericaAiTurn(access, { ...turn, nonce: 'stale' }, true, [])
   const managed = await withMexericaAiTurn(access, turn, true, [])
   const token = managed.runtimeEnv?.MEXERICA_AI_TOKEN ?? ''
-  const runtime = { provider: ENGINE, env: managed.runtimeEnv, defaults: { model: 'selected' } }
+  const runtime = {
+    provider: ENGINE,
+    env: managed.runtimeEnv,
+    defaults: { model: 'selected' },
+  } as const
 
   expect(stale.runtimeEnv).not.toHaveProperty('MEXERICA_AI_TOKEN')
   expect(verifyMexericaAiTurnToken(token)).toMatchObject({
