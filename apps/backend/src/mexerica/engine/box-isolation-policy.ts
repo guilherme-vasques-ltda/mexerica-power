@@ -3,6 +3,7 @@ export const HOST = 'mexerica-engine'
 export const PI = 'mexerica-pi'
 export const IMAGE = '/opt/mexerica-box'
 export const DATA = '/srv/mexerica-box'
+const workMount = 'srv-mexerica\\x2dbox.mount'
 export const WORK_HOME = `${DATA}/${WORK}`
 export const HOST_HOME = `/var/lib/${HOST}`
 export const HOST_RUN = '/run/mexerica-host'
@@ -130,8 +131,8 @@ export const BOX_ISOLATION_FILES = {
   [HOST_SLICE]: slice(LIMITS[HOST_SLICE], HOST_RESERVE),
   [WORK_UNIT]: [
     '[Unit]',
-    'BindsTo=data.mount',
-    'After=data.mount',
+    `BindsTo=${workMount}`,
+    `After=${workMount}`,
     `ConditionPathIsMountPoint=${DATA}`,
     service(WORK, WORK_SLICE, `HOME=${WORK_HOME} ${IMAGE}/worker`, [
       ...WORK_WRITES,
