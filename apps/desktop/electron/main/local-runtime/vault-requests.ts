@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import os from 'node:os'
+import { writeFileSync } from 'node:fs'
 import path from 'node:path'
+
+import { openedVaultValue, vaultTempDir } from '../../mexerica/vault-masks.ts'
 
 import { userDir } from './controller-types.ts'
 import { publicMetadata } from './instance-entries.ts'
@@ -46,8 +47,6 @@ async function vaultList(instances: InstanceControllers) {
   return { shared: vault ? await vault.list() : { vaults: [], items: [] } }
 }
 
-let vaultDir: string | null = null
-
 /**
  * Opens one item shared with this computer, with its own key, into a file only this OS user
  * can read, and answers the file's path: the value stays on this computer.
@@ -67,15 +66,11 @@ async function vaultGet(instances: InstanceControllers, body: Body) {
   const value = await vault.read({ owner, item }).catch(() => null)
 
   if (value === null) throw new Error('This item is not shared with this computer')
-  if (!vaultDir) {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
-
-    process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
-    vaultDir = dir
-  }
-  const file = path.join(vaultDir, `${owner}.${item}`)
+  const file = path.join(vaultTempDir(), `${owner}.${item}`)
 
   writeFileSync(file, value, { mode: 0o600 })
+  // Mexerica: its output is masked, and the file goes after a while (mexerica/vault-masks.ts).
+  openedVaultValue(file, item, value)
 
   return { path: file }
 }

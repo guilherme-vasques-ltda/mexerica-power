@@ -4,6 +4,7 @@ import { isAbsolute, join } from 'node:path'
 
 import { collectEntries } from '../../fileTransfer/local-entries.ts'
 import { uploadEntriesIndividually } from '../../fileTransfer/upload-entries.ts'
+import { isOpenedVaultFile } from '../../mexerica/vault-masks.ts'
 
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { PostTransfer } from '../../fileTransfer/types.ts'
@@ -78,6 +79,8 @@ export class LocalUploadStream implements SocketLike {
 
       if (!isAbsolute(path)) return this.fail('absolute_path_required')
       if (!(await stat(path)).isFile()) return this.fail('not_a_file')
+      // Mexerica: an opened Vault value never leaves this computer as a file.
+      if (isOpenedVaultFile(path)) return this.fail('vault_file')
       await this.upload(
         '',
         undefined,
