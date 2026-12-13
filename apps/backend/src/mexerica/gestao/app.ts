@@ -42,7 +42,10 @@ type Deps = {
   /** Searches per operator per 10 minutes. */
   searchesPer10Minutes?: number
   /** Doubles for what the operations read. */
-  data?: Pick<Parameters<typeof createOperations>[0], 'overview' | 'list' | 'find'>
+  data?: Pick<
+    Parameters<typeof createOperations>[0],
+    'overview' | 'list' | 'find' | 'account' | 'team'
+  >
 }
 
 type Vars = { correlationId: string }

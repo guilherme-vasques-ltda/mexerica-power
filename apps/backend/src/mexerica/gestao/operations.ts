@@ -6,6 +6,7 @@ import { createHmac, hkdfSync } from 'node:crypto'
 import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
+import { accountProfile, isRecordId, teamProfile } from './profiles'
 
 import type { GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
@@ -60,10 +61,14 @@ export function createOperations(deps: {
   overview?: typeof cachedGestaoOverview
   list?: typeof listGestaoAccounts
   find?: typeof findGestaoAccount
+  account?: typeof accountProfile
+  team?: typeof teamProfile
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
   const find = deps.find ?? findGestaoAccount
+  const account = deps.account ?? accountProfile
+  const team = deps.team ?? teamProfile
 
   return {
     'GET /v1/me': {
@@ -122,6 +127,27 @@ export function createOperations(deps: {
           termHmac: deps.termHmac(term),
           ...(account ? { target: { kind: 'account' as const, id: account.id } } : {}),
         }
+      },
+    },
+    'POST /v1/accounts/read': {
+      action: 'accounts.read',
+      capability: 'accounts.read',
+      run: async ({ body, now }) => {
+        if (!isRecordId(body.id)) return BAD('invalid_id')
+
+        return {
+          body: { account: await account(body.id, now) },
+          target: { kind: 'account', id: body.id },
+        }
+      },
+    },
+    'POST /v1/teams/read': {
+      action: 'teams.read',
+      capability: 'teams.read',
+      run: async ({ body }) => {
+        if (!isRecordId(body.id)) return BAD('invalid_id')
+
+        return { body: { team: await team(body.id) }, target: { kind: 'team', id: body.id } }
       },
     },
   }
