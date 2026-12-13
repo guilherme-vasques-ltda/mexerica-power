@@ -65,11 +65,13 @@ declare -A admin_antigo=(
   [remove-registered-runtimes]='so existe ate o backend 0.184.x; producao.md explica a ordem da subida'
 )
 admin_script="$root/apps/backend/scripts/nuphos-admin.ts"
+admin_conferido=0
 if [[ -f $admin_script ]]; then
+  admin_conferido=1
   # shellcheck disable=SC2016 # o $1 e do perl, nao do shell
   existentes="$(perl -0777 -ne 'if (/const commands[^{]*\{(.*?)\n\}/s) { my $b = $1; while ($b =~ /^\s*'"'"'?([a-z][a-z-]*)'"'"'?\s*[:,]/mg) { print "$1\n" } }' "$admin_script" | sort -u)"
   citados="$(find "$root/deploy" -name '*.md' -print0 |
-    xargs -0 grep -ohE '\b(mexerica|nuphos)-admin [a-z][a-z-]*' 2>/dev/null | awk '{print $2}' | sort -u)"
+    { xargs -0 grep -ohE '\b(mexerica|nuphos)-admin [a-z][a-z-]*' 2>/dev/null || true; } | awk '{print $2}' | sort -u)"
   while IFS= read -r cmd; do
     [[ -z $cmd ]] && continue
     grep -qx -- "$cmd" <<<"$existentes" && continue
@@ -82,4 +84,9 @@ fi
 if [[ $faltam -gt 0 ]]; then
   exit 1
 fi
-echo "receita repassa as $(wc -l <<<"$lidas") flags do backend (${#fora[@]} fora de proposito) e so cita comandos do mexerica-admin que existem"
+resumo="receita repassa as $(wc -l <<<"$lidas") flags do backend (${#fora[@]} fora de proposito)"
+if [[ $admin_conferido -eq 1 ]]; then
+  echo "$resumo e so cita comandos do mexerica-admin que existem"
+else
+  echo "$resumo; comandos do mexerica-admin nao conferidos (sem $admin_script)"
+fi
