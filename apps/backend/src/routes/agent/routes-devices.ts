@@ -2,6 +2,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { forgetOwnSignIn } from '@/lib/agent/devices/agent-sign-ins'
 import {
   conversationTitlesFor,
@@ -151,6 +152,16 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   // Kept for managing existing Boxes even when this deployment disallows new starts.
   box: {
     create: createBox,
+    ...(config.box.isolatedImage
+      ? {
+          createIsolated: (
+            owner: string,
+            team: string,
+            label: string,
+            options: Parameters<typeof createBox>[3],
+          ) => createBox(owner, team, label, { ...options, isolated: true }),
+        }
+      : {}),
     pause: pauseBox,
     resume: resumeBox,
     delete: deleteBox,

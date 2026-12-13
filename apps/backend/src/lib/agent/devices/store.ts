@@ -31,7 +31,13 @@ export type AgentDeviceBox = {
   /** Its owner; the transport `userId` stays whoever's credential the machine holds. */
   createdBy?: string
   credentialScope?: 'engine-restricted'
-  engineHost?: { credentialHash: string; ownerId: string; installationId: string; active: boolean }
+  engineHost?: {
+    credentialHash: string
+    ownerId: string
+    installationId: string
+    active: boolean
+    publicKey?: string
+  }
   /** When an update last restarted its host; see box-updating. */
   updateStartedAt?: Date
   /** The OpenRouter key Nuphos gave its OpenCode, revoked with the Box; see box-openrouter. */
