@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import clsx from 'clsx'
 import { Search } from 'lucide-react'
 import { useState } from 'react'
 
@@ -10,9 +9,14 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { diagnoseErrorNotice, diagnoseSuccessNotice } from './autopilot-notices'
-import { BergaError, dismissAutopilotProposal, runAutopilotDiagnose } from './client'
-import { autopilotReasonLabel, autopilotVerdictLabel, shortTime } from './labels'
-import { autopilotProposalsQuery, bergaKeys, useBergaAutopilotEnabled } from './queries'
+import { AutopilotProposalCard } from './AutopilotProposalCard'
+import { runAutopilotDiagnose } from './client'
+import {
+  autopilotProposalsQuery,
+  bergaKeys,
+  useBergaAutopilotAssistedEnabled,
+  useBergaAutopilotEnabled,
+} from './queries'
 
 import type { AutopilotNotice } from './autopilot-notices'
 import type { AutopilotProposal } from './contract'
@@ -23,87 +27,6 @@ type Props = {
   onOpenSession: (sessionId: string) => void
 }
 
-function ProposalItem({
-  proposal,
-  teamId,
-  userId,
-  onOpenSession,
-}: Props & { proposal: AutopilotProposal }) {
-  const verdict = autopilotVerdictLabel(proposal.verdict)
-  const title = proposal.taskTitle || t('Untitled')
-  const dismiss = useMutation(
-    {
-      mutationFn: () => dismissAutopilotProposal(teamId, proposal.id),
-      networkMode: 'always',
-      onError: (error) => {
-        if (error instanceof BergaError && error.status === 409)
-          toast.info(t('This proposal is already closed.'))
-        else toast.error(t('Could not dismiss this proposal.'))
-      },
-      onSettled: async () => {
-        await queryClient.invalidateQueries({ queryKey: bergaKeys.autopilot(teamId, userId) })
-      },
-    },
-    queryClient,
-  )
-
-  return (
-    <li className="space-y-2 rounded-lg border border-line-control/70 bg-surface-raised p-3 text-[12.5px]">
-      <div className="flex items-center justify-between gap-2 text-xs text-secondary">
-        <span className="flex items-center gap-1.5 font-medium">
-          <span
-            aria-hidden
-            className={clsx(
-              'inline-block size-1.5 shrink-0 rounded-full',
-              proposal.verdict === 'nudge' ? 'bg-action-primary' : 'bg-status-warning',
-            )}
-          />
-          {verdict}
-        </span>
-        {proposal.analyzedAt && (
-          <span className="shrink-0 tabular-nums text-tertiary">
-            {shortTime(proposal.analyzedAt)}
-          </span>
-        )}
-      </div>
-      <div className="[overflow-wrap:anywhere]">
-        <p className="font-semibold text-primary">{title}</p>
-        <p className="mt-0.5 text-xs text-tertiary">{autopilotReasonLabel(proposal.reasonCode)}</p>
-        <p className="mt-1 leading-snug text-secondary">{proposal.summary}</p>
-      </div>
-      {proposal.verdict === 'nudge' && proposal.suggestedReply && (
-        <div className="space-y-1 rounded-lg bg-surface-sunken p-2 text-primary [overflow-wrap:anywhere]">
-          <p className="text-xs text-secondary">{t('Suggested reply')}</p>
-          <p dir="auto" className="select-text whitespace-pre-wrap">
-            {proposal.suggestedReply}
-          </p>
-          <p className="text-[11px] text-tertiary">
-            {t('Diagnostic only — open the task to reply.')}
-          </p>
-        </div>
-      )}
-      <div className="flex flex-wrap gap-1.5">
-        <Button
-          size="xs"
-          aria-label={t('Open task: {title}', { title })}
-          onClick={() => onOpenSession(proposal.sessionId)}
-        >
-          {t('Open task')}
-        </Button>
-        <Button
-          size="xs"
-          variant="secondary"
-          aria-label={t('Dismiss proposal: {title}', { title })}
-          disabled={dismiss.isPending}
-          onClick={() => dismiss.mutate()}
-        >
-          {t('Dismiss')}
-        </Button>
-      </div>
-    </li>
-  )
-}
-
 function AutopilotBody({
   isPending,
   isError,
@@ -111,6 +34,8 @@ function AutopilotBody({
   proposals,
   teamId,
   userId,
+  assistedEnabled,
+  onStatus,
   onRetry,
   onOpenSession,
 }: {
@@ -120,6 +45,8 @@ function AutopilotBody({
   proposals: AutopilotProposal[]
   teamId: string
   userId: string
+  assistedEnabled: boolean
+  onStatus: (message: string) => void
   onRetry: () => void
   onOpenSession: (sessionId: string) => void
 }) {
@@ -160,11 +87,13 @@ function AutopilotBody({
       ) : (
         <ul className="flex flex-col gap-2">
           {proposals.map((proposal) => (
-            <ProposalItem
+            <AutopilotProposalCard
               key={proposal.id}
               proposal={proposal}
               teamId={teamId}
               userId={userId}
+              assistedEnabled={assistedEnabled}
+              onStatus={onStatus}
               onOpenSession={onOpenSession}
             />
           ))}
@@ -180,9 +109,10 @@ function showDiagnoseNotice(notice: AutopilotNotice) {
   else toast.info(notice.text)
 }
 
-/** Manual diagnostic check for private stalled tasks: read-only proposals, zero automatic sends. */
+/** Stalled private task diagnostics with explicit human-confirmed reply sending (zero auto-send). */
 export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   const enabled = useBergaAutopilotEnabled(teamId)
+  const assistedEnabled = useBergaAutopilotAssistedEnabled(teamId)
   const list = useQuery({ ...autopilotProposalsQuery(teamId, userId), enabled }, queryClient)
   const [statusMessage, setStatusMessage] = useState('')
   const diagnose = useMutation(
@@ -242,6 +172,8 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         proposals={proposals}
         teamId={teamId}
         userId={userId}
+        assistedEnabled={assistedEnabled}
+        onStatus={setStatusMessage}
         onRetry={() => void list.refetch()}
         onOpenSession={onOpenSession}
       />

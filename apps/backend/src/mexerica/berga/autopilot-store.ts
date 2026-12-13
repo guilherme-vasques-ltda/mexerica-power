@@ -4,61 +4,36 @@ import { createHash, randomUUID } from 'node:crypto'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import {
+  AUTOPILOT_CONFIDENCES,
+  AUTOPILOT_REASON_CODES,
+  AUTOPILOT_VERDICTS,
+} from './autopilot-types'
+
+import type {
+  AutopilotClaim,
+  AutopilotClassification,
+  AutopilotConfidence,
+  AutopilotDeliveryMode,
+  AutopilotProposalDoc,
+  AutopilotProposalStatus,
+  AutopilotProposalView,
+  AutopilotReasonCode,
+  AutopilotVerdict,
+} from './autopilot-types'
 import type { Scope } from './proposal-store'
 
-export const AUTOPILOT_VERDICTS = ['nudge', 'needs_user', 'finished'] as const
-export type AutopilotVerdict = (typeof AUTOPILOT_VERDICTS)[number]
-
-export const AUTOPILOT_REASON_CODES = [
-  'awaiting_confirmation',
-  'transient_failure',
-  'needs_decision',
-  'completed',
-  'unclear',
-] as const
-export type AutopilotReasonCode = (typeof AUTOPILOT_REASON_CODES)[number]
-
-export const AUTOPILOT_CONFIDENCES = ['high', 'medium', 'low'] as const
-export type AutopilotConfidence = (typeof AUTOPILOT_CONFIDENCES)[number]
-
-export type AutopilotProposalStatus = 'analyzing' | 'open' | 'dismissed' | 'stale' | 'no_action'
-
-export type AutopilotProposalDoc = Scope & {
-  _id: string
-  sessionId: string
-  lastHumanMessageId: string
-  taskTitle: string
-  status: AutopilotProposalStatus
-  verdict?: AutopilotVerdict
-  reasonCode: AutopilotReasonCode
-  summary: string
-  suggestedReply?: string
-  confidence?: AutopilotConfidence
-  analyzedAt: Date
-  updatedAt: Date
-  purgeAt: Date
-  leaseId?: string
-  leaseUntil?: Date
-}
-
-export type AutopilotProposalView = {
-  id: string
-  sessionId: string
-  taskTitle: string
-  verdict: Exclude<AutopilotVerdict, 'finished'>
-  reasonCode: AutopilotReasonCode
-  summary: string
-  suggestedReply?: string
-  confidence: AutopilotConfidence
-  analyzedAt: string
-}
-
-export type AutopilotClassification = {
-  verdict: AutopilotVerdict
-  reasonCode: AutopilotReasonCode
-  summary: string
-  suggestedReply?: string
-  confidence: AutopilotConfidence
+export { AUTOPILOT_CONFIDENCES, AUTOPILOT_REASON_CODES, AUTOPILOT_VERDICTS }
+export type {
+  AutopilotClaim,
+  AutopilotClassification,
+  AutopilotConfidence,
+  AutopilotDeliveryMode,
+  AutopilotProposalDoc,
+  AutopilotProposalStatus,
+  AutopilotProposalView,
+  AutopilotReasonCode,
+  AutopilotVerdict,
 }
 
 const DAY_MS = 86_400_000
@@ -80,6 +55,17 @@ export function autopilotProposalId(
     .update(JSON.stringify([scope.teamId, scope.userId, sessionId, lastHumanMessageId]))
     .digest('hex')
 }
+
+export const openOrExpiredSending = (now: Date) => ({
+  $or: [{ status: 'open' as const }, { status: 'sending' as const, sendLeaseUntil: { $lte: now } }],
+})
+
+const isActionableStatus = (
+  doc: Pick<AutopilotProposalDoc, 'status' | 'sendLeaseUntil'>,
+  now: Date,
+) =>
+  doc.status === 'open' ||
+  (doc.status === 'sending' && (!doc.sendLeaseUntil || doc.sendLeaseUntil <= now))
 
 export async function setupAutopilot(): Promise<void> {
   await Promise.all([
@@ -110,9 +96,6 @@ export async function existingAutopilotIds(
 
   return new Set(rows.map((row) => row._id))
 }
-
-export type AutopilotClaim =
-  { id: string; claimed: true; leaseId: string } | { id: string; claimed: false }
 
 /** Atomically reserves one `(sessionId, lastHumanMessageId)` diagnosis for this caller. */
 export async function claimAutopilotAnalysis(
@@ -222,7 +205,7 @@ export async function listOpenAutopilotDocs(
     .find({
       teamId: scope.teamId,
       userId: scope.userId,
-      status: 'open',
+      ...openOrExpiredSending(now),
       purgeAt: { $gt: now },
     })
     .sort({ analyzedAt: -1 })
@@ -237,13 +220,16 @@ export async function markAutopilotStale(
 ): Promise<void> {
   if (!ids.length) return
   await autopilotProposals().updateMany(
-    { _id: { $in: ids }, teamId: scope.teamId, userId: scope.userId, status: 'open' },
-    { $set: { status: 'stale', updatedAt: now } },
+    { _id: { $in: ids }, teamId: scope.teamId, userId: scope.userId, ...openOrExpiredSending(now) },
+    { $set: { status: 'stale', updatedAt: now }, $unset: { sendLeaseId: '', sendLeaseUntil: '' } },
   )
 }
 
-export function toAutopilotView(doc: AutopilotProposalDoc): AutopilotProposalView | null {
-  if (doc.status !== 'open' || !doc.verdict || doc.verdict === 'finished') return null
+export function toAutopilotView(
+  doc: AutopilotProposalDoc,
+  now = new Date(),
+): AutopilotProposalView | null {
+  if (!isActionableStatus(doc, now) || !doc.verdict || doc.verdict === 'finished') return null
 
   return {
     id: doc._id,
@@ -266,14 +252,19 @@ export async function dismissAutopilotProposal(
   now = new Date(),
 ): Promise<{ ok: true }> {
   const filter = { _id: id, teamId: scope.teamId, userId: scope.userId }
-  const current = await autopilotProposals().findOne(filter, { projection: { status: 1 } })
+  const current = await autopilotProposals().findOne(filter, {
+    projection: { status: 1, sendLeaseUntil: 1 },
+  })
 
   if (!current) throw new AppError(404, 'berga_autopilot_missing', 'Diagnostic proposal not found.')
-  if (current.status !== 'open')
+  if (!isActionableStatus(current, now))
     throw new AppError(409, 'berga_autopilot_closed', 'Diagnostic proposal is already closed.')
   const updated = await autopilotProposals().updateOne(
-    { ...filter, status: 'open' },
-    { $set: { status: 'dismissed', updatedAt: now } },
+    { ...filter, ...openOrExpiredSending(now) },
+    {
+      $set: { status: 'dismissed', updatedAt: now },
+      $unset: { sendLeaseId: '', sendLeaseUntil: '' },
+    },
   )
 
   if (updated.modifiedCount !== 1)

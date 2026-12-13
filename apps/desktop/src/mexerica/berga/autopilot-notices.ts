@@ -86,3 +86,44 @@ export function diagnoseErrorNotice(error: unknown): AutopilotNotice {
 
   return { kind: 'error', text: t('Could not check stalled tasks.') }
 }
+
+const SEND_CONFLICT_MESSAGES: Partial<Record<string, () => string>> = {
+  berga_autopilot_busy: () => t('This task is busy or has queued messages. Open it instead.'),
+  berga_autopilot_stale: () => t('This task changed since the check. Refresh stalled tasks.'),
+  berga_autopilot_privacy_changed: () =>
+    t('This task is no longer private or uses Full Access, so nothing was sent.'),
+  berga_autopilot_already_sent: () => t('A reply was already sent for this proposal.'),
+  berga_autopilot_sending: () => t('A reply is already being sent for this proposal.'),
+  berga_autopilot_closed: () => t('This proposal is already closed.'),
+}
+
+export function sendErrorNotice(error: unknown): AutopilotNotice {
+  if (error instanceof BergaError) {
+    // The backend maps gateway timeouts to 503 at the HTTP boundary.
+    if (
+      (error.status === 503 || error.status === 504) &&
+      error.code === 'berga_autopilot_timeout'
+    ) {
+      return {
+        kind: 'info',
+        text: t(
+          'Sending is taking longer than expected. Open the task to check before trying again.',
+        ),
+      }
+    }
+    if (error.status === 503 && error.code === 'berga_autopilot_unavailable') {
+      return {
+        kind: 'info',
+        text: t('Could not confirm the task is idle right now. Try again in a moment.'),
+      }
+    }
+    if (error.status === 409 && error.code) {
+      const conflict = SEND_CONFLICT_MESSAGES[error.code]
+
+      if (conflict) return { kind: 'info', text: conflict() }
+      if (error.code.startsWith('berga_runtime_')) return diagnoseErrorNotice(error)
+    }
+  }
+
+  return { kind: 'error', text: t('Could not send this reply.') }
+}
