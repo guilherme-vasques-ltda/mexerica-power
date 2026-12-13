@@ -81,6 +81,6 @@ test('an approval without an action label still explains the cancelled request',
 
   assert.equal(
     document.querySelector('[role="status"]')?.textContent,
-    'Not run: a new message cancelled the pending approval. Ask again if you still want it.',
+    'Not run: a new message cancelled the approval for "Using a tool". Ask again if you still want it.',
   )
 })

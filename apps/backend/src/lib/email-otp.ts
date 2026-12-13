@@ -37,8 +37,11 @@ type EmailOtpDoc = {
   expiresAt: Date
 }
 
+export const GESTAO_OTP_SCOPE = 'gestao'
+
 const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
-const otpKey = (email: string, scope?: string) => (scope ? `social-link:${sha256(email)}` : email)
+const otpKey = (email: string, scope?: string) =>
+  scope ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}` : email
 
 export const discardScopedEmailOtp = (email: string, scope: string) =>
   otps().deleteOne({ email: otpKey(normalizeEmail(email), scope), scope })

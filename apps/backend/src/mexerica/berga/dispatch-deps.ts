@@ -63,7 +63,7 @@ export async function eligibleBot(scope: BergaScope, botId: string, originSessio
     bot.external ||
     bot.metadata?.source === BERGA_SOURCE
   )
-    throw refuseStep(`Bot ${botId}: only your own Bots in this team can take a BERGA step.`)
+    throw refuseStep(`Bot ${botId}: only your own Bots in this team can take a Berga step.`)
   if (bot.sessionId === originSessionId)
     throw refuseStep(`Bot ${botId}: delegate to another Bot, not to the chat that asks.`)
   if (bot.archivedAt) throw refuseStep(`Bot ${botId} is archived.`)

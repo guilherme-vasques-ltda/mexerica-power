@@ -65,6 +65,7 @@ test('pre-ready setAnalyticsUser and captureMain queue and flush in order once i
   )) as typeof Analytics
   const before = calls.length
 
+  fresh.setMainAnalyticsEnabled(true)
   fresh.setAnalyticsUser('user-42', { email: 'u42@example.com' })
   fresh.captureMain('workspace_ready', { fast: true })
   assert.deepEqual(calls.slice(before), [])
@@ -93,6 +94,22 @@ test('a client that is off at launch is never built, so nothing can be sent', as
   fresh.captureMain('app_launched')
   await fresh.initMainAnalytics()
   fresh.setAnalyticsUser('user-1', { email: 'someone@example.com' })
+  fresh.captureMain('app_launched')
+  fresh.captureMainException(new Error('boom'))
+  assert.equal(calls.length, before)
+})
+
+test('a launch that never applied the setting, such as a second instance, sends nothing', async () => {
+  process.env.POSTHOG_KEY = 'test-project-key'
+  // The second instance never calls watchCrashes, so nothing sets the setting.
+  const fresh = (await import(
+    `./analytics.ts?launch=${String(calls.length)}-second-instance`
+  )) as typeof Analytics
+  const before = calls.length
+
+  fresh.setAnalyticsUser('user-3', { email: 'third@example.com' })
+  fresh.captureMain('app_launched')
+  await fresh.initMainAnalytics()
   fresh.captureMain('app_launched')
   fresh.captureMainException(new Error('boom'))
   assert.equal(calls.length, before)

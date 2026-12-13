@@ -57,6 +57,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/Home/BotSections.swift nuphos-ios/M
 "$test_dir/mexerica-home-tests" Shared/Localizable.xcstrings
 # Projects' pure rules: capabilities, names the server accepts, the bodies sent, a project's rows (MEP-500).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/Projects/MexericaProjects.swift tests/MexericaProjectsTests.swift -o "$test_dir/mexerica-projects-tests"
+# Two-factor setup against servers with and without secret storage (MEP-563).
+swiftc -parse-as-library nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift tests/MexericaTwoFactorAvailabilityTests.swift -o "$test_dir/mexerica-two-factor-availability-tests"
+"$test_dir/mexerica-two-factor-availability-tests"
 "$test_dir/mexerica-projects-tests"
 "$test_dir/skill-packs-contract-tests"
 # The Mexerica Plugins card's logic, apart from its SwiftUI view (MEP-159).

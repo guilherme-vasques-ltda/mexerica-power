@@ -137,6 +137,8 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       return emptyNavigation(teamScope, `team.${rest[0]}`, {
         browserUrl: query.get('url') || undefined,
       })
+    case 'plugins':
+      return emptyNavigation(teamScope, 'team.plugins')
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
     case 'berga':

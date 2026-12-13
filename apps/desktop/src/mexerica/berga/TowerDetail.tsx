@@ -115,7 +115,7 @@ function ItemActions({
       )}
       <Button size="sm" variant="ghost" onClick={onAskBerga}>
         <MessageSquare aria-hidden className="size-3.5" />
-        {t('Ask BERGA')}
+        {t('Ask Berga')}
       </Button>
     </div>
   )
@@ -224,7 +224,7 @@ export function RequestDetail({
         )}
         <Button size="sm" variant="ghost" onClick={common.onAskBerga}>
           <MessageSquare aria-hidden className="size-3.5" />
-          {t('Ask BERGA')}
+          {t('Ask Berga')}
         </Button>
         {request.canStop && (
           <Button

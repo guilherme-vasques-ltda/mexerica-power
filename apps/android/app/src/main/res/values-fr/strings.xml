@@ -39,5 +39,6 @@
     <string name="reply_failed_usage">La limite d’utilisation est atteinte.</string>
     <string name="reply_failed_timeout">Le bot a mis trop de temps à répondre.</string>
     <string name="reply_failed_opencode_config">Mexerica sur cet ordinateur est trop ancien pour ce bot. Mettez l’app à jour.</string>
+    <string name="reply_failed_no_model">Aucun modèle n’est choisi. Connectez une IA ou choisissez un modèle pour ce bot, puis renvoyez le message.</string>
     <string name="reply_failed_unknown">Le bot n’a pas pu répondre.</string>
 </resources>

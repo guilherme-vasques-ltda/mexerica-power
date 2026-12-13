@@ -1,7 +1,7 @@
 ---
 type: operations
 title: Local development stack
-description: How `bun run dev` brings up Nuphos locally — a shared Docker Compose data plane (MongoDB, RustFS, runtime), a hot-reloading backend, the local agent bundle and an isolated Electron Desktop per checkout — with per-instance ports, profiles, sign-ins and logs, a terminal dashboard, tunnels for remote sandboxes, and the dev-stack commands.
+description: How `bun run dev` brings up Mexerica locally — a shared Docker Compose data plane (MongoDB, RustFS, runtime), a hot-reloading backend, the local agent bundle and an isolated Electron Desktop per checkout — with per-instance ports, profiles, sign-ins and logs, a terminal dashboard, tunnels for remote sandboxes, and the dev-stack commands.
 tags: [operations, development, docker-compose, dev-stack, worktrees]
 verified:
   - by: openwiki/0.9.0
@@ -102,12 +102,12 @@ Every clone or worktree can run `bun run dev` at the same time:
 - **Ports** for the backend, Vite and CDP are claimed per instance. Probing
   alone would let two worktrees pick the same port, so an exclusive-create lock
   file reserves a port immediately and stale locks are stolen (`dev-ports.ts`).
-- **Desktop profile**: `Nuphos Dev (<name> local)`; **sign-in**:
-  `~/.config/nuphos/cli.dev.<name>.yaml`; **logs**:
-  `$TMPDIR/nuphos-dev-logs/<name>/`. Each instance signs in once; the backend
+- **Desktop profile**: `Mexerica Dev (<name> local)`; **sign-in**:
+  `~/.config/mexerica/cli.dev.<name>.yaml`; **logs**:
+  `$TMPDIR/mexerica-dev-logs/<name>/`. Each instance signs in once; the backend
   prints the email code in the dashboard.
 - **Shared secrets** for the compose stack live in
-  `~/.config/nuphos/dev-stack.env`. The first run copies the main checkout's
+  `~/.config/mexerica/dev-stack.env`. The first run copies the main checkout's
   `deploy/compose/.env` and takes the S3 keys from a running stack; if the file
   and the running stack disagree, the launcher stops rather than recreating the
   stack under other instances.
@@ -135,5 +135,5 @@ From the root `package.json` (`scripts/dev-stack-cli.ts`):
 | `bun run dev:instances [rm <name>]` | list or remove instances                 |
 
 The launcher scripts have their own tests (`scripts/dev-*.test.ts`) run by the
-root `bun run test` and a dedicated CI job. For the scripted end-to-end suite
+root `bun run test` and the inherited development scripts job. For the scripted end-to-end suite
 that starts its own isolated stack, see [Testing strategy](../testing/testing-strategy.md).

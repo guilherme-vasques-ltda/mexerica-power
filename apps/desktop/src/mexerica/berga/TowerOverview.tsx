@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { AutonomyPanel } from './AutonomyPanel'
+import { AutopilotPanel } from './AutopilotPanel'
 import { botPresence, isTeammateBot } from './bot-presence'
 import { BriefPanel } from './BriefPanel'
 import { answerProposal } from './client'
@@ -244,6 +245,11 @@ export function TowerOverview(props: Props) {
           onOpenSession={props.onOpenSession}
         />
       )}
+      <AutopilotPanel
+        teamId={props.teamId}
+        userId={props.userId}
+        onOpenSession={props.onOpenSession}
+      />
       <BriefPanel teamId={props.teamId} userId={props.userId} onOpenSession={props.onOpenSession} />
       {props.proposals.length > 0 && (
         <Section title={t('Proposals')} count={props.proposals.length}>
@@ -276,7 +282,7 @@ export function TowerOverview(props: Props) {
         ) : (
           <p className="text-[12.5px] text-secondary">
             {t(
-              'No specialists yet. Tell BERGA what you need: it suggests the first one and creates it only after you confirm.',
+              'No specialists yet. Tell Berga what you need: it suggests the first one and creates it only after you confirm.',
             )}
           </p>
         )}

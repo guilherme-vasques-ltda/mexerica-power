@@ -1,0 +1,166 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  targetText,
+  editableSteps,
+  eligibleDestinations,
+  safePluginLink,
+  validSteps,
+} from './model.ts'
+import { pluginRequest } from './request.ts'
+
+import type { Destination, Plan, PluginOp } from './contract.ts'
+
+const destination: Destination = {
+  id: 'dest',
+  name: 'Checkout',
+  target: { provider: 'capy', project: 'p' },
+  detail: 'Private project',
+  grants: { bot: 'approve' },
+  actions: [],
+}
+const plan: Plan = {
+  id: 'plan',
+  revision: '1',
+  sessionId: 'private',
+  botId: 'bot',
+  project: 'Checkout',
+  state: 'draft',
+  createdAt: '2026-12-13',
+  steps: [
+    { destination: 'local', prompt: 'Fix it', result: false, label: 'Mexerica', status: 'draft' },
+  ],
+}
+
+test('only approve access on exactly the mapped project is offered', () => {
+  assert.deepEqual(
+    eligibleDestinations(
+      [
+        destination,
+        { ...destination, id: 'status', grants: { bot: 'status' } },
+        { ...destination, id: 'other', name: 'Site' },
+        { ...destination, id: 'other-bot', grants: { other: 'approve' } },
+      ],
+      plan,
+    ),
+    [destination],
+  )
+  assert.equal(validSteps(editableSteps(plan), [], plan), true)
+  assert.equal(validSteps([{ destination: 'dest', prompt: 'Fix', result: false }], [], plan), false)
+})
+test('dependencies must point backward and an empty prompt cannot be approved', () => {
+  assert.equal(
+    validSteps([{ destination: 'local', prompt: 'Fix', result: false, after: 0 }], [], plan),
+    false,
+  )
+  assert.equal(validSteps([{ destination: 'local', prompt: ' ', result: false }], [], plan), false)
+  assert.equal(
+    validSteps(
+      [...editableSteps(plan), { destination: 'dest', prompt: 'Review', result: true, after: 0 }],
+      [destination],
+      plan,
+    ),
+    true,
+  )
+})
+test('result links reject executable schemes and credentials', () => {
+  for (const link of [
+    // eslint-disable-next-line no-script-url -- hostile URL fixture, never executed
+    'javascript:alert(1)',
+    'file:///tmp/task',
+    'http://example.com',
+    'https://secret@example.com',
+  ])
+    assert.equal(safePluginLink(link), undefined)
+  assert.equal(
+    safePluginLink('https://github.com/org/repo/pull/2'),
+    'https://github.com/org/repo/pull/2',
+  )
+})
+test('IPC creates only scoped POST paths and strips unrecognized fields', () => {
+  assert.deepEqual(pluginRequest('team', { kind: 'list', sessionId: 'private' }), {
+    method: 'POST',
+    path: '/mexerica-plugins/team',
+    body: { kind: 'list', sessionId: 'private' },
+  })
+  assert.throws(() => pluginRequest('../team', { kind: 'list' }))
+  assert.throws(() => pluginRequest('team', { kind: 'deleteAll' } as unknown as PluginOp))
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'list', token: 'secret' } as unknown as PluginOp).body,
+    { kind: 'list' },
+  )
+})
+test('T3 pasted tokens never cross to the server; OAuth owns the token', () => {
+  assert.equal(
+    pluginRequest('team', {
+      kind: 'connect',
+      name: 'Checkout',
+      target: { provider: 't3', project: 'p', endpoint: 'https://workspace.t3coderelay.com/mcp' },
+      token: 'injected-token',
+      grants: {},
+    }).body.token,
+    '',
+  )
+})
+test('IPC rejects invalid grants, nonboolean result and oversized or cyclic plans', () => {
+  assert.throws(() =>
+    pluginRequest('team', {
+      kind: 'access',
+      id: 'dest',
+      grants: { bot: 'admin' },
+    } as unknown as PluginOp),
+  )
+  const revise = { kind: 'revise', id: 'plan', revision: '1', steps: editableSteps(plan) } as const
+
+  assert.throws(() =>
+    pluginRequest('team', { ...revise, steps: Array.from({ length: 7 }, () => revise.steps[0]!) }),
+  )
+  for (const patch of [{ result: 'true' }, { prompt: 'x'.repeat(8001) }, { after: 0 }])
+    assert.throws(() =>
+      pluginRequest('team', {
+        ...revise,
+        steps: [{ ...revise.steps[0], ...patch }],
+      } as unknown as PluginOp),
+    )
+})
+
+test('receipt revisions keep the follow-up editor key stable; drafts remount for review', async () => {
+  const { planCardKey } = await import('./model.ts')
+
+  assert.notEqual(planCardKey(plan), planCardKey({ ...plan, revision: 'r2' }))
+  for (const state of ['active', 'closed', 'cancelled'] as const)
+    assert.equal(planCardKey({ ...plan, state }), planCardKey({ ...plan, state, revision: 'r2' }))
+})
+test('chat shows all open plans plus only the newest closed plan until history is expanded', async () => {
+  const { visiblePlans } = await import('./model.ts')
+  const plans: Plan[] = [
+    { ...plan, id: 'old', state: 'closed', createdAt: '2026-12-01' },
+    { ...plan, id: 'active', state: 'active', createdAt: '2026-12-02' },
+    { ...plan, id: 'draft', createdAt: '2026-12-03' },
+    { ...plan, id: 'recent', state: 'closed', createdAt: '2026-12-04' },
+  ]
+
+  assert.deepEqual(
+    visiblePlans(plans, false).map((item) => item.id),
+    ['recent', 'draft', 'active'],
+  )
+  assert.equal(visiblePlans(plans, true).length, 4)
+})
+
+test('the review identifies the selected project, account and execution context', () => {
+  assert.equal(targetText({ provider: 'capy', project: 'p', captain: 'c' }), 'p · c')
+  assert.equal(
+    targetText({ provider: 'paradev', project: 'p', host: 'h', agent: 'a', branch: 'b' }),
+    'p · h · a · b',
+  )
+  assert.equal(
+    targetText({ provider: 'devin', project: 'x/y', organization: 'org-x' }),
+    'x/y · org-x',
+  )
+  assert.equal(
+    targetText({ provider: 't3', project: 'p', endpoint: 'https://demo.t3coderelay.com/mcp' }),
+    'p · https://demo.t3coderelay.com/mcp',
+  )
+})

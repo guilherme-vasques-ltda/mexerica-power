@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Backend MCP endpoints and team MCP servers
-description: The Model Context Protocol surfaces of the Nuphos backend — the public /mcp server that lets external coding assistants drive Nuphos, the per-conversation surfaces a runtime receives, and team-registered remote MCP servers reached through a DNS-pinned backend proxy.
+description: The Model Context Protocol surfaces of the Mexerica backend — the public /mcp server that lets external coding assistants drive Mexerica, the per-conversation surfaces a runtime receives, and team-registered remote MCP servers reached through a DNS-pinned backend proxy.
 tags: [backend, mcp, oauth, security, tools]
 verified:
   - by: openwiki/0.9.0
@@ -28,11 +28,11 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 The backend speaks MCP (JSON-RPC 2.0) in three roles:
 
-1. **Nuphos as an MCP server for external clients** — `POST /mcp` lets Claude
-   Code, Codex or any MCP client talk to Nuphos agents.
+1. **Mexerica as an MCP server for external clients** — `POST /mcp` lets Claude
+   Code, Codex or any MCP client talk to Mexerica agents.
 2. **Per-conversation MCP surfaces for runtimes** — the `credentials` and
    `nuphos-tools` servers every agent session receives (see
-   [ACP bridge](acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent) and
+   [ACP bridge](acp-runtime-bridge.md#mexerica-tools-exposed-to-the-agent) and
    [Credentials](integrations-and-credentials.md#how-the-agent-receives-credentials)).
 3. **Proxy to team MCP servers** — remote MCP servers a team registers, which
    agents reach through the backend.
@@ -49,7 +49,7 @@ handlers.
 
 - **Auth** (`requireMcpAuth`) accepts an MCP OAuth access token issued by the
   backend's own OAuth 2.1 server (`/oauth`, with dynamic client registration and
-  PKCE), a raw Nuphos session token, or a CLI token. Without a valid token it
+  PKCE), a raw Mexerica session token, or a CLI token. Without a valid token it
   answers `401` with an RFC 9728 `WWW-Authenticate` challenge pointing at
   `/.well-known/oauth-protected-resource`, so native MCP clients can discover the
   authorization server and run the browser sign-in.
@@ -116,6 +116,6 @@ request (POST, GET, DELETE) from a runtime to the upstream server:
 
 Antigravity keeps one byte budget per session for every MCP server's tool
 declarations and silently drops tools past it. `declaration-budget.ts` reserves a
-ceiling for Nuphos's own servers (under a 32 KiB guard) and a custom server is
-only attached if its declaration fits in what remains; a test fails if Nuphos's
+ceiling for Mexerica's own servers (under a 32 KiB guard) and a custom server is
+only attached if its declaration fits in what remains; a test fails if Mexerica's
 own declaration grows past the ceiling.

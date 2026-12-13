@@ -14,6 +14,7 @@ import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 import { addVaultDevice, devices, itemView, items } from '@/lib/vault'
 import { privateCliAvailable, privateCliPosix } from '@/mexerica/join-command'
+import { keptByApp } from '@/mexerica/vault-kept'
 
 import type { LocalExecDispatchOutcome } from '@/lib/agent/devices/dispatch'
 import type { Computer } from '@/lib/vault'
@@ -130,7 +131,10 @@ export async function getVaultItemForComputer(userId: string, computer: Computer
     'computer.userId': computer.userId,
     'computer.deviceId': computer.deviceId,
   })
-  const doc = device && (await items().findOne({ userId, name, 'keys.deviceId': device._id }))
+  const doc =
+    device &&
+    !keptByApp(name) &&
+    (await items().findOne({ userId, name, 'keys.deviceId': device._id }))
 
   // The Desktop host tells this 404 from a failed read by the words "not shared with this computer".
   if (!device || !doc)
@@ -163,11 +167,13 @@ export async function vaultItemsSharedWithComputer(computer: Computer) {
         )
         .toArray()
     : []
-  const found = shared.filter((item) =>
-    linked.some(
-      (device) =>
-        device.userId === item.userId && item.keys.some((key) => key.deviceId === device._id),
-    ),
+  const found = shared.filter(
+    (item) =>
+      !keptByApp(item.name) &&
+      linked.some(
+        (device) =>
+          device.userId === item.userId && item.keys.some((key) => key.deviceId === device._id),
+      ),
   )
   const ids = [...new Set(found.map((item) => item.userId))]
     .filter((id) => ObjectId.isValid(id))

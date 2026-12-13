@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Connected accounts, connectors and credentials
-description: How Nuphos binds a team's cloud and SaaS accounts (BYOS), who may use a binding, how a conversation's credential selection is resolved, and how an agent receives short-lived credentials through the credentials MCP surface, including AWS and GCP federation and personal grants.
+description: How Mexerica binds a team's cloud and SaaS accounts (BYOS), who may use a binding, how a conversation's credential selection is resolved, and how an agent receives short-lived credentials through the credentials MCP surface, including AWS and GCP federation and personal grants.
 tags: [backend, byos, credentials, aws, gcp, connectors, security]
 verified:
   - by: openwiki/0.9.0
@@ -19,18 +19,32 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-6dffe470236a2f767544cb6e
+    resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
+  - id: openwiki-source-8105b3d9b906dbd0a2cdd992
+    resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-0d796455088d9502c92133a5
+    resource: repo://apps/backend/src/mexerica/team-data/registry.ts
+  - id: openwiki-source-00ffae9114e20712eb163e42
+    resource: repo://apps/backend/src/mexerica/voice/consent.ts
+  - id: openwiki-source-35699f0dba3be4312ae957e0
+    resource: repo://apps/backend/src/mexerica/voice/live-calls.ts
   - id: openwiki-source-811b0c1903e4a68bd2c98d89
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+  - id: openwiki-source-6101838c3e872aef439928ec
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Connected accounts, connectors and credentials
 
-Nuphos lets the agent _operate_ real accounts: clouds (AWS, GCP, Azure,
+Mexerica lets the agent _operate_ real accounts: clouds (AWS, GCP, Azure,
 Cloudflare, Linode, Hetzner, Aliyun, Tencent, Volcengine, Huawei, on-prem
 Kubernetes), devtools (GitHub, GitLab, Linear, Jira, Asana, Sentry, PostHog,
 Grafana, Better Stack, Uptime Kuma, …), databases and more. Each connected account
@@ -90,7 +104,7 @@ is given two MCP servers on the backend (`lib/claude-code-preview/credentials-mc
 1. the **credentials** surface — list what the conversation selected, then fetch
    one value; the fetch dispatches internally to the existing per-provider
    _vending_ routes, so the routes' own authorization is the only gate;
-2. the **nuphos-tools** surface (see [ACP bridge](acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent)).
+2. the **nuphos-tools** surface (see [ACP bridge](acp-runtime-bridge.md#mexerica-tools-exposed-to-the-agent)).
 
 The bearer the runtime uses for these is a short-lived token scoped to exactly
 that (conversation, team) mount — never the user's general token, because the
@@ -104,12 +118,12 @@ Clouds use identity federation rather than stored long-lived keys where possible
 
 - **AWS** (`lib/byos/aws-sts.ts`, `aws-oidc.ts`): the backend is an OIDC issuer
   (`/.well-known` routes in `index-app.ts`) and calls
-  `sts:AssumeRoleWithWebIdentity` with a Nuphos-issued token for the team. An
+  `sts:AssumeRoleWithWebIdentity` with a Mexerica-issued token for the team. An
   optional inline session policy narrows the role, and the session name encodes
   agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
   is refused with instructions to configure its trust.
 - **GCP** (`lib/byos/gcp-wif.ts`): workload identity federation where the pool
-  lives in Nuphos's own project, so the customer only grants Token Creator to
+  lives in Mexerica's own project, so the customer only grants Token Creator to
   the principal. Google checks the grant's `subject` against the token's `sub`,
   so a token minted for one team cannot impersonate another team's service
   account. The flow mints a per-team RS256 token, exchanges it at STS, then
@@ -117,7 +131,7 @@ Clouds use identity federation rather than stored long-lived keys where possible
 
 The README notes the consequence for self-hosting: the deployment's own
 identity must be the trusted principal, so a self-hosted instance binds
-accounts to itself, not to nuphos.ai.
+accounts to itself, not to the upstream service.
 
 ## Personal credentials
 
@@ -128,14 +142,14 @@ or Linear token and falls back to the team token; Gmail and Drive have no team
 token. Refreshes rotate the stored grant in place. When several accounts
 qualify and the call names none, the handout lists them rather than picking one.
 
-Google integrations connect through Composio by default, when configured.
+Google integrations connect through Mexerica Plugins by default, when configured.
 `MEXERICA_GOOGLE_DIRECT_OAUTH` defaults to off: the team settings card stays hidden,
 the server refuses to start or complete direct OAuth or hand out direct access
 tokens, and saved direct connections stay listed as unavailable. Connecting
-through Composio saves the managed connection separately; it does not replace
+through Mexerica Plugins saves the managed connection separately; it does not replace
 the old direct connection or change which account a Bot uses. If both records
 exist and the Bot does not identify an account, both the token request and the
-Composio execution request ask which account to use. If the error lists multiple
+Mexerica Plugins execution request ask which account to use. If the error lists multiple
 accounts, specify the managed connection in the operation. For a legacy Bot
 that allows the provider without an account policy, disconnecting the direct
 connection is optional and removes the need to choose only if exactly one
@@ -204,39 +218,37 @@ identity is restored. MCP tool prefixes and connection access are unchanged.
 Bots still use connection IDs, and an ambiguous Google action still requires
 an explicit account.
 
-### Catálogo do Composio (somente leitura)
+### Mexerica Plugins
 
-O catálogo é separado dos conectores existentes. As rotas ficam em
-`apps/backend/src/mexerica/composio-catalog-routes.ts` e a consulta em
-`apps/backend/src/mexerica/composio-catalog.ts`. O servidor consulta a API
-v3.1 do Composio e guarda as páginas por 60 segundos; nenhum cliente recebe a
-chave. O catálogo não cria configurações de login, não guarda conexões e não
-executa ações.
+The server supplies connector categories and the catalog. A listing is not
+permission to execute an action. Connection routes handle setup and revocation;
+the policy layer checks which connections a conversation may use. See
+`apps/backend/src/mexerica/composio-catalog-routes.ts`,
+`composio-connection-routes.ts` and `connection-policy-scope.ts`.
 
-- `GET /composio-catalog/capabilities` responde com `{ "composioCatalog": true }`
-  somente com `MEXERICA_COMPOSIO_CATALOG` habilitada e
-  `NUPHOS_COMPOSIO_API_KEY` configurada. A flag vem desligada. Ausência do campo
-  ou `404 route_not_found` em servidor antigo significa que o cliente deve
-  manter só os conectores existentes.
-- `GET /composio-catalog/services` aceita `q` e `cursor`. Cada serviço tem
-  `authState`: `composio_managed` (login pronto), `personal_key` (chave ou
-  token da pessoa) ou `needs_setup` (precisa de preparo).
-- `GET /composio-catalog/services/:slug/actions` aceita `q` e `cursor`. Retorna
-  só ações com login do serviço indicado, incluindo o formato dos argumentos
-  em `inputSchema`. Nas duas buscas, use `nextCursor` para carregar a próxima
-  página, mesmo quando os filtros deixarem `items` vazio.
+### Development plugins
 
-As três rotas exigem sessão. Sem a flag ou a chave, as buscas recusam com 404.
-Gmail, Drive, Agenda, Trello, Figma, Supabase e Vercel ficam fora, assim como os
-serviços sem login e os MCPs personalizados do projeto no Composio.
+In Desktop, use **Plugins** to connect a service and verify the destination.
+Verification does not start work. Connections are personal within a team;
+each project starts with no Bot access. Grant status-only access or allow
+submissions with confirmation. A generic MCP connection grants neither.
 
-A sessão deve vir de um login da pessoa. As três rotas recusam com
-`403 session_required` as credenciais de CLI pessoal e de execução de agente,
-mesmo com o catálogo habilitado.
+In a private Bot chat, the authorized Bot prepares a draft for the selected
+destination. Review each step and its instructions before confirming. Edits
+require a fresh review, and cancelling a draft sends nothing. Status and
+receipts return to the chat; reading results requires separate permission.
+See the [development plugins guide](../../apps/backend/src/mexerica/plugins/README.md).
 
 ## OAuth apps
 
 Provider-specific install and OAuth callbacks are mounted per provider
 (`/github-app`, `/gitlab-app`, `/linear-app`, `/jira-app`, `/slack-app`, …).
 `/oauth` is a separate OAuth 2.1 server that lets external MCP clients sign in to
-Nuphos (see [MCP endpoints](mcp-server.md)).
+Mexerica (see [MCP endpoints](mcp-server.md)).
+
+## Voice and account scope
+
+Voice calls have their own consent and live-call checks. Keep the conversation's
+team when starting a call and distinguish an existing call from other limits.
+For account cleanup, check the team-data registry rather than assuming a
+disconnected integration has erased all associated records.

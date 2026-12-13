@@ -140,3 +140,22 @@ export function localizedErrorMessage(
 
   return entry[language]
 }
+
+const ENV_VARIABLE_NAME = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/
+
+/**
+ * A server-side failure never shows the person the name of a setting. When the
+ * message of a 5xx names one (an environment variable), the generic
+ * "not set up on this server" copy goes out instead; the stable code is
+ * unchanged and the original text stays in the server log.
+ */
+export function withoutEnvNames(
+  status: number,
+  code: string,
+  message: string,
+  language: SupportedLanguage,
+): string {
+  if (status < 500 || ERROR_COPY[code] || !ENV_VARIABLE_NAME.test(message)) return message
+
+  return localizedErrorMessage('server_not_configured', message, language)
+}

@@ -23,6 +23,7 @@ import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
 import { brandModules } from '@/mexerica/model-brand'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
+import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
@@ -197,6 +198,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => notebookToolModule(ctx),
   (ctx) => methodToolModule(ctx),
   (ctx) => driveToolModule(ctx),
+  (ctx) => pluginTools(ctx),
   (ctx) => transcriptionToolModule(ctx),
   () => Promise.resolve(stickerToolModule()),
 ]

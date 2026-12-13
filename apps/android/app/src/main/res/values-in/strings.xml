@@ -38,5 +38,6 @@
     <string name="reply_failed_usage">Batas penggunaan tercapai.</string>
     <string name="reply_failed_timeout">Bot terlalu lama membalas.</string>
     <string name="reply_failed_opencode_config">Mexerica di komputer ini sudah usang untuk bot ini. Perbarui aplikasi.</string>
+    <string name="reply_failed_no_model">Belum ada model yang dipilih. Hubungkan AI atau pilih model untuk bot ini, lalu kirim pesan lagi.</string>
     <string name="reply_failed_unknown">Bot tidak dapat membalas.</string>
 </resources>

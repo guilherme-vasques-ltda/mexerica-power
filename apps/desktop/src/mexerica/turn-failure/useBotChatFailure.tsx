@@ -37,6 +37,9 @@ export function useBotChatFailure(
   })
   const shown = reason && post && (!failure || seen.postId === post.id) ? post : undefined
   const canRetry = Boolean(send && shown?.resend)
+  // A new Bot's first turn, its introduction, no person wrote: its chat is empty, and nobody
+  // else would say why (MEP-559).
+  const opening = reason && messages.length === 0
 
   return useMemo(
     () =>
@@ -48,7 +51,15 @@ export function useBotChatFailure(
               node: <BotChatFailure reason={reason} onRetry={canRetry ? retry : undefined} />,
             },
           ]
-        : NONE,
-    [reason, shown, canRetry, retry],
+        : opening
+          ? [
+              {
+                at: Number.MAX_SAFE_INTEGER,
+                key: 'bot-failure-opening',
+                node: <BotChatFailure reason={reason} />,
+              },
+            ]
+          : NONE,
+    [reason, shown, canRetry, retry, opening],
   )
 }

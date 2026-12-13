@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Desktop backend endpoint selection and sign-in
-description: How Nuphos Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or the built-in default), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
+description: How Mexerica Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or the built-in default), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
 tags: [desktop, electron, api-endpoint, self-hosting, auth, sign-in]
 verified:
   - by: openwiki/0.9.0
@@ -15,6 +15,12 @@ sources:
     resource: repo://apps/desktop/electron/auth-session.ts
   - id: openwiki-source-931a6d81cfb9329200ebe35e
     resource: repo://apps/desktop/electron/auth.ts
+  - id: openwiki-source-6e09d4ae79cb9e732387df48
+    resource: repo://apps/desktop/electron/auth/passkey-ceremony.test.ts
+  - id: openwiki-source-ea4166fc3686ddc0c336d69c
+    resource: repo://apps/desktop/electron/auth/passkey-page.test.ts
+  - id: openwiki-source-1e2c1d54ae696a4005b981b0
+    resource: repo://apps/desktop/electron/auth/passkey.ts
   - id: openwiki-source-3f7dabbab332a5d424fcfb42
     resource: repo://apps/desktop/electron/auth/token-store.ts
   - id: openwiki-source-553908250cc4e9b4ed5c39e6
@@ -23,6 +29,18 @@ sources:
     resource: repo://apps/desktop/electron/cli-config-path.ts
   - id: openwiki-source-a35813ba7a5e695122ebf2c8
     resource: repo://apps/desktop/electron/main/channels-app.ts
+  - id: openwiki-source-db43bb25e29503a7eb7d5310
+    resource: repo://apps/desktop/src/components/MfaCodeForm.tsx
+  - id: openwiki-source-2b4c09481fa7167b54404e13
+    resource: repo://apps/desktop/src/lib/passkeyFailure.ts
+  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
+    resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-4ab74900f610e475da666cac
+    resource: repo://apps/desktop/src/views/settings/PasskeyList.tsx
+  - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
+    resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
+  - id: openwiki-source-45d9b3c65a343567ea171ac0
+    resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -42,7 +60,7 @@ loads, in this order:
    (`scripts/dev-desktop.ts`), so a dev build never falls through to the built-in backend.
 2. **The endpoint saved from the sign-in screen**, read from a file next to the
    CLI's sign-in: `<cli config without .yaml>.api-url`, e.g.
-   `~/.config/nuphos/cli.api-url`. Because the path derives from
+   `~/.config/mexerica/cli.api-url`. Because the path derives from
    `CLI_CONFIG_PATH` (`cli-config-path.ts`, overridable with
    `NUPHOS_CLI_CONFIG`), `bun run dev`'s `cli.dev.<instance>.yaml` gets its own
    saved endpoint and never shares one with the installed app. The CLI reads the
@@ -123,12 +141,15 @@ global URL. The mobile apps apply the same per-token origin pinning
 - **Email code** and **password** sign-in call the backend directly and receive
   the token in the JSON response.
 - **MFA**: a sign-in that answers `mfa_required` continues with an authenticator
-  or recovery code. A passkey needs a page in the browser, and this build opens
-  none: see [Switched off in this build](#switched-off-in-this-build).
+  or recovery code. Where offered, [passkeys](#passkeys) use the system browser.
 - **Multiple accounts**: `listAccounts`, `switchAccount` and per-account sign-out;
   switching activates an account on the backend that issued its token.
 
 Backend-side flows are described in [Authentication](../backend/auth-and-identity.md).
+
+In Settings, `TwoFactorSection` checks `canTurnOnTwoFactor` before starting
+enrollment. A storage refusal disables **Turn on** and displays localized
+guidance. See [MFA](../backend/auth-and-identity.md#mfa) for older servers.
 
 ### Where the token lives
 
@@ -173,7 +194,7 @@ signs in again.
 
 The CLI applies the same rule to `cli.yaml` and to the accounts it reads from
 `desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`), and so
-does the host `nuphos agent` starts, which takes a token written in `cli.yaml`
+does the host `mexerica agent` starts, which takes a token written in `cli.yaml`
 only on the backend saved with it
 (`electron/main/local-runtime/cli-host-session.ts`). When
 `NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
@@ -181,18 +202,26 @@ CLI is signed out there and sends the saved token nowhere; `NUPHOS_CLI_TOKEN` is
 a credential of its own, sent to the backend the environment or the saved
 endpoint names.
 
+## Passkeys
+
+`PASSKEYS_ENABLED` is on in this build. Settings uses it to gate enrollment;
+the MFA form also needs a passkey handler. The main process checks the switch
+before opening the system browser. `electron/auth/passkey-page/` contains the
+localized WebAuthn page. Desktop sends options in the URL fragment and receives
+the result through its loopback listener. The app distinguishes cancellation,
+an unreadable response, a timeout and an unavailable browser step from other
+errors and shows localized guidance.
+
 ## Switched off in this build
 
-Two things Desktop inherited need services this build does not have yet. Each is
-refused in the main process, so the refusal does not depend on what a window
-shows; the switches are in `apps/desktop/src/mexerica/availability.ts`.
+The main process checks `apps/desktop/src/mexerica/availability.ts`
+independently of what a window shows.
 
 - **Adding your own computer**, by SSH or with the one-time command: refused
   before the backend is asked for a pairing credential
   (`electron/atlas/boxes.ts`). Settings shows the option as "Coming soon".
-- **Passkeys**, to sign in, to confirm a sensitive action or to add one: no
-  browser page is opened and no loopback listener is started
-  (`electron/auth/passkey.ts`). Authenticator and recovery codes still work.
+
+Other switches include public Bot discovery, the Google Cloud option for Antigravity and decision attachments. Check `availability.ts` and server capabilities separately.
 
 ## Backend WebSockets and proxies
 

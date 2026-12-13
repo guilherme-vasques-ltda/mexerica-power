@@ -1,27 +1,35 @@
 ---
 type: client
 title: Android app
-description: The Nuphos Android client (Kotlin + Jetpack Compose) — package layout, backend origin selection and token pinning for self-hosted servers, chat and agent features, notifications and FCM push, translations, tests and release.
+description: The Mexerica Android client (Kotlin + Jetpack Compose) — package layout, backend origin selection and token pinning for self-hosted servers, chat and agent features, notifications and FCM push, translations, tests and release.
 tags: [android, kotlin, compose, mobile, client]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
-  - id: openwiki-source-9f9369621445ee87b9c25002
-    resource: repo://apps/android/app/build.gradle.kts
-  - id: openwiki-source-552e253426d3b857bf6487b8
-    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
   - id: openwiki-source-117684dcb27da584db2e0329
     resource: repo://apps/android/README.md
-  - id: openwiki-source-97f49634b75673cfb0fe84a0
-    resource: repo://apps/android/RELEASE.md
+  - id: openwiki-source-9f9369621445ee87b9c25002
+    resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-3352e55b397557840032bac4
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
+  - id: openwiki-source-552e253426d3b857bf6487b8
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-970edcd163b12eebc6d7594a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-23a38e06665b8f2ba014ea95
+    resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
+  - id: openwiki-source-91eea2fb60ef3a6e13ea385b
+    resource: repo://apps/android/mexerica/res/values-pt-rBR/mexerica_vault_card_strings.xml
+  - id: openwiki-source-f9a448eccd41549fde5c78ab
+    resource: repo://apps/android/package.json
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Android app
 
 `apps/android` is a native Kotlin / Jetpack Compose client (application id
-`ai.nuphos.android`, min SDK 33, target SDK 36, compile SDK 37). It talks to the
+`computer.mexerica.android`, min SDK 33, target SDK 36, compile SDK 37). It talks to the
 same backend API as Desktop and iOS; it needs no backend changes of its own.
 Build with Gradle from `apps/android` (JDK 21 to launch Gradle, a JDK 17 Kotlin
 toolchain, Android SDK 37):
@@ -75,6 +83,10 @@ are never saved, only the validated session token. The app does not create
 accounts or reset passwords. MFA codes are handled in `ui/MfaCode.kt`. See
 [Authentication](../backend/auth-and-identity.md).
 
+`TwoFactorSheet` uses `MfaStatus.canTurnOn` to disable enrollment when the
+server cannot store a new factor. Older servers can omit the availability
+field; see [MFA](../backend/auth-and-identity.md#mfa).
+
 ## Features
 
 - Conversations with shared history, attachments, runtime controls,
@@ -90,7 +102,7 @@ accounts or reset passwords. MFA codes are handled in `ui/MfaCode.kt`. See
   Usage reads `GET /teams/:id/agent-runtimes/quota` once a minute while visible.
 - **Drafts** persist per account, workspace and conversation in app-private
   storage, excluded from backup and device transfer.
-- **App Links**: `https://nuphos.ai/teams/{teamId}/agent/{conversationId}` opens a
+- **App Links**: `https://web.mexerica.app/teams/{teamId}/agent/{conversationId}` opens a
   conversation after re-checking membership and access; a link never sends a
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
@@ -98,8 +110,8 @@ accounts or reset passwords. MFA codes are handled in `ui/MfaCode.kt`. See
 
 ## Translations
 
-The app follows the system language with the seven languages Desktop ships
-(`zh-rTW`, `zh-rCN`, `ja`, `ko`, `th`, `in`, `es`) and English fallback.
+The app follows the system language with localized resources
+(`zh-rTW`, `zh-rCN`, `ja`, `ko`, `th`, `in`, `es`, `pt-rBR`, `fr`) and English fallback.
 `node scripts/fill-mobile-locales.mjs android` copies Desktop translations where
 the English matches; `lintDebug` fails on a missing translation. Legal and
 consent texts are only translated into reviewed languages, enforced by
@@ -107,9 +119,9 @@ consent texts are only translated into reviewed languages, enforced by
 
 ## Tests
 
-- **JVM unit tests** under `app/src/test` (about 140 files), e.g. transcript and
+- **JVM unit tests** under `app/src/test`, e.g. transcript and
   identity parity with other clients, attachments, unlink contracts.
-- **Device fixture tests** under `app/src/androidTest` (about 125 files) run
+- **Device fixture tests** under `app/src/androidTest` run
   against synthetic transport and storage, never a real account.
 - **Configured live tests** via `scripts/e2e_runner.py` use a dedicated account
   configured in an ignored `.env.e2e.local`; they verify identity, membership and
@@ -120,7 +132,4 @@ See [Testing strategy](../testing/testing-strategy.md).
 ## Release
 
 `apps/android/RELEASE.md`: the version lives in `apps/android/package.json` and
-is bumped in a release PR; after merge an `android-vX.Y.Z` tag is pushed and the
-Android release workflow, run from `main` in a protected environment, verifies
-provenance, builds and signs an AAB and releases it to Google Play. See
-[Releases](../operations/releases.md).
+is the source for release builds. The Android artifact workflow builds packages; a successful build does not mean a store rollout. See [Releases](../operations/releases.md).

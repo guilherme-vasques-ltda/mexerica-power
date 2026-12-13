@@ -37,6 +37,11 @@ useAgentDb({
 })
 
 /** The owner's own chat with the Bot; the chat's shape is checked by `wokenInOwnerBotChat`, tested on its own. */
+/** Each test is its own turn. */
+let turnKey = ''
+/** The Trigger whose post woke the Bot chat, if one did. */
+let schedule: string | undefined
+
 const ownerBotChat = async (args: {
   channelIds: readonly string[]
   agentSessionId: string
@@ -49,10 +54,11 @@ const ownerBotChat = async (args: {
 const { listPendingPreviewWaits, resetLocalPreviewWaits } =
   await import('@/lib/claude-code-preview/decision-waiter')
 const { resolvePreviewWaitFromChat } = await import('@/routes/agent/chat-preview-resume')
-const { askChatCard, defaultAccessCardDeps } = await import('./access-card')
+const { askChatCardOutcome, defaultAccessCardDeps } = await import('./access-card')
 
 await import('@/routes/agent')
 const {
+  NOT_ANSWERED_UNATTENDED,
   NOT_APPROVED,
   UNATTENDED_REFUSAL,
   commandApproval,
@@ -101,12 +107,13 @@ function localExec(): Tool {
       return { stdout: '', stderr: '', exitCode: 0 }
     },
   }
-  const approve = commandApproval(botTurn, 'opencode', {
+  const approve = commandApproval({ ...botTurn, turnKey }, 'opencode', {
     ...defaultCommandApprovalDeps,
-    inOwnerBotChat: (sessionId, owner) => runInOwnerBotChat(sessionId, owner, ownerBotChat),
+    ownerBotChat: (sessionId, owner) =>
+      runInOwnerBotChat(sessionId, owner, ownerBotChat, async () => schedule),
     bypass: async () => true,
     ask: (ctx, card) =>
-      askChatCard(ctx, card, {
+      askChatCardOutcome(ctx, card, {
         ...defaultAccessCardDeps,
         publish: async () => {},
         timeoutMs: 3_000,
@@ -139,6 +146,8 @@ beforeEach(() => {
   ran.length = 0
   viewer = OWNER
   wokenBy('bot-chat')
+  schedule = undefined
+  turnKey = crypto.randomUUID()
 })
 
 test('the owner’s yes in the Bot chat runs the command, even in an automatic turn', async () => {
@@ -160,7 +169,9 @@ test('a no, or no answer, runs nothing', async () => {
 
   expect((await decide((await pendingCard()).ref!, 'reject')).status).toBe(200)
   expect(await refused).toEqual({ error: NOT_APPROVED })
-  expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: NOT_APPROVED })
+  expect(await localExec().execute({ command: 'ls' }, {})).toEqual({
+    error: NOT_ANSWERED_UNATTENDED,
+  })
   expect(ran).toEqual([])
 })
 
@@ -223,6 +234,36 @@ test('a turn woken anywhere else is refused at once, with no card to answer', as
   }
   agentRuns.clear()
   expect(await localExec().execute({ command: 'ls' }, {})).toEqual({ error: UNATTENDED_REFUSAL })
+  expect(await listPendingPreviewWaits(OWNER, 'bot')).toEqual([])
+  expect(ran).toEqual([])
+})
+
+// A scheduled Trigger reaches a Bot one of two ways (trigger-executor.ts deliverToTargetSession).
+test('a schedule bound to the owner’s Bot chat posts there, so the owner is asked, on purpose', async () => {
+  // Its post wakes the Bot the way the owner's own post does: the turn answers the Bot chat.
+  wokenBy('bot-chat')
+  schedule = 'Nightly cleanup'
+  const call = localExec().execute({ command: 'rm -rf /tmp/probe' }, {})
+  const card = await pendingCard()
+
+  expect(card).toMatchObject({
+    userId: OWNER,
+    kind: 'agent-permission',
+    toolCall: {
+      title:
+        'Scheduled by "Nightly cleanup", not a message from you. Allow on runtime-srv: rm -rf /tmp/probe',
+    },
+  })
+  expect((await decide(card.ref!, 'allow')).status).toBe(200)
+  expect(await call).toMatchObject({ exitCode: 0 })
+})
+
+test('a schedule bound to the Bot itself answers no chat, so it is refused at once', async () => {
+  // startConversationTurn with no channel: the run carries no channels to ask in.
+  wokenBy()
+  expect(await localExec().execute({ command: 'rm -rf /tmp/probe' }, {})).toEqual({
+    error: UNATTENDED_REFUSAL,
+  })
   expect(await listPendingPreviewWaits(OWNER, 'bot')).toEqual([])
   expect(ran).toEqual([])
 })

@@ -221,19 +221,19 @@ test('on this computer, its own settings are reachable from Computer settings an
   try {
     // The login item is read once the dialog opens.
     await act(async () => {})
-    const login = switchNamed(container, 'Open Nuphos at login')
+    const login = switchNamed(container, 'Open Mexerica at login')
 
-    assert.ok(login, 'Open Nuphos at login is in Computer settings')
+    assert.ok(login, 'Open Mexerica at login is in Computer settings')
     // It comes first, above the auto-update switch every computer has.
     assert.deepEqual(
       [...container.querySelectorAll('[role="switch"]')]
         .slice(0, 2)
         .map((element) => element.getAttribute('aria-label')),
-      ['Open Nuphos at login', 'Install updates automatically'],
+      ['Open Mexerica at login', 'Install updates automatically'],
     )
     await act(async () => login.click())
     assert.equal(
-      switchNamed(container, 'Open Nuphos at login')?.getAttribute('aria-checked'),
+      switchNamed(container, 'Open Mexerica at login')?.getAttribute('aria-checked'),
       'true',
     )
 

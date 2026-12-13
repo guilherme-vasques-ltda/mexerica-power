@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">오프라인 상태입니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="mx_server_error_timeout">서버 응답이 너무 오래 걸렸습니다. 다시 시도하세요.</string>
     <string name="mx_server_error_unreachable">서버에 연결할 수 없습니다. 다시 시도하세요.</string>
+    <string name="mx_server_error_credential_key_unavailable">이 서버에서는 보안 저장소를 사용할 수 없습니다. 관리자에게 알려 주세요.</string>
 </resources>

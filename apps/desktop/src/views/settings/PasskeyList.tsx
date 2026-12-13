@@ -5,6 +5,8 @@ import { MfaCodeDialog } from '../../components/MfaCodeDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { passkeyFailureText } from '../../lib/passkeyFailure'
+import { PASSKEYS_ENABLED } from '../../mexerica/availability'
 import { formatDate } from '../members/memberRows'
 
 import type { MfaStatus } from '../../types'
@@ -13,7 +15,7 @@ type Passkey = NonNullable<MfaStatus['passkeys']>[number]
 
 /**
  * Passkeys, another way to answer once two-factor authentication is on. Adding
- * one runs in the browser, where the passkey belongs to nuphos.ai.
+ * one runs in the browser, on a page of this product, where the passkey belongs.
  */
 export function PasskeyList({
   passkeys,
@@ -34,7 +36,9 @@ export function PasskeyList({
       toast.success(t('Passkey added'))
       onChange()
     } catch (err) {
-      toast.apiError(t('Could not add the passkey'), err)
+      toast.apiError(t('Could not add the passkey'), err, {
+        fallback: passkeyFailureText(err) ?? t('Check your internet connection and try again.'),
+      })
     } finally {
       setBusy(false)
     }
@@ -49,15 +53,17 @@ export function PasskeyList({
             {t('Use Touch ID, Windows Hello or a security key instead of a code.')}
           </p>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => void add()}
-        >
-          {busy ? t('Waiting for the browser…') : t('Add a passkey')}
-        </Button>
+        {PASSKEYS_ENABLED && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void add()}
+          >
+            {busy ? t('Waiting for the browser…') : t('Add a passkey')}
+          </Button>
+        )}
       </div>
       {passkeys.length > 0 && (
         <ul className="mt-3 divide-y divide-line-control/70 border-t border-line-control/70">

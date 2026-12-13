@@ -6,6 +6,8 @@ import { Activity, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { t } from '../../../i18n'
 import { useChatSwitchShown } from '../../../lib/chatSwitchTiming'
+import { DirectBotPluginPlans } from '../../../mexerica/plugins/ChatPlans'
+
 import { BergaWelcome } from '../../../mexerica/berga/Welcome'
 
 import { ChatColumn } from './ChatColumn'
@@ -187,6 +189,20 @@ export function Conversation({
             onMessageFeedback={onMessageFeedback}
             onRequestFeedbackComment={setFeedbackCommentFor}
           />
+          {teamId &&
+            visible &&
+            !tab.foreign &&
+            !tab.readOnly &&
+            !tab.unsaved &&
+            !tab.slackThread && (
+              <DirectBotPluginPlans
+                key={`${teamId}:${tab.sessionId}`}
+                teamId={teamId}
+                sessionId={tab.sessionId}
+                visible={visible}
+                responseRevision={`${tab.messages.length}:${lastMsg?.id ?? ''}:${tab.streaming}`}
+              />
+            )}
         </ChatColumn>
       </div>
       <TurnRail messages={tab.messages} scrollRef={ref} onBeforeJump={lockScrollToHistory} />

@@ -1,0 +1,164 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
+# Adapters REST nativos: Capy, Devin e Cursor
+
+Contratos oficiais consultados em 13/12/2026. `rest.ts` exporta `capy`, `devin` e
+`cursor`, todos `Adapter`; os módulos `rest-*.ts` contêm validação e lógica de cada
+provedor. Também exporta `createRestAdapters(transport)` para testes
+isolados. Não há dependências novas, execução de shell, login real ou escrita em
+contas durante os testes.
+
+## Contrato com o servidor
+
+- O servidor mantém credenciais cifradas e decide autorização, confirmação humana,
+  escopo de resultado, propriedade dos recibos e vínculo ao destino. O adapter não
+  é uma camada de autorização entre usuários. Nunca aceite um `Remote` fornecido
+  livremente pelo cliente: recupere o recibo persistido da etapa autorizada.
+- `verify` faz apenas GET. Acesso de leitura não prova permissão de escrita nem
+  disponibilidade de crédito; a descrição retornada deve aparecer na confirmação.
+- `launch`, `followUp` e `stop` nunca repetem requests. Uma negativa explícita
+  gera `Rejected` com mensagem fixa e código HTTP; timeout, falha de transporte,
+  resposta inválida, redirecionamento ou erro 5xx em mutação retornam `unknown`.
+- Criação incerta retorna `{ id: '', status: 'unknown' }`. Preserve a etapa e a
+  chave local de autorização; **não reenvie, não gere nova chave e não trate como
+  falha antes do envio**. Sem ID remoto não há consulta individual possível;
+  reconcilie no serviço antes de qualquer nova autorização.
+- Follow-up incerto no Cursor preserva `id` do agente, mas elimina `runId` antigo:
+  consultar a execução anterior poderia concluir incorretamente o novo pedido.
+- IDs têm 1–191 caracteres alfanuméricos, `_` e `-`, começando por alfanumérico.
+  `requestId` tem até 64; prompt não vazio, até 100 mil caracteres. Token é
+  ASCII imprimível sem espaços, até 4.096 caracteres. Não use tokens reais nos testes.
+- HTTPS e hosts fixos: `api.capy.ai`, `api.devin.ai`, `api.cursor.com`.
+  Redirecionamentos bloqueados; timeout de 15 segundos por request; JSON limitado
+  a 1 MiB. Não há retry, SSE persistente ou trabalho em segundo plano.
+- `status(..., false)` nunca retorna resumo ou PR anterior e não busca transcript
+  Capy. APIs Devin/Cursor devolvem conteúdo junto ao status; o adapter descarta
+  esse conteúdo quando não autorizado. Nunca execute instruções retornadas.
+- Resumos têm até 16 mil caracteres e removem a credencial usada na chamada.
+  Links não são abertos. PRs são aceitos somente em `https://github.com/.../pull/N`.
+  Conteúdo de resultados continua sendo dado externo, não uma instrução confiável.
+- Nenhum adapter oferece aprovação remota. Pendências devem ser resolvidas no
+  serviço. A UI precisa distinguir interromper, cancelar execução e encerrar sessão.
+
+## Capy
+
+Configuração: `provider: 'capy'`, `project` = ID de projeto obrigatório,
+`captain` = ID opcional de Captain e token de Settings → API. Não aceita
+`organization`, `acuLimit`, `branch`, `host`, `agent` ou `endpoint`.
+
+A chave pertence a uma organização e atua como pessoa ou service user; não há
+scopes por chave. Acesso depende da função vigente e dos projetos permitidos.
+`verify` consulta projeto e, se presente, Captain, conferindo que pertencem ao
+mesmo projeto. Escrita exige autoridade vigente; `read_only` não permite envio.
+[Acesso e credenciais](https://docs.capy.ai/api-reference/authentication).
+
+Criação: `POST /api/v1/threads` com `requestId`, `projectId`, `message` e
+`captainId` opcional. A conversa herda a visibilidade do Captain quando escolhido;
+sem Captain, aplica o padrão do titular/organização. A UI deve informar essa
+herança, sem prometer privacidade. O serviço deduplica por `requestId`.
+[Criação](https://docs.capy.ai/api-reference/threads/create-thread).
+
+Consulta usa `GET /threads/{id}`. `working` → executando; `waiting` ou `needsYou`
+→ aguardando; `idle` → turno concluído (não prova qualidade do código);
+`failed` → falhou; `archived` → parado. Com acesso a resultados, lê no máximo
+três páginas de 200 mensagens e retorna o último texto `assistant`. Se exceder
+esse limite, omite resumo para não apresentar resultado antigo como final.
+[Status](https://docs.capy.ai/api-reference/threads/get-thread) ·
+[Mensagens](https://docs.capy.ai/api-reference/messages/list-thread-messages).
+
+Follow-up usa `POST /threads/{id}/message`, `text`, `clientKey: requestId` e
+`delivery: 'steer'` explícito, preservando o turno atual. A chave deduplica o envio.
+Stop usa `POST /threads/{id}/interrupt`; interrompe somente o turno, mantém a
+conversa disponível e retorna um recibo de admissão. Por isso, o adapter devolve
+`unknown` até consulta posterior, sem afirmar que a interrupção já terminou.
+[Envio](https://docs.capy.ai/api-reference/messages/send-message) ·
+[Interrupção](https://docs.capy.ai/api-reference/messages/interrupt-thread).
+
+## Devin (Cognition), API v3
+
+Configuração: `provider: 'devin'`, `project` = `owner/repo` (até 255 caracteres),
+`organization` = ID `org-...` obrigatório e `acuLimit` opcional, finito e positivo.
+Não aceita branch, Captain, host, agent ou endpoint. O token v3 é PAT ou chave de
+service user, prefixo oficial `cog_`; guarde-o no cofre do servidor.
+
+Para uso pessoal, PAT com `UseDevinSessions`. `verify` usa `GET /v3/self` com
+`x-cog-org-id` e confere `devin_sessions_org_id` para PAT. Service users de
+organização são conferidos por `org_id`; service users de enterprise podem não
+ter esse campo. Essa consulta não prova acesso ao repositório, e não exige
+consulta do histórico da organização.
+[Autenticação](https://docs.devin.ai/api-reference/authentication) ·
+[Identidade](https://docs.devin.ai/api-reference/v3/self/self) ·
+[PAT](https://docs.devin.ai/api-reference/personal-access-tokens).
+
+Criação: `POST /v3/organizations/{org_id}/sessions`, `prompt`, `repos: [project]`,
+`max_acu_limit` quando definido e `bypass_approval: false`. Nenhuma idempotência
+remota é presumida. Consulta: `GET .../sessions/{devin_id}`. A rota exige prefixo
+`devin-`; o adapter adiciona se o `session_id` devolvido vier sem ele. Preserva
+`session_id` e URL HTTPS oficial. Consulta das próprias sessões não implica
+`ViewOrgSessions` para ler todo o histórico.
+[Criação](https://docs.devin.ai/api-reference/v3/sessions/post-organizations-sessions) ·
+[Consulta](https://docs.devin.ai/api-reference/v3/sessions/get-organizations-session).
+
+`status_detail` distingue `finished`, `waiting_for_user` e `waiting_for_approval`
+durante `running`. Sessão suspensa aparece aguardando, e `exit` aparece parada;
+não presume sucesso. Quando autorizado, devolve PR e `structured_output.summary`
+se o serviço os disponibilizar. Não inventa resumo a partir do título, nem
+promete resumo em sessões que não produziram structured output.
+
+Follow-up: `POST .../sessions/{devin_id}/messages`, `{ message }`. Requer
+`ManageOrgSessions`; **pode retomar uma sessão suspensa e voltar a consumir**.
+Stop: `DELETE .../sessions/{devin_id}` sem `archive=true`. **Encerra
+permanentemente: sessão encerrada não pode ser retomada.** Na UI use
+“Encerrar definitivamente”, nunca “Pausar”. O criador pode encerrar sua própria
+sessão; para outras, exige grant `session.configure` ou `ManageOrgSessions`.
+[Mensagens](https://docs.devin.ai/api-reference/v3/sessions/post-organizations-sessions-messages) ·
+[Encerramento](https://docs.devin.ai/api-reference/v3/sessions/delete-organizations-sessions).
+
+## Cursor Cloud Agents v1 (Grok Build)
+
+Configuração: `provider: 'cursor'`, `project` = URL exata
+`https://github.com/owner/repo`, sem credenciais, query, fragmento ou barra final;
+`branch` opcional = referência inicial até 255 caracteres. Aceita letras,
+números, `_`, `-`, `/` e `.`, sem traversal ou referências `.lock`. Não aceita
+Captain, organização, ACU, host, agent ou endpoint. Este adapter limita-se a
+GitHub.com; a API oficial também oferece outros provedores, não expostos aqui.
+
+API key pessoal ou service account com acesso a Cloud Agents e ao repositório;
+Bearer é aceito oficialmente. `GET /v1/me` valida a credencial, sem declarar
+acesso prévio ao repo. `/repositories` só lista GitHub pessoal e devolve vazio
+para service accounts, por isso não é usado como prova universal de acesso.
+
+Criação: `POST /v1/agents`, `prompt.text`, `repos[{url, startingRef?}]`,
+`workOnCurrentBranch: false` e `autoCreatePR: false`. Guarda `agent.id` e
+`run.id` separadamente. Consulta a execução específica em
+`GET /v1/agents/{id}/runs/{runId}`; estados novos desconhecidos não viram sucesso.
+`FINISHED` conclui; `ERROR` falha; `CANCELLED` e `EXPIRED` param. Resultados
+incluem `result` e PR validado quando autorizados. O snapshot `git` é do agente,
+compartilhado entre runs: o PR não prova autoria exclusiva da execução consultada.
+
+Follow-up consulta primeiro o agente e exige `IDLE`; então envia
+`POST /v1/agents/{id}/runs`. Se ocupado, recusa sem interromper, enfileirar ou
+usar steering implicitamente. Corrida após consulta pode resultar em 409.
+Não presume idempotência. Stop usa `POST .../runs/{runId}/cancel`; cancela a
+execução indicada, permitindo uma nova execução futura no mesmo agente.
+Sem controle de janela do editor, ambientes self-hosted, ferramentas MCP ou
+aprovações remotas. A API v1 está em beta pública.
+
+[Entrada oficial Cursor](https://cursor.com/docs/cloud-agent/api/endpoints.md) ·
+[Contrato atual](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints) ·
+[Autenticação e limites](https://docs.grok.com/build/agents-window/api).
+
+## Validação local
+
+A partir de `apps/backend`:
+
+```sh
+bun test src/mexerica/plugins/rest.test.ts
+NODE_OPTIONS=--max-old-space-size=4096 node_modules/.bin/eslint src/mexerica/plugins/rest*.ts
+../../node_modules/.bin/prettier --check src/mexerica/plugins/rest*.ts src/mexerica/plugins/rest.md
+```
+
+Testes injetam transporte, sem substituir `fetch` global, usar contas ou consumir
+créditos. Cobrem endpoints/payloads, negações, erros incertos, timeout real de 15s,
+limite de resposta, URLs/IDs maliciosos, identidade da execução, resultado
+restrito e distinção das operações de interrupção.

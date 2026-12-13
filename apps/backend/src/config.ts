@@ -13,18 +13,21 @@ import { byosIntegrationsConfig } from './config/byos-integrations'
 import { claudeCodePreviewConfig } from './config/claude-code-preview'
 import { coreConfig } from './config/core'
 import { dashboardsConfig } from './config/dashboards'
+import { optionalList } from './config/env'
 import { meetingsConfig } from './config/meetings'
 import { messagingConfig } from './config/messaging'
 import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaBotStorageConfig } from './config/mexerica-bot-storage'
 import { mexericaChannelRouterConfig } from './config/mexerica-channel-router'
 import { mexericaDeviceAppsConfig } from './config/mexerica-device-apps'
+import { mexericaGestaoConfig } from './config/mexerica-gestao'
 import { mexericaMemoryConfig } from './config/mexerica-memory'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaMeteringConfig } from './config/mexerica-metering'
 import { mexericaOriginErasureConfig } from './config/mexerica-origin-erasure'
 import { mexericaPublicBotsConfig } from './config/mexerica-public-bots'
 import { mexericaPrivateRoomsConfig } from './config/mexerica-private-rooms'
+import { mexericaVaultEntriesConfig } from './config/mexerica-vault-entries'
 import { mexericaDecisionFilesConfig } from './config/mexerica-decision-files'
 import { mexericaReactionsConfig } from './config/mexerica-reactions'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
@@ -60,11 +63,13 @@ export const config = {
   mexericaBotStorage: mexericaBotStorageConfig(),
   mexericaChannelRouter: mexericaChannelRouterConfig(),
   mexericaDeviceApps: mexericaDeviceAppsConfig(),
+  mexericaGestao: mexericaGestaoConfig(),
   ...mexericaMemoryConfig(),
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaOriginErasure: mexericaOriginErasureConfig(),
   mexericaPublicBots: mexericaPublicBotsConfig(),
   mexericaPrivateRooms: mexericaPrivateRoomsConfig(),
+  mexericaVaultEntries: mexericaVaultEntriesConfig(),
   mexericaDecisionFiles: mexericaDecisionFilesConfig(),
   mexericaReactions: mexericaReactionsConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
@@ -72,6 +77,11 @@ export const config = {
   mexericaMetering: mexericaMeteringConfig(),
   mexericaTranscription: mexericaTranscriptionConfig(),
   mexericaVoice: mexericaVoiceConfig(),
+  codingPlugins: {
+    // All teams with the credential key by default. Allow an incremental rollout and a per-provider kill switch.
+    teams: optionalList('MEXERICA_CODING_PLUGIN_TEAMS'),
+    disabled: optionalList('MEXERICA_CODING_PLUGIN_DISABLED'),
+  },
   mexericaWhatsapp: mexericaWhatsappConfig(),
   webhooks: webhooksConfig(),
 }

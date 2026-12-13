@@ -187,6 +187,13 @@ export async function previewSessionAccess(
     },
     teamId,
   ).catch(() => [])
+  // Skill discovery only. No plugin credentials enter the session environment.
+  const coding =
+    options?.bot && userId === conversationOwnerUserId
+      ? await import('@/mexerica/plugins/runtime')
+          .then(({ codingProviders }) => codingProviders({ teamId, userId }, conversationId))
+          .catch(() => [])
+      : []
   const custom =
     options?.includeCustomMcp === false
       ? { servers: [], notices: [] }
@@ -217,7 +224,7 @@ export async function previewSessionAccess(
     runtimeEnv: {
       CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', // Nuphos memory replaces Claude Code's own
       ...connectorEnv(selected.map((entry) => entry.provider)),
-      NUPHOS_HIDDEN_SKILLS: hiddenSkills(selected).join(','),
+      NUPHOS_HIDDEN_SKILLS: hiddenSkills(selected, coding).join(','),
       ...previewSessionEnv({
         base,
         token,

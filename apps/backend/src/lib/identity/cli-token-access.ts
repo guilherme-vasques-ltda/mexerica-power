@@ -62,6 +62,8 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // The vault's devices and items: an agent could enroll and approve its own key, or delete
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
+  // Typed Vault entries are the person's alone, reads included (MEP-561).
+  [/./, /^\/mexerica-vault\/entries(\/|$)/],
 ]
 
 /**

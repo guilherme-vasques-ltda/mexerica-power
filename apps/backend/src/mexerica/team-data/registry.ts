@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What Mexerica keeps in its own collections, and what happens to each piece when a team is
 // exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
@@ -13,6 +14,8 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 
+import { ADMIN_DATA } from './admin-data'
+import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
@@ -30,6 +33,7 @@ import {
   sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
+import { VAULT_ENTRIES_TEAM_DATA } from './vault-entries-data'
 import { VOICE_TEAM_DATA } from './voice-data'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
@@ -71,6 +75,7 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...CODING_PLUGIN_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',
@@ -270,15 +275,8 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...FEATURE_TEAM_DATA,
   ...DEVICE_APPS_TEAM_DATA,
   ...GOOGLE_LINK_TEAM_DATA,
-  {
-    collection: 'mexerica_admin_audit',
-    holds: 'Which server admin opened which admin route, when, and its status',
-    exported: false,
-    why: 'Access record of the source server',
-    keptBecause:
-      'It is the security record of admin access; it holds only internal ids, a route and a date, and expires on its own',
-    expiresWithin: '13 months',
-  },
+  ...ADMIN_DATA,
+  ...VAULT_ENTRIES_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

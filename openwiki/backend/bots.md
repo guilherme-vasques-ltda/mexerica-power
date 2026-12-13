@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Bots and channels
-description: What a Nuphos Bot is (a persistent agent conversation with a name and face), how Bots are created, onboarded and imported, how their presence is computed, and how group channels wake Bots on posts and mentions.
+description: What a Mexerica Bot is (a persistent agent conversation with a name and face), how Bots are created, onboarded and imported, how their presence is computed, and how group channels wake Bots on posts and mentions.
 tags: [backend, bots, channels, mentions, onboarding]
 verified:
   - by: openwiki/0.9.0
@@ -21,6 +21,14 @@ sources:
     resource: repo://apps/backend/src/lib/agent/channel-wake.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-928dfae6aa05d9bd25cdc117
+    resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
+  - id: openwiki-source-71a1793910d6fc8db67e934d
+    resource: repo://apps/backend/src/mexerica/home/sections-store.ts
+  - id: openwiki-source-1248c1df8c151cb4771d2ce2
+    resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-7823bdf9a19b658ecd583028
+    resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -140,6 +148,13 @@ sequenceDiagram
   people watching the channel.
 - `inviteToConversation` brings teammates into a conversation on someone's
   behalf, with an entry so their Desktop announces the invite.
+
+## Sessions and scheduled runs
+
+Sessions in the Bots list organize session IDs into named, collapsible groups.
+Desktop sends a revision with layout changes; refresh before retrying a conflict.
+The agenda reads automation runs separately. Moving a session between groups
+is not the same operation as rescheduling its trigger.
 
 ## Related
 

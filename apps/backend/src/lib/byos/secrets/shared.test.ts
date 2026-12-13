@@ -106,6 +106,14 @@ describe('createSealer', () => {
     ).toThrow(expect.objectContaining({ status: 422, code: 'credential_key_mismatch' }))
   })
 
+  test('available reports whether a usable key is configured, without throwing', () => {
+    expect(sealer.available()).toBe(false)
+    useKeys({ TEST_SEALER_KEY: 'short' })
+    expect(sealer.available()).toBe(false)
+    useKeys({ TEST_SEALER_FALLBACK: NEW })
+    expect(sealer.available()).toBe(true)
+  })
+
   test('a missing or malformed key is a 503', () => {
     expect(() => sealer.seal('x')).toThrow(
       expect.objectContaining({ status: 503, code: 'credential_key_unavailable' }),

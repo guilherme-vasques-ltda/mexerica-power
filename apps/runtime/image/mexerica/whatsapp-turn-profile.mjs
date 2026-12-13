@@ -15,11 +15,13 @@ export const WHATSAPP_TURN_ENV = 'MEXERICA_WHATSAPP_TURN'
 export const WHATSAPP_TURN_SERVER = 'mexerica-whatsapp'
 export const GUEST_TURN_ENV = 'MEXERICA_GUEST_TURN'
 export const GUEST_TURN_SERVER = 'mexerica-guest'
+export const TOOLLESS_TURN_ENV = 'MEXERICA_TOOLLESS_TURN'
 
-/** Each turn the profile runs, by the session env that asks for it, with its one MCP server. */
+/** Each turn the profile runs, by the session env that asks for it, with its one MCP server (or null for none). */
 const TURN_SERVERS = {
   [WHATSAPP_TURN_ENV]: WHATSAPP_TURN_SERVER,
   [GUEST_TURN_ENV]: GUEST_TURN_SERVER,
+  [TOOLLESS_TURN_ENV]: null,
 }
 
 /** Sessions opened with the profile, by the env that asked, so none is reopened even without the flag. */
@@ -42,17 +44,22 @@ export function mexericaWhatsappTurn(params) {
   )
 }
 
-/** A WhatsApp turn session keeps only the request and the model defaults of its metadata. */
+/** A restricted turn session keeps only the request, model defaults, and (for toolless turns) its system prompt. */
 export function mexericaWhatsappTurnParams(params) {
   const asked = mexericaWhatsappTurnAsked(params)
   if (!asked) return params
   const defaults = params._meta['ai.nuphos/runtimeDefaults']
+  const append =
+    TURN_SERVERS[asked] === null && typeof params._meta?.systemPrompt?.append === 'string'
+      ? params._meta.systemPrompt.append
+      : undefined
 
   return {
     ...params,
     _meta: {
       claudeCode: { options: { env: { [asked]: '1' } } },
       ...(defaults === undefined ? {} : { 'ai.nuphos/runtimeDefaults': defaults }),
+      ...(append === undefined ? {} : { systemPrompt: { append } }),
     },
   }
 }
@@ -96,11 +103,21 @@ export function mexericaWhatsappTurnProfile(options, params, sessionId) {
   const asked = opened ?? flag
   if (!asked) throw new Error('A turn names its profile when its session opens.')
   const name = TURN_SERVERS[asked]
-  const server = mexericaWhatsappTurnServer(params.mcpServers, name)
-  mexericaWhatsappTurnSessions.set(sessionId, asked)
-  options.mcpServers = { [name]: server }
-  params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
-  options.systemPrompt = { type: 'preset', preset: 'claude_code' }
+  if (name === null) {
+    if ((params.mcpServers ?? []).length > 0)
+      throw new Error('A toolless turn accepts no MCP servers.')
+    mexericaWhatsappTurnSessions.set(sessionId, asked)
+    options.mcpServers = {}
+    params.mcpServers = []
+    const append = params._meta?.systemPrompt?.append
+    options.systemPrompt = typeof append === 'string' ? append : ''
+  } else {
+    const server = mexericaWhatsappTurnServer(params.mcpServers, name)
+    mexericaWhatsappTurnSessions.set(sessionId, asked)
+    options.mcpServers = { [name]: server }
+    params.mcpServers = params.mcpServers.filter((entry) => entry.name === name)
+    options.systemPrompt = { type: 'preset', preset: 'claude_code' }
+  }
   options.tools = []
   options.allowedTools = []
   options.disallowedTools = [
@@ -208,6 +225,7 @@ export function patchClaudeWhatsappTurnProfile(source) {
     ...functions.map(String),
     `const WHATSAPP_TURN_ENV = ${JSON.stringify(WHATSAPP_TURN_ENV)};`,
     `const WHATSAPP_TURN_SERVER = ${JSON.stringify(WHATSAPP_TURN_SERVER)};`,
+    `const TOOLLESS_TURN_ENV = ${JSON.stringify(TOOLLESS_TURN_ENV)};`,
     `const TURN_SERVERS = ${JSON.stringify(TURN_SERVERS)};`,
     'const mexericaWhatsappTurnSessions = (globalThis.mexericaWhatsappTurnSessions ??= new Map());',
     patched,

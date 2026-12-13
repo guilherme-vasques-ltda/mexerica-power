@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7f56d3039a41aa378fdd8ae2ca6c67b7ffb44260816daed4638babbaccade3af",
+  "pageVersion": "sha256:abe536815cbc44fbbd5236c5708c0db435bb20873a1256173cecdf82119bdd94",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
       "statement": "The backend is a single Hono app that mounts route groups for auth, teams, agent conversations, triggers, reminders, MCP and its OAuth server, integration apps, chat platforms, vault and admin, wrapped by compression, request id, OpenTelemetry, request log, CORS, analytics and ETag middleware.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/index-app.ts#L60-L153",
-          "version": "repo-lines-v1:sha256:065b5623daf82661075b8871a2afa9b67c0ad3d6c85e9543ceb93c6d3dd60b29:eyJzZWxlY3RlZExpbmVDb3VudCI6OTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhNmE2MTQ5MWVmYjRlNWM4NzYwZTc4MjVkNjY3NWM1ZDFkNTg1M2M0NDAwMjc4MWU4MDY3NTI1ZGMxZjhmZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiODFhYTljNzgwOWE0YmQ2ZTUwZTI3ZGFlYmI5YTBiOTc5NGU5NzZiZGYyNWQ2MmQ3MjIxMmYxZTk5MzUzNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/index-app.ts",
+          "version": "repo-file-v1:sha256:53672396ebbfe89b585ff415836282384daa07a78666a3b59d50520f5b6be1ca"
         }
       ]
     },
@@ -17,8 +17,8 @@
       "statement": "The runtime is a long-lived container with one coding agent behind the OpenAB gateway; the backend does not run the agent but opens an ACP session against a runtime.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/README.md#L1-L12",
-          "version": "repo-lines-v1:sha256:49048b8943eb19dca3d8a871442b0989dce05c87ef2ef9fddf1d2ce2cf1ec4ee:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ZjdlYTg3ZDQxMmY1MzBjNGRjOTI2ZGRmZmQxZDA1YmIyMTg1MDE4Y2E2MzUwZmYwNjZkZjJmYmUwZjczMjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOWIwMjUzODgzOGEwOGE0ZDVhYmQwNTRjNzZjZGY3MDdmZDQ2NjliMTQyNWM1MTJhMDNhOGM0NDE5OWI2Y2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwZmY5OThjZGRkYjY2YTA5YjYxZjlmMzgyMzJjNGNlY2U5NGFlOWM0MzlmODYzOWY3Yzg2ZjVhZmQ0NDkwMGUifQ"
+          "resource": "repo://apps/runtime/README.md",
+          "version": "repo-file-v1:sha256:79ed2df539a3184ce6eeb90ec1da301f6b1445e4b84bb3f2734a8c77c3459db1"
         }
       ]
     },
@@ -27,26 +27,26 @@
       "statement": "Desktop, Android, iOS and the CLI all send conversation messages to the backend's POST /agent/chat endpoint.",
       "evidence": [
         {
-          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L35-L40",
-          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhiMzYwMTc0NTM0MTQxODFiOGMwZWUwOWFhMDA2OTg0ZDY4NzY3MWZkZDM0YjNlN2VjOTc3YzhkMzY2ZWM4MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt#L39-L44",
+          "version": "repo-lines-v1:sha256:54c013417b3fb64b59bac869f15ac562bea902febbd33b24a7ae7ebc512470e2:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNmYjgwZDU5YzI5MGU4Yjk3NGRjNzBmNGNlN2FjYjM3YjUwNzJjMjkyOTJjMDYxYTJkZTA5ZDRhODQ4Mjk3MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjJmMjI3MzEzNGVjYjVhNzZhYjdhY2Q4ZDRjZWQ2YzNlNDhkY2E4ZmMwNzA1MDFiYmQzZjdjNGQyZWE3YWFiYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWEyYjJkNWU3N2RkN2Q4MmU5OWQzODMzYjRmNmVhM2Q3NjdiY2M3YTIyYjZjMjg3MWQzYmU3ZTMxNDQ2MTJmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI0YjFkNjFkYmEyNjFiZGE3MTU1MTJmNDJjY2QwYWNmMDk4ODdjZWY4NGZmZWM1Zjg5NjE0MDc2OWVmNjk2YyJ9"
         },
         {
-          "resource": "repo://apps/cli/src/api.rs#L1-L3",
-          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+          "resource": "repo://apps/cli/src/api.rs#L2-L4",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWFkYjM3NWE5ZjQxMWNkZDFhOGZmZTIxOWVhNzZiZDhkZWQ5OTVjYjYxOWI1NzZiOTExNzI5ZmFlODAyNDM1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
         },
         {
-          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L70-L80",
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L72-L82",
           "version": "repo-lines-v1:sha256:bf34790db0e082c029a36c734c0967119c6d3e1ff0b7b4c6a6e5ae3da571a4ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNjdiYjNkYTNjMzU4NDZhZWEzMWM3NjRiN2E0NmNjMmYzMTY0NGQ3MWY1MzQ4YjhhNzdhOTdlYjBlNjlmMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2E4ZGVjZjFmMDJkZWEzYjI5NDhjNjdhZDk1NDVkY2JlMDg1YTc0ZTI1M2I3NTBmNGYxOTIwZjQ1ZGY4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjA1MTJhMzNjZmExMGM5NDgzYTljMzRkZmI2NDNlMjdlNTM5YmJkZjJkYzJmYjg1MmIxZWMzN2RmNDIyYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNmJlZTQxZjRjMjgzM2M1NmY2ZjFlOTI3NjY2NmE4NjA3YmM2NGM5YzI5ODliNzY0YTUyMjk5YTNmYjI2MDkifQ"
         }
       ]
     },
     {
       "id": "claim_6944f171d869475e8b7c8ddd9372723c",
-      "statement": "Desktop chooses its backend from a launch-time NUPHOS_API_URL, else the endpoint saved on the sign-in screen, else Nuphos Cloud at https://api.nuphos.ai.",
+      "statement": "Desktop chooses its backend from a launch-time NUPHOS_API_URL, else the endpoint saved on the sign-in screen, else Mexerica Cloud at https://api.mexerica.app.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/api-endpoint.ts#L1-L36",
-          "version": "repo-lines-v1:sha256:6353ddb024e22284ac2dcaf1515b9d1e69e1c22ed7242c6d30a3a6dd47d751aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzFkMTczZDE2NzcwODcyYzA4YTUxZGNiNmU1MWEzMjQxYzdlM2UxMDExOTEyNTFlMWQ0MGJjNTM4YjBlOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhZDUzOTRkNDFiMTVkOGI1NjEwMGU0MTg1MTIyZWE0OGE0NmQ2MTI4ZmNlZmMwNjMzYmRlZmVhNjA4NmQ2ZTgifQ"
+          "resource": "repo://apps/desktop/electron/api-endpoint.ts",
+          "version": "repo-file-v1:sha256:d599f67d56321d0cdd1f333d5d2798dda983d0e3d9036b4923d8692aa8a03adc"
         }
       ]
     },
@@ -55,12 +55,12 @@
       "statement": "POST /agent/chat resolves the team, conversation and credential access, re-attaches to an existing run for the same streamId, resolves the conversation's runtime (queuing when sign-in is pending or the computer is offline), admits the message, launches the turn in the background and returns a server-sent-event stream of the run.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L265-L297",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L267-L299",
           "version": "repo-lines-v1:sha256:af143c60b16e7d8b912556767cb20b481c54f84766d587fe3e3bb314ceb6e6b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMjRjZTViZjgwM2E3ZGJjNjFlMDg4ZTQ2NjFlYzI0OGMyMTA3MGIxYWY0OWUwNDhjZmMxNWFmM2QyMGZjZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlZDM0YmQ4OWFjZTU5MWQ3YmU0OTk5YTIzMzMwOTljYWUzOTVhZThmMWJiMmM5MzAwZWQyZjE2NDVjN2M2YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUifQ"
         },
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L36-L160",
-          "version": "repo-lines-v1:sha256:18bbef8c0b8f823958461be6124e943c87c44c4024efcb97c63937453c5e7d49:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhOWZmZTg5MTA1ODY2NDFhNDBiMTliZWRkZjkxYmRmMjBjOTAwZjU1MmQwYjA0ZTRmZjIwMWYzZWY5YzViOGU0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyOTUyNjNiOTcwZDFhYmIyNTJlNTUxMzRhNDk1MjBiY2MyMDFjMzk4OTA2OWQxYTA5ZjMzNzYwMTRiZDhiNDY2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhNDM1Mzk1MmM3ZmFhMGRiMmU2OWU4MTQ1MDQxZTFiMDMzNDUzMDNjZTg4NDE1NTM1YTZmNDEyN2NkYzhhMWM1In0"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
+          "version": "repo-file-v1:sha256:388723db78fe94fc8827418e0d5b18fe476195d27e6f5dd4884234f5925338b2"
         }
       ]
     },
@@ -69,8 +69,8 @@
       "statement": "claimAgentRunOrEnqueue claims an idle session or enqueues the message for the live turn; transcript messages never overtake queued ones, and a message that raced the previous turn's end is recovered and run.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/claim-or-enqueue.ts#L19-L85",
-          "version": "repo-lines-v1:sha256:910db0aa3e78b76b62abb712245b974409fd738d5aed10dd28d9e0df08bf2fce:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkZGMxYWRlNDYyNTFhOTE2ZWI1Y2UyOTRlOTViM2IxZWMzNTc4NDBiNDQ2NmI4YjZhY2YzMmYyZmEyN2NjZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/backend/src/routes/agent/claim-or-enqueue.ts",
+          "version": "repo-file-v1:sha256:38818d1000a716ee936381cce3b6bc6beba57e110ff41c030419165da09d4664"
         }
       ]
     },
@@ -91,6 +91,110 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/run-stream.ts#L6-L40",
           "version": "repo-lines-v1:sha256:8922ee9a3eb20e4517592570f4e7bd5a17881f9edb7e5952a0d4394c03bc819f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1MDRhOGE1MjhmNzBmZDFmNDE1NjMwNDFiNDYzMmM1NTU3NjQ0YWIxYzA4NzFhMTczM2U1NTdiMzFmMGQ1ZTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmM2IyZDIyZTJjZTFhZmRiZTUwZGIyNWY2YjUxZjJhMTBhNmUzNDY0NTFjMTQ2MTZlOGM0YTI4ODY4NjJiMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxYjgzZGMxOWNkNzY5OWVmZmI2OGY1Y2VkOThiNTc2MWFmY2QzN2NmNmIzMDhkYzE3MTFlOTQyYmM0NGZiNzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU3ZjRhYWM1YjQzYWYyNDA5YWRlNTI2M2RkYzUzZGUwZGJjYjhmZmJlYWFmZWQ2MzVhMGI5YjY5MTRkODM1MGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b1b74dae795d5587092a61009bafa8b8",
+      "statement": "The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory), Drive items and comments, private rooms, and Berga's briefs and autonomy controls. The backend owns visibility and persistence. When adding team or account data, check the export and deletion registry as well as normal request handlers. The management area has separate access checks, session and usage views, and an audit trail for reads. Do not infer management access from ordinary team membership.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/drive/access.ts",
+          "version": "repo-file-v1:sha256:5422588013c6d157d990fec06d259d8a30fbe3b07fd8a0460eb4853c0e3bcc9c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/private-rooms/routes.ts",
+          "version": "repo-file-v1:sha256:a61a1548e6981be5848ef9fd9a6644f9fd96ea682f9e1bb126d81d7af7544e38"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/brief.ts",
+          "version": "repo-file-v1:sha256:fc03d9b21267b1cf0aeb348799749eb0e815f0894e605f213b05b4a66701a177"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autonomy.ts",
+          "version": "repo-file-v1:sha256:df0e4b56f93e52916210b38c4a27e42252d34f6e62e43015cb3f95b6af24c169"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
+          "version": "repo-file-v1:sha256:f4e9e5beda56b75cbef28d3612842a87fb66071786a16bfef88f309dd479aeb8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
+          "version": "repo-file-v1:sha256:03d6496b1821dccefcca69bfaa3df309a8eda848ccba2ffd3d28ddc9b779089f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/audit-read.ts",
+          "version": "repo-file-v1:sha256:6c7447b8c0528e12d46efca2362aee8f07dd251bd1fe8c9a893ce9dac0585dd2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/usage.ts",
+          "version": "repo-file-v1:sha256:f76b5b77d2421734cd93d57273b54e3e8fc1b71429af5a4030e48cefdde35450"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/gestao/sessions.ts",
+          "version": "repo-file-v1:sha256:e4dd91d607cef3a84db46ed5fc6335c7dc85690da0206824c8c1c691ea1c0339"
+        }
+      ]
+    },
+    {
+      "id": "claim_62b7fd4c7cb85cd628299033abb3cc55",
+      "statement": "Desktop exposes manual stalled-task checks when Berga advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:dbdb6dc841f9e41c147556adeafe5c2864545b2b0aee73ca7b9e15193e943a04"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
+          "version": "repo-file-v1:sha256:6db7b1ee0705fdbe3efd1fed58fc536bc6b3b8629646bb6f11a64adbf2157fd6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
+          "version": "repo-file-v1:sha256:413822efd538eb132b62d250122cba02e2421fe227c21d657a8b291e3b534e66"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
+          "version": "repo-file-v1:sha256:b91d1648751c2a251ac8deb40dfec8669785b17d5083a192a2f467f09f271fe1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
+          "version": "repo-file-v1:sha256:4f282aa15c83c7ecfec12b163f1adf1515bb24951288630ce175a5d8d3dbda2a"
+        }
+      ]
+    },
+    {
+      "id": "claim_edf90213fe56b4afe80e8d0851dc2401",
+      "statement": "Desktop enables passkeys through the system browser while adding a computer in Settings remains disabled.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:928f2f27beba6d7d5ec106c7ed5dbe2643221a908fb78d36b41208be710416da"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey.ts",
+          "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
+        }
+      ]
+    },
+    {
+      "id": "claim_6788d4954f7673e368f0cb7847325a15",
+      "statement": "The chat title and sender use Berga. Startup renames only matching legacy Berga titles through the identity index.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
+          "version": "repo-file-v1:sha256:3fb64a8fd1cabfdaa23144699e412b115a09ddcfe727ea1b037eca6dc313260b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
+          "version": "repo-file-v1:sha256:dbb8024ab70be38c6fd3562cf5518ac974f89f76f518635e31acb1005214a1fb"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/name.test.ts",
+          "version": "repo-file-v1:sha256:4b52ff8a8fdcc618c62ac2967e5a11223ff60ee7f36a50921bebf93e1d5b4c41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/name.ts",
+          "version": "repo-file-v1:sha256:bd79084cb1e3002b7be6ee562a9fcd0d4770d334e1552069c8880ec2a07d2ae1"
         }
       ]
     }

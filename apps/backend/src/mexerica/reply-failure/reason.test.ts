@@ -18,6 +18,14 @@ describe('the reason code of a failed reply', () => {
     ['no model output for 180s', 'timeout'],
     ['no turn progress for 600s', 'timeout'],
     ['Could not validate the effective OpenCode configuration', 'opencode_config'],
+    [
+      'Internal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
+      'no_model',
+    ],
+    [
+      '**Internal Error** (code: -32603)\nInternal error: No model chosen: connect an AI or choose a model for this Bot before the first message.',
+      'no_model',
+    ],
     ['Thread run failed; inspect the target conversation.', 'unknown'],
   ] as const)('%s is %s', (message, reason) => {
     expect(replyFailureReason(new Error(message))).toBe(reason)

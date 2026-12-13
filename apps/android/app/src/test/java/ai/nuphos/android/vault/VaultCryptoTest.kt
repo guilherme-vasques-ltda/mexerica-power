@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.vault
 
 import ai.nuphos.android.vault.VaultCrypto.fromB64
@@ -78,5 +79,11 @@ class VaultCryptoTest {
     @Test fun `a name cannot leave its path segment`() {
         assertTrue(VaultCrypto.validName("github.token-2"))
         for (bad in listOf("", ".", "..", "-x", "a/b", "a b", "a".repeat(129))) assertFalse(bad, VaultCrypto.validName(bad))
+    }
+
+    @Test fun `the private notes keyring is not a name the phone takes`() {
+        assertTrue(VaultCrypto.keptByApp("mexerica.project-notes.team-1"))
+        assertFalse(VaultCrypto.validName("mexerica.project-notes.team-1"))
+        assertTrue(VaultCrypto.validName("mexerica.project-notes"))
     }
 }

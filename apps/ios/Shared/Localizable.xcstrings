@@ -34375,6 +34375,64 @@
         }
       }
     },
+    "Secure storage is not available on this server. Tell whoever manages it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El almacenamiento seguro no está disponible en este servidor. Avisa a quien lo administra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le stockage sécurisé n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Penyimpanan aman tidak tersedia di server ini. Beri tahu pengelolanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーでは安全な保管領域を利用できません。管理者にお知らせください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에서는 보안 저장소를 사용할 수 없습니다. 관리자에게 알려 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O armazenamento seguro não está disponível neste servidor. Avise quem administra."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์นี้ไม่มีที่เก็บข้อมูลแบบปลอดภัย โปรดแจ้งผู้ดูแล"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器无法使用安全存储。请告知管理员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此伺服器無法使用安全儲存空間。請告知管理員。"
+          }
+        }
+      }
+    },
     "Set a passcode on this iPhone to keep Vault keys on it." : {
       "localizations" : {
         "es" : {
@@ -35125,6 +35183,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請在這個 Bot 執行的電腦上，於桌面應用程式的 設定 › 保險庫 中啟用保險庫，然後再試一次。"
+          }
+        }
+      }
+    },
+    "Two-factor authentication is not available on this server. Tell whoever manages it." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La autenticación en dos pasos no está disponible en este servidor. Avisa a quien lo administra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’authentification à deux facteurs n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autentikasi dua langkah tidak tersedia di server ini. Beri tahu pengelolanya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このサーバーでは2段階認証を利用できません。管理者にお知らせください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 서버에서는 2단계 인증을 사용할 수 없습니다. 관리자에게 알려 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A autenticação em duas etapas não está disponível neste servidor. Avise quem administra."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์นี้ไม่รองรับการยืนยันตัวตนสองขั้นตอน โปรดแจ้งผู้ดูแล"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此服务器无法使用两步验证。请告知管理员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此伺服器無法使用兩步驟驗證。請告知管理員。"
           }
         }
       }
@@ -54792,6 +54908,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有成員可以使用"
+          }
+        }
+      }
+    },
+    "No model is chosen. Connect an AI or choose a model for this Bot, then send the message again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ningún modelo elegido. Conecta una IA o elige un modelo para este bot y vuelve a enviar el mensaje."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun modèle n’est choisi. Connectez une IA ou choisissez un modèle pour ce bot, puis renvoyez le message."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum ada model yang dipilih. Hubungkan AI atau pilih model untuk bot ini, lalu kirim pesan lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルが選ばれていません。AIを接続するか、このボットのモデルを選んでから、もう一度メッセージを送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택된 모델이 없습니다. AI를 연결하거나 이 봇의 모델을 선택한 뒤 메시지를 다시 보내세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum modelo escolhido. Conecte uma IA ou escolha um modelo para este bot e envie a mensagem de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เลือกโมเดล เชื่อมต่อ AI หรือเลือกโมเดลสำหรับบอทนี้ แล้วส่งข้อความอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未选择模型。请连接 AI 或为此机器人选择模型，然后重新发送消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未選擇模型。請連接 AI 或為此機器人選擇模型，然後重新傳送訊息。"
           }
         }
       }

@@ -205,3 +205,24 @@ test('Drive opens from the rail and its full-width page deselects the list tabs'
     await view.unmount()
   }
 })
+
+test('Plugins has a separate entry from Connectors and deselects the list tabs', async () => {
+  const calls: string[] = []
+  const view = await render({
+    ...team(calls),
+    plugins: { active: true, onOpen: () => calls.push('plugins') },
+  })
+
+  try {
+    assert.ok(view.button('Connectors'))
+    const plugins = view.button('Plugins')
+
+    assert.ok(plugins)
+    assert.equal(plugins.getAttribute('aria-pressed'), 'true')
+    assert.equal(view.container.querySelector('[role="tab"][aria-selected="true"]'), null)
+    await act(() => plugins.click())
+    assert.deepEqual(calls, ['plugins'])
+  } finally {
+    await view.unmount()
+  }
+})
