@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Build step only. No package manager, lifecycle scripts or runtime downloads.
 import { copyFile, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { isBuiltin } from 'node:module'
@@ -9,7 +10,7 @@ import { enginePackage } from '../../../electron/main/mexerica/engine/inventory.
 
 import { buildTools, checked, collectSources } from './archives.mjs'
 
-async function compile(root) {
+export async function compile(root) {
   const entry = path.join(root, 'worker.mjs')
 
   await copyFile(new URL('./worker.mjs', import.meta.url), entry)
