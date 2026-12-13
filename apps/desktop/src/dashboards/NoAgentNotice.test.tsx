@@ -48,7 +48,7 @@ async function shown(list: AgentDeviceList) {
 test('a team admin on a backend with Boxes is offered a computer from Nuphos', async () => {
   const text = await shown({ devices: [], boxAvailable: true, canCreateBox: true })
 
-  assert.match(text, /Rent a computer from Nuphos/)
+  assert.match(text, /Rent a computer from Mexerica/)
 })
 
 test('a team admin on a backend without Boxes reads the message instead', async () => {
