@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/sched.h>
@@ -8,7 +9,9 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
+#include <sys/socket.h>
 #include <sys/syscall.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #if defined(__x86_64__)
@@ -66,6 +69,26 @@ static napi_value check_host(napi_env env, napi_callback_info unused) {
     return checked(env, prctl(PR_GET_DUMPABLE, 0L, 0L, 0L, 0L) == 0);
 }
 
+static int forbidden_fd(long result) {
+    if (result >= 0) {
+        close((int) result);
+        return 0;
+    }
+    return errno == EPERM;
+}
+
+static int prove_pi(int sentinel) {
+    struct sockaddr_un address = { .sun_family = AF_UNIX };
+    return forbidden_fd(syscall(SYS_openat, AT_FDCWD, "/dev/null", O_RDONLY | O_CLOEXEC, 0)) &&
+           forbidden_fd(syscall(SYS_socket, AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0)) &&
+           (syscall(SYS_connect, sentinel, &address, offsetof(struct sockaddr_un, sun_path)) == -1 &&
+            errno == EPERM) &&
+           (syscall(SYS_ptrace, -1L, -1L, 0L, 0L) == -1 && errno == EPERM) &&
+           (syscall(SYS_process_vm_readv, -1L, 0L, 0L, 0L, 0L, 0L) == -1 && errno == EPERM) &&
+           forbidden_fd(syscall(SYS_pidfd_getfd, -1L, -1L, 0L)) &&
+           forbidden_fd(syscall(SYS_perf_event_open, NULL, -1L, -1L, -1L, 0L));
+}
+
 static napi_value confine_pi(napi_env env, napi_callback_info unused) {
     (void) unused;
     struct sock_filter filter[] = {
@@ -109,8 +132,13 @@ static napi_value confine_pi(napi_env env, napi_callback_info unused) {
         BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM),
     };
     struct sock_fprog program = { .len = sizeof filter / sizeof *filter, .filter = filter };
-    return checked(env, early_filter &&
-                        syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &program) == 0);
+    if (!early_filter) return checked(env, 0);
+    int sentinel = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (sentinel < 0) return checked(env, 0);
+    int ok = syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER, SECCOMP_FILTER_FLAG_TSYNC, &program) == 0 &&
+             prove_pi(sentinel);
+    close(sentinel);
+    return checked(env, ok);
 }
 
 NAPI_MODULE_INIT() {

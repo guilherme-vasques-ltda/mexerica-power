@@ -5,6 +5,7 @@ import path from 'node:path'
 import { deviceCredentialStore } from '../../local-runtime/device-credential.ts'
 
 import { encode, unavailable } from './bindings.ts'
+import { requireProtectedBoxHost } from './box-confinement.ts'
 import { reserveEngine } from './external.ts'
 import { EngineHost } from './host.ts'
 import { enginePackage, engineProvider, engineVersion } from './inventory.ts'
@@ -139,11 +140,16 @@ export function vpsEngine(settings: Settings) {
   const stop = new AbortController()
   const read: ReadVault = async (access, signal) => {
     if (closed || !current()) throw unavailable()
-    const result = await settings.read(access, signal)
+    if (box) requireProtectedBoxHost()
+    try {
+      const result = await settings.read(access, signal)
 
-    if (closed || !current() || signal?.aborted) throw unavailable()
+      if (closed || !current() || signal?.aborted) throw unavailable()
 
-    return result
+      return result
+    } finally {
+      if (box) requireProtectedBoxHost()
+    }
   }
 
   function reset() {
