@@ -4172,6 +4172,7 @@
   "OIDC Provider ARN": "ARN ของผู้ให้บริการ OIDC",
   "OIDC Provider Name": "ชื่อผู้ให้บริการ OIDC",
   "OIDC provider name is required": "ต้องระบุชื่อผู้ให้บริการ OIDC",
+  "OK": "ตกลง",
   "OS": "OS",
   "OS Image": "อิมเมจ OS",
   "Object": "ออบเจ็กต์",

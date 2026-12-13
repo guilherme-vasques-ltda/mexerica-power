@@ -4172,6 +4172,7 @@
   "OIDC Provider ARN": "OIDC 提供商 ARN",
   "OIDC Provider Name": "OIDC 提供商名称",
   "OIDC provider name is required": "请输入 OIDC 提供商名称",
+  "OK": "确定",
   "OS": "操作系统",
   "OS Image": "操作系统镜像",
   "Object": "对象",

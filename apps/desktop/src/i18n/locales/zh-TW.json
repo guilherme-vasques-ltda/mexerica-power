@@ -4172,6 +4172,7 @@
   "OIDC Provider ARN": "OIDC 提供者 ARN",
   "OIDC Provider Name": "OIDC 提供者名稱",
   "OIDC provider name is required": "請輸入 OIDC 提供者名稱",
+  "OK": "確定",
   "OS": "作業系統",
   "OS Image": "作業系統映像檔",
   "Object": "物件",

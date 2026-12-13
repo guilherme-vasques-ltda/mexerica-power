@@ -4172,6 +4172,7 @@
   "OIDC Provider ARN": "ARN du fournisseur OIDC",
   "OIDC Provider Name": "Nom du fournisseur OIDC",
   "OIDC provider name is required": "Le nom du fournisseur OIDC est obligatoire",
+  "OK": "OK",
   "OS": "OS",
   "OS Image": "Image de l’OS",
   "Object": "Objet",
