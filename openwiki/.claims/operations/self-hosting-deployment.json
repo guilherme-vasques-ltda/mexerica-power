@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d405a12930186f75424a19fed7bb67cde308e56fa4220496265607463715ae03",
+  "pageVersion": "sha256:4727f31d4638b03f5b98a7e6e4c5db9e076cd4e4f78a13ce7b0e5aef8c5b66b3",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:892acaa7e8812cb2e5b3d38401de437e9fa134f79f8ef04d68463dafc2809786"
+          "version": "repo-file-v1:sha256:18888258ee99ef0b779dbce38d0d893d944ebdeea4886f3e91363bbef89bfc87"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:879f0eda943b15e8e18d49942ff947a39ccf3becb5640703df41970d36f7b096"
+          "version": "repo-file-v1:sha256:da6641e904ce0ff6e59b024983c7065c85f0e65117ad492f824e32861bc89d59"
         }
       ]
     },
@@ -108,7 +108,33 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:892acaa7e8812cb2e5b3d38401de437e9fa134f79f8ef04d68463dafc2809786"
+          "version": "repo-file-v1:sha256:18888258ee99ef0b779dbce38d0d893d944ebdeea4886f3e91363bbef89bfc87"
+        }
+      ]
+    },
+    {
+      "id": "claim_ead0b31ab4f10ef8fb68c07876db9a0a",
+      "statement": "The deployment overlay forwards the development plugin team allowlist and disabled service list, both checked by the recipe guard.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
+          "version": "repo-file-v1:sha256:18888258ee99ef0b779dbce38d0d893d944ebdeea4886f3e91363bbef89bfc87"
+        },
+        {
+          "resource": "repo://deploy/mexerica/env.exemplo",
+          "version": "repo-file-v1:sha256:da6641e904ce0ff6e59b024983c7065c85f0e65117ad492f824e32861bc89d59"
+        },
+        {
+          "resource": "repo://apps/backend/src/config.ts",
+          "version": "repo-file-v1:sha256:26551ab00450e01ff129cde0731a95fe34a79bef48b8dac37e038c048876605d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
+          "version": "repo-file-v1:sha256:3db35dfdb51823da92e0e908704167fdc9425866e483f9d4f3a8d67c11066c1b"
+        },
+        {
+          "resource": "repo://scripts/mexerica/receita-flags.sh",
+          "version": "repo-file-v1:sha256:67b6090d43a5011f7e89883c0d0921cfadffc3703dbb66f52bbd3d767e456a00"
         }
       ]
     }
