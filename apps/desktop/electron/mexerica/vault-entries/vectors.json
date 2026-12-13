@@ -1,0 +1,696 @@
+{
+  "today": "2026-12-13",
+  "maxEntryBytes": 65536,
+  "vectors": [
+    {
+      "name": "site: origin only, login trimmed, password kept byte for byte",
+      "input": {
+        "v": 1,
+        "type": "site",
+        "title": "  Banco X  ",
+        "alias": "Banco X",
+        "fields": {
+          "site": "https://Banco.Example:443/login?next=1#top",
+          "login": " maria.souza ",
+          "password": "  s3nha com espaço  "
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "site",
+        "title": "Banco X",
+        "alias": "Banco X",
+        "fields": {
+          "site": "https://banco.example",
+          "login": "maria.souza",
+          "password": "  s3nha com espaço  "
+        }
+      },
+      "botLabel": {
+        "type": "site",
+        "alias": "Banco X",
+        "fields": {
+          "site": "https://banco.example",
+          "login": "maria.souza"
+        }
+      },
+      "masked": [
+        {
+          "field": "password",
+          "value": "  s3nha com espaço  "
+        }
+      ]
+    },
+    {
+      "name": "site: international host becomes punycode, non-default port kept",
+      "input": {
+        "v": 1,
+        "type": "site",
+        "title": "Pão de Açúcar",
+        "fields": {
+          "site": "https://PÃO.example:8443/a",
+          "login": "ana",
+          "password": "x"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "site",
+        "title": "Pão de Açúcar",
+        "fields": {
+          "site": "https://xn--po-sia.example:8443",
+          "login": "ana",
+          "password": "x"
+        }
+      },
+      "botLabel": {
+        "type": "site",
+        "fields": {
+          "site": "https://xn--po-sia.example:8443",
+          "login": "ana"
+        }
+      },
+      "masked": [
+        {
+          "field": "password",
+          "value": "x"
+        }
+      ]
+    },
+    {
+      "name": "site: plain http is refused",
+      "input": {
+        "v": 1,
+        "type": "site",
+        "title": "Old",
+        "fields": {
+          "site": "http://old.example",
+          "login": "a",
+          "password": "b"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "site",
+          "code": "invalid_site"
+        }
+      ]
+    },
+    {
+      "name": "site: user or password in the address is refused",
+      "input": {
+        "v": 1,
+        "type": "site",
+        "title": "Leak",
+        "fields": {
+          "site": "https://maria:segredo@banco.example",
+          "login": "a",
+          "password": "b"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "site",
+          "code": "invalid_site"
+        }
+      ]
+    },
+    {
+      "name": "site: every field is required",
+      "input": {
+        "v": 1,
+        "type": "site",
+        "title": "Empty",
+        "fields": {
+          "login": "   ",
+          "password": "   "
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "site",
+          "code": "required"
+        },
+        {
+          "field": "login",
+          "code": "required"
+        },
+        {
+          "field": "password",
+          "code": "required"
+        }
+      ]
+    },
+    {
+      "name": "api_key: multiline key kept as is, nothing for the Bot but the alias",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "Pagamentos · testes",
+        "alias": "Pagamentos",
+        "fields": {
+          "key": "line-one\nline-two\n"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "api_key",
+        "title": "Pagamentos · testes",
+        "alias": "Pagamentos",
+        "fields": {
+          "key": "line-one\nline-two\n"
+        }
+      },
+      "botLabel": {
+        "type": "api_key",
+        "alias": "Pagamentos",
+        "fields": {}
+      },
+      "masked": [
+        {
+          "field": "key",
+          "value": "line-one\nline-two\n"
+        }
+      ]
+    },
+    {
+      "name": "login: username is shown to the Bot, password masked",
+      "input": {
+        "v": 1,
+        "type": "login",
+        "title": "Painel da equipe",
+        "fields": {
+          "username": "admin",
+          "password": "p"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "login",
+        "title": "Painel da equipe",
+        "fields": {
+          "username": "admin",
+          "password": "p"
+        }
+      },
+      "botLabel": {
+        "type": "login",
+        "fields": {
+          "username": "admin"
+        }
+      },
+      "masked": [
+        {
+          "field": "password",
+          "value": "p"
+        }
+      ]
+    },
+    {
+      "name": "document: leading zeros kept, leap day valid, file name trimmed, nothing for the Bot",
+      "input": {
+        "v": 1,
+        "type": "document",
+        "title": "Passaporte",
+        "fields": {
+          "number": "007123",
+          "issued": "2020-02-29",
+          "expires": "2030-02-28"
+        },
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": " passaporte.pdf ",
+          "mime": "application/pdf",
+          "size": 524288,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "document",
+        "title": "Passaporte",
+        "fields": {
+          "number": "007123",
+          "issued": "2020-02-29",
+          "expires": "2030-02-28"
+        },
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": "passaporte.pdf",
+          "mime": "application/pdf",
+          "size": 524288,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "botLabel": {
+        "type": "document",
+        "fields": {}
+      },
+      "masked": [
+        {
+          "field": "number",
+          "value": "007123"
+        },
+        {
+          "field": "issued",
+          "value": "2020-02-29"
+        },
+        {
+          "field": "expires",
+          "value": "2030-02-28"
+        }
+      ]
+    },
+    {
+      "name": "document: expiry before issue, impossible date, no file",
+      "input": {
+        "v": 1,
+        "type": "document",
+        "title": "RG",
+        "fields": {
+          "issued": "2024-05-01",
+          "expires": "2023-05-01",
+          "category": "x"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "expires",
+          "code": "before_issued"
+        },
+        {
+          "field": "file",
+          "code": "required"
+        }
+      ]
+    },
+    {
+      "name": "document: 2021-02-29 is no date",
+      "input": {
+        "v": 1,
+        "type": "document",
+        "title": "RG",
+        "fields": {
+          "issued": "2021-02-29"
+        },
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": " passaporte.pdf ",
+          "mime": "application/pdf",
+          "size": 524288,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "issued",
+          "code": "invalid_date"
+        }
+      ]
+    },
+    {
+      "name": "document: a file over 10 MiB, or of another kind, is refused",
+      "input": {
+        "v": 1,
+        "type": "document",
+        "title": "Big",
+        "fields": {},
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": " passaporte.pdf ",
+          "mime": "application/pdf",
+          "size": 10485761,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "file",
+          "code": "invalid_file"
+        }
+      ]
+    },
+    {
+      "name": "document: an HTML file is refused",
+      "input": {
+        "v": 1,
+        "type": "document",
+        "title": "Html",
+        "fields": {},
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": " passaporte.pdf ",
+          "mime": "text/html",
+          "size": 524288,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "file",
+          "code": "invalid_file"
+        }
+      ]
+    },
+    {
+      "name": "identity: every field masked, gender optional and absent",
+      "input": {
+        "v": 1,
+        "type": "identity",
+        "title": "Perfil pessoal",
+        "fields": {
+          "fullName": " Maria Souza ",
+          "birthDate": "1990-07-15",
+          "homeAddress": "Rua A, 10\nApto 2",
+          "mainPhone": "+55 (11) 91234-5678",
+          "workPhone": "+55 11 3000-0000 ramal 12"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "identity",
+        "title": "Perfil pessoal",
+        "fields": {
+          "fullName": "Maria Souza",
+          "birthDate": "1990-07-15",
+          "homeAddress": "Rua A, 10\nApto 2",
+          "workPhone": "+55 11 3000-0000 ramal 12",
+          "mainPhone": "+55 (11) 91234-5678"
+        }
+      },
+      "botLabel": {
+        "type": "identity",
+        "fields": {}
+      },
+      "masked": [
+        {
+          "field": "fullName",
+          "value": "Maria Souza"
+        },
+        {
+          "field": "birthDate",
+          "value": "1990-07-15"
+        },
+        {
+          "field": "homeAddress",
+          "value": "Rua A, 10\nApto 2"
+        },
+        {
+          "field": "workPhone",
+          "value": "+55 11 3000-0000 ramal 12"
+        },
+        {
+          "field": "mainPhone",
+          "value": "+55 (11) 91234-5678"
+        }
+      ]
+    },
+    {
+      "name": "identity: birth in the future, a phone that is no phone, no name",
+      "input": {
+        "v": 1,
+        "type": "identity",
+        "title": "X",
+        "fields": {
+          "birthDate": "2026-12-14",
+          "mainPhone": "call me"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "fullName",
+          "code": "required"
+        },
+        {
+          "field": "birthDate",
+          "code": "future_date"
+        },
+        {
+          "field": "mainPhone",
+          "code": "invalid_phone"
+        }
+      ]
+    },
+    {
+      "name": "note: text kept with its line breaks, never a Bot label",
+      "input": {
+        "v": 1,
+        "type": "note",
+        "title": "Instruções de recuperação",
+        "fields": {
+          "text": "Passo 1\n\nPasso 2\n"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "note",
+        "title": "Instruções de recuperação",
+        "fields": {
+          "text": "Passo 1\n\nPasso 2\n"
+        }
+      },
+      "botLabel": {
+        "type": "note",
+        "fields": {}
+      },
+      "masked": [
+        {
+          "field": "text",
+          "value": "Passo 1\n\nPasso 2\n"
+        }
+      ]
+    },
+    {
+      "name": "note: no alias",
+      "input": {
+        "v": 1,
+        "type": "note",
+        "title": "N",
+        "alias": "N",
+        "fields": {
+          "text": "t"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "alias",
+          "code": "not_allowed"
+        }
+      ]
+    },
+    {
+      "name": "title: required, at most 80 characters, one line",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "   ",
+        "fields": {
+          "key": "k"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "title",
+          "code": "required"
+        }
+      ]
+    },
+    {
+      "name": "title: 81 characters is too long",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "fields": {
+          "key": "k"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "title",
+          "code": "too_long"
+        }
+      ]
+    },
+    {
+      "name": "title: 80 accented characters fit, composed to NFC",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "fields": {
+          "key": "k"
+        }
+      },
+      "ok": true,
+      "entry": {
+        "v": 1,
+        "type": "api_key",
+        "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "fields": {
+          "key": "k"
+        }
+      }
+    },
+    {
+      "name": "title: a line break is refused",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "a\nb",
+        "fields": {
+          "key": "k"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "title",
+          "code": "control_character"
+        }
+      ]
+    },
+    {
+      "name": "alias: 51 characters is too long",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "A",
+        "alias": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "fields": {
+          "key": "k"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "alias",
+          "code": "too_long"
+        }
+      ]
+    },
+    {
+      "name": "a newer version is not guessed",
+      "input": {
+        "v": 2,
+        "type": "site",
+        "title": "A",
+        "fields": {}
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "v",
+          "code": "unknown_version"
+        }
+      ]
+    },
+    {
+      "name": "an unknown type is not guessed",
+      "input": {
+        "v": 1,
+        "type": "passkey",
+        "title": "A",
+        "fields": {}
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "type",
+          "code": "unknown_type"
+        }
+      ]
+    },
+    {
+      "name": "an unknown field is refused, not dropped",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "A",
+        "fields": {
+          "key": "k",
+          "notes": "x"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "notes",
+          "code": "unknown_field"
+        }
+      ]
+    },
+    {
+      "name": "a field that is no string is refused",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "A",
+        "fields": {
+          "key": 42
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "key",
+          "code": "not_a_string"
+        }
+      ]
+    },
+    {
+      "name": "a file outside a document is refused",
+      "input": {
+        "v": 1,
+        "type": "api_key",
+        "title": "A",
+        "fields": {
+          "key": "k"
+        },
+        "file": {
+          "object": "obj_0123456789abcdef",
+          "name": " passaporte.pdf ",
+          "mime": "application/pdf",
+          "size": 524288,
+          "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "file",
+          "code": "not_allowed"
+        }
+      ]
+    },
+    {
+      "name": "a legacy value is no entry",
+      "input": "{\"just\":\"json\"}",
+      "ok": false,
+      "errors": [
+        {
+          "field": "",
+          "code": "not_an_entry"
+        }
+      ]
+    }
+  ]
+}
