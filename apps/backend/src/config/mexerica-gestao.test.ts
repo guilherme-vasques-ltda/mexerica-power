@@ -4,6 +4,7 @@ import { mexericaGestaoConfig } from './mexerica-gestao'
 
 const keys = [
   'MEXERICA_GESTAO_ENABLED',
+  'MEXERICA_GESTAO_PORT',
   'MEXERICA_GESTAO_ACCESS_ISSUER',
   'MEXERICA_GESTAO_OPERATOR_AUDIENCE',
   'MEXERICA_GESTAO_SERVICE_AUDIENCE',
@@ -29,7 +30,7 @@ describe('mexericaGestaoConfig', () => {
   test('off with no Access settings by default', () => {
     for (const key of keys) delete process.env[key]
 
-    expect(mexericaGestaoConfig()).toEqual({ enabled: false, access: null })
+    expect(mexericaGestaoConfig()).toEqual({ enabled: false, port: 3010, access: null })
   })
 
   test('the Access settings count only when all four are set', () => {
@@ -42,7 +43,7 @@ describe('mexericaGestaoConfig', () => {
       serviceAudience: 'entry-aud',
       serviceClientId: 'client.access',
     })
-    for (const missing of keys.slice(1)) {
+    for (const missing of keys.slice(2)) {
       setAll()
       delete process.env[missing]
       expect(mexericaGestaoConfig().access).toBeNull()

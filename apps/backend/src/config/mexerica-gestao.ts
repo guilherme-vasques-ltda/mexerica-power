@@ -1,4 +1,4 @@
-import { bool, optional } from './env'
+import { bool, boundedInt, optional } from './env'
 
 /** Where the management area trusts Cloudflare Access proofs from; null until every value is set. */
 export type GestaoAccessSettings = {
@@ -31,6 +31,8 @@ export function mexericaGestaoConfig() {
 
   return {
     enabled: bool('MEXERICA_GESTAO_ENABLED', false),
+    /** The private entry's own port; only the tunnel reaches it, never the public API's port. */
+    port: boundedInt('MEXERICA_GESTAO_PORT', 3010, { min: 1, max: 65_535 }),
     access,
   }
 }

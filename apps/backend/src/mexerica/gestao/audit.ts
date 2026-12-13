@@ -1,0 +1,64 @@
+// The management area's own access record: every request, allowed or refused, by operator, action
+// and outcome. Written before any data leaves, so a read that cannot be recorded is not served.
+// Never holds a search term, an e-mail, a body or an address.
+import type { ObjectId } from 'mongodb'
+
+import { db } from '@/lib/db'
+
+import type { GestaoRole } from './contract'
+
+export type GestaoAuditTarget = { kind: 'account' | 'team'; id: string }
+
+export type GestaoAuditEntry = {
+  _id?: ObjectId
+  at: Date
+  /** The request's id, also sent back as X-Request-Id. */
+  correlationId: string
+  operatorId: string | null
+  role: GestaoRole | null
+  /** The operation, from the closed list the entry serves, e.g. `me.read`. */
+  action: string
+  target?: GestaoAuditTarget
+  /** Set when the target's account or team was erased and the link to it removed. */
+  targetErased?: true
+  outcome: 'allowed' | 'refused' | 'failed'
+  /** A category only, e.g. `no-grant` or `rate-limited`. */
+  reason?: string
+}
+
+/** Thirteen months, like the admin access record, so a full year can be looked back on. */
+export const GESTAO_AUDIT_RETENTION_DAYS = 395
+export const gestaoAudit = () => db().collection<GestaoAuditEntry>('mexerica_gestao_audit')
+
+let indexes: Promise<unknown> | undefined
+
+function ensureIndexes(): Promise<unknown> {
+  indexes ??= Promise.all([
+    gestaoAudit().createIndex(
+      { at: 1 },
+      { expireAfterSeconds: GESTAO_AUDIT_RETENTION_DAYS * 86_400 },
+    ),
+    gestaoAudit().createIndex({ 'target.kind': 1, 'target.id': 1 }, { sparse: true }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
+
+/** Resolves only once a majority of the database holds the entry. */
+export async function recordGestaoEntry(entry: Omit<GestaoAuditEntry, '_id'>) {
+  await ensureIndexes()
+  await gestaoAudit().insertOne(
+    { ...entry },
+    { writeConcern: { w: 'majority', wtimeoutMS: 5_000 } },
+  )
+}
+
+/** The person or team is gone: the record keeps the access, not who it was about. */
+export const forgetGestaoTarget = (kind: GestaoAuditTarget['kind'], id: string) =>
+  gestaoAudit().updateMany(
+    { 'target.kind': kind, 'target.id': id },
+    { $unset: { target: '' }, $set: { targetErased: true } },
+  )
