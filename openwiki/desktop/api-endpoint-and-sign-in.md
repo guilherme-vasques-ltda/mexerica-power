@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/desktop/electron/auth.ts
   - id: openwiki-source-6e09d4ae79cb9e732387df48
     resource: repo://apps/desktop/electron/auth/passkey-ceremony.test.ts
+  - id: openwiki-source-f6ab989e635b20777607d1e6
+    resource: repo://apps/desktop/electron/auth/passkey-ceremony.ts
   - id: openwiki-source-ea4166fc3686ddc0c336d69c
     resource: repo://apps/desktop/electron/auth/passkey-page.test.ts
   - id: openwiki-source-1e2c1d54ae696a4005b981b0
@@ -29,6 +31,8 @@ sources:
     resource: repo://apps/desktop/electron/cli-config-path.ts
   - id: openwiki-source-a35813ba7a5e695122ebf2c8
     resource: repo://apps/desktop/electron/main/channels-app.ts
+  - id: openwiki-source-d29b84f856b689584bae4416
+    resource: repo://apps/desktop/electron/mexerica/availability.test.ts
   - id: openwiki-source-db43bb25e29503a7eb7d5310
     resource: repo://apps/desktop/src/components/MfaCodeForm.tsx
   - id: openwiki-source-2b4c09481fa7167b54404e13
@@ -207,7 +211,8 @@ endpoint names.
 `PASSKEYS_ENABLED` is on in this build. Settings uses it to gate enrollment;
 the MFA form also needs a passkey handler. The main process checks the switch
 before opening the system browser. `electron/auth/passkey-page/` contains the
-localized WebAuthn page. Desktop sends options in the URL fragment and receives
+localized WebAuthn page served at `/passkey` on the product's own domain.
+Desktop sends options in the URL fragment and receives
 the result through its loopback listener. The app distinguishes cancellation,
 an unreadable response, a timeout and an unavailable browser step from other
 errors and shows localized guidance.
