@@ -16,7 +16,7 @@ const event = 'data: {"fixture":true}\n\n'
 
 const fixture = Buffer.from(`
   process.once('message', ({ origin, protocol, model, box }) => {
-    if (!box || origin !== 'https://box-provider.invalid' || protocol !== 'openai-chat') process.exit(1)
+    if (box || origin !== 'https://box-provider.invalid' || protocol !== 'openai-chat') process.exit(1)
     process.send({ kind: 'settings', settings: {
       provider: 'mexerica-engine', model, baseUrl: origin, api: 'openai-completions', tools: [],
     } })
@@ -50,6 +50,7 @@ function setup(t: TestContext): BoxTransport {
   const cli = join(socketDir, 'helper')
 
   t.after(() => rmSync(socketDir, { recursive: true, force: true }))
+  writeFileSync(join(socketDir, 'guard.cjs'), 'exports.confinePi = () => true')
   writeFileSync(
     cli,
     `#!${process.execPath}
@@ -94,6 +95,12 @@ test(
     })
 
     t.mock.module('./box-provider.ts', { namedExports: { boxProviderFetch: upstream } })
+    t.mock.module('./box-confinement.ts', {
+      namedExports: {
+        boxConfinementFile:
+          process.env.MEXERICA_TEST_BOX_CONFINEMENT || join(box.socketDir, 'guard.cjs'),
+      },
+    })
     const { inspectWorker, runTurn } = await import('./turn.ts')
     const launch = {
       home: box.socketDir,
@@ -105,7 +112,7 @@ test(
 
     await inspectWorker(launch, connection)
     assert.equal(upstream.mock.callCount(), 0)
-    assert.deepEqual(readdirSync(box.socketDir), ['helper'])
+    assert.deepEqual(readdirSync(box.socketDir).sort(), ['guard.cjs', 'helper'])
 
     const parts: string[] = []
     const answer = await runTurn(
@@ -118,7 +125,7 @@ test(
     assert.equal(answer.tokens, 2)
     assert.equal(upstream.mock.callCount(), 1)
     assert.equal(direct.mock.callCount(), 0)
-    assert.deepEqual(readdirSync(box.socketDir), ['helper'])
+    assert.deepEqual(readdirSync(box.socketDir).sort(), ['guard.cjs', 'helper'])
 
     await assert.rejects(
       inspectWorker(

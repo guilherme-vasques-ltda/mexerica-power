@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { chmodSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -13,7 +14,7 @@ test(
     skip: process.platform !== 'linux' || !process.getuid?.(),
   },
   async (t) => {
-    const root = mkdtempSync('/tmp/box-vault-')
+    const root = mkdtempSync(join(tmpdir(), 'box-vault-'))
     const cli = join(root, 'fixture.mjs')
     const alias = `${root}-alias`
 

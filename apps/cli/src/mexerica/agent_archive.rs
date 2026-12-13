@@ -30,6 +30,10 @@ pub(super) fn cache_dir(platform: &str, version: &str) -> String {
 impl Package<'_> {
     /// None means this version has not yet been installed. Never repair a changed copy on launch.
     pub fn cached(&self) -> Result<Option<bool>> {
+        self.cached_in(None)
+    }
+
+    pub(super) fn cached_in(&self, scratch: Option<&Path>) -> Result<Option<bool>> {
         if matches!(self.dir.symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound) {
             return Ok(None);
         }
@@ -45,13 +49,13 @@ impl Package<'_> {
         let checksum = read(&receipt.join("checksum"), LINE_MAX_BYTES)?;
         let signature = read(&receipt.join("signature"), LINE_MAX_BYTES)?;
         let archive = read(&receipt.join("archive"), RUNTIME_MAX_BYTES)?;
-        let (temp, engine) = self.extract(&archive, &checksum, &signature)?;
+        let (temp, engine) = self.extract(&archive, &checksum, &signature, scratch)?;
         check_tree(temp.path(), Some(self.dir), 2)?;
         Ok(Some(engine))
     }
 
     pub fn install(&self, archive: &[u8], checksum: &[u8], signature: &[u8]) -> Result<bool> {
-        let (temp, engine) = self.extract(archive, checksum, signature)?;
+        let (temp, engine) = self.extract(archive, checksum, signature, None)?;
         check_tree(temp.path(), None, 0)?;
         let receipt = temp.path().join(RECEIPT);
         fs::create_dir(&receipt)?;
@@ -67,10 +71,12 @@ impl Package<'_> {
         Ok(engine)
     }
 
-    fn extract(&self, archive: &[u8], checksum: &[u8], signature: &[u8]) -> Result<(tempfile::TempDir, bool)> {
+    fn extract(
+        &self, archive: &[u8], checksum: &[u8], signature: &[u8], scratch: Option<&Path>,
+    ) -> Result<(tempfile::TempDir, bool)> {
         let expected = runtime_checksum(self.key, self.asset, checksum, signature)?;
         ensure!(crate::mexerica::hex(&Sha256::digest(archive)) == expected, "agent archive checksum mismatch");
-        let parent = self.dir.parent().context("missing runtime directory")?;
+        let parent = scratch.or_else(|| self.dir.parent()).context("missing runtime directory")?;
         fs::create_dir_all(parent)?;
         let temp = tempfile::Builder::new().permissions(fs::Permissions::from_mode(0o700)).tempdir_in(parent)?;
         let root = temp.path();
