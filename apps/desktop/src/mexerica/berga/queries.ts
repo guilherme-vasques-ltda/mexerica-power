@@ -9,7 +9,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { bergaSupported, readBrief, readRoute, readTower } from './client'
+import { bergaSupported, readAttention, readBrief, readRoute, readTower } from './client'
 import { mergePages, pendingDecisions } from './tower-model'
 
 /** Every BERGA read is the viewer's own: under the team and the person, never shared between them. */
@@ -18,6 +18,8 @@ export const bergaKeys = {
   capabilities: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'capabilities'] as const,
   tower: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'tower'] as const,
+  attention: (teamId: string, userId: string) =>
+    [...bergaKeys.all(teamId, userId), 'attention'] as const,
   brief: (teamId: string, userId: string) => [...bergaKeys.all(teamId, userId), 'brief'] as const,
   route: (teamId: string, userId: string, botId: string) =>
     [...bergaKeys.all(teamId, userId), 'route', botId] as const,
@@ -41,6 +43,15 @@ export const towerQuery = (teamId: string, userId: string) =>
     initialPageParam: '',
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     refetchInterval: POLL_MS,
+  })
+
+export const attentionQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: bergaKeys.attention(teamId, userId),
+    queryFn: () => readAttention(teamId),
+    refetchInterval: POLL_MS,
+    // A failure is read again at the next poll; the Inbox keeps what it shows meanwhile.
+    retry: false,
   })
 
 export const briefQuery = (teamId: string, userId: string) =>

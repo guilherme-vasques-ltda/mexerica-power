@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { ownBody, withQuestionsInBody } from '@/lib/agent/tools-skilled/decision-tools'
 import { queueWebhookEvents } from '@/lib/webhooks/store'
 
@@ -23,6 +25,8 @@ export type InputRequest = ExplicitUserDecision & {
   /** The details a `credential` request asks for in one card, and the site they are entered on. */
   fields?: SecretField[]
   site?: string
+  /** Mexerica: `vault` when its card saves the secret to the person's Vault, on an app that can. */
+  secretDestination?: 'vault'
   /** The plan (#N) a plan's approval question decides. */
   planId?: string
   /** The owner's chat with the Bot that asked: the answer is recorded there and the agent replies there. */

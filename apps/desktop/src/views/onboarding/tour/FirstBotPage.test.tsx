@@ -4,6 +4,13 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import {
+  clearConnectOnLanding,
+  clearFirstBotDraft,
+  peekFirstBotDraft,
+  wantsConnectOnLanding,
+} from '../../../mexerica/first-use/firstBotDraft'
+
 import type { ReactNode } from 'react'
 
 const dom = new Window()
@@ -196,12 +203,18 @@ test('with no Boxes on this backend and nothing on this computer, it goes on to 
   const page = await render({ boxAvailable: false })
 
   try {
-    assert.equal(page.button().textContent, 'Continue to your team')
+    assert.equal(page.button().textContent, 'Connect your AI')
     await page.submit()
     assert.equal(runtimes, 0, 'no free computer was waited for')
     assert.deepEqual(bots, [])
     assert.deepEqual(page.finished, [[TEAM, undefined]])
     assert.doesNotMatch(page.text(), /Could not finish/)
+    // The team then opens "Connect your AI", and the Bot is made with this face and name.
+    assert.equal(wantsConnectOnLanding(), true)
+    assert.ok(peekFirstBotDraft()?.avatar)
+    assert.ok(peekFirstBotDraft()?.name)
+    clearConnectOnLanding()
+    clearFirstBotDraft()
   } finally {
     await page.unmount()
   }

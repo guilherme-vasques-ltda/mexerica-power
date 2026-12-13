@@ -236,6 +236,31 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
 8. Pelo app, confira com uma conta de teste: login, criar um bot, uma conversa completa, e um gatilho agendado para cada minuto numa conversa de teste. Veja o gatilho disparar e apague-o.
 
+## Ligar uma flag depois da troca
+
+O override repassa ao backend toda flag que o código lê, com `false` ou vazio quando o `.env` não a define (o `scripts/mexerica/receita-flags.sh` confere isso em todo PR). Para ligar uma num servidor que já roda: copie o override da `main` se ele mudou (passo 4 de [No dia](#no-dia)), ponha a linha no `.env`, reinicie só o backend e confira o valor dentro do contêiner:
+
+```sh
+receita up -d --no-deps --wait backend
+receita exec -T backend printenv MEXERICA_<NOME>
+```
+
+Volta: tire a linha do `.env` e reinicie o backend do mesmo jeito.
+
+## WhatsApp no computador do bot (modo host)
+
+O número do WhatsApp conecta no computador do Bot, nunca no servidor: a ponte é um componente que o Mexerica Desktop baixa e confere pelo hash fixado no app. O runtime do servidor não abre a ponte (`MEXERICA_WHATSAPP_BRIDGE=off` na imagem).
+
+1. **Parear:** no `.env`, `MEXERICA_WHATSAPP=true` e `MEXERICA_WHATSAPP_HOST=true`, sem o `whatsapp.compose.yml`. Reinicie só o backend (como em [Ligar uma flag](#ligar-uma-flag-depois-da-troca)). O dono move o Bot para um computador com o Desktop aberto e pareia pelo painel do WhatsApp.
+2. **Turnos (o bot responder):** gere a chave no próprio servidor, sem imprimir:
+   ```sh
+   umask 077; printf 'MEXERICA_WHATSAPP_SESSION_KEY=%s\n' "$(openssl rand -hex 32)" >>.env
+   ```
+   Ponha `MEXERICA_WHATSAPP_MCP_URL` (endereço público `https://` de `/mexerica-whatsapp-turn/mcp`) e `MEXERICA_WHATSAPP_TURN_TEAMS` (ids da equipe piloto) e suba com `-f ../mexerica/whatsapp-turns.compose.yml` depois do override. `MEXERICA_WHATSAPP_RUN_TURNS` continua `false` nesse arquivo; só a equipe piloto roda turnos.
+3. **Conferir sem mostrar o valor:** `receita exec -T backend sh -c 'printf %s "$MEXERICA_WHATSAPP_SESSION_KEY" | wc -c'` tem de dar 64.
+
+Trocar a chave: a atual vai para `MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS` e uma nova entra no lugar. As credenciais de turno duram no máximo 8 minutos, então a anterior pode sair depois disso.
+
 ## Runtimes
 
 A partir do servidor 0.184.0, o registro de runtime por endereço acabou: a rota responde 410, e o runtime entra como computador (`mexerica-admin join-token` e depois `mexerica agent --join`). Os runtimes registrados por endereço antes disso deixam de ser usados.
@@ -252,6 +277,14 @@ O primeiro comando só mostra as contagens: runtimes registrados, reservas que a
 **O comando só existe até o backend 0.184.x.** A partir do 0.185.0 a origem tirou o registro, a limpeza e o pareamento, e o servidor não lê mais esses registros. Por isso, quem está abaixo do 0.184.0 sobe primeiro para uma versão 0.184.x, roda a limpeza acima e só depois sobe para o 0.185.0 ou mais novo. Pular direto deixa conversas presas a runtimes que não existem mais, sem comando para soltá-las. A partir do 0.185.0, as variáveis `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` e `CLAUDE_CODE_PREVIEW_TOKEN_ENCRYPTION_KEY` deixam de ser lidas e podem sair do ambiente depois da troca. Tire só depois que a troca estiver confirmada, porque a volta para o 0.184.x ainda precisa delas.
 
 Num servidor ainda abaixo do 0.184.0, um runtime registrado como `ws://runtime.mexerica.svc:8080/acp` segue funcionando. No perfil de produção, o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
+
+## Publicar a CLI com o runtime local
+
+O computador na nuvem (Box), e qualquer `mexerica agent` sem o runtime do Desktop, baixa o runtime local de `https://download.mexerica.app/cli/v<versão>/`, a mesma pasta dos binários da CLI. Ele só o aceita quando o `.sha256` vem com o `.sha256.sig` da chave da release, assinado para aquela versão. Por isso a CLI e o runtime saem juntos, do mesmo commit:
+
+1. Na pasta da publicação ficam os quatro binários da CLI (`nuphos-<alvo>.tar.gz`, cada um com o seu `.sha256`) e o runtime de cada plataforma (`nuphos-agent-<plataforma>.tar.gz` com o seu `.sha256`). O runtime sai do job `agent` do `release-cli.yml`: `node local-runtime/prepare.mjs --targets <plataformas> --require`, depois `bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm --external @napi-rs/keyring`, `tar -czf` e `sha256sum`.
+2. No Mac que guarda a chave da release no Keychain, em `apps/desktop`: `node scripts/mexerica/publicar-downloads.mjs cli <pasta> <X.Y.Z>`. O script sobe todo `nuphos-*.tar.gz` da pasta e assina cada `.sha256`, inclusive o do runtime, gravando `.sig` e `.sshsig` ao lado com o nome `cli/v<X.Y.Z>/<arquivo>.sha256`, o mesmo que a CLI confere. O teste "the local runtime beside a CLI release goes up with its checksum signed for that version" prova isso.
+3. Confira no site público: `curl -fsSI https://download.mexerica.app/cli/v<X.Y.Z>/nuphos-agent-linux-x64.tar.gz.sha256.sig` responde 200. O script não exige o runtime na pasta, então uma publicação sem ele passa e deixa os Boxes sem entrar.
 
 ## Caminho de volta
 

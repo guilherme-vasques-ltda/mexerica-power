@@ -97,6 +97,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         /// A web form's details asked together in that card, and the site they are entered on.
         var fields: [FormField]? = nil
         var site: String? = nil
+        /// Mexerica: `vault` when its card saves the secret to the person's Vault (MEP-529).
+        var secretDestination: String? = nil
         /// Any number of `options` may be picked.
         var multiSelect: Bool? = nil
         /// Related questions answered together; `question` is their headline.

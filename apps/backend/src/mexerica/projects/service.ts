@@ -17,6 +17,8 @@ export type ProjectDeps = {
   /** The ids of the team's current members. */
   memberIds: (teamId: string) => Promise<string[]>
   now: () => Date
+  /** Drops a deleted project's notebook (MEP-501). */
+  removeNotes?: (teamId: string, projectId: string) => Promise<void>
 }
 
 export function serializeProject(doc: ProjectDoc, actor: ProjectActor) {
@@ -131,4 +133,5 @@ export async function deleteProject(deps: ProjectDeps, actor: ProjectActor, id: 
   if (!canEditProject(current, actor.userId, actor.role))
     throw new AppError(403, 'forbidden', 'Only its maker or an administrator deletes a project')
   await deps.store.remove(actor.teamId, id)
+  await deps.removeNotes?.(actor.teamId, id)
 }

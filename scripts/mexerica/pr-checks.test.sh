@@ -413,6 +413,23 @@ expect_output "pr verdict decide: says success" "conclusion=success"
 expect 0 "pr verdict decide: a failing verdict posts failure" decide 1
 expect_output "pr verdict decide: says failure" "conclusion=failure"
 
+flags="$root/scripts/mexerica/receita-flags.sh"
+expect 0 "receita: o override repassa toda flag que o backend le" bash "$flags" "$root"
+falta="$work/receita-falta"
+mkdir -p "$falta/apps/backend/src" "$falta/deploy/mexerica" "$falta/deploy/compose"
+printf "const a = bool('MEXERICA_RECEITA_OK', false)\nconst b = bool(\n  'MEXERICA_RECEITA_FALTA',\n  false,\n)\n" >"$falta/apps/backend/src/c.ts"
+printf "const t = bool('MEXERICA_SO_NO_TESTE', false)\n" >"$falta/apps/backend/src/c.test.ts"
+printf 'services:\n  backend:\n    environment:\n      NUPHOS_RECEITA_OK: x\n' >"$falta/deploy/mexerica/docker-compose.override.yml"
+: >"$falta/deploy/compose/docker-compose.yml"
+expect 1 "receita: uma flag lida e nao repassada falha" bash "$flags" "$falta"
+expect_output "receita: diz qual falta" "falta na receita: MEXERICA_RECEITA_FALTA"
+if grep -qE 'MEXERICA_(RECEITA_OK|SO_NO_TESTE)' "$out"; then
+  echo "FAIL - receita: o gemeo NUPHOS_ vale e o arquivo de teste fica de fora"
+  failures=$((failures + 1))
+else
+  echo "ok   - receita: o gemeo NUPHOS_ vale e o arquivo de teste fica de fora"
+fi
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1

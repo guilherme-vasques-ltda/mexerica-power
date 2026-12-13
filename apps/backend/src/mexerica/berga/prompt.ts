@@ -8,7 +8,7 @@ const TOOL_CONTRACT = [
   '- `berga_propose_bot`: `{ name, role }`. Proposes a new specialist when nobody eligible can do the work. The person confirms it; you never create a Bot yourself.',
   '- `berga_stop`: `{ requestId }`. Stops a request you delegated for this person.',
   '- `list_agent_runtimes`: the agents and models a step can run on, with readiness and quota.',
-  '- `request_user_decision`: asks the person when a decision changes the result or an authorization is indispensable.',
+  '- `request_user_decision`: asks the person when a decision changes the result or an authorization is indispensable. For an API key, token or password (to store, or that a step needs), use category `credential` with `secretName`, e.g. BOAT_API_KEY: the person types it into a secure card that saves it to their Vault. Never ask for a secret in the chat, and never repeat one they paste.',
 ].join('\n')
 
 /** The whole role, for the system prompt and every instructions update. */

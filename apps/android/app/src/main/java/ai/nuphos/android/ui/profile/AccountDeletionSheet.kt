@@ -71,6 +71,7 @@ fun AccountDeletionSheet(onDismiss: () -> Unit) {
     PushedPage(stringResource(R.string.profile_deletion_title), { clearSecrets(); onDismiss() }) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.profile_deletion_body))
+            Text(stringResource(R.string.mexerica_deletion_project_notes))
             Text(stringResource(R.string.profile_deletion_request_note))
             TextButton(onClick = { uri.openUri("https://www.mexerica.app/privacy") }) { Text(stringResource(R.string.profile_privacy_policy)) }
             if (status != null) {

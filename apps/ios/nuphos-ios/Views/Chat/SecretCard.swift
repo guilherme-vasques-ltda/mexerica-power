@@ -71,7 +71,9 @@ struct SecretCard: View {
     }
 
     var body: some View {
-        if saved {
+        if part.savesSecretToVault {
+            MexericaVaultSecretCard(part: part, reply: reply, session: session, onSaved: onSaved)
+        } else if saved {
             line("lock.fill", "\(subject) saved on the task's runtime.")
         } else if reply != nil {
             line("lock.slash", "\(subject) request closed. Ask here to request it again.")

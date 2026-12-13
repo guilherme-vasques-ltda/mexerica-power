@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_vault_card_title">บันทึกความลับลงห้องนิรภัย</string>
+    <string name="mexerica_vault_card_requested_in">ขอใน %1$s</string>
+    <string name="mexerica_vault_card_saves">บันทึกลงห้องนิรภัยของคุณ เข้ารหัสบนโทรศัพท์นี้</string>
+    <string name="mexerica_vault_card_who_new">ผู้ที่ใช้ได้: คุณและบอทบน %1$s</string>
+    <string name="mexerica_vault_card_who_existing">ผู้ที่ใช้ได้: อุปกรณ์ที่แชร์ไว้แล้ว</string>
+    <string name="mexerica_vault_card_placeholder">วางค่า</string>
+    <string name="mexerica_vault_card_reveal">แสดงค่า</string>
+    <string name="mexerica_vault_card_hide">ซ่อนค่า</string>
+    <string name="mexerica_vault_card_exists">มีความลับชื่อนี้อยู่แล้ว การบันทึกจะแทนที่ค่าของมันในทุกอุปกรณ์ของมัน</string>
+    <string name="mexerica_vault_card_no_target">เปิดใช้ห้องนิรภัยบนคอมพิวเตอร์ที่บอทนี้ทำงานอยู่ ในการตั้งค่า › ห้องนิรภัย ของแอปเดสก์ท็อป แล้วลองอีกครั้ง</string>
+    <string name="mexerica_vault_card_footer">ไม่แสดงในแชทหรือต่อ AI เลย</string>
+    <string name="mexerica_vault_card_cancel">ยกเลิก</string>
+    <string name="mexerica_vault_card_save">บันทึก</string>
+    <string name="mexerica_vault_card_replace">แทนที่</string>
+    <string name="mexerica_vault_card_saving">กำลังบันทึก…</string>
+    <string name="mexerica_vault_card_failed">ไม่สามารถบันทึกลงห้องนิรภัยได้: %1$s</string>
+    <string name="mexerica_vault_card_saved">บันทึกลงห้องนิรภัยแล้ว</string>
+    <string name="mexerica_vault_card_dismissed">ปิดแล้ว ดำเนินการต่อโดยไม่มีคำตอบ</string>
+    <string name="mexerica_vault_card_closed">คำขอนี้ปิดแล้ว ขอความลับนี้อีกครั้งในแชท</string>
+</resources>

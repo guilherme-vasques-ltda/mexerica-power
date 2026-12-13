@@ -58,7 +58,10 @@ let claimWins = true
 let parentSessionId: string | undefined
 
 useIdentity({
-  authenticateToken: async () => ({ user: { id: caller } }),
+  authenticateToken: async (token: string) => ({
+    user: { id: caller },
+    ...(token === 'run-token' ? { agentRun: true } : {}),
+  }),
   getTeamMembership: async () => (member ? { role: 'MEMBER' } : null),
 })
 useAgentDb({
@@ -540,4 +543,19 @@ test('ordinary onboarding learns purpose and persists it', async () => {
 test('unknown starters and invalid onboarding values are rejected', async () => {
   expect((await createBot({ starter: 'admin' })).status).toBe(400)
   expect((await createBot({ onboarding: 'yes' })).status).toBe(400)
+})
+
+test('a Bot a task creates starts without Full Access; one the person creates keeps it', async () => {
+  const response = await app.request(`/agent/bots?teamId=${teamId}`, {
+    method: 'POST',
+    headers: { authorization: 'Bearer run-token', 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  })
+  const body = (await response.json()) as { sessionId: string }
+
+  expect(response.status).toBe(201)
+  expect(bypass.get(`${caller}:${body.sessionId}`)).toBe(false)
+  const own = (await (await createBot()).json()) as { sessionId: string }
+
+  expect(bypass.get(`${caller}:${own.sessionId}`)).toBe(true)
 })

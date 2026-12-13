@@ -1,0 +1,52 @@
+import { readLocalStorage, writeLocalStorage } from '../../app/localStorage.ts'
+import { t } from '../../i18n/index.ts'
+
+import { stepReason } from './labels.ts'
+
+import type { BergaAttentionItem } from './types.ts'
+
+/** Enough to remember what was set aside for as long as it can still be listed. */
+const KEPT = 200
+
+const storageKey = (userId: string, teamId: string) =>
+  `mexerica.attention.dismissed.${userId}.${teamId}`
+
+export function readDismissed(userId: string, teamId: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(readLocalStorage(storageKey(userId, teamId)) ?? '[]')
+
+    return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** Sets an item aside on this device. A Task that fails again, or a routine paused again, has a new key. */
+export function dismissAttention(userId: string, teamId: string, key: string): string[] {
+  const next = [...new Set([...readDismissed(userId, teamId), key])].slice(-KEPT)
+
+  writeLocalStorage(storageKey(userId, teamId), JSON.stringify(next))
+
+  return next
+}
+
+/** What still waits: the items the person has not set aside. */
+export const visibleAttention = (
+  items: readonly BergaAttentionItem[],
+  dismissed: readonly string[],
+) => items.filter((item) => !dismissed.includes(item.key))
+
+/** What the item says, in the person's language; the server's own reason follows as the detail. */
+export function attentionHeadline(item: Pick<BergaAttentionItem, 'kind' | 'title'>): string {
+  return item.kind === 'task_failed'
+    ? t('Task failed: {title}', { title: item.title })
+    : t('Automation paused: {title}', { title: item.title })
+}
+
+/** The button that leads straight to the case. */
+export const attentionOpenLabel = (kind: BergaAttentionItem['kind']) =>
+  kind === 'task_failed' ? t('Open task') : t('Open automation')
+
+/** Why it stopped, as the app says it when it knows the reason, else as the server wrote it. */
+export const attentionDetail = (item: Pick<BergaAttentionItem, 'detail' | 'reasonCode'>) =>
+  stepReason({ reason: item.detail, reasonCode: item.reasonCode })
