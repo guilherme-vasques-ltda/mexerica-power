@@ -13,6 +13,7 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { createBergaRoutes } from '@/mexerica/berga/routes'
 import { composioActionRoutes } from '@/mexerica/composio-action-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
@@ -56,6 +57,7 @@ import { instructionsRoutes } from '@/routes/instructions'
 import { jiraSitesRoutes } from '@/routes/jira-sites'
 import { knowledgeRoutes } from '@/routes/knowledge'
 import { larkInstallationsRoutes } from '@/routes/lark-installations'
+import { telegramInstallationsRoutes } from '@/routes/telegram-installations'
 import { linearWorkspacesRoutes } from '@/routes/linear-workspaces'
 import { linodeAccountsRoutes } from '@/routes/linode-accounts'
 import { monitoringRoutes } from '@/routes/monitoring'
@@ -278,6 +280,7 @@ teamScoped.route('/slack', teamSlackMappings)
 teamScoped.route('/discord-installations', discordInstallationsRoutes)
 teamScoped.route('/discord', discordAgentRoutes)
 teamScoped.route('/lark-installations', larkInstallationsRoutes)
+if (UPSTREAM_TELEGRAM_ENABLED) teamScoped.route('/telegram', telegramInstallationsRoutes)
 teamScoped.route('/tailscale-clients', tailscaleClientsRoutes)
 teamScoped.route('/zeabur-providers', zeaburProvidersRoutes)
 teamScoped.route('/vanta-integrations', vantaIntegrationsRoutes)

@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto'
-
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -328,93 +326,75 @@ describe('editing and visibility', () => {
 })
 
 describe('panel scripts', () => {
-  const script = 'return 42'
-  const keyText = `const key = '${['AKIA', 'QWERTYUIOPASDFGH'].join('')}'`
+  const base = () => `/${shared._id.toHexString()}`
+  const panel = () => `${base()}/panels/${panelId.toHexString()}`
+  const versionsOf = () => (rowsOf('cost_panels')[0]?.versions as unknown[]).length
 
-  function withScript(dash: ReturnType<typeof dashboard>, code = script) {
-    const id = new ObjectId()
+  beforeEach(() => {
     const now = new Date('2026-11-17T00:00:00Z')
 
-    rowsOf('cost_panels').push({
-      _id: id,
-      teamId,
-      dashboardId: dash._id,
+    store.cost_panels = [
+      {
+        _id: panelId,
+        teamId,
+        dashboardId: shared._id,
+        title: 'Spend',
+        kind: 'scalar',
+        scriptVersion: 1,
+        versions: [
+          { version: 1, code: 'emit(1)', codeHash: 'h1', authoredBy: owner.user, createdAt: now },
+        ],
+        createdBy: owner.user,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]
+  })
+
+  test('a team dashboard sends panel code to those who can edit it, not to a Viewer', async () => {
+    for (const who of [owner, teammate, admin, viewerOwner]) {
+      const body = (await (await call(who, 'GET', base())).json()) as {
+        canEdit: boolean
+        panels: { code: string; versions: { version: number }[] }[]
+      }
+
+      expect(body.panels[0]?.code).toBe(body.canEdit ? 'emit(1)' : '')
+      expect(body.panels[0]?.versions).toHaveLength(1)
+      expect(body.canEdit).toBe(who !== viewerOwner)
+    }
+  })
+
+  test('code holding a key or a password in a URL is refused and nothing is stored', async () => {
+    const created = await call(owner, 'POST', `${base()}/panels`, {
       title: 'Spend',
       kind: 'scalar',
-      scriptVersion: 1,
-      versions: [
-        {
-          version: 1,
-          code,
-          codeHash: createHash('sha256').update(code).digest('hex'),
-          authoredBy: owner.user,
-          createdAt: now,
-        },
-      ],
-      createdBy: owner.user,
-      createdAt: now,
-      updatedAt: now,
-    })
-
-    return id.toHexString()
-  }
-
-  async function read(who: Who, dash: ReturnType<typeof dashboard>) {
-    const res = await call(who, 'GET', `/${dash._id.toHexString()}`)
-
-    return (await res.json()) as { canEdit: boolean; panels: { code: string; title: string }[] }
-  }
-
-  test('a member who cannot edit sees the panel but not its script', async () => {
-    withScript(shared)
-    const body = await read(viewerOwner, shared)
-
-    expect(body.canEdit).toBe(false)
-    expect(body.panels.map((p) => p.title)).toEqual(['Spend'])
-    expect(body.panels[0]?.code).toBe('')
-  })
-
-  test('a member who can edit still gets the script', async () => {
-    withScript(shared)
-    const body = await read(teammate, shared)
-
-    expect(body.canEdit).toBe(true)
-    expect(body.panels[0]?.code).toBe(script)
-  })
-
-  test('a saved panel returns its script to the editor who saved it', async () => {
-    const id = withScript(shared)
-    const res = await call(owner, 'PUT', `/${shared._id.toHexString()}/panels/${id}`, {
-      title: 'Renamed',
-    })
-
-    expect(res.status).toBe(200)
-    expect(((await res.json()) as { code: string }).code).toBe(script)
-  })
-
-  test('a script with an embedded key is refused on create and on edit', async () => {
-    const id = withScript(shared)
-    const created = await call(owner, 'POST', `/${shared._id.toHexString()}/panels`, {
-      title: 'Leaky',
-      kind: 'scalar',
-      code: keyText,
-    })
-    const edited = await call(owner, 'PUT', `/${shared._id.toHexString()}/panels/${id}`, {
-      code: keyText,
+      code: "const id = 'AKIAIOSFODNN7EXAMPLE'\nemit(1)",
     })
 
     expect(created.status).toBe(400)
-    expect(edited.status).toBe(400)
-    expect(rowsOf('cost_panels')).toHaveLength(2)
+    expect(((await created.json()) as { error: string }).error).toContain('credentialAccess')
+    expect(rowsOf('cost_panels')).toHaveLength(1)
+
+    for (const code of [
+      "const db = connect('postgres://app:S3cretPassw0rd@db.example.com:5432/prod')",
+      "const db = connect('mongodb+srv://app:Xy9Lmq2Pzz@cluster0.example.net/db')",
+    ]) {
+      expect((await call(owner, 'PUT', panel(), { code })).status).toBe(400)
+    }
+    expect(versionsOf()).toBe(1)
   })
 
-  test('a panel already holding a key stays editable while its code is unchanged', async () => {
-    const id = withScript(shared, keyText)
-    const res = await call(owner, 'PUT', `/${shared._id.toHexString()}/panels/${id}`, {
-      title: 'Renamed',
-      code: keyText,
-    })
+  test('code that reads a selected credential when it runs is saved', async () => {
+    const code = [
+      'const creds = await nuphos.get(`/teams/${params.teamId}/cloudflare-accounts/${params.accountId}/credentials`)',
+      'const res = await fetch(url, { headers: { Authorization: `Bearer ${creds.token}` } })',
+      'const apiKey = creds.apiKey',
+      'const db = `postgres://${creds.user}:${creds.password}@${creds.host}/db`',
+    ].join('\n')
+    const res = await call(owner, 'PUT', panel(), { code })
 
     expect(res.status).toBe(200)
+    expect(((await res.json()) as { code: string }).code).toBe(code)
+    expect(versionsOf()).toBe(2)
   })
 })
