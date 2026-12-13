@@ -1,4 +1,4 @@
-import type { CustomProviderSaved } from '../compatible-provider-types'
+import type { CompatibleProtocol, CustomProviderSaved } from '../compatible-provider-types'
 import type { CardId } from '../connect-ai/connectAiDraft'
 
 export type EngineOrigin = {
@@ -22,7 +22,7 @@ export type Profile = {
 }
 export type LocalEngine = {
   build: string
-  profiles: (Profile & { ready: boolean; runtimeId: string })[]
+  profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
 }
 export type EngineSetup = {
   card: CardId

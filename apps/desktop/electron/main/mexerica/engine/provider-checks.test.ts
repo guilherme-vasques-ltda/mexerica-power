@@ -307,7 +307,7 @@ for (const { id, baseUrl, protocol: shape } of providerCases) {
 
     assert.deepEqual(await run('key'), { status: 'ok' })
     assert.deepEqual(calls, beforeTools)
-    assert.deepEqual(sender.prompts, [])
+    assert.equal(sender.prompts.length, 0)
     assert.deepEqual(await run('tools'), { status: 'cancelled' })
     assert.deepEqual(calls, beforeTools)
     sender.approve()

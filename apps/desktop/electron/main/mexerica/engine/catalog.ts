@@ -66,7 +66,8 @@ export function selectionCatalog({
 
     for (const profile of profiles) {
       account.check()
-      let ready = false
+      const runtimeId = account.id(profile.instanceId)
+      const row: LocalEngine['profiles'][number] = { ...profile, runtimeId, ready: false }
 
       try {
         const { account: key } = engineProfile(root, account.scope, profile.instanceId)
@@ -78,6 +79,8 @@ export function selectionCatalog({
           (binding.kind === 'card' && binding.sourceInstanceId !== profile.sourceInstanceId)
         )
           throw unavailable()
+        if (profile.primary && profile.card === 'other' && !binding.kind)
+          row.protocol = binding.protocol
         await host.probe(profile.instanceId)
         if (profile.primary && !binding.kind) {
           const { revision, protocol, baseUrl, model, models } = binding
@@ -91,11 +94,11 @@ export function selectionCatalog({
             }),
           )
         }
-        ready = true
+        row.ready = true
       } catch {
         /* Keep the identity visible for recovery. Never repair it by opening a CLI. */
       }
-      state.profiles.push({ ...profile, runtimeId: account.id(profile.instanceId), ready })
+      state.profiles.push(row)
     }
     account.check()
     live = { scope: account.scope, data: state, images }

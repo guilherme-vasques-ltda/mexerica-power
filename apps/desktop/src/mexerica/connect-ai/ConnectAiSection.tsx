@@ -67,7 +67,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
   const other = links.find((item) => item.card === selected)
   const embedded = external && other ? undefined : primary
   const link = embedded ?? other
-  const saved = link ? providers?.[link.instanceId] : undefined
+  const saved = !embedded && other ? providers?.[other.instanceId] : undefined
   const name = embedded?.label ?? entry?.name ?? (hostOf(url) || saved?.name || cardName('other'))
   const bots = useBotsOn(teamId, link?.runtimeId)
   const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
@@ -171,9 +171,14 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
             host={selected === 'other' && saved ? hostOf(saved.baseUrl) : undefined}
             bots={bots}
             onReplace={() => {
+              if (selected === 'other') {
+                const protocol = embedded ? embedded.protocol : saved?.type
+
+                checks.setCustom(protocol === 'anthropic-messages' ? protocol : 'openai-chat')
+              }
               change({
                 ...cards,
-                url: saved?.baseUrl ?? url,
+                url: embedded && selected === 'other' ? '' : (saved?.baseUrl ?? url),
                 model: embedded?.model ?? saved?.models[0] ?? '',
               })
               setReplacing(true)

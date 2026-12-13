@@ -57,6 +57,46 @@ test('only the verified build and current account can advertise an embedded prof
   )
 })
 
+test('direct card exposes only its protocol to the local picker, not the runtime announcement', async (t) => {
+  const fixtures = setup(t)
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: t.mock.fn(),
+  })
+  const baseUrl = 'https://provider.invalid/private-route'
+  const apiKey = 'fixture-private-direct-card'
+  const profile = await catalog.connect(
+    {
+      card: 'other',
+      label: 'Direct card',
+      value: { type: 'anthropic-messages', baseUrl, models: [config.model], apiKey },
+    },
+    config.model,
+  )
+  const local = await catalog.refresh()
+
+  assert.equal(profile.protocol, 'anthropic-messages')
+  assert.equal(local.profiles[0].protocol, 'anthropic-messages')
+  const status = catalog.status()
+
+  assert.deepEqual(status.mexericaEngine?.profiles[0], {
+    instanceId: profile.instanceId,
+    label: 'Direct card',
+    model: config.model,
+    kind: 'card',
+    sourceInstanceId: undefined,
+    ready: true,
+  })
+  t.mock.method(fixtures.host, 'probe', () => Promise.reject(new Error('Fixture unavailable')))
+  const offline = await catalog.refresh()
+
+  assert.equal(offline.profiles[0].ready, false)
+  assert.equal(offline.profiles[0].protocol, 'anthropic-messages')
+  assert.ok(!JSON.stringify([local, profile, status, offline]).includes(baseUrl))
+  assert.ok(!JSON.stringify([local, profile, status, offline]).includes(apiKey))
+})
+
 const external: RuntimeInstance = {
   id: 'external-one',
   label: 'My name',
