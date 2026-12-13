@@ -6644,6 +6644,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "Si vous le désactivez, le Bot quitte les discussions de groupe de vos coéquipiers et ne répond plus dans leurs discussions directes.",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "Les tours des Bots et des tâches ainsi que les modifications des compétences partagées apparaissent ici au fil de l’activité.",
   "Two-factor authentication": "Double authentification",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "L’authentification à deux facteurs n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.",
   "Two-factor authentication is off": "La double authentification est désactivée",
   "Two-factor authentication is on": "La double authentification est activée",
   "Two-factor authentication isn’t available on this server yet.": "La double authentification n’est pas encore disponible sur ce serveur.",

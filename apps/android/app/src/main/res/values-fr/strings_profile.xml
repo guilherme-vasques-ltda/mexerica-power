@@ -129,4 +129,5 @@
     <string name="account_delete_account">Supprimer le compte</string>
     <string name="profile_usage_data">Envoyer les données d’utilisation</string>
     <string name="profile_usage_data_help">Ce réglage est enregistré sur cet appareil. Mexerica pour Android n’envoie pas encore de données d’utilisation.</string>
+    <string name="profile_two_factor_unavailable">L’authentification à deux facteurs n’est pas disponible sur ce serveur. Prévenez la personne qui l’administre.</string>
 </resources>

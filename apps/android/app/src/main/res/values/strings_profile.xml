@@ -134,4 +134,5 @@
     <string name="account_delete_account">Delete account</string>
     <string name="profile_usage_data">Send usage data</string>
     <string name="profile_usage_data_help">This setting is saved on this device. Mexerica for Android does not send usage data yet.</string>
+    <string name="profile_two_factor_unavailable">Two-factor authentication is not available on this server. Tell whoever manages it.</string>
 </resources>

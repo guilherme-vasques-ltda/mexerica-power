@@ -68,6 +68,12 @@ struct TwoFactorView: View {
     @State private var busy = false
     @State private var confirming: Confirm?
     @State private var actionError: String?
+    /// Setup was refused for lack of secret storage, whatever the status said.
+    @State private var storageMissing = false
+
+    private func canTurnOn(_ status: AccountAPI.MfaStatus) -> Bool {
+        MexericaTwoFactorAvailability.canTurnOn(available: status.available, refused: storageMissing)
+    }
 
     var body: some View {
         List {
@@ -161,11 +167,17 @@ struct TwoFactorView: View {
                 } label: {
                     HStack { Text("Turn on"); if busy { Spacer(); ProgressView() } }
                 }
-                .disabled(busy)
+                .disabled(busy || !canTurnOn(status))
             }
         } header: {
             if leading != nil { Text("Two-factor authentication") }
-        } footer: { description }
+        } footer: {
+            if !status.enabled && !canTurnOn(status) {
+                Text("Two-factor authentication is not available on this server. Tell whoever manages it.")
+            } else {
+                description
+            }
+        }
     }
 
     private func setupSection(_ setup: AccountAPI.MfaSetup) -> some View {
@@ -230,6 +242,9 @@ struct TwoFactorView: View {
             load = .signInAgain
         } catch NuphosAPI.Failure.sessionRequired {
             load = .signInAgain
+        } catch NuphosAPI.Failure.http(_, _, let serverCode) where MexericaTwoFactorAvailability.isStorageRefusal(serverCode: serverCode) {
+            storageMissing = true
+            actionError = String(localized: "Two-factor authentication is not available on this server. Tell whoever manages it.")
         } catch {
             actionError = error.localizedDescription
         }

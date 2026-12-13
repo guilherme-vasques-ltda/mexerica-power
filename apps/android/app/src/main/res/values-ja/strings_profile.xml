@@ -125,4 +125,5 @@
     <string name="account_delete_account">アカウントを削除</string>
     <string name="profile_usage_data">利用状況データを送信</string>
     <string name="profile_usage_data_help">この設定はこのデバイスに保存されます。Android 版 Mexerica はまだ利用状況データを送信しません。</string>
+    <string name="profile_two_factor_unavailable">このサーバーでは2段階認証を利用できません。管理者にお知らせください。</string>
 </resources>

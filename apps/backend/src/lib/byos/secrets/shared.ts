@@ -44,6 +44,8 @@ export type Sealer = {
   open: (envelope: EncryptedSecret) => string
   /** The envelope re-sealed with the current key, or null when it already opens with it. */
   rewrap: (envelope: EncryptedSecret) => EncryptedSecret | null
+  /** Whether a usable key is configured, i.e. `seal` can work on this server. */
+  available: () => boolean
 }
 
 /**
@@ -131,8 +133,19 @@ export function createSealer(options: {
     )
   }
 
+  function available(): boolean {
+    try {
+      keys()
+
+      return true
+    } catch {
+      return false
+    }
+  }
+
   return {
     seal,
+    available,
     open: (envelope) => unseal(envelope).plaintext,
     rewrap: (envelope) => {
       const { plaintext, current } = unseal(envelope)

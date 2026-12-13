@@ -129,6 +129,7 @@ enum ServerErrorCopy {
         case "invalid_user_code": key = "This code is wrong or has expired"
         case "email_not_configured": key = "Email sign-in is not available on this server"
         case "session_required": key = "Sign in again to continue"
+        case "credential_key_unavailable", "database_credential_key_unavailable": key = "Secure storage is not available on this server. Tell whoever manages it."
         case "ai_consent_required": key = "Review and accept the current AI data sharing notice in the app before using AI features"
         // No "forbidden": its messages vary (not a member, required roles) and
         // the server already localizes both shapes; the server message wins.

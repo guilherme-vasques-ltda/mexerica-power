@@ -6644,6 +6644,7 @@
   "Turning this off removes the Bot from teammates’ group chats and it stops replying in their direct chats.": "เมื่อปิด Bot จะออกจากแชทกลุ่มของเพื่อนร่วมทีมและหยุดตอบในแชทส่วนตัวของพวกเขา",
   "Turns from Bots and tasks and shared-skill mutations appear here as activity occurs.": "เทิร์นจากบอทและงาน และการเปลี่ยนแปลงทักษะที่ใช้ร่วมกันจะแสดงที่นี่เมื่อมีกิจกรรมเกิดขึ้น",
   "Two-factor authentication": "การยืนยันตัวตนแบบสองขั้นตอน",
+  "Two-factor authentication is not available on this server. Tell whoever manages it.": "เซิร์ฟเวอร์นี้ไม่รองรับการยืนยันตัวตนสองขั้นตอน โปรดแจ้งผู้ดูแล",
   "Two-factor authentication is off": "ปิดการยืนยันตัวตนแบบสองขั้นตอนแล้ว",
   "Two-factor authentication is on": "เปิดการยืนยันตัวตนแบบสองขั้นตอนแล้ว",
   "Two-factor authentication isn’t available on this server yet.": "เซิร์ฟเวอร์นี้ยังไม่รองรับการยืนยันตัวตนแบบสองขั้นตอน",

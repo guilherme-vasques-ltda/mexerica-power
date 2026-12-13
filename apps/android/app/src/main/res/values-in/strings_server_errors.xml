@@ -33,4 +33,5 @@
     <string name="mx_server_error_offline">Kamu offline. Periksa koneksimu dan coba lagi.</string>
     <string name="mx_server_error_timeout">Server terlalu lama merespons. Coba lagi.</string>
     <string name="mx_server_error_unreachable">Tidak dapat menjangkau server. Coba lagi.</string>
+    <string name="mx_server_error_credential_key_unavailable">Penyimpanan aman tidak tersedia di server ini. Beri tahu pengelolanya.</string>
 </resources>
