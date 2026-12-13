@@ -285,7 +285,8 @@ struct MobileOnboardingPreview: View {
                     "agent/devices", query: [URLQueryItem(name: "teamId", value: teamID)], token: token
                 )
                 try Task.checkCancellation()
-                cloudAvailable = devices.boxAvailable == true && devices.canCreateBox == true
+                cloudAvailable = NewBox.offered(boxAvailable: devices.boxAvailable, canCreateBox: devices.canCreateBox)
+                    && NewBox.creationPath(mode: devices.boxCreationMode, accepted: false) != nil
                 cloudBox = devices.devices.first { $0.box != nil && $0.access == "manage" }
                 let usage: BoxUsage = try await WorkspaceAPI.request("teams/\(teamID)/box-usage", token: token)
                 try Task.checkCancellation()
@@ -354,11 +355,7 @@ struct MobileOnboardingPreview: View {
         }
     }
 
-    private struct CloudDevices: Decodable {
-        let boxAvailable: Bool?
-        let canCreateBox: Bool?
-        let devices: [AgentDevice]
-    }
+    private typealias CloudDevices = NewBox.Inventory<AgentDevice>
 
     private func createCloudBox() async {
         guard !creatingBox, let token = session.token, let team = store?.selectedTeam else { return }
@@ -367,8 +364,17 @@ struct MobileOnboardingPreview: View {
         upgradeRequired = false
         defer { creatingBox = false }
         do {
+            let inventory: CloudDevices = try await WorkspaceAPI.request(
+                "agent/devices", query: [URLQueryItem(name: "teamId", value: team.id)], token: token
+            )
+            guard !Task.isCancelled, session.token == token, store?.selectedTeam?.id == team.id,
+                  NewBox.offered(boxAvailable: inventory.boxAvailable, canCreateBox: inventory.canCreateBox),
+                  let path = NewBox.creationPath(mode: inventory.boxCreationMode, accepted: false) else {
+                cloudAvailable = false
+                return
+            }
             let created: AgentDevice = try await WorkspaceAPI.request(
-                "agent/devices/boxes", token: token, method: "POST",
+                path, token: token, method: "POST",
                 body: .object(["teamId": .string(team.id)])
             )
             guard session.token == token, store?.selectedTeam?.id == team.id else { return }
