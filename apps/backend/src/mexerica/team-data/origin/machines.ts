@@ -174,7 +174,18 @@ export const boxesDomain = (
   // same write. A key given afterwards finds no row and its giver revokes it, or keeps it owed.
   block: async (target, manifest, session) => {
     for (const { userId, deviceId } of boxRefs(manifest)) {
-      await protectBox(userId!, deviceId!, session)
+      const current = await agentDevices().findOne(
+        { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
+        { session },
+      )
+
+      if (!current?.box) continue
+      await protectBox(
+        userId!,
+        deviceId!,
+        session,
+        current.box.credentialScope === 'engine-restricted',
+      )
       const left = await agentDevices().findOneAndDelete(
         { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
         { session },
