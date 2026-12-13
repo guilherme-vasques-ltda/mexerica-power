@@ -44,8 +44,13 @@ export type WhatsappRouteDeps = {
   ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
   /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
   stillAllowed?: (access: StreamAccess) => Promise<boolean>
+  /** With the bridge on the bot's computer: whether that computer runs it now. */
+  hostReady?: (bot: { botId: string; ownerId: string; teamId: string }) => Promise<boolean>
   now?: () => Date
 }
+
+/** The bot's computer is away or has no bridge: the person moves the Bot, no retry helps. */
+const HOST_MISSING = new Set(['host_offline', 'capability_missing'])
 
 const riskBody = z.object({ version: z.number().int().positive() }).strict()
 const codeBody = z.object({ phone: z.string().regex(/^\d{8,15}$/) }).strict()
@@ -101,6 +106,13 @@ export function createMexericaWhatsappRoutes(
     return link
   }
   const bridgeFailure = (error: unknown): never => {
+    if (error instanceof BridgeError && HOST_MISSING.has(error.code)) {
+      throw new AppError(
+        409,
+        'whatsapp_host_unavailable',
+        'WhatsApp runs on the computer of this Bot: move it to a computer with Mexerica Desktop open',
+      )
+    }
     if (error instanceof BridgeError) {
       throw new AppError(502, 'whatsapp_failed', 'WhatsApp did not answer; try again')
     }
@@ -130,9 +142,11 @@ export function createMexericaWhatsappRoutes(
   })
 
   app.get('/:teamId/bots/:botId', async (c) => {
-    const { botId } = await owned(c)
+    const { teamId, botId, userId } = await owned(c)
+    const view = numberView(await deps.numbers.get(botId))
+    const hostReady = await deps.hostReady?.({ botId, ownerId: userId, teamId })
 
-    return c.json(numberView(await deps.numbers.get(botId)))
+    return c.json(hostReady === undefined ? view : { ...view, hostReady })
   })
 
   app.post('/:teamId/bots/:botId/risk', zv('json', riskBody), async (c) => {

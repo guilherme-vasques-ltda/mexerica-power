@@ -138,6 +138,10 @@ describe('wake turn', () => {
     expect(turnTransportOk('wss://runtime.example/acp', svc)).toBe(false)
     expect(turnTransportOk('ws://runtime.example/acp', 'https://api.example/mcp')).toBe(false)
     expect(turnTransportOk('nuphos-device:abc', 'https://api.example/mcp')).toBe(false)
+    const computer = 'nuphos-device://runtime/owner/mac?team=team'
+
+    expect(turnTransportOk(computer, 'https://api.example/mcp')).toBe(true)
+    expect(turnTransportOk(computer, svc)).toBe(false)
     expect(turnTransportOk('wss://runtime.example/acp', 'nope')).toBe(false)
     expect(turnTransportOk('wss://runtime.example/acp', 'https://u:p@api.example/mcp')).toBe(false)
     expect(turnTransportOk('wss://runtime.example/acp', 'https://api.example/mcp#x')).toBe(false)

@@ -54,7 +54,7 @@ export class HostWhatsappService {
   }
 
   /** Whether this bot's computer can take WhatsApp orders right now. */
-  async hostReady(number: WhatsappNumber): Promise<boolean> {
+  async hostReady(number: Pick<WhatsappNumber, 'botId' | 'ownerId' | 'teamId'>): Promise<boolean> {
     const ref = await botHost(number)
 
     return Boolean(ref && (await hostSupportsWhatsapp(ref)))
