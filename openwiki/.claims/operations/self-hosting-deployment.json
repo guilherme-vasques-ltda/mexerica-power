@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4727f31d4638b03f5b98a7e6e4c5db9e076cd4e4f78a13ce7b0e5aef8c5b66b3",
+  "pageVersion": "sha256:44a663293542b28776d2628e17908da155a7431bd4a58090d8200728dcaf9b24",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -135,6 +135,16 @@
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
           "version": "repo-file-v1:sha256:67b6090d43a5011f7e89883c0d0921cfadffc3703dbb66f52bbd3d767e456a00"
+        }
+      ]
+    },
+    {
+      "id": "claim_d54ed6ecfb0dc981f8c4a29aeab81bef",
+      "statement": "Compatible Desktop clients expose the typed entry screens when the capability is present.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
+          "version": "repo-file-v1:sha256:356795bdb499754a5b1e37f4ece13a4abf5689d02210be4f8f423ba8037420d7"
         }
       ]
     }

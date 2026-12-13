@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-d85c7f6978120f6b703ac193
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
     resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
@@ -25,6 +27,10 @@ sources:
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-14937bb3719ca781e165de09
     resource: repo://apps/desktop/src/lib/analytics.test.tsx
+  - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
+    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
+  - id: openwiki-source-60009d5ae27ad444cdb3baa7
+    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-b87f501ab7e57c0be6e99ff7
     resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
@@ -136,6 +142,15 @@ back on the same profile, the older app can restore the text and confirmed
 attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
+
+## Typed Vault entries
+
+Settings → Vault shows typed entries when the server advertises
+[version 2](../backend/data-model-and-persistence.md#typed-entries). Search or
+filter entries, open details, and reveal a masked field individually. Leaving
+a masked field blank on edit preserves its value. The main process handles
+copying and later clears the clipboard only if its contents are unchanged.
+Opening the Vault or removing a device triggers pending key rotation.
 
 ## Diagnostics and usage
 
