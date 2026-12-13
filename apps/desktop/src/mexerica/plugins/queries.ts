@@ -7,8 +7,10 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
 import { readPluginSnapshot } from './client'
+import { saveRefusal } from './save-error'
 
 import type { PluginOp } from './contract'
+import type { SaveRefusal } from './save-error'
 
 export const pluginKeys = {
   all: (teamId: string, userId: string) =>
@@ -37,13 +39,17 @@ export function usePlugins(teamId: string, sessionId?: string, enabled = true) {
   // Never put credentials, edited prompts or a cross-session response into the mutation cache.
   const [isPending, setPending] = useState(false)
   const [error, setError] = useState(false)
+  // Only the server's own reason (code and text) is kept, never the request.
+  const [refusal, setRefusal] = useState<SaveRefusal>()
   const mutateAsync = async (operation: PluginOp) => {
     setPending(true)
     setError(false)
+    setRefusal(undefined)
     try {
       await window.api.mexericaPlugins(teamId, operation)
     } catch (reason) {
       setError(true)
+      setRefusal(saveRefusal(reason))
       throw reason
     } finally {
       await queryClient.invalidateQueries({ queryKey: pluginKeys.all(teamId, userId) })
@@ -51,5 +57,5 @@ export function usePlugins(teamId: string, sessionId?: string, enabled = true) {
     }
   }
 
-  return { ...query, mutation: { isPending, error, mutateAsync } }
+  return { ...query, mutation: { isPending, error, refusal, mutateAsync } }
 }

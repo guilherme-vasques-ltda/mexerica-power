@@ -3,7 +3,9 @@
 // undefined when the request never got an answer from the server.
 import { decideErrorToast, parseAtlasError } from '../../api/errors.ts'
 
-export function saveRefusal(error: unknown): { code?: string; message: string } | undefined {
+export type SaveRefusal = { code?: string; message: string } | undefined
+
+export function saveRefusal(error: unknown): SaveRefusal {
   const decision = decideErrorToast(error)
 
   return decision.action === 'show'

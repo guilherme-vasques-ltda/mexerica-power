@@ -13,11 +13,11 @@ import { BotGrants, ConnectForm } from './ConnectForm'
 import { targetText, providerNames } from './model'
 import { ProviderMark } from './ProviderMark'
 import { usePlugins } from './queries'
-import { saveRefusal } from './save-error'
 import { PluginTask } from './Task'
 import './plugins.css'
 
 import type { OwnedBot } from './ConnectForm'
+import type { SaveRefusal } from './save-error'
 import type { Destination, PluginOp } from './contract'
 
 function Service({
@@ -150,15 +150,15 @@ function Service({
 function PluginsAlert({
   listError,
   saveError,
+  refusal,
   onRetry,
 }: {
   listError: unknown
-  saveError: unknown
+  saveError: boolean
+  refusal: SaveRefusal
   onRetry: () => void
 }) {
-  const refusal = listError ? undefined : saveRefusal(saveError)
-
-  if (refusal)
+  if (refusal && !listError)
     return (
       <p role="alert" className="text-sm text-error">
         {localizedServerError(refusal.code, refusal.message)}
@@ -212,6 +212,7 @@ export function PluginsPage({ teamId }: { teamId: string }) {
         <PluginsAlert
           listError={plugins.error}
           saveError={plugins.mutation.error}
+          refusal={plugins.mutation.refusal}
           onRetry={() => void plugins.refetch()}
         />
         {plugins.isPending && <p role="status">{t('Loading…')}</p>}
