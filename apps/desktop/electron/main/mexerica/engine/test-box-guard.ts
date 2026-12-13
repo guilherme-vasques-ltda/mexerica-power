@@ -14,17 +14,21 @@ function compileGuard() {
 
   after(() => rmSync(directory, { recursive: true, force: true }))
   try {
-    execFileSync('cc', [
-      '-std=c11',
-      '-O2',
-      '-fPIC',
-      '-shared',
-      '-Wl,-z,relro,-z,now',
-      `-I${join(dirname(process.execPath), '..', 'include', 'node')}`,
-      '-o',
-      output,
-      source,
-    ])
+    execFileSync(
+      '/usr/bin/cc',
+      [
+        '-std=c11',
+        '-O2',
+        '-fPIC',
+        '-shared',
+        '-Wl,-z,relro,-z,now',
+        `-I${join(dirname(process.execPath), '..', 'include', 'node')}`,
+        '-o',
+        output,
+        source,
+      ],
+      { env: { PATH: '/usr/bin:/bin' } },
+    )
   } catch (cause) {
     throw new Error(
       'Linux Box tests require a C compiler (cc) and Node.js development headers (node_api.h).',
