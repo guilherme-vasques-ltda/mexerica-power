@@ -23,7 +23,7 @@ export function setup(
     perMinute?: number
     signInPerAddress?: number
     searchesPer10Minutes?: number
-    data?: Parameters<typeof createGestaoApp>[0]['data']
+    data?: NonNullable<Parameters<typeof createGestaoApp>[0]['data']>
     sessions?: Record<string, LiveGestaoSession>
     grants?: Record<string, ActiveOperator>
   } = {},
