@@ -106,3 +106,15 @@ describe('sessions and computers', () => {
     expect((await app.fetch(post('/v1/access/read', { kind: 'account', id: ID }))).status).toBe(403)
   })
 })
+
+describe('reads by id share the search limit', () => {
+  test('an operator cannot walk account → team → members without a brake', async () => {
+    const { app, entries } = setup({ data, searchesPer10Minutes: 2 })
+    const statuses = []
+
+    for (const path of ['/v1/accounts/read', '/v1/teams/read', '/v1/accounts/read'])
+      statuses.push((await app.fetch(post(path, { id: ID }))).status)
+    expect(statuses).toEqual([200, 200, 429])
+    expect(entries.at(-1)).toMatchObject({ outcome: 'refused', reason: 'rate-limited' })
+  })
+})

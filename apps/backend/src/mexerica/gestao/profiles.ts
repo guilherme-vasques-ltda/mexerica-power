@@ -27,6 +27,7 @@ export type GestaoAccountProfile = GestaoAccountRow & {
 
 export type GestaoTeamProfile = {
   id: string
+  /** Only its initials: a team's name is written by people and can tell who they are. */
   name: string
   createdAt: string | null
   owner: { id: string; email: string } | null
@@ -81,7 +82,7 @@ export async function accountProfile(
 
       return {
         id: team._id.toHexString(),
-        name: team.name,
+        name: maskName(team.name),
         role: member?.role ?? 'member',
         joinedAt: iso(member?.joinedAt),
       }
@@ -120,7 +121,7 @@ export async function teamProfile(id: string): Promise<GestaoTeamProfile | null>
 
   return {
     id,
-    name: team.name,
+    name: maskName(team.name),
     createdAt: iso(team.createdAt),
     owner: owner ? { id: owner._id.toHexString(), email: maskEmail(owner.email) } : null,
     members: live
