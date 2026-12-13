@@ -21,6 +21,7 @@ struct Request {
     device: String,
     server: String,
     socket: String,
+    box_dir: Option<std::path::PathBuf>,
     challenge: String,
     access: Option<Access>,
 }
@@ -73,14 +74,20 @@ fn https(value: &str) -> Result<()> {
 fn credential(request: &Request, saved: &Value) -> Result<String> {
     ensure!(id(&request.owner) && id(&request.device), "invalid identity");
     https(&request.server)?;
+    let value = saved["credential"].as_str().filter(|s| !s.is_empty()).context("computer disconnected")?;
+    let role_matches = if request.box_dir.is_some() {
+        saved["box"] == true && saved["engineHost"] == true && value.starts_with("mxe_")
+    } else {
+        saved.get("box").is_none() && saved.get("engineHost").is_none() && !value.starts_with("mxe_")
+    };
     ensure!(
         saved["userId"] == request.owner
             && saved["deviceId"] == request.device
             && saved["apiUrl"] == request.server
-            && saved.get("box").is_none(),
+            && role_matches,
         "different computer"
     );
-    Ok(saved["credential"].as_str().filter(|s| !s.is_empty()).context("computer disconnected")?.to_owned())
+    Ok(value.to_owned())
 }
 
 fn current(request: &Request) -> Result<String> {
@@ -151,19 +158,42 @@ async fn read(request: &Request) -> Result<Value> {
     response(&found, device, request.access.as_ref())
 }
 
-// Linux abstract sockets leave no socket path in a profile. Only answer the parent that launched us.
+fn channel(request: &Request) -> Result<UnixStream> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    ensure!(request.socket.len() == 64 && request.socket.bytes().all(|b| b.is_ascii_hexdigit()), "invalid channel");
+    let Some(dir) = &request.box_dir else {
+        let address = SocketAddr::from_abstract_name(format!("mexerica-{}", request.socket))?;
+        return Ok(UnixStream::connect_addr(&address)?);
+    };
+    let owner = std::fs::metadata("/proc/self")?.uid();
+    let folder = std::fs::symlink_metadata(dir)?;
+    ensure!(
+        owner != 0
+            && dir.canonicalize()? == *dir
+            && folder.is_dir()
+            && folder.uid() == owner
+            && folder.mode() & 0o777 == 0o700,
+        "invalid private directory"
+    );
+    let path = dir.join(&request.socket);
+    let file = std::fs::symlink_metadata(&path)?;
+    ensure!(
+        file.file_type().is_socket() && file.uid() == owner && file.mode() & 0o777 == 0o600,
+        "invalid private channel"
+    );
+    Ok(UnixStream::connect(path)?)
+}
+
 pub async fn exchange() -> Result<()> {
     let mut input = Vec::new();
     std::io::stdin().take(65537).read_to_end(&mut input)?;
     ensure!(input.len() <= 65536, "request too large");
     let request: Request = serde_json::from_slice(&input)?;
-    ensure!(request.socket.len() == 64 && request.socket.bytes().all(|b| b.is_ascii_hexdigit()), "invalid channel");
     ensure!(
         request.challenge.len() == 64 && request.challenge.bytes().all(|b| b.is_ascii_hexdigit()),
         "invalid request"
     );
-    let address = SocketAddr::from_abstract_name(format!("mexerica-{}", request.socket))?;
-    let socket = UnixStream::connect_addr(&address)?;
+    let socket = channel(&request)?;
     let status = std::fs::read_to_string("/proc/self/status")?;
     let pid: i32 = status.lines().find_map(|s| s.strip_prefix("PPid:")).context("missing parent")?.trim().parse()?;
     socket.set_nonblocking(true)?;
