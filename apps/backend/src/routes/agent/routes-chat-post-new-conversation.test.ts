@@ -12,6 +12,7 @@ import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presenc
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
+import { useAutoModeStore } from '@/lib/test/doubles/auto-mode-store'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useChatConversation } from '@/lib/test/doubles/chat-conversation'
 import { useChatPreviewResume } from '@/lib/test/doubles/chat-preview-resume'
@@ -19,6 +20,7 @@ import { useChatPreviewTurn } from '@/lib/test/doubles/chat-preview-turn'
 import { useChatSlackBound } from '@/lib/test/doubles/chat-slack-bound'
 import { useChatValidate } from '@/lib/test/doubles/chat-validate'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
+import { real, useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useSessionExecutionState } from '@/lib/test/doubles/session-execution-state'
 import { useSessionQueueSignIn } from '@/lib/test/doubles/session-queue-sign-in'
 import { useSessionQueueTurn } from '@/lib/test/doubles/session-queue-turn'
@@ -36,9 +38,35 @@ const state = {
 }
 
 useAuthMiddleware({
-  requireAuth: async (c: { set: (k: string, v: string) => void }, next: () => Promise<void>) => {
+  requireAuth: async (
+    c: { set: (k: string, v: unknown) => void; req: { header: (k: string) => string | undefined } },
+    next: () => Promise<void>,
+  ) => {
     c.set('userId', USER)
+    if (c.req.header('x-test-run')) c.set('agentRun', true)
     await next()
+  },
+})
+const bypassInits: boolean[] = []
+let credentialLookups = 0
+
+useCredentialOptions({
+  getAgentCredentialOptions: () => {
+    credentialLookups++
+
+    return Promise.resolve(
+      new Proxy({} as Awaited<ReturnType<typeof real.getAgentCredentialOptions>>, {
+        get: () => [],
+      }),
+    )
+  },
+})
+
+useAutoModeStore({
+  initializeSessionBypass: (_sessionId, _userId, enabled) => {
+    bypassInits.push(enabled)
+
+    return Promise.resolve()
   },
 })
 useTeamScope({ resolveVerifiedTeamId: () => Promise.resolve(state.teamId) })
@@ -281,4 +309,56 @@ test('a stale client tail during the Slack lookup is the 409 reply, not an unhan
   }
   expect(unhandled).toEqual([])
   expect(order).toEqual([])
+})
+
+test('a new conversation asked in Full Access starts in it for the person, not for a task', async () => {
+  bypassInits.length = 0
+  for (const [id, headers] of [
+    ['bypass-person', {}],
+    ['bypass-run', { 'x-test-run': '1' }],
+  ] as const) {
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id,
+        streamId: `stream-${id}`,
+        teamId: 'team-1',
+        permissionMode: 'bypass',
+        messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    void response.body?.cancel().catch(() => {})
+    await settled(() => order.filter((step) => step === 'prompt').length === bypassInits.length)
+  }
+  expect(bypassInits).toEqual([true, false])
+})
+
+test('the credentials a new chat asks for are the person’s choice, not a task’s', async () => {
+  const lookups: number[] = []
+
+  for (const [id, headers] of [
+    ['creds-person', {}],
+    ['creds-run', { 'x-test-run': '1' }],
+  ] as const) {
+    credentialLookups = 0
+    const response = await app.request('/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({
+        id,
+        streamId: `stream-${id}`,
+        teamId: 'team-1',
+        credentialAccess: { allCredentials: true },
+        messages: [{ id: 'm1', role: 'user', parts: [{ type: 'text', text: 'hi' }] }],
+      }),
+    })
+
+    expect(response.status).toBe(200)
+    void response.body?.cancel().catch(() => {})
+    lookups.push(credentialLookups)
+  }
+  expect(lookups).toEqual([1, 0])
 })
