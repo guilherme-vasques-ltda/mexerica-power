@@ -32,5 +32,5 @@
     <string name="box_visit">Mexerica 방문</string>
     <string name="box_name">이름</string>
     <string name="box_not_available">이 팀에서는 현재 Mexerica 컴퓨터를 만들 수 없습니다.</string>
-    <string name="box_isolated_notice">이 Box의 봇과 터미널에서는 시스템 패키지를 설치하거나 Docker를 사용하거나 서비스를 변경할 수 없습니다. 프로젝트 파일을 작업하고 로컬 종속 항목을 설치할 수 있습니다. 필요한 것만 공유하세요.</string>
+    <string name="box_isolated_notice">이 Box의 봇과 터미널에서는 시스템 패키지를 설치하거나 Docker를 사용하거나 서비스를 변경할 수 없습니다. 프로젝트 파일을 작업하고 로컬 종속 항목을 설치할 수 있습니다. 필요한 것만 공유하세요. gdb 또는 strace로 프로세스를 디버깅할 수 없습니다.</string>
 </resources>

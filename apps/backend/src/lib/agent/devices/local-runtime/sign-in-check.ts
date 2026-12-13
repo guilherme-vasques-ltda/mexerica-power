@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** Sign-outs ask at once (`recheck.ts`); the heartbeat catches expiry and any ask that was missed. */
 const SIGN_IN_CHECK_MS = 5 * 60_000
 

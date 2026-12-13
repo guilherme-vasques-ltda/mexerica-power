@@ -90,7 +90,7 @@ struct NewBoxView: View {
             if store.boxCreationMode == NewBox.isolatedMode {
                 if let team = store.selectedTeam { Text(team.name).font(.footnote).foregroundStyle(Theme.muted) }
                 Toggle(isOn: $acceptedIsolation) {
-                    Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary.")
+                    Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary. Process debugging with gdb and strace is unavailable.")
                 }.disabled(creating)
             }
             Button { Task { await create() } } label: {

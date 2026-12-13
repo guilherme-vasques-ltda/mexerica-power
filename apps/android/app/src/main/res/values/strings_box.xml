@@ -32,5 +32,5 @@
     <string name="box_visit">Visit Mexerica</string>
     <string name="box_name">Name</string>
     <string name="box_not_available">Creating a Mexerica computer is no longer available for this team.</string>
-    <string name="box_isolated_notice">Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary.</string>
+    <string name="box_isolated_notice">Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary. Process debugging with gdb and strace is unavailable.</string>
 </resources>
