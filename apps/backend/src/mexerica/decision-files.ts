@@ -16,3 +16,23 @@ export function decisionFiles<T>(
 ): T[] | undefined {
   return enabled ? files : undefined
 }
+
+/** The `files` field of request_user_decision, offered only while files are on: off, a call naming them is refused. */
+export function decisionFilesSchema<F>(field: F, enabled = decisionFilesEnabled()): { files?: F } {
+  return enabled ? { files: field } : {}
+}
+
+/** The tool description's sentence about `files`, only while the field exists. */
+export function decisionFilesHint(text: string, enabled = decisionFilesEnabled()): string {
+  return enabled ? text : ''
+}
+
+/** The files a decision keeps, as the tool's input gave them: none while files are off. */
+export function withDecisionFiles(
+  files: unknown,
+  enabled = decisionFilesEnabled(),
+): { files?: string[] } {
+  const kept = decisionFiles(Array.isArray(files) ? (files as string[]) : undefined, enabled)
+
+  return kept?.length ? { files: kept } : {}
+}

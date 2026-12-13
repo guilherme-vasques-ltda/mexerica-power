@@ -21,10 +21,11 @@ import {
   storeProviderKey,
   typedKey,
 } from '../mexerica/compatible-connection.ts'
+import { allowedGoogleCloud } from '../mexerica/antigravity-google-cloud.ts'
 import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
-import { googleCloudEnv, parseGoogleCloud } from './custom-provider-antigravity.ts'
+import { googleCloudEnv } from './custom-provider-antigravity.ts'
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { checkWithKey } from './custom-provider-probe.ts'
 
@@ -78,7 +79,7 @@ export function parseCustomProvider(
 ): CustomProvider {
   const { baseUrl, models, type, name } = (value ?? {}) as Record<string, unknown>
 
-  if (provider === 'antigravity' && type === 'google-cloud') return parseGoogleCloud(value)
+  if (provider === 'antigravity' && type === 'google-cloud') return allowedGoogleCloud(value)
   const azure = (provider === 'codex' || provider === 'opencode') && type === 'azure'
   const compatible = provider === 'opencode' && isCompatibleProtocol(type)
 

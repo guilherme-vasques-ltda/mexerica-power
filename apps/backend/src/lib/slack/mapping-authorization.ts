@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
@@ -94,7 +95,7 @@ export async function assertChannelMappingCreationAllowed(
     throw new AppError(
       403,
       'slack_channel_membership_required',
-      "Linking a channel served by another team's installation requires the Slack account with your Nuphos email to be a member of that channel, or being an administrator of the installing team",
+      "Linking a channel served by another team's installation requires the Slack account with your Mexerica email to be a member of that channel, or being an administrator of the installing team",
     )
   }
 }
