@@ -13,12 +13,13 @@ export type AdminVars = {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+const FOREIGN_SITES = new Set(['cross-site', 'same-site'])
 
 export const requireAdmin: MiddlewareHandler<{ Variables: AdminVars }> = async (c, next) => {
-  // Admin auth is cookie-only, so refuse state changes a cross-site page
-  // triggered (CSRF). Browsers always send Sec-Fetch-Site; server-side callers
-  // that omit it are unaffected.
-  if (!SAFE_METHODS.has(c.req.method) && c.req.header('Sec-Fetch-Site') === 'cross-site') {
+  // Admin auth is cookie-only, so refuse state changes another page triggered
+  // (CSRF), a sibling subdomain included. Browsers always send Sec-Fetch-Site;
+  // server-side callers that omit it are unaffected.
+  if (!SAFE_METHODS.has(c.req.method) && FOREIGN_SITES.has(c.req.header('Sec-Fetch-Site') ?? '')) {
     throw new AppError(403, 'forbidden', 'Cross-site admin requests are not allowed')
   }
   const cookieAuth = await authenticateCookieAdmin(c.req.header('Cookie'))
@@ -62,30 +63,12 @@ async function authenticateCookieAdmin(
 }
 
 // Admin = member of the admin team (config.admin.teamId). Unconfigured means
-// nobody is an admin, which is the safe end of that choice.
-// Membership is cached in-memory so the check doesn't add a Mongo query to
-// every admin request; a revoked member keeps access for at most the TTL.
-const ADMIN_MEMBERSHIP_TTL_MS = 5 * 60_000
-const ADMIN_MEMBERSHIP_CACHE_MAX = 1000
-const adminMembershipCache = new Map<string, { isAdmin: boolean; expiresAt: number }>()
-
+// nobody is an admin, which is the safe end of that choice. Read on every
+// request, so removing someone from the team ends their access at once.
 async function isAdminUser(userId: string): Promise<boolean> {
-  const now = Date.now()
-  const cached = adminMembershipCache.get(userId)
-
-  if (cached && cached.expiresAt > now) return cached.isAdmin
   const adminTeamId = config.admin.teamId
 
   if (!adminTeamId) return false
-  const membership = await getTeamMembership(userId, adminTeamId)
-  const isAdmin = membership !== null
 
-  if (adminMembershipCache.size >= ADMIN_MEMBERSHIP_CACHE_MAX) {
-    const oldest = adminMembershipCache.keys().next().value
-
-    if (oldest !== undefined) adminMembershipCache.delete(oldest)
-  }
-  adminMembershipCache.set(userId, { isAdmin, expiresAt: now + ADMIN_MEMBERSHIP_TTL_MS })
-
-  return isAdmin
+  return (await getTeamMembership(userId, adminTeamId)) !== null
 }

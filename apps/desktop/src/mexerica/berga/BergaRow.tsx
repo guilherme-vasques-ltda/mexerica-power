@@ -1,13 +1,12 @@
 import { Button as BaseButton } from '@base-ui/react/button'
-import { Popover } from '@base-ui/react/popover'
 import clsx from 'clsx'
 import { useRef, useState } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { CountBadge } from '../../components/ui/count-badge'
 import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
+import { ComputerOffer } from './ComputerOffer'
 import { useBergaShell, useOpenBergaChat } from './shell'
 import './berga-row.css'
 
@@ -107,60 +106,14 @@ export function BergaRow({
           </BaseButton>
         )}
       </div>
-      <Popover.Root open={offer} onOpenChange={setOffer}>
-        <Popover.Portal>
-          <Popover.Positioner
-            anchor={anchor}
-            side="bottom"
-            align="start"
-            sideOffset={6}
-            className="z-floating"
-          >
-            <Popover.Popup
-              aria-label={t('BERGA needs a computer')}
-              className={(state) =>
-                clsx(
-                  't-dropdown w-[272px] rounded-lg border border-line-control/60 bg-main p-3 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.45)] outline-none',
-                  state.open && 'is-open',
-                  state.transitionStatus === 'ending' && 'is-closing',
-                )
-              }
-            >
-              <Popover.Title className="text-[13px] font-semibold text-primary">
-                {t('BERGA needs a computer')}
-              </Popover.Title>
-              <Popover.Description className="mt-1 text-[12.5px] leading-snug text-secondary">
-                {t(
-                  'Connect a computer with an AI account to chat. The Control tower works without AI.',
-                )}
-              </Popover.Description>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {onOpenComputers && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setOffer(false)
-                      onOpenComputers()
-                    }}
-                  >
-                    {t('Connect a computer')}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => {
-                    setOffer(false)
-                    onOpenTower()
-                  }}
-                >
-                  {t('Open Control tower')}
-                </Button>
-              </div>
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+      <ComputerOffer
+        anchor={anchor}
+        open={offer}
+        onOpenChange={setOffer}
+        side="bottom"
+        onOpenComputers={onOpenComputers}
+        onOpenTower={onOpenTower}
+      />
     </div>
   )
 }

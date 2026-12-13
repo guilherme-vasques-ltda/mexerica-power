@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { TowerControl } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 import { StatusDot } from '../../components/ui/status-dot'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
+import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { RailButton } from '../shell/RailButton'
 
 import { briefQuery } from './queries'
-import { useComputersOpener } from './shell'
+import { ComputerOffer } from './ComputerOffer'
+import { useComputersOpener, useOpenBergaChat } from './shell'
 
 function towerLabel(urgent: boolean, focus: boolean, suggestion: boolean) {
   if (urgent) return t('Control tower: an urgent notice')
@@ -22,6 +25,9 @@ export type BergaRailProps = {
   userId: string
   /** The Control tower is the page shown. */
   towerActive: boolean
+  /** BERGA's own conversation is the one shown. */
+  chatActive?: boolean
+  onOpenSession: (sessionId: string) => void
   onOpenTower: () => void
   onOpenComputers?: () => void
   /** A notice may interrupt now. */
@@ -31,13 +37,15 @@ export type BergaRailProps = {
 }
 
 /**
- * The Control tower's place on the rail. It stays when the list collapses, and the tower page
- * hides the list. BERGA's conversation is the row at the top of the list (`BergaRow`).
+ * BERGA's fixed place on the rail, above the list's tabs: its conversation and the Control tower.
+ * Both stay when the list collapses; the list's top row (`BergaRow`) opens the same conversation.
  */
 export function BergaRail({
   teamId,
   userId,
   towerActive,
+  chatActive = false,
+  onOpenSession,
   onOpenTower,
   onOpenComputers,
   urgent = false,
@@ -54,10 +62,44 @@ export function BergaRail({
   )
   const suggestion = brief.data === true && !brief.isError && !towerActive && !focus
 
+  const [offer, setOffer] = useState(false)
+  const anchor = useRef<HTMLButtonElement>(null)
+  const chat = useOpenBergaChat(teamId, userId, onOpenSession)
+
   useComputersOpener(onOpenComputers)
+
+  async function press() {
+    if (chat.pending) return
+    if ((await chat.open()) === 'needs-computer') setOffer(true)
+  }
 
   return (
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">
+      <RailButton
+        ref={anchor}
+        label={t('Chat with BERGA')}
+        aria-pressed={chatActive}
+        aria-busy={chat.pending || undefined}
+        onClick={() => void press()}
+        icon={
+          <MexeriquinhaImage
+            art="berga"
+            state={chat.pending ? 'trabalhando' : 'livre'}
+            animate={chat.pending}
+            blinkOnHover
+            size={28}
+            className="size-7 object-contain"
+          />
+        }
+      />
+      <ComputerOffer
+        anchor={anchor}
+        open={offer}
+        onOpenChange={setOffer}
+        side="right"
+        onOpenComputers={onOpenComputers}
+        onOpenTower={onOpenTower}
+      />
       <RailButton
         label={towerLabel(urgent, focus, suggestion)}
         icon={<TowerControl strokeWidth={1.8} aria-hidden />}
