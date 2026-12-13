@@ -44,6 +44,11 @@ function route(method: string, url: string, body: Record<string, unknown>) {
   const { pathname, searchParams } = new URL(url, 'http://backend')
 
   if (pathname === '/vault/devices') return { devices: backend.devices }
+  if (pathname.startsWith('/vault/devices/') && method === 'DELETE') {
+    backend.devices = backend.devices.filter((d) => !pathname.endsWith(d.id))
+
+    return undefined
+  }
   if (pathname === '/vault/items')
     return {
       items: [...backend.items].map(([name, item]) => ({
@@ -82,6 +87,14 @@ function route(method: string, url: string, body: Record<string, unknown>) {
     backend.epoch = body.to as string
 
     return {}
+  }
+  if (pathname === `${base}/notes/sealed` && method === 'DELETE') {
+    const keyId = searchParams.get('keyId')
+
+    if (keyId === backend.epoch) refuse('note_key_current')
+    for (const [id, n] of backend.notes) if (n.keyId === keyId) backend.notes.delete(id)
+
+    return { deleted: 0 }
   }
   if (pathname === `${base}/notes/sealed`)
     return {
@@ -434,7 +447,7 @@ test('C2: letting one more device read keeps a departed reader until a rotation'
 
 /** This device without its kept copy of the keyring, as one that never wrote it. */
 const dropKeptCopy = () => {
-  for (const key of [...keychain.keys()]) if (key.includes('#project-notes/')) keychain.delete(key)
+  for (const key of [...keychain.keys()]) if (key.includes('#project-notes')) keychain.delete(key)
 }
 
 test('without a kept copy, a keyring that lost a key this app saw is refused, and nothing is sealed with it', async () => {
@@ -654,4 +667,76 @@ test('a keyring another client removed is written back too', async () => {
     ['um'],
   )
   assert.deepEqual(ringOf(self.privateKey, self.device.id).keys, before.keys)
+})
+
+test('C2 after an overwrite: a reader left, the keyring was overwritten, and the write-back still rotates', async () => {
+  const phone = addDevice({ name: 'phone' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  const old = backend.epoch
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.notEqual(backend.epoch, old)
+  assert.deepEqual(ringOf(self.privateKey, self.device.id).readers, [self.device.id])
+  assert.deepEqual(wrappedFor(), [self.device.id])
+  assert.ok([...backend.notes.values()].every((n) => n.keyId === backend.epoch))
+})
+
+test('removing this device from the vault also removes the notes keys it kept', async () => {
+  const vault = await import('../../vault/vault.ts')
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  assert.ok([...keychain.keys()].some((k) => k.includes('#project-notes')))
+  await vault.removeDevice(self.device.id)
+  assert.ok(![...keychain.keys()].some((k) => k.includes('#project-notes')))
+})
+
+test('starting over: a new key, the unreadable old notes deleted, and new notes read again', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const old = backend.epoch
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  // Every device that held the key is gone: what is left cannot be opened here.
+  dropKeptCopy()
+  backend.items.set(name, {
+    ciphertext: randomBytes(64).toString('base64'),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'lost',
+  })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  await notes.privateOperation(TEAM, { kind: 'startPrivateOver' })
+  assert.notEqual(backend.epoch, old)
+  assert.equal(backend.notes.size, 0)
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'novo' })
+  assert.deepEqual(
+    (await notes.listPrivate(TEAM, PROJECT)).items.map((n) => n.text),
+    ['novo'],
+  )
 })

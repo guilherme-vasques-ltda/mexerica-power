@@ -18,6 +18,7 @@ import {
 import { localState } from './local-state.ts'
 import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 
+import { startOver } from './reset.ts'
 import { rotateIfReaderLeft } from './rotation.ts'
 import { openRow, sealedRows } from './rows.ts'
 import { sealNote } from './seal.ts'
@@ -222,6 +223,7 @@ const PRIVATE_KINDS = new Set<string>([
   'privateDevices',
   'trustPrivate',
   'confirmPrivateKey',
+  'startPrivateOver',
 ] satisfies PrivateOperation['kind'][])
 
 /** The "só eu" operations main answers itself, or null for any other. */
@@ -245,6 +247,8 @@ function runPrivate(teamId: string, op: PrivateOperation): Promise<unknown> {
       return editPrivate(teamId, op.projectId, op.noteId, op.version, op.note)
     case 'confirmPrivateKey':
       return confirmKeyring(teamId, op.code)
+    case 'startPrivateOver':
+      return startOver(teamId)
     case 'dropPrivate':
       return dropPrivate(teamId, op.noteId)
     case 'privateDevices':

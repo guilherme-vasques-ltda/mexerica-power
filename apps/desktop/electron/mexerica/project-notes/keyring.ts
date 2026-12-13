@@ -188,8 +188,9 @@ export async function confirmKeyring(teamId: string, code: string) {
 async function remember(local: LocalState, teamId: string, ring: Keyring) {
   const known = local.keys[teamId] ?? {}
 
-  if (Object.keys(ring.keys).every((id) => known[id])) return
+  // The copy also follows who reads, so a write-back still knows a reader that left.
   await keepKeyring(teamId, ring)
+  if (Object.keys(ring.keys).every((id) => known[id])) return
   await local.save({
     keys: {
       [teamId]: Object.fromEntries(
@@ -220,29 +221,22 @@ export async function writeKeyring(
     deviceId: d.id,
     wrapped: wrap(itemKeyBytes, name, Buffer.from(d.publicKey, 'base64')),
   }))
+  const stored: Keyring = {
+    ...ring,
+    readers: [...new Set([...(fresh ? [] : (ring.readers ?? [])), ...keys.map((k) => k.deviceId)])],
+  }
 
   await call(
     'PUT',
     `/vault/items/${name}`,
     {
-      ciphertext: seal(
-        itemKeyBytes,
-        name,
-        Buffer.from(
-          JSON.stringify({
-            ...ring,
-            readers: [
-              ...new Set([...(fresh ? [] : (ring.readers ?? [])), ...keys.map((k) => k.deviceId)]),
-            ],
-          }),
-        ),
-      ),
+      ciphertext: seal(itemKeyBytes, name, Buffer.from(JSON.stringify(stored))),
       keys,
       updatedAt: seen,
     },
     { retry: false },
   )
-  await remember(view.local, teamId, ring)
+  await remember(view.local, teamId, stored)
 }
 
 /** The server's current key and how many of the person's sealed notes each key still opens. */
