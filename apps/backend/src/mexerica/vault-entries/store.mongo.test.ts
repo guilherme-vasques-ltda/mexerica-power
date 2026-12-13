@@ -5,7 +5,14 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb, db } from '@/lib/db'
-import { MAX_ITEMS, addVaultDevice, listVaultItems, putVaultItem } from '@/lib/vault'
+import {
+  MAX_ITEMS,
+  addVaultDevice,
+  approveVaultDevice,
+  listVaultItems,
+  putVaultItem,
+  removeVaultDevice,
+} from '@/lib/vault'
 import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
 
 import {
@@ -94,7 +101,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault entries on a real da
     const listed = await listVaultEntries(user)
 
     expect(listed).toEqual([
-      { id, revision: 1, summary: 's', keys: keysFor(laptop.id), updatedAt: expect.any(String) },
+      {
+        id,
+        revision: 1,
+        summary: 's',
+        keys: keysFor(laptop.id),
+        rekey: false,
+        updatedAt: expect.any(String),
+      },
     ])
     expect(JSON.stringify(listed)).not.toContain('secret-b')
     expect(await listVaultEntries(other)).toEqual([])
@@ -176,6 +190,81 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault entries on a real da
     ).toMatchObject({
       status: 409,
       code: 'vault_item_limit',
+    })
+  })
+
+  test('a device leaves the entries it held, and they wait to be sealed again (2b)', async () => {
+    const user = randomUUID()
+    const laptop = await addVaultDevice(user, 'laptop', KEY)
+    const phone = await addVaultDevice(user, 'phone', KEY)
+
+    await approveVaultDevice(user, phone.id)
+    const shared = randomUUID()
+    const mine = randomUUID()
+
+    await putVaultEntry(user, shared, {
+      summary: 's',
+      body: 'b',
+      keys: keysFor(laptop.id, phone.id),
+      revision: null,
+    })
+    await putVaultEntry(user, mine, {
+      summary: 's',
+      body: 'b',
+      keys: keysFor(laptop.id),
+      revision: null,
+    })
+    await removeVaultDevice(user, phone.id)
+    const after = await listVaultEntries(user)
+    const byId = new Map(after.map((entry) => [entry.id, entry]))
+
+    // Its wraps are gone, and only the entry it could open waits for a new key.
+    expect(byId.get(shared)).toMatchObject({ keys: keysFor(laptop.id), rekey: true })
+    expect(byId.get(mine)).toMatchObject({ keys: keysFor(laptop.id), rekey: false })
+    // Sealing it again under a new key settles it.
+    expect(
+      await putVaultEntry(user, shared, {
+        summary: 's2',
+        body: 'b2',
+        keys: keysFor(laptop.id),
+        revision: 1,
+      }),
+    ).toMatchObject({ revision: 2, rekey: false })
+  })
+
+  test('the last device an entry is shared with cannot leave (2b)', async () => {
+    const user = randomUUID()
+    const laptop = await addVaultDevice(user, 'laptop', KEY)
+    const phone = await addVaultDevice(user, 'phone', KEY)
+
+    await approveVaultDevice(user, phone.id)
+    const id = randomUUID()
+
+    await putVaultEntry(user, id, {
+      summary: 's',
+      body: 'b',
+      keys: keysFor(phone.id),
+      revision: null,
+    })
+    expect(await fails(removeVaultDevice(user, phone.id))).toMatchObject({
+      status: 409,
+      code: 'vault_last_device',
+    })
+    expect((await listVaultEntries(user))[0]).toMatchObject({
+      keys: keysFor(phone.id),
+      rekey: false,
+    })
+    // Shared with the laptop too, it may go.
+    await putVaultEntry(user, id, {
+      summary: 's',
+      body: 'b',
+      keys: keysFor(laptop.id, phone.id),
+      revision: 1,
+    })
+    await removeVaultDevice(user, phone.id)
+    expect((await listVaultEntries(user))[0]).toMatchObject({
+      keys: keysFor(laptop.id),
+      rekey: true,
     })
   })
 

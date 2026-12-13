@@ -13,7 +13,14 @@ import type { Entry, EntryError, EntryType } from './schema.ts'
 import type { Bound } from './seal.ts'
 
 type Key = { deviceId: string; wrapped: string }
-type Listed = { id: string; revision: number; summary: string; keys: Key[]; updatedAt: string }
+type Listed = {
+  id: string
+  revision: number
+  summary: string
+  keys: Key[]
+  rekey?: boolean
+  updatedAt: string
+}
 type Stored = Listed & { body: string }
 
 export type EntryDeps = {
@@ -45,6 +52,8 @@ export type EntrySummary = {
   revision: number
   updatedAt: string
   deviceIds: string[]
+  /** A device that held its key left the vault: it waits to be sealed again (rotateLeft). */
+  rekey: boolean
   /** Null when this device cannot open it: not shared with it, or from a newer client. */
   shown: { type: EntryType; title: string } | null
 }
@@ -84,7 +93,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
     return unwrapEntryKey(wrapped.wrapped, bound, mine.privateKey)
   }
 
-  return {
+  const client = {
     /** Whether this server keeps typed entries; an old one answers 404 or nothing. */
     async available(): Promise<boolean> {
       const found = await d
@@ -114,6 +123,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
             revision: found.revision,
             updatedAt: found.updatedAt,
             deviceIds: found.keys.map((key) => key.deviceId),
+            rekey: found.rekey === true,
             shown,
           }
         }),
@@ -201,5 +211,28 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
         { retry: false },
       )
     },
+
+    /**
+     * Seals again, under a new key and for the same devices, every entry a departed device held
+     * that this device opens; the server marks them when a device leaves the vault. An entry
+     * another device rotated first is skipped. Returns how many this device sealed again.
+     */
+    async rotateLeft(): Promise<number> {
+      let done = 0
+
+      for (const listed of await client.list()) {
+        if (!listed.rekey || !listed.shown) continue
+        const { entry, revision, deviceIds } = await client.read(listed.id)
+        const saved = await client
+          .save(entry, { id: listed.id, revision, deviceIds })
+          .catch(() => null)
+
+        if (saved) done++
+      }
+
+      return done
+    },
   }
+
+  return client
 }
