@@ -108,7 +108,10 @@ beforeEach(() => {
   extra.clear()
 })
 
+const consent = () => writeFileSync(settingFile, JSON.stringify({ send: true }))
+
 test('uploads plain minidumps to the backend with non-identifying annotations', async () => {
+  consent()
   await launch()
 
   assert.equal(started?.submitURL, `${SELF_HOSTED}/desktop/crash-reports`)
@@ -125,6 +128,7 @@ test('uploads plain minidumps to the backend with non-identifying annotations', 
 })
 
 test('a self-hosted backend gets crash reports and never starts usage analytics', async () => {
+  consent()
   const { setSendDiagnostics } = await launch()
 
   assert.equal(started?.submitURL, `${SELF_HOSTED}/desktop/crash-reports`)
@@ -141,6 +145,7 @@ test('a self-hosted backend gets crash reports and never starts usage analytics'
 
 test('moving to a self-hosted backend stops usage analytics and disables crash uploads until restart', async () => {
   setApiUrl(CLOUD)
+  consent()
   await launch()
   assert.equal(started?.submitURL, `${CLOUD}/desktop/crash-reports`)
   assert.equal(analytics.at(-1), true)
@@ -159,8 +164,30 @@ test('moving to a self-hosted backend stops usage analytics and disables crash u
   assert.equal(uploads, false)
 })
 
-test('the setting defaults on; turning it off stops analytics and crash uploads', async () => {
+test('with no saved choice, or an unreadable one, nothing is sent until the person agrees', async () => {
   setApiUrl(CLOUD)
+  await launch()
+
+  assert.equal(started?.uploadToServer, false)
+  assert.equal(analytics.at(-1), false)
+  assert.equal(syncValue(), false)
+  assert.equal(syncValue('diagnostics:usage'), false)
+
+  writeFileSync(settingFile, '{not json')
+  await launch()
+
+  assert.equal(started?.uploadToServer, false)
+  assert.equal(syncValue(), false)
+
+  writeFileSync(settingFile, JSON.stringify({ send: 'yes' }))
+  await launch()
+
+  assert.equal(started?.uploadToServer, false, 'only an explicit true counts as consent')
+})
+
+test('turning the setting on needs a restart for crash uploads; off stops analytics and uploads', async () => {
+  setApiUrl(CLOUD)
+  consent()
   // Earlier launches are still subscribed to the backend and have flagged their own Crashpad.
   extra.clear()
   const { setSendDiagnostics } = await launch()
