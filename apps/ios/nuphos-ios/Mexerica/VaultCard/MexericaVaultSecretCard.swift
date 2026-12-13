@@ -116,7 +116,6 @@ struct MexericaVaultSecretCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .raisedCard()
-        .accessibilityIdentifier("vaultSecret.card")
     }
 
     /// Who opens it: the computer the Bot runs on for a new item, the devices it already has for one it replaces.

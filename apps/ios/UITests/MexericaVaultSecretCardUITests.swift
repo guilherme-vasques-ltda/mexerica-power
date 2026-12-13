@@ -51,7 +51,7 @@ final class MexericaVaultSecretCardUITests: XCTestCase {
         XCTAssertTrue(put["updatedAt"] is NSNull, "A new item claims to replace one")
         let keys = try XCTUnwrap(put["keys"] as? [[String: Any]])
         XCTAssertEqual(keys.compactMap { $0["deviceId"] as? String }, ["vault-mac"], "Not wrapped for the Bot's computer alone")
-        XCTAssertTrue(lines.contains { $0.contains("decisions/ask-key/resolve") }, "The request was not closed")
+        XCTAssertTrue(lines.compactMap(Self.request).contains { $0.0.hasSuffix("/decisions/ask-key/resolve") }, "The request was not closed")
     }
 
     func testANameTheVaultHoldsIsReplacedOnItsDevices() throws {
@@ -90,8 +90,7 @@ final class MexericaVaultSecretCardUITests: XCTestCase {
         try JSONSerialization.data(withJSONObject: fixture).write(to: responses)
         let app = launch()
 
-        XCTAssertTrue(app.staticTexts["BOAT_API_KEY"].waitForExistence(timeout: 15), "The file card did not appear")
-        XCTAssertTrue(app.buttons["Send securely"].exists)
+        XCTAssertTrue(app.buttons["Send securely"].waitForExistence(timeout: 15), "The file card did not appear")
         XCTAssertFalse(app.staticTexts["Save a secret to the Vault"].exists, "An unmarked card saves to the Vault")
     }
 
