@@ -9,13 +9,37 @@ enum MexericaCatalogGrid {
     /// A part of the list: a native category, one of ours that follows a native one, or "More services".
     enum Place: Hashable, Sendable {
         case native(Connector.Category)
-        case meetings, sales, research, more
+        case meetings, sales, research, social, media, maps, finance, ai, more
     }
 
     /// Categories the native list has no place for, each shown right after a native one.
-    private static let extraAfter: [Connector.Category: Place] = [
-        .projectManagement: .meetings, .document: .sales, .design: .research,
+    private static let extraAfter: [Connector.Category: [Place]] = [
+        .email: [.social], .projectManagement: [.meetings], .document: [.sales, .finance],
+        .design: [.research, .media, .maps, .ai],
     ]
+
+    /// Where the server files a service, by the id it sends; nil for one this app has no place for.
+    /// Databases have no native category on iOS, so they sit with the search and data services.
+    static func place(serverCategory id: String?) -> Place? {
+        switch id {
+        case "messaging": .native(.email)
+        case "project-management": .native(.projectManagement)
+        case "document": .native(.document)
+        case "design": .native(.design)
+        case "source-control": .native(.sourceControl)
+        case "infrastructure": .native(.infrastructure)
+        case "observability": .native(.observability)
+        case "meetings": .meetings
+        case "sales": .sales
+        case "research", "databases": .research
+        case "social": .social
+        case "media": .media
+        case "maps": .maps
+        case "finance": .finance
+        case "ai": .ai
+        default: nil
+        }
+    }
 
     private static let placeOf: [String: Place] = [
         "outlook": .native(.email), "microsoft_teams": .native(.email), "whatsapp": .native(.email),
@@ -54,7 +78,7 @@ enum MexericaCatalogGrid {
     static func order(enabled: Bool) -> [Place] {
         Connector.Category.allCases.flatMap { category -> [Place] in
             guard enabled, let extra = extraAfter[category] else { return [.native(category)] }
-            return [.native(category), extra]
+            return [.native(category)] + extra
         }
     }
 
@@ -90,10 +114,14 @@ enum MexericaCatalogGrid {
         for row in rows { accounts[row.connection.toolkit, default: []].append(row) }
         var logos: [String: URL] = [:]
         for entry in services where logos[entry.slug] == nil { logos[entry.slug] = entry.logoURL }
+        var filed: [String: Place] = [:]
+        for entry in services where filed[entry.slug] == nil {
+            if let place = place(serverCategory: entry.category) { filed[entry.slug] = place }
+        }
         func card(_ slug: String, _ name: String) -> Card {
             let native = nativeKey(slug)
             return Card(slug: slug, name: native.flatMap(Connector.named)?.title ?? name, logoURL: logos[slug],
-                        place: place(slug) ?? .more, nativeKey: native, accounts: accounts[slug] ?? [])
+                        place: filed[slug] ?? place(slug) ?? .more, nativeKey: native, accounts: accounts[slug] ?? [])
         }
         var shown = Set<String>()
         let listed = services
@@ -209,6 +237,11 @@ enum MexericaCatalogGrid {
         case .meetings: return String(localized: "Meetings & scheduling")
         case .sales: return String(localized: "Sales & CRM")
         case .research: return String(localized: "Search & data")
+        case .social: return String(localized: "Social media")
+        case .media: return String(localized: "Video & media")
+        case .maps: return String(localized: "Maps & places")
+        case .finance: return String(localized: "Finance")
+        case .ai: return String(localized: "AI & tools")
         case .more: return String(localized: "More services")
         }
     }
@@ -254,6 +287,11 @@ enum MexericaCatalogGrid {
         case .meetings: String(localized: "Meetings and calendar.")
         case .sales: String(localized: "Customers and sales.")
         case .research: String(localized: "Web search and data.")
+        case .social: String(localized: "Social networks and posts.")
+        case .media: String(localized: "Video, audio and music.")
+        case .maps: String(localized: "Maps, places and weather.")
+        case .finance: String(localized: "Payments and accounting.")
+        case .ai: String(localized: "AI models and tools.")
         case .native(.sourceControl): String(localized: "Code and repositories.")
         case .native(.infrastructure): String(localized: "Cloud services.")
         case .native(.observability): String(localized: "Errors and metrics.")

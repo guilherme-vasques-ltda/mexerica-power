@@ -4,7 +4,7 @@ import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 
-import { listProjects, projectsSupported } from './client'
+import { listNotes, listProjects, projectCapabilities } from './client'
 
 import type { ServerProject } from './contract'
 
@@ -20,7 +20,7 @@ export const projectKeys = {
 export const projectCapabilitiesQuery = (teamId: string, userId: string) =>
   queryOptions({
     queryKey: projectKeys.capabilities(teamId, userId),
-    queryFn: () => projectsSupported(teamId),
+    queryFn: () => projectCapabilities(teamId),
     staleTime: 300_000,
     refetchInterval: 300_000,
     retry: false,
@@ -44,7 +44,7 @@ export function useServerProjects(teamId: string | undefined): ServerProject[] {
     { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: ready },
     queryClient,
   )
-  const enabled = ready && check.data === true
+  const enabled = ready && check.data?.projects === true
   const list = useQuery({ ...projectListQuery(teamId ?? '', userId), enabled }, queryClient)
 
   return enabled ? (list.data ?? []) : []
@@ -57,8 +57,30 @@ export function useProjectsEnabled(teamId: string | undefined): boolean {
     queryClient,
   )
 
-  return Boolean(teamId && userId) && check.data === true
+  return Boolean(teamId && userId) && check.data?.projects === true
 }
+
+/** Whether this server keeps project notes (MEP-501); an older one or the flag off says no. */
+export function useProjectNotesEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const check = useQuery(
+    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && check.data?.notes === true
+}
+
+export const projectNotesQuery = (
+  teamId: string,
+  userId: string,
+  projectId: string,
+  state: 'active' | 'forgotten',
+) =>
+  queryOptions({
+    queryKey: [...projectKeys.all(teamId, userId), 'notes', projectId, state] as const,
+    queryFn: () => listNotes(teamId, projectId, state),
+  })
 
 export function refreshProjects(teamId: string, userId: string) {
   return queryClient.invalidateQueries({ queryKey: projectKeys.all(teamId, userId) })

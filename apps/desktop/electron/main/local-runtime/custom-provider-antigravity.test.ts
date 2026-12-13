@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
+
+import { googleCloudSwitch } from '../mexerica/antigravity-google-cloud.ts'
 
 import { prepareIsolatedAgentHome } from './agent-home.ts'
 import { antigravitySettings, applyAntigravityProvider } from './custom-provider-antigravity.ts'
@@ -17,6 +20,9 @@ import {
 
 import type { KeyStore } from './custom-provider.ts'
 import type { AddressInfo } from 'node:net'
+
+// The origin's suite runs with the option on; mexerica/antigravity-google-cloud.test.ts covers it off.
+googleCloudSwitch.enabled = true
 
 function memoryStore(): KeyStore {
   const items = new Map<string, string>()

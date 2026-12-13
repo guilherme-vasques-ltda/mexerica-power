@@ -82,16 +82,14 @@ enum BotWidgetFeed {
 
     /// The snapshot as the server has it now, else the one the app and pushes last wrote.
     /// The widget never writes it: the app's own rule stays the one that does.
-    /// A list fetched for a sign-in that changed meanwhile is dropped: it belongs to another account.
+    /// The sign-in is read again once the lists are in: after a sign-out or an account switch
+    /// they are another sign-in's Bots, and the file the app cleared or rewrote is what to show.
     static func snapshot(
-        session: SharedShareSession.Record? = try? SharedShareSession.read(), get: Get = live,
-        current: () -> SharedShareSession.Record? = { try? SharedShareSession.read() },
+        session: () -> SharedShareSession.Record? = { try? SharedShareSession.read() }, get: Get = live,
         file: () -> BotWidgetSnapshot? = { BotWidgetSnapshot.load() }
     ) async -> BotWidgetSnapshot? {
-        if let session, let bots = await fetch(session: session, get: get) {
-            guard let now = current(), sameSignIn(now, session) else { return nil }
-            return BotWidgetSnapshot(bots: bots)
-        }
+        if let lease = session(), let bots = await fetch(session: lease, get: get),
+           SharedShareSession.matches(session(), lease: lease) { return BotWidgetSnapshot(bots: bots) }
         return file()
     }
 

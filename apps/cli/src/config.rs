@@ -108,13 +108,13 @@ pub struct Prefs {
     /// Last runtime picked for new conversations, per team.
     #[serde(default, rename = "runtimeIds")]
     pub runtime_ids: HashMap<String, String>,
-    /// New conversations start in Full Access: the last pick in /full-access.
+    /// New conversations start in Auto Mode, or in the last pick in /full-access.
     #[serde(default = "default_full_access", rename = "fullAccess")]
     pub full_access: bool,
 }
 
 fn default_full_access() -> bool {
-    true
+    false
 }
 
 impl Default for Prefs {
@@ -1204,9 +1204,10 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn full_access_defaults_on_but_keeps_an_explicit_auto_mode_choice() {
-        assert!(Prefs::default().full_access);
-        assert!(serde_json::from_str::<Prefs>("{}").unwrap().full_access);
+    fn full_access_defaults_off_but_keeps_an_explicit_full_access_choice() {
+        assert!(!Prefs::default().full_access);
+        assert!(!serde_json::from_str::<Prefs>("{}").unwrap().full_access);
+        assert!(serde_json::from_str::<Prefs>(r#"{"fullAccess":true}"#).unwrap().full_access);
         assert!(!serde_json::from_str::<Prefs>(r#"{"fullAccess":false}"#).unwrap().full_access);
     }
 }

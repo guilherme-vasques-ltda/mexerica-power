@@ -69,6 +69,7 @@ export type AgentConversation = ConversationTaskState & {
   sessionId: string // Frontend-generated UUID
   userId: string // Nuphos user id
   teamId?: string
+  resourceLinkRevision?: number
   linkedResources?: SessionResource[]
   titleManuallySet?: boolean
   title: string

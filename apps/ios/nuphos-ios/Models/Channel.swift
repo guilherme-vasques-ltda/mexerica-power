@@ -119,7 +119,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
             return value.text
         }.joined(separator: "\n")
         guard !text.isEmpty || !uploads.isEmpty || !downloads.isEmpty else { return nil }
-        let sentAt = metadata?["sentAt"]?.stringValue.flatMap(Self.parseDate) ?? message.createdAt
+        let sentAt = metadata?["sentAt"]?.stringValue.flatMap(NuphosAPI.parseDate) ?? message.createdAt
         let reply = metadata?["replyTo"]
         let replyTo = reply?["authorName"]?.stringValue.flatMap { name in
             reply?["text"]?.stringValue.map { ChannelReply(id: reply?["id"]?.stringValue, authorName: name, text: $0) }
@@ -220,7 +220,7 @@ extension ChannelPost {
         }
         // A question sits where it was asked, as on the desktop.
         for question in questions {
-            let at = question.request.askedAt.flatMap(parseDate) ?? .distantPast
+            let at = question.request.askedAt.flatMap(NuphosAPI.parseDate) ?? .distantPast
             rows.append((at: at, id: "question.\(question.id)", item: ChannelItem.question(question)))
         }
         for (at, card) in cards { rows.append((at: at, id: "card.\(card.id)", item: ChannelItem.card(card))) }

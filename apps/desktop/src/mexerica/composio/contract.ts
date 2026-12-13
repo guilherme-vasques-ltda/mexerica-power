@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- the file was at the limit; the server filing adds two lines */
 import { parseAtlasError } from '../../api/errors.ts'
 import { pluginsBrandText } from '../brand.ts'
 
@@ -9,6 +10,7 @@ export type CatalogService = {
   description: string
   logoUrl: string | null
   authState: CatalogAuthState
+  category?: string
   /** The server says this member already asked for the service to be set up. */
   setupRequested?: true
 }
@@ -197,6 +199,7 @@ function catalogService(value: unknown): CatalogService | null {
     description: pluginsBrandText(row.description),
     logoUrl: logo?.protocol === 'https:' ? logo.href : null,
     authState: row.authState as CatalogAuthState,
+    ...(typeof row.category === 'string' ? { category: row.category } : {}),
     ...(row.setupRequested === true ? { setupRequested: true as const } : {}),
   }
 }

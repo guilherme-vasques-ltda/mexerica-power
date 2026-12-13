@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A team's conversation changes, pushed to its members' apps so a chat on screen
 // catches up at once instead of on its next poll (#3523). Lossy by design: a
 // client that reconnects revalidates what it shows.
 import { errorMessage, logEvent } from '@/lib/observability'
+import { REQUEST_LIST_CHANGE } from '@/mexerica/entity-ref-changes'
 
 import { ACCESS_PROJECTION, generalAccessOf, isBot, isParticipant } from './db/access'
 import { agentConversations } from './db/shared'
@@ -99,6 +101,7 @@ export const onConversationChange = teamChangeWatcher<AgentConversation, Changed
               { operationType: 'insert' },
               { 'updateDescription.updatedFields.groupPhoto': { $exists: true } },
               { 'updateDescription.removedFields': 'groupPhoto' },
+              REQUEST_LIST_CHANGE,
               ...WATCHED.map((field) => ({
                 [`updateDescription.updatedFields.${field}`]: { $exists: true },
               })),

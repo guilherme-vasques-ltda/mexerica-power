@@ -32,8 +32,25 @@ export type ProjectOperation =
   | { kind: 'update'; id: string; expectedRevision: number; project: ProjectDraft }
   | { kind: 'remove'; id: string }
   | { kind: 'moveBot'; sessionId: string; projectId: string | null }
+  | { kind: 'notes'; projectId: string; state?: 'active' | 'forgotten' }
+  | { kind: 'addNote'; projectId: string; note: NoteDraft }
+  | { kind: 'editNote'; projectId: string; noteId: string; version: number; note: NoteDraft }
+  | { kind: 'dropNote'; projectId: string; noteId: string; version: number; purge: boolean }
   /** Answered by main itself: where the project's folder is on this computer. */
   | { kind: 'localFolder'; folder: string }
+
+export type NoteKind = 'note' | 'decision'
+export type NoteDraft = { kind: NoteKind; text: string }
+/** A note or decision of the project (MEP-501), as the server sends it. */
+export type ProjectNote = NoteDraft & {
+  id: string
+  version: number
+  authorId: string
+  updatedAt: string
+  forgottenAt: string | null
+  canManage: boolean
+}
+export const NOTE_LIMITS = { note: 800, decision: 500, perKind: 24 } as const
 
 export type ProjectResponse =
   { ok: true; value: unknown } | { ok: false; status: number; message: string }
@@ -118,6 +135,26 @@ function checkedDraft(value: unknown): ProjectDraft {
   }
 }
 
+function checkedNote(value: unknown): NoteDraft {
+  const note = value as Partial<NoteDraft> | null
+  const text = typeof note?.text === 'string' ? note.text.trim() : ''
+
+  if (
+    (note?.kind !== 'note' && note?.kind !== 'decision') ||
+    !text ||
+    text.length > NOTE_LIMITS[note.kind]
+  )
+    throw new Error('Invalid note')
+
+  return { kind: note.kind, text }
+}
+
+function version(value: unknown): number {
+  if (!Number.isSafeInteger(value) || (value as number) < 1) throw new Error('Invalid version')
+
+  return value as number
+}
+
 function projectId(value: unknown): string {
   if (typeof value !== 'string' || !PROJECT_ID.test(value)) throw new Error('Invalid id')
 
@@ -163,6 +200,28 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
         body: { projectId: unchecked.projectId === null ? null : projectId(unchecked.projectId) },
       }
     }
+    case 'notes': {
+      const state = unchecked.state === 'forgotten' ? '?state=forgotten' : ''
+
+      return { method: 'GET', path: `${base}/${projectId(unchecked.projectId)}/notes${state}` }
+    }
+    case 'addNote':
+      return {
+        method: 'POST',
+        path: `${base}/${projectId(unchecked.projectId)}/notes`,
+        body: checkedNote(unchecked.note),
+      }
+    case 'editNote':
+      return {
+        method: 'PATCH',
+        path: `${base}/${projectId(unchecked.projectId)}/notes/${projectId(unchecked.noteId)}`,
+        body: { version: version(unchecked.version), ...checkedNote(unchecked.note) },
+      }
+    case 'dropNote':
+      return {
+        method: 'DELETE',
+        path: `${base}/${projectId(unchecked.projectId)}/notes/${projectId(unchecked.noteId)}?version=${String(version(unchecked.version))}${unchecked.purge ? '&purge=true' : ''}`,
+      }
     case 'localFolder':
     case undefined:
       break
@@ -203,4 +262,35 @@ export function parseProject(value: unknown): ServerProject | null {
     canEdit: p.canEdit === true,
     revision: p.revision,
   }
+}
+
+/** The notes a server sent, keeping only well-formed ones. */
+export function parseNotes(value: unknown): ProjectNote[] {
+  const items = (value as { items?: unknown } | null)?.items
+
+  return (Array.isArray(items) ? items : []).flatMap((item: unknown) => {
+    const n = item as Partial<ProjectNote> | null
+
+    if (
+      !n ||
+      typeof n.id !== 'string' ||
+      (n.kind !== 'note' && n.kind !== 'decision') ||
+      typeof n.text !== 'string' ||
+      typeof n.version !== 'number'
+    )
+      return []
+
+    return [
+      {
+        id: n.id,
+        kind: n.kind,
+        text: n.text,
+        version: n.version,
+        authorId: typeof n.authorId === 'string' ? n.authorId : '',
+        updatedAt: typeof n.updatedAt === 'string' ? n.updatedAt : '',
+        forgottenAt: typeof n.forgottenAt === 'string' ? n.forgottenAt : null,
+        canManage: n.canManage === true,
+      },
+    ]
+  })
 }

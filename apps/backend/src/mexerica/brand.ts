@@ -1,3 +1,5 @@
+import { withoutObjectLinks } from './external-refs.ts'
+
 export const BRAND_NAME = 'Mexerica'
 export const PLUGINS_BRAND_NAME = `${BRAND_NAME} Plugins`
 export const downloadPage: { url?: string } = {}
@@ -21,7 +23,7 @@ export function brandText(text: string): string {
 
 /** Every string in an outgoing payload shown with the brand name; keys and non-text values stay. */
 export function brandPayload<T>(value: T): T {
-  if (typeof value === 'string') return brandText(value) as T
+  if (typeof value === 'string') return brandText(withoutObjectLinks(value)) as T
   if (Array.isArray(value)) return value.map(brandPayload) as T
   if (value && typeof value === 'object') {
     return Object.fromEntries(

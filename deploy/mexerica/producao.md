@@ -4,13 +4,12 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 
 ## O que muda
 
-| Antes                                                    | Depois                                                                                       |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `NODE_ENV=development` e atalhos de pilha local          | `NODE_ENV=production`                                                                        |
-| Sem Redis: gatilhos agendados e filas desligados         | Redis (Valkey) com Sentinel: gatilhos agendados, filas e fechamento do diário ligados        |
-| Chave dos tokens de runtime derivada do segredo          | Chave em `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY`, com o mesmo valor (os dados seguem legíveis) |
-| Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `mexerica-admin sign-in-code`                          |
-| Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
+| Antes                                                    | Depois                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `NODE_ENV=development` e atalhos de pilha local          | `NODE_ENV=production`                                                                 |
+| Sem Redis: gatilhos agendados e filas desligados         | Redis (Valkey) com Sentinel: gatilhos agendados, filas e fechamento do diário ligados |
+| Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `mexerica-admin sign-in-code`                   |
+| Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                   |
 
 O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração), e só com o bloco abaixo.
 
@@ -68,6 +67,7 @@ O `.env` e o override, que entram no backup, levam as variáveis novas.
 - Decida como os usuários recebem o código de login. No perfil de produção o código não sai mais no log:
   - com `RESEND_API_KEY` e `MEXERICA_EMAIL_FROM` no `.env` (o nome antigo `NUPHOS_EMAIL_FROM` também vale), o código vai por e-mail;
   - sem eles, quem administra gera o código com `docker compose exec backend mexerica-admin sign-in-code --email <email>` e passa para a pessoa, que escolhe "Continuar com e-mail" no app e digita o código. Sem um código gerado assim, pedir código pelo app dá erro 503 (`email_not_configured`).
+- Se o computador na nuvem estiver ligado só com a conta instabox da equipe (`MEXERICA_BOX_TEAM_ACCOUNT_ONLY=true`), defina `LINODE_BYOK_ENCRYPTION_KEY` no `.env`. É ela que cifra a chave de API de cada conta conectada. Sem ela, no perfil de produção, conectar a conta dá erro 503 (`credential_key_unavailable`). Gere uma vez, no servidor, com `openssl rand -hex 32` (64 caracteres hexadecimais), guarde uma cópia no cofre e nunca troque nem perca o valor: as contas já conectadas ficariam ilegíveis e teriam de ser conectadas de novo.
 - Leve ao servidor o pacote novo da `main`, como no passo 3 do README.
 
 ## No dia
@@ -80,7 +80,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    systemctl --user start mexerica-backup.service
    ```
 
-2. Guarde a configuração de hoje, para a volta, e fixe a pilha que todos os comandos da troca e da volta usam. O Compose daria preferência a variáveis do shell (como `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME` ou a própria chave) sobre o `.env` e os arquivos desta pasta. Por isso, daqui em diante, nenhum passo chama `docker compose` direto: todos usam `receita`, que roda o Compose sem o ambiente do shell, sempre com esta pasta, o `.env` dela e os dois arquivos `docker-compose.yml` e `docker-compose.override.yml` dela. O nome do projeto é lido uma vez aqui e fica gravado com a pasta. O último comando tem de mostrar o backend que está no ar; se não mostrar, pare e confira a pasta:
+2. Guarde a configuração de hoje, para a volta, e fixe a pilha que todos os comandos da troca e da volta usam. O Compose daria preferência a variáveis do shell (como `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME` ou a senha do Redis) sobre o `.env` e os arquivos desta pasta. Por isso, daqui em diante, nenhum passo chama `docker compose` direto: todos usam `receita`, que roda o Compose sem o ambiente do shell, sempre com esta pasta, o `.env` dela e os dois arquivos `docker-compose.yml` e `docker-compose.override.yml` dela. O nome do projeto é lido uma vez aqui e fica gravado com a pasta. O último comando tem de mostrar o backend que está no ar; se não mostrar, pare e confira a pasta:
 
    ```bash
    mkdir -m 700 -p ~/troca
@@ -108,39 +108,13 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
    Os passos seguintes rodam neste mesmo shell. Num shell novo, carregue de novo com `cd ~/mexerica-power/deploy/compose && . ~/troca/receita`.
 
-3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem de ter o mesmo valor que o backend usa hoje; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. No perfil de desenvolvimento, sem chave no `.env`, o backend deriva essa chave do `NUPHOS_JWT_SECRET`. Por isso a chave é calculada dentro do contêiner do backend que está rodando, com o ambiente dele e a mesma regra do código: o segredo não vira argumento de processo no host, não aparece na tela e não vai para arquivo. Rode os comandos num shell sem `set -x`.
+3. Acrescente ao `.env` a senha do Redis. Rode os comandos num shell sem `set -x`. A partir do backend 0.185.0, o backend não usa mais chave para tokens de runtime, então não há chave a preservar nesta troca.
 
-   Primeiro confira de onde vem a chave que o backend usa. O comando mostra só a origem, nunca o valor:
+   Com a pilha ainda no ar, rode o bloco abaixo no shell do passo 2. Ele monta o `.env` novo num arquivo temporário ao lado do `.env`, que só o seu usuário lê, e só põe esse arquivo no lugar do `.env` depois de conferir, em silêncio, que a receita final (o `docker-compose.yml` com o override novo da `main` e o `.env` novo) entrega ao backend a senha do Redis que o bloco acabou de gerar. A senha só passa por variáveis do shell, por comandos internos dele e por pipes, então não vira argumento de nenhum processo nem aparece na tela. Se alguma conferência falhar, o temporário é apagado e o `.env` fica como estava. O bloco para sem gravar nada quando:
 
-   ```sh
-   deriva='const e = process.env
-   const k = e.OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY || e.CLAUDE_CODE_PREVIEW_TOKEN_ENCRYPTION_KEY
-   if (k) {
-     console.error("origem: chave própria do .env")
-     process.stdout.write(k)
-   } else if (e.NODE_ENV !== "production" && /^(1|true|yes|on)$/i.test(e.MEXERICA_LOCAL_STACK || e.NUPHOS_LOCAL_STACK || "") && (e.MEXERICA_JWT_SECRET || e.NUPHOS_JWT_SECRET)) {
-     console.error("origem: derivada do JWT_SECRET")
-     const hmac = require("node:crypto").createHmac("sha256", e.MEXERICA_JWT_SECRET || e.NUPHOS_JWT_SECRET)
-     process.stdout.write(hmac.update("nuphos-local-stack-token-encryption").digest("base64"))
-   } else {
-     console.error("origem: nenhuma")
-     process.exit(1)
-   }'
-   receita exec -T backend node -e "$deriva" >/dev/null
-   ```
-
-   - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. O bloco abaixo grava o valor derivado.
-   - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
-   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. O bloco abaixo gera uma chave nova.
-
-   Com a pilha ainda no ar, rode o bloco abaixo no shell do passo 2. Ele monta o `.env` novo num arquivo temporário ao lado do `.env`, que só o seu usuário lê, e só põe esse arquivo no lugar do `.env` depois de conferir, em silêncio, que a receita final (o `docker-compose.yml` com o override novo da `main` e o `.env` novo) entrega ao backend a mesma chave que ele usa hoje e a senha do Redis que o bloco acabou de gerar. A chave só passa por variáveis do shell, por comandos internos dele (`[`, `[[` e `printf`) e por pipes, então não vira argumento de nenhum processo nem aparece na tela. Se alguma conferência falhar, o temporário é apagado e o `.env` fica como estava. O bloco para sem gravar nada quando:
-
-   - o shell define `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` (o Compose usaria o valor do shell no lugar do `.env`);
+   - o shell define `REDIS_PASSWORD` (o Compose usaria o valor do shell no lugar do `.env`);
    - o `.env` já tem `REDIS_PASSWORD`;
-   - o `.env` escreve `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` de um jeito que o bloco não confere: em mais de uma linha, com `export`, espaço ou `:` antes do valor, ou com `$`, `\`, crase, espaço, `#` ou aspas fora de um par de aspas simples (aspas duplas valem só sem `$` e `\` dentro);
-   - não consegue ler a chave em uso no backend;
-   - a `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` do `.env` é diferente da chave em uso, ou, no caso `nenhuma`, já está preenchida. Vazia, com ou sem aspas, ela é trocada pela chave, gravada entre aspas simples para o Compose não interpretar um `$` dela; se a chave tiver aspas simples, o bloco para. Uma igual fica como está;
-   - a receita final não renderiza com o `.env` novo (por exemplo, falta `MEXERICA_PUBLIC_BACKEND_URL`) ou não entrega ao backend a mesma chave e a mesma senha do Redis.
+   - a receita final não renderiza com o `.env` novo (por exemplo, falta `MEXERICA_PUBLIC_BACKEND_URL`) ou não entrega ao backend a mesma senha do Redis.
 
    ```bash
    (
@@ -151,58 +125,26 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        exit 1
      }
      declare -F receita_com >/dev/null || pare 'este shell não carregou a seleção da pilha. Rode . ~/troca/receita (passo 2) e rode de novo.'
-     [ -z "${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY+x}${REDIS_PASSWORD+x}" ] ||
-       pare 'este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo.'
+     [ -z "${REDIS_PASSWORD+x}" ] ||
+       pare 'este shell define REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset REDIS_PASSWORD e rode de novo.'
      ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?REDIS_PASSWORD[[:space:]]*[=:]' .env ||
        pare 'o .env já tem REDIS_PASSWORD.'
-     solta=$(grep -Ec '^[[:space:]]*(export[[:space:]]+)?OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY[[:space:]]*[=:]' .env)
-     exata=$(grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env)
-     { [ "$solta" = "$exata" ] && [ "$exata" -le 1 ]; } ||
-       pare 'o .env escreve OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY em mais de uma linha ou num formato que este bloco não confere. Deixe uma linha só, como OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=valor, e rode de novo.'
-     atual=$(sed -n 's/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=//p' .env)
-     simples="^'([^']*)'\$"
-     duplas='^"([^"$\\]*)"$'
-     solto='^[^"'\''$\\`#[:space:]]*$'
-     if [[ $atual =~ $simples || $atual =~ $duplas ]]; then
-       atual=${BASH_REMATCH[1]}
-     elif ! [[ $atual =~ $solto ]]; then
-       pare 'a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env tem $, \, crase, espaço, # ou aspas num formato que este bloco não confere. Escreva a chave sem variável, entre aspas simples, e rode de novo.'
-     fi
-     origem=$(receita exec -T backend node -e "$deriva" 2>&1 >/dev/null)
-     case $origem in
-       *'origem: nenhuma'*)
-         [ -z "$atual" ] || pare 'o backend não usa chave de runtime, mas o .env já tem uma OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY preenchida.'
-         chave=$(openssl rand -base64 32)
-         ;;
-       *'origem: chave'* | *'origem: derivada'*) chave=$(receita exec -T backend node -e "$deriva" 2>/dev/null) ;;
-       *) chave="" ;;
-     esac
-     [ -n "$chave" ] || pare 'não li a chave em uso no backend.'
-     [ -z "$atual" ] || [ "$atual" = "$chave" ] ||
-       pare 'a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env é diferente da chave em uso no backend. Com ela, os tokens gravados ficariam ilegíveis.'
-     [ -n "$atual" ] || [[ $chave != *\'* ]] ||
-       pare 'a chave em uso no backend tem aspas simples, e o bloco não consegue gravá-la de forma que o Compose leia o mesmo valor.'
      senha=$(openssl rand -hex 32)
      novo=$(mktemp .env.novo.XXXXXX) || pare 'não consegui criar o arquivo temporário.'
-     if [ -n "$atual" ]; then
-       sed -e '$a\' .env >"$novo"
-     else
-       sed -e '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=/d' -e '$a\' .env >"$novo" &&
-         printf "OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY='%s'\n" "$chave" >>"$novo"
-     fi && printf 'REDIS_PASSWORD=%s\n' "$senha" >>"$novo" || pare 'não consegui montar o .env novo.'
-     { IFS= read -r renderizada && IFS= read -r senha_renderizada; } < <(
+     sed -e '$a\' .env >"$novo" && printf 'REDIS_PASSWORD=%s\n' "$senha" >>"$novo" ||
+       pare 'não consegui montar o .env novo.'
+     IFS= read -r senha_renderizada < <(
        receita_com "$novo" ~/mexerica-power/deploy/mexerica/docker-compose.override.yml config --format json 2>/dev/null |
-         jq -r '.services.backend.environment | .OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY // "", .REDIS_PASSWORD // ""'
+         jq -r '.services.backend.environment.REDIS_PASSWORD // ""'
      )
-     { [ "${renderizada//\$\$/\$}" = "$chave" ] && [ "$senha_renderizada" = "$senha" ]; } ||
-       pare 'a receita final com o .env novo não renderiza ou não entrega ao backend a mesma chave e a mesma senha do Redis.'
+     [ "$senha_renderizada" = "$senha" ] ||
+       pare 'a receita final com o .env novo não renderiza ou não entrega ao backend a mesma senha do Redis.'
      mv -f "$novo" .env || pare 'não consegui pôr o .env novo no lugar.'
-     echo 'OK: .env novo no lugar. A receita final entrega ao backend a chave em uso e a senha do Redis nova.'
+     echo 'OK: .env novo no lugar. A receita final entrega ao backend a senha do Redis nova.'
    )
-   unset deriva
    ```
 
-   Guarde os dois valores no cofre de senhas, junto com os outros do `.env`.
+   Guarde a senha no cofre de senhas, junto com os outros valores do `.env`.
 
 4. Ponha o override novo no lugar e confira a configuração. O `cmp` confirma que o override no lugar é o mesmo que o passo 3 conferiu; a lista de serviços precisa mostrar `redis` e `redis-sentinel`:
 
@@ -273,7 +215,7 @@ receita exec -T backend mexerica-admin remove-registered-runtimes
 
 O primeiro comando só mostra as contagens: runtimes registrados, reservas que apontam para eles e conversas presas a eles. Confira os números e rode o segundo. Ele apaga os registros, as reservas e esses vínculos das conversas. Depois disso, atualize os runtimes e ligue cada um de novo como computador.
 
-**O comando só existe até o backend 0.184.x.** A partir do 0.185.0 a origem tirou o registro, a limpeza e o pareamento, e o servidor não lê mais esses registros. Por isso, quem está abaixo do 0.184.0 sobe primeiro para uma versão 0.184.x, roda a limpeza acima e só depois sobe para o 0.185.0 ou mais novo. Pular direto deixa conversas presas a runtimes que não existem mais, sem comando para soltá-las. A partir do 0.185.0, as variáveis `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` e `CLAUDE_CODE_PREVIEW_TOKEN_ENCRYPTION_KEY` deixam de ser lidas e podem sair do ambiente depois da troca. Tire só depois que a troca estiver confirmada, porque a volta para o 0.184.x ainda precisa delas.
+**O comando só existe até o backend 0.184.x.** A partir do 0.185.0 a origem tirou o registro, a limpeza e o pareamento, e o servidor não lê mais esses registros. Por isso, quem está abaixo do 0.184.0 sobe primeiro para uma versão 0.184.x, roda a limpeza acima e só depois sobe para o 0.185.0 ou mais novo. Pular direto deixa conversas presas a runtimes que não existem mais, sem comando para soltá-las. A partir do 0.185.0, o backend também não lê mais a chave dos tokens de runtime das versões anteriores: depois que a troca estiver confirmada, a linha dela pode sair do `.env` (a volta para o 0.184.x usa o `.env` guardado em `~/troca`).
 
 Num servidor ainda abaixo do 0.184.0, um runtime registrado como `ws://runtime.mexerica.svc:8080/acp` segue funcionando. No perfil de produção, o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
 

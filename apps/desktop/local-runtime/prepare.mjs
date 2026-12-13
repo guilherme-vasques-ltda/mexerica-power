@@ -87,6 +87,7 @@ export const SHIM_SOURCES = [
   'mexerica/opencode-shell.mjs',
   'mexerica/opencode-config-home.mjs',
   'mexerica/mexerica-ai.mjs',
+  'mexerica/vault-mask.mjs',
   'pi-session.mjs',
   'process-death.mjs',
   'mcp-bridge-config.mjs',
@@ -371,6 +372,9 @@ export async function prepare({
       join(RUNTIME_DIR, 'mexerica/connect-ai-login.mjs'),
       join(out, 'mexerica/connect-ai-login.mjs'),
     )
+    // Mexerica: the filter runtime-guard.sh runs a shell's output through while a Vault item is open.
+    for (const file of ['mexerica/vault-mask.mjs', 'mexerica/vault-mask-filter.mjs'])
+      cpSync(join(RUNTIME_DIR, file), join(out, file))
     // Every bash an agent runs sources it to read the current conversation token.
     cpSync(join(RUNTIME_DIR, 'runtime-guard.sh'), join(out, 'runtime-guard.sh'))
     cpSync(join(RUNTIME_DIR, 'dsh-login.mjs'), join(out, 'dsh-login.mjs'))
