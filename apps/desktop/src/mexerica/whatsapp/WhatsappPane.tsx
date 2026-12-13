@@ -20,6 +20,7 @@ import { WhatsappMedia } from './WhatsappMedia'
 import { WhatsappView } from './WhatsappView'
 
 import type { PaneTab } from './pane-state'
+import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 
 /** The panel's left edge: dragging it widens the panel and narrows the chat beside it. */
@@ -87,10 +88,13 @@ export function BotWhatsappPane({
   teamId,
   bot,
   owned,
+  runtime,
 }: {
   teamId: string
   bot: string
   owned: boolean
+  /** The owner's control of the Bot's runtime, offered when WhatsApp needs another computer. */
+  runtime?: RuntimeControl
 }) {
   const tab = useWhatsappPane(bot)
   const capabilities = useWhatsappCapabilities()
@@ -162,7 +166,12 @@ export function BotWhatsappPane({
           {current === 'media' && <WhatsappMedia teamId={teamId} bot={bot} />}
           {current === 'settings' && (
             <div className="h-full overflow-y-auto">
-              <WhatsappView teamId={teamId} bot={bot} capabilities={capabilities} />
+              <WhatsappView
+                teamId={teamId}
+                bot={bot}
+                capabilities={capabilities}
+                runtime={runtime}
+              />
             </div>
           )}
         </div>
