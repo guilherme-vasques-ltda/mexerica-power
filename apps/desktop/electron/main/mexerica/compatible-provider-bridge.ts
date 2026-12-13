@@ -80,8 +80,11 @@ async function providerReason(upstream: Response, key: string): Promise<string> 
   }
 }
 
-function fail(response: ServerResponse, status: number) {
-  response.writeHead(status, { 'content-type': 'application/json', connection: 'close' })
+function fail(response: ServerResponse, status: number, close: boolean) {
+  response.writeHead(status, {
+    'content-type': 'application/json',
+    ...(close && { connection: 'close' }),
+  })
   response.end(JSON.stringify({ error: { message: 'Compatible provider request failed.' } }))
 }
 
@@ -114,6 +117,7 @@ export async function startCompatibleProviderBridge(
   const models = new Set(connection.models)
   const headersForKey = (key: string) => compatibleHeaders(protocol, key)
   const upstreamFetch = local?.fetch ?? ((url: string, init: RequestInit) => fetch(url, init))
+  const refuse = (response: ServerResponse, status: number) => fail(response, status, !local)
   const route = protocol === 'anthropic-messages' ? '/messages' : '/chat/completions'
   const upstreamUrl = compatibleBaseUrl(connection.baseUrl) + route
   const sessions = new Map<string, AbortController>()
@@ -131,11 +135,11 @@ export async function startCompatibleProviderBridge(
 
   const handle = async (request: IncomingMessage, response: ServerResponse) => {
     if (request.headers.host !== new URL(origin).host || request.headers.origin) {
-      return fail(response, 403)
+      return refuse(response, 403)
     }
     if (request.url === '/session' && request.headers.authorization === `Bearer ${control}`) {
       if (request.method === 'POST') {
-        if (sessions.size >= 256) return fail(response, 429)
+        if (sessions.size >= 256) return refuse(response, 429)
         const session = localSession()
 
         response.once('close', () => {
@@ -156,22 +160,22 @@ export async function startCompatibleProviderBridge(
         : request.headers.authorization?.match(/^Bearer (\S+)$/u)?.[1]
     const session = typeof credential === 'string' ? sessions.get(credential) : undefined
 
-    if (!session) return fail(response, 401)
+    if (!session) return refuse(response, 401)
     if (
       request.method !== 'POST' ||
       (request.url !== route && !(route === '/messages' && request.url === '/messages?beta=true'))
     ) {
-      return fail(response, 404)
+      return refuse(response, 404)
     }
 
     const body = await requestBody(request).catch(() => null)
 
     if (!body || typeof body.model !== 'string' || !models.has(body.model)) {
-      return fail(response, 400)
+      return refuse(response, 400)
     }
     const key = await readKey()
 
-    if (!key || session.signal.aborted) return fail(response, 403)
+    if (!key || session.signal.aborted) return refuse(response, 403)
     const abort = new AbortController()
 
     response.once('close', () => abort.abort())
@@ -197,7 +201,10 @@ export async function startCompatibleProviderBridge(
         console.warn(`Compatible provider answered ${upstream.status}${detail}`)
       } else void upstream.body?.cancel().catch(() => {})
 
-      return fail(response, upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502)
+      return refuse(
+        response,
+        upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502,
+      )
     }
     response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
@@ -205,12 +212,15 @@ export async function startCompatibleProviderBridge(
     await pipeline(checkedProviderResponse(stream, type, key), response)
   }
 
-  const server = createServer({ requestTimeout: 30_000 }, (request, response) => {
-    void handle(request, response).catch(() => {
-      if (response.headersSent) response.destroy()
-      else if (!response.destroyed) fail(response, 502)
-    })
-  })
+  const server = createServer(
+    { requestTimeout: 30_000, ...(local && { keepAliveTimeout: 0 }) },
+    (request, response) => {
+      void handle(request, response).catch(() => {
+        if (response.headersSent) response.destroy()
+        else if (!response.destroyed) refuse(response, 502)
+      })
+    },
+  )
 
   if (local) {
     await local.listen(server)

@@ -115,7 +115,11 @@ export const BOX_ISOLATION_FILES = {
       HOST,
       HOST_SLICE,
       `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} ${IMAGE}/engine-host`,
-      [`WorkingDirectory=${HOST_HOME}`, `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`],
+      [
+        `WorkingDirectory=${HOST_HOME}`,
+        `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`,
+        `ExecStartPost=/usr/bin/timeout 10 /bin/sh -c "until test -S ${HOST_SOCKET}; do sleep 0.05; done"`,
+      ],
     ),
   ].join('\n'),
   [PI_UNIT]: service(PI, WORK_SLICE, `HOME=/nonexistent ${IMAGE}/pi-child %i`, [
