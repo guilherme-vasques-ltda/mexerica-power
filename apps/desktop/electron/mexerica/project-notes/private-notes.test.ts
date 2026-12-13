@@ -29,6 +29,7 @@ const backend = {
   notes: new Map<string, Sealed>(),
   /** Refuse the next sealed write once, as a rotation on another device would. */
   moveKeyOnce: false,
+  calls: [] as string[],
 }
 let clock = 0
 const refuse = (code: string) => {
@@ -107,8 +108,11 @@ mock.module('../../account-request.ts', {
 })
 mock.module('../../atlas/client.ts', {
   namedExports: {
-    call: async (method: string, url: string, body?: Record<string, unknown>) =>
-      route(method, url, body ?? {}),
+    call: async (method: string, url: string, body?: Record<string, unknown>) => {
+      backend.calls.push(`${method} ${url}`)
+
+      return route(method, url, body ?? {})
+    },
   },
 })
 mock.module('../../auth/token-store.ts', {
@@ -146,7 +150,7 @@ function addDevice(extra: Partial<Device> = {}) {
 let self: ReturnType<typeof addDevice>
 
 beforeEach(() => {
-  Object.assign(backend, { devices: [], epoch: null, moveKeyOnce: false })
+  Object.assign(backend, { devices: [], epoch: null, moveKeyOnce: false, calls: [] })
   backend.items.clear()
   backend.notes.clear()
   keychain.clear()
@@ -307,4 +311,104 @@ test('the keyring stays out of the generic vault: not listed, read, shared or de
   await assert.rejects(vault.deleteItem(name))
   await assert.rejects(vault.setItem(name, 'x', [self.device.id], null))
   assert.ok(backend.items.has(name))
+})
+
+/** What the server could hand a device it never talked to: a keyring of its own, wrapped for it. */
+function forgeKeyring(publicKey: string) {
+  const name = keyringName(TEAM)
+  const forged = {
+    current: 'forged-key-01',
+    keys: { 'forged-key-01': randomBytes(32).toString('base64') },
+  }
+  const itemKey = randomBytes(32)
+
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from(JSON.stringify(forged))),
+    keys: [
+      { deviceId: self.device.id, wrapped: wrap(itemKey, name, Buffer.from(publicKey, 'base64')) },
+    ],
+    updatedAt: 'forged',
+  })
+  backend.epoch = 'forged-key-01'
+
+  return forged
+}
+
+test('first contact: a keyring this device never saw waits for the person to compare its code', async () => {
+  forgeKeyring(self.device.publicKey)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'unverified')
+  assert.match(listed.code ?? '', /^[0-9A-F]{4}(-[0-9A-F]{4}){4}$/)
+  await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'segredo' }))
+  assert.equal(backend.notes.size, 0)
+  // A code other than the one shown trusts nothing.
+  await assert.rejects(
+    notes.privateOperation(TEAM, { kind: 'confirmPrivateKey', code: '0000-0000-0000-0000-0000' }),
+  )
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'unverified')
+})
+
+test('first contact: the code matches the one a device that holds the key shows, and then it reads', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const shown = (await notes.listPrivate(TEAM, PROJECT)).code as string
+
+  // The same keyring on a device with no history yet: it shows the same code.
+  fs.rmSync(path.join(dir, 'project-notes-u1.yaml'), { force: true })
+  const fresh = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(fresh.key, 'unverified')
+  assert.equal(fresh.code, shown)
+  await notes.privateOperation(TEAM, { kind: 'confirmPrivateKey', code: shown })
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  // The server's own keyring shows a different code: the person would see they differ.
+  forgeKeyring(self.device.publicKey)
+  fs.rmSync(path.join(dir, 'project-notes-u1.yaml'), { force: true })
+  assert.notEqual((await notes.listPrivate(TEAM, PROJECT)).code, shown)
+})
+
+test('a corrupt keyring falls into the refusal, as unreadable bytes or as text that is not one', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  const name = keyringName(TEAM)
+  const item = backend.items.get(name) as Item
+  const itemKey = unwrap(item.keys[0]?.wrapped as string, name, self.privateKey)
+
+  backend.items.set(name, { ...item, ciphertext: seal(itemKey, name, Buffer.from('{not json')) })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  backend.items.set(name, { ...item, ciphertext: randomBytes(64).toString('base64') })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' }))
+  assert.equal(backend.notes.size, 1)
+})
+
+test('saves at the same time keep every record', async () => {
+  const { localState } = await import('./local-state.ts')
+  const [a, b] = await Promise.all([localState(), localState()])
+
+  await Promise.all([
+    a.save({ seen: { 't1:a': 2 }, keys: { t1: { k1: 'c1' } } }),
+    b.save({ seen: { 't1:b': 3 }, keys: { t1: { k2: 'c2' } }, trusted: ['F1'] }),
+    a.save({ seen: { 't1:a': 1 } }),
+  ])
+  const after = await localState()
+
+  assert.deepEqual(after.seen, { 't1:a': 2, 't1:b': 3 })
+  assert.deepEqual(after.keys, { t1: { k1: 'c1', k2: 'c2' } })
+  assert.deepEqual([...after.trusted], ['F1'])
+})
+
+test('one look at the vault devices per operation', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  backend.calls = []
+  await notes.listPrivate(TEAM, PROJECT)
+  assert.equal(backend.calls.filter((c) => c === 'GET /vault/devices').length, 1)
+  backend.calls = []
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  assert.equal(backend.calls.filter((c) => c === 'GET /vault/devices').length, 1)
 })

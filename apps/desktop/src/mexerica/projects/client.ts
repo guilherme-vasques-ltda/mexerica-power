@@ -145,6 +145,10 @@ export async function trustPrivateDevice(teamId: string, device: PrivateDevice) 
   })
 }
 
+export async function confirmPrivateKey(teamId: string, code: string) {
+  await request(teamId, { kind: 'confirmPrivateKey', code })
+}
+
 export async function listProjects(teamId: string): Promise<ServerProject[]> {
   const value = (await request(teamId, { kind: 'list' })) as { projects?: unknown } | null
 
