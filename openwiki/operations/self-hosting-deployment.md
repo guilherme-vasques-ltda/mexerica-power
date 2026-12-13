@@ -11,8 +11,12 @@ sources:
     resource: repo://apps/backend/Dockerfile
   - id: openwiki-source-5a9f133fa13f1ee2fffaf711
     resource: repo://apps/backend/bin/nuphos-admin
+  - id: openwiki-source-9cbadc6dcb63392414974201
+    resource: repo://apps/backend/src/config.ts
   - id: openwiki-source-a5f6323474206982025c59f9
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
     resource: repo://deploy/compose/README.md
   - id: openwiki-source-e90c01a336ac6b199c016e6b
@@ -25,6 +29,8 @@ sources:
     resource: repo://deploy/mexerica/env.exemplo
   - id: openwiki-source-17b8000b91e4fbc4d5feb938
     resource: repo://deploy/railway/README.md
+  - id: openwiki-source-95cfeea9cbda7d8e0c657428
+    resource: repo://scripts/mexerica/receita-flags.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -136,6 +142,13 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+For [development plugins](../backend/integrations-and-credentials.md#development-plugins),
+the overlay forwards two comma-separated lists. `MEXERICA_CODING_PLUGIN_TEAMS`
+restricts access to the listed teams; an empty list imposes no team restriction.
+`MEXERICA_CODING_PLUGIN_DISABLED` disables individual services by ID. These
+settings do not grant Bots access to a project. `scripts/mexerica/receita-flags.sh`
+checks that both lists are present in the deployment recipe.
 
 `MEXERICA_VAULT_ENTRIES` defaults to false. Enabling it exposes the
 [typed entry API](../backend/data-model-and-persistence.md#typed-entries);
