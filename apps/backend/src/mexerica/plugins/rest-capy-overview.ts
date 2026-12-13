@@ -41,6 +41,7 @@ const messages = z.object({
     .max(PAGE),
   cursor: z.string().max(64).nullable(),
 })
+
 type Thread = z.infer<typeof thread>
 
 const ISSUE = /^[A-Z][A-Z0-9]{0,9}-\d{1,7}$/
@@ -154,7 +155,8 @@ export function capyOverview(request: ApiRequest): Required<Pick<Adapter, 'overv
           done = true
           break
         }
-        start = cursor = page.cursor
+        cursor = page.cursor
+        start = cursor
       }
       const base = item(raw, token, people)
       const anchor = last?.start ? { from: `r:${last.start}` } : {}

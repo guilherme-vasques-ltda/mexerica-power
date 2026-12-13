@@ -7,7 +7,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 import { invalid, operation } from './contract'
 import { advance, startWorker } from './dispatch'
 import { services } from './runtime'
-import { projectOverview, projectThread } from './overview'
+import { grantOverview, projectOverview, projectThread } from './overview'
 import { change, snapshot } from './service'
 
 import type { Operation, Scope } from './contract'
@@ -28,6 +28,7 @@ export async function perform(deps: Services, scope: Scope, input: unknown) {
   if (op.kind === 'list') return snapshot(deps, scope, op.sessionId)
   if (op.kind === 'projectOverview' || op.kind === 'projectThread') throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
+  else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
   else await change(deps, scope, op)
 
   return snapshot(deps, scope)

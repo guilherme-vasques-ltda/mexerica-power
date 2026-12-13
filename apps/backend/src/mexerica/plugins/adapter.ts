@@ -65,6 +65,9 @@ export type ThreadDetail = ProjectThread & {
   // Set when the newest reply could not be reached; never shows an older one as the last.
   incomplete?: 'long_thread'
 }
+/** Whether the service can show everything running in a project. */
+export const viewsProjects = (adapter: Adapter) =>
+  typeof adapter.overview === 'function' && typeof adapter.thread === 'function'
 // Throw ONLY on explicit denial before launch (e.g. validation, HTTP 400/401/403/404), avoid leaking secrets.
 export class Rejected extends Error {
   constructor(

@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
-import { Rejected } from './adapter'
-import { missing, sharedBot, tooMany } from './contract'
-import { remember, resumePoint } from './overview-cursors'
+import { Rejected, viewsProjects } from './adapter'
+import { invalid, missing, sharedBot, tooMany } from './contract'
+import { forgetConnection, remember, resumePoint } from './overview-cursors'
 import { markBots } from './private-bots'
-import { allowed } from './service'
+import { allowed, checkGrants } from './service'
 
 import type { ProjectOverview, ThreadDetail } from './adapter'
 import type { Audience, Connection, Scope } from './contract'
@@ -49,7 +49,7 @@ async function readable(deps: Services, scope: Scope, id: string, bot?: Audience
   const connection = (await allowed(deps, scope)).find((c) => c.id === id)
   const adapter = connection && deps.adapters[connection.target.provider]
 
-  if (!connection || !adapter?.overview || !adapter.thread) throw missing()
+  if (!connection || !adapter || !viewsProjects(adapter)) throw missing()
   if (bot) {
     if (!connection.overview?.includes(bot.botId)) throw missing()
     const audience = await deps.audience(bot, bot.botId)
@@ -112,6 +112,18 @@ export async function projectThread(
 /** Connections a Bot may read as a whole project, with a provider that supports it. */
 export function overviewTargets(deps: Services, connections: Connection[], botId: string) {
   return connections.filter(
-    (c) => c.overview?.includes(botId) && deps.adapters[c.target.provider].overview,
+    (c) => c.overview?.includes(botId) && viewsProjects(deps.adapters[c.target.provider]),
   )
+}
+
+/** The owner lets Bots read the whole project; separate from sending, never on by default. */
+export async function grantOverview(deps: Services, scope: Scope, id: string, bots: string[]) {
+  const connection = (await allowed(deps, scope)).find((item) => item.id === id)
+
+  if (!connection) throw missing()
+  if (bots.length && !viewsProjects(deps.adapters[connection.target.provider])) throw invalid()
+  await checkGrants(deps, scope, Object.fromEntries(bots.map((bot) => [bot, 'status' as const])))
+  forgetConnection(scope, connection.id)
+  await deps.store.overview(scope, connection.id, bots)
+  await markBots(scope, bots)
 }

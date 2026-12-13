@@ -194,9 +194,9 @@ describe.skipIf(!database)('Plugins • project overview', () => {
       steps: [{ destination: id, prompt: 'Write tests', result: false }],
     })) as { planId: string }
 
-    expect((await h.user({ kind: 'list' })).plans.find((p) => p.id === planId)?.readOverview).toBe(
-      undefined,
-    )
+    expect(
+      (await h.user({ kind: 'list' })).plans.find((p) => p.id === planId)?.readOverview,
+    ).toBeUndefined()
   })
 
   test('other people in the Bot’s chats hide the tools and refuse the reads', async () => {
@@ -274,10 +274,26 @@ describe.skipIf(!database)('Plugins • project overview', () => {
     const module = {
       definitions: [],
       handlers: () => ({
-        save_memory: async () => (calls.push('memory'), { content: [] }),
-        update_self: async () => (calls.push('self'), { content: [] }),
-        channel_post: async () => (calls.push('post'), { content: [] }),
-        channel_read: async () => (calls.push('read'), { content: [] }),
+        save_memory: () => {
+          calls.push('memory')
+
+          return Promise.resolve({ content: [] })
+        },
+        update_self: () => {
+          calls.push('self')
+
+          return Promise.resolve({ content: [] })
+        },
+        channel_post: () => {
+          calls.push('post')
+
+          return Promise.resolve({ content: [] })
+        },
+        channel_read: () => {
+          calls.push('read')
+
+          return Promise.resolve({ content: [] })
+        },
       }),
     }
     let read = false
