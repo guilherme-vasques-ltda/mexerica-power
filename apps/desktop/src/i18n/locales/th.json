@@ -1332,6 +1332,7 @@
   "Controller local time": "เวลาท้องถิ่นของคอนโทรลเลอร์",
   "Conversation": "การสนทนา",
   "Conversation ({count})": "การสนทนา ({count})",
+  "Conversation not found.": "ไม่พบการสนทนา",
   "Conversation turns": "รอบของบทสนทนา",
   "Conversations": "การสนทนา",
   "Copied": "คัดลอกแล้ว",

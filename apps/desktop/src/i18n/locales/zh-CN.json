@@ -1332,6 +1332,7 @@
   "Controller local time": "控制器本地时间",
   "Conversation": "对话",
   "Conversation ({count})": "对话（{count}）",
+  "Conversation not found.": "找不到对话。",
   "Conversation turns": "对话轮次",
   "Conversations": "对话",
   "Copied": "已复制",

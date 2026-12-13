@@ -126,6 +126,7 @@ function callRequestOf(value: unknown): RelayCallRequest {
 
   return {
     sessionId,
+    teamId: text(fields.teamId, 200),
     provider,
     model: text(fields.model, 100),
     voice: text(fields.voice, 100),
@@ -159,11 +160,11 @@ async function checkGeminiTerms({ account, stop }: Placing) {
     )
 }
 
-async function dialCall(account: Account, id: string) {
+async function dialCall(account: Account, id: string, query: string) {
   if (!voiceOriginIsSafe(account.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
 
-  return dialBackend(`${account.api}${RELAY}/calls/${encodeURIComponent(id)}/socket`, {
+  return dialBackend(`${account.api}${RELAY}/calls/${encodeURIComponent(id)}/socket${query}`, {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
     'x-mexerica-ai-consent-version': AI_CONSENT_VERSION,
@@ -212,7 +213,8 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
   const callKey = keyOf(key)
 
   if (!callKey) throw buildAtlasError('Voice is not available on this server', 'not_found')
-  const wanted = callRequestOf(request)
+  const { teamId, ...wanted } = callRequestOf(request)
+  const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : ''
 
   hangupCall(callKey)
   const attempt: Attempt = { cancelled: false, stop: new AbortController() }
@@ -228,11 +230,11 @@ export async function startRelayCall(sender: Sender, key: unknown, request: unkn
     if (wanted.provider === 'google') await checkGeminiTerms(placed)
     if (attempt.cancelled) return
     const opened = parseOpenedCall(
-      await voiceRequest('POST', `${RELAY}/calls`, wanted, undefined, placed),
+      await voiceRequest('POST', `${RELAY}/calls${query}`, wanted, undefined, placed),
     )
 
     if (!opened) throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
-    socket = await dialCall(placed.account, opened.id)
+    socket = await dialCall(placed.account, opened.id, query)
   } catch (error) {
     if (attempt.cancelled) return
     throw error

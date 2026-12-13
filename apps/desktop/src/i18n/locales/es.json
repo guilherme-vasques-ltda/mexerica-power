@@ -1332,6 +1332,7 @@
   "Controller local time": "Hora local del controlador",
   "Conversation": "Conversación",
   "Conversation ({count})": "Conversación ({count})",
+  "Conversation not found.": "No se encontró la conversación.",
   "Conversation turns": "Turnos de la conversación",
   "Conversations": "Conversaciones",
   "Copied": "Copiado",

@@ -86,13 +86,13 @@ export function ComposerVoice({
     else if (took.current) editor.current?.focus()
   }, [idle, editor])
 
-  if (!voice.available) return <LiveCallButton hero={hero} editor={editor} />
+  if (!voice.available) return <LiveCallButton hero={hero} editor={editor} teamId={teamId} />
   const surface = editor.current?.closest('.composer-surface')
 
   return (
     <>
       <ComposerVoiceButton hero={hero} onStart={() => void voice.start()} />
-      <LiveCallButton hero={hero} editor={editor} />
+      <LiveCallButton hero={hero} editor={editor} teamId={teamId} />
       {!idle &&
         surface &&
         createPortal(
