@@ -7024,7 +7024,7 @@
   "White · close": "ホワイト · アップ",
   "White · winking": "ホワイト · ウインク",
   "Who can use it": "使用できるユーザー",
-  "Who can use it: you, and agents on this computer. Share it with other computers in Settings › Vault.": "使用できるのは、あなたとこのコンピューター上のエージェントです。他のコンピューターとは「設定 › ボールト」で共有できます。",
+  "Who can use it: you, and Bots on this computer. Share it with other computers in Settings › Vault.": "使用できるのは、あなたとこのコンピューター上のボットです。他のコンピューターとは「設定 › ボールト」で共有できます。",
   "Who can use {name}": "{name} を使用できるユーザー",
   "Who has access": "アクセス権のあるユーザー",
   "Who is allowed to assume this role": "このロールを引き受けることができるユーザー",

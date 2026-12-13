@@ -6,9 +6,9 @@ import { api } from '../../../api'
 import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
 import { ChatConnectOr } from '../../../mexerica/chat-connect/ChatConnectOr'
+import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { VaultSecretCard } from '../../../mexerica/vault-card/VaultSecretCard'
 import { savesToVault } from '../../../mexerica/vault-card/vaultSecretModel'
-import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 
 import { ChoiceCard, WhyNotOpen } from './ChoiceCard'
 import { ComputerCard } from './ComputerCard'
@@ -243,25 +243,17 @@ export function DecisionToolPart({
       <ToolPartView part={part} now={now} />
     )
   }
-  if (secret && !secret.fields && savesToVault(part.input, part.output)) {
-    return (
-      <VaultSecretCard
-        name={secret.name}
-        reason={secret.reason}
-        toolCallId={part.toolCallId}
-        requestId={requestId}
-        state={state({ question: secret.reason, secretName: secret.name })}
-      />
-    )
-  }
   if (secret) {
-    return (
-      <SecretCard
-        {...secret}
-        toolCallId={part.toolCallId}
-        requestId={requestId}
-        state={state({ question: secret.reason, secretName: secret.name })}
-      />
+    const card = {
+      toolCallId: part.toolCallId,
+      requestId,
+      state: state({ question: secret.reason, secretName: secret.name }),
+    }
+
+    return !secret.fields && savesToVault(part.input, part.output) ? (
+      <VaultSecretCard {...card} name={secret.name} reason={secret.reason} />
+    ) : (
+      <SecretCard {...secret} {...card} />
     )
   }
   if (computer) {

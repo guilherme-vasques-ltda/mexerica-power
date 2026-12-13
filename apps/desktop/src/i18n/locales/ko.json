@@ -7024,7 +7024,7 @@
   "White · close": "흰색 · 클로즈업",
   "White · winking": "흰색 · 윙크",
   "Who can use it": "사용할 수 있는 사람",
-  "Who can use it: you, and agents on this computer. Share it with other computers in Settings › Vault.": "사용할 수 있는 대상: 나와 이 컴퓨터의 에이전트. 다른 컴퓨터와는 설정 › 보관함에서 공유하세요.",
+  "Who can use it: you, and Bots on this computer. Share it with other computers in Settings › Vault.": "사용할 수 있는 대상: 나와 이 컴퓨터의 봇. 다른 컴퓨터와는 설정 › 보관함에서 공유하세요.",
   "Who can use {name}": "{name} 사용 권한",
   "Who has access": "액세스 권한이 있는 사용자",
   "Who is allowed to assume this role": "이 역할을 수임할 수 있는 주체",

@@ -9,6 +9,7 @@ import {
 } from '../../components/agent/panel/connectCardContext'
 import { DecisionAnswersContext } from '../../components/agent/panel/decisionAnswers'
 import { Button } from '../../components/ui/button'
+import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
@@ -96,14 +97,17 @@ export function VaultSecretCard({
         <div>{t('Saves to your Vault, encrypted on this computer.')}</div>
         <div>
           {t(
-            'Who can use it: you, and agents on this computer. Share it with other computers in Settings › Vault.',
+            'Who can use it: you, and Bots on this computer. Share it with other computers in Settings › Vault.',
           )}
         </div>
         {reason && <div className="mt-1 font-mono text-[12px] text-tertiary"># {reason}</div>}
         <label className="mb-3 mt-2 flex items-center gap-2">
           <span className="shrink-0 font-mono text-[13px] text-main">{name} =</span>
-          <span className="flex min-w-0 flex-1 items-center rounded-md border border-line-control bg-surface focus-within:border-line-focus">
-            <input
+          <InputGroup
+            render={<span />}
+            className="flex min-w-0 flex-1 items-center rounded-md border border-line-control bg-surface focus-within:border-line-focus"
+          >
+            <InputGroupInput
               type={revealed ? 'text' : 'password'}
               autoComplete="off"
               spellCheck={false}
@@ -112,7 +116,7 @@ export function VaultSecretCard({
               value={value}
               disabled={!interactive || save.isPending}
               onChange={(event) => setValue(event.target.value)}
-              className="min-w-0 flex-1 bg-transparent px-2.5 py-1.5 font-mono text-[12.5px] text-main outline-none"
+              className="px-2.5 py-1.5 font-mono text-[12.5px] text-main"
             />
             <button
               type="button"
@@ -123,7 +127,7 @@ export function VaultSecretCard({
             >
               {revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
-          </span>
+          </InputGroup>
         </label>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line-control/60 px-4 py-2.5">
