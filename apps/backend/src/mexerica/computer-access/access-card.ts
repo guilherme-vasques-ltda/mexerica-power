@@ -3,13 +3,17 @@
 // Full Access path here: a switch or a real "yes" in the chat is the only way through.
 import { randomUUID } from 'node:crypto'
 
-import { expirePreviewWait, registerPreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+import {
+  expirePreviewWait,
+  previewToolCall,
+  registerPreviewWait,
+} from '@/lib/claude-code-preview/decision-waiter'
 import { OPENAB_PERMISSION_DECISION_TIMEOUT_MS } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { awaitDecisionOnce } from '@/lib/claude-code-preview/preview-tools/decision-wait'
 import { publishPreviewFrame } from '@/lib/claude-code-preview/run-frame-bridge'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
-import type { PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
+import type { PreviewToolCall, PreviewWaitKind } from '@/lib/claude-code-preview/decision-waiter'
 
 export type AccessKind = 'screen' | 'apps' | 'terminal'
 
@@ -22,6 +26,8 @@ export type AccessCardDeps = {
     sessionId: string
     waitId: string
     kind: PreviewWaitKind
+    ref?: string
+    toolCall?: PreviewToolCall
   }) => Promise<unknown>
   awaitDecision: (args: {
     userId: string
@@ -37,7 +43,13 @@ export type AccessCardDeps = {
   expire: (args: { userId: string; sessionId: string; waitId: string }) => Promise<void>
 }
 
-const defaultDeps: AccessCardDeps = {
+/** What a command card offers, in the shape an agent's own permission request has. */
+const COMMAND_OPTIONS = [
+  { optionId: 'allow', name: 'Allow', kind: 'allow_once' },
+  { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+]
+
+export const defaultAccessCardDeps: AccessCardDeps = {
   publish: (ctx, frame) => publishPreviewFrame(ctx, frame),
   register: (args) => registerPreviewWait(args),
   awaitDecision: (args) => awaitDecisionOnce(args),
@@ -84,9 +96,9 @@ export async function askChatCard(
     toolName: string
     line: string
     deviceId: string
-    access: AccessKind
+    access: AccessKind | 'command'
   },
-  deps: AccessCardDeps = defaultDeps,
+  deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
   // One wait per question: a reused id would resurrect the last answer for up to
   // six hours after the owner switched access off or stopped the turn.
@@ -99,18 +111,35 @@ export async function askChatCard(
     toolName: input.toolName,
     input: { title: input.line, deviceId: input.deviceId, access: input.access },
   })
+  // A command asks as a tool approval, so the owner's Bot chat lists it and answers it too.
+  const command = input.access === 'command'
+  const kind = command ? 'agent-permission' : 'authorization-rule'
+
   await deps.register({
     userId: ctx.userId,
     sessionId: ctx.sessionId,
     waitId,
-    kind: 'authorization-rule',
+    kind,
+    ...(command
+      ? { ref: waitId, toolCall: previewToolCall(input.line, { deviceId: input.deviceId }) }
+      : {}),
   })
-  await publish({ type: 'tool-approval-request', approvalId: waitId })
+  await publish(
+    command
+      ? {
+          type: 'tool-approval-request',
+          toolCallId: waitId,
+          approvalId: `openab:${waitId}`,
+          source: 'openab',
+          options: COMMAND_OPTIONS,
+        }
+      : { type: 'tool-approval-request', approvalId: waitId },
+  )
   const outcome = await deps.awaitDecision({
     userId: ctx.userId,
     sessionId: ctx.sessionId,
     waitId,
-    kind: 'authorization-rule',
+    kind,
     timeoutMs: deps.timeoutMs,
   })
   const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
@@ -129,7 +158,7 @@ export async function askChatCard(
 /** The standing-access question: one card per access kind and computer. */
 export function askAccessCard(
   args: AccessCardArgs,
-  deps: AccessCardDeps = defaultDeps,
+  deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
   return askChatCard(
     args.ctx,

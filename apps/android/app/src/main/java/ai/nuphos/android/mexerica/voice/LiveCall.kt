@@ -82,7 +82,7 @@ class LiveCall(
             }
             if (phase == Phase.Ended) return@launch
             if (ticket.protocol != VoiceCapabilities.Relay.PROTOCOL) { fail(LiveCallProblem.UpdateApp); return@launch }
-            connect(ticket)
+            connect(ticket, request.teamId)
         }
     }
 
@@ -107,8 +107,8 @@ class LiveCall(
         api.openRelayCall(request.copy(model = null, voice = null))
     }
 
-    private suspend fun connect(ticket: RelayTicket) {
-        socket = try { api.relaySocket(ticket.id, Listener()) } catch (e: CancellationException) { throw e } catch (e: Exception) { fail(LiveCallProblem.of(e)); return }
+    private suspend fun connect(ticket: RelayTicket, teamId: String?) {
+        socket = try { api.relaySocket(ticket.id, teamId, Listener()) } catch (e: CancellationException) { throw e } catch (e: Exception) { fail(LiveCallProblem.of(e)); return }
         val ready = withTimeoutOrNull(readyWithinMs) {
             for (event in events) if (handleBeforeReady(event)) return@withTimeoutOrNull true
             false
@@ -231,7 +231,6 @@ class LiveCall(
     private fun finish(reason: String?) {
         if (phase == Phase.Ended) return
         endReason = reason
-        phase = Phase.Ended
         live = false
         speaking = false
         warning = null
@@ -239,6 +238,7 @@ class LiveCall(
         socket = null
         audio?.stop()
         audio = null
+        phase = Phase.Ended
         events.close()
         scope.cancel()
     }

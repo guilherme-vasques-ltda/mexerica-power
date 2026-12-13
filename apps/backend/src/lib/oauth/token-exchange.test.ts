@@ -69,10 +69,10 @@ function emptyAccess() {
 
 const subject = (ttlSec?: number, sessionId = 'conv-1') =>
   mintPreviewMcpToken({
-    apiOrigin: 'https://unit-test.invalid',
     userId: 'user-1',
     sessionId,
     teamId: 'team-1',
+    apiOrigin: 'https://backend.test',
     ttlSec,
   })
 

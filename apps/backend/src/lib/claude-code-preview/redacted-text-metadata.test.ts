@@ -37,10 +37,10 @@ test('redaction retains native owners for ordinary text held across a message bo
 
 test('a backend token spanning native messages remains redacted without a guessed phase', async () => {
   const token = await mintPreviewMcpToken({
-    apiOrigin: 'https://unit-test.invalid',
     userId: 'u1',
     sessionId: 'conv-1',
     teamId: 't1',
+    apiOrigin: 'https://backend.test',
   })
   const split = Math.floor(token.length / 2)
   const seen: OpenAbSessionUpdate[] = []

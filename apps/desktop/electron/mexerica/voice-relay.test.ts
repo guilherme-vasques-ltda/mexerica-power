@@ -239,6 +239,26 @@ test('a call opens on the server, then its socket with the session token in this
   replies = {}
 })
 
+test('a team call keeps the same team on the reservation and socket, outside the body', async () => {
+  server = new FakeServer()
+  reply = { call: { id: 'team-call', protocol: 1, audio: 'pcm16-24k', limits: {} } }
+  const sender = { send: () => undefined, isDestroyed: () => false, once: () => undefined }
+
+  await relayChannels['mexerica:liveCallStart']({ sender }, 'team-call', {
+    sessionId: 's1',
+    teamId: 'team&other=1',
+    provider: 'openai',
+    language: 'pt-BR',
+  })
+  assert.equal(requests.at(-1)?.path, '/mexerica-voice/relay/calls?teamId=team%26other%3D1')
+  assert.equal(Object.hasOwn(requests.at(-1)?.body as object, 'teamId'), false)
+  assert.equal(
+    dialed.at(-1)?.url,
+    'https://api.test/mexerica-voice/relay/calls/team-call/socket?teamId=team%26other%3D1',
+  )
+  server.drop()
+})
+
 test('a server speaking another protocol is not called: the app asks to be updated', async () => {
   reply = { call: { id: 'call-2', protocol: 2, audio: 'pcm16-24k' } }
   const sender = { send: () => undefined, isDestroyed: () => false, once: () => undefined }

@@ -21,6 +21,29 @@ for (const [key, value] of Object.entries(browser))
 const { ChatSummaryTaskActions } = await import('./ChatSummaryTaskActions')
 const { createRoot } = await import('react-dom/client')
 
+async function rendered(conversation: Partial<AgentConversation>) {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(ChatSummaryTaskActions, {
+          conversation: { sessionId: 's-1', ...conversation } as AgentConversation,
+          teamId: 't-1',
+        }),
+      ),
+    )
+
+    return container.innerHTML
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+}
+
 async function archiveShown(conversation: Partial<AgentConversation>) {
   const container = dom.document.createElement('div')
 
@@ -53,4 +76,9 @@ test("a participant who is not the owner gets Archive on a teammate's Task", asy
 test('the server refusing archive hides it, and the owner keeps it', async () => {
   assert.equal(await archiveShown({ isOwner: false, canManage: false, canArchive: false }), false)
   assert.equal(await archiveShown({ isOwner: true, canManage: true, canArchive: true }), true)
+})
+
+test('with no action to offer, the Task actions card is left out instead of shown empty', async () => {
+  assert.equal(await rendered({ isOwner: true, canManage: true, canArchive: false }), '')
+  assert.match(await rendered({ isOwner: true, canManage: true, canArchive: true }), /Task actions/)
 })

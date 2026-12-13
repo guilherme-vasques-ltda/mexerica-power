@@ -26,6 +26,7 @@ import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
 import {
   openCodeCompatibleSession,
   openCodeEndpoint,
+  openCodePermissions,
   openCodeRefusal,
   openCodeSessionConfig,
   readOpenCodeConfig,
@@ -127,7 +128,13 @@ export const PROVIDERS = {
     home: (_, __, env, session) => ({
       OPENCODE_DISABLE_AUTOUPDATE: '1',
       // Mexerica: OpenCode's own shell stays off unless the runtime turns it on (mexerica/opencode-shell.mjs).
-      ...openCodeShellPolicy(openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS), env),
+      ...openCodeShellPolicy(
+        openCodeSessionConfig(
+          { ...env, ...openCodePermissions(env) },
+          session?.NUPHOS_HIDDEN_SKILLS,
+        ),
+        env,
+      ),
     }),
     // The hidden skills are read when OpenCode starts: another list needs another process.
     boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',

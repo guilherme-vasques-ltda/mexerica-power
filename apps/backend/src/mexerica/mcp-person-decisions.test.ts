@@ -204,7 +204,7 @@ describe('a session nuphos_ask starts', () => {
   })
 
   test('cannot be asked in Full Access by an agent, but can by the person', async () => {
-    const refusal = 'Only the person turns on Full Access'
+    const refusal = 'Only its person changes Full Access'
     const args = { team_id: 't1', prompt: 'go', full_access: true }
 
     for (const [, token] of agents)

@@ -17,6 +17,15 @@ test('a live voice refusal reads in the language of the app', () => {
   assert.equal(liveCallErrorText(undefined), liveCallErrorText('anything_else'))
 })
 
+test('only a missing conversation gets a chat error, never arbitrary server text', async () => {
+  const { voiceErrorCode } = await import('../../../electron/mexerica/voice-errors.ts')
+  const code = (message: string) => voiceErrorCode({ error: { code: 'not_found', message } })
+
+  assert.equal(liveCallErrorText(code('Conversation not found')), 'Conversa não encontrada.')
+  assert.equal(code('Live calls are not available'), 'not_found')
+  assert.equal(code('Conversation not found: private detail'), 'not_found')
+})
+
 test('every known live voice refusal has its own translated text', () => {
   const failed = liveCallErrorText(undefined)
   const texts = LIVE_CALL_ERROR_CODES.map(liveCallErrorText)
@@ -37,7 +46,7 @@ test('an error toast reads the voice refusals in the language of the app, and on
   )
   assert.equal(
     voiceErrorText('voice_calls_limited', 'Too many calls in the last hour; try again later'),
-    'Muitas prévias em pouco tempo. Tente de novo mais tarde.',
+    'Muitos pedidos de voz em pouco tempo. Tente de novo mais tarde.',
   )
   assert.equal(voiceErrorText('not_found', 'Conversation not found'), undefined)
   assert.equal(voiceErrorText('ai_consent_required', 'Consent needed'), undefined)
@@ -58,6 +67,8 @@ test('a voice request the provider, the consent or the server turned down reads 
     'Aceite o compartilhamento com IA em Configurações para usar a voz.',
   )
   assert.equal(text('not_found'), 'A voz não está disponível neste servidor.')
+  assert.equal(text('voice_call_active'), 'Encerre a ligação em andamento antes de iniciar outra.')
+  assert.notEqual(text('voice_call_active'), text('voice_relay_busy'))
   assert.equal(
     text('account_deletion_pending'),
     'Não dá para usar a voz enquanto esta conta está sendo excluída.',

@@ -6,6 +6,7 @@ import {
   ACCOUNT_TAKEOVER_ATTR,
   addAccountRequest,
   cancelAddAccount,
+  sessionEnded,
   subscribeAddAccount,
   takeSignInNotice,
 } from './app/accounts'
@@ -37,7 +38,8 @@ function Splash() {
   )
 }
 
-// Left by an account that had to sign in again on another backend (accounts.ts).
+// Left by an account that had to sign in again on another backend, or whose
+// session ended (accounts.ts).
 const signInNotice = takeSignInNotice()
 
 export default function App() {
@@ -69,10 +71,24 @@ function SignedInApp() {
 
   useEffect(() => {
     if (!signedIn) return
+    let live = true
     // The backend already ended this session: leave even if the file keeps it.
-    onSessionRejected(() => void logout(true))
+    // A refusal the sign-in check does not confirm waits for the next one.
+    const rejected = () =>
+      void sessionEnded(
+        () => api.authStatus(),
+        t('Your session expired or was signed out. Sign in again to continue.'),
+      ).then((ended) => {
+        if (ended) void logout(true)
+        else if (live) onSessionRejected(rejected)
+      })
 
-    return () => onSessionRejected(null)
+    onSessionRejected(rejected)
+
+    return () => {
+      live = false
+      onSessionRejected(null)
+    }
   }, [signedIn])
 
   useEffect(() => {
