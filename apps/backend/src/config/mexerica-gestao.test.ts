@@ -7,6 +7,8 @@ const keys = [
   'MEXERICA_GESTAO_ORIGIN',
   'MEXERICA_GESTAO_CHANNEL_SECRET',
   'MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS',
+  'MEXERICA_GESTAO_PORT',
+  'MEXERICA_GESTAO_LISTEN_HOST',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const KEY = 'ab'.repeat(32)
@@ -27,7 +29,12 @@ describe('mexericaGestaoConfig', () => {
   test('off, with nothing to answer, by default', () => {
     reset()
 
-    expect(mexericaGestaoConfig()).toEqual({ enabled: false, entry: null })
+    expect(mexericaGestaoConfig()).toEqual({
+      enabled: false,
+      port: 3010,
+      listenHost: undefined,
+      entry: null,
+    })
   })
 
   test('the entry is ready only with an https origin and a key of at least 32 bytes', () => {

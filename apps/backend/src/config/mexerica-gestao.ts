@@ -1,4 +1,4 @@
-import { bool, optional } from './env'
+import { bool, boundedInt, optional } from './env'
 
 /** What the private entry needs to answer anything; null until every value is set and valid. */
 export type GestaoEntrySettings = {
@@ -41,6 +41,13 @@ export function mexericaGestaoConfig() {
 
   return {
     enabled: bool('MEXERICA_GESTAO_ENABLED', false),
+    /** The private entry's own port; only the tunnel reaches it, never the public API's port. */
+    port: boundedInt('MEXERICA_GESTAO_PORT', 3010, { min: 0, max: 65_535 }),
+    /**
+     * The address the entry listens on: a name on a network only the tunnel shares with the backend.
+     * Unset, the entry does not open at all, rather than on every interface.
+     */
+    listenHost: optional('MEXERICA_GESTAO_LISTEN_HOST'),
     entry,
   }
 }
