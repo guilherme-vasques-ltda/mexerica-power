@@ -21,6 +21,8 @@ import {
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
 
+import type { ChatGrant } from '@/mexerica/engine/actions'
+
 const AUDIENCE = 'nuphos-preview-mcp'
 const ENGINE = 'mexerica-engine'
 const COORDINATION = 'mexerica-coordination'
@@ -37,8 +39,8 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  engine?: import('@/mexerica/engine/actions').ChatGrant
   aud: typeof AUDIENCE | typeof ENGINE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  engine?: ChatGrant
   /** Execution actor. */
   sub: string
   /** Durable conversation owner. */
@@ -84,7 +86,7 @@ export async function mintPreviewMcpToken(args: {
   teamId: string
   apiOrigin: string
   ttlSec?: number
-  engine?: PreviewMcpClaims['engine']
+  engine?: ChatGrant
   coordinationOnly?: boolean
   humanTurn?: boolean
   /** The delegating party, recorded as the RFC 8693 `act` claim. */

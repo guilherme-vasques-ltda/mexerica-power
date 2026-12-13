@@ -22,6 +22,7 @@ import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { bergaInstructions } from '@/mexerica/berga/prompt'
 import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
+import { enginePrompt } from '@/mexerica/engine/instructions'
 import {
   buildDiagramMessage,
   buildKubeContextMessage,
@@ -249,11 +250,7 @@ export async function withPageContext(
 
 /** The text appended to Claude Code's system prompt for one conversation. */
 export async function buildPreviewSystemPrompt(args: PreviewPromptArgs): Promise<string> {
-  if (args.provider === 'mexerica-engine')
-    return (
-      '[Mexerica chat v1]\n' +
-      (await loadInstructionsBlock(args.teamId, args.userId, args.sessionId))
-    )
+  if (args.provider === 'mexerica-engine') return enginePrompt(args)
   if (args.coordinationOnly) {
     const preferences = await loadInstructionsBlock(args.teamId, args.userId)
 

@@ -2,16 +2,28 @@ import { postAsAgent } from '@/lib/agent/channel-chat'
 import { isBot } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
 import { readChannelMessages } from '@/lib/agent/db/channels'
+import { nuphosToolsMcp, nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { memberChannel } from '@/lib/claude-code-preview/preview-tools/channel-members'
 import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
-import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { toolError, toolResult, usesTools } from '@/lib/mcp/protocol'
 import { chatSettingsToolModule, PROPOSE_TOOL } from '@/mexerica/chat-settings/tools'
 import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+import type { AuthVariables } from '@/middleware/auth'
 import type { ChatGrant } from './actions'
+
+export type ChatAuth = AuthVariables & { engineGrant?: ChatGrant }
+
+export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+  if (grant || ctx.agentRuntime === 'mexerica-engine') return engineChat(ctx, grant)
+
+  return usesTools(payload)
+    ? nuphosToolsMcp(ctx)
+    : { surface: nuphosToolsSurface([], ctx.agentRuntime, ctx.bergaRole), tools: {} }
+}
 
 const approval = {
   en: ['Save these bot instructions?', 'Save', 'Keep current'],

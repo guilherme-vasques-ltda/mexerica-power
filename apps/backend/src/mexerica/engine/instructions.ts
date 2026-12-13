@@ -1,8 +1,15 @@
+import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { turnGrant } from '@/mexerica/notebooks/turn'
 
 import { ENGINE } from './report'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+export async function enginePrompt(args: { teamId: string; userId: string; sessionId: string }) {
+  const block = await loadInstructionsBlock(args.teamId, args.userId, args.sessionId)
+
+  return `[Mexerica chat v1]\n${block ?? ''}`
+}
 
 // Bot DMs arrive as triggers. Reuse the signed-in post, audience and live stream checks
 // at BOTH proposal creation and card issuance, without changing the turn's origin.

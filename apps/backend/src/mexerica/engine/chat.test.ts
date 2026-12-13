@@ -3,6 +3,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { promptMeta, sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
+import { buildPreviewSystemPrompt } from '@/lib/claude-code-preview/preview-prompt'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentsIdentity } from '@/lib/test/doubles/agents-identity'
 import { useDb } from '@/lib/test/doubles/db'
@@ -269,4 +270,16 @@ test('restoring the engine without an active grant sends only conversation ident
 
   expect(access.mcpServers).toEqual([])
   expect(access.runtimeEnv).toEqual({ NUPHOS_TEAM_ID: teamId, NUPHOS_SESSION_ID: sessionId })
+})
+
+test('an empty instruction block leaves only the embedded chat marker', async () => {
+  const prompt = await buildPreviewSystemPrompt({
+    provider: ENGINE,
+    sessionId,
+    teamId: 'without-stored-instructions',
+    userId,
+    locale: 'en',
+  })
+
+  expect(prompt).toBe('[Mexerica chat v1]\n')
 })
