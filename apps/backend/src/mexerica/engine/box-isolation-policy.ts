@@ -1,0 +1,103 @@
+export const WORK = 'mexerica-work'
+export const HOST = 'mexerica-engine'
+export const PI = 'mexerica-pi'
+export const IMAGE = '/opt/mexerica-box'
+export const DATA = '/data'
+export const WORK_HOME = `${DATA}/${WORK}`
+export const HOST_HOME = `/var/lib/${HOST}`
+export const HOST_RUN = '/run/mexerica-host'
+export const HOST_SOCKET = `${HOST_RUN}/engine.sock`
+export const HOST_BUS = `${HOST_RUN}/bus`
+export const WORK_SLICE = 'mexericawork.slice'
+export const HOST_SLICE = 'mexericahost.slice'
+export const BUS = 'mexerica-box-bus.service'
+export const WORK_UNIT = 'mexerica-box-work.service'
+export const HOST_UNIT = 'mexerica-box-engine.service'
+export const PI_UNIT = 'mexerica-box-pi@.service'
+export const BLOCKS = 4 * 1024 * 1024
+export const INODES = 262_144
+
+export const LIMITS = {
+  [WORK_SLICE]: { memory: 3 * 1024 ** 3, tasks: 512 },
+  [HOST_SLICE]: { memory: 1024 ** 3, tasks: 128 },
+} as const
+
+const hardening = [
+  'NoNewPrivileges=yes',
+  'CapabilityBoundingSet=',
+  'AmbientCapabilities=',
+  'RestrictSUIDSGID=yes',
+  'RestrictNamespaces=yes',
+  'ProtectSystem=strict',
+  'ProtectKernelTunables=yes',
+  'ProtectKernelModules=yes',
+  'ProtectControlGroups=yes',
+  'PrivateDevices=yes',
+  'ProtectHome=yes',
+  'LimitCORE=0',
+  'UMask=0077',
+  'TemporaryFileSystem=/tmp:size=128M /var/tmp:size=64M /dev/shm:size=64M',
+  'InaccessiblePaths=-/run/dbus -/run/user -/run/docker.sock -/run/podman -/run/containerd',
+]
+
+function service(user: string, slice: string, command: string, extra: string[]) {
+  return [
+    '[Service]',
+    `User=${user}`,
+    `Group=${user}`,
+    `Slice=${slice}`,
+    ...hardening,
+    ...extra,
+    `ExecStart=/usr/bin/env -i PATH=/usr/bin:/bin LANG=C TMPDIR=/tmp ${command}`,
+  ].join('\n')
+}
+
+const slice = ({ memory, tasks }: { memory: number; tasks: number }) =>
+  `[Slice]\nMemoryMax=${String(memory)}\nTasksMax=${String(tasks)}\nMemorySwapMax=0`
+
+export const BOX_ISOLATION_FILES = {
+  [WORK_SLICE]: slice(LIMITS[WORK_SLICE]),
+  [HOST_SLICE]: slice(LIMITS[HOST_SLICE]),
+  [WORK_UNIT]: service(WORK, WORK_SLICE, `HOME=${WORK_HOME} ${IMAGE}/worker`, [
+    `WorkingDirectory=${WORK_HOME}`,
+    `ReadWritePaths=${WORK_HOME}`,
+    `InaccessiblePaths=-${HOST_HOME} -${HOST_RUN}`,
+  ]),
+  [BUS]: service(
+    HOST,
+    HOST_SLICE,
+    `HOME=${HOST_HOME} /usr/bin/dbus-daemon --nofork --config-file=/etc/mexerica-box/bus.conf`,
+    ['RuntimeDirectory=mexerica-host', 'RuntimeDirectoryMode=0700'],
+  ),
+  [HOST_UNIT]: [
+    '[Unit]',
+    `Requires=${BUS}`,
+    `After=${BUS}`,
+    service(
+      HOST,
+      HOST_SLICE,
+      `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} ${IMAGE}/engine-host`,
+      [`WorkingDirectory=${HOST_HOME}`, `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`],
+    ),
+  ].join('\n'),
+  [PI_UNIT]: service(PI, WORK_SLICE, `HOME=/nonexistent ${IMAGE}/pi-child %i`, [
+    `InaccessiblePaths=-${HOST_HOME} -${HOST_RUN} -${WORK_HOME}`,
+    'PrivateNetwork=yes',
+    'RestrictAddressFamilies=AF_UNIX',
+  ]),
+} as const
+
+export const BOX_BUS_CONFIG = [
+  '<busconfig>',
+  '  <type>session</type>',
+  `  <listen>unix:path=${HOST_BUS}</listen>`,
+  '  <auth>EXTERNAL</auth>',
+  '  <policy context="default"><deny user="*"/></policy>',
+  `  <policy context="default"><allow user="${HOST}"/></policy>`,
+  `  <policy user="${HOST}">`,
+  '    <allow send_destination="*"/>',
+  '    <allow receive_sender="*"/>',
+  '    <allow own="*"/>',
+  '  </policy>',
+  '</busconfig>',
+].join('\n')
