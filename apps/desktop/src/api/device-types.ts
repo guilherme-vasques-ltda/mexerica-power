@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the custom agent input adds its lines */
-import type { BoxStatus } from './box-types.ts'
+import type { BoxMode, BoxStatus } from './box-types.ts'
 import type { CustomProviderAgent, CustomProviderSaved } from './custom-provider-types.ts'
 import type { CustomAgentInput, LocalAgentProvider } from './local-agent-providers.ts'
 export type { CustomAgentInput, LocalAgentProvider }
@@ -213,6 +213,7 @@ export type AgentDeviceList = {
   canCreateBox?: boolean
   /** Boxes here go only on the team's own instabox accounts; missing on older servers. */
   boxTeamAccountOnly?: boolean
+  boxCreationMode?: BoxMode
 }
 
 export type BoxSize = { vcpus: number; memMiB: number }
