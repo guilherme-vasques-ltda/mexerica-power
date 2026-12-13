@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 
+import { RuntimeSelector } from '../../components/agent/panel/RuntimeSelector'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 
@@ -13,6 +14,7 @@ import { WhatsappPairing } from './WhatsappPairing'
 import { WhatsappSettings } from './WhatsappSettings'
 
 import type { WhatsappCapabilities, WhatsappNumber } from './contract'
+import type { RuntimeControl } from '../../components/agent/panel/RuntimeSelector'
 
 function RefusalNotice({ refusal }: { refusal: NonNullable<WhatsappNumber['turnRefusal']> }) {
   return (
@@ -21,6 +23,24 @@ function RefusalNotice({ refusal }: { refusal: NonNullable<WhatsappNumber['turnR
       <div className="space-y-0.5 text-[13px]">
         <p className="font-medium text-main">{waText.refusalTitle()}</p>
         <p className="text-secondary">{refusalText[refusal.reason]()}</p>
+      </div>
+    </div>
+  )
+}
+
+/** The number links only on a computer with Mexerica Desktop: the Bot's runtime is not one now. */
+function HostNotice({ runtime }: { runtime?: RuntimeControl }) {
+  return (
+    <div role="alert" className="flex gap-2 rounded-lg border border-line-control px-3 py-2.5">
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" strokeWidth={1.8} />
+      <div className="min-w-0 flex-1 space-y-2 text-[13px]">
+        <p className="font-medium text-main">{waText.hostMissingTitle()}</p>
+        <p className="text-secondary">{waText.hostMissingBody()}</p>
+        {runtime?.onSelect ? (
+          <RuntimeSelector {...runtime} asRow />
+        ) : (
+          <p className="text-secondary">{waText.hostMissingWhere()}</p>
+        )}
       </div>
     </div>
   )
@@ -58,10 +78,13 @@ export function WhatsappView({
   teamId,
   bot,
   capabilities,
+  runtime,
 }: {
   teamId: string
   bot: string
   capabilities: WhatsappCapabilities
+  /** The owner's control of the Bot's runtime, to move it to a computer with the Desktop. */
+  runtime?: RuntimeControl
 }) {
   const read = useWhatsappNumber(teamId, bot, true)
   const number = read.data
@@ -72,6 +95,7 @@ export function WhatsappView({
     return <ReadFailed text={waText.numberFailed()} onRetry={() => void read.refetch()} />
   if (!number) return null
   const linked = isLinked(number)
+  const hostMissing = capabilities.host === true && number.hostReady === false && !linked
 
   return (
     <div className="space-y-4 px-4 py-3">
@@ -112,7 +136,8 @@ export function WhatsappView({
             </div>
           )}
           {capabilities.host && <p className="text-xs text-secondary">{waText.hostBridgeNote()}</p>}
-          {!linked && (
+          {hostMissing && <HostNotice runtime={runtime} />}
+          {!linked && !hostMissing && (
             <WhatsappPairing
               teamId={teamId}
               bot={bot}

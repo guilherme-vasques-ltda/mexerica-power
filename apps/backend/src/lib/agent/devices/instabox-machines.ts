@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The instabox calls the provider makes without keeping a Sandbox object, as plain
 // functions so a test can stand them in (the SDK exports a class, which the
 // shared doubles cannot wrap).
 
 import { DEFAULT_API_URL, Sandbox } from '@insforge/instabox-sdk'
+
+import { confirmMachineDelete } from '@/mexerica/instabox-confirm-delete'
 
 import type { ConnectionOptions } from '@insforge/instabox-sdk'
 
@@ -16,7 +19,10 @@ export async function listMachines(
 
 /** Deletes the machine and its disks. */
 export async function killMachine(conn: ConnectionOptions, sandboxId: string): Promise<void> {
-  await Sandbox.kill(sandboxId, conn)
+  await Sandbox.kill(sandboxId, {
+    ...conn,
+    fetch: confirmMachineDelete(conn.fetch ?? fetch, sandboxId),
+  })
 }
 
 /** The machine's state as instabox reports it, without waking a paused one. */

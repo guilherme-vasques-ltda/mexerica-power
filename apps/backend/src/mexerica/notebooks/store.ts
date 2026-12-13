@@ -47,16 +47,11 @@ export type NotebookEntry = Pick<
   version: number
   purged?: boolean
   hybridVector?: HybridVector
-  /** A project's notebook (MEP-501): who reads it follows the project, not a reader snapshot. */
+  /** A project's notebook (MEP-501), read by the project; "me" is sealed by the author's device. */
   audience?: 'project' | 'me'
   projectId?: string
-  /** A "só eu" note (MEP-501): AES-256-GCM on the author's device; `text` stays empty. */
   sealed?: true
-  ciphertext?: string
-  nonce?: string
-  keyId?: string
-  alg?: string
-}
+} & Partial<Record<'ciphertext' | 'nonce' | 'keyId' | 'alg', string>>
 
 export const entries = () => db().collection<NotebookEntry>('mexerica_notebook_entries')
 let ready: Promise<unknown> | undefined

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, generateKeyPairSync, verify } from 'node:crypto'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -424,4 +424,16 @@ test('the WhatsApp bridge component is published under its pinned version', () =
     () => whatsappBridgePin('export const WHATSAPP_BRIDGE_VERSION = "0.1.0"\n'),
     /cannot read/u,
   )
+})
+
+test('the WhatsApp bridge pin is read from the app source as formatted', () => {
+  const source = readFileSync(
+    new URL('../../electron/mexerica/whatsapp-bridge-component.ts', import.meta.url),
+    'utf8',
+  )
+  const pin = whatsappBridgePin(source)
+
+  assert.match(pin.version, /^\d+\.\d+\.\d+$/u)
+  assert.match(pin.hostSha256, /^[a-f0-9]{64}$/u)
+  assert.match(pin.licenseSha256, /^[a-f0-9]{64}$/u)
 })
