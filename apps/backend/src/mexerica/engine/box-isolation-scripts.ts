@@ -13,6 +13,7 @@ import {
   WORK_HOME,
 } from './box-isolation-policy'
 import { runDenialProbes, socketLayout } from './box-proof-probes'
+import { liveRuntimeProof } from './box-proof-runtime'
 import {
   loadedStorageLimits,
   noWorkLogin,
@@ -180,7 +181,7 @@ const accounts = [
   `[[ $(printf '%s\\n' "$(id -u ${WORK})" "$(id -u ${HOST})" "$(id -u ${PI})" | sort -u | wc -l) == 3 ]]`,
 ]
 
-export function proofCommand(artifacts: BoxIsolationArtifacts) {
+export function proofCommand(artifacts: BoxIsolationArtifacts, live = false) {
   return script([
     ...preflight,
     ...artifactChecks(artifacts),
@@ -204,6 +205,7 @@ export function proofCommand(artifacts: BoxIsolationArtifacts) {
     ...socketLayout,
     ...secretServiceCheck,
     ...runDenialProbes,
+    ...(live ? liveRuntimeProof : []),
     ...volumeLayout,
     `printf '%s\\n' "$volume_uuid" | cmp -s - ${MARKER}`,
     ...volumeReceipt(artifacts),
