@@ -7,6 +7,7 @@ import { requestQuestion } from '../../components/agent/panel/replyTarget.ts'
 
 import {
   existingVaultItem,
+  vaultIsOn,
   savesToVault,
   vaultSavedReply,
   vaultSaveTarget,
@@ -67,4 +68,19 @@ test('a name the Vault already holds is found, so the card warns and offers Repl
   assert.equal(existingVaultItem([item], 'BOAT_API_KEY'), item)
   assert.equal(existingVaultItem([item], 'OTHER_KEY'), undefined)
   assert.equal(existingVaultItem([], 'BOAT_API_KEY'), undefined)
+})
+
+test('the card knows the Vault is off on this computer, and waits to know before saying so', () => {
+  const device = (state: 'pending' | 'enrolled') => ({
+    id: 'mac',
+    name: 'Mac',
+    state,
+    fingerprint: 'F',
+  })
+
+  assert.equal(vaultIsOn(undefined), undefined)
+  assert.equal(vaultIsOn({ thisDeviceId: null, devices: [] }), false)
+  assert.equal(vaultIsOn({ thisDeviceId: 'mac', devices: [device('pending')] }), false)
+  assert.equal(vaultIsOn({ thisDeviceId: 'mac', devices: [device('enrolled')] }), true)
+  assert.equal(vaultIsOn({ thisDeviceId: 'other', devices: [device('enrolled')] }), false)
 })
