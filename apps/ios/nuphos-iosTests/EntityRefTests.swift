@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Testing
 @testable import nuphos_ios
@@ -20,6 +21,12 @@ enum EntityRefTests {
         #expect(EntityRef(part: part(["type": "entity-ref", "kind": "todo", "id": "t1"])) == EntityRef(kind: .todo, id: "t1"))
         #expect(EntityRef(part: part(["type": "entity-ref", "kind": "board", "id": "b1"])) == nil)
         #expect(EntityRef(part: part(["type": "text", "kind": "todo", "id": "t1"])) == nil)
+        for id in ["", "with space", "a/b", "a?b", String(repeating: "a", count: 101)] {
+            #expect(EntityRef(part: part(["type": "entity-ref", "kind": "todo", "id": id])) == nil)
+        }
+        let id = "t_-" + String(repeating: "a", count: 97)
+        let ref = EntityRef(part: part(["type": "entity-ref", "kind": "todo", "id": id]))
+        #expect(ref?.url.absoluteString == "nuphos://todo/\(id)")
     }
 
     private static func readsChipLinks() {

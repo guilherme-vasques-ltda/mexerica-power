@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// A live Nuphos object a post names (#6602): a to-do, Trigger, Inbox card, or Bot or Task.
@@ -13,7 +14,8 @@ struct EntityRef: Hashable, Sendable {
     init?(part: JSONValue) {
         guard part["type"]?.stringValue == "entity-ref",
               let kind = part["kind"]?.stringValue.flatMap(Kind.init(rawValue:)),
-              let id = part["id"]?.stringValue else { return nil }
+              let id = part["id"]?.stringValue,
+              id.wholeMatch(of: Self.id) != nil else { return nil }
         self.init(kind: kind, id: id)
     }
 
