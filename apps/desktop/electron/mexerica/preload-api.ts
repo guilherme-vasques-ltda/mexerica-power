@@ -7,7 +7,7 @@ import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
 import { pluginsPreloadApi } from './plugins-preload'
-import { privateRoomPreloadApi } from './private-room-preload'
+import { sealedPreloadApi } from './sealed-preload'
 import { projectsPreloadApi } from './projects-preload'
 import { storagePreloadApi } from './storage-preload'
 
@@ -266,7 +266,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('agent:mexericaDeviceAppsOpenSettings', app),
     ...deviceAppsPreloadApi,
     ...whatsappPreloadApi(),
-    ...privateRoomPreloadApi,
+    ...sealedPreloadApi,
     ...engineUpdatesPreloadApi,
   }
 }

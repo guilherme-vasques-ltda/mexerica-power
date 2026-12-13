@@ -43,7 +43,7 @@ import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
-import type { PrivateRoomWindowApi } from './private-room/contract'
+import type { SealedWindowApi } from './sealed-window-api'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
@@ -72,7 +72,7 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = PrivateRoomWindowApi & StorageWindowApi & MexericaBridge
+export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
 
 type MexericaBridge = import('./engine/contract').EngineApi & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
