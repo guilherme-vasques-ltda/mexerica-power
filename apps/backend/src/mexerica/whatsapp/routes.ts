@@ -144,10 +144,9 @@ export function createMexericaWhatsappRoutes(
   app.get('/:teamId/bots/:botId', async (c) => {
     const { teamId, botId, userId } = await owned(c)
     const view = numberView(await deps.numbers.get(botId))
+    const hostReady = await deps.hostReady?.({ botId, ownerId: userId, teamId })
 
-    if (!deps.hostReady) return c.json(view)
-
-    return c.json({ ...view, hostReady: await deps.hostReady({ botId, ownerId: userId, teamId }) })
+    return c.json(hostReady === undefined ? view : { ...view, hostReady })
   })
 
   app.post('/:teamId/bots/:botId/risk', zv('json', riskBody), async (c) => {
