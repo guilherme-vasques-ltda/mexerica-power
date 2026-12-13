@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:acadac9e815b38f301f68406f9e6ed174983d94f2de8126756b2ce36559847bd",
+  "pageVersion": "sha256:abe536815cbc44fbbd5236c5708c0db435bb20873a1256173cecdf82119bdd94",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -96,7 +96,7 @@
     },
     {
       "id": "claim_b1b74dae795d5587092a61009bafa8b8",
-      "statement": "The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory), Drive items and comments, private rooms, and BERGA's briefs and autonomy controls. The backend owns visibility and persistence. When adding team or account data, check the export and deletion registry as well as normal request handlers. The management area has separate access checks, session and usage views, and an audit trail for reads. Do not infer management access from ordinary team membership.",
+      "statement": "The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory), Drive items and comments, private rooms, and Berga's briefs and autonomy controls. The backend owns visibility and persistence. When adding team or account data, check the export and deletion registry as well as normal request handlers. The management area has separate access checks, session and usage views, and an audit trail for reads. Do not infer management access from ordinary team membership.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/drive/access.ts",
@@ -138,11 +138,11 @@
     },
     {
       "id": "claim_62b7fd4c7cb85cd628299033abb3cc55",
-      "statement": "Desktop exposes manual stalled-task checks when BERGA advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
+      "statement": "Desktop exposes manual stalled-task checks when Berga advertises autopilot v1. Classification is tool-free and limited to eligible private tasks; proposals are not sent automatically.",
       "evidence": [
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:f60c3b8e8d661ddefb89d3f02c06061e712c0ba66b094737314016fb76d060d1"
+          "version": "repo-file-v1:sha256:dbdb6dc841f9e41c147556adeafe5c2864545b2b0aee73ca7b9e15193e943a04"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
@@ -173,6 +173,28 @@
         {
           "resource": "repo://apps/desktop/electron/auth/passkey.ts",
           "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
+        }
+      ]
+    },
+    {
+      "id": "claim_6788d4954f7673e368f0cb7847325a15",
+      "statement": "The chat title and sender use Berga. Startup renames only matching legacy Berga titles through the identity index.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/identity.ts",
+          "version": "repo-file-v1:sha256:3fb64a8fd1cabfdaa23144699e412b115a09ddcfe727ea1b037eca6dc313260b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts",
+          "version": "repo-file-v1:sha256:dbb8024ab70be38c6fd3562cf5518ac974f89f76f518635e31acb1005214a1fb"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/name.test.ts",
+          "version": "repo-file-v1:sha256:4b52ff8a8fdcc618c62ac2967e5a11223ff60ee7f36a50921bebf93e1d5b4c41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/name.ts",
+          "version": "repo-file-v1:sha256:bd79084cb1e3002b7be6ee562a9fcd0d4770d334e1552069c8880ec2a07d2ae1"
         }
       ]
     }
