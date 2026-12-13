@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:38183e292f52ad1b947101b8f553c89f1d4955e363e190d386b1f8f306bcb0fc",
+  "pageVersion": "sha256:f1e4212d2a9dfbc6249956a326620348c17ddb912c0048e6d001536228a47da6",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -87,6 +87,24 @@
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
           "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
+        }
+      ]
+    },
+    {
+      "id": "claim_9f816cdba3d8b79faee09340cd308142",
+      "statement": "The typed Vault end-to-end walk covers edits, clipboard clearing and device removal. The profile path is logged only under the test harness.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/e2e/run-vault-entries.ts",
+          "version": "repo-file-v1:sha256:0c62bab04a9fd9788a85f16419c4b8277ea0f1d703f8c0e5be70fb2e15d43c94"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts",
+          "version": "repo-file-v1:sha256:1f2d7bb3b619fc54be5c909060907eeae846e02cf53ad7ec24e40b0b51d013b1"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.test.ts",
+          "version": "repo-file-v1:sha256:d601459c21000c79a4713bd5181d3884e5ce535dfab2870c1c7217d83f05b6d1"
         }
       ]
     }

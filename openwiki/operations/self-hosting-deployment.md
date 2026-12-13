@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/config/mexerica-vault-entries.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-60009d5ae27ad444cdb3baa7
+    resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
     resource: repo://deploy/compose/README.md
   - id: openwiki-source-e90c01a336ac6b199c016e6b
@@ -152,7 +154,8 @@ checks that both lists are present in the deployment recipe.
 
 `MEXERICA_VAULT_ENTRIES` defaults to false. Enabling it exposes the
 [typed entry API](../backend/data-model-and-persistence.md#typed-entries);
-it does not migrate legacy items or by itself enable a client interface.
+compatible Desktop clients then show the entry screens in Settings → Vault.
+Legacy items are not migrated automatically.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
