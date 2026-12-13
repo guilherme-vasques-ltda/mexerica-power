@@ -14,7 +14,11 @@ import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { detachBoxVaultDevice } from '@/mexerica/box-vault'
-import { startIsolatedBox, suspendEngine } from '@/mexerica/engine/box-lifecycle'
+import {
+  quiesceIsolatedBox,
+  startIsolatedBox,
+  withIsolatedBoxTransition,
+} from '@/mexerica/engine/box-lifecycle'
 import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import { boxConnection } from './box-instabox-account'
@@ -40,6 +44,7 @@ import { getAgentDevice } from './store'
 import type { createBox } from './box-instabox-create'
 import type { BoxState } from './box-instabox-state'
 import type { AgentDevice, AgentDeviceBox } from './store'
+import type { BoxTransition } from '@/mexerica/engine/box-lifecycle'
 
 export { boxBackendUrl, boxesAvailable, boxesReachable } from './box-instabox-client'
 export { createBox } from './box-instabox-create'
@@ -95,7 +100,7 @@ export function healBox(userId: string, deviceId: string): void {
 
   if (now - (lastHeal.get(deviceId) ?? 0) < 60_000) return
   lastHeal.set(deviceId, now)
-  void resumeBox(userId, deviceId).catch((error: unknown) => {
+  void resumeBox(userId, deviceId, AGENT_COMMAND, 'automatic').catch((error: unknown) => {
     if (error instanceof AppError && error.code === 'box_updating') return // starts on its own
     logError('agent.box.heal_failed', error, { user_id: userId, device_id: deviceId })
   })
@@ -104,20 +109,38 @@ export function healBox(userId: string, deviceId: string): void {
 export async function pauseBox(userId: string, deviceId: string): Promise<AgentDevice> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)
+  const isolated = device.box.credentialScope === 'engine-restricted'
 
-  try {
-    const sandbox = await Sandbox.connect(sandboxId, {
-      ...(await boxConnection(device.box, QUICK_TIMEOUT_MS)),
-      resume: false,
-    })
+  const pause = async (lease?: BoxTransition) => {
+    let pauseIssued = false
 
-    await suspendEngine(device)
-    await sandbox.pause()
-  } catch (error) {
-    // A pause that outlives the wait goes on: instabox finishes saving it on its own.
-    if (!(error instanceof InstaboxError && error.code === 'operation_timeout'))
-      throw unavailable('Could not pause the computer', error)
+    try {
+      await lease?.check()
+      const sandbox = await Sandbox.connect(sandboxId, {
+        ...(await boxConnection(device.box, QUICK_TIMEOUT_MS)),
+        resume: false,
+      })
+
+      if (lease) {
+        await lease.check()
+        await quiesceIsolatedBox(device, sandbox)
+        await lease.check()
+      }
+      pauseIssued = true
+      await sandbox.pause()
+    } catch (error) {
+      // A pause that outlives the wait goes on: instabox finishes saving it on its own.
+      if (!(
+        (!isolated || pauseIssued) &&
+        error instanceof InstaboxError &&
+        error.code === 'operation_timeout'
+      ))
+        throw unavailable('Could not pause the computer', error)
+    }
   }
+
+  if (isolated) await withIsolatedBoxTransition(device, 'pause', pause)
+  else await pause()
   await clearBoxUpdateStarted(userId, deviceId)
 
   return device
@@ -127,26 +150,31 @@ export async function pauseBox(userId: string, deviceId: string): Promise<AgentD
  * Resumes the machine and makes sure the host runs: a machine resumed from a stop has lost
  * its processes. An update runs BOX_UPDATE_COMMAND, which restarts the host on the newest CLI.
  */
-export async function resumeBox(userId: string, deviceId: string, command = AGENT_COMMAND) {
+export async function resumeBox(
+  userId: string,
+  deviceId: string,
+  command = AGENT_COMMAND,
+  origin: 'requested' | 'automatic' = 'requested',
+) {
   requireBoxesAvailable(command === AGENT_COMMAND ? boxesReachable() : boxesAvailable())
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)
   const isolated = device.box.credentialScope === 'engine-restricted'
 
+  if (isolated && origin === 'automatic') return device
   if (isolated && command !== AGENT_COMMAND)
     throw new AppError(
       409,
       'box_maintenance_required',
       'This computer requires isolated maintenance',
     )
-  if (isolated) await suspendEngine(device)
-
   // Starting the host mid-update would run the old CLI while the new one installs.
   if (command === AGENT_COMMAND && boxUpdatingSince(device))
     throw new AppError(409, 'box_updating', 'The computer is updating and starts again on its own.')
   const url = requireBackendUrl()
 
-  try {
+  const resume = async (lease?: BoxTransition) => {
+    await lease?.check()
     // Resume, wake and heal all start a machine, so they count against the team's limit.
     const sandbox = await startBox(device.box, { sandboxId }, async () =>
       Sandbox.connect(sandboxId, {
@@ -155,15 +183,19 @@ export async function resumeBox(userId: string, deviceId: string, command = AGEN
       }),
     )
 
-    if (isolated) {
-      await startIsolatedBox(device, sandbox, url, 'resume')
+    if (lease) {
+      await lease.check()
+      await startIsolatedBox(device, sandbox, url, 'resume', lease)
+    } else
+      await sandbox.commands.run(command, {
+        envs: { ...downloadEnv(), NUPHOS_API_URL: url },
+        background: true,
+      })
+  }
 
-      return device
-    }
-    await sandbox.commands.run(command, {
-      envs: { ...downloadEnv(), NUPHOS_API_URL: url },
-      background: true,
-    })
+  try {
+    if (isolated) await withIsolatedBoxTransition(device, 'resume', resume)
+    else await resume()
   } catch (error) {
     if (error instanceof AppError) throw error
     throw unavailable('Could not resume the computer', error)
@@ -256,9 +288,9 @@ export async function wakeBox(userId: string, deviceId: string): Promise<boolean
   if (await isDevicePresent(userId, deviceId)) return true
   const device = await getAgentDevice(userId, deviceId)
 
-  if (!device?.box?.sandboxId) return false
+  if (!device?.box?.sandboxId || device.box.credentialScope === 'engine-restricted') return false
   requireBoxesAvailable(boxesReachable())
-  if (!boxUpdatingSince(device)) await resumeBox(userId, deviceId)
+  if (!boxUpdatingSince(device)) await resumeBox(userId, deviceId, AGENT_COMMAND, 'automatic')
 
   return waitForPresence(userId, deviceId, WAKE_TIMEOUT_MS)
 }
