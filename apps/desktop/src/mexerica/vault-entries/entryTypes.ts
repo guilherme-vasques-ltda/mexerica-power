@@ -42,8 +42,8 @@ export const ENTRY_FIELDS: Record<EntryType, readonly FieldShown[]> = {
   note: [f('text', true, 'multiline', true)],
 }
 
-/** The types a person creates here; a document waits for its file (fatia 4). */
-export const CREATABLE: EntryType[] = ['site', 'api_key', 'login', 'identity', 'note']
+/** The types a person creates here. */
+export const CREATABLE: EntryType[] = ['site', 'api_key', 'login', 'document', 'identity', 'note']
 
 export function typeLabel(type: EntryType): string {
   switch (type) {
@@ -83,6 +83,7 @@ export function fieldLabel(id: string): string {
     workPhone: t('Work phone'),
     mainPhone: t('Main phone'),
     text: t('Text'),
+    file: t('File'),
     title: t('Title'),
     alias: t('Name for Bots'),
   }
@@ -108,6 +109,8 @@ export function errorText(code: string): string {
       return t('Use a phone number.')
     case 'too_large':
       return t('This entry is too large.')
+    case 'invalid_file':
+      return t('Choose the file again.')
     default:
       return t('Check this field.')
   }

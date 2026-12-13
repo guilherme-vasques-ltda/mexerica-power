@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { openPart, sealPart } from './seal.ts'
+import { openFile, openPart, sealFile, sealPart } from './seal.ts'
 
 import type { Purpose } from './seal.ts'
 
@@ -15,6 +15,7 @@ const vectors = JSON.parse(
   userId: string
   id: string
   parts: Part[]
+  file: { fileKey: string; object: string; plain: string; sealed: string }
 }
 const key = Buffer.from(vectors.entryKey, 'hex')
 const nonce = Buffer.from(vectors.nonce, 'hex')
@@ -46,5 +47,17 @@ test('the id in capitals opens nothing: every client seals with the lowercase id
       part.revision,
       part.sealed,
     ),
+  )
+})
+
+test('the pinned bytes of a document file', () => {
+  const { fileKey, object, plain, sealed } = vectors.file
+  const bound = { userId: vectors.userId, object }
+  const key = Buffer.from(fileKey, 'hex')
+
+  assert.equal(sealFile(key, bound, Buffer.from(plain), nonce).toString('base64'), sealed)
+  assert.equal(openFile(key, bound, Buffer.from(sealed, 'base64')).toString('utf8'), plain)
+  assert.throws(() =>
+    openFile(key, { ...bound, object: object.toUpperCase() }, Buffer.from(sealed, 'base64')),
   )
 })

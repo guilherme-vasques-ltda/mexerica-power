@@ -13,4 +13,6 @@ export const vaultEntriesPreloadApi: VaultEntriesWindowApi = {
   vaultEntryRemove: (id, revision) => ipcRenderer.invoke('vaultEntries:remove', id, revision),
   vaultEntryFromLegacy: (name, title) => ipcRenderer.invoke('vaultEntries:fromLegacy', name, title),
   vaultEntriesRotate: () => ipcRenderer.invoke('vaultEntries:rotate'),
+  vaultEntryPickFile: () => ipcRenderer.invoke('vaultEntries:pickFile'),
+  vaultEntrySaveFileCopy: (id) => ipcRenderer.invoke('vaultEntries:saveFileCopy', id),
 }

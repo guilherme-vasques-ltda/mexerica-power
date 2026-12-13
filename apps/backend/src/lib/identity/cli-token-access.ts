@@ -63,7 +63,7 @@ const AGENT_DENIED: [RegExp, RegExp][] = [
   // or overwrite what only the person's devices can open. Reading returns ciphertext only.
   [/^(POST|PUT|PATCH|DELETE)$/, /^\/vault\/(devices|items)(\/|$)/],
   // Typed Vault entries are the person's alone, reads included (MEP-561).
-  [/./, /^\/mexerica-vault\/entries(\/|$)/],
+  [/./, /^\/mexerica-vault\/(entries|files)(\/|$)/],
 ]
 
 /**

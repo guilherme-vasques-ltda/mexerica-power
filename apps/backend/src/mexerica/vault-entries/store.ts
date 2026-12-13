@@ -8,6 +8,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { MAX_ITEMS, devices, distinctWithin, exclusive, items } from '@/lib/vault'
 
+import { attachEntryFiles, checkEntryFiles, dropEntryFiles } from './files'
 import { countVaultHoldings } from './legacy-link'
 
 import type { VaultKey } from '@/lib/vault'
@@ -44,7 +45,7 @@ export function entryView(doc: VaultEntryDoc) {
   }
 }
 
-const changed = () => {
+const changed: () => never = () => {
   throw new AppError(409, 'vault_entry_changed', 'The entry changed since it was read')
 }
 
@@ -78,6 +79,8 @@ export type EntryWrite = {
   body: string
   keys: VaultKey[]
   revision: number | null
+  /** The ids of the sealed files the body names; the server attaches them to the entry. */
+  files?: string[]
 }
 
 /**
@@ -103,6 +106,7 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
     if (current && current.userId !== userId)
       throw new AppError(404, 'not_found', 'Entry not found')
     if ((current?.revision ?? null) !== write.revision) changed()
+    await checkEntryFiles(userId, id, write.files ?? [])
     if (!current) {
       const held = await countVaultHoldings(userId, items())
 
@@ -127,11 +131,15 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
         { returnDocument: 'after' },
       )
 
-      return entryView(done ?? changed())
+      if (!done) changed()
+      await attachEntryFiles(userId, id, write.files ?? [])
+
+      return entryView(done)
     }
     const doc: VaultEntryDoc = { _id: id, userId, ...fields, createdAt: now, updatedAt: now }
 
     await entries().insertOne(doc)
+    await attachEntryFiles(userId, id, write.files ?? [])
 
     return entryView(doc)
   })
@@ -145,6 +153,7 @@ export function deleteVaultEntry(userId: string, id: string, revision: number): 
     if (!current) throw new AppError(404, 'not_found', 'Entry not found')
     if (current.revision !== revision) changed()
     await entries().deleteOne({ _id: id, userId, revision })
+    await dropEntryFiles(userId, id)
   })
 }
 
