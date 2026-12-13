@@ -7,13 +7,15 @@ import { config } from '@/config'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
-import * as readers from '@/mexerica/vault-readers'
+import * as vault from '@/mexerica/vault-readers'
+import * as departures from '@/mexerica/team-data/origin/box-departures'
 
 import { destroyBox } from './box-instabox'
 
 import type { AgentDevice } from './store'
 
 const box = {
+  userId: 'u1',
   deviceId: 'd1',
   box: {
     provider: 'instabox',
@@ -29,16 +31,19 @@ const installAccount = useBoxInstaboxAccount({})
 useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 
 const saved = config.box.instabox
-let guard: ReturnType<typeof spyOn<typeof readers, 'protectBox'>>
+let detach: ReturnType<typeof spyOn<typeof vault, 'protectBox'>>
+let keep: ReturnType<typeof spyOn<typeof departures, 'keepBoxDeparture'>>
 
 beforeEach(() => {
-  guard = spyOn(readers, 'protectBox').mockResolvedValue(undefined)
   config.box.instabox = { apiKey: 'test' }
+  detach = spyOn(vault, 'protectBox').mockResolvedValue(undefined)
+  keep = spyOn(departures, 'keepBoxDeparture').mockResolvedValue(true)
 })
 
 afterEach(() => {
-  guard.mockRestore()
   config.box.instabox = saved
+  detach.mockRestore()
+  keep.mockRestore()
 })
 
 test('a machine instabox will not kill never keeps its computer from being deleted', async () => {
