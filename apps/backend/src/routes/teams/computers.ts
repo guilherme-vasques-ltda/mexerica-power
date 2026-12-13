@@ -1,7 +1,6 @@
 import { z } from 'zod'
 
 import { revokeTeamStreams } from '@/lib/agent/devices/box-access'
-import { dropDeviceShareApprovals } from '@/lib/agent/devices/local-share-store'
 import { dropDeviceShareTrusts } from '@/lib/agent/devices/local-share-trust'
 import { removeTeamGrant } from '@/lib/agent/devices/owner-grants'
 import { getAgentDevice, listDevicesGrantedInTeam } from '@/lib/agent/devices/store'
@@ -61,7 +60,6 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
 
         if (!existing || existing.box)
           throw new AppError(404, 'device_not_found', 'Device is not available')
-        await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
         await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
         await revokeTeamStreams([existing], teamId)
 
@@ -71,7 +69,6 @@ export function registerTeamComputerRoutes(teamScoped: Hono<{ Variables: TeamAut
       const by = { actorUserId: c.get('userId'), via: 'admin_remove' as const }
 
       await removeTeamGrant(teamId, ownerUserId, deviceId, by)
-      await dropDeviceShareApprovals(ownerUserId, deviceId, teamId)
       await dropDeviceShareTrusts(ownerUserId, deviceId, teamId)
       await revokeTeamStreams([device], teamId)
       // A person who left has no one to tell; one still here hears their computer was removed.

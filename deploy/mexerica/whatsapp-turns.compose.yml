@@ -1,9 +1,12 @@
-# Turnos do bot acordado pelo WhatsApp. Opcional: so entra depois do
-# whatsapp.compose.yml, quando os turnos forem ligados:
+# Turnos do bot acordado pelo WhatsApp. Opcional: so entra quando os turnos forem
+# ligados. No modo host (MEXERICA_WHATSAPP_HOST=true) vai sozinho depois do override,
+# sem o whatsapp.compose.yml:
 #
 #   cd deploy/compose
 #   docker compose -f docker-compose.yml -f docker-compose.override.yml \
-#     -f ../mexerica/whatsapp.compose.yml -f ../mexerica/whatsapp-turns.compose.yml up -d
+#     -f ../mexerica/whatsapp-turns.compose.yml up -d
+#
+# Com a ponte do servidor, entra depois do whatsapp.compose.yml.
 #
 # O turno roda no runtime Claude Code do proprio bot, com a conta em que esse
 # runtime esta conectado: a mesma IA que o bot ja usa nas outras conversas. Nao
@@ -13,7 +16,9 @@
 #
 # - MCP do turno: o runtime do bot chega a este servidor pelo endereco publico
 #   https:// de /mexerica-whatsapp-turn/mcp, com a credencial curta de cada turno.
-#   O runtime do bot e alcancado so por wss://. Nada de http ou ws entre hosts.
+#   O runtime do bot e alcancado por wss:// ou, no computador do bot, pelo tunel
+#   que esse computador mantem aberto. Nada de http ou ws entre hosts. No
+#   computador, o Desktop precisa trazer o perfil de turno no runtime local.
 # - A variante restrita claude-code-whatsapp (digest
 #   sha256:07ebffa7373330ff1f8a815228e6c0b5a987a34c47fc4dfd225bc2da5671dbdb)
 #   fica publicada e guardada, sem uso.
@@ -22,6 +27,8 @@
 #   vivo no servidor.
 #
 # No .env (veja env.exemplo):
+# - MEXERICA_WHATSAPP_SESSION_KEY: obrigatoria aqui; assina a credencial curta de
+#   cada turno. Gere com openssl rand -hex 32, sem imprimir nem colar em log.
 # - MEXERICA_WHATSAPP_MCP_URL: endereco publico https:// do MCP do turno.
 # - MEXERICA_WHATSAPP_TURN_TEAMS: piloto. Ids das equipes, separados por virgula,
 #   cujos bots rodam o turno mesmo com a linha abaixo desligada. Vazio = nenhuma.
@@ -31,3 +38,4 @@ services:
       MEXERICA_WHATSAPP_RUN_TURNS: 'false'
       MEXERICA_WHATSAPP_TURN_TEAMS: ${MEXERICA_WHATSAPP_TURN_TEAMS:-}
       MEXERICA_WHATSAPP_MCP_URL: ${MEXERICA_WHATSAPP_MCP_URL:?defina MEXERICA_WHATSAPP_MCP_URL no .env}
+      MEXERICA_WHATSAPP_SESSION_KEY: ${MEXERICA_WHATSAPP_SESSION_KEY:?defina MEXERICA_WHATSAPP_SESSION_KEY no .env}
