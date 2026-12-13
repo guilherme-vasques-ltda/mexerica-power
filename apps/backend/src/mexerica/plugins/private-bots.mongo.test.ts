@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -10,7 +11,10 @@ import { addChannelAgent } from '@/lib/agent/db/bot-membership'
 import { inviteConversationParticipants, setGeneralAccess } from '@/lib/agent/db/participants'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
 import { addUserToTeam } from '@/lib/identity/teams'
+import { teamInvitations } from '@/models'
+import { registerTeamInvitationRoutes } from '@/routes/teams/invitations'
 import { teams, users } from '@/lib/identity/shared'
 import { bringExternalChatBot } from '@/lib/slack/external-chats'
 import { bindSlackAgentThread } from '@/lib/slack/agent-bot/thread-binding'
@@ -274,6 +278,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().updateOne({ sessionId: room }, { $set: { archivedAt: now } })
       expect(await teamWideMarkedRooms(t.teamId)).toHaveLength(0)
       expect(await addUserToTeam(t.teamId, newcomer.toHexString())).toBe(true)
+    })
+
+    test('the invitation is refused when it is sent, saying what to do', async () => {
+      const t = await setup()
+      const room = await t.room({ agentSessionIds: [await t.bot(true)], generalAccess: 'reply' })
+      const app = new Hono()
+
+      app.onError(errorHandler)
+      app.use(async (c, next) => {
+        c.set('teamId' as never, t.teamId as never)
+        c.set('teamRole' as never, 'ADMINISTRATOR' as never)
+        c.set('userId' as never, t.owner as never)
+        c.set('team' as never, { name: 'Plugins' } as never)
+        await next()
+      })
+      registerTeamInvitationRoutes(app as never)
+      const invite = () =>
+        app.request('/invitations', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ inviteeEmail: `${randomUUID()}@example.com` }),
+        })
+      const refused = await invite()
+
+      expect(refused.status).toBe(409)
+      expect(JSON.stringify(await refused.json())).toContain('plugin_team_invite_blocked')
+      expect(await teamInvitations().countDocuments({ teamId: new ObjectId(t.teamId) })).toBe(0)
+      await agentConversations().updateOne({ sessionId: room }, { $set: { generalAccess: 'none' } })
+      expect((await invite()).status).toBeLessThan(300)
+      await teamInvitations().deleteMany({ teamId: new ObjectId(t.teamId) })
     })
   },
 )

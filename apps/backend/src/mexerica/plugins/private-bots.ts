@@ -215,6 +215,17 @@ const NOTICE = {
   },
 }
 
+/** Before an invitation goes out: say now what the invitee would run into on accepting. */
+export async function guardTeamInvite(teamId: string) {
+  if (!pluginsOn()) return
+  if ((await teamWideMarkedRooms(teamId)).length)
+    throw new AppError(
+      409,
+      'plugin_team_invite_blocked',
+      'Rooms open to the whole team have a Bot that read Mexerica Plugins data, so a new member could not join. Before inviting, limit those rooms to invited people, or remove that Bot from them.',
+    )
+}
+
 /** Before a new member joins: refuse while a team-wide room holds a marked Bot, and tell the owner. */
 export async function guardTeamJoin(teamId: string) {
   if (!pluginsOn()) return
