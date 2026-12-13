@@ -26,7 +26,7 @@ import { canEditMessage } from './messageEdit'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { useQueuedShareApproval } from './queuedShareApproval'
+import { useSignInHold } from './useSignInHold'
 import { cardReplyId } from './replyTarget'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
@@ -75,8 +75,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     conversationCredentialSelector,
     visibleConversationCredentialSelector,
   } = c
-  const { runtimeControl: conversationControl } = useConversationRuntimeControl(c)
-  const { runtimeControl, queuedApproval } = useQueuedShareApproval(conversationControl, activeTab)
+  const { runtimeControl } = useConversationRuntimeControl(c)
+  const signInHold = useSignInHold(activeTab)
   const readOnlyNotice = useViewOnlyNotice(c)
   const questions = c.openQuestions
   const [composer, setComposer] = useState<HTMLDivElement | null>(null)
@@ -184,7 +184,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       sessionId={shown.sessionId}
       teamId={teamId}
       items={waiting}
-      approval={queuedApproval ?? usageHold}
+      approval={signInHold ?? usageHold}
       canSteer={runtimeAllows(shown.runtimeState, 'steer')}
       onRemove={(queuedId) => void removeQueued(shown.id, queuedId)}
       onMoveUp={(queuedId) => void moveQueuedUp(shown.id, queuedId)}

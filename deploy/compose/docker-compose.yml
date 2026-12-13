@@ -155,6 +155,8 @@ services:
       ATLAS_REDIS_ENABLED: 'false'
       MEXERICA_BACKEND_URL: http://backend:3000
       NUPHOS_BACKEND_URL: http://backend:3000
+      # Where agents on computers outside this network reach Mexerica tools: https, or http://localhost on this machine. Unset, they run without Mexerica tools.
+      MEXERICA_PUBLIC_BACKEND_URL: ${MEXERICA_PUBLIC_BACKEND_URL:-}
       MEXERICA_FILE_TRANSFER_S3_BUCKET: ${MEXERICA_FILE_TRANSFER_S3_BUCKET:-nuphos-file-transfers}
       NUPHOS_FILE_TRANSFER_S3_BUCKET: ${NUPHOS_FILE_TRANSFER_S3_BUCKET:-nuphos-file-transfers}
       MEXERICA_FILE_TRANSFER_S3_ENDPOINT: ${MEXERICA_FILE_TRANSFER_S3_ENDPOINT:-http://rustfs:9000}

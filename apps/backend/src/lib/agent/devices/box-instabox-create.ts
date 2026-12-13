@@ -10,6 +10,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { requireTeamAccount } from '@/mexerica/box-team-account'
 
 import { boxConnection, findInstaboxAccount } from './box-instabox-account'
 import {
@@ -74,6 +75,7 @@ export async function createBox(
   } = {},
 ): Promise<AgentDevice> {
   requireBoxesAvailable()
+  requireTeamAccount(accountId)
   const url = requireBackendUrl()
 
   if (accountId && !(await findInstaboxAccount(teamId, accountId)))

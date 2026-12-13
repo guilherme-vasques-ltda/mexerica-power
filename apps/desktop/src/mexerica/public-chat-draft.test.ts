@@ -25,7 +25,6 @@ const payload: AgentChatDeepLinkPayload = {
   cwd: 'fixture',
   source: 'fixture',
   teamId: 'fixture-team',
-  autoSend: true,
 }
 const ipc = new Map<string, (_event: unknown, value: number) => void>()
 const captureMain = mock.fn()
@@ -213,13 +212,12 @@ for (const cold of [true, false]) {
         await act(() => root.render(createElement(Fixture)))
         assert.equal(send.mock.callCount(), 0, 'the composer must wait for a user action')
         assert.equal(upload.mock.callCount(), 0)
-        assert.deepEqual(draft, { ...payload, autoSend: false })
+        assert.deepEqual(draft, payload)
         assert.deepEqual(insertText.mock.calls[0]?.arguments, [
           'Fixture draft\n\nWorking directory: fixture\n\nSource: fixture',
           { appendToEnd: true },
         ])
         assert.deepEqual(composer?.filePaths, payload.files)
-        assert.equal(captureMain.mock.calls.at(-1)?.arguments[1]?.auto_send, false)
         assert.equal(
           readImageAttachment.mock.callCount(),
           0,
@@ -278,7 +276,7 @@ test('cold launch reports an OAuth callback with no pending attempt', () => {
   fromArgv(oauth)
   assert.equal(handleCallback.mock.callCount(), 0)
   assert.deepEqual(deliveries, [
-    { channel: 'deep-link:connector-stale', payload: { name: 'GitHub' } },
+    { channel: 'deep-link:connector-stale', payload: { name: 'GitHub', provider: 'github' } },
   ])
 })
 

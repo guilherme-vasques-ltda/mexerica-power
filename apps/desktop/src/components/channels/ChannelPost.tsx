@@ -1,10 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
 import clsx from 'clsx'
 import { Inbox } from 'lucide-react'
 import { memo } from 'react'
 
 import { t } from '../../i18n'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
+import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
 import { linkMentions } from '../agent/panel/messageMentionText'
@@ -21,9 +23,11 @@ import { isChannelRecord, speaksInChannel } from './channelSpeakers'
 import { exactTime } from './chatTime'
 import { CreatedTriggersLine } from './CreatedTriggersLine'
 import { DecisionRecord } from './DecisionRecord'
+import { entityRefsOf, linkEntityRefs } from './entityRefParts'
 import { channelFiles } from './postFiles'
 import { ReplyButton } from './ReplyButton'
 
+import type { OpenEntity } from './EntityRefs'
 import type { AgentMessageMention, AgentPersistedMessage } from '../../api'
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 
@@ -34,6 +38,8 @@ export type Links = {
   channelId: string
   /** The chat's agents, named as a post's `@Name` addresses them. */
   agentMentions?: AgentMessageMention[]
+  /** Opens a Nuphos object a post names (#6602); without it, a post shows none. */
+  onOpenEntity?: OpenEntity
 }
 
 /**
@@ -77,11 +83,13 @@ export const ChannelMessage = memo(function ChannelMessage({
   const metadata = parseMessageMetadata(message.metadata)
   const text = textOf(message)
   const posted = channelFiles(message)
+  const refs = links.onOpenEntity ? entityRefsOf(message) : []
 
   // What Nuphos records in the chat (an answer, a new owner): a muted line, never a person's post.
   if (metadata && isChannelRecord(metadata.sender) && text) return <DecisionRecord text={text} />
   // A channel shows people and agents only; any other sender is not a post.
-  if (!metadata || !speaksInChannel(metadata.sender) || (!text && !posted.any)) return null
+  if (!metadata || !speaksInChannel(metadata.sender) || (!text && !posted.any && !refs.length))
+    return null
   const { sender } = metadata
   const agentId = sender.type === 'agent' ? sender.id : null
   const open = agentId ? () => onOpenBot(sender.id) : null
@@ -98,7 +106,10 @@ export const ChannelMessage = memo(function ChannelMessage({
       onLinkClick={links.onLinkClick}
     >
       {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(text, [...(links.agentMentions ?? []), ...(metadata.mentions ?? [])])}
+      {linkMentions(linkEntityRefs(text), [
+        ...(links.agentMentions ?? []),
+        ...(metadata.mentions ?? []),
+      ])}
     </MessageResponse>
   )
 
@@ -252,6 +263,9 @@ export const ChannelMessage = memo(function ChannelMessage({
             </div>
           )}
           {shown({ ...posted, uploads: [] })}
+          {links.onOpenEntity && refs.length > 0 && (
+            <EntityList teamId={teamId} refs={refs} onOpen={links.onOpenEntity} />
+          )}
           {chips}
           {answered}
         </div>

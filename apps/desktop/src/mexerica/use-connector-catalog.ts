@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 
-import { useBoxAvailable } from '../views/settings/useAgentDevices'
-
+import { useInstaboxOffered } from './box-capability-query'
 import { boxConnectorCatalog } from './box-connector-catalog'
 import { hiddenNatives, useNativeNotReady } from './native-readiness'
 import { useGithubAppProbe } from './use-github-app-ready'
@@ -15,7 +14,7 @@ export function useConnectorCatalog(
 ): CatalogCategory[] {
   useGithubAppProbe(teamId)
   const notReady = useNativeNotReady()
-  const catalog = boxConnectorCatalog(useBoxAvailable())
+  const catalog = boxConnectorCatalog(useInstaboxOffered())
 
   return useMemo(() => {
     const hidden = hiddenNatives(notReady, installed)

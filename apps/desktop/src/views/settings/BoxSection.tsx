@@ -111,7 +111,7 @@ export function BoxSection({
       <ComputerList error={loadError} onRetry={reload}>
         {list?.devices.map((device) => (
           <BoxRow
-            boxAvailable={list.boxAvailable === true}
+            boxAvailable={list.boxAvailable === true || list.boxTeamAccountOnly === true}
             thisComputer={isThisComputer(thisComputer, {
               userId: device.ownerUserId,
               deviceId: device.deviceId,

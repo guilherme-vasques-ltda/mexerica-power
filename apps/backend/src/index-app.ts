@@ -5,6 +5,7 @@ import { requestId } from 'hono/request-id'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
 import openApiDocument from '@/generated/api/openapi.json'
+import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
@@ -15,6 +16,7 @@ import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-route
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
 import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
+import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
@@ -30,7 +32,7 @@ import { jsonEtag } from '@/middleware/etag'
 import { requestLog } from '@/middleware/request-log'
 import { otelHono } from '@/otel'
 import { adminRoutes } from '@/routes/admin'
-import { agent } from '@/routes/agent'
+import * as agentRoutes from '@/routes/agent'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
@@ -57,6 +59,7 @@ import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
+import { telegramRoutes } from '@/routes/telegram'
 import { whatsappRoutes } from '@/routes/whatsapp'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
@@ -78,6 +81,8 @@ import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
 
 export { websocket } from 'hono/bun'
+
+configureTurnRunner(agentRoutes)
 
 export const app = new Hono()
 
@@ -154,7 +159,7 @@ app.route('/invitations', invitationsRoutes)
 app.route('/agent/triggers', agentTriggersRoutes)
 app.route('/agent/reminders', agentRemindersRoutes)
 app.route('/agent', botImportRoutes)
-app.route('/agent', agent)
+app.route('/agent', agentRoutes.agent)
 
 app.route('/agent-journal', agentJournal)
 app.route('/webhooks', webhooksRoutes)
@@ -191,6 +196,7 @@ app.route('/discord-app', discordAppRoutes)
 app.route('/discord', discordRoutes)
 app.route('/slack', slackRoutes)
 app.route('/lark', larkRoutes)
+if (UPSTREAM_TELEGRAM_ENABLED) app.route('/telegram', telegramRoutes)
 if (UPSTREAM_WHATSAPP_ENABLED) app.route('/whatsapp', whatsappRoutes)
 app.route('/admin', adminRoutes)
 

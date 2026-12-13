@@ -42,7 +42,6 @@ prompt=""
 cwd="$PWD"
 team_id=""
 files=()
-draft=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -67,7 +66,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --draft)
-      draft=1
+      # Every link opens as a draft; still accepted for older callers.
       shift
       ;;
     *)
@@ -82,14 +81,14 @@ if [[ -z "$prompt" && \${#files[@]} -eq 0 ]]; then
   exit 2
 fi
 
-python3 - "$source_name" "$prompt" "$cwd" "$team_id" "$draft" \${files[@]+"\${files[@]}"} <<'PY'
+python3 - "$source_name" "$prompt" "$cwd" "$team_id" \${files[@]+"\${files[@]}"} <<'PY'
 import sys
 import urllib.parse
 import subprocess
 import platform
 import os
 
-source, prompt, cwd, team_id, draft, *files = sys.argv[1:]
+source, prompt, cwd, team_id, *files = sys.argv[1:]
 params = []
 if prompt:
     params.append(("prompt", prompt))
@@ -99,8 +98,6 @@ if cwd:
     params.append(("cwd", cwd))
 if team_id:
     params.append(("teamId", team_id))
-if draft == "1":
-    params.append(("draft", "1"))
 for file_path in files:
     params.append(("file", file_path))
 

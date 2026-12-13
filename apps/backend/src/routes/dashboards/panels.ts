@@ -22,8 +22,9 @@ import { intersectTriggerCredentialAccess } from '@/lib/agent/trigger-credential
 import { resolveAgentCredentialAccess } from '@/routes/agent/credential-resolve'
 import { getAgentCredentialAccess, normalizeCredentialAccess } from '@/routes/agent-sessions/shared'
 
-import { assertNoEmbeddedSecret, loadDashboard, loadPanel, viewerOf } from './access'
+import { loadDashboard, loadPanel, viewerOf } from './access'
 import { cadenceSchema } from './dashboards'
+import { assertNoEmbeddedKey } from './panel-code'
 import { appendScriptVersion, serializePanel, serializeSnapshot } from './serialize'
 
 import type { AgentCredentialAccess } from '@/lib/agent/db'
@@ -104,9 +105,9 @@ export function registerDashboardPanelRoutes(
       'edit',
     )
     const input = c.req.valid('json')
-    const now = new Date()
 
-    await assertNoEmbeddedSecret(input.code)
+    await assertNoEmbeddedKey(input.code)
+    const now = new Date()
     const version: DashboardPanelScriptVersion = {
       version: 1,
       code: input.code,
@@ -147,10 +148,7 @@ export function registerDashboardPanelRoutes(
     // fires from the background completion.
     const snapshot = await executePanel({ teamId, dashboard, panel: doc })
 
-    return c.json(
-      serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, c.get('userId'), true),
-      201,
-    )
+    return c.json(serializePanel(doc, { ...dashboard, ...cadence }, snapshot, null, true), 201)
   })
 
   nuphosDashboardsRoutes.put(
@@ -165,6 +163,8 @@ export function registerDashboardPanelRoutes(
         'edit',
       )
       const input = c.req.valid('json')
+
+      if (input.code !== undefined) await assertNoEmbeddedKey(input.code)
       const now = new Date()
       const set: Partial<DashboardPanel> = { updatedAt: now }
       const unset: Record<string, ''> = {}
@@ -191,9 +191,7 @@ export function registerDashboardPanelRoutes(
           now,
         )
 
-        // Unchanged code passes, so a panel saved earlier stays editable by title or layout.
         if (bumped) {
-          await assertNoEmbeddedSecret(input.code)
           set.scriptVersion = bumped.scriptVersion
           set.versions = bumped.versions
         }
@@ -220,7 +218,6 @@ export function registerDashboardPanelRoutes(
           scheduled,
           snapshots.get(panelId) ?? null,
           successfulSnapshots.get(panelId) ?? null,
-          c.get('userId'),
           true,
         ),
       )

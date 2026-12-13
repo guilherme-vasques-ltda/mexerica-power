@@ -34,6 +34,8 @@ enum MexericaCatalog {
         let authState: String
         /// The service's logo, only over https.
         var logoURL: URL? = nil
+        /// Where the server files the service; nil on a server that sends none.
+        var category: String? = nil
 
         var id: String { slug }
     }
@@ -49,7 +51,7 @@ enum MexericaCatalog {
                   let description = row["description"]?.stringValue, let auth = row["authState"]?.stringValue,
                   ["composio_managed", "personal_key", "needs_setup"].contains(auth) else { return nil }
             return Entry(slug: slug, name: Connect.pluginsText(name), description: Connect.pluginsText(description), authState: auth,
-                         logoURL: httpsURL(row["logoUrl"]?.stringValue))
+                         logoURL: httpsURL(row["logoUrl"]?.stringValue), category: row["category"]?.stringValue)
         }
         return Page(items: items, nextCursor: body?["nextCursor"]?.stringValue)
     }

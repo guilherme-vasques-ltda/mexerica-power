@@ -50,4 +50,14 @@
     <string name="mexerica_catalog_grid_manage">Manage</string>
     <string name="mexerica_catalog_grid_add_another">Add another account</string>
     <string name="mexerica_catalog_grid_search">Search connectors</string>
+    <string name="mexerica_catalog_grid_social">Social media</string>
+    <string name="mexerica_catalog_grid_line_social">Social networks and posts.</string>
+    <string name="mexerica_catalog_grid_media">Video &amp; media</string>
+    <string name="mexerica_catalog_grid_line_media">Video, audio and music.</string>
+    <string name="mexerica_catalog_grid_maps">Maps &amp; places</string>
+    <string name="mexerica_catalog_grid_line_maps">Maps, places and weather.</string>
+    <string name="mexerica_catalog_grid_finance">Finance</string>
+    <string name="mexerica_catalog_grid_line_finance">Payments and accounting.</string>
+    <string name="mexerica_catalog_grid_ai">AI &amp; agents</string>
+    <string name="mexerica_catalog_grid_line_ai">AI models and tools.</string>
 </resources>

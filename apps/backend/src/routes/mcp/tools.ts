@@ -4,7 +4,7 @@ import { getCapabilities, toolResult } from '@/lib/mcp/protocol'
 import { withoutBergaSessions } from '@/mexerica/berga/guard'
 import { withPersonDecisions } from '@/mexerica/mcp-person-decisions'
 import { nuphosAsk } from '@/routes/mcp/ask'
-import { botTools } from '@/routes/mcp/bot-scope'
+import { actsForPerson, agentTools, botTools } from '@/routes/mcp/bot-scope'
 import { nuphosCheck } from '@/routes/mcp/check'
 import {
   nuphosArchiveSession,
@@ -63,5 +63,7 @@ export function toolsForContext(ctx: McpCallContext): Record<string, ToolHandler
 
   const tools = withPersonDecisions(withoutBergaSessions(allTools(ctx)), ctx)
 
-  return botSessionId ? botTools(tools, botSessionId) : tools
+  if (botSessionId) return botTools(tools, botSessionId)
+
+  return actsForPerson(ctx) ? agentTools(tools) : tools
 }

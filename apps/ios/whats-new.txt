@@ -1,1 +1,3 @@
-Feature: Canva is available in Mexerica Plugins, you can accept or reject team invitations from Home, a group chat can show its custom photo, tapping URLs in inline code opens them, the Ask owner option follows your computer access, and Bots stay off Live Activities, with idle Live Activities ending reliably and Bot pushes opening the Bot chat.
+Feature: Any member of a group chat can invite teammates to it.
+
+Fix: Bots and Tasks lists scroll more smoothly when messages arrive, a widget list shows only for the sign-in it was fetched with, and the Inbox clears when the last team is gone.

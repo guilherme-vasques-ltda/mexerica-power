@@ -35,10 +35,28 @@ object CatalogGridContract {
     const val MEETINGS = "Meetings"
     const val SALES = "Sales"
     const val RESEARCH = "Research"
+    const val SOCIAL = "Social"
+    const val MEDIA = "Media"
+    const val MAPS = "Maps"
+    const val FINANCE = "Finance"
+    const val AI = "AI"
     const val MORE = "More services"
 
     /** Categories the native list has no place for, each shown right after a native one. */
-    private val EXTRA_AFTER = mapOf("Project management" to MEETINGS, "Document" to SALES, "Design" to RESEARCH)
+    private val EXTRA_AFTER = mapOf(
+        "Messaging" to listOf(SOCIAL), "Project management" to listOf(MEETINGS), "Document" to listOf(SALES, FINANCE),
+        "Design" to listOf(RESEARCH, MEDIA, MAPS, AI),
+    )
+
+    /** Where the server files a service, by the id it sends; null for one this app has no place for. */
+    private val SERVER_CATEGORY = mapOf(
+        "messaging" to "Messaging", "project-management" to "Project management", "document" to "Document", "design" to "Design",
+        "source-control" to "Source control", "infrastructure" to "Infrastructure", "observability" to "Observability",
+        "databases" to "Databases", "meetings" to MEETINGS, "sales" to SALES, "research" to RESEARCH, "social" to SOCIAL,
+        "media" to MEDIA, "maps" to MAPS, "finance" to FINANCE, "ai" to AI,
+    )
+
+    fun serverCategoryOf(id: String?): String? = SERVER_CATEGORY[id]
 
     private val CATEGORY_OF = mapOf(
         "outlook" to "Messaging", "microsoft_teams" to "Messaging", "whatsapp" to "Messaging", "telegram" to "Messaging",
@@ -73,9 +91,9 @@ object CatalogGridContract {
 
     /** The list's categories in order, each of ours right after the native one it follows; unchanged when the catalog is off. */
     fun order(native: List<String>, enabled: Boolean): List<String> =
-        if (!enabled) native else native.flatMap { listOfNotNull(it, EXTRA_AFTER[it]) }
+        if (!enabled) native else native.flatMap { listOf(it) + EXTRA_AFTER[it].orEmpty() }
 
-    fun isOurs(category: String): Boolean = category in EXTRA_AFTER.values || category == MORE
+    fun isOurs(category: String): Boolean = EXTRA_AFTER.values.any { category in it } || category == MORE
 
     /** Every word of the search appears in one of [fields]. */
     fun matches(query: String, vararg fields: String?): Boolean {
@@ -92,9 +110,10 @@ object CatalogGridContract {
                known: Map<String, String?> = emptyMap()): List<CatalogCard> {
         val accounts = connections.groupBy { it.toolkit }
         val logos = known + services.filter { it.logoUrl != null }.associate { it.slug to it.logoUrl }
+        val filed = services.mapNotNull { entry -> serverCategoryOf(entry.category)?.let { entry.slug to it } }.toMap()
         fun card(slug: String, name: String): CatalogCard {
             val native = nativeKeyOf(slug)
-            val category = categoryOf(slug)?.takeIf { it in categories } ?: MORE
+            val category = (filed[slug] ?: categoryOf(slug))?.takeIf { it in categories } ?: MORE
             return CatalogCard(slug, native?.let { ConnectorCatalog.named(it)?.title } ?: name, logos[slug], category, native, accounts[slug].orEmpty())
         }
         val listed = services
@@ -154,6 +173,11 @@ object CatalogGridContract {
         MEETINGS -> R.string.mexerica_catalog_grid_line_meetings
         SALES -> R.string.mexerica_catalog_grid_line_sales
         RESEARCH -> R.string.mexerica_catalog_grid_line_research
+        SOCIAL -> R.string.mexerica_catalog_grid_line_social
+        MEDIA -> R.string.mexerica_catalog_grid_line_media
+        MAPS -> R.string.mexerica_catalog_grid_line_maps
+        FINANCE -> R.string.mexerica_catalog_grid_line_finance
+        AI -> R.string.mexerica_catalog_grid_line_ai
         "Source control" -> R.string.mexerica_catalog_grid_line_code
         "Infrastructure" -> R.string.mexerica_catalog_grid_line_cloud
         "Observability" -> R.string.mexerica_catalog_grid_line_observability
@@ -166,6 +190,11 @@ object CatalogGridContract {
         MEETINGS -> R.string.mexerica_catalog_grid_meetings
         SALES -> R.string.mexerica_catalog_grid_sales
         RESEARCH -> R.string.mexerica_catalog_grid_research
+        SOCIAL -> R.string.mexerica_catalog_grid_social
+        MEDIA -> R.string.mexerica_catalog_grid_media
+        MAPS -> R.string.mexerica_catalog_grid_maps
+        FINANCE -> R.string.mexerica_catalog_grid_finance
+        AI -> R.string.mexerica_catalog_grid_ai
         MORE -> R.string.mexerica_catalog_grid_more
         else -> null
     }

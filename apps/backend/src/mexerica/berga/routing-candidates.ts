@@ -1,10 +1,7 @@
 // The machines a person's own Bots may run BERGA's work on: their team's agents and
 // their own computers, never a teammate's. Read from the registry; nothing is started.
 import { authRefusedRuntimes } from '@/lib/claude-code-preview/runtime-auth-refusal'
-import {
-  listRuntimeInstances,
-  withRuntimeReadiness,
-} from '@/lib/claude-code-preview/runtime-catalog'
+import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { fetchRuntimeQuota } from '@/lib/claude-code-preview/runtime-quota'
 
 import { routeText } from './routing-text'
@@ -26,9 +23,6 @@ export const isOwnMachine = (instance: RuntimeInstance, userId: string) =>
 function blockedWhy(instance: RuntimeInstance, refused: boolean, locale: RouteLocale) {
   const t = routeText(locale)
 
-  if (instance.deletion) return t.blockedDeleting
-  if (instance.status === 'disabled') return t.blockedDisabled
-  if (instance.notReady) return t.blockedUnreachable
   if (instance.local && !instance.local.online) return t.blockedOffline
   if (instance.local?.signedIn === false) return t.blockedSignedOut
 
@@ -37,13 +31,8 @@ function blockedWhy(instance: RuntimeInstance, refused: boolean, locale: RouteLo
 
 export async function ownMachines(scope: BergaScope, locale: RouteLocale): Promise<OwnMachines> {
   const listed = await listRuntimeInstances(scope.teamId, scope.userId)
-  const [ready, refused] = await Promise.all([
-    withRuntimeReadiness(
-      scope.teamId,
-      listed.filter((instance) => isOwnMachine(instance, scope.userId)),
-    ),
-    authRefusedRuntimes(scope.teamId),
-  ])
+  const ready = listed.filter((instance) => isOwnMachine(instance, scope.userId))
+  const refused = await authRefusedRuntimes(scope.teamId)
   const candidates = new Map<string, RouteCandidate>()
 
   for (const instance of ready) {

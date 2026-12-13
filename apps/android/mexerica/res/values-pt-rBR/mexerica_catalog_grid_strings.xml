@@ -49,4 +49,14 @@
     <string name="mexerica_catalog_grid_manage">Gerenciar</string>
     <string name="mexerica_catalog_grid_add_another">Adicionar outra conta</string>
     <string name="mexerica_catalog_grid_search">Pesquisar conectores</string>
+    <string name="mexerica_catalog_grid_social">Redes sociais</string>
+    <string name="mexerica_catalog_grid_line_social">Redes sociais e publicações.</string>
+    <string name="mexerica_catalog_grid_media">Vídeo e mídia</string>
+    <string name="mexerica_catalog_grid_line_media">Vídeo, áudio e música.</string>
+    <string name="mexerica_catalog_grid_maps">Mapas e lugares</string>
+    <string name="mexerica_catalog_grid_line_maps">Mapas, lugares e clima.</string>
+    <string name="mexerica_catalog_grid_finance">Finanças</string>
+    <string name="mexerica_catalog_grid_line_finance">Pagamentos e contabilidade.</string>
+    <string name="mexerica_catalog_grid_ai">IA e ferramentas</string>
+    <string name="mexerica_catalog_grid_line_ai">Modelos de IA e ferramentas.</string>
 </resources>

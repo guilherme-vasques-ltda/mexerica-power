@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A team's vCPU limit, applied where a Box starts: the vCPUs of its running Boxes,
 // as instabox reports them, must stay within it. The limit is the team document's
 // `boxVcpuLimit`, written by a separate billing service, else the deployment default.
@@ -204,6 +205,6 @@ export async function boxUsageView(teamId: string) {
     boxes: (usage?.machines ?? [])
       .filter((machine) => machine.state !== 'deleted')
       .map(({ sandboxId, state, vcpus }) => ({ sandboxId, vcpus, running: isRunning(state) })),
-    billingUrl: config.box.billingUrl ?? null,
+    billingUrl: (!config.box.teamAccountOnly && config.box.billingUrl) || null,
   }
 }

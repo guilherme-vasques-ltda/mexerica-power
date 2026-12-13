@@ -73,10 +73,12 @@ function describe(slug: string): string | null {
  * have one, else a short line for its category, else nothing. The catalog's own English
  * description is never shown.
  */
-export function catalogServiceText(service: Pick<CatalogService, 'slug' | 'authState'>): string {
+export function catalogServiceText(
+  service: Pick<CatalogService, 'slug' | 'authState' | 'category'>,
+): string {
   return (
     describe(service.slug) ??
-    categoryText(categoryOf(service.slug)) ??
+    categoryText(categoryOf(service.slug, service.category)) ??
     (service.authState === 'needs_setup' ? authLabel(service.authState) : '')
   )
 }

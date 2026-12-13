@@ -2,7 +2,6 @@ import { currentMemberIds } from '@/lib/dashboards/members'
 import { canDo, canReadDashboard, canSetVisibility, isPersonal } from '@/lib/dashboards/visibility'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
-import { findEmbeddedSecret } from '@/lib/secrets/scan'
 import { dashboardPanels, nuphosDashboards } from '@/models'
 
 import type { DashboardNeed, DashboardViewer } from '@/lib/dashboards/visibility'
@@ -11,13 +10,6 @@ import type { DashboardPanel, DashboardVisibility, NuphosDashboard } from '@/mod
 import type { ObjectId } from 'mongodb'
 
 export const WRITE_ROLES = 'Requires one of: ADMINISTRATOR, EDITOR'
-
-/** A script is stored with the panel and read by whoever edits it, so a key does not belong in it. */
-export async function assertNoEmbeddedSecret(code: string) {
-  const hit = await findEmbeddedSecret(code)
-
-  if (hit) throw new AppError(400, 'unsafe_content', `Panel script rejected: ${hit}`)
-}
 
 /** The member asking, as the visibility rules read them. */
 export function viewerOf(c: {

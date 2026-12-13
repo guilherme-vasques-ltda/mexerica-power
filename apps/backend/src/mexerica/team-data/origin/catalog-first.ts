@@ -72,6 +72,10 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('Stop the firing first, then D'),
     pending('Stop the firing first, then D'),
   ],
+  agent_resource_links: [
+    pending('D(T/C) with the conversations they link'),
+    pending('Links of the person’s conversations'),
+  ],
   agent_runtime_deletions: [by('team-runtimes'), none('A runtime is a team’s')],
   agent_runtime_metric_samples: [
     by('team-runtimes'),

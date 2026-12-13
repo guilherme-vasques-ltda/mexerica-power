@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
@@ -9,6 +10,7 @@ import { fallbackTitle } from '../title-fallback'
 
 import { initialReadGrants, readableConversationScope } from './access'
 import { recordAgentEvent } from './events'
+import { withLinks } from './resource-links'
 import { agentConversations, agentMessages, withTeamScope } from './shared'
 import { initialWatcherIds } from './watch'
 
@@ -22,7 +24,6 @@ import type {
 } from './shared'
 import type { ConversationTimelineEvent } from './timeline-events'
 
-// Model-fallback helpers live in a sibling file; re-exported so import paths hold.
 export {
   buildModelFallbackMark,
   getConversationModelFallbackModelId,
@@ -144,13 +145,15 @@ export async function getConversation(
   userId: string,
   teamId?: string,
 ): Promise<AgentConversation | null> {
-  return await agentConversations().findOne(withTeamScope({ sessionId, userId }, teamId))
+  const scope = withTeamScope({ sessionId, userId }, teamId)
+
+  return withLinks(await agentConversations().findOne(scope))
 }
 
 export async function getConversationBySessionId(
   sessionId: string,
 ): Promise<AgentConversation | null> {
-  return await agentConversations().findOne({ sessionId })
+  return withLinks(await agentConversations().findOne({ sessionId }))
 }
 
 export async function setConversationPreviewContext(
@@ -262,8 +265,10 @@ export async function getReadableConversation(
   viewerUserId: string,
   teamId?: string,
 ): Promise<AgentConversation | null> {
-  return await agentConversations().findOne(
-    readableConversationScope({ sessionId }, viewerUserId, teamId),
+  return withLinks(
+    await agentConversations().findOne(
+      readableConversationScope({ sessionId }, viewerUserId, teamId),
+    ),
   )
 }
 
