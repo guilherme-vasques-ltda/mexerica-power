@@ -8,9 +8,11 @@ import type { TeamDataEntry } from './registry'
 export const CODING_PLUGIN_DATA: TeamDataEntry[] = [
   'mexerica_coding_connections',
   'mexerica_coding_plans',
+  'mexerica_coding_marked_bots',
 ].map((name) => ({
   collection: name,
-  holds: 'Private coding plugin credentials, project permissions or sealed task receipts',
+  holds:
+    'Private coding plugin credentials, project permissions, sealed task receipts or Bot marks',
   exported: false as const,
   why: 'Personal credentials and private work do not migrate to another server',
   eraseAccount: (userId: string) => db().collection(name).deleteMany({ userId }),
