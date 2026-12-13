@@ -275,6 +275,14 @@ O primeiro comando só mostra as contagens: runtimes registrados, reservas que a
 
 Num servidor ainda abaixo do 0.184.0, um runtime registrado como `ws://runtime.mexerica.svc:8080/acp` segue funcionando. No perfil de produção, o backend recusa `ws://` sem TLS para nomes fora de `.svc`, e o override dá esse apelido ao serviço `runtime` na rede interna.
 
+## Publicar a CLI com o runtime local
+
+O computador na nuvem (Box), e qualquer `mexerica agent` sem o runtime do Desktop, baixa o runtime local de `https://download.mexerica.app/cli/v<versão>/`, a mesma pasta dos binários da CLI. Ele só o aceita quando o `.sha256` vem com o `.sha256.sig` da chave da release, assinado para aquela versão. Por isso a CLI e o runtime saem juntos, do mesmo commit:
+
+1. Na pasta da publicação ficam os quatro binários da CLI (`nuphos-<alvo>.tar.gz`, cada um com o seu `.sha256`) e o runtime de cada plataforma (`nuphos-agent-<plataforma>.tar.gz` com o seu `.sha256`). O runtime sai do job `agent` do `release-cli.yml`: `node local-runtime/prepare.mjs --targets <plataformas> --require`, depois `bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm --external @napi-rs/keyring`, `tar -czf` e `sha256sum`.
+2. No Mac que guarda a chave da release no Keychain, em `apps/desktop`: `node scripts/mexerica/publicar-downloads.mjs cli <pasta> <X.Y.Z>`. O script sobe todo `nuphos-*.tar.gz` da pasta e assina cada `.sha256`, inclusive o do runtime, gravando `.sig` e `.sshsig` ao lado com o nome `cli/v<X.Y.Z>/<arquivo>.sha256`, o mesmo que a CLI confere. O teste "the local runtime beside a CLI release goes up with its checksum signed for that version" prova isso.
+3. Confira no site público: `curl -fsSI https://download.mexerica.app/cli/v<X.Y.Z>/nuphos-agent-linux-x64.tar.gz.sha256.sig` responde 200. O script não exige o runtime na pasta, então uma publicação sem ele passa e deixa os Boxes sem entrar.
+
 ## Caminho de volta
 
 Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
