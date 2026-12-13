@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentClientMeta } from '@/lib/agent/db'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
 
@@ -9,4 +10,6 @@ export type McpCallContext = {
   // The CLI token the caller signed in with. A run it starts gets this token, not a
   // new one for the person, so a Bot's run stays within the Bot's limits.
   cliToken?: { principal: CliTokenPrincipal; token: string }
+  // A JWT minted for an agent run of this person, not the person themself.
+  agentRun?: true
 }

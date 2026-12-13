@@ -2,10 +2,10 @@
 import { Modal } from '../../../components/Modal'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
+import { ConnectAiStep } from '../../../mexerica/first-use/ConnectAiStep'
 import { AddAgentDialog } from '../../settings/AddAgentDialog'
 
 import { OPEN_COMPUTERS, agentSetup, openAgentSetup } from './agentSetupStore'
-import { LocalAgentSetupCards } from './LocalAgentsStep'
 
 import type { AgentSetupRequest } from './agentSetupStore'
 
@@ -25,14 +25,9 @@ export function AgentSetupContent({ request }: { request: AgentSetupRequest }) {
   }
 
   return (
-    <Modal open title={t('Connect a runtime')} width={600} onClose={agentSetup.close}>
+    <Modal open title={t('Connect your AI')} width={600} onClose={agentSetup.close}>
       <div className="space-y-5 p-5">
-        <p className="text-[13px] leading-relaxed text-secondary">
-          {t(
-            'Use Claude Code or Codex with the subscriptions you already have. Here’s what we found on this computer.',
-          )}
-        </p>
-        <LocalAgentSetupCards teamId={request.teamId} />
+        <ConnectAiStep teamId={request.teamId} onReady={agentSetup.close} />
         <div className="flex justify-end">
           <Button variant="secondary" onClick={agentSetup.close}>
             {t('Done')}

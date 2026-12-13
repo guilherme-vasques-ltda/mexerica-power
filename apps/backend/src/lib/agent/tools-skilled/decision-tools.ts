@@ -4,6 +4,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { decisionFiles } from '@/mexerica/decision-files'
+import { vaultDestination, VAULT_SECRET_DESCRIPTION } from '@/mexerica/vault-secret-card'
 import { PERSONAL_CREDENTIAL_PROVIDERS } from '@/models/personal-credentials'
 
 import { contextFields } from './decision-about'
@@ -175,7 +176,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         "`providers` asks for any access of that kind: a team binding answers it too. For the member's own account (their own Gmail, Google Drive, Google Calendar, Outlook, Outlook Calendar, OneDrive, Microsoft Teams, GitHub or Linear), pass it in `credentials` as a (provider, id) pair instead, e.g. {provider: 'personal', id: 'gmail'}, whether or not they have connected it yet: only selecting it answers the question. Never ask for their mail, files or calendar with `providers`: `gcp` is a Google Cloud project, not their Google account. Ask for it only when the task needs the member's own token, not to act as them on a team binding. " +
         'Never ask in a free-text question to tick a credential in the picker: only a question with `providers` resolves itself, and resumes you, once that credential is selected, by the user or by a parent agent. ' +
         'Name only providers the task actually needs. Do not use `providers` when the credential is already selected and a call fails with AccessDenied or 403 (connecting another account does not fix missing permissions), or for MCP servers. ' +
-        'For an API key, password or other secret only the user can type, use category `credential` with `secretName`: in the Desktop app the user then gets a masked input that writes the value to a file on this runtime, never into the conversation. Never ask the user to paste a secret into chat. ' +
+        VAULT_SECRET_DESCRIPTION +
         "When you are filling in a form on a website and it needs the user's own details (an ID number, a date of birth, a booking reference), ask for all of them in one such card: add `fields`, one per detail, and `site`, the host they will be entered on. Decide the page's other options yourself, then enter the saved values with local_browser `fill`. " +
         (COMPUTER_CARDS
           ? "For a step only the person can do on a computer, such as a sign-in whose password you do not have, a QR code or a human check, use category `computer` for the computer where that page is open: you are not tied to one computer, and any computer selected for this conversation can be handed over. Open the page there first (local_browser on that device, or the nuphos-desktop tools on your own desktop), then pass its deviceId in `device`; omit `device` for the computer you run on. The user gets a card with a live view of that computer's desktop and Take over, I'm done and Skip, and your input tools on it wait while they hold it. Say in `body` what they need to do there. Do not set `options`; the card has its own. "
@@ -255,6 +256,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
           ...(credentials ? { credentials } : {}),
           ...(secretName ? { secretName } : {}),
           ...(fields ? { fields, site: input.site } : {}),
+          ...vaultDestination({ category, secretName, fields }),
           instruction:
             category === 'computer'
               ? 'The user sees a card for your desktop below your message; point to it in one short sentence. Leave the desktop as it is and end your turn: when they hand it back or skip the step, you are told in a new message. Then look at the desktop to see what they did.'

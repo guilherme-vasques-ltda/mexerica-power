@@ -47,6 +47,7 @@ export function questionPart(question: ReplyQuestion): ToolPart {
       ...(question.questions ? { questions: question.questions } : {}),
       ...(question.files ? { files: question.files } : {}),
       ...(question.secretName ? { secretName: question.secretName } : {}),
+      ...(question.secretDestination ? { secretDestination: question.secretDestination } : {}),
       ...(question.fields ? { fields: question.fields, site: question.site } : {}),
       ...(question.desktop ? { category: 'computer' } : {}),
       ...(question.mexericaConnect

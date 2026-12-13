@@ -23,6 +23,8 @@ export type InputRequest = ExplicitUserDecision & {
   /** The details a `credential` request asks for in one card, and the site they are entered on. */
   fields?: SecretField[]
   site?: string
+  /** Mexerica: `vault` when its card saves the secret to the person's Vault, on an app that can. */
+  secretDestination?: 'vault'
   /** The plan (#N) a plan's approval question decides. */
   planId?: string
   /** The owner's chat with the Bot that asked: the answer is recorded there and the agent replies there. */

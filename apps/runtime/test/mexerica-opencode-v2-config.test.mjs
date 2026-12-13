@@ -67,16 +67,16 @@ const read = (version, output, sessionEnv = env(), calls = []) => {
   return readOpenCodeConfig('opencode', sessionEnv, '/tmp', fake.run)
 }
 
-test('only a CLI that reports major version 2 or later goes without --pure', async () => {
+test('only a CLI that reports a major version below 2 gets --pure; an unknown one is taken as 2.x', async () => {
   for (const [stdout, accepts] of [
     ['1.14.19\n', true],
     ['opencode v1.3.0', true],
     ['2.5.1\n', false],
     ['opencode 2.5.1 (darwin-arm64)', false],
     ['3.0.0', false],
-    ['unknown', true],
-    ['', true],
-    [new Error('not found'), true],
+    ['unknown', false],
+    ['', false],
+    [new Error('not found'), false],
   ])
     assert.equal(await openCodeAcceptsPure('opencode', {}, cli(stdout).run), accepts)
 })
@@ -103,15 +103,13 @@ test('2.x is read with --standalone and its sources become the 1.x shape', async
   assert.equal(resolved.providers, undefined)
 })
 
-test('an unknown version keeps --pure, and fails closed when the CLI refuses it', async () => {
+test('an unknown version is read as 2.x, and fails closed on any other output', async () => {
   const calls = []
   await assert.rejects(
-    read('unknown', new Error('Unrecognized flag: --pure'), env(), calls),
+    read('unknown', { model: 'a/b' }, env(), calls),
     /Could not validate the effective OpenCode configuration/u,
   )
-  assert.deepEqual(calls.at(-1), ['debug', 'config', '--pure'])
-  // The sources of 2.x are not a 1.x configuration either.
-  await assert.rejects(read('unknown', v2Sources()), /Could not validate/u)
+  assert.deepEqual(calls.at(-1), ['debug', 'config', '--standalone'])
 })
 
 test('2.x without the injected permissions refuses the session', async () => {

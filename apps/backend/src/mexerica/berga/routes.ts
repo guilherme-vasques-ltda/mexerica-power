@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
+import { listBergaAttention } from './attention'
 import { answerAutonomy, hasSuggestion, listAutonomy } from './autonomy-actions'
 import { bergaBrief, updateBergaBrief } from './brief'
 import {
@@ -101,6 +102,7 @@ export function createBergaRoutes() {
 
     return c.json({ ...work, requests, bots, proposals, autonomy, asOf: new Date().toISOString() })
   })
+  app.get('/attention', async (c) => c.json({ items: await listBergaAttention(scope(c)) }))
   app.post('/requests/:id/stop', resource, zv('json', z.object({}).strict()), async (c) =>
     c.json(await stopBerga(scope(c), c.req.valid('param').id)),
   )

@@ -2,6 +2,7 @@
 import { getMyTeams } from '@/lib/identity'
 import { getCapabilities, toolResult } from '@/lib/mcp/protocol'
 import { withoutBergaSessions } from '@/mexerica/berga/guard'
+import { withPersonDecisions } from '@/mexerica/mcp-person-decisions'
 import { nuphosAsk } from '@/routes/mcp/ask'
 import { botTools } from '@/routes/mcp/bot-scope'
 import { nuphosCheck } from '@/routes/mcp/check'
@@ -60,7 +61,7 @@ function allTools(ctx: McpCallContext): Record<string, ToolHandler> {
 export function toolsForContext(ctx: McpCallContext): Record<string, ToolHandler> {
   const botSessionId = ctx.cliToken?.principal.botSessionId
 
-  const tools = withoutBergaSessions(allTools(ctx))
+  const tools = withPersonDecisions(withoutBergaSessions(allTools(ctx)), ctx)
 
   return botSessionId ? botTools(tools, botSessionId) : tools
 }

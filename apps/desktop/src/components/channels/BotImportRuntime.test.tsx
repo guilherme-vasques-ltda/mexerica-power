@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -69,7 +70,8 @@ test('it blocks with a warning when there is no runtime at all', () => {
   const { blocked, html } = run({})
 
   assert.equal(blocked, true)
-  assert.match(html, /No runtime yet/)
+  assert.match(html, /No AI connected yet/)
+  assert.match(html, /Connect your AI/)
 })
 
 test('it does not block when the list failed to load', () => {

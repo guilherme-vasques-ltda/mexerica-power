@@ -37,7 +37,17 @@ const CHECK_DELAY_MS = 600
  * is tested as it is typed. Saving adds an OpenCode runtime of the card's own, named after it,
  * with its own folder, key and sessions; the OpenCode the person set up stays as it is.
  */
-export function ConnectAiSection({ teamId }: { teamId: string | undefined }) {
+export function ConnectAiSection({
+  teamId,
+  bare = false,
+  onConnected,
+}: {
+  teamId: string | undefined
+  /** Inside a step that has its own heading: no title and no intro. */
+  bare?: boolean
+  /** A card was just connected, as the runtime it added. */
+  onConnected?: (runtimeId: string) => void
+}) {
   const here = useThisComputer()
   const user = useCurrentUser()
   const links = useConnectAiLinks()
@@ -121,6 +131,7 @@ export function ConnectAiSection({ teamId }: { teamId: string | undefined }) {
               card: selected,
             }),
           )
+          onConnected?.(agent.runtimeId)
         } catch (cause) {
           void api.boxRemoveAgent(here.deviceId, teamId, instanceId).catch(() => {})
           throw cause
@@ -145,12 +156,14 @@ export function ConnectAiSection({ teamId }: { teamId: string | undefined }) {
 
   return (
     <div>
-      <SectionHeader
-        title={t('Connect your AI')}
-        description={t(
-          'Pick an AI and paste its key. Your Bots on this computer can then use it. The key is tested before it is saved and kept only in this computer’s secure credential store.',
-        )}
-      />
+      {!bare && (
+        <SectionHeader
+          title={t('Connect your AI')}
+          description={t(
+            'Pick an AI and paste its key. Your Bots on this computer can then use it. The key is tested before it is saved and kept only in this computer’s secure credential store.',
+          )}
+        />
+      )}
       <div className="space-y-4">
         <CardGrid
           selected={selected}

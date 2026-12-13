@@ -1,10 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { mock, test } from 'bun:test'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { WorkspaceBotsStart } from './WorkspaceBotsStart'
+// The first-use guide reads the team's runtimes, which a page rendered alone has no client for.
+mock.module('../../mexerica/first-use/FirstUseGuide', () => ({ FirstUseGuide: () => null }))
+
+const { WorkspaceBotsStart } = await import('./WorkspaceBotsStart')
 
 test('Bots has its own main-pane creation/import state without a Task composer', () => {
   const html = renderToStaticMarkup(
