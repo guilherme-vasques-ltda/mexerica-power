@@ -11,6 +11,7 @@ import { langOf } from '@/mexerica/chat-settings/words'
 
 import { engineActions } from './actions'
 import { checkTurn } from './turn-check'
+import { validWorkspace } from './workspace-offer'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
@@ -59,7 +60,9 @@ export function engineChat(
     ctx.bergaRole
   )
     return { surface, tools: {} }
-  // Only the host asks about the active turn. Keep it out of the model's four actions.
+  if (grant.workspace !== undefined && (call !== 'engine_authorize' || !validWorkspace(ctx, grant)))
+    return { surface, tools: {} }
+
   if (call === 'engine_authorize')
     return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
   const proposalCtx = {

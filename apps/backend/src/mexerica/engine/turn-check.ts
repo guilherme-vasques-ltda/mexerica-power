@@ -14,8 +14,18 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
   const denied = () => toolError('This turn is unavailable.')
 
   return async (args) => {
-    if (Object.keys(args).length !== 1 || args.runtimeId !== grant.runtime || !grant.turn)
-      return denied()
+    const offer = grant.workspace
+
+    if (args.runtimeId !== grant.runtime || !grant.turn) return denied()
+    if (offer) {
+      if (
+        Object.keys(args).length !== 3 ||
+        args.hash !== offer.hash ||
+        typeof args.action !== 'string' ||
+        !offer.tools.includes(args.action)
+      )
+        return denied()
+    } else if (Object.keys(args).length !== 1) return denied()
     const userId = ctx.conversationOwnerUserId ?? ctx.userId
     const ref = parseLocalRuntimeId(grant.runtime)
 
@@ -32,6 +42,8 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
     )
       return denied()
 
-    return toolResult({ authorized: true })
+    return toolResult(
+      offer ? { authorized: true, hash: offer.hash, action: args.action } : { authorized: true },
+    )
   }
 }
