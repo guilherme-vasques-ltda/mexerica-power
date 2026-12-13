@@ -32,11 +32,14 @@ import {
 
 import type { VaultDevice, VaultItemSummary, VaultStatus } from '../../src/types/vault'
 
-type RemoteDevice = {
+export type RemoteDevice = {
   id: string
   name: string
   publicKey: string
   state: 'pending' | 'enrolled'
+  /** A computer that reads on someone's behalf; Desktop's link on its owner's device is not one. */
+  computer?: boolean
+  computerLink?: { userId: string; deviceId: string }
 }
 export type Item = { ciphertext: string; keys: { deviceId: string; wrapped: string }[] }
 type Device = { deviceId: string; privateKey: string }
@@ -86,9 +89,9 @@ async function forgetDevice(): Promise<void> {
   else await fs.rm(file, { force: true })
 }
 
-const devices = async () =>
+export const devices = async () =>
   (await call<{ devices: RemoteDevice[] }>('GET', '/vault/devices')).devices
-const item = async (name: string) =>
+export const item = async (name: string) =>
   (await call<{ item: Item }>('GET', `/vault/items/${name}`)).item
 
 export function checkName(name: string): string {
@@ -110,7 +113,7 @@ async function thisDevice(remote: RemoteDevice[]) {
     : null
 }
 
-async function enrolledKey() {
+export async function enrolledKey() {
   const mine = await thisDevice(await devices())
 
   if (mine?.state !== 'enrolled')
