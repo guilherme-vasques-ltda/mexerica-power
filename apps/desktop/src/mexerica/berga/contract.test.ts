@@ -3,8 +3,10 @@ import { test } from 'node:test'
 
 import {
   bergaRequest,
+  parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotSend,
   parseBrief,
   parseRouteView,
   parseTower,
@@ -342,4 +344,117 @@ test('autopilot diagnostic routes validate digest ids and parse defensively', ()
 
   assert.deepEqual(diagnosed, { checked: 2, created: 1, failed: 1, proposals: [] })
   assert.throws(() => parseAutopilotProposals({ nope: true }))
+})
+
+test('assisted requests send only the edited reply and locale to the proposal route', () => {
+  const id = 'ab'.repeat(32)
+  const path = `/teams/${team}/berga/autopilot/proposals/${id}/send`
+  const untrusted = {
+    kind: 'autopilotSend',
+    id,
+    mode: 'auto',
+    sender: { type: 'user', id: 'owner' },
+    sessionId: 'other',
+  } as const
+
+  assert.deepEqual(bergaRequest(team, untrusted), { method: 'POST', path, body: {} })
+  const reply = 'x'.repeat(500)
+
+  assert.deepEqual(bergaRequest(team, { ...untrusted, reply: `  ${reply}  ` }), {
+    method: 'POST',
+    path,
+    body: { reply },
+  })
+  for (const bad of [null, 123, ['Run tests'], {}, '']) {
+    assert.throws(() => bergaRequest(team, { ...untrusted, reply: bad } as BergaOperation))
+  }
+  assert.deepEqual(
+    bergaRequest(team, { kind: 'autopilotSend', id, reply: '  Run tests  ', locale: 'pt-BR' }),
+    {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/proposals/${id}/send`,
+      body: { reply: 'Run tests', locale: 'pt-BR' },
+    },
+  )
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotAudit' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/audit`,
+  })
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id, reply: '   ' }))
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id, reply: 'x'.repeat(501) }))
+  assert.throws(() => bergaRequest(team, { kind: 'autopilotSend', id: '../bad' } as BergaOperation))
+})
+
+test('assisted receipts require all fields and audit entries reject unknown values', () => {
+  const id = 'ab'.repeat(32)
+  const receipt = {
+    ok: true,
+    id,
+    sessionId: 's1',
+    messageId: `berga-autopilot-${id}`,
+    sentAt: '2026-12-13T12:00:00Z',
+    mode: 'assisted',
+  }
+
+  assert.deepEqual(parseAutopilotSend({ ...receipt, reply: 'private' }), receipt)
+  for (const invalid of [
+    { ok: false },
+    { id: '../bad' },
+    { sessionId: '  ' },
+    { messageId: null },
+    { sentAt: '' },
+    { mode: 'manual' },
+  ]) {
+    assert.throws(() => parseAutopilotSend({ ...receipt, ...invalid }))
+  }
+  assert.throws(() => parseAutopilotAudit({ entries: {} }))
+  const duplicate = {
+    id: 'a3',
+    proposalId: id,
+    sessionId: 's1',
+    taskTitle: 'Run tests',
+    mode: 'assisted',
+    outcome: 'refused_duplicate',
+    reasonCode: 'awaiting_confirmation',
+    detailCode: 'berga_autopilot_already_sent',
+    messageId: receipt.messageId,
+    createdAt: receipt.sentAt,
+  }
+  const audit = parseAutopilotAudit({
+    entries: [
+      {
+        id: 'a1',
+        proposalId: id,
+        sessionId: 's1',
+        taskTitle: 'Run tests',
+        mode: 'assisted',
+        outcome: 'sent_assisted',
+        reasonCode: 'awaiting_confirmation',
+        messageId: `berga-autopilot-${id}`,
+        createdAt: '2026-12-13T12:00:00Z',
+      },
+      {
+        id: 'a2',
+        proposalId: id,
+        sessionId: 's1',
+        taskTitle: 'Run tests',
+        mode: 'assisted',
+        outcome: 'timed_out',
+        reasonCode: 'awaiting_confirmation',
+        detailCode: 'berga_autopilot_timeout',
+        createdAt: '2026-12-13T12:01:00Z',
+      },
+      { ...duplicate, reply: 'private', sender: 'owner' },
+      { ...duplicate, proposalId: 'invalid' },
+      { ...duplicate, mode: 'manual' },
+      { ...duplicate, reasonCode: 'unknown' },
+      { ...duplicate, outcome: 'unknown' },
+      null,
+    ],
+  })
+
+  assert.equal(audit.length, 3)
+  assert.deepEqual(audit[2], duplicate)
+  assert.equal(audit[0].outcome, 'sent_assisted')
+  assert.equal(audit[1].outcome, 'timed_out')
 })

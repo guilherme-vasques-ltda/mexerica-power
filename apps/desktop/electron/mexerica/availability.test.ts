@@ -64,10 +64,21 @@ test('adding a computer by SSH asks for no pairing credential and starts no ssh'
   assert.deepEqual(spawned, [])
 })
 
-test('no passkey ceremony opens a page: not to sign in or confirm, not to add one', async () => {
+test('a passkey ceremony opens the product page and listens only for its own answer', async () => {
   for (const mode of ['get', 'create'] as const) {
-    await assert.rejects(runPasskeyCeremony(mode, { challenge: 'c' }), /not available/u)
+    opened.length = 0
+    listening.length = 0
+    // The mocked wait is 1 ms: with no answer the ceremony ends as a timeout, never as a refusal.
+    await assert.rejects(runPasskeyCeremony(mode, { challenge: 'c' }), /passkey_timeout/u)
+    assert.equal(opened.length, 1)
+    const page = new URL(opened[0] ?? '')
+
+    assert.equal(page.pathname, '/passkey')
+    assert.equal(new URLSearchParams(page.hash.slice(1)).get('mode'), mode)
+    assert.match(
+      new URLSearchParams(page.hash.slice(1)).get('redirect') ?? '',
+      /^http:\/\/127\.0\.0\.1:1\/callback$/u,
+    )
+    assert.equal(listening.length, 1)
   }
-  assert.deepEqual(opened, [])
-  assert.deepEqual(listening, [], 'no listener is started for an answer either')
 })

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:03195126f386960f55d0c8df037ddb39e6b0ddaf15c663777575c5e4a048e3e0",
+  "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -141,8 +141,8 @@
       "statement": "Desktop opens a WebAuthn page with fragment options, receives a loopback response and translates browser failures.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/auth/passkey.ts",
-          "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
+          "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
+          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         },
         {
           "resource": "repo://apps/desktop/electron/auth/passkey-page.test.ts",
@@ -155,6 +155,20 @@
         {
           "resource": "repo://apps/desktop/src/lib/passkeyFailure.ts",
           "version": "repo-file-v1:sha256:806043819b5a78f64c0897e69899c0d2a6f87c476b428ff685c4d6bb50468ba5"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d3f7109de5406f4848bebb2fa6a9613",
+      "statement": "The system browser opens the product's own /passkey page for the Desktop ceremony.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/availability.test.ts",
+          "version": "repo-file-v1:sha256:6bcf2f3a1928d76d247950d6d901c18cba5ab5ef1445760cddf52706b81772bf"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/auth/passkey-ceremony.ts",
+          "version": "repo-file-v1:sha256:15923cd8d0109bbef10c3a36f8057b2d554b5433cb6005556ac761d8c12a50e0"
         }
       ]
     }

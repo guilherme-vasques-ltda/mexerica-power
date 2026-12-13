@@ -146,7 +146,8 @@ export class McpClient {
 
       if (!response.ok) {
         await response.body?.cancel().catch(() => {})
-        if ([400, 401, 403, 404].includes(response.status)) throw new Rejected('MCP request denied')
+        if ([400, 401, 403, 404].includes(response.status))
+          throw new Rejected('MCP request denied', response.status)
         throw new Error('MCP transport failed')
       }
       const session = response.headers.get('Mcp-Session-Id')
@@ -167,7 +168,7 @@ export class McpClient {
     try {
       return await Promise.race([operation(), timeout])
     } catch (error) {
-      if (error instanceof Rejected) throw new Rejected('MCP request denied')
+      if (error instanceof Rejected) throw new Rejected('MCP request denied', error.status)
       // eslint-disable-next-line preserve-caught-error -- Transport causes can contain credentials.
       throw new Error('MCP request failed; outcome may be unknown')
     } finally {

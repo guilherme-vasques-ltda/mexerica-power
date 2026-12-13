@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:72243d92c7541102141303107c522c728ad04aaf642a99bc90467c95bcea75a0",
+  "pageVersion": "sha256:38183e292f52ad1b947101b8f553c89f1d4955e363e190d386b1f8f306bcb0fc",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -12,17 +12,17 @@
         },
         {
           "resource": "repo://apps/backend/src/test-preload.ts#L4-L48",
-          "version": "repo-lines-v1:sha256:19170c87ae3ff6552616b77cc4ee3f2b6bd17c1fc58cada148cd3ed2bd67fec3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOGEyZTNiYmI5MWU5ZWFmYjcyYWU5ZTU4YWMwYWRlYTM5MTU2NjQyNzRkNDc4MWIwYmMxNmUyZDFmNjkxNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDY4OWQzYzc3M2Q5ZmVhOGQxMmNlMDM0YjcyYjY4NTBhYTE4MWNlZDNjYzI0ZTZjZWMwMmM3MmVhNGRjNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:19170c87ae3ff6552616b77cc4ee3f2b6bd17c1fc58cada148cd3ed2bd67fec3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOGEyZTNiYmI5MWU5ZWFmYjcyYWU5ZTU4YWMwYWRlYTM5MTU2NjQyNzRkNDc4MWIwYmMxNmUyZDFmNjkxNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDY4OWQzYzc3M2Q5ZmVhOGQxMmNlMDM0YjcyYjY4NTBhYTE4MWNlZDNjYzI0ZTZjZWMwMmM3MmVhNGRjNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkYmVlNDdhY2MxMzEzOWFlNjZmYWM0Mjg0ZjUzMDg4NWI5YTU1OGExNDZhY2NiYTRiMDVhZTg1MTdkNTAwNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkMDZiYjUyZjA1MTgxNDRlNmU4MDMyZTBmYWZmYmM1YjcxODQyODhiMmFjNGU5YThmMjI2MmY3NzliYjk4NmYifQ"
         }
       ]
     },
     {
       "id": "claim_8265f4ca54274d0093da601768e784a4",
-      "statement": "Backend checks run separately from optional heavy tests.",
+      "statement": "Required backend checks run shared unit tests in four groups and isolate contended suites and run-frames. Desktop checks run unit and component tests.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:858826cac19419de4f77ecb0e210a2858f8f75c564b580f223fa113bef439471"
+          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
         }
       ]
     },
@@ -45,8 +45,8 @@
           "version": "repo-file-v1:sha256:90999d1b34389e03eb2e310fc3c7196a8cefe7a3e59276e17e85881380c13657"
         },
         {
-          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L1-L18",
-          "version": "repo-lines-v1:sha256:fadbc25e1f5ada1543e4852e6d33a6a4503b67fc20f8e13f71169588cfd2b54d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMDFkYmVjMDE5ZDQ4MDY3NGI2ODQ5ODY4NTQyMGVhZDNjNzY5NDZkNTg3ZjY3Y2ViODFmYWEzOThhOGU5ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
         }
       ]
     },
@@ -76,7 +76,17 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/mexerica-pr-checks.yml",
-          "version": "repo-file-v1:sha256:858826cac19419de4f77ecb0e210a2858f8f75c564b580f223fa113bef439471"
+          "version": "repo-file-v1:sha256:494c5a1e8b46b3425da3447864f767c3ccfe7d5086c07da9fe9071ba7d5e2804"
+        }
+      ]
+    },
+    {
+      "id": "claim_471972526c6ea08d175790af9f5cd8ba",
+      "statement": "Desktop component tests run to completion and report every failed file before exiting unsuccessfully.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs",
+          "version": "repo-file-v1:sha256:e940cdd423e752e1f6a322a651bff418d363e50e15100b2030398348b47fba90"
         }
       ]
     }

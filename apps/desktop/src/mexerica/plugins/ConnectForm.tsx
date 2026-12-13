@@ -10,7 +10,7 @@ import type { Grant, PluginOp, Provider, Target } from './contract'
 
 export type OwnedBot = { sessionId: string; title: string }
 const projectHints: Record<Provider, string> = {
-  capy: t('Project ID'),
+  capy: t('Project ID or code'),
   devin: t('Repository (owner/repo)'),
   cursor: t('GitHub repository URL'),
   paradev: t('Project or cloud environment ID'),

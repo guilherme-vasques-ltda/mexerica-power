@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:abe536815cbc44fbbd5236c5708c0db435bb20873a1256173cecdf82119bdd94",
+  "pageVersion": "sha256:daabf24e407b6186da5b9deb936e92b9e1dfd68ab6133776503a493f94d8c22b",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -142,7 +142,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:dbdb6dc841f9e41c147556adeafe5c2864545b2b0aee73ca7b9e15193e943a04"
+          "version": "repo-file-v1:sha256:11e3fa152a5be19d9cb034ab724b31889c67244ee4a9d30a9d6d1c4800737984"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
@@ -150,15 +150,15 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
-          "version": "repo-file-v1:sha256:413822efd538eb132b62d250122cba02e2421fe227c21d657a8b291e3b534e66"
+          "version": "repo-file-v1:sha256:65364fec10bbeaa2fd4a509ffcecb7cae5b79847e197ed1bc0c6b5f83ee071bd"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:b91d1648751c2a251ac8deb40dfec8669785b17d5083a192a2f467f09f271fe1"
+          "version": "repo-file-v1:sha256:2579569a5b5e0265a07535ea8d89848f1c8d17cdb435c8e70c9281c682f5939f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
-          "version": "repo-file-v1:sha256:4f282aa15c83c7ecfec12b163f1adf1515bb24951288630ce175a5d8d3dbda2a"
+          "version": "repo-file-v1:sha256:2b82d92f2fcfc99850ca66e5e114693dfd0dd52da6e307ccc83ec49f367c6a47"
         }
       ]
     },
@@ -171,8 +171,8 @@
           "version": "repo-file-v1:sha256:928f2f27beba6d7d5ec106c7ed5dbe2643221a908fb78d36b41208be710416da"
         },
         {
-          "resource": "repo://apps/desktop/electron/auth/passkey.ts",
-          "version": "repo-file-v1:sha256:92fc0196742c56766bacf966577fdf044b74f172102ed2314d72c4e76ee02d96"
+          "resource": "repo://apps/desktop/electron/auth/passkey.ts#L27-L57",
+          "version": "repo-lines-v1:sha256:71f88261c89a32ffd4a7c4bdbdbfae29c84f6779672fc7423fb48d5acbf8a28f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTYyNjllN2IwMTczNTkyNjU1NzdiMzA5NTQ4MWVkOTA5Y2E5ZGIyMWM4ODFmODgzYjYzZjY3OGM0MmVlNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlZjY5YWUyNGE0YmQ0YjIyNzMwZmYzNTAwYmFmNTBmYTdhMzQ5MTY0MDFiZjZkOGFkMmM1NDg0ZjQ1ZmMyYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODdlYTczNWJlMGU0MDUzYzdjYzAyMWQyNzQ5MTdmZjQ2YTczMTkyNjYzNWM4ZDk0ODlmNDQ0NjQzNjI4NmEifQ"
         }
       ]
     },
@@ -195,6 +195,42 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/name.ts",
           "version": "repo-file-v1:sha256:bd79084cb1e3002b7be6ee562a9fcd0d4770d334e1552069c8880ec2a07d2ae1"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc85ee293fda424622387964600b7013",
+      "statement": "Assisted sending requires a separate capability and a person to submit a suggested reply from the Tower.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotProposalCard.tsx",
+          "version": "repo-file-v1:sha256:2b5b2164a4645e9dee201c97090ef2b69563859d4ac7f314903a0860311a2ba4"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:6ccc2cb6a5d3f101140f852f77f8eee2d1d4d9e47d136f82211cad6cf7442664"
+        },
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:11e3fa152a5be19d9cb034ab724b31889c67244ee4a9d30a9d6d1c4800737984"
+        }
+      ]
+    },
+    {
+      "id": "claim_78945a925814e994dfa930720ab70ff6",
+      "statement": "Delivery reserves the session, rechecks task state, reconciles timeouts by message identity and records an audit outcome.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts",
+          "version": "repo-file-v1:sha256:fb3e80cdbf186d2fca87ed9a7f5d3d81fdcf23ed0f8852dce44e6df9507c6c50"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts",
+          "version": "repo-file-v1:sha256:d6e3d126007dd18b50b3facdd76198038543d7a3f040f9878ce3c6aa9f35df64"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-audit.ts",
+          "version": "repo-file-v1:sha256:6b07cfcf11edc6c6f5f23469a4b48931892c39f43eff135f7f32a102e4cc1109"
         }
       ]
     }

@@ -430,6 +430,20 @@ else
   echo "ok   - receita: o gemeo NUPHOS_ vale e o arquivo de teste fica de fora"
 fi
 
+lista="$work/receita-lista"
+mkdir -p "$lista/apps/backend/src" "$lista/deploy/mexerica" "$lista/deploy/compose"
+printf "const a = bool('MEXERICA_LISTA_OK', false)\nconst t = optionalList('MEXERICA_CODING_PLUGIN_TEAMS')\n" >"$lista/apps/backend/src/c.ts"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_LISTA_OK: x\n' >"$lista/deploy/mexerica/docker-compose.override.yml"
+: >"$lista/deploy/compose/docker-compose.yml"
+expect 1 "receita: uma lista exigida lida e nao repassada falha" bash "$flags" "$lista"
+expect_output "receita: diz qual lista falta" "falta na receita: MEXERICA_CODING_PLUGIN_TEAMS"
+if grep -q 'MEXERICA_CODING_PLUGIN_DISABLED' "$out"; then
+  echo "FAIL - receita: lista exigida que o backend nao le fica de fora"
+  failures=$((failures + 1))
+else
+  echo "ok   - receita: lista exigida que o backend nao le fica de fora"
+fi
+
 admin="$work/receita-admin"
 mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
 printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"
