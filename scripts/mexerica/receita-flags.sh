@@ -26,6 +26,7 @@ declare -A fora=(
 # declara esse par em lugar nenhum, por isso a lista e escrita a mao.
 declare -A segredo=(
   [MEXERICA_BOX_TEAM_ACCOUNT_ONLY]='LINODE_BYOK_ENCRYPTION_KEY CLOUDFLARE_BYOK_ENCRYPTION_KEY'
+  [MEXERICA_WHATSAPP_RUN_TURNS]='MEXERICA_WHATSAPP_SESSION_KEY'
 )
 
 # shellcheck disable=SC2016 # o $1 e do perl, nao do shell

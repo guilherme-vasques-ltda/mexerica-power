@@ -193,10 +193,13 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       ...access,
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       connectStorage: storage.connectStorage,
-      ...whatsappBridgeStreams(
-        path.join(dataDir, 'whatsapp-bridge', 'sessions'),
-        path.join(dataDir, 'whatsapp-bridge', 'component'),
-      ),
+      // Mexerica: a server's runtime image sets this off, so a number never links on the server.
+      ...(process.env.MEXERICA_WHATSAPP_BRIDGE === 'off'
+        ? {}
+        : whatsappBridgeStreams(
+            path.join(dataDir, 'whatsapp-bridge', 'sessions'),
+            path.join(dataDir, 'whatsapp-bridge', 'component'),
+          )),
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)
 
