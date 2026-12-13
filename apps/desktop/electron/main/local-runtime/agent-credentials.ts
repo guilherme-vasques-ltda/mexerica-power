@@ -20,7 +20,7 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 const CREDENTIAL_FILES: Partial<Record<LocalAgentProvider, readonly string[]>> = {
   'claude-code': ['.credentials.json', '.nuphos-oauth-token.json'],
   codex: ['auth.json', '.mexerica-auth-revision'],
-  // The CLI's token file: Nuphos forces file storage (AGY_CLI_FORCE_FILE_TOKEN_STORAGE), so it stays in the home.
+  // The CLI's token file: Mexerica forces file storage for every Antigravity (AGY_CLI_FORCE_FILE_TOKEN_STORAGE), so it stays in the home.
   antigravity: ['.gemini/antigravity-cli/antigravity-oauth-token'],
   // OpenCode 1.x; 2.x keeps its credentials in a database, which logoutOpenCode empties.
   opencode: ['.local/share/opencode/auth.json'],

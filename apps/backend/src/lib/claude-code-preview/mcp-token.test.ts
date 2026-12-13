@@ -12,10 +12,10 @@ import {
 describe('preview MCP token', () => {
   test('round-trips its (user, session, team) scope', async () => {
     const token = await mintPreviewMcpToken({
-      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
+      apiOrigin: 'https://backend.test/',
     })
     const claims = verifyPreviewMcpToken(token)
 
@@ -24,11 +24,18 @@ describe('preview MCP token', () => {
       own: 'user-1',
       sid: 'conv-1',
       tid: 'team-1',
-      ori: 'https://unit-test.invalid',
+      ori: 'https://backend.test',
     })
     // Never the general session-token shape — only conversation-aware
     // middleware may accept it.
     expect(token.split('.')).toHaveLength(3)
+  })
+
+  test('is not minted without the backend origin its holder calls', async () => {
+    await expect(
+      // @ts-expect-error the origin is required
+      mintPreviewMcpToken({ userId: 'user-1', sessionId: 'conv-1', teamId: 'team-1' }),
+    ).rejects.toThrow()
   })
 
   test('binds a shared-channel actor separately from the conversation owner', async () => {

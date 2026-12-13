@@ -6,10 +6,10 @@ import { redactStreamedUpdates } from './streamed-token-redaction'
 import type { OpenAbSessionUpdate } from './openab-acp-updates'
 
 const token = await mintPreviewMcpToken({
-  apiOrigin: 'https://unit-test.invalid',
   userId: 'u1',
   sessionId: 'conv-1',
   teamId: 't1',
+  apiOrigin: 'https://backend.test',
 })
 const cut = Math.floor(token.length / 2)
 

@@ -77,12 +77,14 @@ class LiveCallOptionsTest {
             "voice_key_missing" to LiveCallProblem.KeyMissing, "voice_key_invalid" to LiveCallProblem.KeyInvalid,
             "voice_model_unavailable" to LiveCallProblem.ModelUnavailable, "voice_voice_unavailable" to LiveCallProblem.VoiceUnavailable,
             "voice_calls_limited" to LiveCallProblem.CallsLimited, "voice_provider_limited" to LiveCallProblem.ProviderLimited,
+            "voice_call_active" to LiveCallProblem.CallActive,
             "voice_provider_unreachable" to LiveCallProblem.ProviderUnreachable, "voice_no_realtime_model" to LiveCallProblem.NoRealtimeModel,
             "not_found" to LiveCallProblem.NotAvailable, "ai_consent_required" to LiveCallProblem.ConsentRequired,
             "account_deletion_pending" to LiveCallProblem.AccountDeletionPending,
             "something new" to LiveCallProblem.Failed, null to LiveCallProblem.Failed,
         ).forEach { (code, problem) -> assertEquals(code.toString(), problem, LiveCallProblem.of(code)) }
         assertEquals(LiveCallProblem.CallsLimited, LiveCallProblem.of(VoiceApi.Refused("voice_calls_limited", 429)))
+        assertEquals(R.string.mexerica_live_error_call_active, problemText(LiveCallProblem.of(VoiceApi.Refused("voice_call_active", 409))))
         assertEquals(LiveCallProblem.ProviderUnreachable, LiveCallProblem.of(java.io.IOException("x")))
     }
 

@@ -11,9 +11,13 @@ const permission = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission
 const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
 
 test('the OpenCode shell is denied by default', () => {
-  assert.deepEqual(permission(openCodeShellPolicy({}, {})), { bash: 'deny' })
+  assert.deepEqual(permission(openCodeShellPolicy({}, {})), { bash: 'deny', shell: 'deny' })
+  // The runtime's own rules ask before edits and web fetches; the shell stays denied.
   assert.deepEqual(permission(agentEnv('opencode', undefined, { HOME: tmpdir() })), {
+    edit: 'ask',
+    webfetch: 'ask',
     bash: 'deny',
+    shell: 'deny',
   })
 })
 
@@ -31,10 +35,11 @@ test('the denial is placed last, after any rule that would allow the shell', () 
     ['*', 'allow'],
     ['skill', { aws: 'deny' }],
     ['bash', 'deny'],
+    ['shell', 'deny'],
   ])
   assert.deepEqual(
     permission(openCodeShellPolicy({ OPENCODE_CONFIG_CONTENT: '{"permission":"allow"}' }, {})),
-    { '*': 'allow', bash: 'deny' },
+    { '*': 'allow', bash: 'deny', shell: 'deny' },
   )
 })
 
@@ -43,35 +48,45 @@ test('the runtime configuration is read when the session config is unchanged, an
     permission(
       openCodeShellPolicy({}, { OPENCODE_CONFIG_CONTENT: '{"permission":{"bash":"allow"}}' }),
     ),
-    { bash: 'deny' },
+    { bash: 'deny', shell: 'deny' },
   )
   assert.deepEqual(permission(openCodeShellPolicy({ OPENCODE_CONFIG_CONTENT: '{' }, {})), {
     bash: 'deny',
+    shell: 'deny',
   })
   assert.deepEqual(permission(openCodeShellPolicy({ OPENCODE_CONFIG_CONTENT: '[]' }, {})), {
     bash: 'deny',
+    shell: 'deny',
   })
 })
 
 test('only the runtime environment can turn the shell on, and then every command asks', () => {
   const on = { HOME: tmpdir(), MEXERICA_OPENCODE_SHELL: 'ask' }
 
-  assert.deepEqual(permission(agentEnv('opencode', undefined, on)), { bash: 'ask' })
+  assert.deepEqual(permission(agentEnv('opencode', undefined, on)), {
+    edit: 'ask',
+    webfetch: 'ask',
+    bash: 'ask',
+    shell: 'ask',
+  })
   assert.deepEqual(permission(openCodeShellPolicy({}, { MEXERICA_OPENCODE_SHELL: 'allow' })), {
     bash: 'deny',
+    shell: 'deny',
   })
   assert.deepEqual(
     permission(
       agentEnv('opencode', { env: { MEXERICA_OPENCODE_SHELL: 'ask' } }, { HOME: tmpdir() }),
     ),
-    { bash: 'deny' },
+    { edit: 'ask', webfetch: 'ask', bash: 'deny', shell: 'deny' },
   )
 })
 
 test('the compatible provider check requires the shell denial in the effective configuration', () => {
   const env = openCodeShellPolicy({}, {})
 
-  assert.doesNotThrow(() => assertOpenCodeDenials(env, { permission: { bash: 'deny' } }, false))
+  assert.doesNotThrow(() =>
+    assertOpenCodeDenials(env, { permission: { bash: 'deny', shell: 'deny' } }, false),
+  )
   assert.throws(
     () => assertOpenCodeDenials(env, { permission: { bash: 'allow' } }, false),
     /does not carry the permissions/,
@@ -110,17 +125,18 @@ test("every agent's rules end with the shell rule, built-in agents included", ()
     'review',
     'title',
   ])
-  assert.deepEqual(denied.title, { disable: true, permission: { bash: 'deny' } })
+  assert.deepEqual(denied.title, { disable: true, permission: { bash: 'deny', shell: 'deny' } })
   assert.equal(denied.build.model, 'a/b')
   assert.deepEqual(Object.entries(denied.build.permission), [
     ['*', 'allow'],
     ['bash', 'deny'],
+    ['shell', 'deny'],
   ])
-  assert.deepEqual(denied.review.permission, { '*': 'allow', bash: 'deny' })
+  assert.deepEqual(denied.review.permission, { '*': 'allow', bash: 'deny', shell: 'deny' })
   for (const name of ['plan', 'general', 'explore', 'broken'])
-    assert.deepEqual(denied[name], { permission: { bash: 'deny' } })
+    assert.deepEqual(denied[name], { permission: { bash: 'deny', shell: 'deny' } })
   assert.deepEqual(
     agents(openCodeShellPolicy(sessionConfig, { MEXERICA_OPENCODE_SHELL: 'ask' })).build.permission,
-    { '*': 'allow', bash: 'ask' },
+    { '*': 'allow', bash: 'ask', shell: 'ask' },
   )
 })
