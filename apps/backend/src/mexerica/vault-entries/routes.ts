@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
+import { denyRestrictedBoxVault } from '@/mexerica/engine/box-vault-access'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { deleteVaultEntry, getVaultEntry, listVaultEntries, putVaultEntry } from './store'
@@ -86,7 +87,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
   const { settings, list, get, put, remove } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
 
-  app.use('*', requireAuth)
+  app.use('*', denyRestrictedBoxVault, requireAuth)
   app.get('/capabilities', (c) => c.json(vaultEntryCapabilities(settings())))
   const ready: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
     if (!settings().enabled)

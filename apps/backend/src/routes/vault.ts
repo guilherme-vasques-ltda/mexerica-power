@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -20,6 +21,7 @@ import {
   offerComputerKey,
   vaultItemsSharedWithComputer,
 } from '@/lib/vault-computer'
+import { denyRestrictedBoxVault, vaultDevice } from '@/mexerica/engine/box-vault-access'
 import { requireAuth } from '@/middleware/auth'
 import { liveDevice } from '@/routes/agent/router'
 
@@ -42,7 +44,7 @@ vaultRoutes.get('/computer/items', (c) => listComputerItems(c))
 vaultRoutes.get('/computer/items/:name', (c) => readComputerItem(c))
 
 async function computerOf(c: Context, live: typeof liveDevice) {
-  const found = await live(c.req.header('Authorization'))
+  const found = await vaultDevice(c.req.header('Authorization'), live)
 
   if (!found) throw new AppError(401, 'unauthorized', 'Invalid device credential')
 
@@ -97,7 +99,7 @@ export async function listComputerItems(
   return c.json(await deps.shared({ userId, deviceId }))
 }
 
-vaultRoutes.use('*', requireAuth)
+vaultRoutes.use('*', denyRestrictedBoxVault, requireAuth)
 
 const base64 = (max: number) =>
   z
