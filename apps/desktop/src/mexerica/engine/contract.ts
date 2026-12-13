@@ -4,6 +4,7 @@ import type { CardId } from '../connect-ai/connectAiDraft'
 export type EngineOrigin = {
   origin: 'embedded' | 'external'
   vps?: true
+  box?: true
   profileMissing?: true
   version: string
   sourceInstanceId?: string

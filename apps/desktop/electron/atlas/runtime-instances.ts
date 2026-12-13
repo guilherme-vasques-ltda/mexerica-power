@@ -20,8 +20,12 @@ function path(teamId: string, runtimeId?: string): string {
 }
 
 export async function listRuntimeInstances(teamId: string): Promise<RuntimeInstance[]> {
-  return (await call<{ runtimes: RuntimeInstance[] }>('GET', path(teamId) + '?mexericaEngine=1'))
-    .runtimes
+  return (
+    await call<{ runtimes: RuntimeInstance[] }>(
+      'GET',
+      path(teamId) + '?mexericaEngine=1&mexericaEngineBox=1',
+    )
+  ).runtimes
 }
 export function updateRuntimeInstance(
   teamId: string,
