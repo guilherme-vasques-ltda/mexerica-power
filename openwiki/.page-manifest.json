@@ -14,8 +14,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/auth-and-identity.md": {
-      "pageVersion": "sha256:6cbd332dbe402919dab1d25acf3aa672bd974da51ba045ac1ecfeeb7f6fc800d",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:ca5c3b5fb267a6cfb744bdc248f587b704b171a14c806d26becf8d161838f87b",
+      "gitHead": "b6df23fe213594a37b39b6694d61c3899941e7ca"
     },
     "/openwiki/backend/bots.md": {
       "pageVersion": "sha256:33d300602a3a8c0c2d432379edccbc39975ad81f4498a32630f06b170bf8c9ed",
@@ -58,24 +58,24 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/clients/android.md": {
-      "pageVersion": "sha256:1f7931cca1b5ccb66cd9e2f7ed0181dcfa71edcd084732bd15f864690be330d8",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:964101d38040036cd0e1d23b5e5ab5dac62969ed9c1f8c352d47e0f7eb747674",
+      "gitHead": "b6df23fe213594a37b39b6694d61c3899941e7ca"
     },
     "/openwiki/clients/cli.md": {
       "pageVersion": "sha256:0addf294727f510bbcde1ace43ac411a69107bccfca1ce5c41b14e5ad51290cf",
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/clients/ios.md": {
-      "pageVersion": "sha256:02ec1779725de4d7d906911764c641424d0cc60c4ed85eb188d071843379a028",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:254889a61c58f65bc5174612aa0c67659e172333f8c59d4a95e14f68558cdd98",
+      "gitHead": "b6df23fe213594a37b39b6694d61c3899941e7ca"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "pageVersion": "sha256:ffc3f17d8a3b79af8fcb0f65b48ae01ad5b1ef5687c907662dfd51f37999b7ee",
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
-      "pageVersion": "sha256:6eca59a763e7c98366883784bc08cca776e2e861892a58935f907ceff12dc9c1",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:641c4c919026fece280e43e2b0cc3ba49ecd01d76b6b1bb697aae63e95a653a4",
+      "gitHead": "b6df23fe213594a37b39b6694d61c3899941e7ca"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "pageVersion": "sha256:f337e0e2983cdf5ef85819f3fd7be566326c55c6068d009ee6b909df87924d97",

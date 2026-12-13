@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-0809e709fa20b129c2e7498f
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/data/TwoFactorApiTest.kt
   - id: openwiki-source-4a7999b868c56fa0e3712d04
     resource: repo://apps/backend/src/lib/identity/auth.ts
   - id: openwiki-source-dcf576d974c3599d70a9cd1a
@@ -31,6 +33,10 @@ sources:
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
+  - id: openwiki-source-b498bfcd4c5ca259551f29a9
+    resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.test.ts
+  - id: openwiki-source-613037661040242eccf88a0f
+    resource: repo://apps/ios/tests/MexericaTwoFactorAvailabilityTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -111,6 +117,12 @@ recent verification. With MFA enabled, sign-in itself requires the second factor
 (`/auth/mfa/verify`). Check `available` separately from `enabled`: a server
 without the required storage cannot offer enrollment. Authenticator setup uses
 the Mexerica issuer.
+
+Desktop, iOS and Android disable **Turn on** when `available` is false. A
+missing field on older servers permits an attempt. If setup reports
+`credential_key_unavailable`, the clients disable further attempts for that
+visit and show a localized explanation rather than server configuration names.
+This controls enrollment, not verification of an already enabled factor.
 
 ### Device login for terminals
 

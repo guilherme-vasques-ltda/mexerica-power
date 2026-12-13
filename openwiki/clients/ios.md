@@ -11,12 +11,16 @@ sources:
     resource: repo://.github/workflows/ios-ui.yml
   - id: openwiki-source-af57edfde5ffcf1fb188015a
     resource: repo://apps/ios/README.md
+  - id: openwiki-source-7738677d2179426bbb6a3d01
+    resource: repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+  - id: openwiki-source-7466087b7adf95b4c87f3abd
+    resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -70,6 +74,10 @@ link writes that default. Each session token is **pinned to its origin**:
 it. Android and Desktop apply the same rule (see
 [Android](android.md#choosing-the-backend) and
 [Desktop](../desktop/api-endpoint-and-sign-in.md)).
+
+`MexericaTwoFactorAvailability` distinguishes an absent availability field
+from an explicit refusal. The two-factor view disables enrollment after a
+storage refusal and shows localized guidance. See [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Transcript rendering
 

@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/desktop/electron/cli-config-path.ts
   - id: openwiki-source-a35813ba7a5e695122ebf2c8
     resource: repo://apps/desktop/electron/main/channels-app.ts
+  - id: openwiki-source-8dc77ec8eaa95c3f4a4ba2e7
+    resource: repo://apps/desktop/src/views/settings/TwoFactorSection.tsx
+  - id: openwiki-source-45d9b3c65a343567ea171ac0
+    resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -129,6 +133,10 @@ global URL. The mobile apps apply the same per-token origin pinning
   switching activates an account on the backend that issued its token.
 
 Backend-side flows are described in [Authentication](../backend/auth-and-identity.md).
+
+In Settings, `TwoFactorSection` checks `canTurnOnTwoFactor` before starting
+enrollment. A storage refusal disables **Turn on** and displays localized
+guidance. See [MFA](../backend/auth-and-identity.md#mfa) for older servers.
 
 ### Where the token lives
 

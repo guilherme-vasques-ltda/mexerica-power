@@ -11,8 +11,12 @@ sources:
     resource: repo://apps/android/README.md
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-3352e55b397557840032bac4
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-970edcd163b12eebc6d7594a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
@@ -78,6 +82,10 @@ Google sign-in and email + password (12–128 characters, via
 are never saved, only the validated session token. The app does not create
 accounts or reset passwords. MFA codes are handled in `ui/MfaCode.kt`. See
 [Authentication](../backend/auth-and-identity.md).
+
+`TwoFactorSheet` uses `MfaStatus.canTurnOn` to disable enrollment when the
+server cannot store a new factor. Older servers can omit the availability
+field; see [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Features
 

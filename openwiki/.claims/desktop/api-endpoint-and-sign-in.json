@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:6eca59a763e7c98366883784bc08cca776e2e861892a58935f907ceff12dc9c1",
+  "pageVersion": "sha256:641c4c919026fece280e43e2b0cc3ba49ecd01d76b6b1bb697aae63e95a653a4",
   "claims": [
     {
       "id": "claim_5639d1e52b1947158cb66996c081f246",
@@ -22,7 +22,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/api-endpoint.ts#L53-L63",
-          "version": "repo-lines-v1:sha256:4801256de7940676b1841a398018b4324b8663c7faa7cc9bbd202eebe02ecc18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzY5NDgxMWYyMTY0YjRlZTU1ZGUwNWEyODFjNTMxYjgzMzBkMzk2ZWE5MGYzZjc3NGJjNTEzODVkYzhiZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NzY2OThkNTU1NGY0Mzk5ZjU2MGEzNmQyYjM2YTljMmI0NTVjY2JmNWY4ZTc3MDNkZjEzMDMxOGE1OWM2ZDEifQ"
+          "version": "repo-lines-v1:sha256:4801256de7940676b1841a398018b4324b8663c7faa7cc9bbd202eebe02ecc18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3YTkwYjBjYTAzZmY4Y2UwM2Q2NWFjOGFjZWFjMjM0ZmJjNzEwMWQxZTVkYTY0YzNlOTk0YmRhMWUwMGZkOWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NzY2OThkNTU1NGY0Mzk5ZjU2MGEzNmQyYjM2YTljMmI0NTVjY2JmNWY4ZTc3MDNkZjEzMDMxOGE1OWM2ZDEifQ"
         }
       ]
     },
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/main/channels-app.ts#L127-L127",
-          "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjUxZGE5OGFmZTc4MjVkZGI2Mjc1YThlYzkzMjYzZjkyNzBhNThkZTg4MjRhMjYwZTNhMTUzYTkxOThkNDQwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
+          "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDc3NTdmN2ExNDQ0NDgzNTVmNmMxY2Q2YzVkOGU4YzkzNDc1ZTcwOGFiMzlmNzA0ZjhkY2Y4OGUxMjRlMzkxMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
         }
       ]
     },
@@ -101,6 +101,20 @@
         {
           "resource": "repo://apps/desktop/electron/backend-socket.ts",
           "version": "repo-file-v1:sha256:a3aa9924dcdc9836f235b7557a12ac678cd28ad83cd127c79b071bc46e32ecd6"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a47e42a1f110e23491f072375f578d0",
+      "statement": "TwoFactorSection disables enrollment on storage refusal and displays localized guidance.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/views/settings/twoFactorAvailability.ts",
+          "version": "repo-file-v1:sha256:21e9b3742371049b09929d89f6c5de12b72b06931727606e1cf47e018fbaf21e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/settings/TwoFactorSection.tsx",
+          "version": "repo-file-v1:sha256:e54865547912bf8ff0b0d97b8d6a3a098fa28c8e1d0ebdd106e3f09ddec0af45"
         }
       ]
     }
