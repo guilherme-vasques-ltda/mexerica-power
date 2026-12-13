@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { FileRefused, downloadFile, sniffMime, uploadFile } from './files.ts'
+import { FileRefused, downloadFile, sniffMime, uploadFile, withExtension } from './files.ts'
 
 const PDF = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(100, 7)])
 const PNG = Buffer.concat([
@@ -60,4 +60,12 @@ test('an empty, oversized or other kind of file is refused before anything is se
       (error) => error instanceof FileRefused && error.code === code,
     )
   assert.equal(sent, 0)
+})
+
+test('a saved copy ends in the extension of the kind its bytes were checked to be', () => {
+  assert.equal(withExtension('rg.png', 'image/png'), 'rg.png')
+  assert.equal(withExtension('foto.JPEG', 'image/jpeg'), 'foto.JPEG')
+  assert.equal(withExtension('setup.exe', 'application/pdf'), 'setup.pdf')
+  assert.equal(withExtension('sem-extensao', 'image/png'), 'sem-extensao.png')
+  assert.equal(withExtension('.bashrc', 'application/pdf'), 'file.pdf')
 })

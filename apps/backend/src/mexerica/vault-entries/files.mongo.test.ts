@@ -1,14 +1,19 @@
 // Typed Vault files against a real MongoDB (MEP-561). Runs when TEST_MONGODB_URI is set, with
 // MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { addVaultDevice } from '@/lib/vault'
+import { LocalDiskProvider } from '@/mexerica/bot-storage/providers/local'
 import { VAULT_ENTRIES_TEAM_DATA } from '@/mexerica/team-data/vault-entries-data'
 
 import {
+  MAX_FILES,
   MAX_SEALED_FILE_BYTES,
   PENDING_FILE_MS,
   files,
@@ -16,10 +21,18 @@ import {
   putVaultFile,
   setupVaultFileIndexes,
   sweepPendingFiles,
+  useFileStore,
 } from './files'
 import { deleteVaultEntry, putVaultEntry } from './store'
 
 const KEY = Buffer.alloc(32, 1).toString('base64')
+// The server's storage folder, as on a server without the operator's bucket.
+const ROOT = mkdtempSync(join(tmpdir(), 'vault-files-'))
+let place: 'local' | { bucket: string } = 'local'
+
+useFileStore(() => ({ place, provider: new LocalDiskProvider(ROOT) }))
+const onDisk = (user: string, id: string) =>
+  join(ROOT, 'mexerica', 'v1', 'vault', user, id, 'sealed')
 const bytes = (fill: number, size = 64) => new Uint8Array(size).fill(fill)
 const fails = async (promise: Promise<unknown>) => {
   try {
@@ -73,6 +86,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     // Deleting the entry takes its file.
     await deleteVaultEntry(user, entry, 2)
     expect(await files().findOne({ _id: second })).toBeNull()
+  })
+
+  test('the bytes go to the storage folder, never MongoDB, and leave with the file', async () => {
+    const { user, write } = await vault()
+    const entry = randomUUID()
+    const id = randomUUID()
+
+    await putVaultFile(user, id, bytes(9))
+    expect(new Uint8Array(readFileSync(onDisk(user, id)))).toEqual(bytes(9))
+    expect(new Set(Object.keys((await files().findOne({ _id: id }))!))).toEqual(
+      new Set(['_id', 'createdAt', 'entryId', 'place', 'size', 'userId']),
+    )
+    await write(entry, null, [id])
+    await deleteVaultEntry(user, entry, 1)
+    expect(existsSync(onDisk(user, id))).toBe(false)
+  })
+
+  test('a file kept in a bucket the server no longer uses is not read from another place', async () => {
+    const { user } = await vault()
+    const id = randomUUID()
+
+    place = { bucket: 'old-bucket' }
+    await putVaultFile(user, id, bytes(3))
+    place = 'local'
+    expect(await fails(getVaultFile(user, id))).toMatchObject({ status: 503 })
+    // Erasing it keeps the record for the sweep instead of failing the deletion.
+    await VAULT_ENTRIES_TEAM_DATA.find((e) => e.collection === 'mexerica_vault_files')!
+      .eraseAccount!(user)
+    expect(await files().findOne({ _id: id })).toMatchObject({ entryId: null })
   })
 
   test('an entry may not list a file not uploaded, another entry’s, or another person’s', async () => {
@@ -135,6 +177,59 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('typed vault files on a real data
     await write(randomUUID(), null, [kept])
     await sweepPendingFiles(new Date(Date.now() + PENDING_FILE_MS + 1000))
     expect(await files().findOne({ _id: stale })).toBeNull()
+    expect(await files().findOne({ _id: kept })).not.toBeNull()
+  })
+
+  test('uploads at once never pass the file limit together', async () => {
+    const { user } = await vault()
+
+    await files().insertMany(
+      Array.from({ length: MAX_FILES - 1 }, () => ({
+        _id: randomUUID(),
+        userId: user,
+        size: 1,
+        place: 'local' as const,
+        entryId: null,
+        createdAt: new Date(),
+      })),
+    )
+    await Promise.allSettled(
+      Array.from({ length: 6 }, () => putVaultFile(user, randomUUID(), bytes(1))),
+    )
+    expect(await files().countDocuments({ userId: user })).toBe(MAX_FILES)
+  })
+
+  test('the sweep takes files an entry no longer lists, or whose entry is gone', async () => {
+    const { user, write } = await vault()
+    const entry = randomUUID()
+    const kept = randomUUID()
+    const stale = randomUUID()
+    const orphan = randomUUID()
+
+    for (const id of [kept, stale]) await putVaultFile(user, id, bytes(1))
+    await write(entry, null, [kept, stale])
+    await write(entry, 1, [kept])
+    // As if dropping the replaced file had failed after the entry write.
+    await files().insertOne({
+      _id: stale,
+      userId: user,
+      size: 1,
+      place: 'local',
+      entryId: entry,
+      createdAt: new Date(0),
+    })
+    await files().insertOne({
+      _id: orphan,
+      userId: user,
+      size: 1,
+      place: 'local',
+      entryId: randomUUID(),
+      createdAt: new Date(0),
+    })
+    await files().updateOne({ _id: kept }, { $set: { createdAt: new Date(0) } })
+    await sweepPendingFiles()
+    expect(await files().findOne({ _id: stale })).toBeNull()
+    expect(await files().findOne({ _id: orphan })).toBeNull()
     expect(await files().findOne({ _id: kept })).not.toBeNull()
   })
 

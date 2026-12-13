@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
-mock.module('electron', { namedExports: { BrowserWindow: {}, dialog: {}, clipboard: {} } })
+mock.module('electron', {
+  namedExports: { app: { isPackaged: true }, BrowserWindow: {}, dialog: {}, clipboard: {} },
+})
 mock.module('../../consent.ts', { namedExports: { requireMainProcessConsent: async () => true } })
 mock.module('../../vault/vault.ts', {
   namedExports: {
@@ -75,4 +77,13 @@ test('a copy is written only when the person agrees', async () => {
     true,
   )
   assert.deepEqual(agreed.written, [['/home/x/Downloads/rg.png', Buffer.from('plain')]])
+})
+
+test('a picked token unused for an hour is gone', () => {
+  const token = picked.add(REF, 0)
+
+  assert.equal(picked.take(token, 60 * 60_000 + 1), undefined)
+  const fresh = picked.add(REF, 1000)
+
+  assert.deepEqual(picked.take(fresh, 2000), REF)
 })

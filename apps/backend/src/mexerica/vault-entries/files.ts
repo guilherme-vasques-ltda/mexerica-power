@@ -1,12 +1,19 @@
 // The files typed Vault documents hold (MEP-561), sealed on the person's device under a key of
 // their own that only the entry body names. A file is uploaded first, then the entry write lists
 // it: that attaches it to the entry and drops what the entry no longer lists. A file no entry took
-// within a day goes in the sweep. Kept in MongoDB, at most 10 MiB each, so a self-hosted server
-// needs nothing new and a deletion takes the file with its entry.
-import { Binary } from 'mongodb'
-
+// within a day goes in the sweep. The bytes, opaque to the server, go where the Bots' files go:
+// the operator's bucket when there is one, else the server's storage folder, never MongoDB, which
+// keeps only who owns each file, its size and its entry.
+import { config } from '@/config'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { exclusive } from '@/lib/vault'
+
+import { S3BucketProvider } from '../bot-storage/providers/s3'
+import { LocalDiskProvider } from '../bot-storage/providers/local'
+import { botStorageRoot } from '../bot-storage/root'
+
+import type { BotStorageProvider } from '../bot-storage/provider'
 
 import type { Collection } from 'mongodb'
 
@@ -21,7 +28,8 @@ export type VaultFileDoc = {
   _id: string
   userId: string
   size: number
-  data: Binary
+  /** Where the bytes are: the operator's bucket (by name) or the server's storage folder. */
+  place: 'local' | { bucket: string }
   /** The entry that lists it; null while it waits for one. */
   entryId: string | null
   createdAt: Date
@@ -36,10 +44,76 @@ export async function setupVaultFileIndexes(): Promise<void> {
   ])
 }
 
+let opened: { key: string; provider: BotStorageProvider } | undefined
+
+/** The operator's bucket when the server has one, else its storage folder. */
+export function fileStore(settings = config.mexericaBotStorage): {
+  place: VaultFileDoc['place']
+  provider: BotStorageProvider
+} {
+  const bucket = settings.managed
+  const key = JSON.stringify(bucket ?? settings.dir)
+
+  if (opened?.key !== key)
+    opened = {
+      key,
+      provider: bucket
+        ? new S3BucketProvider({ kind: 'managed', ...bucket, lookup: 'system' })
+        : new LocalDiskProvider(botStorageRoot(settings.dir)),
+    }
+
+  return { place: bucket ? { bucket: bucket.bucket } : 'local', provider: opened.provider }
+}
+
+let store = fileStore
+
+/** For tests: where the bytes go. */
+export function useFileStore(next: typeof fileStore) {
+  store = next
+}
+
+const objectKey = (doc: Pick<VaultFileDoc, '_id' | 'userId'>) =>
+  `mexerica/v1/vault/${doc.userId}/${doc._id}/sealed`
+
+/** The store `doc` was written to; a bucket changed since then is not read from by mistake. */
+function storeOf(doc: Pick<VaultFileDoc, 'place'>) {
+  const current = store()
+  const same =
+    doc.place === 'local'
+      ? current.place === 'local'
+      : current.place !== 'local' && current.place.bucket === doc.place.bucket
+
+  if (!same) throw new AppError(503, 'vault_file_unavailable', 'This file is not reachable now')
+
+  return current.provider
+}
+
+async function dropFiles(filter: Record<string, unknown>) {
+  const docs = await files()
+    .find(filter, { projection: { _id: 1, userId: 1, place: 1 } })
+    .toArray()
+
+  for (const doc of docs) {
+    try {
+      await storeOf(doc).remove(objectKey(doc))
+      await files().deleteOne({ _id: doc._id })
+    } catch {
+      // The bytes could not be reached: the record waits for the sweep to try again.
+      await files().updateOne({ _id: doc._id }, { $set: { entryId: null, createdAt: new Date(0) } })
+    }
+  }
+}
+
 /** Stores a sealed file under the id its device picked; an id already taken is refused. */
 export async function putVaultFile(userId: string, id: string, bytes: Uint8Array) {
   if (bytes.byteLength === 0 || bytes.byteLength > MAX_SEALED_FILE_BYTES)
     throw new AppError(413, 'vault_file_too_large', 'A Vault file holds at most 10 MiB')
+
+  // Under the vault's lock, so uploads at once cannot all pass the limit check together.
+  return exclusive(userId, () => storeFile(userId, id, bytes))
+}
+
+async function storeFile(userId: string, id: string, bytes: Uint8Array) {
   const [held] = await files()
     .aggregate<{ count: number; bytes: number }>([
       { $match: { userId } },
@@ -52,17 +126,27 @@ export async function putVaultFile(userId: string, id: string, bytes: Uint8Array
     (held?.bytes ?? 0) + bytes.byteLength > MAX_TOTAL_FILE_BYTES
   )
     throw new AppError(409, 'vault_file_limit', 'This vault holds as many files as it can')
+  const { place, provider } = store()
+  const doc = {
+    _id: id,
+    userId,
+    size: bytes.byteLength,
+    place,
+    entryId: null,
+    createdAt: new Date(),
+  }
+
+  // The record first, so a taken id is refused before any bytes are written over another's.
   try {
-    await files().insertOne({
-      _id: id,
-      userId,
-      size: bytes.byteLength,
-      data: new Binary(Buffer.from(bytes)),
-      entryId: null,
-      createdAt: new Date(),
-    })
+    await files().insertOne(doc)
   } catch {
     throw new AppError(409, 'vault_file_exists', 'This file id is taken')
+  }
+  try {
+    await provider.write(objectKey(doc), new Blob([Buffer.from(bytes)]).stream(), bytes.byteLength)
+  } catch (error) {
+    await files().deleteOne({ _id: id })
+    throw error
   }
 
   return { id, size: bytes.byteLength }
@@ -70,10 +154,11 @@ export async function putVaultFile(userId: string, id: string, bytes: Uint8Array
 
 export async function getVaultFile(userId: string, id: string): Promise<Uint8Array> {
   const doc = await files().findOne({ _id: id, userId })
+  const found = doc && (await storeOf(doc).read(objectKey(doc)))
 
-  if (!doc) throw new AppError(404, 'not_found', 'File not found')
+  if (!found) throw new AppError(404, 'not_found', 'File not found')
 
-  return doc.data.buffer
+  return new Uint8Array(await new Response(found.body).arrayBuffer())
 }
 
 /** Refuses an entry write listing a file that is not this person's, or another entry's. */
@@ -92,19 +177,43 @@ export async function checkEntryFiles(userId: string, entryId: string, listed: s
 
 /** Attaches the files an entry lists, and drops the ones it listed before and no longer does. */
 export async function attachEntryFiles(userId: string, entryId: string, listed: string[]) {
-  await files().deleteMany({ userId, entryId, _id: { $nin: listed } })
+  await dropFiles({ userId, entryId, _id: { $nin: listed } })
   if (listed.length)
     await files().updateMany({ userId, _id: { $in: listed } }, { $set: { entryId } })
 }
 
-export const dropEntryFiles = (userId: string, entryId: string) =>
-  files().deleteMany({ userId, entryId })
+export const dropEntryFiles = (userId: string, entryId: string) => dropFiles({ userId, entryId })
 
-export const eraseVaultFiles = (userId: string) => files().deleteMany({ userId })
+export const eraseVaultFiles = (userId: string) => dropFiles({ userId })
 
-/** Files no entry took within PENDING_FILE_MS: an upload whose entry was never saved. */
-export const sweepPendingFiles = (now = new Date()) =>
-  files().deleteMany({
-    entryId: null,
-    createdAt: { $lt: new Date(now.getTime() - PENDING_FILE_MS) },
-  })
+/**
+ * Files no entry took within PENDING_FILE_MS (an upload whose entry was never saved), and files
+ * an entry no longer lists or whose entry is gone: what is left when the entry write went through
+ * but attaching or dropping its files after it did not.
+ */
+export async function sweepPendingFiles(now = new Date()) {
+  const before = new Date(now.getTime() - PENDING_FILE_MS)
+
+  await dropFiles({ entryId: null, createdAt: { $lt: before } })
+  const left = await files()
+    .aggregate<{ _id: string }>([
+      { $match: { entryId: { $ne: null }, createdAt: { $lt: before } } },
+      {
+        $lookup: {
+          from: 'mexerica_vault_entries',
+          localField: 'entryId',
+          foreignField: '_id',
+          as: 'entry',
+        },
+      },
+      {
+        $match: {
+          $expr: { $not: { $in: ['$_id', { $ifNull: [{ $first: '$entry.files' }, []] }] } },
+        },
+      },
+      { $project: { _id: 1 } },
+    ])
+    .toArray()
+
+  if (left.length) await dropFiles({ _id: { $in: left.map((doc) => doc._id) } })
+}

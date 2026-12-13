@@ -1,10 +1,10 @@
 // The IPC for a typed Vault document's file (MEP-561). Picking one opens the system dialog here,
 // checks, seals and uploads the file, and hands the window a token; saving a copy asks first.
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 
-import { dialog } from 'electron'
+import { app, dialog } from 'electron'
 
 import { requireMainProcessConsent } from '../../consent.ts'
 
@@ -17,24 +17,27 @@ import type { IpcMainInvokeEvent, WebContents } from 'electron'
 import type { PickedFile } from '../../../src/mexerica/vault-entries/contract'
 import type { FileRef } from './file.ts'
 
-/** Files picked in this session and not yet saved into an entry, by the token the window holds. */
+export const PICKED_TTL_MS = 60 * 60_000
+
+/** Files picked and not yet saved into an entry, by token; a token unused for an hour is gone. */
 export const picked = (() => {
-  const refs = new Map<string, FileRef>()
+  const refs = new Map<string, { ref: FileRef; at: number }>()
 
   return {
-    add(ref: FileRef) {
+    add(ref: FileRef, now = Date.now()) {
+      for (const [token, held] of refs) if (now - held.at > PICKED_TTL_MS) refs.delete(token)
       const token = randomUUID()
 
-      refs.set(token, ref)
+      refs.set(token, { ref, at: now })
 
       return token
     },
-    take(token: string): FileRef | undefined {
-      const ref = refs.get(token)
+    take(token: string, now = Date.now()): FileRef | undefined {
+      const held = refs.get(token)
 
       refs.delete(token)
 
-      return ref
+      return held && now - held.at <= PICKED_TTL_MS ? held.ref : undefined
     },
   }
 })()
@@ -51,8 +54,10 @@ export type FileChannelDeps = {
 
 // Under the e2e harness the system dialogs are skipped, as channels-file-transfer.ts does: the
 // file to pick and the folder a copy lands in come from its environment.
-const E2E_PICK = process.env.NUPHOS_E2E_VAULT_FILE
-const E2E_SAVE_DIR = process.env.NUPHOS_E2E_SAVE_DIR
+// Never in a packaged app.
+const e2e = (name: string) => (app.isPackaged ? undefined : process.env[name])
+const E2E_PICK = e2e('NUPHOS_E2E_VAULT_FILE')
+const E2E_SAVE_DIR = e2e('NUPHOS_E2E_SAVE_DIR')
 
 const liveDeps = (): FileChannelDeps => ({
   client: createEntryClient(),
@@ -84,7 +89,11 @@ const liveDeps = (): FileChannelDeps => ({
     return result.canceled ? null : (result.filePath ?? null)
   },
   read: (path) => readFile(path),
-  write: (path, bytes) => writeFile(path, bytes, { mode: 0o600 }),
+  write: async (path, bytes) => {
+    await writeFile(path, bytes, { mode: 0o600 })
+    // A file written over keeps its old mode: this one is readable by its owner alone.
+    await chmod(path, 0o600)
+  },
 })
 
 export function vaultFileChannels(deps: Partial<FileChannelDeps> = {}) {

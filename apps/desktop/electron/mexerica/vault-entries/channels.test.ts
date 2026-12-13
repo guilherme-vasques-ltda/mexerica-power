@@ -5,6 +5,7 @@ import type { Entry } from './schema.ts'
 
 mock.module('electron', {
   namedExports: {
+    app: { isPackaged: true },
     BrowserWindow: {},
     dialog: {},
     clipboard: { readText: () => '', writeText: () => {} },

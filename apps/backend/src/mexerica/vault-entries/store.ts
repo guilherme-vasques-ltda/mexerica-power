@@ -23,6 +23,8 @@ export type VaultEntryDoc = {
   keys: VaultKey[]
   /** A device that held its key left: the next device to open it seals it again. */
   rekey?: boolean
+  /** The file ids the body names, as the last write listed them. */
+  files?: string[]
   createdAt: Date
   updatedAt: Date
 }
@@ -122,6 +124,7 @@ export function putVaultEntry(userId: string, id: string, write: EntryWrite) {
       keys: write.keys,
       revision: next,
       rekey: false,
+      files: write.files ?? [],
     }
 
     if (current) {

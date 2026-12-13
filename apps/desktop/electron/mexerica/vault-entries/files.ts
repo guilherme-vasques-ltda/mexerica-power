@@ -63,3 +63,19 @@ export async function downloadFile(
 
   return plain
 }
+
+const EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+}
+
+/** `name` ending in the extension of the kind its bytes were checked to be, never another. */
+export function withExtension(name: string, mime: string): string {
+  const extension = EXTENSIONS[mime] ?? ''
+  const stem = name.replace(/\.[^./\\]*$/u, '')
+
+  return name.toLowerCase().endsWith(extension) || (mime === 'image/jpeg' && /\.jpeg$/iu.test(name))
+    ? name
+    : `${stem || 'file'}${extension}`
+}

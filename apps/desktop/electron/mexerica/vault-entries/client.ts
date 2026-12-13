@@ -6,7 +6,7 @@ import { signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { devices, enrolledKey, fail } from '../../vault/vault.ts'
 
-import { downloadFile, uploadFile } from './files.ts'
+import { downloadFile, uploadFile, withExtension } from './files.ts'
 import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
 import { newEntryKey, openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
 
@@ -241,7 +241,7 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
       if (!entry.file) throw fail('This entry has no file.')
 
       return {
-        name: entry.file.name,
+        name: withExtension(entry.file.name, entry.file.mime),
         bytes: await downloadFile(await d.userId(), entry.file, d.download),
       }
     },
