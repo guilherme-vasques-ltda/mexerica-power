@@ -49,6 +49,10 @@ sources:
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-cb65cab512adc293f83d9fac
     resource: repo://apps/desktop/electron/api-endpoint.ts
+  - id: openwiki-source-1e2c1d54ae696a4005b981b0
+    resource: repo://apps/desktop/electron/auth/passkey.ts
+  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
+    resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-4ce4b108baed29d5b233f8e2
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -118,8 +122,9 @@ flowchart LR
   account and talks to the backend; see
   [Electron architecture](../desktop/electron-architecture.md) and
   [endpoint selection](../desktop/api-endpoint-and-sign-in.md). In this build,
-  adding your own computer from Settings and passkeys in Desktop are
+  adding your own computer from Settings is
   [switched off](../desktop/api-endpoint-and-sign-in.md#switched-off-in-this-build).
+  [Passkeys](../desktop/api-endpoint-and-sign-in.md#passkeys) use the system browser.
 - **iOS / Android** (`apps/ios`, `apps/android`): mobile clients that pick a
   conversation back up away from the desk. See [iOS](../clients/ios.md) and
   [Android](../clients/android.md).

@@ -19,6 +19,12 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
+  - id: openwiki-source-d5c45bc60dd8407bf05f6212
+    resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-6dffe470236a2f767544cb6e
+    resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
+  - id: openwiki-source-8105b3d9b906dbd0a2cdd992
+    resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-00ffae9114e20712eb163e42
@@ -31,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+  - id: openwiki-source-6101838c3e872aef439928ec
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -217,6 +225,19 @@ permission to execute an action. Connection routes handle setup and revocation;
 the policy layer checks which connections a conversation may use. See
 `apps/backend/src/mexerica/composio-catalog-routes.ts`,
 `composio-connection-routes.ts` and `connection-policy-scope.ts`.
+
+### Development plugins
+
+In Desktop, use **Plugins** to connect a service and verify the destination.
+Verification does not start work. Connections are personal within a team;
+each project starts with no Bot access. Grant status-only access or allow
+submissions with confirmation. A generic MCP connection grants neither.
+
+In a private Bot chat, the authorized Bot prepares a draft for the selected
+destination. Review each step and its instructions before confirming. Edits
+require a fresh review, and cancelling a draft sends nothing. Status and
+receipts return to the chat; reading results requires separate permission.
+See the [development plugins guide](../../apps/backend/src/mexerica/plugins/README.md).
 
 ## OAuth apps
 
