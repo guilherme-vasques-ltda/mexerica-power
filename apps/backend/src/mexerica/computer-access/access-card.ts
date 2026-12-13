@@ -84,7 +84,7 @@ export async function askChatCard(
     toolName: string
     line: string
     deviceId: string
-    access: AccessKind
+    access: AccessKind | 'command'
   },
   deps: AccessCardDeps = defaultDeps,
 ): Promise<boolean> {
