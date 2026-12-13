@@ -12,6 +12,7 @@ type Props = {
   bot: string
   from: string
   choices: RuntimeInstance[]
+  previous?: RuntimeInstance
   disabled?: boolean
   onRecover: (input: EngineSwitch) => Promise<unknown>
 }
@@ -48,9 +49,25 @@ function name(row: RuntimeInstance) {
 
 // No automatic recovery or generic runtime moves. The server verifies that the profile
 // really disappeared before accepting the owner's explicit replacement for this Bot.
-export function EngineRecovery({ teamId, bot, from, choices, disabled, onRecover }: Props) {
+export function EngineRecovery({
+  teamId,
+  bot,
+  from,
+  choices,
+  previous,
+  disabled,
+  onRecover,
+}: Props) {
   const [pending, setPending] = useState<RuntimeInstance>()
-  const options = choices.filter((row) => row.id !== from && available(row))
+  const signedOut =
+    previous?.local?.online && previous.local.signedIn === false && !previous.local.probeError
+  const reserved = previous?.status === 'active' && !signedOut
+  const options = choices.filter(
+    (row) =>
+      row.id !== from &&
+      available(row) &&
+      (row.provider !== 'opencode' || !reserved || row.id === previous.id),
+  )
   const selected = options.find(
     (row) =>
       pending &&
@@ -62,7 +79,15 @@ export function EngineRecovery({ teamId, bot, from, choices, disabled, onRecover
   return (
     <div className="space-y-2 px-3 pb-3 text-xs">
       <p role="status">{t('Engine unavailable')}</p>
-      {options.length === 0 && <p>{t('Connect your AI')}</p>}
+      {reserved && !options.some((row) => row.id === previous.id) ? (
+        <p>
+          {t('Reconnect {name} or remove it in Settings to choose another OpenCode connection.', {
+            name: previous.label,
+          })}
+        </p>
+      ) : (
+        options.length === 0 && <p>{t('Connect your AI')}</p>
+      )}
       {options.map((row) => (
         <Button
           key={row.id}

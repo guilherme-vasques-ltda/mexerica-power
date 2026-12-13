@@ -202,6 +202,8 @@ export class InstanceControllers {
     clearTimeout(entry.expiry)
     this.entries.delete(instanceId)
     this.persist(userId)
+    if (entry.metadata.provider === 'opencode')
+      await this.deps.onInstanceRemoved?.(userId, instanceId).catch(() => {})
     this.changed()
     const dir = this.instanceDir(instanceId)
 

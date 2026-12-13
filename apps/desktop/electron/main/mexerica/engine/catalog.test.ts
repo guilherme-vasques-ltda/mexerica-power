@@ -184,3 +184,52 @@ test('editing or unlinking a borrowed connection republishes its readiness', asy
   }
   assert.equal(updates, 3)
 })
+
+test('removing an added OpenCode instance refreshes the borrowed profile from the persisted inventory', async (t) => {
+  const { InstanceControllers } = await import('../../local-runtime/instance-controllers.ts')
+  const { userDir } = await import('../../local-runtime/controller-types.ts')
+  const { readInstances } = await import('../../local-runtime/agent-instances.ts')
+  const { refreshBorrowed } = await import('./announcement.ts')
+  const source = randomUUID()
+  const fixtures = setup(t, {
+    cards: {
+      bind: () => ({ kind: 'card', ref: 'ref', sourceInstanceId: source, model: config.model }),
+      resolve: (owner) => ({
+        ...config,
+        key: async () =>
+          readInstances(userDir(fixtures.root, owner)).some((row) => row.instanceId === source)
+            ? 'fictional'
+            : null,
+      }),
+    },
+  })
+  const { owner } = fixtures.identity
+  const announced: boolean[] = []
+  const catalog = selectionCatalog({
+    ...fixtures,
+    identity: () => fixtures.identity,
+    notify: () => announced.push(Boolean(catalog.status().mexericaEngine?.profiles[0].ready)),
+  })
+  const instances = new InstanceControllers(
+    {
+      dataDir: () => fixtures.root,
+      onInstanceRemoved: (user: string, id: string) => {
+        assert.equal(user, owner)
+
+        return refreshBorrowed(catalog, id)
+      },
+    } as ConstructorParameters<typeof InstanceControllers>[0],
+    () =>
+      ({ shutdown: async () => {} }) as ReturnType<
+        ConstructorParameters<typeof InstanceControllers>[1]
+      >,
+    () => {},
+  )
+
+  await instances.load(owner)
+  instances.add({ provider: 'opencode', instanceId: source, state: 'ready', label: 'Card' }, owner)
+  instances.persist(owner)
+  await catalog.connect({ card: 'other', label: 'Card' }, config.model, source)
+  await instances.request({ method: 'remove', instanceId: source }, owner)
+  assert.deepEqual(announced, [true, false])
+})

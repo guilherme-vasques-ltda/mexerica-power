@@ -4842,6 +4842,7 @@
   "Reconnect": "重新連接",
   "Reconnect required": "需要重新連接",
   "Reconnect {name}": "重新連接 {name}",
+  "Reconnect {name} or remove it in Settings to choose another OpenCode connection.": "請重新連線至 {name}，或在設定中將其移除，以選擇其他 OpenCode 連線。",
   "Reconnecting…": "重新連線中…",
   "Recording voice input": "正在錄製語音輸入",
   "Recordings & transcripts": "錄音與逐字稿",

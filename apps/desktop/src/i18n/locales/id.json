@@ -4842,6 +4842,7 @@
   "Reconnect": "Hubungkan ulang",
   "Reconnect required": "Perlu dihubungkan ulang",
   "Reconnect {name}": "Hubungkan ulang {name}",
+  "Reconnect {name} or remove it in Settings to choose another OpenCode connection.": "Hubungkan kembali {name} atau hapus koneksi ini di Pengaturan untuk memilih koneksi OpenCode lain.",
   "Reconnecting…": "Menghubungkan ulang…",
   "Recording voice input": "Merekam input suara",
   "Recordings & transcripts": "Rekaman & transkrip",

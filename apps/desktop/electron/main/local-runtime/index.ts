@@ -120,6 +120,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   readCliCache: (userId) => readCliCache(dataDir(), userId),
   writeCliCache: (userId, cli) => writeCliCache(dataDir(), userId, cli),
   onChange: broadcastState,
+  onInstanceRemoved: async (owner, instanceId) => {
+    if (owner === controller.state().userId) await refreshBorrowed(engineCatalog, instanceId)
+  },
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>

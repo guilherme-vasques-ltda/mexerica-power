@@ -4842,6 +4842,7 @@
   "Reconnect": "Volver a conectar",
   "Reconnect required": "Es necesario volver a conectar",
   "Reconnect {name}": "Volver a conectar {name}",
+  "Reconnect {name} or remove it in Settings to choose another OpenCode connection.": "Vuelve a conectar {name} o elimínala en Configuración para elegir otra conexión de OpenCode.",
   "Reconnecting…": "Reconectando…",
   "Recording voice input": "Grabando entrada de voz",
   "Recordings & transcripts": "Grabaciones y transcripciones",

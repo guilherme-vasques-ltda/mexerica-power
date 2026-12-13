@@ -56,12 +56,13 @@ export function recoverEngine(
   if (saved) {
     const prior = parseLocalRuntimeId(saved.runtimeId)
 
-    if (
-      prior?.provider !== 'opencode' ||
-      prior.userId !== bot.userId ||
-      catalog.some((row) => row.id === saved.runtimeId)
-    )
-      throw unavailable()
+    const original = catalog.find((row) => row.id === saved.runtimeId)
+    const signedOut =
+      original?.local?.online && original.local.signedIn === false && !original.local.probeError
+
+    if (prior?.provider !== 'opencode' || prior.userId !== bot.userId) throw unavailable()
+    // Preserve the return path across outages and inconclusive probes.
+    if (original && original.status !== 'disabled' && !signedOut) throw unavailable()
   }
   // An explicitly selected replacement starts with its own defaults.
   if (local.engine?.origin !== 'external') throw unavailable()

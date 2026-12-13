@@ -4842,6 +4842,7 @@
   "Reconnect": "다시 연결",
   "Reconnect required": "다시 연결 필요",
   "Reconnect {name}": "{name} 다시 연결",
+  "Reconnect {name} or remove it in Settings to choose another OpenCode connection.": "다른 OpenCode 연결을 선택하려면 {name}에 다시 연결하거나 설정에서 해당 연결을 삭제하세요.",
   "Reconnecting…": "다시 연결하는 중…",
   "Recording voice input": "음성 입력 녹음 중",
   "Recordings & transcripts": "녹화 및 스크립트",

@@ -243,3 +243,41 @@ test('an online host that no longer offers the previous profile allows an explic
 
   expect((await switchEngine(action, store)).runtimeId).toBe(replacement.id)
 })
+
+test('only a disabled or confirmed signed-out return profile releases a registered pairing', async () => {
+  const alternate = installation('opencode')
+
+  alternate.local.deviceId = 'second'
+  alternate.id = localRuntimeId({
+    userId: owner,
+    provider: 'opencode',
+    deviceId: alternate.local.deviceId,
+    instanceId: alternate.local.instanceId,
+  })
+  for (const [online, signedIn, status, allowed, probeError] of [
+    [true, false, 'active', true],
+    [true, true, 'disabled', true],
+    [false, false, 'active', false],
+    [true, null, 'active', false],
+    [true, false, 'active', false, 'unavailable'],
+    [true, true, 'active', false],
+  ] as const) {
+    const saved = {
+      ...external,
+      status,
+      local: { ...external.local, online, signedIn, probeError },
+    }
+    const { action, store, writes } = fixture([saved, alternate])
+    const move = switchEngine({ ...action, runtimeId: alternate.id }, store)
+
+    if (allowed) {
+      expect((await move).runtimeId).toBe(alternate.id)
+      expect(writes).toMatchObject([
+        { update: { $unset: { initialSessionConfig: '', mexericaPreviousEngine: '' } } },
+      ])
+    } else {
+      await expect(move).rejects.toThrow()
+      expect(writes).toEqual([])
+    }
+  }
+})

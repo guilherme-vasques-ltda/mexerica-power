@@ -127,11 +127,11 @@ export type AgentConversation = {
   workspace?: { kind: 'folder'; path: string; runtimeId: string } // Its project folder
   /** This viewer gets its push notifications. Absent from a backend that predates watching. */
   watching?: boolean
-  /** This conversation is backed by a long-lived Claude Code runtime session. */
-  claudeCodeRuntimeAttached?: boolean
+  claudeCodeRuntimeAttached?: boolean // Long-lived Claude Code runtime session
   agentRuntime?: AgentProvider
   runtimeId?: string
   runtimeLabel?: string
+  engineReturnRuntimeId?: string
   /** A reply running right now, on any client. */
   activeRun?: { streamId: string; startedAt: string | null } | null
   /** Owner-only: assistant turn boundaries so far, and how many were read on any device. */

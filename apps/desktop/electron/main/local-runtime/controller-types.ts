@@ -112,6 +112,7 @@ export type LocalRuntimeControllerDeps = {
   writeCliCache: (userId: string, cli: Partial<Record<LocalAgentProvider, AgentCliStatus>>) => void
   /** Anything in `state()` changed. */
   onChange?: () => void
+  onInstanceRemoved?: (userId: string, instanceId: string) => Promise<void>
   /** A home holding only the user's login; undefined when it cannot be made. */
   prepareAgentHome: (
     provider: LocalAgentProvider,

@@ -22,6 +22,7 @@ type Props = {
   teamId: string
   bot: string
   runtimeId: string
+  returnRuntimeId?: string
   model?: string
   owned: boolean
   embeddedBot?: boolean
@@ -32,6 +33,7 @@ export function EngineChoice({
   teamId,
   bot,
   runtimeId,
+  returnRuntimeId,
   model,
   owned,
   disabled,
@@ -85,6 +87,7 @@ export function EngineChoice({
         teamId={teamId}
         bot={bot}
         from={runtimeId}
+        previous={instances.find((row) => row.id === returnRuntimeId)}
         choices={
           here
             ? instances.filter(
