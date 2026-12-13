@@ -107,9 +107,45 @@ describe('sessions and computers', () => {
   })
 })
 
-describe('reads by id share the search limit', () => {
+describe('the access record', () => {
+  const audit = {
+    audit: (options: unknown) => Promise.resolve({ entries: [], nextCursor: null, options }),
+  }
+
+  test('only the owner reads it, and reading it is itself recorded', async () => {
+    const owner = setup({ data: audit as never })
+    const ok = await owner.app.fetch(post('/v1/audit/read', { action: 'accounts.read', limit: 10 }))
+
+    expect(ok.status).toBe(200)
+    expect(owner.entries.at(-1)).toMatchObject({ action: 'audit.read', outcome: 'allowed' })
+    const viewer = setup({
+      data: audit as never,
+      grants: { 'u-owner': { id: 'op-v', userId: 'u-owner', role: 'viewer' } },
+    })
+
+    expect((await viewer.app.fetch(post('/v1/audit/read', {}))).status).toBe(403)
+  })
+
+  test('bad filters answer 400', async () => {
+    const { app } = setup({ data: audit as never })
+
+    for (const body of [
+      { limit: 0 },
+      { limit: 'x' },
+      { from: 'ontem' },
+      { outcome: 'maybe' },
+      { targetKind: 'bot', targetId: ID },
+      { targetKind: 'account' },
+      { before: 'nope' },
+      { action: 'x'.repeat(81) },
+    ])
+      expect((await app.fetch(post('/v1/audit/read', body))).status).toBe(400)
+  })
+})
+
+describe('reads by id have a limit of their own', () => {
   test('an operator cannot walk account → team → members without a brake', async () => {
-    const { app, entries } = setup({ data, searchesPer10Minutes: 2 })
+    const { app, entries } = setup({ data, readsPer10Minutes: 2 })
     const statuses = []
 
     for (const path of ['/v1/accounts/read', '/v1/teams/read', '/v1/accounts/read'])

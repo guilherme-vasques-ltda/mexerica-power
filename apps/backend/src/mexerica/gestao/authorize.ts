@@ -2,7 +2,7 @@
 // management area, and a live grant for its account. Checked on every request, in this order.
 import { capabilitiesFor } from './contract'
 import { findActiveOperator } from './operators'
-import { findGestaoSession } from './sessions'
+import { findGestaoSession, touchGestaoSession } from './sessions'
 
 import type { GestaoCapability } from './contract'
 import type { ActiveOperator } from './operators'
@@ -20,6 +20,7 @@ export type GestaoDecision =
 export type AuthorizeDeps = {
   findSession?: typeof findGestaoSession
   findOperator?: typeof findActiveOperator
+  touchSession?: typeof touchGestaoSession
 }
 
 export async function authorizeGestao(
@@ -33,6 +34,7 @@ export async function authorizeGestao(
   const operator = await (deps.findOperator ?? findActiveOperator)(session.userId, now)
 
   if (!operator) return { ok: false, status: 403, reason: 'no-grant' }
+  await (deps.touchSession ?? touchGestaoSession)(session.id, now)
 
   return { ok: true, session, operator, capabilities: capabilitiesFor(operator.role) }
 }

@@ -10,7 +10,7 @@ import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
 
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
-import { askChatCard } from './access-card'
+import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
 
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -24,7 +24,7 @@ export type CommandApproval = (device: LocalExecDevice, action: string) => Promi
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
-  ask: typeof askChatCard
+  ask: typeof askChatCardOutcome
   /** Whether the running turn answers its owner's own chat with this Bot. */
   inOwnerBotChat: (conversationId: string, ownerUserId: string) => Promise<boolean>
 }
@@ -48,14 +48,22 @@ export async function runInOwnerBotChat(
 
 export const defaultCommandApprovalDeps: CommandApprovalDeps = {
   bypass: getSessionBypass,
-  ask: askChatCard,
+  ask: (ctx, card) =>
+    askChatCardOutcome(ctx, card, { ...defaultAccessCardDeps, timeoutMs: COMMAND_CARD_WAIT_MS }),
   inOwnerBotChat: (conversationId, ownerUserId) => runInOwnerBotChat(conversationId, ownerUserId),
 }
+
+/**
+ * How long a command card waits. The agent's MCP client gives up on a tool call after 60 s
+ * (the MCP SDK's default request timeout, which OpenCode keeps), so the card answers first.
+ */
+export const COMMAND_CARD_WAIT_MS = 45_000
 
 /** The longest command a card shows whole; the person approves exactly what they read. */
 export const SHOWN_COMMAND_CHARS = 1000
 
 export const NOT_APPROVED = 'Not run: the command was not approved in the conversation.'
+export const NOT_ANSWERED = `Not run: the approval did not arrive in time (${String(COMMAND_CARD_WAIT_MS / 1000)} s). Tell the person the command needs their approval in the chat, then ask again.`
 export const UNATTENDED_REFUSAL =
   'Not run: commands on a computer need approval in the conversation, and nobody is here to give it in this automatic turn.'
 export const TOO_LONG = (length: number) =>
@@ -85,7 +93,7 @@ export function commandApproval(
     if (!attended && !(await deps.inOwnerBotChat(turn.sessionId, owner).catch(() => false)))
       return UNATTENDED_REFUSAL
     const actor = attended ? turn.userId : owner
-    const approved = await deps
+    const outcome = await deps
       .ask(
         {
           userId: actor,
@@ -101,9 +109,11 @@ export function commandApproval(
           access: 'command',
         },
       )
-      .catch(() => false)
+      .catch(() => 'rejected' as const)
 
-    return approved ? null : NOT_APPROVED
+    if (outcome === 'approved') return null
+
+    return outcome === 'unanswered' ? NOT_ANSWERED : NOT_APPROVED
   }
 }
 

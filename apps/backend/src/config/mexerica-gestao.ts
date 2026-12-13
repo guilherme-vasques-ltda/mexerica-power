@@ -6,6 +6,8 @@ export type GestaoEntrySettings = {
   origin: string
   /** Keys the panel's Worker signs every request with: the current one, then the previous one while it rotates. */
   channelKeys: Buffer[]
+  /** Key of the HMAC that records a search term, kept apart so it outlives a channel key rotation. */
+  termKey?: Buffer
 }
 
 const HEX_KEY = /^(?:[0-9a-f]{2}){32,}$/i
@@ -34,9 +36,16 @@ export function mexericaGestaoConfig() {
   const panel = origin(optional('MEXERICA_GESTAO_ORIGIN'))
   const current = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET'))
   const previous = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS'))
+  const rawTermKey = optional('MEXERICA_GESTAO_AUDIT_TERM_KEY')
+  const termKey = key(rawTermKey)
   const entry: GestaoEntrySettings | null =
-    panel && current
-      ? { origin: panel, channelKeys: previous ? [current, previous] : [current] }
+    // A term key that is set but malformed closes the entry, rather than quietly using another key.
+    panel && current && (!rawTermKey || termKey)
+      ? {
+          origin: panel,
+          channelKeys: previous ? [current, previous] : [current],
+          ...(termKey ? { termKey } : {}),
+        }
       : null
 
   return {

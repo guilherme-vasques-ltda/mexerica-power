@@ -7,6 +7,7 @@ const keys = [
   'MEXERICA_GESTAO_ORIGIN',
   'MEXERICA_GESTAO_CHANNEL_SECRET',
   'MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS',
+  'MEXERICA_GESTAO_AUDIT_TERM_KEY',
   'MEXERICA_GESTAO_PORT',
   'MEXERICA_GESTAO_LISTEN_HOST',
 ]
@@ -73,5 +74,16 @@ describe('mexericaGestaoConfig', () => {
       Buffer.from(KEY, 'hex'),
       Buffer.from(OLD, 'hex'),
     ])
+  })
+
+  test('a term key of its own is kept apart from the channel keys; a malformed one closes the entry', () => {
+    reset()
+    process.env.MEXERICA_GESTAO_ORIGIN = 'https://panel.example.test'
+    process.env.MEXERICA_GESTAO_CHANNEL_SECRET = KEY
+    process.env.MEXERICA_GESTAO_AUDIT_TERM_KEY = 'ef'.repeat(32)
+
+    expect(mexericaGestaoConfig().entry?.termKey).toEqual(Buffer.from('ef'.repeat(32), 'hex'))
+    process.env.MEXERICA_GESTAO_AUDIT_TERM_KEY = 'ef'.repeat(10)
+    expect(mexericaGestaoConfig().entry).toBeNull()
   })
 })
