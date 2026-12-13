@@ -1540,7 +1540,10 @@ Modified paths for typed Vault entries:
 - apps/backend/src/lib/vault.ts
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/route-access.json
+- apps/desktop/electron/main/app-paths.ts
 - apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+- package.json
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
