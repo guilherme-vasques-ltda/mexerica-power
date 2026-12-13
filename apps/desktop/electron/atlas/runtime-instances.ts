@@ -22,7 +22,7 @@ function path(teamId: string, runtimeId?: string): string {
 }
 
 export async function listRuntimeInstances(teamId: string): Promise<RuntimeInstance[]> {
-  const query = MEXERICA_ENGINE_ENABLED ? '?mexericaEngine=1' : ''
+  const query = MEXERICA_ENGINE_ENABLED ? '?mexericaEngine=1&mexericaEngineBox=1' : ''
   const { runtimes } = await call<{ runtimes: RuntimeInstance[] }>('GET', path(teamId) + query)
 
   return MEXERICA_ENGINE_ENABLED

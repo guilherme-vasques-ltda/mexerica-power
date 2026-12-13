@@ -21,6 +21,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { isBoxHostCredential, isBoxHostLaunch, runBoxHost } from '../mexerica/engine/vps-box.ts'
 import { startVps } from '../mexerica/engine/vps.ts'
 
 import { LOCAL_AGENT_PROVIDERS, probeAgentCli } from './agent-cli.ts'
@@ -66,6 +67,15 @@ import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
 const vaultCli = cli && path.isAbsolute(cli) ? cli : undefined
+
+if (isBoxHostLaunch(dataDir)) {
+  try {
+    process.exit(await runBoxHost(dataDir, bundleRoot, vaultCli, apiUrl()))
+  } catch {
+    console.error('The Mexerica Engine Box host is unavailable.')
+    process.exit(1)
+  }
+}
 
 function deviceIdentity(): DeviceIdentity {
   const file = path.join(dataDir, 'device-identity.json')
@@ -124,6 +134,8 @@ const deviceCredential = await deviceCredentialFor({
   headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE },
   vaultCli,
 })
+
+if (isBoxHostCredential(deviceCredential)) process.exit(1)
 const deviceId = deviceCredential?.deviceId ?? device.deviceId
 // Signed out or signed in again since (the token changed): the agents stop.
 const signedIn = deviceCredential ? null : currentToken()
