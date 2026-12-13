@@ -46,10 +46,9 @@ export function sourceFile(entry, notices, name) {
   return /\.(?:m?js|cjs|json)$/u.test(file)
 }
 
-async function unpack(root, name, { version, sha256 }) {
+async function unpack(root, name, { version, sha256, files }, notices) {
   const file = `${path.basename(name)}-${version}.tgz`
   const input = await download(`https://registry.npmjs.org/${name}/-/${file}`, sha256)
-  const notices = licenses[name] ?? []
   const tar =
     process.platform === 'win32'
       ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
@@ -57,6 +56,7 @@ async function unpack(root, name, { version, sha256 }) {
   const entries = execFileSync(tar, ['-tzf', '-'], { input, encoding: 'utf8' })
     .split(/\r?\n/u)
     .filter((entry) => sourceFile(entry, notices, name))
+    .filter((entry) => !files || files.includes(entry.slice(8)) || notices.includes(entry.slice(8)))
   const cwd = path.join(root, 'node_modules', name)
 
   if (!entries.includes('package/package.json')) throw new Error('Incomplete engine input')
@@ -88,13 +88,22 @@ async function unpack(root, name, { version, sha256 }) {
   return text.join('\n')
 }
 
-export async function collectSources(root) {
+export async function collectArchives(root, sources, archiveLicenses) {
+  const text = []
+
+  for (const [name, spec] of Object.entries(sources))
+    text.push(await unpack(root, name, spec, archiveLicenses[name] ?? []))
+
+  return text
+}
+
+export async function collectLicenses({ piVersion, piLicenseSha256, rolldown }) {
   const pi = await download(
-    `https://raw.githubusercontent.com/earendil-works/pi/v${engineVersion}/LICENSE`,
-    enginePackage.piLicenseSha256,
+    `https://raw.githubusercontent.com/earendil-works/pi/v${piVersion}/LICENSE`,
+    piLicenseSha256,
   )
   const roll = buildTools.resolve('rolldown/package.json')
-  const { version, creditsSha256 } = enginePackage.rolldown
+  const { version, creditsSha256 } = rolldown
 
   if (buildTools('rolldown/package.json').version !== version)
     throw new Error('Review the engine helper licenses before changing Rolldown versions')
@@ -102,19 +111,23 @@ export async function collectSources(root) {
     `https://raw.githubusercontent.com/rolldown/rolldown/v${version}/THIRD-PARTY-LICENSE`,
     creditsSha256,
   )
-  const text = [
-    'Mexerica Engine third-party notices',
+  return [
     'Rolldown module helpers',
     await readFile(path.join(path.dirname(roll), 'LICENSE'), 'utf8'),
     credits.toString(),
     'The Pi packages below share this license.',
     pi.toString(),
+  ]
+}
+
+export async function collectSources(root) {
+  const text = [
+    'Mexerica Engine third-party notices',
+    ...(await collectLicenses({ ...enginePackage, piVersion: engineVersion })),
     'The bundled OpenAI and Anthropic SDKs use a query formatter modified by Guilherme Vasques Ltda for Mexerica.',
     'Guilherme Vasques Ltda replaced the Anthropic SDK partial JSON parser with partial-json.',
+    ...(await collectArchives(root, enginePackage.sources, licenses)),
   ]
-
-  for (const [name, spec] of Object.entries(enginePackage.sources))
-    text.push(await unpack(root, name, spec))
 
   return Buffer.from(text.join('\n\n') + '\n')
 }
