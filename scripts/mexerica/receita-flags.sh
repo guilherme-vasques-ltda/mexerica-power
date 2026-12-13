@@ -10,7 +10,8 @@ root="${1:-$PWD}"
 # Fora da receita de proposito, cada uma com o motivo.
 declare -A fora=(
   [BOX_AUTO_UPDATE]='padrao true; atualizacao automatica do Box, sem ajuste no servidor'
-  [GITLAB_ALLOW_PRIVATE_HOSTS]='nome antigo de OUTBOUND_ALLOW_PRIVATE_HOSTS, que a receita repassa'
+  [GITLAB_ALLOW_PRIVATE_HOSTS]='nome antigo de OUTBOUND_ALLOW_PRIVATE_HOSTS: brecha de rede so para desenvolvimento; nao ligavel em producao'
+  [OUTBOUND_ALLOW_PRIVATE_HOSTS]='brecha de rede so para desenvolvimento; nao ligavel em producao'
   [OTEL_DB_CAPTURE_STATEMENT]='detalhe do OTEL_ENABLED; o padrao serve'
   [OTEL_LOGS_ENABLED]='detalhe do OTEL_ENABLED; o padrao serve'
   [OTEL_METRICS_ENABLED]='detalhe do OTEL_ENABLED; o padrao serve'
