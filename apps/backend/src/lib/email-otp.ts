@@ -37,9 +37,9 @@ type EmailOtpDoc = {
   expiresAt: Date
 }
 
-const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
-/** The management area's codes keep their own key per address, apart from social-link ones. */
 export const GESTAO_OTP_SCOPE = 'gestao'
+
+const otps = (): Collection<EmailOtpDoc> => db().collection<EmailOtpDoc>('email_otps')
 const otpKey = (email: string, scope?: string) =>
   scope ? `${scope === GESTAO_OTP_SCOPE ? 'gestao' : 'social-link'}:${sha256(email)}` : email
 

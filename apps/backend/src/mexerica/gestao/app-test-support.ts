@@ -13,6 +13,7 @@ import type { LiveGestaoSession } from './sessions'
 export const KEY = randomBytes(32)
 export const NOW = new Date('2099-03-20T12:00:00Z')
 const SETTINGS = { origin: 'https://panel.example.test', channelKeys: [KEY] }
+
 export const OWNER_TOKEN = randomBytes(32).toString('base64url')
 
 export function setup(
