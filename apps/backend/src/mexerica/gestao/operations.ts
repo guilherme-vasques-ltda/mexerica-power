@@ -7,6 +7,7 @@ import { decodeCursor, findGestaoAccount, listGestaoAccounts } from './accounts'
 import { gestaoMe } from './contract'
 import { cachedGestaoOverview } from './overview'
 import { accountProfile, isRecordId, teamProfile } from './profiles'
+import { usageOf } from './usage'
 
 import type { GestaoAuditTarget } from './audit'
 import type { GestaoDecision } from './authorize'
@@ -63,12 +64,14 @@ export function createOperations(deps: {
   find?: typeof findGestaoAccount
   account?: typeof accountProfile
   team?: typeof teamProfile
+  usage?: typeof usageOf
 }): Record<string, Operation> {
   const overview = deps.overview ?? cachedGestaoOverview
   const list = deps.list ?? listGestaoAccounts
   const find = deps.find ?? findGestaoAccount
   const account = deps.account ?? accountProfile
   const team = deps.team ?? teamProfile
+  const usage = deps.usage ?? usageOf
 
   return {
     'GET /v1/me': {
@@ -148,6 +151,17 @@ export function createOperations(deps: {
         if (!isRecordId(body.id)) return BAD('invalid_id')
 
         return { body: { team: await team(body.id) }, target: { kind: 'team', id: body.id } }
+      },
+    },
+    'POST /v1/usage/read': {
+      action: 'usage.read',
+      capability: 'usage.read',
+      run: async ({ body, now }) => {
+        const kind = body.kind === 'account' || body.kind === 'team' ? body.kind : null
+
+        if (!kind || !isRecordId(body.id)) return BAD('invalid_subject')
+
+        return { body: await usage({ kind, id: body.id }, now), target: { kind, id: body.id } }
       },
     },
   }

@@ -56,3 +56,20 @@ describe('account and team records', () => {
     expect(JSON.stringify(await response.json())).not.toContain('e•••')
   })
 })
+
+describe('usage', () => {
+  const usage = {
+    usage: (subject: { kind: string; id: string }) =>
+      Promise.resolve({ since: 's', until: 'u', services: [], includedAi: null, subject }),
+  }
+
+  test('reads usage of an account or a team, recorded with its target; a bad subject is 400', async () => {
+    const { app, entries } = setup({ data: usage as never })
+    const ok = await app.fetch(post('/v1/usage/read', { kind: 'team', id: ID }))
+
+    expect((await ok.json()) as unknown).toMatchObject({ subject: { kind: 'team', id: ID } })
+    expect(entries.at(-1)).toMatchObject({ action: 'usage.read', target: { kind: 'team', id: ID } })
+    for (const body of [{ kind: 'bot', id: ID }, { kind: 'account' }, { kind: 'account', id: 'x' }])
+      expect((await app.fetch(post('/v1/usage/read', body))).status).toBe(400)
+  })
+})
