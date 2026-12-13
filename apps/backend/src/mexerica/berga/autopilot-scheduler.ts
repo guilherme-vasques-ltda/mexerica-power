@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError } from '@/lib/observability'
@@ -124,20 +125,10 @@ async function processClaimedAccount(
 
     return false
   }
-  try {
-    const result = await deps.runDiagnostic(scope, account.locale)
-    const end = deps.now()
-    const consumedBudget = result.checked > 0
-    const allFailed = result.checked > 0 && result.failed === result.checked
+  let result: Awaited<ReturnType<SchedulerDeps['runDiagnostic']>>
 
-    await finish({
-      now: end,
-      nextScanAt: new Date(end.getTime() + intervalMs),
-      nextScansToday: usedToday + (consumedBudget ? 1 : 0),
-      consumedBudget,
-      scanned: true,
-      ...(allFailed ? { skipReason: 'scan_error' as const } : {}),
-    })
+  try {
+    result = await deps.runDiagnostic(scope, account.locale)
   } catch (error) {
     const end = deps.now()
     const runtimeDown = isRuntimeUnavailableError(error)
@@ -160,7 +151,23 @@ async function processClaimedAccount(
       scanned: false,
       skipReason: runtimeDown ? 'runtime_unavailable' : 'scan_error',
     })
+
+    return true
   }
+  // A lost write acknowledgement is not a diagnostic failure. Finishing twice
+  // would also charge the fallback budget after the first write released the lease.
+  const end = deps.now()
+  const consumedBudget = result.checked > 0
+  const allFailed = result.checked > 0 && result.failed === result.checked
+
+  await finish({
+    now: end,
+    nextScanAt: new Date(end.getTime() + intervalMs),
+    nextScansToday: usedToday + (consumedBudget ? 1 : 0),
+    consumedBudget,
+    scanned: true,
+    ...(allFailed ? { skipReason: 'scan_error' } : {}),
+  })
 
   return true
 }
@@ -202,18 +209,15 @@ export function scanDueAutopilot(overrides: Partial<SchedulerDeps> = {}): Promis
   const deps: SchedulerDeps = { ...defaultDeps, ...overrides }
 
   if (inFlight || deps.isShuttingDown()) return Promise.resolve(0)
-  const batch = runDueBatch(deps)
-
-  inFlight = batch
-  void batch.finally(() => {
+  inFlight = runDueBatch(deps).finally(() => {
     inFlight = null
   })
 
-  return batch
+  return inFlight
 }
 
 export function startAutopilotScheduler(): void {
-  if (timer) return
+  if (timer || !config.mexericaBergaAutopilot.schedulerEnabled) return
   void setupAutopilotSettings().catch((error: unknown) => {
     logError('mexerica.berga.autopilot_settings_index_failed', error)
   })

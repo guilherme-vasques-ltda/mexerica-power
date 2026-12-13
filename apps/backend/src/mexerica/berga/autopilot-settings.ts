@@ -249,9 +249,16 @@ const atomicScansTodayExpr = (scansDay: string, increment: boolean) =>
 async function recordFallbackBudget(scope: Scope, scansDay: string, now: Date): Promise<void> {
   const { teamId, userId } = normalizeAutopilotScope(scope)
 
-  await autopilotSettings().updateOne({ teamId, userId }, [
-    { $set: { scansToday: atomicScansTodayExpr(scansDay, true) } },
-    { $set: { scansDay, lastScanAt: now, updatedAt: now } },
+  // A stale lease must never roll a newer local day's budget back to yesterday.
+  await autopilotSettings().updateOne({ teamId, userId, scansDay: { $not: { $gt: scansDay } } }, [
+    {
+      $set: {
+        scansToday: atomicScansTodayExpr(scansDay, true),
+        scansDay,
+        lastScanAt: { $max: ['$lastScanAt', now] },
+        updatedAt: { $max: ['$updatedAt', now] },
+      },
+    },
   ])
 }
 

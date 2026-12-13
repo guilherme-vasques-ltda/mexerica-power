@@ -4,7 +4,6 @@ import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
 import { trimTrailingSlash } from 'hono/trailing-slash'
 
-import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import openApiDocument from '@/generated/api/openapi.json'
 import { configureTurnRunner } from '@/lib/agent/turn-runner'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
@@ -13,24 +12,24 @@ import {
   startAutopilotScheduler,
   stopAutopilotScheduler,
 } from '@/mexerica/berga/autopilot-scheduler'
-import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
-import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
+import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
+import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { createPublicBotsGuestTurnRoutes } from '@/mexerica/guest-turn'
-import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
-import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
-import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
-import { limitRequestBody } from '@/mexerica/request-body-limit'
-import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { renameGuideBots } from '@/mexerica/guide-bot-name'
 import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
-import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
-import { renameGuideBots } from '@/mexerica/guide-bot-name'
+import { startPublicBotsSweep } from '@/mexerica/public-bots-sweep'
+import { limitRequestBody } from '@/mexerica/request-body-limit'
+import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createTranscriptionLedgerRoutes } from '@/mexerica/transcription/ledger-routes'
+import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
+import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
+import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes, createWhatsappTurnRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
@@ -66,8 +65,6 @@ import { invitationsRoutes } from '@/routes/invitations'
 import { inviteLandingRoutes } from '@/routes/invite-landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
-import { telegramRoutes } from '@/routes/telegram'
-import { whatsappRoutes } from '@/routes/whatsapp'
 import { linearAppRoutes } from '@/routes/linear-app'
 import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
@@ -81,11 +78,13 @@ import { slackRoutes } from '@/routes/slack'
 import { slackAppRoutes } from '@/routes/slack-app'
 import { supabaseAppRoutes } from '@/routes/supabase-app'
 import { teamsRoutes } from '@/routes/teams'
+import { telegramRoutes } from '@/routes/telegram'
 import { trelloAppRoutes } from '@/routes/trello-app'
 import { vaultRoutes } from '@/routes/vault'
 import { vercelAppRoutes } from '@/routes/vercel-app'
 import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
+import { whatsappRoutes } from '@/routes/whatsapp'
 
 export { websocket } from 'hono/bun'
 
@@ -217,7 +216,7 @@ export async function startMexericaJobs(): Promise<void> {
   startMexericaDataErasure()
   startPluginWorker()
   startPublicBotsSweep()
-  if (mexericaBergaAutopilotConfig().schedulerEnabled) startAutopilotScheduler()
+  startAutopilotScheduler()
 }
 
 export function stopMexericaJobs(): Promise<void> {

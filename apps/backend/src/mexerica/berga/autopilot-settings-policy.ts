@@ -176,10 +176,25 @@ export function nextScheduleDate(
   return new Date(target)
 }
 
-/**
- * Picks the next due timestamp after a pre-scan skip. Quiet hours jump straight past
- * quietEnd and daily_limit jumps to local midnight so skipped accounts do not churn every tick.
- */
+// Jump to the local boundary or, if the clock changes first, to the transition.
+// A gap can swallow quietEnd and a repeated hour can reopen the active window.
+function advanceLocalClock(at: Date, timeZone: string, target: number): Date {
+  const start = localMinutes(at, timeZone)
+  const after = (minutes: number) => new Date(at.getTime() + minutes * MINUTE)
+  let high = (target - start + 1440) % 1440 || 1440
+  let low = 0
+
+  if (localMinutes(after(high), timeZone) === target) return after(high)
+  while (high - low > 1) {
+    const mid = Math.floor((high + low) / 2)
+
+    if (localMinutes(after(mid), timeZone) === (start + mid) % 1440) low = mid
+    else high = mid
+  }
+
+  return after(high)
+}
+
 export function nextSkipScanAt(
   skip: AutopilotSkipReason,
   briefPrefs: BriefPreferences,
@@ -187,29 +202,20 @@ export function nextSkipScanAt(
   now: Date,
   scansDay: string,
 ): Date {
-  if (skip === 'daily_limit') {
-    const mins = localMinutes(now, briefPrefs.timeZone)
-    const waitMins = Math.min(24 * 60, Math.max(2, 1440 - mins + 1))
-    let candidate = new Date(now.getTime() + waitMins * MINUTE)
-
-    if (localDay(candidate, briefPrefs.timeZone) === scansDay) {
-      candidate = new Date(candidate.getTime() + 60 * MINUTE)
-    }
-
-    return candidate
+  if (skip !== 'daily_limit' && skip !== 'quiet_hours') {
+    return new Date(now.getTime() + intervalMinutes * MINUTE)
   }
-  if (skip === 'quiet_hours') {
-    const mins = localMinutes(now, briefPrefs.timeZone)
-    const delta = (briefPrefs.quietEnd - mins + 1440) % 1440
-    const waitMins = delta === 0 ? intervalMinutes : Math.min(24 * 60, delta + 1)
-    let candidate = new Date(now.getTime() + waitMins * MINUTE)
+  const { timeZone, quietEnd } = briefPrefs
+  const blocked = (at: Date) =>
+    skip === 'daily_limit' ? localDay(at, timeZone) === scansDay : inQuietHours(briefPrefs, at)
+  let boundary = now
 
-    if (inQuietHours(briefPrefs, candidate)) {
-      candidate = new Date(candidate.getTime() + 60 * MINUTE)
-    }
+  do {
+    boundary = advanceLocalClock(boundary, timeZone, skip === 'daily_limit' ? 0 : quietEnd)
+  } while (blocked(boundary))
 
-    return candidate
-  }
+  // Keep the usual one-minute margin only if it still falls in the open window.
+  const next = new Date(boundary.getTime() + MINUTE)
 
-  return new Date(now.getTime() + intervalMinutes * MINUTE)
+  return blocked(next) ? boundary : next
 }

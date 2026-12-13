@@ -1,9 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
@@ -23,7 +23,12 @@ import {
   setupAutopilotAudit,
 } from './autopilot-audit'
 import { autopilotMessageId, deliverAutopilotReply } from './autopilot-deliver'
-import { claimDueAutopilotSchedule, finishScheduledClaim } from './autopilot-scheduler'
+import {
+  CLAIM_LEASE_MS,
+  claimDueAutopilotSchedule,
+  finishScheduledClaim,
+  scanDueAutopilot,
+} from './autopilot-scheduler'
 import {
   autopilotSettings,
   readAutopilotSettings,
@@ -38,6 +43,7 @@ import {
   listOpenAutopilotDocs,
   setupAutopilot,
 } from './autopilot-store'
+import { MINUTE } from './brief-policy'
 import { createBergaRoutes } from './routes'
 
 import type { DeliverDeps } from './autopilot-deliver'
@@ -497,6 +503,237 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
     ])
   })
 
+  const start = new Date('2026-12-13T14:00Z')
+  const due = new Date('2026-12-13T16:00Z')
+  const padded = {
+    teamId: `  ${scope.teamId.toUpperCase()} `,
+    userId: `\t${scope.userId.toUpperCase()}  `,
+  }
+  const enabled = { revision: 0, scheduleEnabled: true, intervalMinutes: 120, dailyScanLimit: 1 }
+
+  test('simultaneous aliases have one winner per revision and share one tick and daily cap', async () => {
+    const aliases = [
+      scope,
+      padded,
+      { ...scope, teamId: padded.teamId },
+      { ...scope, userId: padded.userId },
+    ]
+
+    for (const revision of [0, 1]) {
+      const results = await Promise.allSettled(
+        aliases.map((actor) => updateAutopilotSettings(actor, { ...enabled, revision }, start)),
+      )
+
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          expect(result.reason).toMatchObject({
+            status: 409,
+            code: 'berga_autopilot_settings_conflict',
+          })
+        }
+      }
+    }
+    expect(await autopilotSettings().countDocuments({})).toBe(1)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({ revision: 2 })
+    const diagnosed: (typeof scope)[] = []
+    const tick = (now: Date) =>
+      scanDueAutopilot({
+        now: () => now,
+        checkMembership: () => Promise.resolve('active'),
+        runDiagnostic: (actor) => {
+          diagnosed.push(actor)
+
+          return Promise.resolve({ checked: 1, created: 0, failed: 0 })
+        },
+      })
+
+    expect(await tick(due)).toBe(1)
+    await updateAutopilotSettings(padded, { revision: 2, intervalMinutes: 15 }, due)
+    const retry = new Date('2026-12-13T16:15Z')
+
+    expect(await tick(retry)).toBe(1)
+    expect(await tick(retry)).toBe(0)
+    expect(diagnosed).toEqual([scope])
+    for (const actor of aliases) {
+      expect(await readAutopilotSettings(actor, retry)).toMatchObject({
+        scansToday: 1,
+        scansRemainingToday: 0,
+        lastSkipReason: 'daily_limit',
+        nextScanAt: '2026-12-14T03:01:00.000Z',
+      })
+    }
+  })
+
+  test.each([[true], [false]])(
+    'claim between PUT read and CAS, keeping schedule enabled = %j',
+    async (scheduleEnabled) => {
+      await updateAutopilotSettings(scope, enabled, start)
+      const original = Reflect.get(Collection.prototype, 'findOne') as Collection['findOne']
+      const leases: string[] = []
+      const intercept = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+        this: Collection,
+        ...args: Parameters<Collection['findOne']>
+      ) {
+        const snapshot = await original.apply(this, args as never)
+
+        if (this.collectionName === autopilotSettings().collectionName && !leases.length) {
+          const claim = await claimDueAutopilotSchedule(due)
+
+          if (claim) leases.push(claim.scanLeaseId)
+        }
+
+        return snapshot
+      } as never)
+      // The PUT saw a future due time, which becomes stale before the write.
+      const putAt = new Date(due.getTime() - 1)
+
+      try {
+        await updateAutopilotSettings(padded, { revision: 1, scheduleEnabled }, putAt)
+      } finally {
+        intercept.mockRestore()
+      }
+      expect(leases).toHaveLength(1)
+      const expiry = new Date(due.getTime() + CLAIM_LEASE_MS)
+
+      expect(await claimDueAutopilotSchedule(expiry)).toBeNull()
+      await finishScheduledClaim({
+        scope: padded,
+        scanLeaseId: leases[0]!,
+        now: due,
+        nextScanAt: expiry,
+        scansDay: '2026-12-13',
+        nextScansToday: 1,
+        consumedBudget: true,
+        scanned: true,
+      })
+      const doc = await autopilotSettings().findOne(scope)
+
+      expect(doc).toMatchObject({ revision: 2, scheduleEnabled, scansToday: 1 })
+      expect(doc?.scanLeaseId).toBeUndefined()
+      expect(doc?.nextScanAt).toEqual(
+        scheduleEnabled ? new Date(putAt.getTime() + 120 * MINUTE) : undefined,
+      )
+    },
+  )
+
+  test('empty prefilter and runtime backoff preserve the last check, unexpected failure spends it once', async () => {
+    await updateAutopilotSettings(scope, { ...enabled, intervalMinutes: 15 }, start)
+    let attempts = 0
+    const tick = (minute: number) =>
+      scanDueAutopilot({
+        now: () => new Date(start.getTime() + minute * MINUTE),
+        checkMembership: () => Promise.resolve('active'),
+        runDiagnostic: () => {
+          attempts += 1
+          if (attempts === 1) return Promise.resolve({ checked: 0, created: 0, failed: 0 })
+          if (attempts === 2)
+            return Promise.reject(new AppError(409, 'berga_runtime_offline', 'Offline'))
+
+          return Promise.reject(new Error('unexpected diagnostic error'))
+        },
+      })
+
+    expect(await tick(15)).toBe(1)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({ scansToday: 0 })
+    expect(await tick(30)).toBe(1)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({
+      lastSkipReason: 'runtime_unavailable',
+      scansToday: 0,
+    })
+    expect(await tick(59)).toBe(0)
+    expect(await tick(60)).toBe(1)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({
+      lastSkipReason: 'scan_error',
+      scansToday: 1,
+    })
+    expect(await tick(75)).toBe(1)
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({
+      lastSkipReason: 'daily_limit',
+      scansToday: 1,
+    })
+    expect(attempts).toBe(3)
+  })
+
+  test('late spend from yesterday cannot reopen an exhausted new local day', async () => {
+    await updateAutopilotSettings(scope, enabled, start)
+    const yesterday = await claimDueAutopilotSchedule(due)
+    const midnight = new Date('2026-12-14T03:00Z')
+    const today = await claimDueAutopilotSchedule(midnight)
+    const nextScanAt = new Date('2026-12-14T05:00Z')
+    const spend = { scope, nextScanAt, nextScansToday: 1, consumedBudget: true, scanned: true }
+
+    await finishScheduledClaim({
+      ...spend,
+      scanLeaseId: today!.scanLeaseId,
+      scansDay: '2026-12-14',
+      now: midnight,
+    })
+    await finishScheduledClaim({
+      ...spend,
+      scanLeaseId: yesterday!.scanLeaseId,
+      scansDay: '2026-12-13',
+      now: due,
+    })
+    expect(await readAutopilotSettings(scope, midnight)).toMatchObject({
+      scansRemainingToday: 0,
+      scansToday: 1,
+      lastScanAt: midnight.toISOString(),
+    })
+  })
+
+  test('real membership fails closed for missing team, disables departed user, and only creates proposals for active owner', async () => {
+    await updateAutopilotSettings(scope, enabled, start)
+    await updateAutopilotSettings(otherScope, enabled, start)
+    const task = privateTask('Scheduled check')
+    const messages = pair(task.sessionId, 'scheduled', 'Should I run the tests?')
+
+    await agentConversations().insertOne(task)
+    await agentMessages().insertMany(messages)
+    const diagnosed: (typeof scope)[] = []
+    const tick = (now: Date) =>
+      scanDueAutopilot({
+        now: () => now,
+        runDiagnostic: (actor, locale) => {
+          diagnosed.push(actor)
+
+          return runAutopilotDiagnostic(actor, locale, {
+            classify: () => Promise.resolve(sampleNudge),
+          })
+        },
+      })
+
+    expect(await tick(due)).toBe(2)
+    expect(diagnosed).toEqual([])
+    expect(await autopilotSettings().findOne(scope)).toMatchObject({
+      scheduleEnabled: true,
+      scansToday: 0,
+    })
+    await db()
+      .collection('teams')
+      .insertOne({
+        _id: team,
+        members: [{ userId: owner }, { userId: otherOwner, deletedAt: start }],
+      })
+    try {
+      expect(await tick(new Date('2026-12-13T18:00Z'))).toBe(2)
+      expect(diagnosed).toEqual([scope])
+      const ended = await autopilotSettings().findOne(otherScope)
+
+      expect(ended).toMatchObject({ scheduleEnabled: false, scansToday: 0 })
+      expect(ended?.scanLeaseId).toBeUndefined()
+      expect(ended?.nextScanAt).toBeUndefined()
+      expect(await listAutopilotProposals(scope)).toHaveLength(1)
+      expect(await listAutopilotProposals(otherScope)).toHaveLength(0)
+      expect(await agentMessages().countDocuments({ sessionId: task.sessionId })).toBe(
+        messages.length,
+      )
+      expect(await listAutopilotAudit(scope)).toEqual([])
+    } finally {
+      await db().collection('teams').deleteOne({ _id: team })
+    }
+  })
+
   test('schedule settings enforce optimistic revision, atomic due claims, and mid-scan disable safety', async () => {
     const t0 = new Date('2026-12-13T14:00:00Z')
     const initial = await readAutopilotSettings(scope, t0)
@@ -613,12 +850,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
 
     // Two concurrent late finishes after mid-scan edit on a brand-new day must count both (= 2).
     const nextDay = '2026-12-14'
+    const midnight = new Date('2026-12-14T03:00Z')
+
+    await autopilotSettings().updateOne(scope, { $set: { scansDay: '2026-12-13', scansToday: 3 } })
 
     await Promise.all([
       finishScheduledClaim({
         scope,
         scanLeaseId: claimed.scanLeaseId,
-        now: dueAt,
+        now: midnight,
         nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
         scansDay: nextDay,
         nextScansToday: 1,
@@ -628,7 +868,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () 
       finishScheduledClaim({
         scope: { teamId: mixedTeam, userId: mixedUser },
         scanLeaseId: 'another-stale-lease',
-        now: dueAt,
+        now: midnight,
         nextScanAt: new Date(dueAt.getTime() + 30 * 60_000),
         scansDay: nextDay,
         nextScansToday: 1,

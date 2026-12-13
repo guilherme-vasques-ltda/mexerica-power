@@ -2,15 +2,18 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { mexericaBergaAutopilotConfig } from '@/config/mexerica-berga-autopilot'
 import { AppError, errorHandler } from '@/lib/errors'
 
 import {
   MAX_ACCOUNTS_PER_TICK,
+  MAX_CLAIMS_PER_TICK,
   scanDueAutopilot,
+  startAutopilotScheduler,
   stopAutopilotScheduler,
 } from './autopilot-scheduler'
 import {
@@ -296,24 +299,125 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(finishedBeforeStop).toBe(true)
     expect(await batch).toBe(1)
 
-    // Process-wide kill switch defaults on and respects MEXERICA_BERGA_AUTOPILOT_SCHEDULER=false.
-    const prevFlag = process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
-
-    try {
-      delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
-      expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(true)
-      process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = 'false'
-      expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(false)
-    } finally {
-      if (prevFlag === undefined) delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
-      else process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = prevFlag
-    }
-
     // Stops immediately when shutting down.
     const shuttingDown = makeSchedulerHarness([baseAccount()], { isShuttingDown: () => true })
 
     expect(await scanDueAutopilot(shuttingDown.deps)).toBe(0)
     expect(shuttingDown.diagnosed).toHaveLength(0)
+  })
+
+  test('disabled process flag prevents creating the scheduler timer', async () => {
+    const prevFlag = process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+    const previous = config.mexericaBergaAutopilot
+    const intervals = spyOn(globalThis, 'setInterval')
+
+    try {
+      delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+      expect(mexericaBergaAutopilotConfig().schedulerEnabled).toBe(true)
+      process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = 'false'
+      config.mexericaBergaAutopilot = mexericaBergaAutopilotConfig()
+      startAutopilotScheduler()
+      expect(intervals).not.toHaveBeenCalled()
+    } finally {
+      intervals.mockRestore()
+      config.mexericaBergaAutopilot = previous
+      if (prevFlag === undefined) delete process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER
+      else process.env.MEXERICA_BERGA_AUTOPILOT_SCHEDULER = prevFlag
+      await stopAutopilotScheduler()
+    }
+  })
+
+  test('28 quiet or capped claims leave all four active slots, 32 skips end the tick', async () => {
+    const skipped = (n: number) =>
+      Array.from({ length: n }, (_, i) =>
+        baseAccount({ userId: `skip-${String(i)}`, scansToday: i % 2 ? 8 : 0 }),
+      )
+    const active = Array.from({ length: 5 }, (_, i) =>
+      baseAccount({ userId: `active-${String(i)}` }),
+    )
+    const quiet = new Set(
+      skipped(32)
+        .filter((entry) => !entry.scansToday)
+        .map((entry) => entry.userId),
+    )
+    const prefs = ({ userId }: typeof scope) =>
+      Promise.resolve({
+        ...DEFAULT_PREFERENCES,
+        quietStart: 600,
+        quietEnd: quiet.has(userId) ? 720 : 600,
+      })
+    const mixed = makeSchedulerHarness([...skipped(28), ...active], { readBriefPrefs: prefs })
+
+    expect(MAX_CLAIMS_PER_TICK).toBe(32)
+    expect(MAX_ACCOUNTS_PER_TICK).toBe(4)
+    expect(await scanDueAutopilot(mixed.deps)).toBe(32)
+    expect(mixed.diagnosed.map((entry) => entry.userId)).toEqual(
+      active.slice(0, 4).map((a) => a.userId),
+    )
+    expect(mixed.finished.filter((entry) => entry.skipReason === 'quiet_hours')).toHaveLength(14)
+    expect(mixed.finished.filter((entry) => entry.skipReason === 'daily_limit')).toHaveLength(14)
+    const full = makeSchedulerHarness([...skipped(32), ...active], { readBriefPrefs: prefs })
+
+    expect(await scanDueAutopilot(full.deps)).toBe(32)
+    expect(full.diagnosed).toEqual([])
+    expect(await scanDueAutopilot(full.deps)).toBe(4)
+    expect(full.diagnosed).toHaveLength(4)
+  })
+
+  test('timeout leaves the slow batch exclusive until it drains and shutdown prevents another claim', async () => {
+    const held = Promise.withResolvers<undefined>()
+    const started = Promise.withResolvers<undefined>()
+    let shuttingDown = false
+    const slow = makeSchedulerHarness([baseAccount(), baseAccount()], {
+      isShuttingDown: () => shuttingDown,
+      runDiagnostic: async () => {
+        started.resolve(undefined)
+        await held.promise
+
+        return { checked: 1, created: 0, failed: 1 }
+      },
+    })
+    const batch = scanDueAutopilot(slow.deps)
+    const other = makeSchedulerHarness([baseAccount()])
+
+    try {
+      await started.promise
+      expect(await scanDueAutopilot(other.deps)).toBe(0)
+      shuttingDown = true
+      await stopAutopilotScheduler(5)
+      expect(slow.finished).toHaveLength(0)
+      expect(await scanDueAutopilot(other.deps)).toBe(0)
+    } finally {
+      held.resolve(undefined)
+      await batch
+    }
+    expect(await batch).toBe(1)
+    expect(slow.finished).toMatchObject([{ skipReason: 'scan_error', consumedBudget: true }])
+    expect(await scanDueAutopilot(other.deps)).toBe(1)
+  })
+
+  test('failed claim rejects only the caller and releases the batch for the next tick', async () => {
+    const { deps } = makeSchedulerHarness([baseAccount()])
+
+    await expect(
+      scanDueAutopilot({ ...deps, claimDue: () => Promise.reject(new Error('claim failed')) }),
+    ).rejects.toThrow('claim failed')
+    expect(await scanDueAutopilot(deps)).toBe(1)
+  })
+
+  test('lost acknowledgement after finish does not record another scan_error or charge twice', async () => {
+    const writes: FinishClaimInput[] = []
+    const { deps } = makeSchedulerHarness([baseAccount()], {
+      finishClaim: (input) => {
+        writes.push(input)
+
+        return Promise.reject(new Error('lost write acknowledgement'))
+      },
+    })
+
+    expect(await scanDueAutopilot(deps)).toBe(1)
+    expect(writes).toHaveLength(1)
+    expect(writes[0]).toMatchObject({ consumedBudget: true, scanned: true })
   })
 
   test('settings routes enforce human session auth, strict body validation, and optimistic revision', async () => {
@@ -371,13 +475,25 @@ describe('Berga autopilot assisted scheduler', () => {
     expect(got.status).toBe(200)
     expect(await got.json()).toEqual(sampleView)
 
-    const bad = await app.request('/berga/autopilot/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ revision: 2, unknown: true }),
-    })
+    expect(got.headers.get('Cache-Control')).toBe('private, no-store')
+    for (const extra of [
+      { userId: 'other' },
+      { teamId: 'other' },
+      { scansToday: 0 },
+      { scanLeaseId: 'x' },
+      { autoSend: true },
+    ]) {
+      const bad = await app.request('/berga/autopilot/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ revision: 2, scheduleEnabled: true, ...extra }),
+      })
 
-    expect(bad.status).toBe(400)
+      expect(bad.status).toBe(400)
+      expect(await bad.json()).toMatchObject({
+        error: { code: 'invalid_berga_autopilot_settings' },
+      })
+    }
 
     const saved = await app.request('/berga/autopilot/settings', {
       method: 'PUT',
