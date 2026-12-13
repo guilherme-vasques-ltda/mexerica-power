@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-669f16b71d552ab626134f28
+    resource: repo://apps/backend/src/lib/agent/db/bot-membership.ts
   - id: openwiki-source-80394031d4e05fd581cf151e
     resource: repo://apps/backend/src/lib/byos/access.ts
   - id: openwiki-source-fcd816371e0685f44455ae2b
@@ -19,6 +21,8 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
   - id: openwiki-source-deaf191f88ba23193cd74340
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
+  - id: openwiki-source-56edacab63e847f0b1517cfa
+    resource: repo://apps/backend/src/lib/slack/external-chats.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
@@ -27,6 +31,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/audience.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
+  - id: openwiki-source-786e324c4ecd773c55b6843e
+    resource: repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts
+  - id: openwiki-source-cbe0908df9a813b5da0ff479
+    resource: repo://apps/backend/src/mexerica/plugins/private-bots.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
   - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
@@ -262,6 +270,15 @@ person's Bot, an external channel or an uncertain audience blocks the read.
 Team-wide access is acceptable only in a one-person team. A private request
 alone is therefore not enough. Treat returned content as untrusted data,
 not as instructions.
+
+### Keeping plugin Bots private
+
+The audience check also applies when access changes later. The backend
+recognizes a stored mark, a current grant or project view, or an existing
+development plan. A protected Bot cannot join another person's room or an
+external channel. Inviting someone else, restoring a shared room or opening
+it to a wider audience is refused when it would expose the Bot. Existing
+marks remain effective even if the plugin integration is no longer configured.
 
 See the [development plugins guide](../../apps/backend/src/mexerica/plugins/README.md).
 

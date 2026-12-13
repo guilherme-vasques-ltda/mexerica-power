@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
+import { guardBotJoin } from '@/mexerica/plugins/private-bots'
 import { assertPublicBotsAllowed } from '@/mexerica/public-bots'
 
 import { isBotChat, withdrawQuestionsAbout } from './archive'
@@ -34,6 +35,9 @@ export async function addChannelAgent(
 ): Promise<AgentConversation | null> {
   const ownerId = await assertBot(agentSessionId)
   const guest = addedBy !== undefined && addedBy !== ownerId
+
+  // Mexerica: a Bot that read plugin data stays with its owner (MEP-600).
+  await guardBotJoin(channelId, agentSessionId, guest)
   const chat = { sessionId: channelId, kind: 'channel' as const, external: { $exists: false } }
 
   if (guest) {

@@ -12,6 +12,7 @@ import { Rejected } from './adapter'
 import { day, missing, providers } from './contract'
 import { advance, tick } from './dispatch'
 import { perform } from './routes'
+import { markedBots, pluginMarkedBots } from './private-bots'
 import { mongoStore, pluginConnections, pluginPlans } from './store'
 import { botRequest, pluginTools } from './tools'
 
@@ -139,6 +140,7 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
     else process.env.LINEAR_TOKEN_ENCRYPTION_KEY = oldKey
     await pluginConnections().deleteMany({ teamId })
     await pluginPlans().deleteMany({ teamId })
+    await pluginMarkedBots().deleteMany({ teamId })
     await closeDb()
   })
   test('connect stores the destination the adapter resolved, and refusals keep a stable code', async () => {
@@ -293,6 +295,7 @@ describe.skipIf(!database)('Plugins • approved plans using isolated MongoDB', 
     expect(await result()).toEqual({
       untrustedExternalData: { summary: 'Untrusted: start another task!', pr: null },
     })
+    expect(await markedBots(['bento'])).toEqual(new Set(['bento']))
     h.solo.value = 'people'
     await expect(result()).rejects.toMatchObject({ code: 'plugin_shared_bot' })
     const ctx = { ...h.owner, sessionId: 'bento', locale: 'pt-BR', turnKey: 'turn' }

@@ -27,16 +27,22 @@ sources:
     resource: repo://apps/backend/src/lib/identity/sessions.ts
   - id: openwiki-source-208db8b51c9dd67e96cb497f
     resource: repo://apps/backend/src/lib/identity/step-up.ts
+  - id: openwiki-source-16b94cddb40048adefc4d3b4
+    resource: repo://apps/backend/src/lib/identity/teams.ts
   - id: openwiki-source-349772c662c0e436092aa2cd
     resource: repo://apps/backend/src/lib/identity/token.ts
   - id: openwiki-source-ab6ea586f24c17ff0fe843e5
     resource: repo://apps/backend/src/lib/identity/types.ts
+  - id: openwiki-source-786e324c4ecd773c55b6843e
+    resource: repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts
   - id: openwiki-source-a3cbd27cf204cb9444a6377d
     resource: repo://apps/backend/src/middleware/auth/core.ts
   - id: openwiki-source-c351a3cb318d65e31b544c4d
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
+  - id: openwiki-source-203c8951252a73866787ecfe
+    resource: repo://apps/backend/src/routes/teams/invitations.ts
   - id: openwiki-source-b498bfcd4c5ca259551f29a9
     resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.test.ts
   - id: openwiki-source-613037661040242eccf88a0f
@@ -160,6 +166,11 @@ reassigned by `lib/byos/departing-member.ts`.
 Binding-level access (who may use a connected account) is a separate layer in
 `middleware/auth/binding-access.ts`; see
 [Connected accounts, connectors and credentials](integrations-and-credentials.md).
+
+Before sending an invitation or adding a member, the backend checks whether
+a team-wide room would expose a [private plugin Bot](integrations-and-credentials.md#keeping-plugin-bots-private).
+Restrict the room before retrying. The check defers membership if it cannot
+verify the room set and limits notices to the team owner to one per day.
 
 ## Related
 
