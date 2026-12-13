@@ -14,6 +14,8 @@ const { queryClient } = await import('../../src/lib/query/client')
 const { CurrentUserContext } = await import('../../src/hooks/useCurrentUser')
 const { queryKeys } = await import('../../src/lib/query/keys')
 const { pluginKeys } = await import('../../src/mexerica/plugins/queries')
+const { ChatDemo } = await import('./chat')
+const { chatSnapshot } = await import('./chatData')
 
 await import('../../src/index.css')
 
@@ -82,7 +84,14 @@ let plan: Plan = {
     },
   ],
 }
-const single = new URLSearchParams(location.search).has('single')
+const params = new URLSearchParams(location.search)
+const single = params.has('single')
+
+if (params.get('theme') === 'light') {
+  localStorage.setItem('nuphos.theme', 'light')
+  document.documentElement.classList.remove('dark')
+  document.documentElement.classList.add('light')
+}
 
 if (single) plan = { ...plan, steps: plan.steps.slice(1, 2) }
 const user = { id: 'demo', name: 'Guilherme', username: 'demo', email: 'demo@example.invalid' }
@@ -99,6 +108,7 @@ let snapshot: Snapshot = {
 }
 const previewApi = {
   mexericaPlugins: (_team: string, op: PluginOp) => {
+    if (op.kind === 'list' && op.sessionId) return Promise.resolve(chatView())
     if (op.kind === 'revise')
       plan = {
         ...plan,
@@ -130,7 +140,11 @@ const previewApi = {
   agentListConversations: () => Promise.resolve({ conversations: bots, nextCursor: null }),
 }
 
+const chatView = () =>
+  chatSnapshot(snapshot, params.has('draft') ? { ...plan, project: 'Mexerica Power' } : undefined)
+
 Object.assign(window, { api: previewApi })
+queryClient.setQueryData(pluginKeys.list('demo', 'demo', 'private'), chatView())
 queryClient.setQueryData(pluginKeys.list('demo', 'demo'), snapshot)
 
 export function Demo() {
@@ -149,6 +163,8 @@ export function Demo() {
       </header>
       {page === 'plugins' ? (
         <PluginsPage teamId="demo" />
+      ) : page === 'chat' ? (
+        <ChatDemo />
       ) : (
         <main className="mx-auto max-w-4xl space-y-6 p-8">
           <h1 className="font-semibold">Bento · Desenvolvimento</h1>

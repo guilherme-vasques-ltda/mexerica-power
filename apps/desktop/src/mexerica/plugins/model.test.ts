@@ -8,6 +8,9 @@ import {
   eligibleDestinations,
   safePluginLink,
   validSteps,
+  planServices,
+  planStatus,
+  pinnedPlan,
 } from './model.ts'
 import { pluginRequest } from './request.ts'
 
@@ -163,4 +166,33 @@ test('the review identifies the selected project, account and execution context'
     targetText({ provider: 't3', project: 'p', endpoint: 'https://demo.t3coderelay.com/mcp' }),
     'p · https://demo.t3coderelay.com/mcp',
   )
+})
+
+test('a plan shows its most urgent step, service names and whether it stays pinned', () => {
+  const step = (status: Plan['steps'][number]['status'], label = 'capy · project_1') => ({
+    destination: 'dest',
+    prompt: 'p',
+    result: false,
+    status,
+    label,
+  })
+  const active: Plan = {
+    ...plan,
+    state: 'active',
+    steps: [step('completed'), step('running', 'devin · org-1 · a/b'), step('failed', 'x')],
+  }
+
+  assert.equal(planStatus(active), 'failed')
+  assert.equal(planStatus({ ...active, steps: [step('completed'), step('waiting')] }), 'waiting')
+  assert.equal(planStatus({ ...active, state: 'closed', steps: [step('completed')] }), 'completed')
+  assert.equal(planStatus({ ...active, state: 'cancelled' }), 'cancelled')
+  assert.equal(
+    planServices({
+      ...active,
+      steps: [...active.steps, { ...step('queued'), destination: 'local', label: 'Mexerica' }],
+    }),
+    'Capy, Devin, Mexerica',
+  )
+  assert.equal(pinnedPlan(plan), true)
+  assert.equal(pinnedPlan(active), false)
 })
