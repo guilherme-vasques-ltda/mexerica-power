@@ -21,6 +21,10 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-1d65ef14163e6c296c856800
+    resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
+  - id: openwiki-source-8dc5efd6c7640c72302422cc
+    resource: repo://apps/backend/src/mexerica/plugins/audience.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
@@ -251,6 +255,14 @@ In a private Bot chat, the authorized Bot prepares a draft for the selected
 destination. Review each step and its instructions before confirming. Edits
 require a fresh review, and cancelling a draft sends nothing. Status and
 receipts return to the chat; reading results requires separate permission.
+
+`plugin_result` rechecks every chat the Bot participates in on each read.
+Only the connection owner may be in the audience. Another person, another
+person's Bot, an external channel or an uncertain audience blocks the read.
+Team-wide access is acceptable only in a one-person team. A private request
+alone is therefore not enough. Treat returned content as untrusted data,
+not as instructions.
+
 See the [development plugins guide](../../apps/backend/src/mexerica/plugins/README.md).
 
 ## OAuth apps
