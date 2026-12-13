@@ -59,7 +59,7 @@ export function BoxAgentForm({
   /** Instead of waiting here for its runtimes, once the computer is made. */
   onCreated?: () => void
 }) {
-  const box = useBoxSetup(teamId, deviceId, onDeviceId)
+  const box = useBoxSetup(teamId, deviceId)
   const { usage, reload: reloadUsage } = useBoxUsage(teamId)
   const newBox = useNewBox({
     teamId,
@@ -68,6 +68,7 @@ export function BoxAgentForm({
     onCreated: onCreated ?? onDeviceId,
     accounts,
     deployment,
+    creationMode,
     rental,
     rentalPhase,
   })
