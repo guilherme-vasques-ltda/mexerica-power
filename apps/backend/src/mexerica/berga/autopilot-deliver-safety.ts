@@ -11,6 +11,7 @@ import type { AutopilotAuditOutcome, RecordAutopilotAuditInput, SendClaim } from
 import type { GateDeps } from './autopilot-gate'
 import type { AutopilotDeliveryMode, AutopilotProposalDoc } from './autopilot-store'
 import type { Scope } from './proposal-store'
+import type { AgentConversation } from '@/lib/agent/db'
 
 export const MAX_REPLY_CHARS = 500
 
@@ -184,12 +185,24 @@ export async function rejectDuplicate(
   )
 }
 
+export function conversationRefusal(
+  row: AgentConversation,
+  scope: Scope,
+  proposal: AutopilotProposalDoc,
+  links: Set<string>,
+): SafetyRefusal | undefined {
+  if (!privateAppTask(row, { ...scope, sessionId: proposal.sessionId }, links))
+    return privacyRefusal()
+  if (!isBaseEligible(row, scope, links) || row.lastActiveAt > proposal.analyzedAt)
+    return staleRefusal()
+}
+
 /** Verifies the target task is still private, non-Full-Access, idle, unqueued and unchanged. */
 export async function inspectDeliverySafety(
   scope: Scope,
   proposal: AutopilotProposalDoc,
   gate: GateDeps,
-): Promise<{ ok: true } | SafetyRefusal> {
+): Promise<{ ok: true; links: Set<string> } | SafetyRefusal> {
   const row = await gate.findConversation(scope, proposal.sessionId)
 
   if (!row || row.archivedAt) return staleRefusal('This task is no longer available.')
@@ -208,10 +221,10 @@ export async function inspectDeliverySafety(
   } catch {
     return unavailableRefusal()
   }
-  if (!privateAppTask(row, { ...scope, sessionId: row.sessionId }, links) || fullAccess)
-    return privacyRefusal()
-  if (!isBaseEligible(row, scope, links) || row.lastActiveAt > proposal.analyzedAt)
-    return staleRefusal()
+  if (fullAccess) return privacyRefusal()
+  const refusal = conversationRefusal(row, scope, proposal, links)
+
+  if (refusal) return refusal
   if (runStates[0] === 'busy' || queue === 'busy') return busyRefusal()
   if (runStates[0] !== 'idle' || queue !== 'idle') return unavailableRefusal()
   const messages = await gate.readRecentMessages(scope.userId, proposal.sessionId)
@@ -220,5 +233,5 @@ export async function inspectDeliverySafety(
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This task has newer activity.')
 
-  return { ok: true }
+  return { ok: true, links }
 }

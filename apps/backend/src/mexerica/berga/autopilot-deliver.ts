@@ -14,6 +14,7 @@ import {
 } from './autopilot-audit'
 import {
   busyRefusal,
+  conversationRefusal,
   inspectDeliverySafety,
   MAX_REPLY_CHARS,
   normalizeReplyText,
@@ -136,6 +137,10 @@ async function verifyClaimedHistory(input: {
     (await deps.hasDeliveredMessage(scope.userId, proposal.sessionId, messageId))
   )
     return { ok: false, duplicate: true }
+  // History can already reflect sharing or activity that changed after the post-claim check.
+  const refusal = conversationRefusal(history.conversation, scope, proposal, postCheck.links)
+
+  if (refusal) return refusal
   if (
     buildExcerpt(history.messages.slice(-RECENT_TAIL), scope.userId)?.lastHumanMessageId !==
     proposal.lastHumanMessageId
