@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useContext, useState } from 'react'
 
@@ -11,9 +11,11 @@ import { DecisionAnswersContext } from '../../components/agent/panel/decisionAns
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
 import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
+import { vaultItemsQuery } from '../../lib/query/vault'
 
-import { vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
+import { existingVaultItem, vaultSavedReply, vaultSaveTarget } from './vaultSecretModel'
 
 import type { CardAnswerState } from '../../components/agent/panel/replyTarget'
 
@@ -39,6 +41,10 @@ export function VaultSecretCard({
   const conversation = useContext(CardConversationContext)
   const answered = useContext(DecisionAnswersContext).has(toolCallId)
   const queryClient = useQueryClient()
+  const userId = useCurrentUser()?.id
+  // Names only, never values: saving a name the Vault already holds replaces that item.
+  const items = useQuery({ ...vaultItemsQuery(userId ?? ''), enabled: Boolean(userId) })
+  const replaces = existingVaultItem(items.data ?? [], name) !== undefined
   const [value, setValue] = useState('')
   const [revealed, setRevealed] = useState(false)
   const [cancelled, setCancelled] = useState<'no' | 'sending' | 'yes'>('no')
@@ -129,6 +135,13 @@ export function VaultSecretCard({
             </button>
           </InputGroup>
         </label>
+        {replaces && (
+          <div role="status" className="-mt-1 mb-3 text-[12px] text-status-warning">
+            {t(
+              'A secret with this name already exists; saving replaces its value on all of its devices.',
+            )}
+          </div>
+        )}
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-line-control/60 px-4 py-2.5">
         <span className="text-[11.5px] text-tertiary">
@@ -150,7 +163,7 @@ export function VaultSecretCard({
             </Button>
           )}
           <Button type="submit" size="sm" disabled={!interactive || !value || save.isPending}>
-            {save.isPending ? t('Saving…') : t('Save')}
+            {save.isPending ? t('Saving…') : replaces ? t('Replace') : t('Save')}
           </Button>
         </span>
       </div>

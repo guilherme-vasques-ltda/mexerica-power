@@ -157,6 +157,7 @@
   "A reviewer requested changes.": "Um revisor pediu alterações.",
   "A runtime is the AI tool a Bot works with, like Claude Code or Codex. Here’s what this computer has.": "Um runtime é a ferramenta de IA com a qual um Bot trabalha, como Claude Code ou Codex. Veja o que este computador tem.",
   "A runtime loads at most {files} files and {mb} MB of personal skills, so the smallest skills go first and the rest stay on this computer. Edit synced skills in their folder: the next sync overwrites changes made in Nuphos.": "Um runtime carrega no máximo {files} arquivos e {mb} MB de skills pessoais, então as menores vão primeiro e as demais ficam neste computador. Edite as skills sincronizadas na pasta delas: a próxima sincronização sobrescreve as alterações feitas no Nuphos.",
+  "A secret with this name already exists; saving replaces its value on all of its devices.": "Já existe um segredo com este nome; salvar substitui o valor em todos os dispositivos dele.",
   "A shared place for your team’s Bots and work.": "Um lugar compartilhado para os Bots e o trabalho da sua equipe.",
   "A shared space for your Bots.": "Um espaço compartilhado para seus Bots.",
   "A short label, e.g. prod or staging": "Um rótulo curto, ex.: prod ou staging",
