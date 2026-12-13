@@ -281,6 +281,37 @@ test('before the notice is accepted, only the notice shows', async () => {
   }
 })
 
+test('with the bridge on the bot computer, a runtime without it explains instead of linking', async () => {
+  capabilities = { ...OFFER, host: true }
+  const off: WhatsappNumber = { ...LINKED, state: 'off', maskedNumber: null }
+
+  for (const [hostReady, missing] of [
+    [false, true],
+    [true, false],
+    [undefined, false],
+  ] as const) {
+    number = hostReady === undefined ? off : { ...off, hostReady }
+    const view = await render()
+
+    try {
+      await view.open()
+      const text = view.container.textContent ?? ''
+
+      if (missing) {
+        assert.match(text, /WhatsApp needs a computer with Mexerica Desktop/u)
+        assert.match(text, /never on the server/u)
+        assert.match(text, /Change it in Runtime/u)
+        assert.doesNotMatch(text, /Link with QR code/u)
+      } else {
+        assert.doesNotMatch(text, /WhatsApp needs a computer/u)
+        assert.match(text, /Link with QR code/u)
+      }
+    } finally {
+      await view.unmount()
+    }
+  }
+})
+
 test('contacts: none yet says how one appears; a listed one is marked with its switch', async () => {
   capabilities = { ...OFFER, contacts: true }
   number = LINKED
