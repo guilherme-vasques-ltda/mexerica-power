@@ -1,26 +1,42 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { setSessionBypass } from '@/lib/agent/auto-mode/store'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { systemSender } from '@/lib/agent/message-metadata'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { AppError, errorHandler } from '@/lib/errors'
 
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
 import { dismissAutopilot, listAutopilotProposals, runAutopilotDiagnostic } from './autopilot'
 import {
+  claimAutopilotSend,
+  completeAutopilotSend,
+  listAutopilotAudit,
+  recordAutopilotAudit,
+  releaseAutopilotSend,
+  setupAutopilotAudit,
+} from './autopilot-audit'
+import { autopilotMessageId, deliverAutopilotReply } from './autopilot-deliver'
+import {
   abortAutopilotAnalysis,
   autopilotProposals,
   claimAutopilotAnalysis,
   finishAutopilotAnalysis,
+  listOpenAutopilotDocs,
   setupAutopilot,
 } from './autopilot-store'
+import { createBergaRoutes } from './routes'
 
+import type { DeliverDeps } from './autopilot-deliver'
 import type { AutopilotClassification } from './autopilot-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
+import type { TeamAuthVariables } from '@/middleware/auth'
 
 const team = new ObjectId()
 const owner = new ObjectId()
@@ -93,18 +109,59 @@ const sampleNudge: AutopilotClassification = {
   confidence: 'high',
 }
 
-describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on MongoDB', () => {
+async function openNudge(now: Date) {
+  const task = privateTask('Assisted delivery')
+  const { sessionId } = task
+  const lastHumanMessageId = randomUUID()
+
+  await agentConversations().insertOne(task)
+  await agentMessages().insertMany(pair(sessionId, lastHumanMessageId, 'Run the tests?'))
+  const claim = await claimAutopilotAnalysis(
+    scope,
+    { sessionId, lastHumanMessageId, taskTitle: task.title },
+    now,
+  )
+
+  if (!claim.claimed) throw new Error('Expected fresh analysis lease')
+  expect(await finishAutopilotAnalysis(scope, claim.id, claim.leaseId, sampleNudge, now)).toBe(true)
+
+  return { id: claim.id, sessionId, messageId: autopilotMessageId(claim.id) }
+}
+
+function sendRoute(deps: Partial<DeliverDeps>) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.use('*', async (c, next) => {
+    c.set('sessionId', 'human')
+    c.set('userId', scope.userId)
+    c.set('teamId', scope.teamId)
+    await next()
+  })
+  app.route('/berga', createBergaRoutes({ autopilotDeliver: deps }))
+
+  return (id: string, reply: string) =>
+    app.request(`/berga/autopilot/proposals/${id}/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reply }),
+    })
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot on MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
     await setupAutopilot()
+    await setupAutopilotAudit()
   })
 
-  afterAll(async () => {
+  afterAll(closeDb)
+
+  afterEach(async () => {
     await Promise.all(BERGA_TEAM_DATA.map((entry) => entry.eraseTeam?.(scope.teamId)))
     await agentConversations().deleteMany({ teamId: scope.teamId })
     await agentMessages().deleteMany({ userId: scope.userId })
     await db().collection('auto_mode_authorizations').deleteMany({ userId: scope.userId })
-    await closeDb()
   })
 
   test('filters strictly, diagnoses once idempotently, dismisses concurrently and isolates users', async () => {
@@ -192,8 +249,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on Mongo
   })
 
   test('atomic lease ownership prevents a late worker from overwriting or aborting a reclaimed claim', async () => {
-    const t0 = new Date('2026-12-13T10:00:00Z')
-    const tExpired = new Date('2026-12-13T10:05:00Z')
+    const t0 = new Date()
+    const tExpired = new Date(t0.getTime() + 300_000)
     const input = {
       sessionId: randomUUID(),
       lastHumanMessageId: 'turn-lease',
@@ -230,5 +287,205 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA autopilot Slice 1 on Mongo
 
     expect(stored?.status).toBe('open')
     expect(stored?.leaseId).toBeUndefined()
+  })
+
+  test('send lease is mutually exclusive, rejects needs_user, and isolates audit records per member', async () => {
+    const t0 = new Date()
+    const tExpired = new Date(t0.getTime() + 300_000)
+    const nudgeInput = {
+      sessionId: randomUUID(),
+      lastHumanMessageId: 'turn-send',
+      taskTitle: 'Send lease test',
+    }
+    const nudgeClaim = await claimAutopilotAnalysis(scope, nudgeInput, t0)
+
+    expect(nudgeClaim.claimed).toBe(true)
+    if (!nudgeClaim.claimed) return
+    await finishAutopilotAnalysis(scope, nudgeClaim.id, nudgeClaim.leaseId, sampleNudge, t0)
+
+    const needsUserInput = {
+      sessionId: randomUUID(),
+      lastHumanMessageId: 'turn-needs-user',
+      taskTitle: 'Decision test',
+    }
+    const decisionClaim = await claimAutopilotAnalysis(scope, needsUserInput, t0)
+
+    if (!decisionClaim.claimed) return
+    await finishAutopilotAnalysis(
+      scope,
+      decisionClaim.id,
+      decisionClaim.leaseId,
+      {
+        verdict: 'needs_user',
+        reasonCode: 'needs_decision',
+        summary: 'Needs deploy confirmation.',
+        confidence: 'high',
+      },
+      t0,
+    )
+    await expect(claimAutopilotSend(scope, decisionClaim.id, t0)).rejects.toMatchObject({
+      status: 409,
+      code: 'berga_autopilot_not_sendable',
+    })
+    await expect(claimAutopilotSend(otherScope, nudgeClaim.id, t0)).rejects.toMatchObject({
+      status: 404,
+      code: 'berga_autopilot_missing',
+    })
+
+    // Two concurrent send claims: exactly one wins, the other gets 409 sending.
+    const raced = await Promise.allSettled([
+      claimAutopilotSend(scope, nudgeClaim.id, t0),
+      claimAutopilotSend(scope, nudgeClaim.id, t0),
+    ])
+    const won = raced.filter((entry) => entry.status === 'fulfilled')
+    const lost = raced.filter((entry) => entry.status === 'rejected')
+
+    expect(won).toHaveLength(1)
+    expect(lost).toHaveLength(1)
+    const firstLease = won[0]!.value.sendLeaseId
+
+    // While send lease is active it is hidden from open listing; once expired it resurfaces cleanly.
+    expect(await listOpenAutopilotDocs(scope, t0)).toHaveLength(1) // only decisionClaim is open
+    const afterExpiry = await listOpenAutopilotDocs(scope, tExpired)
+
+    expect(afterExpiry.map((doc) => doc._id)).toContain(nudgeClaim.id)
+
+    // After lease expires, a retry reclaims and completes cleanly; stale lease cannot release it.
+    const reclaimed = await claimAutopilotSend(scope, nudgeClaim.id, tExpired)
+
+    expect(reclaimed.sendLeaseId).not.toBe(firstLease)
+    await releaseAutopilotSend(scope, nudgeClaim.id, firstLease, 'open', tExpired)
+    expect(
+      await completeAutopilotSend(
+        scope,
+        nudgeClaim.id,
+        reclaimed.sendLeaseId,
+        { messageId: `berga-autopilot-${nudgeClaim.id}`, mode: 'assisted' },
+        tExpired,
+      ),
+    ).toBe(true)
+    await expect(claimAutopilotSend(scope, nudgeClaim.id, tExpired)).rejects.toMatchObject({
+      status: 409,
+      code: 'berga_autopilot_already_sent',
+    })
+
+    await recordAutopilotAudit(
+      scope,
+      {
+        proposalId: nudgeClaim.id,
+        sessionId: nudgeInput.sessionId,
+        lastHumanMessageId: nudgeInput.lastHumanMessageId,
+        taskTitle: nudgeInput.taskTitle,
+        mode: 'assisted',
+        outcome: 'sent_assisted',
+        reasonCode: 'awaiting_confirmation',
+        messageId: `berga-autopilot-${nudgeClaim.id}`,
+        replyChars: 19,
+      },
+      tExpired,
+    )
+    expect(await listAutopilotAudit(scope, tExpired)).toMatchObject([
+      { proposalId: nudgeClaim.id, outcome: 'sent_assisted', mode: 'assisted' },
+    ])
+    expect(await listAutopilotAudit(otherScope, tExpired)).toEqual([])
+  })
+
+  for (const entry of ['delivery', 'POST'] as const) {
+    test(`two simultaneous ${entry} calls launch one turn and produce one receipt`, async () => {
+      const { id, sessionId, messageId } = await openNudge(new Date())
+      const accept = Promise.withResolvers<undefined>()
+      const launched: string[] = []
+      const deps: Partial<DeliverDeps> = {
+        signToken: () => 'test-token',
+        runTurn: async (params) => {
+          const message = params.messages.at(-1)!
+          const part = message.parts[0]
+
+          launched.push(part?.type === 'text' ? part.text : '')
+          await accept.promise
+          params.frameSink?.frame('data: {"type":"phase","phase":"connecting-model"}\n\n')
+
+          return { status: 'completed' }
+        },
+      }
+      const post = sendRoute(deps)
+      const send = async (reply: string) => {
+        if (entry === 'POST') {
+          const response = await post(id, reply)
+
+          return { status: response.status, body: await response.json(), reply }
+        }
+
+        return deliverAutopilotReply(scope, id, { reply }, deps).then(
+          (body) => ({ status: 200, body, reply }),
+          (error: unknown) => {
+            if (!(error instanceof AppError)) throw error
+
+            return { status: error.status, body: { error }, reply }
+          },
+        )
+      }
+      const both = [send('Run A'), send('Run B')]
+      // The winner cannot acknowledge until the other call has observed the live lease.
+      const refused = await Promise.race(both).finally(() => accept.resolve(undefined))
+      const results = await Promise.all(both)
+
+      expect(refused).toMatchObject({
+        status: 409,
+        body: { error: { code: 'berga_autopilot_sending' } },
+      })
+      const winner = results.find((result) => result !== refused)!
+
+      expect(winner).toMatchObject({
+        status: 200,
+        body: { ok: true, id, sessionId, messageId, mode: 'assisted' },
+      })
+      expect(launched).toEqual([winner.reply])
+      expect(await autopilotProposals().findOne({ _id: id })).toMatchObject({
+        status: 'sent',
+        sentMessageId: messageId,
+      })
+      expect(await listAutopilotAudit(scope)).toMatchObject([
+        { proposalId: id, outcome: 'sent_assisted', messageId },
+      ])
+    })
+  }
+
+  test('expired send lease with a persisted message reconciles without launching a second turn', async () => {
+    const now = new Date()
+    const { id, sessionId, messageId } = await openNudge(now)
+    const { proposal } = await claimAutopilotSend(scope, id, now)
+    const retryAt = new Date(proposal.sendLeaseUntil!.getTime() + 1)
+
+    await agentMessages().insertOne({
+      ...ownerUserMessage(sessionId, messageId, 2, 'First delivery'),
+      metadata: systemSender('berga-autopilot:assisted', 'Berga Autopilot'),
+    })
+    let launches = 0
+    const post = sendRoute({
+      now: () => retryAt,
+      runTurn: () => {
+        launches += 1
+
+        return Promise.resolve({ status: 'failed' })
+      },
+    })
+    const response = await post(id, 'Retry with different text')
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: { code: 'berga_autopilot_already_sent' } })
+    expect(launches).toBe(0)
+    expect(await agentMessages().countDocuments({ sessionId, messageId })).toBe(1)
+    const stored = await autopilotProposals().findOne({ _id: id })
+
+    expect(stored).toMatchObject({
+      status: 'sent',
+      sentMessageId: messageId,
+      deliveryMode: 'assisted',
+    })
+    expect(stored?.sendLeaseId).toBeUndefined()
+    expect(await listAutopilotAudit(scope, retryAt)).toMatchObject([
+      { proposalId: id, outcome: 'refused_duplicate', messageId },
+    ])
   })
 })

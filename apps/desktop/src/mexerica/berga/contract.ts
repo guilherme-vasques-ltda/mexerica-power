@@ -5,7 +5,9 @@ export { bergaRequest } from './request.ts'
 export { parseAttention, parseBot, parseTower, parseTowerItem } from './parse-tower.ts'
 export { parseBrief, parseRouteView } from './parse-brief.ts'
 export {
+  parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposal,
   parseAutopilotProposals,
+  parseAutopilotSend,
 } from './parse-autopilot.ts'
