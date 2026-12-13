@@ -23,7 +23,8 @@ export type PlanView = {
 }
 
 export type PlanArgs = [scope: PlanScope, change?: PlanChange]
-export type PlanRequest = (...args: PlanArgs) => Promise<PlanView | null>
+export type PlanResponse = PlanView | 'unavailable' | 'retry' | null
+export type PlanRequest = (...args: PlanArgs) => Promise<PlanResponse>
 
 export function readPlan(value: unknown): PlanView | null {
   const view = value as PlanView | null

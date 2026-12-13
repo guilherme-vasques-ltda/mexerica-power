@@ -26,9 +26,20 @@ export function TaskPlanAction(ids: Omit<PlanScope, 'userId'>) {
 
 function Action(scope: PlanScope) {
   const { view, save } = useTaskPlan(scope)
-  const [open, setOpen] = useState(false)
 
   if (!view || (!view.owner && !view.plan)) return null
+
+  return <PlanEditor view={view} save={save} />
+}
+
+function PlanEditor({
+  view,
+  save,
+}: {
+  view: PlanView
+  save: ReturnType<typeof useTaskPlan>['save']
+}) {
+  const [open, setOpen] = useState(false)
   const revision = view.plan?.revision ?? 0
 
   return (
@@ -207,7 +218,8 @@ function Contents({ view, change }: { view: PlanView; change: Edit }) {
   const [cancelling, setCancelling] = useState(false)
   const { plan, owner } = view
 
-  if (!plan || editing) return <Draft plan={plan} change={change} back={() => setEditing(false)} />
+  if (!plan || (editing && owner))
+    return <Draft plan={plan} change={change} back={() => setEditing(false)} />
 
   return (
     <>

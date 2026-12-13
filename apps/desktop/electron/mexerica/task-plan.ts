@@ -1,3 +1,4 @@
+import { isNetworkError } from '../../src/api/errors.ts'
 import { readPlan } from '../../src/mexerica/task-plan/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 
@@ -18,8 +19,15 @@ export const requestTaskPlan: PlanRequest = async ({ userId, teamId, sessionId }
   try {
     return readPlan(await callJson(change ? 'POST' : 'GET', path, change, 15_000, account))
   } catch (error) {
-    // Older servers have no plans for tasks. A stale write always requires a fresh read.
-    if (error instanceof AtlasHttpError && error.status === (change ? 409 : 404)) return null
+    if (error instanceof AtlasHttpError) {
+      const { status } = error
+
+      if (status === (change ? 409 : 404)) return null
+      if ([401, 403, 404].includes(status)) return 'unavailable'
+      if (!change && (status === 408 || status === 429 || status >= 500)) return 'retry'
+    } else if (!change && isNetworkError(error)) {
+      return 'retry'
+    }
     throw error
   }
 }

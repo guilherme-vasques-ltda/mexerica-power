@@ -11,7 +11,13 @@ import type { PlanChange, PlanScope } from '../../mexerica/task-plan/contract'
 function taskPlanQuery(scope: PlanScope) {
   return queryOptions({
     queryKey: queryKeys.taskPlan(scope.teamId, scope.sessionId, scope.userId),
-    queryFn: () => window.api.mexericaTaskPlan(scope),
+    queryFn: async () => {
+      const next = await window.api.mexericaTaskPlan(scope).catch(() => null)
+
+      if (next === 'retry') throw new Error('Task plan refresh temporarily unavailable')
+
+      return next === 'unavailable' ? null : next
+    },
     enabled: Boolean(scope.teamId && scope.sessionId && scope.userId),
     staleTime: 0,
     gcTime: 0,
@@ -27,19 +33,26 @@ export function useTaskPlan(scope: PlanScope) {
     {
       mutationFn: (change: PlanChange) => window.api.mexericaTaskPlan(scope, change),
       onSuccess: async (next) => {
-        if (!next) {
+        if (next === null) {
           toast.error(t('The plan changed. Review it before trying again.'))
           await queryClient.invalidateQueries({ queryKey })
 
           return
         }
+        if (next === 'retry') return
+
         await queryClient.cancelQueries({ queryKey })
-        queryClient.setQueryData(queryKey, next)
+        if (next === 'unavailable') {
+          queryClient.setQueryData(queryKey, null)
+          toast.error(t('Could not save the plan'))
+        } else {
+          queryClient.setQueryData(queryKey, (current) => (current ? next : current))
+        }
       },
       onError: (error: unknown) => toast.apiError(t('Could not save the plan'), error),
     },
     queryClient,
   )
 
-  return { view: view.isError ? null : view.data, save }
+  return { view: view.data, save }
 }

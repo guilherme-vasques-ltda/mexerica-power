@@ -68,24 +68,32 @@ test('an older server or unknown response hides the plan, and a conflict is neve
   assert.equal(calls.length, 1)
 })
 
-test('a refused read stays a query error even when the server returns a conflict', async () => {
-  for (const code of [403, 409, 500]) {
+test('a refused read clears the view and only transient failures allow a retry', async () => {
+  for (const code of [401, 403]) {
     status = code
-    await assert.rejects(
-      requestTaskPlan(scope),
-      (error) => error instanceof AtlasHttpError && error.status === code,
-    )
+    assert.equal(await requestTaskPlan(scope), 'unavailable')
   }
+  for (const code of [408, 429, 500, 503]) {
+    status = code
+    assert.equal(await requestTaskPlan(scope), 'retry')
+  }
+  status = 409
+  await assert.rejects(
+    requestTaskPlan(scope),
+    (error) => error instanceof AtlasHttpError && error.status === 409,
+  )
 })
 
-test('a refused or missing task on save preserves the backend error', async () => {
+test('a refused or missing task on save clears the view, but other errors still reject', async () => {
   const change = { action: 'approve' as const, revision: 4 }
 
-  for (const code of [403, 404, 500]) {
+  for (const code of [401, 403, 404]) {
     status = code
-    await assert.rejects(
-      requestTaskPlan(scope, change),
-      (error) => error instanceof AtlasHttpError && error.status === code,
-    )
+    assert.equal(await requestTaskPlan(scope, change), 'unavailable')
   }
+  status = 500
+  await assert.rejects(
+    requestTaskPlan(scope, change),
+    (error) => error instanceof AtlasHttpError && error.status === 500,
+  )
 })
