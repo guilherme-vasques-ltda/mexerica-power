@@ -12,6 +12,7 @@ const pathReads: string[] = []
 const oldProfiles = ['k8s-gui', 'Nuphos']
 
 let userDataDir: string
+const logged: string[] = []
 
 /** A profile the way Chromium leaves one behind. */
 function writeProfile(name: string): void {
@@ -22,6 +23,10 @@ function writeProfile(name: string): void {
 before(async () => {
   // This test is the packaged build, whatever the shell running it has set.
   delete process.env.VITE_DEV_SERVER_URL
+  delete process.env.NUPHOS_E2E
+  mock.method(console, 'log', (...args: unknown[]) => {
+    logged.push(args.map(String).join(' '))
+  })
 
   for (const name of oldProfiles) writeProfile(name)
 
@@ -76,4 +81,21 @@ test('main.ts imports app-paths before any other module', () => {
   const firstImport = main.split('\n').find((line) => line.startsWith('import '))
 
   assert.match(firstImport ?? '', /from '\.\/main\/app-paths'/)
+})
+
+test('outside the e2e harness, the data directory is never logged', () => {
+  assert.deepEqual(
+    logged.filter((line) => line.includes('[user-data]')),
+    [],
+  )
+})
+
+test('under the e2e harness, the data directory is logged for it to find', async () => {
+  process.env.NUPHOS_E2E = '1'
+  try {
+    await import('./app-paths.ts?e2e')
+  } finally {
+    delete process.env.NUPHOS_E2E
+  }
+  assert.ok(logged.some((line) => line === `[user-data] using ${userDataDir}`))
 })

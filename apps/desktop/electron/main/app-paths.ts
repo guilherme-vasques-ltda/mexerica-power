@@ -17,5 +17,6 @@ export const userDataDir = path.join(app.getPath('appData'), APP_NAME)
 
 app.setPath('userData', userDataDir)
 
-// The e2e harness (scripts/e2e/desktop.ts) reads this line to find the app's profile.
-console.log(`[user-data] using ${userDataDir}`)
+// Only under the e2e harness (scripts/e2e/desktop.ts), which reads this line to find the app's
+// profile: anywhere else the path, with the person's user name in it, stays out of the logs.
+if (process.env.NUPHOS_E2E === '1') console.log(`[user-data] using ${userDataDir}`)
