@@ -5,8 +5,6 @@ import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { agentDevices } from '@/lib/agent/devices/store'
-import { revokePairedBinding } from '@/lib/claude-code-preview/runtime-pairing-client'
-import { invalidateRuntimeSecretCache } from '@/lib/claude-code-preview/runtime-registry-credentials'
 
 import { boxDepartures, departureId, killDepartedBox, orphanKeys } from './box-departures'
 
@@ -14,9 +12,17 @@ import { collection, countSteps, runSteps, sameId } from './steps'
 
 import type { Step } from './steps'
 import type { Domain, Manifest, Ref, Target } from './types'
-import type { ClaudeCodeRuntimeDoc } from '@/lib/claude-code-preview/runtime-registry'
 
 const runtimes = () => collection('claude_code_runtimes')
+
+/** A row the removed runtime registry left behind (#6585): what a revocation would need. */
+type LeftoverRuntimeDoc = { url: string }
+
+/**
+ * The registry and its pairing are gone from the server, and `remove-registered-runtimes`
+ * revoked every binding before the update, so a row left behind holds nothing to revoke.
+ */
+const nothingToRevoke = async (_doc: LeftoverRuntimeDoc) => true
 
 const runtimeSteps = (target: Target, refs: Ref[]): Step[] => {
   const ids = refs.map((ref) => ref.id!)
@@ -33,7 +39,9 @@ const runtimeSteps = (target: Target, refs: Ref[]): Step[] => {
 }
 
 /** The team's runtimes: the paired binding revoked and confirmed, then their samples, then them. */
-export const runtimesDomain = (revoke = revokePairedBinding): Domain => ({
+export const runtimesDomain = (
+  revoke: (doc: LeftoverRuntimeDoc) => Promise<boolean> = nothingToRevoke,
+): Domain => ({
   name: 'team-runtimes',
   kind: 'team',
   collections: [
@@ -65,7 +73,7 @@ export const runtimesDomain = (revoke = revokePairedBinding): Domain => ({
         const doc = await runtimes().findOne({ _id: ref.id as never, teamId: ref.teamId })
 
         // Without the row there is no key left to ask the runtime with: nothing proves it.
-        return doc ? revoke(doc as unknown as ClaudeCodeRuntimeDoc) : false
+        return doc ? revoke(doc as unknown as LeftoverRuntimeDoc) : false
       },
     })),
   // Each binding was revoked and confirmed as an effect: the rows go in the job's transaction.
@@ -75,7 +83,6 @@ export const runtimesDomain = (revoke = revokePairedBinding): Domain => ({
     await runSteps(runtimeSteps(target, refs), session)
     for (const ref of refs) {
       await runtimes().deleteOne({ _id: ref.id as never, teamId: ref.teamId }, { session })
-      invalidateRuntimeSecretCache(ref.teamId!, ref.id!)
     }
   },
   residue: async (target, manifest) => {

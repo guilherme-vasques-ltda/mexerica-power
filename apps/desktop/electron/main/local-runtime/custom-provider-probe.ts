@@ -4,7 +4,10 @@
 import { compatibleHeaders } from '../mexerica/compatible-provider-bridge.ts'
 import { containsProviderKey } from '../mexerica/compatible-provider-response.ts'
 
-import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
+import type {
+  CompatibleProtocol,
+  CustomProviderSaved,
+} from '../../../src/mexerica/compatible-provider-types.ts'
 
 type Agent = 'claude-code' | 'codex' | 'opencode' | 'antigravity'
 
@@ -107,7 +110,7 @@ export async function checkWithKey(
     baseUrl,
     models,
     type,
-  }: { baseUrl: string; models: string[]; type?: 'azure' | CompatibleProtocol },
+  }: { baseUrl: string; models: string[]; type?: CustomProviderSaved['type'] },
   key: string,
 ): Promise<CustomProviderCheck> {
   const host = new URL(baseUrl).host

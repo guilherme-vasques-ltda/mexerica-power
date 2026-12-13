@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Renderer-side PostHog wrapper. Loads posthog-js lazily only when usage data
-// is enabled and a project key is present, and exposes typed helpers for
+// is enabled and a project key is present, without click capture, exception
+// autocapture or session replay, and exposes typed helpers for
 // identify/reset, custom events, and pageviews. All calls are safe no-ops
 // while usage data is not being sent, so callers never need to null-check.
 import { setFrontendErrorReporter } from './frontendErrorReporter'
@@ -62,13 +63,21 @@ function configureClient(ph: PostHog, key: string): void {
   if (!ph.__loaded) {
     ph.init(key, {
       api_host: HOST,
-      autocapture: true,
+      // Only the events named in AnalyticsEvent: clicks are not product events,
+      // and the project's remote settings must not turn their capture back on.
+      autocapture: false,
+      capture_heatmaps: false,
+      capture_dead_clicks: false,
+      // AppErrorBoundary already reports uncaught errors; the project's remote
+      // setting must not turn on a second report of each one.
+      capture_exceptions: false,
       // Custom tab/scope navigation isn't URL-driven; pageviews go via trackPageview().
       capture_pageview: false,
       capture_pageleave: true,
       // Window never scrolls; measuring scroll depth added a capture-phase layout listener.
       disable_scroll_properties: true,
-      // Clicks carry no element text or attributes (titles, names, secrets); no replay.
+      // Nothing records the page, and anything that ever does carries no element
+      // text or attributes (titles, names, secrets).
       mask_all_text: true,
       mask_all_element_attributes: true,
       disable_session_recording: true,
@@ -195,8 +204,9 @@ const ERROR_REPORT_THROTTLE_MS = 5_000
 const recentErrorReports = new Map<string, number>()
 
 /**
- * Central funnel for every user-facing frontend error. Emits `renderer_error`
- * and captures a PostHog exception; throws never escape.
+ * Central funnel for every user-facing frontend error. Emits one `renderer_error`
+ * event; these are handled failures, not crashes, so they do not go to Error
+ * Tracking. Throws never escape.
  */
 export function trackError(report: RendererErrorReport, cause?: unknown): void {
   if (!sending || !posthog) return
@@ -222,22 +232,6 @@ export function trackError(report: RendererErrorReport, cause?: unknown): void {
     }
     recentErrorReports.set(key, now)
     posthog.capture('renderer_error', withTeam(safeReport))
-    const exception = new Error(description ? `${message}: ${description}` : message)
-
-    exception.name = 'RendererError'
-    ;(
-      Error as ErrorConstructor & {
-        captureStackTrace?: (target: object, constructor?: (...args: never[]) => unknown) => void
-      }
-    ).captureStackTrace?.(exception, trackError)
-    posthog.captureException(
-      exception,
-      withTeam({
-        ...safeReport,
-        $exception_fingerprint: `renderer:${safeReport.source}:${safeReport.phase ?? message}`,
-        renderer_error_event: 'renderer_error',
-      }),
-    )
   } catch {
     // Never let telemetry break an error path.
   }

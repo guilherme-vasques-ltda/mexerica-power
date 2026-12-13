@@ -11,7 +11,6 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useRunCancel } from '@/lib/test/doubles/run-cancel'
 import { useRuntimeCatalog } from '@/lib/test/doubles/runtime-catalog'
 import { useRuntimeModels } from '@/lib/test/doubles/runtime-models'
-import { useRuntimeRegistry } from '@/lib/test/doubles/runtime-registry'
 import { portabilityDb } from '@/lib/test/runtime-portability-db'
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
@@ -36,13 +35,12 @@ useRuntimeModels({
 })
 useRuntimeCatalog({
   requireRuntimeInstance: () => Promise.resolve(target),
-  developmentRuntimeEndpoint(): undefined {
-    // Only the registered team runtimes participate in this move.
-  },
-})
-useRuntimeRegistry({
-  resolveTeamRuntimeEndpoints: () =>
-    Promise.resolve([{ runtimeId: target.id, url: `wss://${target.id}/acp`, authKey: 'private' }]),
+  // Each hop is a development endpoint, the only kind a test reaches without a computer.
+  developmentRuntimeEndpoint: () => ({
+    runtimeId: target.id,
+    url: `wss://${target.id}/acp`,
+    authKey: 'private',
+  }),
 })
 
 beforeEach(() => {
@@ -87,7 +85,7 @@ test('Claude → Codex → Antigravity → Claude keeps BERGA, its questions and
       provider: hop.provider,
       label: hop.id,
       status: 'active',
-      kind: 'external',
+      kind: 'development',
       createdAt: '',
     }
     await moveConversationRuntime({ ...conversation }, hop.id, 'owner')
@@ -118,7 +116,7 @@ test('only the owner moves BERGA’s chat', async () => {
     provider: 'codex',
     label: 'codex',
     status: 'active',
-    kind: 'external',
+    kind: 'development',
     createdAt: '',
   }
 
