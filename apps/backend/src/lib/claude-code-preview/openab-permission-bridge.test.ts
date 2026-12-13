@@ -45,6 +45,39 @@ describe('OpenAB permission bridge', () => {
     expect(frames).toEqual([])
   })
 
+  test('a tool refused outright is shown as failed, never left running', async () => {
+    const frames: unknown[] = []
+    const tools: Record<string, unknown>[] = []
+    const outcome = await handleOpenAbPermissionRequest(
+      {
+        userId: 'user-1',
+        conversationId: 'conversation-1',
+        request,
+        emit: (frame) => frames.push(frame),
+        handleTool: (update) => tools.push(update),
+      },
+      {
+        refuseExecution: async () => true,
+        getSessionBypass: () => Promise.reject(new Error('unused')),
+        registerWait: () => Promise.reject(new Error('unused')),
+        awaitDecision: () => Promise.reject(new Error('unused')),
+      },
+    )
+
+    expect(outcome).toEqual({ outcome: { outcome: 'selected', optionId: 'reject-once' } })
+    expect(frames).toEqual([])
+    expect(tools).toEqual([
+      {
+        kind: 'tool',
+        toolCallId: 'tool-dangerous',
+        title: 'Patch MongoDBCommunity',
+        status: 'failed',
+        contentText: 'Permission denied',
+        revealed: true,
+      },
+    ])
+  })
+
   test('a queued user message supersedes the tool wait instead of blocking the conversation', async () => {
     let awaited = false
     const superseded: unknown[] = []
