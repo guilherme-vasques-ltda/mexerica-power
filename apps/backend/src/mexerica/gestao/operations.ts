@@ -210,7 +210,8 @@ export function createOperations(deps: {
         const outcome =
           body.outcome === undefined
             ? undefined
-            : ['allowed', 'refused', 'failed'].includes(String(body.outcome))
+            : typeof body.outcome === 'string' &&
+                ['allowed', 'refused', 'failed'].includes(body.outcome)
               ? (body.outcome as 'allowed' | 'refused' | 'failed')
               : null
         const kinds = ['account', 'team', 'operator'] as const
