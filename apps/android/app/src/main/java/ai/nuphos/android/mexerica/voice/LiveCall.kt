@@ -231,7 +231,6 @@ class LiveCall(
     private fun finish(reason: String?) {
         if (phase == Phase.Ended) return
         endReason = reason
-        phase = Phase.Ended
         live = false
         speaking = false
         warning = null
@@ -239,6 +238,7 @@ class LiveCall(
         socket = null
         audio?.stop()
         audio = null
+        phase = Phase.Ended
         events.close()
         scope.cancel()
     }
