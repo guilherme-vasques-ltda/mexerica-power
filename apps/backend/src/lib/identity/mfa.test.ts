@@ -1,9 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
+import { otpauthUrl } from '@/lib/identity/mfa-codes'
 import { withCloudflareClientIp } from '@/lib/test/client-peer'
 import { useDb } from '@/lib/test/doubles/db'
 import { useEmailOtp } from '@/lib/test/doubles/email-otp'
@@ -457,7 +459,15 @@ describe('step-up', () => {
 })
 
 describe('authenticator label', () => {
+  const ICON = 'https://mexerica.app/assets/apple-touch-icon-180.png'
+  const configured = config.mfa.authenticatorIconUrl
+
+  afterEach(() => {
+    config.mfa.authenticatorIconUrl = configured
+  })
+
   test('the app that scans the setup shows the product name, not the one it was forked from', async () => {
+    config.mfa.authenticatorIconUrl = ICON
     const { otpauthUrl } = await mfa.startTotpSetup(USER_ID)
     const url = new URL(otpauthUrl)
 
@@ -466,14 +476,26 @@ describe('authenticator label', () => {
     expect(otpauthUrl).not.toContain('Nuphos')
     expect(url.protocol).toBe('otpauth:')
     expect(url.host).toBe('totp')
-    expect(url.searchParams.get('image')).toBe(
-      'https://mexerica.app/assets/apple-touch-icon-180.png',
-    )
+    expect(url.searchParams.get('image')).toBe(ICON)
     expect(url.searchParams.get('secret')).toMatch(/^[A-Z2-7]+$/)
     expect(url.searchParams.get('digits')).toBe('6')
     expect(url.searchParams.get('period')).toBe('30')
     // A longer URI means a denser QR code; this one must stay easy to scan.
     expect(otpauthUrl.length).toBeLessThan(300)
+  })
+
+  test('a server with no icon configured sends the authenticator no address to fetch', async () => {
+    config.mfa.authenticatorIconUrl = undefined
+    const { otpauthUrl } = await mfa.startTotpSetup(USER_ID)
+
+    expect(new URL(otpauthUrl).searchParams.has('image')).toBe(false)
+    expect(new URL(otpauthUrl).searchParams.get('issuer')).toBe('Mexerica')
+  })
+
+  test('only an https address is sent', () => {
+    expect(otpauthUrl('a@b.c', 'ABC', 'http://insecure.example/i.png')).not.toContain('image=')
+    expect(otpauthUrl('a@b.c', 'ABC', '')).not.toContain('image=')
+    expect(otpauthUrl('a@b.c', 'ABC', ICON)).toContain(`image=${encodeURIComponent(ICON)}`)
   })
 })
 

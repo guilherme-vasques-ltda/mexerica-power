@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { beforeEach, mock, test } from 'node:test'
+
+import { generateDeviceKey } from '../../vault/crypto.ts'
+
+import { openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
+
+type Key = { deviceId: string; wrapped: string }
+type Stored = {
+  id: string
+  revision: number
+  summary: string
+  body: string
+  keys: Key[]
+  updatedAt: string
+}
+
+mock.module('../../account-request.ts', {
+  namedExports: { signedIn: async () => ({ userId: 'u1' }) },
+})
+mock.module('../../atlas/client.ts', { namedExports: { call: async () => null } })
+mock.module('../../vault/vault.ts', {
+  namedExports: {
+    devices: async () => [],
+    enrolledKey: async () => null,
+    fail: (message: string) => Object.assign(new Error(message), { code: 'vault_desktop' }),
+  },
+})
+
+const { createEntryClient, InvalidEntry } = await import('./client.ts')
+
+// The server's /mexerica-vault routes, in memory, as the backend's store answers.
+const server = {
+  entries: new Map<string, Stored>(),
+  calls: [] as string[],
+  capabilities: {} as object,
+}
+const statusError = (status: number) => Object.assign(new Error(String(status)), { status })
+
+async function route(method: string, url: string, body?: Record<string, unknown>) {
+  server.calls.push(`${method} ${url}`)
+  const { pathname, searchParams } = new URL(url, 'http://backend')
+  const id = decodeURIComponent(pathname.split('/')[3] ?? '')
+
+  if (pathname.endsWith('/capabilities')) return server.capabilities
+  if (pathname === '/mexerica-vault/entries')
+    return { entries: [...server.entries.values()].map(({ body: _b, ...listed }) => listed) }
+  const found = server.entries.get(id)
+
+  if (method === 'GET') {
+    if (!found) throw statusError(404)
+
+    return { entry: found }
+  }
+  if (method === 'PUT') {
+    if ((found?.revision ?? null) !== body!.revision) throw statusError(409)
+    const entry = {
+      id,
+      revision: (found?.revision ?? 0) + 1,
+      summary: body!.summary as string,
+      body: body!.body as string,
+      keys: body!.keys as Key[],
+      updatedAt: 'now',
+    }
+
+    server.entries.set(id, entry)
+
+    return { entry }
+  }
+  if (method === 'DELETE') {
+    if (found?.revision !== Number(searchParams.get('revision'))) throw statusError(409)
+    server.entries.delete(id)
+
+    return {}
+  }
+  throw statusError(405)
+}
+
+const laptop = { id: randomUUID(), ...generateDeviceKey() }
+const phone = { id: randomUUID(), ...generateDeviceKey() }
+const pending = { id: randomUUID(), ...generateDeviceKey() }
+const remote = (d: typeof laptop, state: 'enrolled' | 'pending' = 'enrolled') => ({
+  id: d.id,
+  name: 'd',
+  publicKey: d.publicKey.toString('base64'),
+  state,
+})
+const clientAs = (me: typeof laptop, userId = 'u1') =>
+  createEntryClient({
+    call: route as never,
+    userId: async () => userId,
+    devices: async () => [remote(laptop), remote(phone), remote(pending, 'pending')],
+    mine: async () => ({ deviceId: me.id, privateKey: me.privateKey }),
+    today: () => '2026-12-13',
+    newId: () => '123e4567-e89b-42d3-a456-426614174000',
+  })
+
+const bank = {
+  v: 2,
+  type: 'site',
+  title: 'Banco X',
+  alias: 'Banco X',
+  fields: { site: 'https://banco.example/login', login: 'maria', password: 'pw-1' },
+}
+
+beforeEach(() => {
+  server.entries.clear()
+  server.calls = []
+  server.capabilities = {}
+})
+
+test('an entry round-trips, normalised, and the server holds only ciphertext', async () => {
+  const client = clientAs(laptop)
+  const saved = await client.save(bank)
+
+  assert.deepEqual(saved, { id: '123e4567-e89b-42d3-a456-426614174000', revision: 1 })
+  const stored = JSON.stringify([...server.entries.values()])
+
+  for (const plain of ['Banco X', 'banco.example', 'maria', 'pw-1', 'site'])
+    assert.ok(!stored.includes(plain), plain)
+  const read = await client.read(saved.id)
+
+  assert.equal(read.revision, 1)
+  assert.equal(read.entry.fields.site, 'https://banco.example')
+  assert.deepEqual(read.deviceIds, [laptop.id])
+  assert.deepEqual(await client.list(), [
+    {
+      id: saved.id,
+      revision: 1,
+      updatedAt: 'now',
+      deviceIds: [laptop.id],
+      shown: { type: 'site', title: 'Banco X' },
+    },
+  ])
+})
+
+test('every summary has the same size, whatever the title', async () => {
+  let n = 0
+  const sizes = new Set<number>()
+
+  for (const title of ['A', 'Portal de fornecedores e parceiros internacionais', '🔐'.repeat(80)]) {
+    const id = `123e4567-e89b-42d3-a456-42661417400${n++}`
+
+    await createEntryClient({ ...clientDeps(), newId: () => id }).save({ ...bank, title })
+    sizes.add(server.entries.get(id)!.summary.length)
+  }
+  assert.equal(sizes.size, 1)
+})
+
+function clientDeps() {
+  return {
+    call: route as never,
+    userId: async () => 'u1',
+    devices: async () => [remote(laptop)],
+    mine: async () => ({ deviceId: laptop.id, privateKey: laptop.privateKey }),
+    today: () => '2026-12-13',
+  }
+}
+
+test('a key goes to this device and the enrolled ones asked for, never a pending one', async () => {
+  const saved = await clientAs(laptop).save(bank, { deviceIds: [phone.id, pending.id] })
+
+  assert.deepEqual(
+    server.entries.get(saved.id)!.keys.map((key) => key.deviceId),
+    [laptop.id, phone.id],
+  )
+  assert.equal((await clientAs(phone).read(saved.id)).entry.title, 'Banco X')
+})
+
+test('a device it is not shared with lists it as unavailable and cannot read it', async () => {
+  const saved = await clientAs(laptop).save(bank)
+  const other = clientAs(phone)
+
+  assert.equal((await other.list())[0]!.shown, null)
+  await assert.rejects(other.read(saved.id), /not shared with this device/)
+})
+
+test('a blob moved to another entry, person or revision does not open', async () => {
+  const saved = await clientAs(laptop).save(bank)
+  const stored = server.entries.get(saved.id)!
+  const key = unwrapEntryKey(
+    stored.keys[0]!.wrapped,
+    { userId: 'u1', id: saved.id },
+    laptop.privateKey,
+  )
+  const bound = { userId: 'u1', id: saved.id }
+
+  assert.ok(openPart(key, 'body', bound, 1, stored.body))
+  assert.throws(() => openPart(key, 'body', { userId: 'u1', id: randomUUID() }, 1, stored.body))
+  assert.throws(() => openPart(key, 'body', { userId: 'u2', id: saved.id }, 1, stored.body))
+  assert.throws(() => openPart(key, 'body', bound, 2, stored.body))
+  // The summary's key is not the body's.
+  assert.throws(() => openPart(key, 'summary', bound, 1, stored.body))
+  // Nor does the key unwrap for another entry or person.
+  assert.throws(() =>
+    unwrapEntryKey(stored.keys[0]!.wrapped, { userId: 'u1', id: randomUUID() }, laptop.privateKey),
+  )
+  assert.throws(() =>
+    unwrapEntryKey(stored.keys[0]!.wrapped, { userId: 'u2', id: saved.id }, laptop.privateKey),
+  )
+  // The server serving an older revision's number with this body: refused.
+  server.entries.set(saved.id, { ...stored, revision: 2 })
+  await assert.rejects(clientAs(laptop).read(saved.id))
+})
+
+test('a server answering with another entry is refused', async () => {
+  const client = clientAs(laptop)
+  const a = await createEntryClient({
+    ...clientDeps(),
+    newId: () => 'aaaaaaaa-e89b-42d3-a456-426614174000',
+  }).save(bank)
+  const b = await createEntryClient({
+    ...clientDeps(),
+    newId: () => 'bbbbbbbb-e89b-42d3-a456-426614174000',
+  }).save({
+    ...bank,
+    title: 'Banco B',
+  })
+
+  server.entries.set(a.id, { ...server.entries.get(b.id)! })
+  await assert.rejects(client.read(a.id), /another entry/)
+  // Even relabelled with A's id, B's blobs do not open under A.
+  server.entries.set(a.id, { ...server.entries.get(b.id)!, id: a.id })
+  await assert.rejects(client.read(a.id))
+})
+
+test('an id is lowercase on the wire, whatever case the caller gives', async () => {
+  const upper = 'CCCCCCCC-E89B-42D3-A456-426614174000'
+  const client = createEntryClient({ ...clientDeps(), newId: () => upper })
+  const saved = await client.save(bank)
+
+  assert.equal(saved.id, upper.toLowerCase())
+  assert.equal((await client.read(upper)).entry.title, 'Banco X')
+  await client.remove(upper, 1)
+  assert.ok(server.calls.every((call) => !call.includes('CCCC')))
+})
+
+test('an invalid entry never reaches the server', async () => {
+  await assert.rejects(
+    clientAs(laptop).save({ ...bank, fields: { ...bank.fields, site: 'http://x.com' } }),
+    (error) => {
+      assert.ok(error instanceof InvalidEntry)
+      assert.deepEqual(error.errors, [{ field: 'site', code: 'invalid_site' }])
+
+      return true
+    },
+  )
+  assert.deepEqual(server.calls, [])
+})
+
+test('an entry from a newer client is reported, never rewritten', async () => {
+  const id = randomUUID()
+  const bound = { userId: 'u1', id }
+  const key = Buffer.alloc(32, 7)
+  const newer = { v: 3, type: 'passkey', title: 'Future' }
+
+  server.entries.set(id, {
+    id,
+    revision: 1,
+    summary: sealPart(key, 'summary', bound, 1, Buffer.from(JSON.stringify(newer))),
+    body: sealPart(key, 'body', bound, 1, Buffer.from(JSON.stringify(newer))),
+    keys: [{ deviceId: laptop.id, wrapped: wrapEntryKey(key, bound, laptop.publicKey) }],
+    updatedAt: 'now',
+  })
+  const client = clientAs(laptop)
+
+  assert.equal((await client.list())[0]!.shown, null)
+  await assert.rejects(client.read(id), /newer app/)
+  assert.ok(!server.calls.some((call) => call.startsWith('PUT') || call.startsWith('DELETE')))
+})
+
+test('an edit and a delete name the revision they read', async () => {
+  const client = clientAs(laptop)
+  const saved = await client.save(bank)
+  const edited = await client.save({ ...bank, title: 'Banco Y' }, { id: saved.id, revision: 1 })
+
+  assert.deepEqual(edited, { id: saved.id, revision: 2 })
+  await assert.rejects(client.save(bank, { id: saved.id, revision: 1 }), /409/)
+  await assert.rejects(client.remove(saved.id, 1), /409/)
+  await client.remove(saved.id, 2)
+  assert.equal(server.entries.size, 0)
+})
+
+test('typed entries are offered only when the server announces version 2', async () => {
+  const client = clientAs(laptop)
+
+  assert.equal(await client.available(), false)
+  server.capabilities = { vaultEntries: { version: 2 } }
+  assert.equal(await client.available(), true)
+  server.capabilities = { vaultEntries: { version: 3 } }
+  assert.equal(await client.available(), false)
+})

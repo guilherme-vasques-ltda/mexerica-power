@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 import { agentEnv } from '../image/acp-shim.mjs'
 import { assertOpenCodeDenials } from '../image/mexerica/opencode-v2-config.mjs'
-import { openCodeShellPolicy } from '../image/mexerica/opencode-shell.mjs'
+import { OPENCODE_MCP_TIMEOUT_MS, openCodeShellPolicy } from '../image/mexerica/opencode-shell.mjs'
 
 const permission = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission
 const agents = (env) => JSON.parse(env.OPENCODE_CONFIG_CONTENT).agent
@@ -139,4 +139,20 @@ test("every agent's rules end with the shell rule, built-in agents included", ()
     agents(openCodeShellPolicy(sessionConfig, { MEXERICA_OPENCODE_SHELL: 'ask' })).build.permission,
     { '*': 'allow', bash: 'ask', shell: 'ask' },
   )
+})
+
+test('an MCP tool call may outlast an approval card: the timeout is raised, never lowered', () => {
+  const timeoutOf = (config) =>
+    JSON.parse(
+      openCodeShellPolicy({
+        OPENCODE_CONFIG_CONTENT: config === undefined ? undefined : JSON.stringify(config),
+      }).OPENCODE_CONFIG_CONTENT,
+    ).experimental
+  assert.equal(OPENCODE_MCP_TIMEOUT_MS > 120_000, true)
+  assert.deepEqual(timeoutOf(undefined), { mcp_timeout: OPENCODE_MCP_TIMEOUT_MS })
+  assert.deepEqual(timeoutOf({ experimental: { mcp_timeout: 5_000, other: true } }), {
+    mcp_timeout: OPENCODE_MCP_TIMEOUT_MS,
+    other: true,
+  })
+  assert.deepEqual(timeoutOf({ experimental: { mcp_timeout: 600_000 } }), { mcp_timeout: 600_000 })
 })

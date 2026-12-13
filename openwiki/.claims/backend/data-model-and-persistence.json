@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb1593e416ba7343cf47bf81b6f14a100f786978f6b75fafdbf4c22908c64fe1",
+  "pageVersion": "sha256:568b13f1acaf2cab1514eac98e02a0eb17d4c91b5feea5fcbd3c5bba1d44b1af",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/core.ts",
-          "version": "repo-file-v1:sha256:a1d301b61a7b2186210af10e687af203ad2d414ac0b40be57119da5f198b9bbb"
+          "version": "repo-file-v1:sha256:7476411cd9f1860ab044072614ad9193cee9b7616ff3a4ed16d06e8061fa1502"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:d7c308d89d5ffd31e5a83bbc45d06601a1ead82411e9af50fcd2164cbd62663a"
+          "version": "repo-file-v1:sha256:fa5374794fa45b9d6eb371b818242845973a6c9e42952f0b18fc7e15c1483c47"
         }
       ]
     },
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:8fc8abdb6afcd41beab8817bbe73e57bcb567d93471f68a316df4ffd0e80baa3"
+          "version": "repo-file-v1:sha256:be757dea274c981479841e40c591960c65987ad85c04269cfab00b6e4e2f5e37"
         }
       ]
     },
@@ -117,6 +117,56 @@
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
           "version": "repo-file-v1:sha256:55c44ee296b79ac028073d27b92a698622c0da221dc1b4807f348d31693bebe4"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1e62801e08d2f4d902afc095834ff0f",
+      "statement": "Only a person can use the optional version 2 Vault entry API; Bots and tasks cannot access it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
+          "version": "repo-file-v1:sha256:a476f41bc0803b0c2ce89e41ed5240c02b9b7a85a772e27a9f286942c475a03e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
+          "version": "repo-file-v1:sha256:824f37697327eea3910fc2e06e2938a6ec8f69df8cbfcf23587ddfca59e8aeb6"
+        }
+      ]
+    },
+    {
+      "id": "claim_43738af386f25264a0395eb943906379",
+      "statement": "Typed entries use separate sealed summaries and bodies, lowercase IDs and revision checks. Desktop rejects a mismatched ID.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
+          "version": "repo-file-v1:sha256:7c19bc832d4bb7023f19b5f693ee48ded2c8311f6f96549b02d8d7d1125dd7ff"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
+          "version": "repo-file-v1:sha256:8edeb0f512b8abab20ebf65f2b3f26ad6412df2121f97bfa5ae90bb2e3393db3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
+          "version": "repo-file-v1:sha256:9e51ad34c12e3a0b2eb54ef4407f61c044143d58257d86fdd2f391e90f0f2c10"
+        }
+      ]
+    },
+    {
+      "id": "claim_fda88e8a58d84ce6894b548b65113d54",
+      "statement": "Entries and legacy items share the count limit and lock; account erasure covers typed entries.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/count.ts",
+          "version": "repo-file-v1:sha256:04b2a5383907dd16635ae22c7401b1e996151d7ecea4d677f59bf9334dcdfd80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:be757dea274c981479841e40c591960c65987ad85c04269cfab00b6e4e2f5e37"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
+          "version": "repo-file-v1:sha256:23e94526f5561f30dc62f5e7f7cd50b017dd5a31172f333d66ab2271941db24a"
         }
       ]
     }

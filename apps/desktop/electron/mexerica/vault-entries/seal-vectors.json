@@ -1,0 +1,33 @@
+{
+  "rule": "Subkey = HKDF-SHA256(ikm = entry key, salt = empty, info = \"mexerica-vault/v2 <purpose>\", 32 bytes). AAD = \"mexerica-vault/v2\", purpose, userId, id, revision (decimal), joined by one NUL byte. Sealed = base64(nonce 12 || AES-256-GCM ciphertext || tag 16). The id is the lowercase UUID the server keeps: a client that makes UUIDs in capitals lowercases them before sealing, wrapping or calling the server. The entry key is wrapped with HPKE (DHKEM X25519, HKDF-SHA256, AES-256-GCM) with info \"mexerica-vault/v2 entry-key\" and AAD = userId, NUL, id.",
+  "entryKey": "2222222222222222222222222222222222222222222222222222222222222222",
+  "nonce": "444444444444444444444444",
+  "userId": "64b5f1c2e4b0a1d2c3e4f5a6",
+  "id": "123e4567-e89b-42d3-a456-426614174000",
+  "parts": [
+    {
+      "purpose": "summary",
+      "revision": 1,
+      "subkey": "5c38cdde2396154494c88d65dafe4cdc3b741acb2ca79ff5edab16b232d56111",
+      "aad": "6d657865726963612d7661756c742f76320073756d6d617279003634623566316332653462306131643263336534663561360031323365343536372d653839622d343264332d613435362d3432363631343137343030300031",
+      "plain": "{\"v\":2,\"type\":\"site\",\"title\":\"Banco X\"}",
+      "sealed": "RERERERERERERERE6oA+9BOpxmjUz0TQ92unijuMQn/zBsKaP+cXLP7uLuB/bmkoJViGKo98QTcyM6dO6LT2Ja/fJQ=="
+    },
+    {
+      "purpose": "body",
+      "revision": 1,
+      "subkey": "a2991e009739193fdc8604357c1b40e0d167679295fa9b4c3a8688d833fd41e3",
+      "aad": "6d657865726963612d7661756c742f763200626f6479003634623566316332653462306131643263336534663561360031323365343536372d653839622d343264332d613435362d3432363631343137343030300031",
+      "plain": "{\"v\":2,\"type\":\"api_key\",\"title\":\"Pagamentos\",\"fields\":{\"key\":\"k-1\"}}",
+      "sealed": "RERERERERERERERE/vZUSMKuYqe6pDxthyxzUoSOhOE22QUltXU9z3MJ5GAS3BGtA+HQvi6+46ZeNoPhXevUAjXe8obgI5Y/ksFau+eeKKbALmtnIb6+zXSx43tVWFha"
+    },
+    {
+      "purpose": "body",
+      "revision": 2,
+      "subkey": "a2991e009739193fdc8604357c1b40e0d167679295fa9b4c3a8688d833fd41e3",
+      "aad": "6d657865726963612d7661756c742f763200626f6479003634623566316332653462306131643263336534663561360031323365343536372d653839622d343264332d613435362d3432363631343137343030300032",
+      "plain": "{\"v\":2,\"type\":\"api_key\",\"title\":\"Pagamentos\",\"fields\":{\"key\":\"k-1\"}}",
+      "sealed": "RERERERERERERERE/vZUSMKuYqe6pDxthyxzUoSOhOE22QUltXU9z3MJ5GAS3BGtA+HQvi6+46ZeNoPhXevUAjXe8obgI5Y/ksFau+eeKKaXxQiGQFNg4lapKJcAuw7p"
+    }
+  ]
+}

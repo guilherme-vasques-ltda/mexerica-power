@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1f7931cca1b5ccb66cd9e2f7ed0181dcfa71edcd084732bd15f864690be330d8",
+  "pageVersion": "sha256:964101d38040036cd0e1d23b5e5ab5dac62969ed9c1f8c352d47e0f7eb747674",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -83,6 +83,20 @@
         {
           "resource": "repo://apps/android/package.json",
           "version": "repo-file-v1:sha256:c72140f401f330c0b035433af5ea6600208afc94464ac06889327bbc9be52646"
+        }
+      ]
+    },
+    {
+      "id": "claim_918af5b7d5607dac127bdc4f99b82d1a",
+      "statement": "TwoFactorSheet gates enrollment on optional server availability and a remembered refusal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt",
+          "version": "repo-file-v1:sha256:30b9e58329dd31732c4a4039ab5126a700a75630d3f8ff7396325d92cabed1db"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt",
+          "version": "repo-file-v1:sha256:cb335caad6d29804ec6be2ae0d402c69a788ae8627f1414ff6230426c6d37d01"
         }
       ]
     }
