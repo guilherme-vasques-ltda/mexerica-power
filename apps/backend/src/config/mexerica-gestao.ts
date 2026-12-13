@@ -36,9 +36,11 @@ export function mexericaGestaoConfig() {
   const panel = origin(optional('MEXERICA_GESTAO_ORIGIN'))
   const current = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET'))
   const previous = key(optional('MEXERICA_GESTAO_CHANNEL_SECRET_PREVIOUS'))
-  const termKey = key(optional('MEXERICA_GESTAO_AUDIT_TERM_KEY'))
+  const rawTermKey = optional('MEXERICA_GESTAO_AUDIT_TERM_KEY')
+  const termKey = key(rawTermKey)
   const entry: GestaoEntrySettings | null =
-    panel && current
+    // A term key that is set but malformed closes the entry, rather than quietly using another key.
+    panel && current && (!rawTermKey || termKey)
       ? {
           origin: panel,
           channelKeys: previous ? [current, previous] : [current],
