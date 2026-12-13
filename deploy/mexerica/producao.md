@@ -176,6 +176,17 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
 8. Pelo app, confira com uma conta de teste: login, criar um bot, uma conversa completa, e um gatilho agendado para cada minuto numa conversa de teste. Veja o gatilho disparar e apague-o.
 
+## Ligar uma flag depois da troca
+
+O override repassa ao backend toda flag que o código lê, com `false` ou vazio quando o `.env` não a define (o `scripts/mexerica/receita-flags.sh` confere isso em todo PR). Para ligar uma num servidor que já roda: copie o override da `main` se ele mudou (passo 4 de [No dia](#no-dia)), ponha a linha no `.env`, reinicie só o backend e confira o valor dentro do contêiner:
+
+```sh
+receita up -d --no-deps --wait backend
+receita exec -T backend printenv MEXERICA_<NOME>
+```
+
+Volta: tire a linha do `.env` e reinicie o backend do mesmo jeito.
+
 ## Runtimes
 
 A partir do servidor 0.184.0, o registro de runtime por endereço acabou: a rota responde 410, e o runtime entra como computador (`mexerica-admin join-token` e depois `mexerica agent --join`). Os runtimes registrados por endereço antes disso deixam de ser usados.

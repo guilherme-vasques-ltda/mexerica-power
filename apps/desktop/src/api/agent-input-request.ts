@@ -27,6 +27,8 @@ export type AgentInputRequest = {
   /** The details a `credential` request asks for in one card, and the site they are entered on. */
   fields?: { name: string; label: string }[]
   site?: string
+  /** Mexerica: `vault` when the card saves the secret to the person's Vault (mexerica/vault-card). */
+  secretDestination?: 'vault'
   providers?: string[]
   credentials?: { provider: 'personal'; id: PersonalCredentialProvider }[]
   planId?: string

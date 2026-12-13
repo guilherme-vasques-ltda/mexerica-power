@@ -52,3 +52,17 @@ test('while off, the tool neither offers nor accepts files', () => {
   expect(on.description).toContain('`files`')
   expect(on.inputSchema.safeParse({ ...card, files: ['group-1'] }).success).toBe(true)
 })
+
+test('while off, a secret card for the Vault refuses files too', () => {
+  config.mexericaDecisionFiles.enabled = false
+  const secret = {
+    label: 'Key',
+    category: 'credential',
+    question: 'Your key?',
+    secretName: 'BOAT_API_KEY',
+  }
+  const schema = decisionTool().inputSchema
+
+  expect(schema.safeParse(secret).success).toBe(true)
+  expect(schema.safeParse({ ...secret, files: ['group-1'] }).success).toBe(false)
+})

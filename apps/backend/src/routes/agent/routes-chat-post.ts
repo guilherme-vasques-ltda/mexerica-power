@@ -10,6 +10,7 @@ import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
+import { isAgentCaller, personBypass } from '@/mexerica/berga/guard'
 import { isBerga } from '@/mexerica/berga/marker'
 
 import { resolveChatConversation } from './chat-conversation'
@@ -50,7 +51,7 @@ agent.post('/chat', async (c) => {
   const runOwnerUserId = conversationForResume?.userId ?? userId
 
   if (runOwnerUserId === userId && shouldInitializePermissionMode(body, conversationForResume)) {
-    await initializeSessionBypass(id, userId, body.permissionMode === 'bypass')
+    await initializeSessionBypass(id, userId, personBypass(c, body.permissionMode))
   }
   const readOnlyResume = body.resume === true && runOwnerUserId !== userId
   const clientView = await acceptClientTail(
@@ -72,7 +73,7 @@ agent.post('/chat', async (c) => {
   const requestedCredentialAccess =
     body.credentialAccess !== undefined &&
     runOwnerUserId === userId &&
-    !isBerga(conversationForResume)
+    !(isBerga(conversationForResume) || isAgentCaller(c))
       ? await resolveAgentCredentialAccess({
           teamId,
           userId,

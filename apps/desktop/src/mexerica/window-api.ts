@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { LocalRuntimeState } from '../api/device-types'
 import type { AdminOp } from './admin/contract'
 import type { BergaOperation, BergaResponse } from './berga/contract'
 import type { BotTools, BotToolsOffer } from './bot-tools/client'
@@ -245,6 +246,7 @@ type MexericaBridge = {
   /** A read of the server's admin routes, for the management panel. */
   mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiOffered(): Promise<boolean>
+  mexericaConnectComputer(): Promise<LocalRuntimeState>
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
   mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
