@@ -13,6 +13,14 @@ import {
   WORK_HOME,
 } from './box-isolation-policy'
 import { runDenialProbes, socketLayout } from './box-proof-probes'
+import {
+  loadedStorageLimits,
+  noWorkLogin,
+  storageLimits,
+  volumeLayout,
+  volumeReceipt,
+  volumeUnderlay,
+} from './box-proof-storage'
 import { kernelRequirements, secretServiceCheck, unitChecks } from './box-proof-units'
 
 export type BoxIsolationArtifacts = {
@@ -43,7 +51,7 @@ const immutable = [
 
 const preflight = [
   '[[ $(id -u) == 0 ]]',
-  'for tool in cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getent gnome-keyring-daemon grep install mktemp passwd python3 quotaon rm setpriv setquota sha256sum sleep sort stat sysctl systemctl systemd-run timeout useradd wc; do',
+  'for tool in awk blockdev cat chmod cmp cut date dbus-daemon dbus-send dirname find findmnt flock getconf getent gnome-keyring-daemon grep install lsblk mktemp mount passwd python3 rm rmdir setpriv sha256sum sleep sort stat sysctl systemctl systemd-analyze systemd-run timeout uname unshare useradd wc; do',
   '  command -v "$tool" >/dev/null',
   'done',
   '[[ -n $(systemctl --system show --value --property=Version) ]]',
@@ -58,10 +66,8 @@ const preflight = [
   '[[ $(stat -fc %T /sys/fs/cgroup) == cgroup2fs ]]',
   'grep -qw memory /sys/fs/cgroup/cgroup.controllers',
   'grep -qw pids /sys/fs/cgroup/cgroup.controllers',
-  `[[ $(findmnt -nro FSTYPE --mountpoint ${DATA}) == ext4 ]]`,
-  `device=$(findmnt -nro SOURCE --mountpoint ${DATA})`,
-  '[[ "$device" == /dev/* && -b "$device" ]]',
-  `quotaon -p -u ${DATA} | grep -Eq '^user quota on .* is on$'`,
+  ...volumeLayout,
+  ...storageLimits,
   `writable_image=$(find ${IMAGE} \\( ! -uid 0 -o -type l -o -perm /6022 \\) -print -quit)`,
   '[[ -z "$writable_image" ]]',
   'for path in /run/docker.sock /run/containerd/containerd.sock /run/podman/podman.sock; do',
@@ -111,6 +117,8 @@ export function provisionCommand(artifacts: BoxIsolationArtifacts) {
   return script([
     ...preflight,
     ...artifactChecks(artifacts),
+    ...volumeReceipt(artifacts),
+    ...volumeUnderlay,
     `for account in ${WORK} ${HOST} ${PI}; do`,
     '  if getent passwd "$account" || getent group "$account"; then exit 1; fi',
     'done',
@@ -124,21 +132,19 @@ export function provisionCommand(artifacts: BoxIsolationArtifacts) {
     `useradd --system --no-create-home --home-dir ${WORK_HOME} --user-group --shell /usr/sbin/nologin ${WORK}`,
     `useradd --system --no-create-home --home-dir ${HOST_HOME} --user-group --shell /usr/sbin/nologin ${HOST}`,
     `useradd --system --no-create-home --home-dir /nonexistent --user-group --shell /usr/sbin/nologin ${PI}`,
-    `setquota -u ${WORK} 0 ${String(BLOCKS)} 0 ${String(INODES)} ${DATA}`,
     `install -d -m 0700 -o ${WORK} -g ${WORK} ${WORK_HOME}`,
-    ...quota,
+    ...extraQuota(true),
     `install -d -m 0700 -o ${HOST} -g ${HOST} ${HOST_HOME}`,
     `install -d -m 0755 ${CONFIG_DIR}`,
     ...configFiles().flatMap(([file, text]) => [
       `printf '%s\\n' '${text}' > ${file}`,
       `chmod 0644 ${file}`,
     ]),
-    `: > ${MARKER}`,
+    `printf '%s\\n' "$volume_uuid" > ${MARKER}`,
   ])
 }
 
 const quota = [
-  `[[ $(findmnt -nro TARGET --target ${WORK_HOME}) == ${DATA} ]]`,
   `python3 -I -S - "$device" "$(id -u ${WORK})" ${QUOTA_LIMITS} <<'BOX_QUOTA'`,
   'import ctypes as c, os, sys',
   'class Quota(c.Structure):',
@@ -152,6 +158,15 @@ const quota = [
   PYTHON_FAIL,
   'BOX_QUOTA',
 ]
+
+function extraQuota(set: boolean) {
+  return [
+    `if command -v quotaon >/dev/null && quotaon -p -u ${DATA} | grep -Eq '^user quota on .* is on$'; then`,
+    ...(set ? [`  setquota -u ${WORK} 0 ${String(BLOCKS)} 0 ${String(INODES)} ${DATA}`] : []),
+    ...quota,
+    'fi',
+  ]
+}
 
 const accounts = [
   `for account in ${WORK} ${HOST} ${PI}; do`,
@@ -169,20 +184,29 @@ export function proofCommand(artifacts: BoxIsolationArtifacts) {
   return script([
     ...preflight,
     ...artifactChecks(artifacts),
+    ...volumeReceipt(artifacts),
+    ...volumeUnderlay,
     `root_path ${MARKER}`,
     `[[ -f ${MARKER} ]]`,
+    `printf '%s\\n' "$volume_uuid" | cmp -s - ${MARKER}`,
+    `[[ $(findmnt -nro TARGET --target ${WORK_HOME}) == ${DATA} ]]`,
     ...configFiles().flatMap(([file, text]) => [
       `root_path ${file}`,
       `[[ -f ${file} ]]`,
       `printf '%s\\n' '${text}' | cmp -s - ${file}`,
     ]),
     ...unitChecks,
-    ...quota,
+    ...extraQuota(false),
     ...accounts,
+    ...noWorkLogin,
+    ...loadedStorageLimits,
     'live_before=$(live_checks)',
     ...socketLayout,
     ...secretServiceCheck,
     ...runDenialProbes,
+    ...volumeLayout,
+    `printf '%s\\n' "$volume_uuid" | cmp -s - ${MARKER}`,
+    ...volumeReceipt(artifacts),
     'live_after=$(live_checks)',
     '[[ "$live_before" == "$live_after" ]]',
     ...socketLayout,

@@ -2,7 +2,7 @@ export const WORK = 'mexerica-work'
 export const HOST = 'mexerica-engine'
 export const PI = 'mexerica-pi'
 export const IMAGE = '/opt/mexerica-box'
-export const DATA = '/data'
+export const DATA = '/srv/mexerica-box'
 export const WORK_HOME = `${DATA}/${WORK}`
 export const HOST_HOME = `/var/lib/${HOST}`
 export const HOST_RUN = '/run/mexerica-host'
@@ -17,6 +17,51 @@ export const HOST_UNIT = 'mexerica-box-engine.service'
 export const PI_UNIT = 'mexerica-box-pi@.service'
 export const BLOCKS = 4 * 1024 * 1024
 export const INODES = 262_144
+const MiB = 1024 ** 2
+
+export const TEMP_LIMITS = {
+  '/tmp': { bytes: 128 * MiB, inodes: 32_768 },
+  '/var/tmp': { bytes: 64 * MiB, inodes: 16_384 },
+  '/dev/shm': { bytes: 64 * MiB, inodes: 16_384 },
+} as const
+export const RUNTIME_BYTES = 64 * MiB
+export const IPC_BYTES = 64 * MiB
+export const HOST_RESERVE = 512 * MiB
+export const SYSTEM_RESERVE = 512 * MiB
+export const WORK_OOM = 500
+export const HOST_OOM = -500
+export const JOURNAL_NAMESPACE = 'mexerica-engine'
+
+export const JOURNAL_LIMITS = {
+  Storage: 'persistent',
+  SystemMaxUse: '128M',
+  RuntimeMaxUse: '32M',
+  SystemMaxFileSize: '16M',
+  RuntimeMaxFileSize: '4M',
+  RateLimitIntervalSec: '30s',
+  RateLimitBurst: '1000',
+} as const
+
+export const LOGIND_LIMITS = {
+  RuntimeDirectorySize: '64M',
+  RuntimeDirectoryInodesMax: '16384',
+} as const
+
+const temporaryMounts = Object.entries(TEMP_LIMITS)
+  .map(
+    ([path, cap]) =>
+      `${path}:size=${String(cap.bytes)},nr_inodes=${String(cap.inodes)},nosuid,nodev`,
+  )
+  .join(' ')
+
+export const WORK_WRITES = [
+  'PrivateTmp=yes',
+  'PrivateIPC=yes',
+  'LimitMSGQUEUE=0',
+  `TemporaryFileSystem=${temporaryMounts}`,
+  `ReadWritePaths=${WORK_HOME}`,
+  `InaccessiblePaths=-${HOST_HOME} -${HOST_RUN} -/run/dbus -/run/user -/run/systemd/journal -/run/docker.sock -/run/podman -/run/containerd -/dev/mqueue -/var/spool -/var/mail -/var/crash -/var/lib/systemd/coredump`,
+] as const
 
 export const LIMITS = {
   [WORK_SLICE]: { memory: 3 * 1024 ** 3, tasks: 512 },
@@ -49,7 +94,7 @@ export const PROCESS_HARDENING = [
   'SystemCallErrorNumber=EPERM',
 ] as const
 
-const hardening = [
+export const SERVICE_HARDENING = [
   ...PROCESS_HARDENING,
   'RestrictSUIDSGID=yes',
   'ProtectSystem=strict',
@@ -59,9 +104,11 @@ const hardening = [
   'PrivateDevices=yes',
   'ProtectHome=yes',
   'UMask=0077',
-  'TemporaryFileSystem=/tmp:size=128M /var/tmp:size=64M /dev/shm:size=64M',
-  'InaccessiblePaths=-/run/dbus -/run/user -/run/docker.sock -/run/podman -/run/containerd',
 ]
+
+const privateTemps = `TemporaryFileSystem=${temporaryMounts}`
+const blockSystemSockets =
+  'InaccessiblePaths=-/run/dbus -/run/user -/run/docker.sock -/run/podman -/run/containerd'
 
 function service(user: string, slice: string, command: string, extra: string[]) {
   return [
@@ -69,28 +116,38 @@ function service(user: string, slice: string, command: string, extra: string[]) 
     `User=${user}`,
     `Group=${user}`,
     `Slice=${slice}`,
-    ...hardening,
+    ...SERVICE_HARDENING,
     ...extra,
     `ExecStart=/usr/bin/env -i PATH=/usr/bin:/bin LANG=C TMPDIR=/tmp ${command}`,
   ].join('\n')
 }
 
-const slice = ({ memory, tasks }: { memory: number; tasks: number }) =>
-  `[Slice]\nMemoryMax=${String(memory)}\nTasksMax=${String(tasks)}\nMemorySwapMax=0`
+const slice = ({ memory, tasks }: { memory: number; tasks: number }, reserve = 0) =>
+  `[Slice]\nMemoryMax=${String(memory)}\nTasksMax=${String(tasks)}\nMemorySwapMax=0\nMemoryMin=${String(reserve)}\nMemoryLow=${String(reserve)}`
 
 export const BOX_ISOLATION_FILES = {
   [WORK_SLICE]: slice(LIMITS[WORK_SLICE]),
-  [HOST_SLICE]: slice(LIMITS[HOST_SLICE]),
-  [WORK_UNIT]: service(WORK, WORK_SLICE, `HOME=${WORK_HOME} ${IMAGE}/worker`, [
-    `WorkingDirectory=${WORK_HOME}`,
-    `ReadWritePaths=${WORK_HOME}`,
-    `InaccessiblePaths=-${HOST_HOME} -${HOST_RUN}`,
-  ]),
+  [HOST_SLICE]: slice(LIMITS[HOST_SLICE], HOST_RESERVE),
+  [WORK_UNIT]: [
+    '[Unit]',
+    'BindsTo=data.mount',
+    'After=data.mount',
+    `ConditionPathIsMountPoint=${DATA}`,
+    service(WORK, WORK_SLICE, `HOME=${WORK_HOME} ${IMAGE}/worker`, [
+      ...WORK_WRITES,
+      `WorkingDirectory=${WORK_HOME}`,
+      `OOMScoreAdjust=${String(WORK_OOM)}`,
+      'LogRateLimitIntervalSec=30s',
+      'LogRateLimitBurst=500',
+    ]),
+  ].join('\n'),
   [BUS]: service(
     HOST,
     HOST_SLICE,
     `HOME=${HOST_HOME} /usr/bin/dbus-daemon --nofork --config-file=/etc/mexerica-box/bus.conf`,
     [
+      privateTemps,
+      blockSystemSockets,
       'RuntimeDirectory=mexerica-host',
       'RuntimeDirectoryMode=0700',
       `ExecStartPost=/usr/bin/timeout 5 /bin/sh -c "until test -S ${HOST_BUS}; do sleep 0.05; done"`,
@@ -104,7 +161,13 @@ export const BOX_ISOLATION_FILES = {
       HOST,
       HOST_SLICE,
       `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} /usr/bin/gnome-keyring-daemon --foreground --components=secrets`,
-      [`ReadWritePaths=${HOST_HOME} ${HOST_RUN}`, 'StandardOutput=null', 'StandardError=null'],
+      [
+        privateTemps,
+        blockSystemSockets,
+        `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`,
+        'StandardOutput=null',
+        'StandardError=null',
+      ],
     ),
   ].join('\n'),
   [HOST_UNIT]: [
@@ -116,14 +179,25 @@ export const BOX_ISOLATION_FILES = {
       HOST_SLICE,
       `HOME=${HOST_HOME} XDG_RUNTIME_DIR=${HOST_RUN} DBUS_SESSION_BUS_ADDRESS=unix:path=${HOST_BUS} ${IMAGE}/engine-host`,
       [
+        privateTemps,
+        blockSystemSockets,
         `WorkingDirectory=${HOST_HOME}`,
         `ReadWritePaths=${HOST_HOME} ${HOST_RUN}`,
         `ExecStartPost=/usr/bin/timeout 10 /bin/sh -c "until test -S ${HOST_SOCKET}; do sleep 0.05; done"`,
+        `OOMScoreAdjust=${String(HOST_OOM)}`,
+        `LogNamespace=${JOURNAL_NAMESPACE}`,
       ],
     ),
   ].join('\n'),
   [PI_UNIT]: service(PI, WORK_SLICE, `HOME=/nonexistent ${IMAGE}/pi-child %i`, [
+    privateTemps,
+    blockSystemSockets,
     `InaccessiblePaths=-${HOST_HOME} -${HOST_RUN} -${WORK_HOME}`,
+    'PrivateIPC=yes',
+    'LimitMSGQUEUE=0',
+    `OOMScoreAdjust=${String(WORK_OOM)}`,
+    'LogRateLimitIntervalSec=30s',
+    'LogRateLimitBurst=500',
     'PrivateNetwork=yes',
     'RestrictAddressFamilies=AF_UNIX',
   ]),
