@@ -17,7 +17,7 @@ import { t } from '../../i18n'
 import { setChatSummaryDocked } from '../../lib/chatSummaryPanel'
 import { hasCloudOnboardingBinding } from '../../lib/connectorCategories'
 import { useOpenedConversation } from '../../lib/openedConversation'
-import { BergaFace, bergaSummary } from '../../mexerica/berga/summary'
+import { BergaFace, bergaSummary, bergaTitle } from '../../mexerica/berga/summary'
 
 import { CORNER_TITLEBAR_CLASS, CornerSidebarToggle } from './CornerSidebarToggle'
 import { PaneCloseButton } from './PaneCloseButton'
@@ -177,7 +177,7 @@ export function WorkspaceAgentPane({
               key={`title-${selectedSessionId ?? 'home'}`}
               sessionId={selectedSessionId}
               teamId={teamId}
-              title={selectedSessionId ? currentHeading.title : t('New Task')}
+              title={selectedSessionId ? bergaTitle(berga, currentHeading.title) : t('New Task')}
               canRename={mayRename}
               editing={renamingSessionId === selectedSessionId}
               onEditingChange={(editing) =>

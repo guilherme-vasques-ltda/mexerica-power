@@ -16,6 +16,7 @@ const instance = {
 let quotas = new Map<string, RuntimeQuota>()
 
 mock.module('../../hooks/useRuntimeInstances', () => ({
+  RUNTIME_INSTANCES_CHANGED: 'runtime-instances-changed',
   useRuntimeInstances: () => ({ instances: [instance], loading: false, error: null }),
 }))
 mock.module('../../hooks/useRuntimeQuotas', () => ({ useRuntimeQuotas: () => quotas }))

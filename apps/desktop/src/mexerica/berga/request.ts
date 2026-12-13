@@ -150,7 +150,7 @@ export function bergaRequest(teamId: string, op: BergaOperation): BergaHttpReque
   const unchecked = op as BergaOperation | null | undefined
 
   if (!unchecked || !Object.hasOwn(HANDLERS, unchecked.kind))
-    throw new Error('Invalid BERGA request')
+    throw new Error('Invalid Berga request')
   const handler = HANDLERS[unchecked.kind] as (
     base: string,
     value: BergaOperation,

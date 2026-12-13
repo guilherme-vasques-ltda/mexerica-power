@@ -90,8 +90,8 @@ test('BERGA sits above the Control tower and opens the person’s own conversati
     node.getAttribute('aria-label'),
   )
 
-  assert.deepEqual(labels.slice(0, 2), ['Chat with BERGA', 'Control tower'])
-  await rail.press('Chat with BERGA')
+  assert.deepEqual(labels.slice(0, 2), ['Chat with Berga', 'Control tower'])
+  await rail.press('Chat with Berga')
   assert.equal(asked[0].op.kind, 'chat')
   assert.deepEqual(rail.events, ['session:berga-1'])
   await rail.press('Control tower')
@@ -103,11 +103,11 @@ test('with no computer, the press offers to connect one or open the tower', asyn
   reply = () => Promise.resolve({ ok: false, status: 409, message: 'No computer' })
   const rail = await render()
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   assert.ok(rail.button('Connect a computer'))
   await rail.press('Open Control tower')
   assert.deepEqual(rail.events, ['tower'])
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   await rail.press('Connect a computer')
   assert.deepEqual(rail.events, ['tower', 'computers'])
   await rail.unmount()
@@ -122,7 +122,7 @@ test('a reply that arrives after the team changed opens nothing', async () => {
     })
   const rail = await render('team1')
 
-  await rail.press('Chat with BERGA')
+  await rail.press('Chat with Berga')
   await rail.rerender('team2')
   await act(async () => release?.({ ok: true, value: { sessionId: 'old-team-chat' } }))
   await settle()

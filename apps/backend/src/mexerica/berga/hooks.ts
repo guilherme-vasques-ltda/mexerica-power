@@ -30,7 +30,7 @@ export function bindBerga(integration: Integration) {
 }
 
 export function berga() {
-  if (!services) throw new Error('BERGA has not been initialized.')
+  if (!services) throw new Error('Berga has not been initialized.')
 
   return services
 }

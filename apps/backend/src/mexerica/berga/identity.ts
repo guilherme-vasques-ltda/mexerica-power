@@ -10,7 +10,7 @@ import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
-import { BERGA_SOURCE } from './marker'
+import { BERGA_NAME, BERGA_SOURCE } from './marker'
 import { emptyBergaCredentials } from './permissions'
 
 import type { BergaScope } from './marker'
@@ -27,7 +27,7 @@ export {
 } from './marker'
 export type { BergaProtectedAction, BergaScope } from './marker'
 
-export const BERGA_TITLE = 'BERGA'
+export const BERGA_TITLE = BERGA_NAME
 const INDEX_NAME = 'berga_identity_unique'
 const DUPLICATE_KEY = 11000
 
@@ -68,6 +68,26 @@ export async function setupBergaIdentity(): Promise<void> {
   }
 }
 
+/** The title rename's filter, read through the identity index so it never scans every chat. */
+export const RENAME_FILTER = { 'metadata.source': BERGA_SOURCE, title: BERGA_TITLE.toUpperCase() }
+export const RENAME_HINT = INDEX_NAME
+
+/**
+ * Chats created under the name's earlier spelling take the current one; only the title moves.
+ * Run once at startup, after the identity index; without that index it only logs.
+ */
+export async function renameStoredTitles(): Promise<void> {
+  try {
+    await agentConversations().updateMany(
+      RENAME_FILTER,
+      { $set: { title: BERGA_TITLE } },
+      { hint: RENAME_HINT },
+    )
+  } catch (error) {
+    logError('mexerica.berga.title_rename_failed', error)
+  }
+}
+
 /** Whether the stored index is the unique, BERGA-only one: a lookalike would not settle races. */
 function isIdentityIndex(index: {
   name?: string
@@ -102,7 +122,7 @@ async function assertIdentityIndex(): Promise<void> {
     throw new AppError(
       503,
       'berga_unavailable',
-      'BERGA is not available on this server yet. Try again in a moment.',
+      'Berga is not available on this server yet. Try again in a moment.',
     )
   }
 }
@@ -127,7 +147,7 @@ function runtimeRequired(error: unknown): AppError | null {
   return new AppError(
     409,
     'berga_runtime_required',
-    'BERGA needs an agent in this team. Add a runtime on the Runtimes page and sign it in.',
+    'Berga needs an agent in this team. Add a runtime on the Runtimes page and sign it in.',
     undefined,
     { cause: error },
   )

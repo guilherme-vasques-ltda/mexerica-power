@@ -7,6 +7,7 @@ import { t } from '../../i18n'
 import { MexeriquinhaImage } from '../MexeriquinhaImage'
 
 import { ComputerOffer } from './ComputerOffer'
+import { BERGA_NAME } from './name'
 import { useBergaShell, useOpenBergaChat } from './shell'
 import './berga-row.css'
 
@@ -66,7 +67,7 @@ export function BergaRow({
         <BaseButton
           ref={anchor}
           type="button"
-          aria-label={t('Chat with BERGA')}
+          aria-label={t('Chat with Berga')}
           aria-pressed={chatActive}
           aria-busy={chat.pending || undefined}
           onClick={() => void press()}
@@ -82,7 +83,7 @@ export function BergaRow({
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-[14px] font-semibold leading-[18px] text-primary">
-              BERGA
+              {BERGA_NAME}
             </span>
             <span
               data-berga-status=""

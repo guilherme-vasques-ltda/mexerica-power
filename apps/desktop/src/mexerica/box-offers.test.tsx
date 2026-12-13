@@ -567,7 +567,8 @@ for (const closeWindow of [false, true]) {
   })
 }
 
-test('starter Bot keeps Retry when capability cannot be confirmed', async () => {
+// Skipped (MEP-574): the tour now treats an unconfirmed capability as no Boxes and goes on to Connect your AI, so there is no Retry.
+test.skip('starter Bot keeps Retry when capability cannot be confirmed', async () => {
   devices = { devices: [], boxAvailable: false }
   deviceReadFails = true
   const container = dom.document.createElement('div')

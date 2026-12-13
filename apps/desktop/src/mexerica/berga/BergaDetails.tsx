@@ -18,6 +18,8 @@ import { MexeriquinhaImage } from '../MexeriquinhaImage'
 import { usePrivateCapabilities } from '../private-room/use-private-room'
 import { SwitchRow } from '../whatsapp/WhatsappTranscription'
 
+import { BERGA_NAME } from './name'
+
 import type { UserInfo } from '../../types'
 import type { ReactNode } from 'react'
 
@@ -61,7 +63,7 @@ export function BergaDetails({
   return (
     <>
       <section
-        aria-label="BERGA"
+        aria-label={BERGA_NAME}
         className={`${sectionClass} relative flex flex-col items-center pt-5 text-center`}
       >
         <div className="absolute top-2 right-2 flex items-center gap-0.5">
@@ -74,7 +76,7 @@ export function BergaDetails({
         </div>
         <MexeriquinhaImage art="berga" state="livre" size={56} className="size-14 object-contain" />
         <p className="mt-2.5 max-w-full truncate px-16 text-[15px] font-semibold text-main">
-          BERGA
+          {BERGA_NAME}
         </p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           <Button variant="secondary" size="sm" disabled className={OFF}>
@@ -87,7 +89,7 @@ export function BergaDetails({
           </Button>
         </div>
         <Why>
-          {t('BERGA only coordinates: this chat is its task, and it never uses a computer.')}
+          {t('Berga only coordinates: this chat is its task, and it never uses a computer.')}
         </Why>
       </section>
       <BotRuntimeSection
@@ -106,7 +108,7 @@ export function BergaDetails({
               label={t('Files')}
             />
           </Off>
-          <Why>{t('BERGA keeps no files: the bots it hands work to keep theirs.')}</Why>
+          <Why>{t('Berga keeps no files: the bots it hands work to keep theirs.')}</Why>
         </SummarySection>
       )}
       {tools && (
@@ -119,7 +121,7 @@ export function BergaDetails({
               onChange={() => {}}
             />
           </Off>
-          <Why>{t('BERGA runs no tools: the bots it hands work to use theirs.')}</Why>
+          <Why>{t('Berga runs no tools: the bots it hands work to use theirs.')}</Why>
         </SummarySection>
       )}
       {rooms.privateRooms && (
@@ -130,7 +132,7 @@ export function BergaDetails({
               label={t('New private conversation')}
             />
           </Off>
-          <Why>{t('This chat with BERGA is already yours alone.')}</Why>
+          <Why>{t('This chat with Berga is already yours alone.')}</Why>
         </SummarySection>
       )}
     </>

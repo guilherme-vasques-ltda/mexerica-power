@@ -66,7 +66,7 @@ export function diagnoseSuccessNotice(result: AutopilotDiagnoseResult): Autopilo
 export function diagnoseErrorNotice(error: unknown): AutopilotNotice {
   if (error instanceof BergaError && error.status === 409) {
     if (error.code === 'berga_runtime_offline')
-      return { kind: 'info', text: t('The computer running BERGA is offline.') }
+      return { kind: 'info', text: t('The computer running Berga is offline.') }
     if (error.code === 'berga_runtime_login_required')
       return {
         kind: 'info',

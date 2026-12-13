@@ -143,7 +143,7 @@ test('a switch keeps intent, decisions, evidence and done actions the preamble b
   expect(messages).toHaveLength(48)
   // The newest turns still come through as the native preamble renders them.
   expect(preamble).toContain('Recent turns:')
-  expect(preamble.indexOf('BERGA continuity')).toBeLessThan(preamble.indexOf('Recent turns:'))
+  expect(preamble.indexOf('Berga continuity')).toBeLessThan(preamble.indexOf('Recent turns:'))
 })
 
 test('Claude → Codex → Antigravity → Claude reads the same record from each tool-call shape', () => {
