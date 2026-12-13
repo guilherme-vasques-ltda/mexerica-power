@@ -2,6 +2,7 @@
 // their own devices open. C1: it is wrapped only for enrolled personal devices whose fingerprint
 // this app saw: itself, or one the person compared on screen. A computer that reads on someone's
 // behalf, or a key the server swapped into the device list, never gets it.
+import { createHmac } from 'node:crypto'
 import path from 'node:path'
 
 import { signedIn } from '../../account-request.ts'
@@ -10,18 +11,31 @@ import { atlasErrorInfo } from '../../atlas/error.ts'
 import { readYaml, writeYaml } from '../../auth/yaml-file.ts'
 import { DESKTOP_CONFIG_PATH } from '../../cli-config-path.ts'
 import { fingerprint, open, publicKeyFromPrivate, seal, wrap } from '../../vault/crypto.ts'
-import { devices, enrolledKey, fail, item, itemKey, items } from '../../vault/vault.ts'
+import { allItems, devices, enrolledKey, fail, item, itemKey } from '../../vault/vault.ts'
 
-import { newKeyId, newNoteKey } from './seal.ts'
+import { keyringItem } from './reserved.ts'
+import { newNoteKey } from './seal.ts'
 
 import type { PrivateKeyState } from '../../../src/mexerica/projects/private-contract.ts'
 import type { RemoteDevice } from '../../vault/vault.ts'
 
 /**
- * Every key still in use, so a rotation never strands a note, and the devices it was wrapped for:
- * sealed with it, so the server cannot hide that one of them left.
+ * Every key the person still uses here, so a rotation never strands a note; a key no note uses any
+ * more leaves `keys` for `retired`, with a check only its holder could compute. `readers` are the
+ * devices it was wrapped for, sealed with it, so the server cannot hide that one of them left.
  */
-export type Keyring = { current: string; keys: Record<string, string>; readers?: string[] }
+export type Keyring = {
+  current: string
+  keys: Record<string, string>
+  retired?: Record<string, string>
+  readers?: string[]
+}
+
+/** Proves a key was known without revealing it: kept locally and in `retired`. */
+export const keyCheck = (key: string) =>
+  createHmac('sha256', Buffer.from(key, 'base64'))
+    .update('mexerica-project-note/key-check/v1')
+    .digest('base64url')
 
 type Read =
   | { state: Exclude<PrivateKeyState, 'ready'> }
@@ -36,13 +50,18 @@ export function checkTeam(teamId: string): string {
   return teamId
 }
 
-export const keyringName = (teamId: string) => `mexerica.project-notes.${checkTeam(teamId)}`
+export const keyringName = (teamId: string) => keyringItem(checkTeam(teamId))
 export const notesBase = (teamId: string) =>
   `/teams/${encodeURIComponent(checkTeam(teamId))}/mexerica-projects`
 
 export const errorCode = (error: unknown) => atlasErrorInfo(error).code
 
-type Local = { trusted?: string[]; seen?: Record<string, number> }
+type Local = {
+  trusted?: string[]
+  seen?: Record<string, number>
+  /** Per team, every key this app saw in the keyring, as its check. */
+  keys?: Record<string, Record<string, string>>
+}
 
 /** This app's own record for the person: the fingerprints it trusts and the versions it saw. */
 export async function localState() {
@@ -56,6 +75,7 @@ export async function localState() {
     userId,
     trusted: new Set(stored.trusted ?? []),
     seen: stored.seen ?? {},
+    keys: stored.keys ?? {},
     save: (next: Local) => writeYaml(file, { ...stored, ...next }),
   }
 }
@@ -79,8 +99,19 @@ function parseKeyring(raw: string): Keyring {
   const readers = Array.isArray(ring.readers)
     ? ring.readers.filter((id): id is string => typeof id === 'string')
     : undefined
+  const retired =
+    ring.retired && typeof ring.retired === 'object'
+      ? Object.fromEntries(
+          Object.entries(ring.retired).filter(([, check]) => typeof check === 'string'),
+        )
+      : undefined
 
-  return { current: ring.current, keys: { ...keys }, ...(readers ? { readers } : {}) }
+  return {
+    current: ring.current,
+    keys: { ...keys },
+    ...(retired ? { retired } : {}),
+    ...(readers ? { readers } : {}),
+  }
 }
 
 async function mine() {
@@ -121,14 +152,45 @@ export async function readKeyring(teamId: string): Promise<Read> {
   const own = await mine()
 
   if (!own) return { state: 'noDevice' }
-  const summary = (await items()).find((i) => i.name === name)
+  const summary = (await allItems()).find((i) => i.name === name)
 
   if (!summary) return { state: 'none' }
   if (!summary.deviceIds.includes(own.deviceId)) return { state: 'notShared' }
   const found = await item(name)
   const ring = parseKeyring(open(itemKey(name, found, own), name, found.ciphertext).toString())
 
+  if (!(await stillHolds(teamId, ring))) return { state: 'changed' }
+
   return { state: 'ready', ring, updatedAt: summary.updatedAt, deviceIds: summary.deviceIds }
+}
+
+/**
+ * A keyring only ever gains keys or retires them with a check its holder computed. One that lost
+ * a key this app saw was made by someone who never had it, such as a server swapping it out.
+ */
+async function stillHolds(teamId: string, ring: Keyring): Promise<boolean> {
+  const local = await localState()
+  const known = local.keys[teamId] ?? {}
+  const kept = Object.entries(known).every(
+    ([id, check]) =>
+      (ring.keys[id] !== undefined && keyCheck(ring.keys[id]) === check) ||
+      ring.retired?.[id] === check,
+  )
+
+  if (kept) await remember(teamId, ring)
+
+  return kept
+}
+
+/** Adds the keyring's keys to the ones this app saw. */
+async function remember(teamId: string, ring: Keyring) {
+  const local = await localState()
+  const known = local.keys[teamId] ?? {}
+  const seen = { ...known }
+
+  for (const [id, key] of Object.entries(ring.keys)) seen[id] = keyCheck(key)
+  if (Object.keys(seen).length !== Object.keys(known).length)
+    await local.save({ keys: { ...local.keys, [teamId]: seen } })
 }
 
 /**
@@ -174,6 +236,7 @@ export async function writeKeyring(
     },
     { retry: false },
   )
+  await remember(teamId, ring)
 }
 
 /** The server's current key and how many of the person's sealed notes each key still opens. */
@@ -182,62 +245,3 @@ export const keyState = (teamId: string) =>
     'GET',
     `${notesBase(teamId)}/notes/key`,
   )
-const epoch = async (teamId: string) => (await keyState(teamId)).keyId
-
-/**
- * The key to seal with now: the server's current epoch, from the keyring. The first private note
- * makes the keyring (kept in the Vault before the epoch names it, so no key is ever lost).
- */
-export async function currentKey(teamId: string): Promise<{ keyId: string; key: Buffer }> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const ring = await usableRing(teamId)
-
-    if (!ring) continue
-    const keyId = (await epoch(teamId)) ?? (await startEpoch(teamId, ring.current))
-
-    if (!keyId) continue
-    const key = ring.keys[keyId]
-
-    if (!key)
-      throw fail('Your private notes key changed on another device. Open the notes there first.')
-
-    return { keyId, key: Buffer.from(key, 'base64') }
-  }
-  throw fail('Your private notes key is changing on another device. Try again.')
-}
-
-/** The keyring this device opens, made here on the first private note; null to read again. */
-async function usableRing(teamId: string): Promise<Keyring | null> {
-  const read = await readKeyring(teamId)
-
-  if (read.state === 'noDevice')
-    throw fail('Add this device to your vault in Settings to keep private notes.')
-  if (read.state === 'notShared')
-    throw fail(
-      'Your private notes key is on another of your devices. Open the notes there and add this device.',
-    )
-  if (read.state === 'ready') return read.ring
-  const id = newKeyId()
-  const ring = { current: id, keys: { [id]: newNoteKey().toString('base64') } }
-
-  try {
-    await writeKeyring(teamId, ring, null)
-  } catch (error) {
-    if (errorCode(error) === 'vault_item_changed') return null
-    throw error
-  }
-
-  return ring
-}
-
-/** Names the first key on the server; null when another device named one first. */
-async function startEpoch(teamId: string, keyId: string): Promise<string | null> {
-  try {
-    await call('PUT', `${notesBase(teamId)}/notes/key`, { from: null, to: keyId }, { retry: false })
-  } catch (error) {
-    if (errorCode(error) === 'note_key_changed') return null
-    throw error
-  }
-
-  return keyId
-}

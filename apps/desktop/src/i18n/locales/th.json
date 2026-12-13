@@ -7219,6 +7219,7 @@
   "Your personal account": "บัญชีส่วนตัวของคุณ",
   "Your plan runs up to {limit} vCPU of computers. Their current use could not be read.": "แพ็กเกจของคุณรันคอมพิวเตอร์ได้สูงสุด {limit} vCPU ไม่สามารถอ่านการใช้งานปัจจุบันได้",
   "Your private notes key is on another of your devices. Open this project there and let this computer read them.": "กุญแจของบันทึกส่วนตัวอยู่ในอุปกรณ์อื่นของคุณ เปิดโปรเจกต์นี้ที่นั่นแล้วอนุญาตให้คอมพิวเตอร์เครื่องนี้อ่านได้",
+  "Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.": "พวงกุญแจของบันทึกส่วนตัวไม่มีกุญแจที่คอมพิวเตอร์เครื่องนี้เคยเห็นแล้ว จึงไม่ได้สร้างโดยอุปกรณ์ของคุณ จะไม่มีการเข้ารหัสใดๆ ด้วยพวงกุญแจนี้",
   "Your reply goes to this task only.": "คำตอบของคุณจะส่งถึงงานนี้เท่านั้น",
   "Your running computers can use {n} vCPU in total. Paused computers use none.": "คอมพิวเตอร์ที่กำลังทำงานใช้ได้รวม {n} vCPU คอมพิวเตอร์ที่หยุดชั่วคราวไม่ใช้เลย",
   "Your running computers use {used} of {limit} vCPU. They keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "คอมพิวเตอร์ที่กำลังทำงานใช้ {used} จาก {limit} vCPU เครื่องเหล่านี้จะยังทำงานต่อ แต่จะเริ่มหรือเริ่มต่อคอมพิวเตอร์ที่เกินโควตาไม่ได้จนกว่าคุณจะหยุดคอมพิวเตอร์บางเครื่องชั่วคราวหรืออัปเกรด",

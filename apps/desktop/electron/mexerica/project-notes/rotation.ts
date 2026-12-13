@@ -6,6 +6,7 @@ import { call } from '../../atlas/client.ts'
 
 import {
   errorCode,
+  keyCheck,
   keyState,
   localState,
   notesBase,
@@ -121,8 +122,13 @@ async function dropUnusedKeys(teamId: string): Promise<void> {
   const keys = Object.fromEntries(
     Object.entries(read.ring.keys).filter(([id]) => !unused.includes(id)),
   )
+  // A retired key keeps its check, so this and other devices still see the keyring as theirs.
+  const retired = { ...read.ring.retired }
 
-  await writeKeyring(teamId, { ...read.ring, keys }, read.updatedAt).catch((error: unknown) => {
-    if (errorCode(error) !== 'vault_item_changed') throw error
-  })
+  for (const id of unused) retired[id] = keyCheck(read.ring.keys[id] ?? '')
+  await writeKeyring(teamId, { ...read.ring, keys, retired }, read.updatedAt).catch(
+    (error: unknown) => {
+      if (errorCode(error) !== 'vault_item_changed') throw error
+    },
+  )
 }

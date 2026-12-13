@@ -7219,6 +7219,7 @@
   "Your personal account": "あなたの個人アカウント",
   "Your plan runs up to {limit} vCPU of computers. Their current use could not be read.": "プランではコンピュータを最大 {limit} vCPU まで実行できます。現在の使用量は取得できませんでした。",
   "Your private notes key is on another of your devices. Open this project there and let this computer read them.": "プライベートメモの鍵は、あなたの別のデバイスにあります。そのデバイスでこのプロジェクトを開き、このコンピューターが読めるようにしてください。",
+  "Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.": "プライベートメモのキーリングから、このコンピューターがすでに見た鍵が消えています。あなたのデバイスが作ったものではないため、これでは何も暗号化しません。",
   "Your reply goes to this task only.": "返信はこのタスクにだけ届きます。",
   "Your running computers can use {n} vCPU in total. Paused computers use none.": "実行中のコンピュータで合計 {n} vCPU まで使用できます。一時停止中のコンピュータは使用しません。",
   "Your running computers use {used} of {limit} vCPU. They keep running; starting or resuming a computer that doesn't fit is refused until you pause a computer or upgrade.": "実行中のコンピュータは {limit} vCPU のうち {used} vCPU を使用しています。実行中のものはそのまま動作しますが、コンピュータを一時停止するかアップグレードするまで、収まらないコンピュータの起動・再開はできません。",

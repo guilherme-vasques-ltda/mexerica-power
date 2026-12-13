@@ -17,6 +17,10 @@ import type { PrivateDevice, PrivateKeyState, PrivateNote } from './private-cont
 const KEY_NOTICE: Partial<Record<PrivateKeyState, () => string>> = {
   noDevice: () =>
     t('Add this computer to your vault in Settings to read and write your private notes.'),
+  changed: () =>
+    t(
+      'Your private notes keyring lost a key this computer already saw, so it was not made by your devices. Nothing is sealed with it.',
+    ),
   notShared: () =>
     t(
       'Your private notes key is on another of your devices. Open this project there and let this computer read them.',

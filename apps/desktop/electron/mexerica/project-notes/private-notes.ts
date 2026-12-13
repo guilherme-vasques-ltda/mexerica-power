@@ -6,17 +6,10 @@ import { call } from '../../atlas/client.ts'
 import { fingerprint } from '../../vault/crypto.ts'
 import { fail } from '../../vault/vault.ts'
 
-import {
-  currentKey,
-  errorCode,
-  localState,
-  notesBase,
-  readers,
-  readKeyring,
-  writeKeyring,
-} from './keyring.ts'
+import { errorCode, localState, notesBase, readers, readKeyring, writeKeyring } from './keyring.ts'
 import { NOTE_LIMITS } from '../../../src/mexerica/projects/contract.ts'
 
+import { currentKey } from './current-key.ts'
 import { rotateIfReaderLeft } from './rotation.ts'
 import { openRow, sealedRows } from './rows.ts'
 import { sealNote } from './seal.ts'
