@@ -28,6 +28,7 @@ export type AgentDeviceBox = {
   /** Its owner; the transport `userId` stays whoever's credential the machine holds. */
   createdBy?: string
   credentialScope?: 'engine-restricted'
+  engineHost?: { credentialHash: string; ownerId: string; installationId: string; active: boolean }
   /** When an update last restarted its host; see box-updating. */
   updateStartedAt?: Date
   /** The OpenRouter key Nuphos gave its OpenCode, revoked with the Box; see box-openrouter. */
@@ -91,6 +92,14 @@ export async function setupAgentDeviceIndexes(): Promise<void> {
     },
   )
   await agentDevices().createIndex({ 'box.teamId': 1 }, { name: 'agent_device_box_team' })
+  await agentDevices().createIndex(
+    { 'box.engineHost.credentialHash': 1 },
+    {
+      name: 'agent_device_box_engine_host_credential',
+      unique: true,
+      partialFilterExpression: { 'box.engineHost.credentialHash': { $type: 'string' } },
+    },
+  )
 }
 
 /**

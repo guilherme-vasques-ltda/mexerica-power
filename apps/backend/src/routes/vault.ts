@@ -21,7 +21,13 @@ import {
   offerComputerKey,
   vaultItemsSharedWithComputer,
 } from '@/lib/vault-computer'
-import { denyRestrictedBoxVault, vaultDevice } from '@/mexerica/engine/box-vault-access'
+import { authenticateEngineHost, isEngineHostBearer } from '@/mexerica/engine/box-host-auth'
+import {
+  boxVaultForbidden,
+  denyRestrictedBoxVault,
+  ENGINE_VAULT_ITEM,
+  vaultDevice,
+} from '@/mexerica/engine/box-vault-access'
 import { requireAuth } from '@/middleware/auth'
 import { liveDevice } from '@/routes/agent/router'
 
@@ -75,6 +81,23 @@ export async function readComputerItem(
     getItem: getVaultItemForComputer,
   },
 ) {
+  const header = c.req.header('Authorization')
+
+  if (isEngineHostBearer(header)) {
+    const { ownerId, computer } = await authenticateEngineHost(header)
+    const users = c.req.queries('user') ?? []
+
+    if (
+      c.req.method !== 'GET' ||
+      c.req.param('name') !== ENGINE_VAULT_ITEM ||
+      (users.length > 0 && (users.length !== 1 || users[0] !== ownerId))
+    )
+      throw boxVaultForbidden()
+
+    return c.json(await deps.getItem(ownerId, computer, ENGINE_VAULT_ITEM), 200, {
+      'Cache-Control': 'no-store',
+    })
+  }
   const { userId, deviceId } = await computerOf(c, deps.liveDevice)
 
   return c.json(
