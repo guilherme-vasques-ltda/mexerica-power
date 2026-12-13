@@ -5,6 +5,7 @@ import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
 
+const noteKeys = () => db().collection('mexerica_project_note_keys')
 const projects = () => db().collection<{ memberIds: string[] }>('mexerica_projects')
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
@@ -20,4 +21,13 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
     await projects().updateMany({ memberIds: userId }, { $pull: { memberIds: userId } })
     await projects().updateMany({ createdBy: userId }, { $set: { createdBy: '' } })
   },
+}
+
+export const PROJECT_NOTE_KEYS_TEAM_DATA: TeamDataEntry = {
+  collection: 'mexerica_project_note_keys',
+  holds: 'Which key id seals each person\'s "só eu" project notes now; never a key',
+  exported: false,
+  why: "The keys live on the person's devices; another team has none of them",
+  eraseTeam: (teamId) => noteKeys().deleteMany({ teamId: sameTeam(teamId) }),
+  eraseAccount: (userId) => noteKeys().deleteMany({ userId }),
 }

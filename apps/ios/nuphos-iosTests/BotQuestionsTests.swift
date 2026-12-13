@@ -291,6 +291,10 @@ enum BotQuestionsTests {
         #expect(part?.secretRequest?.reason == "The API needs a key.")
         // Its request is the one the card closes once the value is saved.
         #expect(part?.decisionRequestId == "r")
+        // Mexerica: the Vault mark rides along, so the Inbox draws the Vault card; without it, the file card (MEP-529).
+        #expect(ask(#"{"id":"r","category":"credential","question":"Key?","secretName":"API_KEY","secretDestination":"vault"}"#)
+            .secretPart?.savesSecretToVault == true)
+        #expect(part?.savesSecretToVault == false)
         #expect(ask(#"{"id":"r","category":"credential","question":"Sign in."}"#).secretPart == nil)
         #expect(ask(#"{"id":"r","category":"credential","question":"Key?","secretName":"not a name"}"#).secretPart == nil)
     }
