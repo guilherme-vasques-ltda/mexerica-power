@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { BoxMode } from './box-types.ts'
 import type {
   AgentDevice,
   AgentDeviceList,
@@ -82,6 +83,7 @@ export type WindowDeviceApi = VisionApi & {
     vcpus?: number,
     access?: BoxAccess,
     instaboxAccountId?: string,
+    creationMode?: BoxMode,
   ): Promise<AgentDevice>
   instaboxAccounts(teamId: string): Promise<InstaboxAccount[]>
   bindInstaboxAccount(teamId: string, label: string, apiKey: string): Promise<InstaboxAccount>

@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { BoxMode } from './box-types.ts'
 import type {
   AgentDeviceListOptions,
   BoxAccess,
@@ -66,7 +67,8 @@ export const deviceApi = {
     vcpus?: number,
     access?: BoxAccess,
     instaboxAccountId?: string,
-  ) => window.api.boxCreate(label, teamId, vcpus, access, instaboxAccountId),
+    creationMode?: BoxMode,
+  ) => window.api.boxCreate(label, teamId, vcpus, access, instaboxAccountId, creationMode),
   instaboxAccounts: (teamId: string) => window.api.instaboxAccounts(teamId),
   bindInstaboxAccount: (teamId: string, label: string, apiKey: string) =>
     window.api.bindInstaboxAccount(teamId, label, apiKey),

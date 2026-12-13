@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import type { BoxMode } from '../../src/api/box-types.ts'
 import type {
   AgentDeviceListOptions,
   BoxAccess,
@@ -79,7 +80,9 @@ export const deviceApi = {
     vcpus?: number,
     access?: BoxAccess,
     instaboxAccountId?: string,
-  ) => ipcRenderer.invoke('box:create', label, teamId, vcpus, access, instaboxAccountId),
+    creationMode?: BoxMode,
+  ) =>
+    ipcRenderer.invoke('box:create', label, teamId, vcpus, access, instaboxAccountId, creationMode),
   instaboxAccounts: (teamId: string) => ipcRenderer.invoke('box:instaboxAccounts', teamId),
   bindInstaboxAccount: (teamId: string, label: string, apiKey: string) =>
     ipcRenderer.invoke('box:bindInstaboxAccount', teamId, label, apiKey),

@@ -12,6 +12,7 @@ import { useBoxAvailable } from './useAgentDevices'
 import { useBoxAccessChoice } from './useBoxAccessChoice'
 import { useBoxAccount } from './useInstaboxAccounts'
 
+import type { BoxMode } from '../../api/box-types'
 import type { BoxUsage, InstaboxAccount } from '../../api/device-types'
 import type { BoxRental } from '../../mexerica/box-rental'
 
@@ -41,6 +42,7 @@ export function useNewBox({
   onCreated,
   accounts = [],
   deployment = true,
+  creationMode,
   rental,
   rentalPhase,
 }: {
@@ -50,6 +52,7 @@ export function useNewBox({
   accounts?: InstaboxAccount[]
   /** Whether Nuphos's own account can make Boxes here. */
   deployment?: boolean
+  creationMode?: BoxMode
   /** The names already taken, to suggest the next "Box N". */
   labels: string[]
   /** Also after the paywall, when the plan bought there lets the Box be made. */
@@ -78,6 +81,7 @@ export function useNewBox({
       vcpus,
       access.payload(),
       account.accountId,
+      creationMode,
     ] as const
 
     return rental.submit(
