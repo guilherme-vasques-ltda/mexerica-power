@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 /* eslint-disable max-lines -- the file was at the limit; the fix re-checks the current permission when a stream opens */
 

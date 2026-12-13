@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The rules for making a Box and showing one, as Desktop has them. Foundation only, so

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redisEnabled, withRedis } from '@/lib/redis'
 
 import { parseJson } from './protocol'

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The backend refuses an invite with `computer_use_required` while an invitee
@@ -272,7 +273,7 @@ extension View {
             if let box = person.computer.isolatedLabel {
                 Text(message)
                     + Text(verbatim: "\n\n" + [box, person.teamName, person.name].compactMap { $0 }.joined(separator: " · ") + "\n\n")
-                    + Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary.")
+                    + Text("Bots and terminals on this Box cannot install system packages, use Docker, or change services. They can work in project files and install local dependencies. Share only what is necessary. Process debugging with gdb and strace is unavailable.")
             } else {
                 Text(message)
             }
