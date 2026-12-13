@@ -4,11 +4,17 @@ import { createServer } from 'node:http'
 
 import { shell } from 'electron'
 
-import { PASSKEYS_ENABLED, PASSKEYS_UNAVAILABLE } from '../../src/mexerica/availability.ts'
+import { PASSKEYS_ENABLED } from '../../src/mexerica/availability.ts'
 import { WEB_BASE_URL } from '../web-base-url.ts'
 
 import { listenOnLoopback, LOGIN_TIMEOUT_MS, onCallback } from './callback-server.ts'
 import { PASSKEY_DONE_HTML } from './pages.ts'
+import {
+  PASSKEY_ERROR,
+  passkeyError,
+  passkeyPageUrl,
+  readPasskeyAnswer,
+} from './passkey-ceremony.ts'
 
 /**
  * Runs a passkey ceremony in the system browser. Passkeys belong to nuphos.ai,
@@ -22,7 +28,7 @@ export async function runPasskeyCeremony(
   options: unknown,
 ): Promise<unknown> {
   // Refused before any page is opened in the browser (mexerica/availability.ts).
-  if (!PASSKEYS_ENABLED) throw new Error(PASSKEYS_UNAVAILABLE)
+  if (!PASSKEYS_ENABLED) throw passkeyError(PASSKEY_ERROR.unavailable)
   const server = createServer()
   const port = await listenOnLoopback(server)
   const state = randomBytes(16).toString('base64url')
@@ -30,38 +36,21 @@ export async function runPasskeyCeremony(
   try {
     const answer = new Promise<unknown>((resolve, reject) => {
       onCallback(server, state, (hit) => {
-        const credential = hit.params.get('credential')
-
         hit.respond(200, PASSKEY_DONE_HTML)
-        if (!credential) {
-          reject(new Error('The passkey request was cancelled.'))
-
-          return
-        }
         try {
-          resolve(JSON.parse(Buffer.from(credential, 'base64url').toString('utf8')))
-        } catch {
-          reject(new Error('The passkey answer could not be read.'))
+          resolve(readPasskeyAnswer(hit.params.get('credential')))
+        } catch (err) {
+          reject(err instanceof Error ? err : passkeyError(PASSKEY_ERROR.unreadable))
         }
       })
     })
-    const page = new URL('/passkey', WEB_BASE_URL)
 
-    page.hash = new URLSearchParams({
-      mode,
-      options: Buffer.from(JSON.stringify(options)).toString('base64url'),
-      redirect: `http://127.0.0.1:${String(port)}/callback`,
-      state,
-    }).toString()
-    await shell.openExternal(page.toString())
+    await shell.openExternal(passkeyPageUrl(WEB_BASE_URL, { mode, options, port, state }))
 
     return await Promise.race([
       answer,
       new Promise<never>((_, reject) =>
-        setTimeout(
-          () => reject(new Error('The passkey request timed out.')),
-          LOGIN_TIMEOUT_MS,
-        ).unref(),
+        setTimeout(() => reject(passkeyError(PASSKEY_ERROR.timeout)), LOGIN_TIMEOUT_MS).unref(),
       ),
     ])
   } finally {
