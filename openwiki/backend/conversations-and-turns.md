@@ -21,6 +21,14 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+  - id: openwiki-source-ae7832303c0729b15549c1c2
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
+  - id: openwiki-source-89a4936dcf0e7150bc358d13
+    resource: repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts
+  - id: openwiki-source-d2860384f9680e062464ae47
+    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
+  - id: openwiki-source-2eb74e91e36b4702dffa48d5
+    resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
@@ -167,3 +175,9 @@ New conversations default to Auto Mode when no valid choice is saved. Desktop
 remembers the last composer choice. Auto Mode is not Full Access: commands
 requiring a decision can still prompt the person, including in a Bot chat.
 Check both the client selection and the server's permission path when debugging.
+
+For an unattended turn, the server requires an eligible owner–Bot chat before
+asking for command approval. The card names the waking schedule when known.
+An unanswered command does not run: the server remembers that request for
+the turn and declines repeated attempts on the same computer while cached.
+In a user-initiated turn, the person can ask again after a timeout.

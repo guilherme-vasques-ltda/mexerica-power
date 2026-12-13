@@ -11,10 +11,14 @@ sources:
     resource: repo://apps/runtime/README.md
   - id: openwiki-source-ffb476bdd188f2d953211813
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
+  - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
+    resource: repo://apps/runtime/image/mexerica/opencode-shell.mjs
   - id: openwiki-source-f83635332bef27f4c98e11f6
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
+  - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
+    resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -117,6 +121,13 @@ a per-tool lock. `nuphos-tools list | install` manages them.
 No credentials and no prompts: the system prompt, MCP servers, skills and per-turn
 credentials are delivered by the backend over ACP or fetched at startup, so one
 image serves every workspace.
+
+### OpenCode tool requests
+
+The OpenCode shell policy sets a minimum MCP request timeout of 180 seconds,
+preserving longer settings so an [approval card](../backend/conversations-and-turns.md#auto-mode)
+can finish before the tool request expires. This does not extend the approval
+window or authorize an unanswered command.
 
 ## Building
 
