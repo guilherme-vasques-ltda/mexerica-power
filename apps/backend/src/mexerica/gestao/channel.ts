@@ -17,6 +17,7 @@ export const CHANNEL_WINDOW_MS = 60_000
 const NONCE = /^[A-Za-z0-9_-]{22,64}$/
 const SIGNATURE = /^[0-9a-f]{64}$/
 const HASH = /^[0-9a-f]{64}$/
+
 export const EMPTY_BODY_HASH = createHash('sha256').update('').digest('hex')
 
 export type ChannelRequest = {
