@@ -223,7 +223,8 @@ jobs:
         working-directory: apps/backend
         run: |
           CONTENDED='@/routes/agent|@/lib/identity|@/lib/agent/db|@/models|@/lib/slack/api|@/lib/slack/agent-bot|@/middleware/auth'
-          isolated=$(grep -rlE "mock\.module\('($CONTENDED)'|import\('@/index-app'\)" src --include='*.test.ts' --exclude='*.mongo.test.ts' | sort)
+          # run-frames.test.ts fails now and then when it shares a process; it runs alone.
+          isolated=$({ grep -rlE "mock\.module\('($CONTENDED)'|import\('@/index-app'\)" src --include='*.test.ts' --exclude='*.mongo.test.ts'; echo src/routes/agent/run-frames.test.ts; } | sort -u)
           shared=$(find src -name '*.test.ts' ! -name '*.mongo.test.ts' | sort | comm -23 - <(echo "$isolated"))
           dir="$RUNNER_TEMP/suites"
           mkdir -p "$dir"
