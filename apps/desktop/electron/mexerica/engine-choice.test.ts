@@ -10,6 +10,7 @@ const runtimeId = `local_owner_mac_mexerica-engine_engine-${randomUUID()}`
 const frame = { url: 'app://./index.html#/settings' }
 const event = { senderFrame: frame, sender: { mainFrame: frame } } as unknown as IpcMainInvokeEvent
 let capabilities = 0
+let protocol = 'openai-chat'
 let connects = 0
 let selected = ''
 let sourceInstanceId = ''
@@ -57,7 +58,7 @@ const declared = {
     },
   },
   getLocalRuntimeState: () => ({
-    instanceProviders: { [instanceId]: { name: 'Saved', models: ['demo'] } },
+    instanceProviders: { [instanceId]: { type: protocol, name: 'Saved', models: ['demo'] } },
   }),
   setLocalCustomProvider: assert.fail,
 }
@@ -131,6 +132,17 @@ test('the previous server cannot opt in and manual, remote and free choices stay
   assert.equal(await resolve(event, 'team', 'local_owner_other_opencode', 'mexerica-ai/demo'), null)
   assert.equal(await resolve(event, 'team', 'local_owner_mac_opencode'), null)
   assert.equal(connects, 0)
+})
+
+test('an unrelated connection with the same model cannot become an engine default', async () => {
+  capabilities = 1
+  protocol = 'azure'
+  try {
+    assert.equal(await resolve(event, 'team', source, 'nuphos-custom/demo'), null)
+    assert.equal(connects, 0)
+  } finally {
+    protocol = 'openai-chat'
+  }
 })
 
 test('card and managed defaults use the exact selection and only explicit acceptance moves a Bot', async () => {

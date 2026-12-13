@@ -15,6 +15,7 @@ import {
   setLocalCustomProvider,
 } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
 import { readLinks, writeLinks } from './connect-ai.ts'
@@ -121,7 +122,8 @@ async function borrow(account: SignedIn, team: string, source: string, model?: s
   const card = readLinks().find(
     (row) => row.runtimeId === source && source === `${prefix}_${row.instanceId}`,
   )
-  const saved = card ? getLocalRuntimeState().instanceProviders?.[card.instanceId] : undefined
+  const entry = card ? getLocalRuntimeState().instanceProviders?.[card.instanceId] : undefined
+  const saved = isCompatibleConnection(entry) ? entry : undefined
   const managed = model?.startsWith('mexerica-ai/') && !card
 
   if (!card && !managed) return null

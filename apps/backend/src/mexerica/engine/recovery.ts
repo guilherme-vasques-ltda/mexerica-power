@@ -62,7 +62,7 @@ export function recoverEngine(
 
     if (prior?.provider !== 'opencode' || prior.userId !== bot.userId) throw unavailable()
     // Preserve the return path across outages and inconclusive probes.
-    if (original && original.status !== 'disabled' && !signedOut) throw unavailable()
+    if (original?.status === 'active' && !signedOut) throw unavailable()
   }
   // An explicitly selected replacement starts with its own defaults.
   if (local.engine?.origin !== 'external') throw unavailable()
