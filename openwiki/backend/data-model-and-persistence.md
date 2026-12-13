@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
+  - id: openwiki-source-cd49cc7b99557275c31ef232
+    resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
     resource: repo://apps/backend/src/lib/db.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
@@ -25,12 +27,14 @@ sources:
     resource: repo://apps/backend/src/lib/vault.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
-  - id: openwiki-source-fa0c7d155d76edb158f7415f
-    resource: repo://apps/backend/src/mexerica/vault-entries/count.ts
+  - id: openwiki-source-9ab5039400e1f4b8b0c22906
+    resource: repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts
   - id: openwiki-source-58960050f7b0f3a00a29c4bd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.test.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-9c727799d17157bd969ad769
+    resource: repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts
   - id: openwiki-source-35056672d482d1f51c023678
     resource: repo://apps/backend/src/mexerica/vault-entries/store.ts
   - id: openwiki-source-d42ff175d0ecc83c5b77c0b9
@@ -41,6 +45,8 @@ sources:
     resource: repo://apps/backend/src/models/common.ts
   - id: openwiki-source-e58454feb12a7ad06482ae9b
     resource: repo://apps/backend/src/models/indexes.ts
+  - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
+    resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
   - id: openwiki-source-767204525cd87a371da6e428
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
@@ -128,6 +134,10 @@ development.
 
 ## Object storage
 
+Desktop crash reports produce a JSON metadata record under `crash-reports/`.
+The backend measures the uploaded dump but does not store its raw contents,
+regardless of the process type. Only allowlisted metadata is retained.
+
 `getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
 configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
 keys and an optional endpoint for any S3-compatible service (RustFS/MinIO in the
@@ -170,6 +180,12 @@ body and checks the returned entry ID. The server stores ciphertext under a
 lowercase UUID and revision. Edits and deletes must match the revision read.
 Legacy items and entries share the Vault lock and count limit, but legacy
 routes cannot overwrite entries. Account deletion covers both stores.
+
+Removing a device drops its wrapped keys and marks the entries it held for
+rotation. Removal is refused if an entry would lose its last device. Desktop's
+`rotateLeft()` re-encrypts marked entries it can open with fresh keys for the
+remaining recipients. It leaves inaccessible entries for another device and
+uses revision checks to avoid overwriting a concurrent rotation.
 
 ## Secret cards and masking
 

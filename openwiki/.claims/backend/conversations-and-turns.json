@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d5f78c1bae67586f882a54ba6c97216386c3e5b0b4f68f260b75db83f11c1baa",
+  "pageVersion": "sha256:8316768ea2524c7d7991f03a081319bc79a68ab0923091c2d282290c2159fa06",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
-          "version": "repo-lines-v1:sha256:fe64dd3198a032d54d3bf7cbfbda52bbd2a7fc93fd79c5e886f22c7d986a4e09:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOWU2ZTliZTU5MmVkODg1Y2YzMzI2Njg2MWY5NTgwYmE0ODFhMzY3NDM4NWE3ZmZiMjI4MDVkYzAxYTdmYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2N2ExZDlhNGZlNmRhNzljMGY3ODkzNzE2MzY3MWM3NGE0MjhlMmU1M2Y3NjUzNTVmZDMyM2FkNjEwYTJlMWMifQ"
+          "version": "repo-lines-v1:sha256:02361d38f0ee09e14f5e246befddf02abe3387d97df23dccf21369f21a4225fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlM2Y3MjI0NWU2ZjQ4NTc3MjBkMDMxMzY3NjIxN2EyZDg2ZTY2MTFlYWI4NDA3NzYyZGZiNTVhZmVkM2YwNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMTIxMmE5NmNiMTU5MDU0ZTRiODRkZTkzNzAyOTkzNTUzNDg5MDVkOTlmZTVjZTZmYjE4MzFlNWJkNGJmZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMjAyMDYwZjE1YTM3NzU4OWE1ZTY1ODc5Mzg5MzRjOTc1YjJiZWM5OTA4OWQyMmNmM2ZmMzA1ODkyZDNmMzkifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:6cafa62c352d3c06cfb3d30f73b7dee81544b91a70a6a6ac6ab7ef49cb3937b0"
+          "version": "repo-file-v1:sha256:1fcac4d4a0e9a9cb9d2a4b84ea75316bab935ff372f25a8193750dd9593481b1"
         }
       ]
     },
@@ -110,15 +110,15 @@
     },
     {
       "id": "claim_3466d34b3b8b9746719bcb177cf84014",
-      "statement": "Unattended command approval needs an eligible owner chat, identifies a known schedule and suppresses repeated unanswered requests within the turn. User turns can retry.",
+      "statement": "Unattended command approval requires an eligible owner chat. Schedule labels use one plain line truncated after 40 characters. The repeat guard keeps at most 500 unanswered requests and expires them after 30 minutes. User turns can retry.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:3563288c4079316c6254b7ddc0a81889b93afd0b26635542e6d63cdd80172717"
+          "version": "repo-file-v1:sha256:00f03146cecd6c93b9b7e3d78ac349c9af6c03ce3a48b7df92312cad339d0cfe"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:f6b98bba5e95a03bf57baf0ac2e0ec764bb545d20649c6f0d330d45727cfc855"
+          "version": "repo-file-v1:sha256:9a616e8be4ecd1038f2a46421fda32038e6edd2bdd4e5a4655743496653bd8d8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",

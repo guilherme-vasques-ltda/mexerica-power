@@ -123,7 +123,7 @@ function tool<T extends z.ZodType>(
           return toolError(
             error instanceof AppError
               ? error.message
-              : 'BERGA unavailable. Check the control tower before retrying.',
+              : 'Berga unavailable. Check the control tower before retrying.',
           )
         }
       },

@@ -101,7 +101,7 @@ test('each Allow asks for its own grant, and the page reads them back until both
   await act(() => screen.click())
   await act(() => accessibility.click())
   assert.deepEqual(asked, ['screen', 'accessibility'])
-  assert.match(page.container.textContent, /quit and reopen Nuphos/)
+  assert.match(page.container.textContent, /quit and reopen Mexerica/)
 
   await wait(2_200)
   assert.equal(reads, 3)

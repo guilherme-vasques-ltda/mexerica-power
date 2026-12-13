@@ -28,7 +28,7 @@ test('nothing is imported into a channel', () => {
 test('an import never appends to BERGA’s chat, even where its history ends', () => {
   const berga = { ...stored, teamId: 'team', metadata: { source: 'agent.berga' } }
 
-  expect(() => isTranscriptImport(true, berga, 'owner', 2)).toThrow(/never merged into BERGA/u)
+  expect(() => isTranscriptImport(true, berga, 'owner', 2)).toThrow(/never merged into Berga/u)
   // A plain transcript sync is not an import and is left to the route's own rules.
   expect(isTranscriptImport(false, berga, 'owner', 2)).toBe(false)
 })

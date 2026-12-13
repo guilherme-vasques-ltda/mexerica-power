@@ -86,3 +86,10 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
     (message.actorUserId === actorUserId || (!message.actorUserId && actorUserId === userId)) &&
     (!sources || sources.includes(message.source))
 }
+
+// Private plugin instructions must never share a turn with another channel or scheduled event.
+export const requiresOwnTurn = (message: PendingUserMessage) =>
+  Boolean(
+    message.chat ||
+    (message.source === 'agent.resource' && message.metadata?.sender.id === 'mexerica:plugins'),
+  )

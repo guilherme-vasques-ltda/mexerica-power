@@ -77,7 +77,7 @@ export function BergaRail({
     <div className="flex flex-col items-center gap-1 pb-1" data-berga-rail="">
       <RailButton
         ref={anchor}
-        label={t('Chat with BERGA')}
+        label={t('Chat with Berga')}
         aria-pressed={chatActive}
         aria-busy={chat.pending || undefined}
         onClick={() => void press()}

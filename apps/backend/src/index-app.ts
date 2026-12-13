@@ -20,6 +20,7 @@ import { UPSTREAM_TELEGRAM_ENABLED } from '@/mexerica/upstream-telegram'
 import { UPSTREAM_WHATSAPP_ENABLED } from '@/mexerica/upstream-whatsapp'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
+import { createPluginRoutes, startPluginWorker } from '@/mexerica/plugins/routes'
 import { createPrivateRoomRoutes } from '@/mexerica/private-rooms/routes'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { renameGuideBots } from '@/mexerica/guide-bot-name'
@@ -149,6 +150,7 @@ app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
 )
+app.route('/mexerica-plugins', createPluginRoutes())
 app.route('/mexerica-whatsapp', createWhatsappRoutes())
 app.route('/mexerica-whatsapp-turn', createWhatsappTurnRoutes())
 app.route('/mexerica-guest-turn', createPublicBotsGuestTurnRoutes())
@@ -208,5 +210,6 @@ app.onError(errorHandler)
 export async function startMexericaJobs(): Promise<void> {
   await renameGuideBots()
   startMexericaDataErasure()
+  startPluginWorker()
   startPublicBotsSweep()
 }

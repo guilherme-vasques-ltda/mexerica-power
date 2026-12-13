@@ -158,7 +158,7 @@ export function initAnalytics(): void {
       applyConsent(send)
     })
   }
-  applyConsent(window.api?.sendUsageData() ?? true)
+  applyConsent(window.api?.sendUsageData() ?? false)
 }
 
 async function mirrorIdentityToMain(user: UserInfo): Promise<void> {

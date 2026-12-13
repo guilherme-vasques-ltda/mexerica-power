@@ -14,10 +14,10 @@ export const ADD_COMPUTER_UNAVAILABLE = 'Adding your own computer is not availab
 
 /**
  * Passkeys in the desktop app: signing in, confirming it is you, and adding
- * one. The ceremony runs on a web page in the system browser, so it waits for
- * a page and a domain of this product.
+ * one. The ceremony runs on a web page of this product in the system browser
+ * (web.mexerica.app/passkey), where the passkeys belong.
  */
-export const PASSKEYS_ENABLED = false as boolean
+export const PASSKEYS_ENABLED = true as boolean
 
 export const PASSKEYS_UNAVAILABLE = 'Passkeys are not available in this app yet.'
 

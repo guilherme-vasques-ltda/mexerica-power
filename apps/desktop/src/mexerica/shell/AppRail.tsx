@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { CalendarDays, HardDrive, Plug } from 'lucide-react'
+import { CalendarDays, HardDrive, Plug, Puzzle } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -46,6 +46,7 @@ export type AppRailProps = SettingsMenuProps &
     stats?: SidebarStatsButtonProps
     drive?: { active: boolean; onOpen: () => void }
     calendar?: { active: boolean; onOpen: () => void }
+    plugins?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
   }
@@ -63,6 +64,7 @@ export function AppRail({
   calendar,
   drive,
   connectors,
+  plugins,
   user,
   onOpenUserSettings,
   onLogout,
@@ -88,6 +90,7 @@ export function AppRail({
           panels={
             stats?.active === 'team.home' ||
             calendar?.active ||
+            plugins?.active ||
             drive?.active ||
             stats?.active === BERGA_TOWER_PAGE
               ? false
@@ -113,6 +116,14 @@ export function AppRail({
         />
       )}
       <div className="flex-1" />
+      {plugins && (
+        <RailButton
+          label={t('Plugins')}
+          icon={<Puzzle strokeWidth={1.8} aria-hidden />}
+          aria-pressed={plugins.active}
+          onClick={plugins.onOpen}
+        />
+      )}
       {connectors && (
         <RailButton
           label={t('Connectors')}

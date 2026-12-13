@@ -1,5 +1,6 @@
 import { parseNotes, parseProject } from './contract.ts'
 
+import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
 import type {
   NoteDraft,
   ProjectDraft,
@@ -39,19 +40,24 @@ function project(value: unknown): ServerProject {
  * Whether this team's server keeps projects. An old one answers 404 and reads as no, so the app
  * keeps its local folders only.
  */
-export type ProjectCapabilities = { projects: boolean; notes: boolean }
+export type ProjectCapabilities = { projects: boolean; notes: boolean; privateNotes: boolean }
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
   try {
     const value = (await request(teamId, { kind: 'capabilities' })) as {
       projects?: unknown
       projectNotes?: unknown
+      sealedProjectNotes?: unknown
     } | null
 
-    return { projects: value?.projects === 1, notes: value?.projectNotes === 1 }
+    return {
+      projects: value?.projects === 1,
+      notes: value?.projectNotes === 1,
+      privateNotes: value?.sealedProjectNotes === 1,
+    }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
-      return { projects: false, notes: false }
+      return { projects: false, notes: false, privateNotes: false }
     throw error
   }
 }
@@ -100,6 +106,47 @@ export async function dropNote(
     version: saved.version,
     purge,
   })
+}
+
+export const listPrivateNotes = async (teamId: string, projectId: string) =>
+  (await request(teamId, { kind: 'privateNotes', projectId })) as PrivateNotes
+
+export async function addPrivateNote(teamId: string, projectId: string, note: NoteDraft) {
+  await request(teamId, { kind: 'addPrivate', projectId, note })
+}
+
+export async function editPrivateNote(
+  teamId: string,
+  projectId: string,
+  saved: PrivateNote,
+  note: NoteDraft,
+) {
+  await request(teamId, {
+    kind: 'editPrivate',
+    projectId,
+    noteId: saved.id,
+    version: saved.version,
+    note,
+  })
+}
+
+export async function dropPrivateNote(teamId: string, saved: PrivateNote) {
+  await request(teamId, { kind: 'dropPrivate', noteId: saved.id })
+}
+
+export const listPrivateDevices = async (teamId: string) =>
+  (await request(teamId, { kind: 'privateDevices' })) as PrivateDevice[]
+
+export async function trustPrivateDevice(teamId: string, device: PrivateDevice) {
+  await request(teamId, {
+    kind: 'trustPrivate',
+    deviceId: device.id,
+    fingerprint: device.fingerprint,
+  })
+}
+
+export async function confirmPrivateKey(teamId: string, code: string) {
+  await request(teamId, { kind: 'confirmPrivateKey', code })
 }
 
 export async function listProjects(teamId: string): Promise<ServerProject[]> {

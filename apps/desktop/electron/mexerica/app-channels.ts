@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { shell } from 'electron'
 
 import { openExternal } from '../main/open-external'
@@ -20,6 +21,7 @@ import {
   removeAccountSocialLink,
 } from './google-link'
 import { homeChannels } from './home'
+import { pluginChannels } from './plugins'
 import { memoryCenterChannels } from './memory-center'
 import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
@@ -42,6 +44,7 @@ export const mexericaAppChannels = {
   ...voiceChannels,
   ...botStorageChannels,
   ...bergaChannels,
+  ...pluginChannels,
   ...homeChannels,
   ...projectChannels,
   ...privateRoomChannels,

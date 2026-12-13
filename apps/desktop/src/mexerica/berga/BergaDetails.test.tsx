@@ -39,7 +39,7 @@ test("BERGA's details show a Bot's sections, with Runtime live for its owner", (
   offers = { botStorage: true, tools: true, privateRooms: true }
   const html = render()
 
-  for (const title of ['BERGA', 'Task', 'Desktop', 'Files', 'Bot tools', 'Private conversation'])
+  for (const title of ['Berga', 'Task', 'Desktop', 'Files', 'Bot tools', 'Private conversation'])
     assert.ok(html.includes(title), `${title} is shown`)
   assert.match(html, /data-runtime="berga-1" data-owned="true"/)
 })
@@ -56,8 +56,8 @@ test('what BERGA cannot do is shown off, with the reason, and opens nothing', ()
   )
   for (const why of [
     'it never uses a computer',
-    'BERGA keeps no files',
-    'BERGA runs no tools',
+    'Berga keeps no files',
+    'Berga runs no tools',
     'already yours alone',
   ])
     assert.ok(html.includes(why), `explains: ${why}`)

@@ -15,8 +15,20 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
   - id: openwiki-source-97d7dc3d09a88319801cb00c
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
+  - id: openwiki-source-c48168728306e4d92e81adac
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-916d2fcd0532420e4391e8c8
+    resource: repo://apps/backend/src/mexerica/berga/autopilot.test.ts
+  - id: openwiki-source-1e507eeec5d003a63f435663
+    resource: repo://apps/backend/src/mexerica/berga/autopilot.ts
   - id: openwiki-source-70ada000ecd457eaa8d6fca6
     resource: repo://apps/backend/src/mexerica/berga/brief.ts
+  - id: openwiki-source-d080a23112d3402e41653ac6
+    resource: repo://apps/backend/src/mexerica/berga/identity.mongo.test.ts
+  - id: openwiki-source-3c19740d0bb6c815a88e1c4e
+    resource: repo://apps/backend/src/mexerica/berga/identity.ts
+  - id: openwiki-source-c7704238691b9619ef6ce1ec
+    resource: repo://apps/backend/src/mexerica/berga/name.test.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
     resource: repo://apps/backend/src/mexerica/drive/access.ts
   - id: openwiki-source-59d66e6315250f88e44a91b6
@@ -43,8 +55,18 @@ sources:
     resource: repo://apps/desktop/electron/agent/chat-attempt.ts
   - id: openwiki-source-cb65cab512adc293f83d9fac
     resource: repo://apps/desktop/electron/api-endpoint.ts
+  - id: openwiki-source-1e2c1d54ae696a4005b981b0
+    resource: repo://apps/desktop/electron/auth/passkey.ts
+  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
+    resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-4ce4b108baed29d5b233f8e2
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
+  - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
+    resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-ab73246066bbd4ccb1990a80
+    resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -108,8 +130,9 @@ flowchart LR
   account and talks to the backend; see
   [Electron architecture](../desktop/electron-architecture.md) and
   [endpoint selection](../desktop/api-endpoint-and-sign-in.md). In this build,
-  adding your own computer from Settings and passkeys in Desktop are
+  adding your own computer from Settings is
   [switched off](../desktop/api-endpoint-and-sign-in.md#switched-off-in-this-build).
+  [Passkeys](../desktop/api-endpoint-and-sign-in.md#passkeys) use the system browser.
 - **iOS / Android** (`apps/ios`, `apps/android`): mobile clients that pick a
   conversation back up away from the desk. See [iOS](../clients/ios.md) and
   [Android](../clients/android.md).
@@ -210,8 +233,24 @@ storage holds files and attachments. See
 ## Product modules and data ownership
 
 The workspace includes [project notebooks](../backend/memory-and-skills.md#projects-and-project-memory),
-Drive items and comments, private rooms, and BERGA's briefs and autonomy controls.
+Drive items and comments, private rooms, and Berga's briefs and autonomy controls.
 The backend owns visibility and persistence. When adding team or account data,
 check the export and deletion registry as well as normal request handlers.
 The management area has separate access checks, session and usage views, and
 an audit trail for reads. Do not infer management access from ordinary team membership.
+
+### Berga identity
+
+The chat title and sender display **Berga**. At startup the backend uses the
+identity index to rename only Berga chats with the former all-caps title.
+Unrelated chats with the same title are left alone.
+
+### Berga stalled tasks
+
+When the server advertises `autopilot: 1`, Desktop offers a manual check in
+the Tower. It considers the owner's private tasks idle for more than three
+minutes with no active run, queued work or open question. Shared, delegated
+and Full Access tasks are excluded. The tool-free classifier rechecks privacy
+and live state around diagnosis. It proposes a reply or flags a decision;
+the person can open the task or dismiss the proposal. Nothing is sent
+automatically. See [Berga](../../docs/mexerica/berga.md).

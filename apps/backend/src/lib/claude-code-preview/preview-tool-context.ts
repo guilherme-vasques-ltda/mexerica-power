@@ -7,6 +7,7 @@ import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
 export type PreviewToolContext = {
+  blockCodingPlugins?: boolean
   userId: string
   /** Durable run owner; supplies the conversation's execution mode and selected devices. */
   conversationOwnerUserId?: string

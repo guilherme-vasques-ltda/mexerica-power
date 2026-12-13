@@ -26,7 +26,7 @@ export function isTranscriptImport(
     throw new AppError(
       409,
       'berga_import_refused',
-      'Imported history starts its own conversation; it is never merged into BERGA.',
+      'Imported history starts its own conversation; it is never merged into Berga.',
     )
 
   return (

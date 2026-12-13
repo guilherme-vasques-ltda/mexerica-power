@@ -6,6 +6,9 @@ import { AppError } from '@/lib/errors'
 
 export const BERGA_SOURCE = 'agent.berga'
 
+/** The name people see for Berga: its chat's title and the sender of what it posts. */
+export const BERGA_NAME = 'Berga'
+
 /** Every conversation but BERGA's, as a Mongo filter. */
 export const NOT_BERGA = { 'metadata.source': { $ne: BERGA_SOURCE } } as const
 
@@ -48,16 +51,16 @@ export type BergaProtectedAction =
   | 'transcript'
 
 const REASONS: Record<BergaProtectedAction, string> = {
-  archive: 'BERGA stays open: it cannot be archived.',
-  convert: 'BERGA is not a Bot and cannot become one.',
-  share: 'Each person’s BERGA chat is private and cannot be shared.',
-  reparent: 'BERGA is never nested under or above another conversation.',
-  rename: 'BERGA keeps its name.',
-  instructions: 'BERGA’s role is fixed by the server and has no editable instructions.',
-  credentials: 'BERGA coordinates without credentials or computers of its own.',
-  full_access: 'BERGA never runs in Full Access.',
-  agent_access: 'Another agent cannot read, message or change BERGA.',
-  transcript: 'BERGA’s history is kept by the server.',
+  archive: 'Berga stays open: it cannot be archived.',
+  convert: 'Berga is not a Bot and cannot become one.',
+  share: 'Each person’s Berga chat is private and cannot be shared.',
+  reparent: 'Berga is never nested under or above another conversation.',
+  rename: 'Berga keeps its name.',
+  instructions: 'Berga’s role is fixed by the server and has no editable instructions.',
+  credentials: 'Berga coordinates without credentials or computers of its own.',
+  full_access: 'Berga never runs in Full Access.',
+  agent_access: 'Another agent cannot read, message or change Berga.',
+  transcript: 'Berga’s history is kept by the server.',
 }
 
 export function bergaProtected(action: BergaProtectedAction): AppError {

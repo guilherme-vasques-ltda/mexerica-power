@@ -1,0 +1,66 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+export type Provider = 'capy' | 'devin' | 'cursor' | 'paradev' | 't3'
+export type Target = {
+  provider: Provider
+  // Capy projectId, Devin owner/repo, Cursor github URL, Paradev projectId or cloud environment ID, T3 projectId
+  project: string
+  captain?: string
+  organization?: string
+  acuLimit?: number
+  branch?: string
+  host?: string // Paradev host id; 'cloud' if using a cloud environment
+  agent?: string // Paradev and T3 agent
+  endpoint?: string // T3 https MCP endpoint
+}
+export type Remote = {
+  id: string
+  runId?: string
+  url?: string
+  status: 'running' | 'waiting' | 'completed' | 'failed' | 'stopped' | 'unknown'
+  summary?: string
+  pr?: string
+}
+export type Grant = 'status' | 'approve'
+export type Destination = {
+  id: string
+  name: string // project alias e.g. Checkout
+  target: Target
+  detail: string // verified account or project description
+  grants: Record<string, Grant> // botId -> access, omit = no access
+  actions: ('followUp' | 'stop')[]
+}
+export type StepInput = {
+  destination: string // destination.id or 'local'
+  prompt: string
+  result: boolean // bot may read summary
+  after?: number // index of a PREVIOUS step, omit for parallel
+}
+export type Step = StepInput & {
+  label: string // snapshot of destination identity
+  status: 'draft' | 'queued' | 'sending' | 'cancelled' | Remote['status']
+  remote?: Remote
+  error?: string
+}
+export type Plan = {
+  id: string
+  revision: string
+  sessionId: string
+  botId: string
+  project: string // logical local alias
+  state: 'draft' | 'active' | 'closed' | 'cancelled'
+  steps: Step[]
+  createdAt: string // ISO
+  action?: 'followUp' | 'stop' // fixed existing destination in this case
+}
+export type Snapshot = { destinations: Destination[]; plans: Plan[]; providers: Provider[] }
+export type PluginOp =
+  | { kind: 'reauthorize'; id: string; endpoint: string; token: string }
+  | { kind: 'list'; sessionId?: string } // filter chat by sessionId, all for Plugins
+  | { kind: 'connect'; name: string; target: Target; token: string; grants: Record<string, Grant> }
+  | { kind: 'access'; id: string; grants: Record<string, Grant> }
+  | { kind: 'disconnect'; id: string }
+  | { kind: 'revise'; id: string; revision: string; steps: StepInput[] }
+  | { kind: 'confirm' | 'cancel'; id: string; revision: string }
+  | { kind: 'refresh'; id: string }
+  | { kind: 'followUp'; id: string; index: number; prompt: string; result: boolean }
+  | { kind: 'stop'; id: string; index: number }

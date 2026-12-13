@@ -47,8 +47,20 @@ async function wakingSchedule(chatId: string, botId: string, ownerUserId: string
   const sender = recent.map((post) => post.metadata?.sender).find((by) => by && by.id !== botId)
 
   return sender?.id?.startsWith(TRIGGER_SENDER_PREFIX)
-    ? (sender.displayName ?? 'a schedule')
+    ? scheduleLabel(sender.displayName ?? '') || 'a schedule'
     : undefined
+}
+
+/** The longest schedule name a card shows. */
+export const SCHEDULE_LABEL_CHARS = 40
+
+/** A schedule's name as one plain line: it cannot pose as the card's own words. */
+export function scheduleLabel(name: string): string {
+  const plain = name.replace(/[\s"“”'‘’`]+/gu, ' ').trim()
+
+  return plain.length > SCHEDULE_LABEL_CHARS
+    ? `${plain.slice(0, SCHEDULE_LABEL_CHARS).trimEnd()}…`
+    : plain
 }
 
 /** A turn a channel woke can be asked only where its owner alone talks to the Bot. */
@@ -99,6 +111,14 @@ export const NOT_ANSWERED_UNATTENDED = `Not run: nobody approved the command in 
 /** Commands an automatic turn already asked for without an answer, so it does not ask again. */
 const unanswered = new Map<string, number>()
 const UNANSWERED_KEPT_MS = 30 * 60_000
+
+/** At most this many are kept; the oldest goes first. */
+export const UNANSWERED_KEPT = 500
+
+/** How many unanswered commands this replica remembers, for tests. */
+export function unansweredCount(): number {
+  return unanswered.size
+}
 
 function askedUnanswered(key: string): boolean {
   const now = Date.now()
@@ -163,6 +183,10 @@ export function commandApproval(
     if (outcome !== 'unanswered') return NOT_APPROVED
     if (attended) return NOT_ANSWERED
     unanswered.set(repeatKey, Date.now())
+    for (const oldest of unanswered.keys()) {
+      if (unanswered.size <= UNANSWERED_KEPT) break
+      unanswered.delete(oldest)
+    }
 
     return NOT_ANSWERED_UNATTENDED
   }

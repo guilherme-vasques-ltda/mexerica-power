@@ -31,8 +31,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/prompt.ts
   - id: openwiki-source-291d23556f8f34b941c08cb8
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
+  - id: openwiki-source-be91c870c6a2459c101dec46
+    resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
+  - id: openwiki-source-f09a30b95ea9525b36f8ca9b
+    resource: repo://apps/backend/src/mexerica/projects/sealed.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+  - id: openwiki-source-04c381c57e5671910d68dccb
+    resource: repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts
+  - id: openwiki-source-48d086c1111caf1fac00235f
+    resource: repo://apps/desktop/electron/mexerica/project-notes/private-notes.ts
+  - id: openwiki-source-dc653825405c40d5775cb717
+    resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -158,10 +168,23 @@ context block, failing soft so an outage never blocks a conversation:
 A team project groups GitHub repositories, one branch per repository, instructions
 and visibility rules. A rename keeps the original working folder. The project
 prompt supplies context to its tasks and Bots; it does not grant repository access.
-In Desktop, open Projects and edit the project's notes and decisions. The server
+For shared notes and decisions, open Projects in Desktop. The server
 checks current visibility on read and edit rights on write. A conflicting edit
 must be reconciled, not silently overwritten. Project notes are distinct from
 personal memory and from the agent's general memory proposals.
+
+### Private project notes
+
+When supported, **Only me** keeps a note separate from shared project memory.
+Desktop encrypts it locally with a key from the author's [Vault](data-model-and-persistence.md#the-mexerica-vault).
+Only the signed-in author can fetch the encrypted note; the server cannot
+search its text or send it to agents. A new computer must join the Vault and
+verify an unfamiliar keyring by comparing its code with a trusted device.
+Losing every enrolled device makes these notes unrecoverable.
+
+Desktop refuses an incomplete keyring and flags older note versions it has
+already superseded. If a key rotates during a write, the server rejects the
+old key version and Desktop encrypts again and retries once.
 
 ## Related
 

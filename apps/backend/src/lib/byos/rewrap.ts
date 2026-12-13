@@ -3,9 +3,10 @@ import { sealers } from '@/lib/byos/secrets'
 import { users } from '@/lib/identity/shared'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { sealerOf } from '@/lib/personal-credentials/seal'
-import { teamWebhooks } from '@/lib/webhooks/store'
 import { telegramBots } from '@/lib/telegram/store'
+import { teamWebhooks } from '@/lib/webhooks/store'
 import { whatsappAgents } from '@/lib/whatsapp/store'
+import { pluginConnections, pluginPlans } from '@/mexerica/plugins/store'
 import { transcriptionKeyCollection, voiceKeyCollection } from '@/mexerica/voice/key-store'
 import { personalCredentials, teamByosBindings } from '@/models'
 
@@ -180,6 +181,16 @@ export async function rewrapByokSecrets(options: {
     team_webhooks: await rewrapCollection(
       teamWebhooks() as unknown as Collection,
       sealerForFields('webhooks', ['headers']),
+      options.dryRun,
+    ),
+    mexerica_coding_connections: await rewrapCollection(
+      pluginConnections() as unknown as Collection,
+      sealerForFields('linear', ['secret']),
+      options.dryRun,
+    ),
+    mexerica_coding_plans: await rewrapCollection(
+      pluginPlans() as unknown as Collection,
+      sealerForFields('linear', ['secret']),
       options.dryRun,
     ),
     mexerica_voice_keys: await rewrapCollection(

@@ -58,6 +58,23 @@ while IFS= read -r flag; do
   fi
 done <<<"$lidas"
 
+# Listas lidas com optionalList('NOME') que ligam, limitam ou desligam uma funcao.
+# Sem elas no override, o .env nao chega ao conteiner e a funcao fica no padrao do
+# codigo (por exemplo, os plugins de desenvolvimento ligados para todas as equipes).
+# So sao cobradas quando o backend as le.
+listas_exigidas=(MEXERICA_CODING_PLUGIN_TEAMS MEXERICA_CODING_PLUGIN_DISABLED MEXERICA_WHATSAPP_TURN_TEAMS)
+# shellcheck disable=SC2016 # o $1 e do perl, nao do shell
+listas_lidas="$(find "$root/apps/backend/src" -name '*.ts' ! -name '*.test.ts' -print0 |
+  xargs -0 perl -0777 -ne 'while (/\boptionalList\(\s*'"'"'([A-Z0-9_]+)'"'"'/g) { print "$1\n" }' | sort -u)"
+for nome in "${listas_exigidas[@]}"; do
+  grep -qx -- "$nome" <<<"$listas_lidas" || continue
+  gemeo="${nome/#MEXERICA_/NUPHOS_}"
+  if ! grep -qE "^[[:space:]]+($nome|$gemeo):" <<<"$receita"; then
+    echo "falta na receita: $nome (lista que liga ou limita uma funcao; ponha no environment do backend em deploy/mexerica/docker-compose.override.yml e no env.exemplo)"
+    faltam=$((faltam + 1))
+  fi
+done
+
 # Todo subcomando do mexerica-admin (ou do nome antigo nuphos-admin) citado nas
 # receitas de deploy tem de existir no script. Os que a receita cita so para
 # versoes antigas ficam listados aqui, cada um com o motivo.

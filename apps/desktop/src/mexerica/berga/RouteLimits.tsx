@@ -63,7 +63,7 @@ export function RouteLimits({ draft, setDraft }: { draft: RouteDraft; setDraft: 
           />
         )}
       </Field>
-      <Field label={t('One line for BERGA and teammates')}>
+      <Field label={t('One line for Berga and teammates')}>
         {(id) => (
           <input
             id={id}

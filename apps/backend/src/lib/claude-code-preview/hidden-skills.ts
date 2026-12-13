@@ -3,6 +3,7 @@
 // listed only when the conversation selected a credential for that provider, so the
 // runtime leaves the rest out of the session's plugin. The files stay on disk: a
 // credential selected later names its skill's path in its setup hint.
+const codingSkills = ['plugin-capy', 'plugin-devin', 'plugin-cursor', 'plugin-paradev', 'plugin-t3']
 const SKILL_PROVIDERS: Record<string, string[]> = {
   aws: ['aws'],
   'aws-ec2-ssh': ['aws'],
@@ -46,11 +47,21 @@ const SKILL_PROVIDERS: Record<string, string[]> = {
 }
 
 /** The provider skills a conversation with these selected credentials does not list. */
-export function hiddenSkills(selected: { provider: string; id: string }[]): string[] {
+export function hiddenSkills(
+  selected: { provider: string; id: string }[],
+  coding: string[] = [],
+): string[] {
   // A Personal Credential's id is its provider: github, linear, gmail, …
   const providers = new Set(selected.map((c) => (c.provider === 'personal' ? c.id : c.provider)))
 
-  return Object.entries(SKILL_PROVIDERS)
+  const hidden = Object.entries(SKILL_PROVIDERS)
     .filter(([, needs]) => !needs.some((provider) => providers.has(provider)))
     .map(([skill]) => skill)
+
+  if (!coding.length) hidden.push('coding-plugins')
+
+  return [
+    ...hidden,
+    ...codingSkills.filter((skill) => !coding.includes(skill.slice('plugin-'.length))),
+  ]
 }

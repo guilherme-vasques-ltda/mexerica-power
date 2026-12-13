@@ -12,6 +12,7 @@ import path from 'node:path'
 import { credentialServices } from '../../../../brand/credential-services.ts'
 
 import { signedIn } from '../account-request.ts'
+import { keptByApp } from '../mexerica/project-notes/reserved.ts'
 import { call } from '../atlas/client.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { keychainFor, secureStorageEnabled } from '../auth/token-store.ts'
@@ -32,11 +33,14 @@ import {
 
 import type { VaultDevice, VaultItemSummary, VaultStatus } from '../../src/types/vault'
 
-type RemoteDevice = {
+export type RemoteDevice = {
   id: string
   name: string
   publicKey: string
   state: 'pending' | 'enrolled'
+  /** A computer that reads on someone's behalf; Desktop's link on its owner's device is not one. */
+  computer?: boolean
+  computerLink?: { userId: string; deviceId: string }
 }
 export type Item = { ciphertext: string; keys: { deviceId: string; wrapped: string }[] }
 type Device = { deviceId: string; privateKey: string }
@@ -88,7 +92,7 @@ async function forgetDevice(): Promise<void> {
 
 export const devices = async () =>
   (await call<{ devices: RemoteDevice[] }>('GET', '/vault/devices')).devices
-const item = async (name: string) =>
+export const item = async (name: string) =>
   (await call<{ item: Item }>('GET', `/vault/items/${name}`)).item
 
 export function checkName(name: string): string {
@@ -96,6 +100,7 @@ export function checkName(name: string): string {
     throw fail(
       'A name is up to 128 letters, digits, ".", "_" or "-", starting with a letter or digit.',
     )
+  if (keptByApp(name)) throw fail('This item is kept by the app and cannot be used here.')
 
   return name
 }
@@ -239,8 +244,13 @@ export async function removeDevice(deviceId: string): Promise<void> {
   if ((await loadDevice())?.deviceId === deviceId) await forgetDevice()
 }
 
-export async function items(): Promise<VaultItemSummary[]> {
+export async function allItems(): Promise<VaultItemSummary[]> {
   return (await call<{ items: VaultItemSummary[] }>('GET', '/vault/items')).items
+}
+
+/** What the person manages in the Vault: not the items the app keeps for itself. */
+export async function items(): Promise<VaultItemSummary[]> {
+  return (await allItems()).filter((summary) => !keptByApp(summary.name))
 }
 
 export async function getItem(name: string): Promise<string> {

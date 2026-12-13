@@ -91,7 +91,7 @@ function turnArgs(
 
 /** The continuity block inside a fresh-session prompt. */
 const block = (text: string) =>
-  text.slice(text.indexOf('BERGA continuity'), text.indexOf('Recent turns:'))
+  text.slice(text.indexOf('Berga continuity'), text.indexOf('Recent turns:'))
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA continuity on a fresh session', () => {
   beforeAll(async () => {
@@ -132,7 +132,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA continuity on a fresh sess
 
       fresh.push(turn.freshSessionMessage(false))
       // A turn on a live session gets no history at all: nothing to replay.
-      expect(turn.message).not.toContain('BERGA continuity')
+      expect(turn.message).not.toContain('Berga continuity')
     }
     expect(new Set(fresh.map(block)).size).toBe(1)
     const [first = ''] = fresh
@@ -155,7 +155,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA continuity on a fresh sess
   test('another chat, or a request naming another team, gets only the native preamble', async () => {
     const plain = await preparePreviewTurn(turnArgs(PLAIN, 'codex'), 'request-plain')
 
-    expect(plain.freshSessionMessage(false)).not.toContain('BERGA continuity')
+    expect(plain.freshSessionMessage(false)).not.toContain('Berga continuity')
     const forged = await preparePreviewTurn(turnArgs(BERGA, 'codex', OTHER_TEAM), 'request-forged')
 
     expect(forged.freshSessionMessage(false)).not.toContain('Slides or a document?')

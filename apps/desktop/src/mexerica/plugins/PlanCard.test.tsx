@@ -1,0 +1,310 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { Destination, Plan, PluginOp } from './contract'
+
+const dom = new Window()
+
+for (const key of Object.getOwnPropertyNames(dom)) {
+  if (!(key in globalThis))
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: Reflect.get(dom, key),
+    })
+}
+Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: dom })
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
+dom.localStorage.setItem('nuphos.locale', 'en')
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+const { createRoot } = await import('react-dom/client')
+// Keep the card assertions independent of the shared dropdown's portal and layout.
+
+mock.module('../../components/ui/select', () => ({
+  AppSelect: (props: {
+    ariaLabel: string
+    value: string
+    disabled?: boolean
+    options: { value: string; label: string }[]
+    onValueChange: (value: string) => void
+  }) =>
+    createElement(
+      'select',
+      {
+        'aria-label': props.ariaLabel,
+        value: props.value,
+        disabled: props.disabled,
+        onChange: (event: { target: { value: string } }) => props.onValueChange(event.target.value),
+      },
+      props.options.map((option) =>
+        createElement('option', { key: option.value, value: option.value }, option.label),
+      ),
+    ),
+}))
+const { PluginPlanCard } = await import('./PlanCard')
+const { ConnectForm } = await import('./ConnectForm')
+const destinations: Destination[] = [
+  {
+    id: 'devin',
+    name: 'Checkout',
+    target: { provider: 'devin', project: 'org/repo' },
+    detail: 'Pomar',
+    grants: { bot: 'approve' },
+    actions: ['followUp', 'stop'],
+  },
+  {
+    id: 'read',
+    name: 'Checkout',
+    target: { provider: 'capy', project: 'p' },
+    detail: 'Read only',
+    grants: { bot: 'status' },
+    actions: [],
+  },
+  {
+    id: 'other',
+    name: 'Site',
+    target: { provider: 'cursor', project: 'p' },
+    detail: 'Another project',
+    grants: { bot: 'approve' },
+    actions: [],
+  },
+]
+const plan: Plan = {
+  id: 'plan',
+  revision: 'r1',
+  sessionId: 'private',
+  botId: 'bot',
+  project: 'Checkout',
+  state: 'draft',
+  createdAt: '2026-12-13',
+  steps: [
+    {
+      destination: 'devin',
+      prompt: 'Fix duplicated orders',
+      result: false,
+      status: 'draft',
+      label: 'Devin',
+    },
+  ],
+}
+
+async function render(element: ReturnType<typeof createElement>) {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() => root.render(element))
+
+  return {
+    container,
+    close: async () => {
+      await act(() => root.unmount())
+      container.remove()
+    },
+  }
+}
+const button = (container: ReturnType<typeof dom.document.createElement>, label: string) =>
+  [...container.querySelectorAll('button')].find((item) => item.textContent === label)!
+
+test('one inline plan, local first, only authorized project; edited text must save before confirm', async () => {
+  const calls: PluginOp[] = []
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan,
+      destinations,
+      busy: false,
+      onOperation: async (op) => {
+        calls.push(op)
+      },
+    }),
+  )
+
+  try {
+    assert.equal(view.container.querySelectorAll('article').length, 1)
+    assert.deepEqual(
+      [...view.container.querySelectorAll('select option')].map((item) =>
+        item.getAttribute('value'),
+      ),
+      ['local', 'devin'],
+    )
+    assert.equal(
+      view.container.querySelector('input[type="checkbox"]')?.hasAttribute('checked'),
+      false,
+    )
+    const select = view.container.querySelector('select')!
+
+    await act(() => {
+      select.value = 'local'
+      select.dispatchEvent(new dom.Event('change', { bubbles: true }))
+    })
+    assert.equal(button(view.container, 'Confirm plan and send'), undefined)
+    await act(() => button(view.container, 'Save changes to review').click())
+    assert.equal(calls[0]?.kind, 'revise')
+    assert.equal((calls[0] as Extract<PluginOp, { kind: 'revise' }>).steps[0]?.destination, 'local')
+  } finally {
+    await view.close()
+  }
+})
+test('revision checked confirm sends exactly one operation; stale plans cannot confirm', async () => {
+  const calls: PluginOp[] = []
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan,
+      destinations,
+      busy: false,
+      onOperation: async (op) => {
+        calls.push(op)
+      },
+    }),
+  )
+
+  await act(() => button(view.container, 'Confirm plan and send').click())
+  assert.deepEqual(calls, [{ kind: 'confirm', id: 'plan', revision: 'r1' }])
+  await view.close()
+  const stale = await render(
+    createElement(PluginPlanCard, {
+      plan,
+      destinations,
+      busy: false,
+      stale: true,
+      onOperation: async () => {},
+    }),
+  )
+
+  assert.equal(button(stale.container, 'Confirm plan and send').disabled, true)
+  await stale.close()
+})
+test('Devin stop clearly warns of permanent termination and only prepares a confirmation card', async () => {
+  const calls: PluginOp[] = []
+  const active: Plan = {
+    ...plan,
+    state: 'active',
+    steps: [
+      {
+        ...plan.steps[0]!,
+        status: 'running',
+        remote: {
+          id: 'remote',
+          status: 'running',
+          summary: 'hidden result',
+          // eslint-disable-next-line no-script-url -- hostile URL fixture, never executed
+          url: 'javascript:alert(1)',
+        },
+      },
+    ],
+  }
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan: active,
+      destinations,
+      busy: false,
+      onOperation: async (op) => {
+        calls.push(op)
+      },
+    }),
+  )
+
+  try {
+    assert.equal(view.container.textContent.includes('hidden result'), false)
+    assert.equal(view.container.querySelector('a'), null)
+    await act(() => button(view.container, 'Terminate permanently').click())
+    assert.match(view.container.textContent, /cannot be resumed/)
+    assert.deepEqual(calls, [])
+    await act(() => button(view.container, 'Prepare interruption').click())
+    assert.deepEqual(calls, [{ kind: 'stop', id: 'plan', index: 0 }])
+  } finally {
+    await view.close()
+  }
+})
+test('T3 form uses OAuth, never asks for pasted tokens or an agent', async () => {
+  const view = await render(
+    createElement(ConnectForm, {
+      providers: ['t3'],
+      bots: [],
+      busy: false,
+      onConnect: async () => {},
+      onCancel: () => {},
+    }),
+  )
+
+  try {
+    assert.equal(view.container.querySelector('input[type="password"]'), null)
+    assert.equal(view.container.querySelector('input[type="url"]') !== null, true)
+    assert.ok(button(view.container, 'Authorize T3 Code'))
+    assert.match(view.container.textContent, /browser/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('assignee options stay short and verified visibility is shown outside the select', async () => {
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan,
+      destinations,
+      busy: false,
+      onOperation: async () => {},
+    }),
+  )
+
+  try {
+    assert.equal(
+      view.container.querySelector('option[value="devin"]')?.textContent,
+      'Devin · Checkout',
+    )
+    assert.match(view.container.querySelector('.plugin-step')!.textContent, /Pomar · org\/repo/)
+  } finally {
+    await view.close()
+  }
+})
+test('action draft displays the exact remote target identifier', async () => {
+  const action: Plan = {
+    ...plan,
+    action: 'stop',
+    steps: [{ ...plan.steps[0]!, remote: { id: 'devin-specific-session', status: 'running' } }],
+  }
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan: action,
+      destinations,
+      busy: false,
+      onOperation: async () => {},
+    }),
+  )
+
+  try {
+    assert.match(view.container.textContent, /Target task: devin-specific-session/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('splitting a draft defaults to local, never sends and can be undone', async () => {
+  const view = await render(
+    createElement(PluginPlanCard, {
+      plan,
+      destinations,
+      busy: false,
+      onOperation: async () => {
+        throw new Error('unexpected dispatch')
+      },
+    }),
+  )
+
+  try {
+    await act(() => button(view.container, '+ Split into steps').click())
+    assert.equal(view.container.querySelectorAll('textarea').length, 2)
+    assert.equal(view.container.querySelectorAll('select')[1]?.value, 'local')
+    assert.equal(button(view.container, 'Save changes to review').disabled, true)
+    await act(() => button(view.container, 'Remove last step').click())
+    assert.equal(view.container.querySelectorAll('textarea').length, 1)
+    assert.equal(button(view.container, 'Confirm plan and send').disabled, false)
+  } finally {
+    await view.close()
+  }
+})
