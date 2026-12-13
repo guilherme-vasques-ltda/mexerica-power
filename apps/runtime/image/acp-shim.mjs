@@ -38,6 +38,7 @@ import {
 } from './mexerica/opencode-model-choice.mjs'
 import { openCodeConfigHome } from './mexerica/opencode-config-home.mjs'
 import { openCodeShellPolicy } from './mexerica/opencode-shell.mjs'
+import { vaultMasker } from './mexerica/vault-mask.mjs'
 import { openCodeAcceptsPure } from './mexerica/opencode-v2-config.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -408,7 +409,14 @@ export function runShim({
 }) {
   const spec = PROVIDERS[provider]
   if (!spec) throw new Error(`Unknown ACP provider: ${String(provider)}`)
-  const write = (message) => output.write(`${JSON.stringify(message)}\n`)
+  // Mexerica: opened Vault values never reach the client (mexerica/vault-mask.mjs).
+  const masks = vaultMasker(process.env.MEXERICA_VAULT_MASKS, {
+    onLost: () =>
+      log('the Vault prints file is gone; masking goes on with the prints already read'),
+  })
+  const write = (message) => {
+    for (const out of masks.messages(message)) output.write(`${JSON.stringify(out)}\n`)
+  }
   const pendingInstructions = new Map()
   // Mexerica: OpenCode sessions on its own default model, held until a model is chosen.
   const awaitingModel = new Set()
@@ -627,7 +635,7 @@ export function runShim({
       try {
         message = JSON.parse(line)
       } catch {
-        return output.write(`${line}\n`)
+        return output.write(`${masks.text(line)}\n`)
       }
       ungroup(message.result?.configOptions)
       ungroup(message.params?.update?.configOptions)
