@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Data model and persistence
-description: Where the Nuphos backend keeps state — MongoDB collections and index setup, Redis for cross-replica coordination, S3-compatible object storage, envelope-encrypted secrets with key rotation, and the end-to-end encrypted user vault.
+description: Where the Mexerica backend keeps state — MongoDB collections and index setup, Redis for cross-replica coordination, S3-compatible object storage, envelope-encrypted secrets with key rotation, and the end-to-end encrypted user vault.
 tags: [backend, mongodb, redis, storage, encryption, vault]
 verified:
   - by: openwiki/0.9.0
@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
     resource: repo://apps/backend/src/config/storage.ts
+  - id: openwiki-source-10fd6a7907d913748104b54d
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/local-vault.ts
   - id: openwiki-source-5edf7f27b2b8b8bdf7233266
     resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
@@ -21,10 +23,18 @@ sources:
     resource: repo://apps/backend/src/lib/storage/index.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-d42ff175d0ecc83c5b77c0b9
+    resource: repo://apps/backend/src/mexerica/vault-kept.ts
+  - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
+    resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-84269ae7dfd4c5499af0722a
     resource: repo://apps/backend/src/models/common.ts
   - id: openwiki-source-e58454feb12a7ad06482ae9b
     resource: repo://apps/backend/src/models/indexes.ts
+  - id: openwiki-source-7c6b8427f7535b1794b3c276
+    resource: repo://apps/runtime/image/acp-shim.mjs
+  - id: openwiki-source-13e1d882974245df06cd14cd
+    resource: repo://apps/runtime/image/mexerica/vault-mask.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -122,7 +132,7 @@ the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
 `scripts/rewrap-byok-secrets.ts` to re-seal envelopes, then drop the previous
 key. GCM authentication means a wrong key fails instead of returning garbage.
 
-## The Nuphos Vault
+## The Mexerica Vault
 
 `lib/vault.ts` stores a user's personal secrets **encrypted on their own
 devices**. The backend keeps device public keys (X25519), item ciphertext and
@@ -131,7 +141,15 @@ a private key or plaintext — and always keeps every item readable by at least
 one device so it can be shared again or rotated. Limits are 50 devices and 1000
 items per user, and writes are serialised per user with a 30-second lock in
 `vault_locks`. Desktop holds one key for every vault; a CLI computer can create
-one per person (`nuphos vault keygen --user`). See [CLI](../clients/cli.md).
+one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
+
+## Secret cards and masking
+
+A credential card requesting a single secret can direct Desktop, iOS or Android
+to save it to the Vault instead of posting it to chat. Older clients retain the
+file-card fallback. Local command output and the runtime adapter mask known
+Vault values; this is not a guarantee for transformed data. The private project
+notes keyring is reserved: generic deletion and computer reads are refused.
 
 ## Related
 

@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: ACP bridge to agent runtimes
-description: How the Nuphos backend connects to OpenAB runtimes over the Agent Client Protocol, creates and resumes sessions, streams updates, answers permission requests, exposes its own tools, and moves conversations between runtimes.
+description: How the Mexerica backend connects to OpenAB runtimes over the Agent Client Protocol, creates and resumes sessions, streams updates, answers permission requests, exposes its own tools, and moves conversations between runtimes.
 tags: [backend, acp, openab, runtime, permissions]
 verified:
   - by: openwiki/0.9.0
@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-b834431503595edd8e94dcba
     resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
+  - id: openwiki-source-2e44992d495c2fdcd10c4ab0
+    resource: repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts
   - id: openwiki-source-330621ff5e16cf0a1f076297
     resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
@@ -19,8 +21,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
-  - id: openwiki-source-db8a053ec6929ad1f2866877
-    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-registry.ts
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -49,7 +51,7 @@ described in [Runtime image](../runtime/runtime-image.md).
 subprotocols: `openab.bearer.<authKey>` (the runtime's transport key) and
 `acp.v1`. URLs that name a local device are opened through the device tunnel
 (`openLocalRuntimeSocket`) instead of a direct socket; a tunnel close with code
-1006 becomes a `runtime_offline` error telling the person to open Nuphos on that
+1006 becomes a `runtime_offline` error telling the person to open Mexerica on that
 computer.
 
 Default time limits:
@@ -112,7 +114,7 @@ agent's tool-permission request is answered:
 
 A _reject_ answer lets the turn continue with the refusal; a _cancel_ ends it.
 
-## Nuphos tools exposed to the agent
+## Mexerica tools exposed to the agent
 
 Besides the team's MCP servers, every session receives the `nuphos-tools` MCP
 surface (`nuphos-tools-mcp.ts`): host-control tools that are not plain REST
@@ -124,19 +126,12 @@ channels, Boxes, connector setup, local Desktop actions (`local_exec`,
 how to reach the rest. The MCP transport itself is described in
 [Backend MCP endpoints](mcp-server.md).
 
-## Runtime catalog and registry
+## Runtime catalog
 
-- `runtime-registry.ts` stores team-registered runtimes in MongoDB. A runtime URL
-  must be `wss://`, or `ws://` on a cluster-internal `*.svc` host. The ACP
-  transport key and the operator (control) key are stored envelope-encrypted;
-  the public view never includes them.
-- `runtime-catalog.ts` lists the runtimes a person can pick: the team's
-  registered runtimes, the person's own local devices (only visible to their
-  owner), and, in local development, one Claude Code and one Codex development
-  runtime configured through the backend config.
-
-How devices and Boxes become runtimes is covered in
-[Devices, Boxes and runtime registry](devices-and-runtimes.md).
+`runtime-catalog.ts` combines development endpoints with the computers available
+to the caller through `local-runtime-catalog.ts`. A server joins as a computer;
+there is no separate team registry of remote URLs and keys. See
+[Devices and Boxes](devices-and-runtimes.md).
 
 ## Moving a conversation to another runtime
 

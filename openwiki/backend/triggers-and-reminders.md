@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Triggers, reminders and webhooks
-description: How Nuphos starts agent turns with nobody in the chat — cron and webhook Triggers bound to a conversation, their BullMQ scheduler, payload filters and flood guard, missed-run detection, and one-time reminders and scheduled tasks with exactly-once delivery semantics.
+description: How Mexerica starts agent turns with nobody in the chat — cron and webhook Triggers bound to a conversation, their BullMQ scheduler, payload filters and flood guard, missed-run detection, and one-time reminders and scheduled tasks with exactly-once delivery semantics.
 tags: [backend, triggers, cron, webhooks, reminders, scheduler]
 verified:
   - by: openwiki/0.9.0

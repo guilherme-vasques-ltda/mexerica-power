@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Backend bootstrap, configuration and observability
-description: How the Nuphos backend starts (telemetry first, Mongo, indexes, migrations, background loops, Bun.serve), how its middleware stack is ordered, the single-source rule for environment variables, structured logging and OpenTelemetry, and the staged graceful shutdown.
+description: How the Mexerica backend starts (telemetry first, Mongo, indexes, migrations, background loops, Bun.serve), how its middleware stack is ordered, the single-source rule for environment variables, structured logging and OpenTelemetry, and the staged graceful shutdown.
 tags: [backend, bootstrap, config, observability, shutdown]
 verified:
   - by: openwiki/0.9.0
@@ -55,7 +55,7 @@ point is `src/index.ts`; the app itself is assembled in `src/index-app.ts`.
 7. Install the queued-turn starter and runtime wake hooks, then start background
    loops: dashboard refresh, trigger scheduler, journal sealer, conversation
    auto-archive, memory retention roll-up, stuck-turn probe, reminder sweeper,
-   runtime metrics sampler, run stall sweeper, bot-import cleanup, free-Box and
+   run stall sweeper, bot-import cleanup, free-Box and
    Box-update sweeps, webhook delivery, runtime hand-off adoption and the
    Discord gateway.
 8. `Bun.serve` on `config.port` with a 120 s idle timeout (Bun's 10 s default

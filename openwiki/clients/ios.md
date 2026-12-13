@@ -1,24 +1,28 @@
 ---
 type: client
 title: iOS app
-description: The Nuphos SwiftUI iOS client — app structure, services (chat streaming, auth, keychain, push, Live Activities, remote desktop), self-hosted endpoint selection with per-token origin pinning, extensions (notifications, share, widgets), test suites and TestFlight release.
+description: The Mexerica SwiftUI iOS client — app structure, services (chat streaming, auth, keychain, push, Live Activities, remote desktop), self-hosted endpoint selection with per-token origin pinning, extensions (notifications, share, widgets), test suites and TestFlight release.
 tags: [ios, swiftui, mobile, client]
 verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-fbe1892c082dc24e373f7a11
+    resource: repo://.github/workflows/ios-ui.yml
+  - id: openwiki-source-af57edfde5ffcf1fb188015a
+    resource: repo://apps/ios/README.md
+  - id: openwiki-source-78f6d62c50ccc007d8366fc2
+    resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
-  - id: openwiki-source-af57edfde5ffcf1fb188015a
-    resource: repo://apps/ios/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # iOS app
 
-`apps/ios` is a SwiftUI client for the Nuphos API, built from
+`apps/ios` is a SwiftUI client for the Mexerica API, built from
 `nuphos-ios.xcodeproj` (Xcode 26.2+). It lets people pick a conversation back up
 away from the desk.
 
@@ -32,7 +36,7 @@ away from the desk.
 | `NuphosWidgets/`               | widgets and the turn Live Activity                                                                                  |
 | `Shared/`                      | code and strings shared across targets (`SessionLink`, `TurnActivityAttributes`, `Localizable.xcstrings`)           |
 | `BotAvatars/`, `ShareSupport/` | assets and helpers                                                                                                  |
-| `tests/`, `UITests/`           | unit tests (~80 files) and UI tests (~70 files)                                                                     |
+| `tests/`, `UITests/`           | unit tests and UI tests                                                                                             |
 
 ## Services
 
@@ -92,9 +96,8 @@ or backend URLs are recorded.
 
 - Unit tests in `tests/` cover account origin pinning, app links, auth sessions,
   analytics, Bot questions and more.
-- UI tests (`nuphos-iosUITests`) take about an hour serially, so they run nightly
-  on `main` and on demand (`.github/workflows/ios-ui.yml`), not on every PR. A
-  failed nightly opens or updates an issue.
+- UI tests live under `UITests/`. Do not assume the inherited nightly workflow runs here.
+
 - `tests/ui-evidence.sh` runs a new UI test against a _before_ and _after_
   checkout and fails unless it fails before the fix and passes after, with a
   control test proving the build launched.
@@ -103,7 +106,4 @@ See [Testing strategy](../testing/testing-strategy.md).
 
 ## Release
 
-`.github/workflows/release-ios.yml` archives, signs with the team's App Store
-Connect API key and uploads to TestFlight; it is dispatched from `main` with an
-`ios-vX.Y.Z` tag matching `apps/ios/package.json`, and the build number is the
-workflow run number. See [Releases](../operations/releases.md).
+The inherited `release-ios.yml` describes the archive and TestFlight steps, not an active release guarantee. See [Releases](../operations/releases.md).

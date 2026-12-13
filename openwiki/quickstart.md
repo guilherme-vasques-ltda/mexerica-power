@@ -9,6 +9,12 @@ verified:
 sources:
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
+  - id: openwiki-source-291d23556f8f34b941c08cb8
+    resource: repo://apps/backend/src/mexerica/projects/schema.ts
+  - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
+    resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
+  - id: openwiki-source-7823bdf9a19b658ecd583028
+    resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -42,12 +48,12 @@ fit and how one turn travels from a client to a runtime and back.
 | find where data lives (Mongo, Redis, S3, secrets, vault)                 | [Data model and persistence](backend/data-model-and-persistence.md)                          |
 | change how a message becomes a turn, queues or streams                   | [Conversations, messages and turns](backend/conversations-and-turns.md)                      |
 | change how the backend talks ACP to runtimes, permissions, runtime moves | [ACP bridge to agent runtimes](backend/acp-runtime-bridge.md)                                |
-| work on devices, Boxes, the reverse tunnel, runtime registry             | [Devices, Boxes and runtime registry](backend/devices-and-runtimes.md)                       |
+| work on devices, Boxes, the reverse tunnel, runtime catalog              | [Devices, Boxes and runtime catalog](backend/devices-and-runtimes.md)                        |
 | work on cron/webhook Triggers or reminders                               | [Triggers, reminders and webhooks](backend/triggers-and-reminders.md)                        |
 | work on memory, skills or standing instructions                          | [Memory, skills and instructions](backend/memory-and-skills.md)                              |
 | work on Bots, channels, mentions                                         | [Bots and channels](backend/bots.md)                                                         |
 | work on connected cloud/SaaS accounts and credentials                    | [Connected accounts, connectors and credentials](backend/integrations-and-credentials.md)    |
-| work on Slack, Discord or Lark                                           | [Slack, Discord and Lark integrations](backend/chat-platform-integrations.md)                |
+| work on Slack, Discord or Lark                                           | [Slack, Discord, Lark and WhatsApp integrations](backend/chat-platform-integrations.md)      |
 | work on `/mcp`, team MCP servers or the MCP proxy                        | [Backend MCP endpoints and team MCP servers](backend/mcp-server.md)                          |
 | understand Desktop's processes, preload and IPC                          | [Desktop Electron architecture](desktop/electron-architecture.md)                            |
 | see how Desktop picks its server (`api-endpoint.ts`) and signs in        | [Desktop backend endpoint selection and sign-in](desktop/api-endpoint-and-sign-in.md)        |
@@ -55,15 +61,17 @@ fit and how one turn travels from a client to a runtime and back.
 | work on Kubernetes, Grafana, dashboards, cloud panes, browser            | [Desktop infrastructure and integration panes](desktop/infrastructure-panes.md)              |
 | work on the local runtime, local exec/browser/Computer Use               | [Desktop local runtime](desktop/local-runtime.md)                                            |
 | change the runtime container, adapters, login programs                   | [Runtime container image and agent adapters](runtime/runtime-image.md)                       |
-| change the Rust ACP gateway, pairing, jobs                               | [OpenAB gateway](runtime/openab-gateway.md)                                                  |
+| change the Rust ACP gateway, console, jobs                               | [OpenAB gateway](runtime/openab-gateway.md)                                                  |
 | work on the iOS app                                                      | [iOS app](clients/ios.md)                                                                    |
 | work on the Android app                                                  | [Android app](clients/android.md)                                                            |
-| work on the `nuphos` CLI or `nuphos agent`                               | [Nuphos CLI](clients/cli.md)                                                                 |
+| work on the `mexerica` CLI or `mexerica agent`                           | [Mexerica CLI](clients/cli.md)                                                               |
 | deploy your own (Compose, Helm, Railway)                                 | [Self-hosting and deployment](operations/self-hosting-deployment.md)                         |
 | cut a release or understand tags and provenance                          | [Releases and distribution](operations/releases.md)                                          |
 | write or run tests, including `bun run e2e`                              | [Testing strategy](testing/testing-strategy.md)                                              |
 
 ## Ground rules worth knowing first
+
+For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexerica/openwiki.md).
 
 - Develop with `bun run dev` from the repository root; never start Desktop on
   its own. Every checkout gets isolated ports, profile and sign-in.
@@ -74,3 +82,13 @@ fit and how one turn travels from a client to a runtime and back.
 - Commits need a DCO sign-off; PR titles follow Semantic Commit Messages.
 - The source code and tests are authoritative; this wiki summarises them and
   cites the files behind each statement.
+
+## Mexerica feature map
+
+Start with [Projects and memory](backend/memory-and-skills.md#projects-and-project-memory),
+[Sessions](backend/bots.md#sessions-and-scheduled-runs), [live cards](desktop/agent-chat-ui.md#live-cards-in-channel-posts),
+[Vault cards](backend/data-model-and-persistence.md#secret-cards-and-masking),
+[WhatsApp](backend/chat-platform-integrations.md#whatsapp-on-the-bots-computer),
+[Auto Mode](backend/conversations-and-turns.md#auto-mode), [Boxes](backend/devices-and-runtimes.md#boxes)
+or [server settings](operations/self-hosting-deployment.md#mexerica-deployment-settings).
+Look under each app's `mexerica/` directory for product-specific behavior.

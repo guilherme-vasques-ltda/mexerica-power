@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7515ac3690daaf65a1c704665ef197ba6a825f0ef379a44b519cff8dad837908",
+  "pageVersion": "sha256:e5109ed20a3c87115264f4641ae2f6553ac37fe253d1112ea6b0060539dc42a8",
   "claims": [
     {
       "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
@@ -17,8 +17,8 @@
       "statement": "The OpenAB workspace consists of openab-core, openab-gateway and openab-mcp, and the `unified` feature compiles all gateway adapters including acp into the root binary.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/Cargo.toml#L1-L56",
-          "version": "repo-lines-v1:sha256:f6f9883d7152b1fbd643edff793d29a93c6940ec17c350218acbd14766d463d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNGUxMDJjODYxZjk5NGQyYWFjZTkxMTRkMzkyZGJjMTYyMTkwZTAwYmU4ZmUzNTdkNDcyMTUwY2E0Mzk2MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3MDU3NmI0NmJjY2Y5YzQyNjZhY2U3NDQzZjAzZDcxMzZiNWFkZDAxNWVmZjI4NDNjOThkMmZkOWQ4NmM2MGEifQ"
+          "resource": "repo://apps/runtime/openab/Cargo.toml",
+          "version": "repo-file-v1:sha256:d443f117fc021b047df446ab31e3d7a2907ea58f05f46575d1b7826830d004e5"
         }
       ]
     },
@@ -68,21 +68,21 @@
     },
     {
       "id": "claim_05a6646615234a7bb35d0cafd553d1d1",
-      "statement": "The runtime console handles first-run setup, password login, pairing codes, bindings, password and public URL changes, with setup open only for a window after process start.",
+      "statement": "The runtime console provides setup, session, password, public URL and binding revocation operations.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs#L1-L10",
-          "version": "repo-lines-v1:sha256:e0022719910b5e85f76b6a818f6e16d52bc911c607b376c33426594930b0fbdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MWM1Y2I0MzRjYWY5NWRiMjM0YzhlOTIwZjQ1OGI2NzQ0NDA5NDJjZDdhMzhjOWQ1YzAzZTAwMTc5ZDExN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYzcxNzJkOGQxM2Y4NjE5MGNmYjBjMDA5ZTQ2YWYxOTQ5MjBlN2I1OWZmNjBiYTVmMmE0MjE4OGJlNDUzMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YmMxNGQ4MjYzZDBhYTNmMzBlN2I0YTM1OTgxZDU3MTUwMTEzMTlkMmFkMTNhN2VjYWQ0YjNlMWZkZTg5YjgifQ"
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs",
+          "version": "repo-file-v1:sha256:8f49c3d60b48cd1097408666fb3c988aeb1439ec3408443ffbbd8eccf63e6e29"
         }
       ]
     },
     {
       "id": "claim_f7f6d9533c4a4c99bc57b886a17a4426",
-      "statement": "Pairing trades a short-lived single-use console code at POST /_openab/pairing/exchange for a binding's transport and control keys, which the holder can check or revoke via /_openab/bindings/self.",
+      "statement": "The CLI accepts join credentials on standard input.",
       "evidence": [
         {
-          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs#L1-L6",
-          "version": "repo-lines-v1:sha256:464eeecaaccc5384ecefe7814600697cae62588a0f4a858dd81693e405e4652c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkzMjE3YzE4NzZiNjBjYjY0ZDRmNTI0OTAwNDJhZWNhYzgzODdhNWUyNjI1M2NkYzI2M2Q4ZjVlNWM2MzhmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U4NjNhMGM1YmM1OWQ5NjYyOTExNzVkYjMxODhjMjc5MzJmMDgxMmQ4YWExMmUxNjFlYmIyNTE0ZTQzMWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVjNGQwNWMwNjE1ODNmNzY5YTQyZGRjZGQ4YmJiNTQzNWMzYTI2ZWQ0YjczYzEwYTc4ZDg1YmM5MDQ3N2I3NyJ9"
+          "resource": "repo://apps/cli/README.md",
+          "version": "repo-file-v1:sha256:236438c0f6273df64bf3558707414becb4716d948a02d841402a87d6124b464e"
         }
       ]
     },
