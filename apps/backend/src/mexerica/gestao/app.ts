@@ -236,9 +236,10 @@ export function createGestaoApp(deps: Deps) {
     const allowed = async (extra: Pick<GestaoAuditEntry, 'target' | 'termHmac'> = {}) => {
       try {
         // Only what the read found: no empty fields in the record.
-        const found = Object.fromEntries(
-          Object.entries(extra).filter(([, value]) => value !== undefined),
-        )
+        const found = {
+          ...(extra.target ? { target: extra.target } : {}),
+          ...(extra.termHmac ? { termHmac: extra.termHmac } : {}),
+        }
 
         await record({ ...base, ...who, ...found, at, correlationId, outcome: 'allowed' })
 
