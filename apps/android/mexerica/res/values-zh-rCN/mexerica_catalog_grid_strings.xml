@@ -49,4 +49,14 @@
     <string name="mexerica_catalog_grid_manage">管理</string>
     <string name="mexerica_catalog_grid_add_another">添加另一个账号</string>
     <string name="mexerica_catalog_grid_search">搜索连接器</string>
+    <string name="mexerica_catalog_grid_social">社交媒体</string>
+    <string name="mexerica_catalog_grid_line_social">社交网络与帖子。</string>
+    <string name="mexerica_catalog_grid_media">视频与媒体</string>
+    <string name="mexerica_catalog_grid_line_media">视频、音频与音乐。</string>
+    <string name="mexerica_catalog_grid_maps">地图与地点</string>
+    <string name="mexerica_catalog_grid_line_maps">地图、地点与天气。</string>
+    <string name="mexerica_catalog_grid_finance">财务</string>
+    <string name="mexerica_catalog_grid_line_finance">支付与会计。</string>
+    <string name="mexerica_catalog_grid_ai">AI 与工具</string>
+    <string name="mexerica_catalog_grid_line_ai">AI 模型与工具。</string>
 </resources>

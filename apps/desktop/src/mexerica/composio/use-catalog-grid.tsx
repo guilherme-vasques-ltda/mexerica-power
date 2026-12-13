@@ -122,9 +122,11 @@ export function useCatalogGrid({
       !nativeKeyOf(toolkit, notReady) &&
       matches(`${serviceName} ${toolkit}`),
   )
-  const filed = (service: Omit<Service, 'category'>): Service => ({
+  const filed = (
+    service: Omit<Service, 'category'> & { category?: PluginCategoryId },
+  ): Service => ({
     ...service,
-    category: categoryOf(service.slug),
+    category: categoryOf(service.slug, service.category),
   })
   const services: Service[] = enabled
     ? [
