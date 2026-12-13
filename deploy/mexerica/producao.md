@@ -212,6 +212,8 @@ A entrada privada da gestão (MEP-557) só liga com estas condições, nesta ord
 
 Desligar: `MEXERICA_GESTAO_ENABLED=false` e reinicie o backend. A lista de operadores e a trilha continuam guardadas.
 
+**Condição antes de crescer:** os nonces do canal ficam na memória do backend, o que só vale com **uma réplica** e com a gestão **só de consulta**. Antes da segunda réplica ou da primeira ação que escreve, o nonce passa a ser gravado no Redis (`SET NX PX 120000`), e o pedido é recusado quando o Redis estiver fora.
+
 ## WhatsApp no computador do bot (modo host)
 
 O número do WhatsApp conecta no computador do Bot, nunca no servidor: a ponte é um componente que o Mexerica Desktop baixa e confere pelo hash fixado no app. O runtime do servidor não abre a ponte (`MEXERICA_WHATSAPP_BRIDGE=off` na imagem).

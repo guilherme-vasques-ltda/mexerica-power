@@ -158,4 +158,24 @@ describe('signed channel', () => {
     expect(nonces.take('c'.repeat(22), NOW + 121_000)).toBe(true)
     expect(nonces.take('a'.repeat(22), NOW + 121_000)).toBe(true)
   })
+
+  test("the shared vector: the panel's Worker signs exactly this (contract v1, both sides)", () => {
+    const key = Buffer.from(
+      '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff',
+      'hex',
+    )
+    const fields = {
+      method: 'POST',
+      target: '/v1/session/verify',
+      timestamp: '4077000000000',
+      nonce: 'AAAAAAAAAAAAAAAAAAAAAA',
+      bodyHash: EMPTY_BODY_HASH,
+      session: 'S'.repeat(43),
+      clientIp: '203.0.113.7',
+    }
+
+    expect(signChannel(key, channelText(fields))).toBe(
+      'a7c4e7a7265ef5f5a64ddb3e4bfb888dac9e01230a184eda483ed967af970bf3',
+    )
+  })
 })

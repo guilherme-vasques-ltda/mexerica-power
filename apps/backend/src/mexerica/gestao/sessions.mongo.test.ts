@@ -5,8 +5,8 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { findActiveOperator, gestaoOperators } from './operators'
 import { runGestaoCommand } from './operator-command'
+import { findActiveOperator, gestaoOperators } from './operators'
 import {
   SESSION_IDLE_MS,
   SESSION_MAX_MS,

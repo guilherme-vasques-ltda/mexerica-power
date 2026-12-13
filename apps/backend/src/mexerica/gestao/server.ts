@@ -10,8 +10,11 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
   const settings = config.mexericaGestao
 
   if (!settings.enabled) return
-  if (!settings.listenHost) {
-    logEvent('error', 'gestao.server.not_started', { reason: 'listen-host-missing' })
+  if (!settings.listenHost || !settings.entry) {
+    // On but not ready: no address of its own, or no valid origin and channel key.
+    logEvent('error', 'gestao.server.not_started', {
+      reason: settings.listenHost ? 'origin-or-key-missing' : 'listen-host-missing',
+    })
 
     return
   }
@@ -25,10 +28,7 @@ export function startGestaoServer(listen: { idleTimeout?: number } = {}) {
       fetch: (req) => app.fetch(req),
     })
 
-    logEvent('info', 'gestao.server.listening', {
-      port: server.port,
-      entry_configured: settings.entry !== null,
-    })
+    logEvent('info', 'gestao.server.listening', { port: server.port })
 
     return server
   } catch (error) {

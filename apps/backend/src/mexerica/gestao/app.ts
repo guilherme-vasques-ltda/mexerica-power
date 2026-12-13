@@ -9,7 +9,7 @@ import { logError } from '@/lib/observability'
 
 import { recordGestaoEntry } from './audit'
 import { authorizeGestao } from './authorize'
-import { bodyMatches, NonceMemory, verifyChannel } from './channel'
+import { bodyMatches, EMPTY_BODY_HASH, NonceMemory, verifyChannel } from './channel'
 import { gestaoMe } from './contract'
 import { endGestaoSession } from './sessions'
 
@@ -116,11 +116,15 @@ export function createGestaoApp(deps: Deps) {
   app.all('*', async (c) => {
     const settings = deps.settings()
     const url = new URL(c.req.url)
+    // The target exactly as received: what the Worker signed. One that parsing would change
+    // (dot segments, an encoded slash and the like) is refused rather than signed differently.
+    const scheme = c.req.url.indexOf('//')
+    const raw = scheme === -1 ? '' : c.req.url.slice(c.req.url.indexOf('/', scheme + 2))
     const channel = settings
       ? verifyChannel(
           {
             method: c.req.method,
-            target: url.pathname + url.search,
+            target: raw,
             header: (n) => c.req.header(n),
           },
           settings.channelKeys,
@@ -134,9 +138,16 @@ export function createGestaoApp(deps: Deps) {
 
       return c.json({ error: { code: 'not_found' } }, 404)
     }
-    const operation = url.search ? undefined : operations[`${c.req.method} ${url.pathname}`]
+    const exact = raw === url.pathname && !url.search
+    const operation = exact ? operations[`${c.req.method} ${url.pathname}`] : undefined
 
     if (!operation) return c.json({ error: { code: 'not_found' } }, 404)
+    // A read carries no body: the signed hash must be the empty one, and nothing may follow.
+    if (
+      c.req.method === 'GET' &&
+      (channel.bodyHash !== EMPTY_BODY_HASH || Number(c.req.header('Content-Length') ?? '0') !== 0)
+    )
+      return c.json({ error: { code: 'bad_request' } }, 400)
     if (c.req.method !== 'GET') {
       const type = c.req.header('Content-Type') ?? ''
       const length = Number(c.req.header('Content-Length') ?? '0')
