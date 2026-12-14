@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nearestBot } from '../../lib/nearestBot.ts'
 
 import { nestItems } from './nest-items.ts'
@@ -84,6 +85,7 @@ export function withChatSections(
         description: undefined,
         ...(owner && {
           botNested: true,
+          botOrigin: owner.label,
           task: true,
           // The Bot's one dot is its own messages, folded or not: its Tasks carry no unread.
           unread: false,
