@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:00ba46336c8c68db0fa710050ab17f0fee23128f468a647beca2bad8e79b0f15",
+  "pageVersion": "sha256:c8340cfb1f225adb4339046ddba4adf5ff783ce433bfe1076c141f1f4602f712",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -103,6 +103,24 @@
         {
           "resource": "repo://apps/runtime/test/mexerica-opencode-shell.test.mjs",
           "version": "repo-file-v1:sha256:665f517c15453d5b4d7313c3c638daecfbd9400f65c2a4bf90a73e6049acd959"
+        }
+      ]
+    },
+    {
+      "id": "claim_48a39f2c80fbebdbd62597ed22460b",
+      "statement": "The built-in private network SSH skill derives a short, per-session daemon socket path independent of the length of the session home directory.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh",
+          "version": "repo-file-v1:sha256:2148f73df8fd02140944c53b9bee1f0e563d2382ea9de9c235daf1400b133e38"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh",
+          "version": "repo-file-v1:sha256:b368dd3f70418c4f1def45669f797eda89f1366628270cc290510a016fccfab9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh",
+          "version": "repo-file-v1:sha256:2cef6e1d9f82808f32bceed508fb47fca21c396cbec7c48a50a65308307462df"
         }
       ]
     }
