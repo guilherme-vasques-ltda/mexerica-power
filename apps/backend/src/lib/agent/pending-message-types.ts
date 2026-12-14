@@ -19,6 +19,8 @@ export type QueuedChatTurn = {
   diagramId?: string
   currentUrl?: string | null
   credentialAccess?: AgentCredentialAccess
+  /** Mexerica: recorded by the server when the send came from a signed-in app (owner-typed.ts). */
+  signedIn?: true
 }
 
 export type PendingUserMessage = {

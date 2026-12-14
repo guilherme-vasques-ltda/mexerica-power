@@ -65,3 +65,26 @@ export async function insertedUnsigned(sessionId: string) {
     { $unset: { 'claudeCodePreviewContext.ownerRequestId': '' } },
   )
 }
+
+type Request = { get: (key: 'sessionId' | 'cliToken' | 'agentRun') => unknown }
+
+/** Whether a request comes from a signed-in app, not from a CLI token, an agent token or a run. */
+export const fromSignedInApp = (c: Request) =>
+  Boolean(c.get('sessionId')) && !c.get('cliToken') && !c.get('agentRun')
+
+/**
+ * The proof a waiting send carries that it came from a signed-in app: recorded by the server when
+ * the send is taken, never read from the client. A waiting message without it (one queued before
+ * this proof existed, or sent with a token) is of uncertain origin.
+ */
+export const withSessionProof = <T extends object>(
+  c: Request,
+  context: T,
+): T & { signedIn?: true } => (fromSignedInApp(c) ? { ...context, signedIn: true } : context)
+
+/**
+ * Whether text going into a running turn leaves its stamp in place: typed now in the signed-in app
+ * and, when it is a waiting message pushed in, one that carries its own proof.
+ */
+export const keepsOwnerRequest = (c: Request, waiting: { chat?: { signedIn?: true } } | null) =>
+  fromSignedInApp(c) && (!waiting || waiting.chat?.signedIn === true)

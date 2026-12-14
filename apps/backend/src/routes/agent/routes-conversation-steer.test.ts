@@ -197,3 +197,25 @@ test('text the owner types in the signed-in app is steered in with the stamp kep
   expect((await steer({ text: 'e inclua o resumo' })).status).toBe(200)
   expect(unstamped).toEqual([])
 })
+
+test('a waiting send without proof of an app session, pushed in by the signed-in owner, takes the stamp away and still goes in', async () => {
+  signedIn = true
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: {} }]
+  expect((await steer({ text: 'envie o relatório', queuedId: 'q1' })).status).toBe(200)
+  expect(removed).toEqual(['q1'])
+  expect(unstamped).toHaveLength(1)
+})
+
+test('a waiting send the server recorded as typed in the signed-in app is pushed in with the stamp kept', async () => {
+  signedIn = true
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
+  expect((await steer({ text: 'e inclua o resumo', queuedId: 'q1' })).status).toBe(200)
+  expect(removed).toEqual(['q1'])
+  expect(unstamped).toEqual([])
+})
+
+test('proof on a waiting send does not help a request that has no app session itself', async () => {
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
+  expect((await steer({ text: 'e inclua o resumo', queuedId: 'q1' })).status).toBe(200)
+  expect(unstamped).toHaveLength(1)
+})
