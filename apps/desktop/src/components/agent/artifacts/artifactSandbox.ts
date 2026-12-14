@@ -74,7 +74,7 @@ export const TRUSTED_TYPES_DEFAULT =
   'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}'
 
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
-export function artifactBootstrap(channel: string): string {
+export function artifactBootstrap(channel: string, nonce = ''): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
   const script = `(function(){
 ${TRUSTED_TYPES_DEFAULT}
@@ -107,6 +107,8 @@ try{parent.postMessage({nuphosArtifact:channel,type:'click',message:JSON.stringi
 },true);
 })();`
 
+  if (nonce) return `<script nonce="${nonce}">${script}</script>`
+
   return `<base target="_blank"><script>${script}</script>`
 }
 
@@ -137,7 +139,7 @@ export function withArtifactHead(html: string, head: string): string {
  * The policy, then a script that takes WebRTC away (no policy covers it) and
  * reports each load the policy blocks, so the page can be fixed to carry it inline.
  */
-function artifactLockdown(channel: string): string {
+function artifactLockdown(channel: string, nonce: string): string {
   const script = `(function(){
 var channel=${JSON.stringify(channel)};
 ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
@@ -152,16 +154,60 @@ event.preventDefault();open(link.href)});
 window.open=function(url){try{open(new URL(String(url)).href)}catch(e){}return null};
 })();`
 
+  const policy = nonce
+    ? [
+        "default-src 'none'",
+        `script-src 'nonce-${nonce}'`,
+        "style-src 'unsafe-inline'",
+        'img-src data: blob:',
+        'font-src data:',
+        'media-src data: blob:',
+        "connect-src 'none'",
+        "form-action 'none'",
+        "frame-src 'none'",
+        "base-uri 'none'",
+        "require-trusted-types-for 'script'",
+      ].join('; ')
+    : ARTIFACT_POLICY
+
   return (
     '<meta http-equiv="x-dns-prefetch-control" content="off">' +
-    `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_POLICY}">` +
-    `<script>${script}</script>`
+    `<meta http-equiv="Content-Security-Policy" content="${policy}">` +
+    (nonce ? `<script nonce="${nonce}">${script}</script>` : `<script>${script}</script>`)
   )
 }
 
-/** The artifact's markup with the policy and the bootstrap ahead of everything it loads. */
-export function artifactSrcDoc(html: string, channel: string): string {
-  return withArtifactHead(html, artifactLockdown(channel) + artifactBootstrap(channel))
+// Inert parsing keeps refresh redirects and explicit link destinations out of
+// the simulator. The bootstrap still reports data-goto and button clicks.
+export function simulationHtml(html: string, doc: Document) {
+  const template = doc.createElement('template')
+
+  template.innerHTML = html
+  for (const element of template.content.querySelectorAll(
+    'meta,base,link,script,iframe,object,embed,animate,set',
+  ))
+    element.remove()
+  for (const link of template.content.querySelectorAll('a,area')) {
+    if (link.hasAttribute('href') || link.hasAttribute('xlink:href')) {
+      link.setAttribute('href', '#')
+      link.removeAttribute('xlink:href')
+    }
+    link.removeAttribute('target')
+    link.removeAttribute('ping')
+    link.removeAttribute('download')
+  }
+
+  return template.innerHTML
+}
+
+/** The artifact's markup with the bootstrap ahead of everything it loads. */
+export function artifactSrcDoc(html: string, channel: string, simulation = false): string {
+  const nonce = simulation ? crypto.randomUUID().replaceAll('-', '') : ''
+
+  return withArtifactHead(
+    html,
+    artifactLockdown(channel, nonce) + artifactBootstrap(channel, nonce),
+  )
 }
 
 export function readArtifactFrameMessage(

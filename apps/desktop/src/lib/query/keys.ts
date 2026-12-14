@@ -7,6 +7,8 @@ export const queryKeys = {
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  architectureDiagrams: (teamId: string) =>
+    [...queryKeys.team(teamId), 'architecture-diagrams'] as const,
   wikiSearch: (teamId: string, userId: string, query: string) =>
     [...queryKeys.team(teamId), 'drive', userId, 'list', true, query] as const,
   wikiSnapshot: (teamId: string, userId: string, id: string) =>

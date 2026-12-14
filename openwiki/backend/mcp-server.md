@@ -5,7 +5,7 @@ description: The Model Context Protocol surfaces of the Mexerica backend — the
 tags: [backend, mcp, oauth, security, tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-14T21:54:51.560Z
 sources:
   - id: openwiki-source-360f9471cb49ab237fa38b81
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt
@@ -83,6 +83,16 @@ sources:
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
+  - id: openwiki-source-4c1e4657da87983d14ccbf66
+    resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
+  - id: openwiki-source-b032eb6b17d1658ed51ab32c
+    resource: repo://apps/backend/src/mexerica/connector-diagnostics.ts
+  - id: openwiki-source-9405e124b7ea0eceea3f95ac
+    resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-481e0761aa4fa34e6fbfe80c
+    resource: repo://apps/backend/src/mexerica/composio-team-reconnect.ts
+  - id: openwiki-source-fb41877efabade6601faa6be
+    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -167,6 +177,12 @@ Ambiguous matches are not guessed. If the server is not selected, use the
 connection card. A provider authorization challenge requires sign-in, not
 another selection. The check revalidates access before each request.
 
+An authorized Desktop retest addresses the already registered server by id. The
+private-chat check rejects private DNS answers even on deployments that permit
+private proxy routes. It bounds negotiation to five seconds and returns a localized
+diagnosis, not the destination, raw provider errors or tool output. Retesting lists
+tools without calling them and does not start the experimental MCP login.
+
 Selecting a server through the card also works with **All credentials**.
 The conversation keeps its explicit list through session assembly and proxy
 access; other available servers are not added automatically.
@@ -180,6 +196,14 @@ A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
   never returns them.
 - Names match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` so they are safe for tool
   namespacing in ACP and agent CLIs.
+
+For a registered MCP server, a single ordinary tools/call transports an upstream
+failure as a sanitized tool error. HTTP codes remain in the diagnosis; the
+tool-error response does not echo the upstream body. JSON and streamable HTTP error
+replies are handled without repeating the action. Discovery and experimental login
+are not changed. For an expired shared Mexerica Plugins account, only an
+administrator can select a team connection to reconnect. The repaired connection
+keeps its id, but members and bot grants are not restored automatically.
 
 ### Attaching them to a conversation
 

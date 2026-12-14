@@ -103,3 +103,18 @@ test('cluster-scoped custom resources ignore the browsing namespace filter', () 
 test('rejects inherited object keys as Kubernetes providers', () => {
   assert.equal(parseAtlasLink(`${BASE}/toString/account/region/cluster/overview`), null)
 })
+
+test('team maps and screens use native references only on the app origin', () => {
+  const teamId = 'a'.repeat(24)
+  const id = 'b'.repeat(24)
+
+  for (const [path, type] of [
+    ['designs', 'design'],
+    ['architecture', 'map'],
+  ]) {
+    const link = `https://web.mexerica.app/teams/${teamId}/${path}/${id}`
+
+    assert.deepEqual(parseAtlasLink(link), { type, teamId, id })
+    assert.equal(parseAtlasLink(link.replace('web.mexerica.app', 'invalid.test')), null)
+  }
+})

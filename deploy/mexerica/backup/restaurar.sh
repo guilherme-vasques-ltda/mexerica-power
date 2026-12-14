@@ -137,6 +137,49 @@ passo() {
   log "passo $PASSO"
 }
 
+processar_volume() {
+  local pacote=$1 imagem=$2 volume=${3:-}
+  local destino=(--pull=never --read-only --tmpfs "/tmp:rw,noexec,nosuid,nodev,size=32m")
+  [ -z "$volume" ] || destino=(-v "$volume:/destino")
+  docker run --rm "${SEM_REGISTRO[@]}" --network none "${destino[@]}" \
+    -v "$pacote:/restauracao:ro" --entrypoint bash "$imagem" -euo pipefail -c '
+      export LC_ALL=C
+      export TMPDIR=/tmp
+      arquivo=/restauracao/arquivos.tar.gz
+      lista=/restauracao/arquivos.sha256
+      [ -f "$lista" ]
+      [ ! -s "$lista" ] || [ "$(tail -c 1 "$lista" | wc -l)" -eq 1 ]
+      temporario=$(mktemp -d)
+      sort -S 4M "$lista" >"$temporario/esperado"
+      if [ -n "$1" ]; then
+        find /destino -mindepth 1 -delete
+        tar -C /destino -xzpf "$arquivo"
+        cd /destino
+        find . -type f -print0 | xargs -0r sha256sum | sort -S 4M >"$temporario/real"
+      else
+        gzip -t "$arquivo"
+        somar_entrada() {
+          local nome=$TAR_FILENAME soma prefixo="" quebra retorno
+          soma=$(sha256sum)
+          printf -v quebra "\n"
+          printf -v retorno "\r"
+          if [[ $nome == *\\* || $nome == *"$quebra"* || $nome == *"$retorno"* ]]; then
+            prefixo="\\"
+            nome=${nome//\\/\\\\}
+            nome=${nome//"$quebra"/\\n}
+            nome=${nome//"$retorno"/\\r}
+          fi
+          printf "%s%s  %s\n" "$prefixo" "${soma%% *}" "$nome"
+        }
+        SOMAR_ENTRADA=$(declare -f somar_entrada)
+        export SOMAR_ENTRADA
+        tar -xzf "$arquivo" --to-command="bash -euc \"\$SOMAR_ENTRADA; somar_entrada\"" |
+          sort -S 4M >"$temporario/real"
+      fi
+      cmp -s "$temporario/real" "$temporario/esperado"
+    ' -- "$volume" </dev/null
+}
+
 # --- Conferencias. Nada fora da pasta de trabalho muda ate o APAGAR. ---
 
 ARQUIVO=$PASTA/backup.tar.age
@@ -170,7 +213,10 @@ rm -f "$PASTA/backup.tar"
 diff <(cd "$C" && find . -type f ! -path ./SOMAS.sha256 | sort) <(sed 's/^[0-9a-f]\{64\}  //' "$C/SOMAS.sha256" | sort) >/dev/null ||
   falha 4 "a lista de somas nao cobre exatamente os arquivos do backup"
 (cd "$C" && sha256sum --quiet -c SOMAS.sha256) || falha 4 "as somas de verificacao do backup nao conferem"
-{ [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/configuracao/env" ]; } ||
+SOMAS_VOLUMES=$(grep -E '^[0-9a-f]{64}  \./(arquivos|arquivos-bots|arquivos-cofre)/arquivos\.(tar\.gz|sha256)$' "$C/SOMAS.sha256") ||
+  falha 4 "o backup nao tem somas dos volumes"
+{ [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/banco/contagem.txt" ] &&
+  [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/arquivos/arquivos.sha256" ] && [ -f "$C/configuracao/env" ]; } ||
   falha 4 "o backup esta incompleto"
 conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
 BOTS_NO_BACKUP=0
@@ -316,6 +362,14 @@ else
     log "AVISO: este backup e de antes de os arquivos do Cofre entrarem no backup; o volume $VOLUME_COFRE fica como esta"
   VOLUME_COFRE=""
 fi
+docker image inspect "$IMAGEM_MONGO_HOJE" >/dev/null 2>&1 ||
+  falha 6 "a imagem do mongo nao esta disponivel localmente; obtenha a imagem da receita antes de restaurar. Nada foi alterado"
+processar_volume "$C/arquivos" "$IMAGEM_MONGO_HOJE" ||
+  falha 4 "a copia dos arquivos do rustfs nao confere com a lista de somas; nada foi alterado"
+[ "$BOTS_NO_BACKUP" = 0 ] || processar_volume "$C/arquivos-bots" "$IMAGEM_MONGO_HOJE" ||
+  falha 4 "a copia dos arquivos dos bots nao confere com a lista de somas; nada foi alterado"
+[ "$COFRE_NO_BACKUP" = 0 ] || processar_volume "$C/arquivos-cofre" "$IMAGEM_MONGO_HOJE" ||
+  falha 4 "a copia dos arquivos do Cofre nao confere com a lista de somas; nada foi alterado"
 lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda os arquivos; nada foi alterado"
 if [ "$ENSAIO" = 1 ] && [ "${#LOJAS_FORA[@]}" -gt 0 ]; then
   falha 2 "--ensaio: a receita final ainda manda ${LOJAS_FORA[*]} para fora do RustFS da pilha (o endereco vem do override ou da configuracao, nao do backup). Ajuste para http://rustfs:9000 e rode de novo. Nada foi alterado"
@@ -448,12 +502,11 @@ IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
   [ "$(volume_em "$MONGO" /data/configdb)" = "$VOLUME_BANCO_CONFIG" ]; } ||
   falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
+(cd "$C" && sha256sum --quiet --strict -c <<<"$SOMAS_VOLUMES") ||
+  falha 7 "as copias dos volumes mudaram depois da conferencia; nenhum volume foi apagado"
+
 passo 4 "arquivos"
-docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
-  set -e
-  find /destino -mindepth 1 -delete
-  gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
-  cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+processar_volume "$C/arquivos" "$IMAGEM_MONGO" "$VOLUME_ARQUIVOS" ||
   falha 7 "nao consegui gravar ou conferir os arquivos"
 log "arquivos gravados e conferidos: $(wc -l <"$C/arquivos/arquivos.sha256")"
 if [ -n "$VOLUME_BOTS" ]; then
@@ -463,11 +516,7 @@ if [ -n "$VOLUME_BOTS" ]; then
     docker volume create --label "com.docker.compose.project=$PROJETO" \
       --label "com.docker.compose.volume=$CHAVE_VOLUME_BOTS" "$VOLUME_BOTS" >/dev/null </dev/null ||
     falha 7 "nao consegui criar o volume $VOLUME_BOTS dos arquivos dos bots"
-  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_BOTS:/destino" -v "$C/arquivos-bots:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
-    set -e
-    find /destino -mindepth 1 -delete
-    gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
-    cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+  processar_volume "$C/arquivos-bots" "$IMAGEM_MONGO" "$VOLUME_BOTS" ||
     falha 7 "nao consegui gravar ou conferir os arquivos dos bots"
   log "arquivos dos bots gravados e conferidos: $(wc -l <"$C/arquivos-bots/arquivos.sha256")"
 fi
@@ -478,11 +527,7 @@ if [ -n "$VOLUME_COFRE" ]; then
     falha 7 "nao consegui criar o volume $VOLUME_COFRE dos arquivos do Cofre"
   # O tar como root guarda e devolve dono e permissao de cada arquivo (o usuario do
   # backend, que grava ali), e a pasta de cima fica com o dono que tinha no backup.
-  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_COFRE:/destino" -v "$C/arquivos-cofre:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
-    set -e
-    find /destino -mindepth 1 -delete
-    gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
-    cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+  processar_volume "$C/arquivos-cofre" "$IMAGEM_MONGO" "$VOLUME_COFRE" ||
     falha 7 "nao consegui gravar ou conferir os arquivos do Cofre"
   log "arquivos do Cofre gravados e conferidos: $(wc -l <"$C/arquivos-cofre/arquivos.sha256")"
 fi

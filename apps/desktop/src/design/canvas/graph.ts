@@ -1,7 +1,7 @@
 import { MarkerType } from '@xyflow/react'
 
-import { boxOf } from './helpers'
 import { NODE_TYPE_OF } from './flowTypes'
+import { boxOf } from './helpers'
 
 import type { DesignLink, DesignObject, DesignPage } from '../schema'
 import type { Edge, Node } from '@xyflow/react'
@@ -25,7 +25,7 @@ export function toFlowNode(o: DesignObject, selectedIds: ReadonlySet<string>): N
   const selected = selectedIds.has(o.id)
   const hit = cache.get(o)
 
-  if (hit && hit.selected === selected) return hit.node
+  if (hit?.selected === selected) return hit.node
   const node = buildNode(o, selected)
 
   cache.set(o, { selected, node })
@@ -62,7 +62,31 @@ export function buildFlowEdges(
   page: DesignPage,
   onLabelChange: (linkId: string, label: string) => void,
 ): Edge[] {
-  return page.links.map((l) => toFlowEdge(l, onLabelChange))
+  const frames = new Map(page.objects.filter((o) => o.type === 'frame').map((o) => [o.id, o]))
+
+  return page.links.map((link) => {
+    const edge = toFlowEdge(link, onLabelChange)
+    const from = frames.get(link.source)
+    const to = frames.get(link.target)
+
+    if (!from || !to) return edge
+    const dx = to.x + to.width / 2 - from.x - from.width / 2
+    const dy = to.y + to.height / 2 - from.y - from.height / 2
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      return {
+        ...edge,
+        sourceHandle: dx >= 0 ? 'right' : 'left',
+        targetHandle: dx >= 0 ? 'left' : 'right',
+      }
+    }
+
+    return {
+      ...edge,
+      sourceHandle: dy >= 0 ? 'bottom' : 'top',
+      targetHandle: dy >= 0 ? 'top' : 'bottom',
+    }
+  })
 }
 
 export function toFlowEdge(

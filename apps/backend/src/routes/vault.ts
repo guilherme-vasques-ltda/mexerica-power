@@ -30,6 +30,8 @@ import {
 } from '@/mexerica/engine/box-vault-access'
 import { afterRemoval, tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import { vaultApprovalRoutes } from '@/mexerica/vault-approval/routes'
+import { refuseRetiredWrites } from '@/mexerica/vault-restart/generation'
+import { vaultRestartRoutes } from '@/mexerica/vault-restart/routes'
 import { requireAuth } from '@/middleware/auth'
 import { liveDevice } from '@/routes/agent/router'
 
@@ -125,6 +127,8 @@ export async function listComputerItems(
 }
 
 vaultRoutes.use('*', denyRestrictedBoxVault, requireAuth)
+vaultRoutes.use('*', refuseRetiredWrites)
+vaultRoutes.route('/restart', vaultRestartRoutes())
 
 const base64 = (max: number) =>
   z

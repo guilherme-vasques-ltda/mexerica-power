@@ -1,7 +1,4 @@
-// The server queue is a session's only queue. Every new message from any
-// client runs now when the session is free, or waits in the queue behind
-// whatever arrived first, human or agent. The release that frees the session
-// starts the next one (startQueuedTurn).
+// All clients share the session queue. Releasing the active turn starts the next one.
 import { randomUUID } from 'node:crypto'
 
 import { agentMessages } from '@/lib/agent/db'
@@ -54,6 +51,7 @@ export function queuedChatContext(
   body: Pick<AgentChatBody, 'clientCapabilities' | 'decisionReplyTo'>,
   kubeContext: string | undefined,
 ): QueueableChat['context'] {
+  const canvasContext = c.req.header('X-Atlas-Canvas')
   const diagramId = c.req.header('X-Atlas-Diagram-Id')?.trim()
   const capabilities = body.clientCapabilities
   const decisionReplyTo = decisionReplyOf(body)
@@ -66,6 +64,7 @@ export function queuedChatContext(
     currentUrl:
       c.req.header('X-Atlas-Url') ?? c.req.header('referer') ?? c.req.header('origin') ?? null,
     ...(kubeContext ? { kubeContext } : {}),
+    ...(canvasContext ? { canvasContext } : {}),
     ...(diagramId ? { diagramId } : {}),
   }
 }
@@ -249,6 +248,7 @@ export async function launchQueuedChatTurn(
     localToolsEnabled: chat.localTools,
     secretCardEnabled: chat.secretCard,
     kubeContext: chat.kubeContext,
+    canvasContext: chat.canvasContext,
     diagramId: chat.diagramId,
     isInApp: true,
     agentOrigin: 'user',

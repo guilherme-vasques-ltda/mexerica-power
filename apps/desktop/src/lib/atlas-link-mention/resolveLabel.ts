@@ -15,6 +15,8 @@ export async function resolveMentionLabel(
   target: MentionTarget,
   cacheKey: string,
 ): Promise<string | null> {
+  // Check access again on each open. Do not retain team document titles across users.
+  if (target.type === 'map' || target.type === 'design') return doResolve(target)
   const cached = labelCache.get(cacheKey)
 
   if (cached) return cached
@@ -133,6 +135,13 @@ async function doResolve(target: MentionTarget): Promise<string | null> {
 
         return found?.name || null
       }
+      case 'map':
+        return (
+          (await api.archListDiagrams(target.teamId)).diagrams.find((d) => d.id === target.id)
+            ?.name ?? null
+        )
+      case 'design':
+        return (await api.designsList(target.teamId)).find((d) => d.id === target.id)?.name ?? null
       case 'plan': {
         const plan = await api.agentGetPlan(target.planId, target.teamId)
         const num = typeof plan.number === 'number' ? `#${String(plan.number)}` : ''

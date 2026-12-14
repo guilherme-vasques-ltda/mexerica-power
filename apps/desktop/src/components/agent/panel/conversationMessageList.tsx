@@ -281,11 +281,11 @@ function MessageList({
 
 /** The transcript; each choice card reads its answer from the replies after it. */
 export function ConversationMessageList(props: Parameters<typeof MessageList>[0]) {
-  const { teamId } = props
+  const { teamId, isTeamAdmin } = props
   const { sessionId, title: name } = props.tab
   const conversation = useMemo(
-    () => (teamId && sessionId ? { teamId, sessionId, name } : null),
-    [teamId, sessionId, name],
+    () => (teamId && sessionId ? { teamId, sessionId, name, isTeamAdmin } : null),
+    [teamId, sessionId, name, isTeamAdmin],
   )
 
   return (
