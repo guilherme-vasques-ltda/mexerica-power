@@ -122,11 +122,32 @@ describe('Capy captain chat', () => {
     expect(short.calls.at(-1)?.url).toBe(`/threads/${C}/messages?limit=100&after=${cursor(1)}`)
   })
 
-  test('older and newer pages follow the cursors given', async () => {
+  test('a service that always hands a cursor back still shows the conversation, never an empty one', async () => {
+    const h = harness(
+      captain(),
+      {
+        items: [message('m1', 'user', 'Hi', 'Ana'), message('m2', 'assistant', 'Hello')],
+        cursor: cursor(2),
+        beforeCursor: null,
+      },
+      { items: [], cursor: cursor(2), beforeCursor: cursor(1) },
+    )
+    const page = await h.captainMessages!(target, token, C)
+
+    expect(page.messages.map((m) => m.text)).toEqual(['Hi', 'Hello'])
+    expect(page.partial).toBeUndefined()
+    expect(page.newer).toBe(cursor(2))
+    const spent: string[] = []
+    const counted = harness(captain(), { items: [], cursor: null, beforeCursor: null })
+
+    await counted.captainMessages!(target, token, C, { spend: () => spent.push('x') })
+    expect(spent).toHaveLength(2)
+  })
+
+  test('older and newer pages follow the cursors given; the captain is checked once a minute', async () => {
     const h = harness(
       captain(),
       { items: [], cursor: cursor(5), beforeCursor: cursor(2) },
-      captain(),
       { items: [], cursor: null, beforeCursor: null },
     )
 
@@ -137,7 +158,6 @@ describe('Capy captain chat', () => {
     expect(h.calls.map((c) => c.url)).toEqual([
       `/captains/${C}`,
       `/threads/${C}/messages?limit=100&before=${cursor(3)}`,
-      `/captains/${C}`,
       `/threads/${C}/messages?limit=100&after=${cursor(4)}`,
     ])
   })
@@ -157,7 +177,7 @@ describe('Capy captain chat', () => {
   })
 
   test('sending steers with the person’s key for that message; stopping interrupts', async () => {
-    const h = harness(captain(), { id: 'msg', deduped: true }, captain(), { id: 'x' })
+    const h = harness(captain(), { id: 'msg', deduped: true }, { id: 'x' })
 
     expect(await h.captainSend!(target, token, C, 'Go ahead', 'key-0123456789abcdef')).toEqual({
       deduped: true,

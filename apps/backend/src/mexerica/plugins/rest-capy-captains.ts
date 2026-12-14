@@ -1,5 +1,7 @@
 // The person's own conversation with a Capy captain of the linked project (MEP-625): its captains,
 // a page of messages either way, a text sent without interrupting, and a stop. Text only.
+import { createHash } from 'node:crypto'
+
 import { z } from 'zod'
 
 import { block, line } from './redact'
@@ -10,6 +12,7 @@ import type { ApiRequest } from './rest-shared'
 
 const PAGE = 100
 const WALK = 10
+const OWN = 60_000
 const owned = z.string().max(2000)
 
 export const chatCursor = z.string().regex(/^[0-9A-Za-z_-]{13,26}$/u)
@@ -94,10 +97,22 @@ function messages(page: Transcript, token: string): ChatMessage[] {
 export function capyCaptains(
   request: ApiRequest,
 ): Required<Pick<Adapter, 'captains' | 'captainMessages' | 'captainSend' | 'captainStop'>> {
+  // A captain once found in the project is trusted for a minute per key, not asked on every page.
+  const checked = new Map<string, number>()
+
   /** A captain of exactly this project, or nothing at all. */
-  async function own(target: Target, token: string, captainId: string) {
+  async function own(target: Target, token: string, captainId: string, spend: () => void) {
     validate(target, 'capy')
     if (!id.safeParse(captainId).success) throw new Error('Destino divergente.')
+    const key = JSON.stringify([
+      createHash('sha256').update(token).digest('hex'),
+      target.project,
+      captainId,
+    ])
+    const at = checked.get(key)
+
+    if (at && Date.now() - at < OWN) return
+    spend()
     const raw = parse(
       captain,
       await request('capy', token, `/captains/${encodeURIComponent(captainId)}`),
@@ -105,9 +120,13 @@ export function capyCaptains(
 
     if (raw.id !== captainId || raw.projectId !== target.project || raw.archived)
       throw new Error('Destino divergente.')
+    if (checked.size >= 500) checked.delete(checked.keys().next().value!)
+    checked.set(key, Date.now())
   }
-  const page = async (token: string, captainId: string, query: string) =>
-    parse(
+  const page = async (token: string, captainId: string, query: string, spend: () => void) => {
+    spend()
+
+    return parse(
       transcript,
       await request(
         'capy',
@@ -115,6 +134,7 @@ export function capyCaptains(
         `/threads/${encodeURIComponent(captainId)}/messages?limit=${String(PAGE)}${query}`,
       ),
     )
+  }
 
   return {
     async captains(target, token) {
@@ -133,38 +153,47 @@ export function capyCaptains(
       })
     },
     async captainMessages(target, token, captainId, at = {}): Promise<ChatPage> {
-      await own(target, token, captainId)
+      const spend = at.spend ?? (() => {})
+
+      await own(target, token, captainId, spend)
       if (at.before) {
-        const older = await page(token, captainId, `&before=${at.before}`)
+        const older = await page(token, captainId, `&before=${at.before}`, spend)
 
         return { messages: messages(older, token), older: older.beforeCursor ?? null, newer: null }
       }
       if (at.after) {
-        const newer = await page(token, captainId, `&after=${at.after}`)
+        const newer = await page(token, captainId, `&after=${at.after}`, spend)
 
         return { messages: messages(newer, token), older: null, newer: newer.cursor ?? at.after }
       }
+      let current = await page(token, captainId, '', spend)
+      let last = current
       let from: string | undefined
-      let current = await page(token, captainId, '')
 
-      // With no cursor a page may start at the oldest: walk to the newest, within a bound.
+      // With no cursor a page may start at the oldest: walk toward the newest, within a bound,
+      // showing the last page that had anything. A service that always hands a cursor back ends
+      // the walk on its first empty page instead of showing an empty conversation.
       if (!current.beforeCursor && current.cursor) {
         for (let step = 0; step < WALK && current.cursor && current.cursor !== from; step++) {
           from = current.cursor
-          current = await page(token, captainId, `&after=${from}`)
+          current = await page(token, captainId, `&after=${from}`, spend)
+          if (current.items.length === 0) break
+          last = current
         }
       }
-      const partial = Boolean(from && current.cursor && current.cursor !== from)
+      const partial = Boolean(
+        from && current.items.length > 0 && current.cursor && current.cursor !== from,
+      )
 
       return {
-        messages: messages(current, token),
-        older: current.beforeCursor ?? null,
+        messages: messages(last, token),
+        older: last.beforeCursor ?? null,
         newer: current.cursor ?? from ?? null,
         ...(partial ? { partial: true as const } : {}),
       }
     },
     async captainSend(target, token, captainId, text, clientKey) {
-      await own(target, token, captainId)
+      await own(target, token, captainId, () => {})
       const sent = parse(
         receipt,
         await request('capy', token, `/threads/${encodeURIComponent(captainId)}/message`, 'POST', {
@@ -177,7 +206,7 @@ export function capyCaptains(
       return { deduped: sent.deduped === true }
     },
     async captainStop(target, token, captainId) {
-      await own(target, token, captainId)
+      await own(target, token, captainId, () => {})
       await request('capy', token, `/threads/${encodeURIComponent(captainId)}/interrupt`, 'POST')
     },
   }

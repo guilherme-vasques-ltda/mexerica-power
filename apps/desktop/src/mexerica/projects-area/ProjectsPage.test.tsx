@@ -60,6 +60,7 @@ mock.module('../projects/queries', () => ({
   useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
 }))
 let chatOffered = true
+let behindSince: string | null | undefined
 
 mock.module('../plugins/queries', () => ({
   usePlugins: () => ({
@@ -93,6 +94,7 @@ mock.module('./useAreaData', () => ({
       ],
     ]),
     failed: false,
+    behindSince,
   }),
   useProjectArea: () => ({
     area: {
@@ -279,5 +281,21 @@ test('a project offers its captain’s side chat only when the server has it', a
   } finally {
     chatOffered = true
     await older.close()
+  }
+})
+
+test('work from Capy read a while ago stays, with a discreet note of when', async () => {
+  behindSince = new Date(Date.now() - 3 * 60_000).toISOString()
+  const view = await render(`${P}/loose`)
+
+  try {
+    assert.match(view.container.textContent ?? '', /Task capy:/)
+    assert.match(
+      view.container.textContent ?? '',
+      /Capy: last read 3 min ago\. Trying again soon\./,
+    )
+  } finally {
+    behindSince = undefined
+    await view.close()
   }
 })

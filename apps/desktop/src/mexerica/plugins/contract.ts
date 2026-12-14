@@ -93,7 +93,14 @@ export type ExternalThread = {
   owner?: string
   issue?: string
 }
-export type ExternalOverview = { threads: ExternalThread[]; archived: number; more: boolean }
+export type ExternalOverview = {
+  threads: ExternalThread[]
+  archived: number
+  more: boolean
+  /** When the server read it; `stale` when it is a kept read served because a new one failed. */
+  readAt?: string
+  stale?: boolean
+}
 export type ExternalThreadDetail = ExternalThread & {
   lastReply: { text: string; at: string } | null
   activity: string[]
