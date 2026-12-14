@@ -100,10 +100,15 @@ type MexericaBridge = AiBridge & {
   atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
-  atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
+  atlasConnectCatalogInWindow(
+    teamId: string,
+    toolkit: string,
+    reconnect?: string,
+  ): Promise<CatalogConnectionResult>
   atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
+  mexericaProbeConnector(args: ConnectorProbe): Promise<{ status: string; toolkit?: string }>
   mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
   mexericaSettingProposal(id: string, locale?: string): Promise<SettingProposal>
   mexericaDecideSettingProposal(
@@ -296,4 +301,11 @@ type MexericaBridge = AiBridge & {
   /** Null on a 404: the card is not shown. */
   mexericaBotTools(botId: string): Promise<BotTools | null>
   mexericaSaveBotTools(botId: string, tools: BotTools): Promise<BotTools>
+}
+
+export type ConnectorProbe = {
+  teamId: string
+  sessionId: string
+  id: string
+  provider: 'mcp' | 'mexerica_plugins'
 }

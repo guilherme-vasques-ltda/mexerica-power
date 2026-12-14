@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { PERSONAL_ROWS, composioConnections, ownedComposioConnection } from './composio-connections'
+import { diagnosedCatalogError } from './composio-diagnostics'
 import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
 import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
@@ -185,10 +186,27 @@ export function createCatalogActions(
 
   async function execute(
     bot: CatalogBot,
-    args: { connection: string; action: string; arguments: Record<string, unknown> },
+    args: {
+      connection: string
+      action: string
+      arguments: Record<string, unknown>
+      locale?: string
+    },
   ) {
     await rateLimit(bot)
-    const connection = allowedCatalogAction(await reachable(bot, args.connection), args.action)
+    const connection = await reachable(bot, args.connection)
+
+    return await executeFor(bot, args, connection).catch((error: unknown) => {
+      throw diagnosedCatalogError(error, connection, args.locale)
+    })
+  }
+
+  async function executeFor(
+    bot: CatalogBot,
+    args: { action: string; arguments: Record<string, unknown> },
+    connection: ComposioConnection,
+  ) {
+    allowedCatalogAction(connection, args.action)
     const restricted = restrictedCatalogAction(connection, args.action, args.arguments)
     const action: CatalogTool = restricted
       ? {
