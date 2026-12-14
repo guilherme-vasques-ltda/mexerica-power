@@ -51,6 +51,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
 
         if (failure) {
           setCurrent(failure)
+          setReconnected(false)
           const target = next.toolkit
 
           setToolkit(
@@ -110,7 +111,10 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
         : status === 'unavailable'
           ? t('Not available')
           : cause(current.category)
-  const http = status === null && current.httpStatus ? `HTTP ${String(current.httpStatus)}` : ''
+  const http =
+    status === null && !reconnected && current.httpStatus
+      ? `HTTP ${String(current.httpStatus)}`
+      : ''
 
   return (
     <div className="space-y-1.5 text-[12.5px] text-tertiary">
@@ -120,7 +124,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
           .join(' · ')}
       </div>
       {initial.category === 'outcome_unknown' && success && <div>{cause(initial.category)}</div>}
-      {status === null && (
+      {status === null && !reconnected && (
         <details>
           <summary className="w-fit cursor-pointer">{t('Details')}</summary>
           <div className="pt-1">
@@ -130,27 +134,31 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
           </div>
         </details>
       )}
-      {conversation && current.connectionId && current.retryable && !success && (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={retry.isPending || reconnect.isPending}
-          onClick={() => retry.mutate()}
-        >
-          {t('Try again')}
-        </Button>
-      )}
-      {toolkit && conversation && (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={retry.isPending || reconnect.isPending}
-          onClick={() => reconnect.mutate()}
-        >
-          {t('Reconnect')}
-        </Button>
+      {conversation && (
+        <div className="flex flex-wrap gap-2">
+          {current.connectionId && current.retryable && !success && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={retry.isPending || reconnect.isPending}
+              onClick={() => retry.mutate()}
+            >
+              {t('Try again')}
+            </Button>
+          )}
+          {toolkit && (
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={retry.isPending || reconnect.isPending}
+              onClick={() => reconnect.mutate()}
+            >
+              {t('Reconnect')}
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )
