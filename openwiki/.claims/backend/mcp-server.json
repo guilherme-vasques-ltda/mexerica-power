@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a4aac9172f5940f64fe8cddc6866d9af909476951f9092cde985f6b6f520d13",
+  "pageVersion": "sha256:39d1f9af27af6995e97bdf379c351113b4da6f664f1900fc40157c842d399336",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mcp.md",
-          "version": "repo-file-v1:sha256:be3974b2593188901173bbd999970bada50dc43a4f551baacaf758cb67188073"
+          "version": "repo-file-v1:sha256:60ff60b375520a9ce7016864f747a60609e9dbc451ca246acbb4bbf92cbb74ef"
         }
       ]
     },
@@ -119,6 +119,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx",
           "version": "repo-file-v1:sha256:07d0c31013add66c19a4c576aea87d275b60b0f86d3af033b3c8dbcc477df8b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae478b58a390ef9e7858b08a805e64",
+      "statement": "An agent principal cannot change a session’s credential selection through MCP.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
+          "version": "repo-file-v1:sha256:8b348b306d826b92942fbcf42f769ed85093be27533a662d89735a7520cae56f"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
+          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
         }
       ]
     }
