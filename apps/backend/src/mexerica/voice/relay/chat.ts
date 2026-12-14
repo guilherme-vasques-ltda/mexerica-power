@@ -20,6 +20,7 @@ import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { permissionCard } from './card-identity'
+import { queuedRun } from './queued-run'
 
 import type { UIMessage } from 'ai'
 
@@ -43,11 +44,11 @@ export type CardFacts = {
 export type Waiting = { count: number; ids: string[]; card: CardFacts | null }
 
 /**
- * A message the chat took, by the id it was created with. `done` settles when the turn it started
- * is over, with the id the run that turn ran stores its reply under, or null when no run started;
- * a message handed to a turn already running has none.
+ * A message the chat took, by the id it was created with. `done` settles when the turn that took
+ * it is over, with the id the run of that turn stores its reply under, or null when no run is
+ * known to have taken it. `queued` is a message that waits behind a turn already running.
  */
-export type Sent = { id: string; done?: Promise<string | null> }
+export type Sent = { id: string; done?: Promise<string | null>; queued?: true }
 
 export type ChatBridge = {
   working: () => Promise<boolean>
@@ -60,8 +61,8 @@ export type ChatBridge = {
   allowOnce: (waitId: string) => Promise<boolean>
   /** Refuses that one wait, as the person's own no; false when another decision won. */
   denyOnce: (waitId: string) => Promise<boolean>
-  /** Null when the chat did not take the message. */
-  send: (text: string) => Promise<Sent | null>
+  /** Null when the chat did not take the message. `over` says when the call ended. */
+  send: (text: string, over?: () => boolean) => Promise<Sent | null>
   /**
    * What the Bot answered in the run a send started, by the run's reply id. Null when there is
    * none; never another run's answer.
@@ -160,7 +161,7 @@ export function conversationBridge(call: {
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
     denyOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
-    send: (text) => sendToBot(call, text, history),
+    send: (text, over) => sendToBot(call, text, history, over),
     reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
   }
 }
@@ -185,7 +186,8 @@ export function runReply(
 async function sendToBot(
   call: { userId: string; sessionId: string; teamId?: string },
   text: string,
-  history: () => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
+  history: (tail?: number) => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
+  over?: () => boolean,
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
   const metadata = await createMessageMetadata(userId, 'nuphos')
@@ -198,7 +200,21 @@ async function sendToBot(
   const claim = await turnRunner.claimAgentRunOrEnqueue({ userId, sessionId, message: pending })
 
   if (claim.mode === 'dropped') return null
-  if (claim.mode === 'queued') return { id: pending.id }
+  if (claim.mode === 'queued') {
+    const taken = () =>
+      history(REPLY_TAIL).then((messages) =>
+        messages.some((message) => message.messageId === pending.id && message.role === 'user'),
+      )
+    const done = queuedRun({ userId, sessionId, messageId: pending.id, taken, over }).catch(
+      (error: unknown) => {
+        logError('mexerica.voice.relay.queue_follow_failed', error, { session_id: sessionId })
+
+        return null
+      },
+    )
+
+    return { id: pending.id, done, queued: true }
+  }
   const id = randomUUID()
   const requeued = await requeuePendingAtHead(
     userId,

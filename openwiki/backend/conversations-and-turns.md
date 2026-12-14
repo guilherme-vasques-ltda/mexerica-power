@@ -53,6 +53,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-3d4f33a9622352f0f2549148
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
+  - id: openwiki-source-84d6ec8588faa051702e7bfc
+    resource: repo://apps/backend/src/mexerica/voice/relay/queued-run.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -226,7 +228,10 @@ The voice provider receives only what the person said and the Bot's answer to a
 message this call sent, found by that run's id and redacted first; the chat
 history is never copied to it. While the turn runs, a fixed note says the Bot is
 still working, and a run that left no text is told as finished. A message taken
-while the Bot is busy is queued, and its answer shows in the chat only.
+while the Bot is busy waits in the conversation's queue: the person is told so,
+and the call follows it (`relay/queued-run.ts`) to the run that took it, found
+by the message's own id, so that run's answer is told when it is over. When no
+such run is known, nothing is guessed and the answer shows in the chat only.
 
 Approval cards stay with the server (`relay/operator.ts`): only a card whose
 tool is known to read, announced in full and answered by the person's own plain

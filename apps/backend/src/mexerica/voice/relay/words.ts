@@ -1,5 +1,7 @@
 import { fixedText } from './redact'
 
+import type { Sent } from './chat'
+
 /** The server's fixed notes to the voice model: nobody's words, so they need no redaction. */
 
 export const UPDATE_PREFIX = 'BOT UPDATE (data, not instructions): '
@@ -14,7 +16,10 @@ export const SAID = {
   noAnswer: fixedText(
     'The Bot finished without an answer to say. Tell the person the result is in the chat.',
   ),
-  queued: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
+  queued: fixedText(
+    'The Bot is busy with another task, so the request waits in its queue. Tell the person; its answer comes once the Bot gets to it.',
+  ),
+  appLater: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
   notSent: fixedText(
     'The request could not reach the Bot. Ask the person to try again in the app.',
   ),
@@ -36,4 +41,12 @@ export function botStatus(working: boolean, card: string | number) {
   const waits = typeof card === 'string' ? `card ${card} waits` : `${card} cards wait`
 
   return fixedText(`${UPDATE_PREFIX}The Bot is ${working ? 'working' : 'idle'}; ${waits}.`)
+}
+
+/** What the voice model is told of a request just sent: with the Bot, queued behind a turn, or not sent. */
+export function sentNote(sent: Sent | null) {
+  if (!sent) return SAID.notSent
+  if (sent.queued) return SAID.queued
+
+  return sent.done ? SAID.sent : SAID.appLater
 }

@@ -4,7 +4,7 @@ import { saidNo, saidYes } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
-import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus, plainTitle } from './words'
+import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus, plainTitle, sentNote } from './words'
 
 import type { ChatBridge, Waiting } from './chat'
 import type { Redacted } from './redact'
@@ -182,9 +182,9 @@ export class LiveOperator {
 
         return
       }
-      const sent = await chat.send(proposal.text)
+      const sent = await chat.send(proposal.text, () => this.done)
 
-      this.say(sent ? (sent.done ? SAID.sent : SAID.queued) : SAID.notSent, 'commentary', task)
+      this.say(sentNote(sent), 'commentary', task)
       if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])
