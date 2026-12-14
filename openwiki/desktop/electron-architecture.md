@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
   - id: openwiki-source-2276cdea9e348baf2000f3e5
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
+  - id: openwiki-source-f3af4922fd2e21c5554d49d8
+    resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
     resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-4463255604fe8f01a082bdf9
@@ -53,6 +55,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-b8e95c100d4d13ef58f16370
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
+  - id: openwiki-source-6b9c49130acd8879080804e1
+    resource: repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts
+  - id: openwiki-source-db7e277ba9d2d01491d94af8
+    resource: repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts
   - id: openwiki-source-b87f501ab7e57c0be6e99ff7
     resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
@@ -195,6 +203,18 @@ are supported, Desktop accepts PDF, JPEG or PNG files up to 10 MiB. The main
 process checks the file contents and encrypts the bytes. The window receives
 a selection handle and file name, not the bytes or key. Editing preserves the
 file unless replaced. Saving a local copy requires the person's confirmation.
+
+## Voice call consent
+
+Desktop treats the provider's terms separately from allowing a Gemini call
+to reach the Bot. It waits for a choice only when the server advertises a
+supported version and the person has not yet answered. Either answer allows
+the call to start; only an explicit yes authorizes Bot participation. A
+missing or unrecognized choice does not block the call or grant permission.
+Change the choice under **Settings → Voice**. The microphone uses echo
+cancellation, but can still pick up other people nearby. See also
+[Android](../clients/android.md#gemini-calls-and-the-bot) and
+[iOS](../clients/ios.md#live-calls).
 
 ## Diagnostics and usage
 
