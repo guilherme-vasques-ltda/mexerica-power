@@ -29,7 +29,7 @@ Não entram no backup: o volume do contêiner `runtime` (ele gera uma senha nova
 
 ### Tamanho dos arquivos do Cofre no backup
 
-Os arquivos do Cofre são cifrados, então o gzip não os diminui: cada backup carrega o volume inteiro, do tamanho que ele tem. O servidor limita cada pessoa a 200 arquivos e 500 MiB, e cada arquivo a 10 MiB. Para ter uma ideia, 50 pessoas com 10 documentos de 1 MiB somam uns 500 MiB por backup. Com `MANTER=14`, são uns 7 GiB guardados no bucket de backup. No Cloudflare R2, isso fica perto de US$ 0,10 por mês (US$ 0,015 por GB por mês, sem custo de saída). Confira o tamanho real no registro de cada backup (`journalctl --user -u mexerica-backup`), que mostra o tamanho de cada parte.
+Os arquivos do Cofre são cifrados, então o gzip não os diminui: cada backup carrega o volume inteiro, do tamanho que ele tem. O servidor limita cada pessoa a 200 arquivos e 500 MiB, e cada arquivo a 10 MiB. Para ter uma ideia, 50 pessoas com 10 documentos de 1 MiB somam uns 500 MiB por backup, e com `MANTER=14` uns 7 GiB guardados no bucket de backup. O pacote inteiro (banco, arquivos, bots e Cofre) vai numa única chamada, que aceita até 5 GiB: acima disso o backup falha com mensagem clara (código 6), sem enviar nada, e passa a precisar de envio em partes (veja [Escolhas e limites](#escolhas-e-limites)). Confira o tamanho real no registro de cada backup (`journalctl --user -u mexerica-backup`), que mostra o tamanho de cada parte.
 
 ## Antes de instalar: o que criar
 

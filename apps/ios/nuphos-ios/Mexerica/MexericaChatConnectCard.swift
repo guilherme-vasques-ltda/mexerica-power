@@ -264,7 +264,7 @@ struct MexericaChatConnectCard: View {
             Text("New MCP server").font(Theme.Text.body).fontWeight(.semibold).foregroundStyle(Theme.heading)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Name").font(Theme.Text.caption).foregroundStyle(Theme.muted)
-                TextField(text: $draft.name, prompt: Text("e.g. Homelab MCP")) { Text("Name") }
+                TextField(text: $draft.name, prompt: Text(verbatim: "my-mcp")) { Text("Name") }
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -278,6 +278,8 @@ struct MexericaChatConnectCard: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("mexericaConnect.serverURL")
+                Text("Enter the HTTPS MCP endpoint, not the login page. Saving does not sign you in with OAuth.")
+                    .font(Theme.Text.caption).foregroundStyle(Theme.muted)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Headers").font(Theme.Text.caption).foregroundStyle(Theme.muted)
@@ -442,7 +444,7 @@ struct MexericaChatConnectCard: View {
         notice = nil
         let title = String(localized: "Couldn’t save the MCP server")
         guard let input = draft.take() else {
-            notice = (title, String(localized: "Give the MCP server a name and a valid URL."))
+            notice = (title, draft.validationMessage ?? title)
             return
         }
         busy = true

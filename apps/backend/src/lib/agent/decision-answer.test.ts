@@ -666,6 +666,35 @@ test('a Mexerica Plugins card takes words only from the server that checked them
   expect(turns.map((turn) => turn.text.includes(said.text))).toEqual([false, true])
 })
 
+test('a verified MCP card keeps the resume instruction out of the private channel', async () => {
+  const text = 'Internal selection and server identifier'
+
+  await answerDecision({
+    conversation: ask(
+      { mexericaConnect: {}, channelId: 'chan-1' },
+      { metadata: { locale: 'pt-BR' } },
+    ),
+    requestId: 'q1',
+    answer: {},
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: concluded({ text }),
+  })
+
+  expect(turns).toHaveLength(1)
+  expect(turns[0]?.text).toContain(text)
+  expect(channelRecords).toHaveLength(1)
+  expect(JSON.stringify(channelRecords)).not.toContain(text)
+  expect(channelRecords[0]?.messages[0]).toMatchObject({
+    parts: [
+      {
+        type: 'text',
+        text: 'Escolha registrada. O acesso ao servidor MCP ainda não foi verificado.',
+      },
+    ],
+  })
+})
+
 test('a checked Mexerica Plugins answer is not passed on to the conversations the card is about', async () => {
   await answerDecision({
     conversation: ask({ mexericaConnect: {}, about: ['reviewer'] }),
