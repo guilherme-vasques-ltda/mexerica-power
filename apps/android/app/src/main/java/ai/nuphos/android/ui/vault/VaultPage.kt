@@ -11,6 +11,8 @@ import ai.nuphos.android.mexerica.vaultentries.EntryApi
 import ai.nuphos.android.mexerica.vaultentries.EntryClient
 import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
 import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
+import ai.nuphos.android.mexerica.vaultapproval.VaultApprovalApi
+import ai.nuphos.android.mexerica.vaultapproval.VaultApprover
 import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
 import ai.nuphos.android.mexerica.vaulttrust.VaultRoutes
@@ -105,6 +107,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
 
     fun message(e: Exception) = when {
         e is OutdatedBackend -> resources.getString(R.string.vault_backend_old)
+        e is NuphosApi.Failure.Http && e.errorCode in VaultApprover.SERVER_CODES -> e.message
         e is NuphosApi.Failure.Http && e.code == 409 -> resources.getString(R.string.vault_changed)
         else -> resources.getString(R.string.vault_failed)
     }
@@ -154,6 +157,12 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             EntryClient(EntryApi(token), user.id, mine.deviceId, { privateKey() }, { api.devices() }, ::vaultEntriesToday,
                 confirmed = { listed, ref -> trust.confirmedFor(listed, mine, ref) })
         }
+    }
+
+    // Mexerica: approving and removing prove this phone's key when the server asks (MEP-539).
+    val approver = remember(token, me?.deviceId) {
+        VaultApprover(VaultApprovalApi(token), user.id, { EntryApi(token).approvalVersion() },
+            { me?.deviceId?.takeIf { id -> snapshot?.devices?.any { it.id == id && it.enrolled } == true } }, { privateKey() })
     }
 
     PushedPage(stringResource(R.string.vault_title), onDismiss) {
@@ -241,12 +250,13 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
                                 // Only the key whose fingerprint was just shown: one swapped in since is refused.
                                 val current = api.devices().firstOrNull { it.id == pending.device.id }
                                 if (current?.publicKey != pending.device.publicKey || current.enrolled) throw NuphosApi.Failure.Http(409, null)
-                                api.approve(pending.device.id)
+                                approver.approve(pending.device.id)
                                 trust.trust(fingerprintOf(current.publicKey), current.id)
                             }
                             is Ask.Remove -> {
                                 trust.untrust(pending.device)
-                                api.removeDevice(pending.device.id)
+                                val removal = approver.remove(pending.device.id)
+                                removal.text?.let { notice = resources.getString(it, pending.device.name) }
                                 if (pending.device.id == me?.deviceId) { keys.forget(); me = null }
                             }
                             is Ask.Delete -> { api.delete(pending.name); if (revealed?.name == pending.name) revealed = null }

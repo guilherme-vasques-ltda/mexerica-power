@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { Sandbox } from '@insforge/instabox-sdk'
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
-import { MongoServerError } from 'mongodb'
+import { MongoServerError, ObjectId as MongoObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { createBox, destroyBox, killBox } from '@/lib/agent/devices/box-instabox'
@@ -20,6 +20,7 @@ import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
 import { protectBox } from '@/mexerica/vault-readers'
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 
 type Computer = { userId: string; deviceId: string }
 type Options = Parameters<typeof Sandbox.create>[1]
@@ -69,12 +70,17 @@ async function seed(computer: Computer, userId: string) {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => {
-  beforeAll(connectDb)
+  beforeAll(async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE ??= MARKS_BEGAN
+    await connectDb()
+  })
   afterAll(closeDb)
 
   test('with approval enabled, only an untied Box with another enrolled reader can leave automatically', async () => {
     const previous = process.env.MEXERICA_VAULT_APPROVAL_V2
-    const userId = randomUUID()
+    const restart = process.env.MEXERICA_VAULT_RESTART
+    const history = process.env.MEXERICA_VAULT_HISTORY_SINCE
+    const userId = await vaultAccount()
     const deviceId = randomUUID()
     const sessionId = randomUUID()
     const computer = { userId, deviceId }
@@ -82,8 +88,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
 
     try {
       process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+      process.env.MEXERICA_VAULT_RESTART = 'true'
+      process.env.MEXERICA_VAULT_HISTORY_SINCE = MARKS_BEGAN
       const first = await addVaultDevice(userId, 'First', publicKey)
 
+      expect(first.state).toBe('enrolled')
       await devices().updateOne({ _id: first.id }, { $set: { computer } })
       await expect(remove()).rejects.toMatchObject({ code: 'vault_box_in_use' })
       await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
@@ -98,18 +107,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
       await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
       await devices().updateOne({ _id: other.id }, { $set: { computer } })
       await remove()
+      expect(
+        await db()
+          .collection('users')
+          .findOne({ _id: new MongoObjectId(userId) }),
+      ).toMatchObject({
+        vaultUsedAt: expect.any(Date),
+      })
       expect(await devices().findOne({ userId, _id: first.id })).toMatchObject({ sessionId })
       expect(await devices().findOne({ userId, _id: other.id })).toBeNull()
     } finally {
       if (previous === undefined) delete process.env.MEXERICA_VAULT_APPROVAL_V2
       else process.env.MEXERICA_VAULT_APPROVAL_V2 = previous
+      if (restart === undefined) delete process.env.MEXERICA_VAULT_RESTART
+      else process.env.MEXERICA_VAULT_RESTART = restart
+      if (history === undefined) delete process.env.MEXERICA_VAULT_HISTORY_SINCE
+      else process.env.MEXERICA_VAULT_HISTORY_SINCE = history
     }
   })
 
   test.each(['kill', 'destroy', 'discard', 'departed', 'discard-retry'])(
     '%s rolls back both accounts before any machine cleanup',
     async (path) => {
-      const userId = randomUUID()
+      const userId = await vaultAccount()
       const teamId = (await seedTeam(ids().oid)).toHexString()
       const computer: Computer = { userId, deviceId: randomUUID() }
       const discard = path === 'discard' || path === 'discard-retry'
@@ -126,7 +146,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
       const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
       const checks: Awaited<ReturnType<typeof seed>>[] = []
       const prepare = async () => {
-        checks.push(await seed(computer, userId), await seed(computer, randomUUID()))
+        checks.push(await seed(computer, userId), await seed(computer, await vaultAccount()))
       }
       const order = spyOn(Sandbox, 'create').mockImplementation(
         async (template?: string | Options, options?: Options) => {

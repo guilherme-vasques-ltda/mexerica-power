@@ -1,0 +1,1015 @@
+// A request said in a live call, from the relay's send to the turn that runs it: the mark the
+// server puts on the message, and what a turn with such an input may not do. The real send, queue,
+// turn preparation and Full Access switch, against a real MongoDB; only the runtime is a double.
+// Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Collection, ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+
+import {
+  getSessionBypass,
+  initializeSessionBypass,
+  setSessionBypass,
+} from '@/lib/agent/auto-mode/store'
+import { upsertConversationShell } from '@/lib/agent/db/conversations'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
+import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import { attributeAppMessages, createMessageMetadata } from '@/lib/agent/message-attribution'
+import { parseMessageMetadata } from '@/lib/agent/message-metadata'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+  pendingKey,
+} from '@/lib/agent/pending-messages'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import * as pendingQueue from '@/lib/agent/pending-queue'
+import * as runStore from '@/lib/agent/run-store'
+import { startAgentRunOwnership } from '@/lib/agent/run-store'
+import { activeRunKey } from '@/lib/agent/run-store/shared'
+import * as redis from '@/lib/redis'
+import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
+import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
+import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
+
+import { conversationBridge } from './chat'
+import { startHeldTurn } from './held-delivery'
+import { passVoiceMark, voiceOriginOf } from './origin'
+import { settleVoiceTurn } from './voice-turn'
+
+import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
+import type { UIMessage } from 'ai'
+
+const OWNER = new ObjectId().toHexString()
+const TEAM = new ObjectId().toHexString()
+const BOT = new ObjectId().toHexString()
+const OTHER = new ObjectId().toHexString()
+const scope = { teamId: TEAM, userId: OWNER }
+const MARK = { provider: 'delegated', proven: false }
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)(
+  'a turn started by words said in a live call',
+  () => {
+    const spies: { mockRestore: () => void }[] = []
+    /** What the Full Access switch answered while each turn ran, here and in another conversation. */
+    const during: { here: boolean; other: boolean; inputs: string[] }[] = []
+    let streams = 0
+
+    beforeAll(async () => {
+      await connectDb()
+      for (const sessionId of [BOT, OTHER])
+        await agentConversations().insertOne({
+          sessionId,
+          ...scope,
+          title: 'Bot',
+          avatar: 'bot',
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        } as never)
+      await setSessionBypass(BOT, OWNER, true)
+      await setSessionBypass(OTHER, OWNER, true)
+      spies.push(spyOn(runStore, 'knownRunChannels').mockResolvedValue([]))
+    })
+    afterEach(async () => {
+      await agentConversations().updateMany(
+        { teamId: TEAM },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      resetTurnRunner()
+      agentRuns.clear()
+      during.length = 0
+      await clearPendingUserMessages(OWNER, BOT)
+      await agentMessages().deleteMany({ sessionId: BOT })
+    })
+    afterAll(async () => {
+      for (const spy of spies) spy.mockRestore()
+      await agentConversations().deleteMany({ teamId: TEAM })
+      await db().collection('auto_mode_authorizations').deleteMany({ userId: OWNER })
+      await closeDb()
+    })
+
+    // Through the conversion every stored message goes through.
+    const stored = (messages: UIMessage[]) =>
+      appendTranscriptMessages({
+        sessionId: BOT,
+        ...scope,
+        title: '',
+        firstMessage: '',
+        messages: uiMessagesToTranscript(messages) as never,
+        preserveTitle: true,
+      })
+    /** One turn as the server prepares it, with a runtime that asks mid-turn whether it may act unasked. */
+    const turn = async (
+      messages: UIMessage[],
+      typed = false,
+      extra: Partial<PreviewChatTurnArgs> = {},
+    ) => {
+      const run = createAgentRun(OWNER, BOT, `stream-${String(++streams)}`)
+
+      agentRuns.set(run.key, run)
+      const prepared = await preparePreviewTurn(
+        {
+          run,
+          sessionId: BOT,
+          ...scope,
+          actorUserId: OWNER,
+          origin: 'user',
+          humanTurn: typed,
+          ...(typed ? { signedIn: true } : {}),
+          messages,
+          firstMessage: '',
+          locale: 'pt-BR',
+          endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
+          ...extra,
+        } as PreviewChatTurnArgs,
+        `request-${String(streams)}`,
+      )
+
+      await stored(messages)
+      during.push({
+        here: await getSessionBypass(BOT, OWNER),
+        other: await getSessionBypass(OTHER, OWNER),
+        inputs: [
+          ...messages.filter((message) => message.role === 'user').map((message) => message.id),
+          ...prepared.carried.map((message) => message.id),
+        ],
+      })
+      agentRuns.delete(run.key)
+    }
+    const runtime = () =>
+      installTurnRunner({
+        claimAgentRunForSession: async () => () => {},
+        hasActiveAgentRunForSession: async () => false,
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+
+          return { status: 'completed' }
+        },
+      })
+    const call = (provider: string) => conversationBridge({ ...scope, sessionId: BOT, provider })
+    const typedMessage = async (id: string): Promise<UIMessage> => ({
+      id,
+      role: 'user',
+      metadata: await createMessageMetadata(OWNER, 'nuphos'),
+      parts: [{ type: 'text', text: 'Qual o resumo de hoje?' }],
+    })
+
+    for (const [provider, proven] of [
+      ['openai', true],
+      ['google', false],
+    ] as const)
+      test(`a ${provider} call: the message is marked by the server, and its turn asks in the app even with Full Access on`, async () => {
+        runtime()
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+        const sent = await call(provider).send('apaga os arquivos')
+
+        await sent?.done
+        const kept = await agentMessages().findOne({ sessionId: BOT, role: 'user' })
+
+        expect(voiceOriginOf(kept?.metadata)).toEqual({ provider, proven })
+        expect((kept?.metadata as unknown as { voice: object }).voice).toEqual({ provider, proven })
+        expect(during).toEqual([{ here: false, other: true, inputs: [sent?.id ?? ''] }])
+        // Its run is over, and whatever the runtime goes on with by itself still asks.
+        expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+        const adopted = createAgentRun(OWNER, BOT, 'stream-adopted', undefined, {
+          runtimeOwned: true,
+        })
+
+        agentRuns.set(adopted.key, adopted)
+        expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+        agentRuns.delete(adopted.key)
+        // The next turn with nothing said in it answers as the person left the switch.
+        await turn([await typedMessage(`typed-after-${provider}`)], true)
+        expect(during.at(-1)).toMatchObject({ here: true, other: true })
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      }, 20_000)
+
+    test('a typed turn keeps the switch, and so does the typed turn that follows a voice one', async () => {
+      runtime()
+      await turn([await typedMessage('typed-1')], true)
+      await (
+        await call('google').send('apaga os arquivos')
+      )?.done
+      await turn([await typedMessage('typed-2')], true)
+      expect(during.map((entry) => entry.here)).toEqual([true, false, true])
+    }, 20_000)
+
+    test('a request left in the queue keeps its mark however long it waits, and after its call ended: the turn that runs it later asks', async () => {
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      let ended = false
+      const sent = await call('google').send('apaga os arquivos', () => ended)
+
+      ended = true
+      expect(await sent?.done).toBeNull()
+      agentRuns.delete(busy.key)
+      // In the queue the mark is part of the message itself, as it is written and read back.
+      const [waiting] = await listPendingUserMessages(OWNER, BOT)
+
+      expect(voiceOriginOf(JSON.parse(JSON.stringify(waiting?.metadata)))).toEqual({
+        provider: 'google',
+        proven: false,
+      })
+      // Nothing of the call is left, and no time limit applies: only the message says where it came from.
+      runtime()
+      await startQueuedTurn(OWNER, BOT)
+      expect(during).toEqual([{ here: false, other: true, inputs: [sent?.id ?? ''] }])
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+    }, 20_000)
+
+    test('a turn that only took a said request from the queue, beside its own input, is a voice turn too', async () => {
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      const sent = await call('openai').send('apaga os arquivos')
+
+      agentRuns.delete(busy.key)
+      // A turn that is not the owner typing in the app (a question sent through MCP) folds the queue in.
+      await turn([await typedMessage('asked-by-mcp')])
+      expect(during).toEqual([
+        { here: false, other: true, inputs: ['asked-by-mcp', sent?.id ?? ''] },
+      ])
+    }, 20_000)
+
+    test('the mark is the server’s: a client cannot send one, and a typed message has none', async () => {
+      const typed = await typedMessage('typed-3')
+      // What the app sends is not where a message's metadata comes from: the server writes its own.
+      const forged: UIMessage = {
+        ...typed,
+        id: 'typed-forged',
+        metadata: { ...(typed.metadata as object), voice: { provider: 'openai', proven: true } },
+      }
+      const sent = [forged]
+
+      await attributeAppMessages(sent, BOT, OWNER, OWNER, false)
+      expect(parseMessageMetadata(sent[0]?.metadata)).toBeDefined()
+      expect(voiceOriginOf(sent[0]?.metadata)).toBeUndefined()
+      expect(voiceOriginOf(typed.metadata)).toBeUndefined()
+      for (const broken of [
+        { voice: true },
+        { voice: { provider: 'google' } },
+        { voice: null },
+        null,
+      ])
+        expect(voiceOriginOf(broken)).toBeUndefined()
+    })
+
+    test('a voice turn that is resumed, on a new run, is still a voice turn', async () => {
+      runtime()
+      const sent = await call('google').send('apaga os arquivos')
+
+      await sent?.done
+      const rows = await agentMessages().find({ sessionId: BOT }).sort({ index: 1 }).toArray()
+      const messages = rows.map(
+        (row) =>
+          ({
+            id: row.messageId,
+            role: row.role,
+            metadata: row.metadata,
+            parts: row.parts,
+          }) as UIMessage,
+      )
+
+      await turn(messages, false, { resume: { reason: 'runtime-restart' } as never })
+      expect(during.at(-1)).toMatchObject({ here: false, other: true })
+    }, 20_000)
+
+    test('a Task a voice turn opens asks for good: after its parent’s turn ended, after the parent switched modes, until its owner types in it', async () => {
+      const task = new ObjectId().toHexString()
+      const typedTask = new ObjectId().toHexString()
+      const open = async (sessionId: string) => {
+        await agentConversations().insertOne({
+          sessionId,
+          ...scope,
+          title: 'Task',
+          parentSessionId: BOT,
+          firstMessage: '',
+          messageCount: 0,
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        } as never)
+        // As create_thread does for a new thread.
+        await initializeSessionBypass(sessionId, OWNER, await getSessionBypass(BOT, OWNER))
+      }
+
+      installTurnRunner({
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+          await open(task)
+
+          return { status: 'completed' }
+        },
+      })
+      await (
+        await call('openai').send('abre uma tarefa e apaga os arquivos')
+      )?.done
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // The parent goes on to a typed turn, in which it opens another Task: that one is not held.
+      await turn([await typedMessage('typed-parent')], true)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      await open(typedTask)
+      expect(await getSessionBypass(typedTask, OWNER)).toBe(true)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // The parent's switch turned off and on again changes nothing for it.
+      await setSessionBypass(BOT, OWNER, false)
+      await setSessionBypass(BOT, OWNER, true)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // A message from its parent is not its owner typing: still held.
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [{}])
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(task, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: { $in: [task, typedTask] } })
+    }, 20_000)
+
+    test('a call placed in a Task holds that Task, whatever the switch of the Bot above it says', async () => {
+      const task = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: task,
+        ...scope,
+        title: 'Task',
+        parentSessionId: BOT,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      expect(await getSessionBypass(task, OWNER)).toBe(true)
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [
+        { metadata: { voice: { provider: 'google', proven: false } } },
+      ])
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: task })
+    })
+
+    test('a voice turn whose mark cannot be written does not start', async () => {
+      const said = [{ metadata: { voice: { provider: 'google', proven: false } } }]
+      const refused = await settleVoiceTurn(
+        { sessionId: 'no-such-conversation', userId: OWNER, typedByOwner: false },
+        said,
+      ).catch((error: unknown) => error)
+
+      expect(refused).toMatchObject({ code: 'voice_turn_unmarked' })
+      // A turn with nothing said in it has nothing to write, and starts.
+      await settleVoiceTurn(
+        { sessionId: 'no-such-conversation', userId: OWNER, typedByOwner: true },
+        [{}],
+      )
+    })
+
+    test('“proven” on the mark allows nothing: a voice turn asks whichever provider heard it', async () => {
+      for (const proven of [true, false]) {
+        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+          { metadata: { voice: { provider: 'openai', proven } } },
+        ])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      }
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+    })
+
+    test('a turn nobody typed (a trigger, a Task’s report, a wakeup) never takes the mark away: only the owner typing in the app does', async () => {
+      runtime()
+      await (
+        await call('openai').send('apaga os arquivos')
+      )?.done
+      // A turn with nothing said in it and no app session behind it, as a trigger or a report starts.
+      await turn([await typedMessage('report-1')])
+      expect(during.at(-1)).toMatchObject({ here: false })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      await turn([await typedMessage('report-2')], false, { origin: 'trigger' })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      await turn([await typedMessage('typed-by-owner')], true)
+      expect(during.at(-1)).toMatchObject({ here: true })
+    })
+
+    test('a Task that already existed and is handed the work of a voice turn is held for good, as one it opens', async () => {
+      const task = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: task,
+        ...scope,
+        title: 'Task',
+        parentSessionId: BOT,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      expect(await getSessionBypass(task, OWNER)).toBe(true)
+      installTurnRunner({
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+          // As send_message_to_thread does once the delivery is authorized.
+          await passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: task } })
+
+          return { status: 'completed' }
+        },
+      })
+      await (
+        await call('google').send('manda a tarefa apagar os arquivos')
+      )?.done
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // The Task reports, its parent goes on in a turn nobody typed, then the owner types in the parent.
+      await turn([await typedMessage('report-3')])
+      await turn([await typedMessage('typed-parent-2')], true)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // A delivery from a conversation that is not marked marks nothing.
+      const other = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: other,
+        ...scope,
+        title: 'Task',
+        parentSessionId: BOT,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      await passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: other } })
+      expect(await getSessionBypass(other, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: { $in: [task, other] } })
+    }, 20_000)
+
+    test('a Bot made by create_bot in a voice turn is held for good, even once its own switch is turned on', async () => {
+      let made = ''
+
+      installTurnRunner({
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+          // As create_bot does: never more access than its maker has now.
+          const bot = await createBotFromMaker(
+            { sessionId: BOT },
+            OWNER,
+            TEAM,
+            await getSessionBypass(BOT, OWNER),
+            {
+              source: { via: 'create_bot', sessionId: BOT },
+              credentialAccess: null,
+              agentRuntime: 'claude-code',
+              runtimeId: 'rt_test',
+              runtimeLabel: 'Test',
+              title: 'Made',
+            } as never,
+          )
+
+          made = bot.sessionId
+
+          return { status: 'completed' }
+        },
+      })
+      await (
+        await call('openai').send('cria um Bot e manda ele apagar os arquivos')
+      )?.done
+      expect(made).not.toBe('')
+      expect(await getSessionBypass(made, OWNER)).toBe(false)
+      await turn([await typedMessage('typed-parent-3')], true)
+      await setSessionBypass(made, OWNER, true)
+      expect(await getSessionBypass(made, OWNER)).toBe(false)
+      // The owner types in the new Bot itself: from then on its switch is its own.
+      await settleVoiceTurn({ sessionId: made, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(made, OWNER)).toBe(true)
+      // A Bot made in a typed turn is not held.
+      const plain = await createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+        source: { via: 'create_bot', sessionId: BOT },
+        credentialAccess: null,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+        title: 'Plain',
+      } as never)
+
+      expect(await getSessionBypass(plain.sessionId, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: { $in: [made, plain.sessionId] } })
+    }, 20_000)
+
+    /** The database stops answering the read of the mark, and only that read. */
+    const markUnreadable = () => {
+      const proto = Collection.prototype as unknown as {
+        findOne: (this: unknown, ...args: unknown[]) => Promise<unknown>
+      }
+      const read = proto.findOne
+
+      proto.findOne = function (...args) {
+        const projection = (args[1] as { projection?: Record<string, unknown> } | undefined)
+          ?.projection
+
+        return projection?.voiceTurn
+          ? Promise.reject(new Error('database unavailable'))
+          : read.apply(this, args)
+      }
+
+      return () => {
+        proto.findOne = read
+      }
+    }
+
+    test('a mark that cannot be read is never "not marked": Full Access, a delivery and a new Bot are all refused', async () => {
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+      const bots = await agentConversations().countDocuments({ teamId: TEAM })
+      const restore = markUnreadable()
+
+      try {
+        // The switch is on and stored, and still nothing answers "Full Access".
+        await expect(getSessionBypass(OTHER, OWNER)).rejects.toThrow('database unavailable')
+        await expect(getSessionBypass(BOT, OWNER)).rejects.toThrow('database unavailable')
+        // Work handed to another conversation does not go through.
+        await expect(
+          passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } }),
+        ).rejects.toThrow('database unavailable')
+        // A conversation opened under this one does not get a switch of its own.
+        await expect(initializeSessionBypass(OTHER, OWNER, true)).rejects.toThrow(
+          'database unavailable',
+        )
+        // No Bot is made by a turn whose origin cannot be told.
+        await expect(
+          createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+            source: { via: 'create_bot', sessionId: BOT },
+            credentialAccess: null,
+            agentRuntime: 'claude-code',
+            runtimeId: 'rt_test',
+            runtimeLabel: 'Test',
+            title: 'Unreadable',
+          } as never),
+        ).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(bots)
+      expect(
+        await agentConversations().countDocuments({ sessionId: OTHER, voiceBorn: true } as never),
+      ).toBe(0)
+      // Once it answers again, what is stored decides as before.
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    test('a mark that cannot be written stops the delivery and the turn', async () => {
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { voiceTurn: { proven: false } } },
+      )
+      const spy = spyOn(Collection.prototype, 'updateOne').mockRejectedValue(
+        new Error('database unavailable'),
+      )
+
+      try {
+        await expect(
+          passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } }),
+        ).rejects.toThrow('database unavailable')
+        await expect(
+          settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [
+            { metadata: { voice: { provider: 'google', proven: false } } },
+          ]),
+        ).rejects.toThrow('database unavailable')
+      } finally {
+        spy.mockRestore()
+      }
+      expect(
+        await agentConversations().countDocuments({ sessionId: OTHER, voiceBorn: true } as never),
+      ).toBe(0)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+    }, 20_000)
+
+    const newBot = (title: string) =>
+      createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+        source: { via: 'create_bot', sessionId: BOT },
+        credentialAccess: null,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+        title,
+      } as never)
+    const newTask = (sessionId: string) =>
+      upsertConversationShell({
+        sessionId,
+        ...scope,
+        title: 'Task',
+        firstMessage: 'work',
+        source: 'agent.thread',
+        parentSessionId: BOT,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+      })
+    const held = (sessionId: string) =>
+      agentConversations().countDocuments({ sessionId, voiceBorn: true } as never)
+
+    test('a Bot or a Task a voice turn opens has the mark from its first write, and none exists when that write fails', async () => {
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+        { metadata: { voice: { provider: 'google', proven: false } } },
+      ])
+      const before = await agentConversations().countDocuments({ teamId: TEAM })
+      const task = new ObjectId().toHexString()
+      const writes = spyOn(Collection.prototype, 'updateOne')
+      const bot = await newBot('Born held')
+
+      await newTask(task)
+      // The very write that creates each of them carries the mark: there is no write before it.
+      const created = writes.mock.calls.filter(([filter]) =>
+        [bot.sessionId, task].includes((filter as { sessionId?: string }).sessionId!),
+      )
+
+      writes.mockRestore()
+      expect(created.length).toBeGreaterThanOrEqual(2)
+      for (const sessionId of [bot.sessionId, task]) {
+        const first = created.find(
+          ([filter]) => (filter as { sessionId?: string }).sessionId === sessionId,
+        )
+
+        expect(first?.[1]).toMatchObject({ $setOnInsert: { voiceBorn: true } })
+        expect(await held(sessionId)).toBe(1)
+        await setSessionBypass(bot.sessionId, OWNER, true)
+        expect(await getSessionBypass(sessionId, OWNER)).toBe(false)
+      }
+      // The write that would create them does not conclude: nothing is left behind to be used.
+      const failing = spyOn(Collection.prototype, 'updateOne').mockRejectedValue(
+        new Error('database unavailable'),
+      )
+      const lost = new ObjectId().toHexString()
+
+      try {
+        await expect(newBot('Never made')).rejects.toThrow('database unavailable')
+        await expect(newTask(lost)).rejects.toThrow('database unavailable')
+      } finally {
+        failing.mockRestore()
+      }
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(before + 2)
+      expect(await agentConversations().countDocuments({ sessionId: lost })).toBe(0)
+      // Its origin cannot be read: not created either.
+      const restore = markUnreadable()
+
+      try {
+        await expect(newTask(lost)).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await agentConversations().countDocuments({ sessionId: lost })).toBe(0)
+      // The parent's turn is over and its owner typed there: what it opened stays held.
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      expect(await getSessionBypass(bot.sessionId, OWNER)).toBe(false)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // Typed work opens conversations as before, with no mark.
+      const plainTask = new ObjectId().toHexString()
+      const plain = await newBot('Plain again')
+
+      await newTask(plainTask)
+      expect(await held(plain.sessionId)).toBe(0)
+      expect(await held(plainTask)).toBe(0)
+      expect(await getSessionBypass(plain.sessionId, OWNER)).toBe(true)
+      expect(await getSessionBypass(plainTask, OWNER)).toBe(true)
+      await agentConversations().deleteMany({
+        sessionId: { $in: [bot.sessionId, task, plain.sessionId, plainTask] },
+      })
+    }, 20_000)
+
+    const say = () =>
+      settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+        { metadata: { voice: { provider: 'google', proven: false } } },
+      ])
+    const typeIn = (sessionId: string) =>
+      settleVoiceTurn({ sessionId, userId: OWNER, streamId: 'typed', typedByOwner: true }, [{}])
+    const handOn = () => passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } })
+
+    test('work a voice turn hands on carries the mark itself: the owner typing there first does not free it', async () => {
+      expect((await handOn()).voice).toEqual({})
+      await say()
+      const { voice } = await handOn()
+
+      expect(voiceOriginOf(voice)).toEqual({ provider: 'delegated', proven: false })
+      // It waits in the queue, and the owner types in that conversation before it runs.
+      const waiting = buildPendingUserMessage({
+        renderedText: 'do the work',
+        metadata: voice as never,
+        source: 'agent.thread',
+        actorUserId: OWNER,
+      })
+
+      await enqueuePendingUserMessage(OWNER, OTHER, waiting)
+      try {
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      } finally {
+        await clearPendingUserMessages(OWNER, OTHER)
+      }
+      // Worst case: the conversation's own mark is gone by the time the work runs.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+      await settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [waiting])
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+    }, 20_000)
+
+    test('a mark written while the owner’s typed turn is being prepared is not taken away with the old one', async () => {
+      await say()
+      await handOn()
+      // Between that turn's read of the conversation and its write, more work is handed on.
+      const between = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementation(
+        async () => {
+          await handOn()
+
+          return []
+        },
+      )
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        between.mockRestore()
+      }
+      expect(await held(OTHER)).toBe(1)
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      // The same on a conversation that had no mark when the typed turn read it.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $unset: { voiceTurn: '', voiceBorn: '', voiceSeq: '' } },
+      )
+      const first = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementation(async () => {
+        await handOn()
+
+        return []
+      })
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        first.mockRestore()
+      }
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      // With nothing written meanwhile, the owner typing lifts it as before.
+      await typeIn(OTHER)
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    test('work handed on runs as a voice turn through the real start of its turn, idle or queued, and unmarked work does not', async () => {
+      runtime()
+      const target = await agentConversations().findOne({ sessionId: BOT })
+      const deliver = (messageId: string) =>
+        startHeldTurn(
+          { userId: OWNER, teamId: TEAM, targetSessionId: BOT, messageId, locale: 'pt-BR' },
+          target as never,
+          'do the work',
+          'agent.thread',
+          {
+            version: 1,
+            sender: { type: 'agent', id: OTHER, displayName: 'Other' },
+            source: 'agent.thread',
+            sourceSessionId: OTHER,
+            sentAt: new Date().toISOString(),
+          },
+        )
+      // Its sender is on no voice turn: the work runs as it always did.
+      const plain = await deliver('plain-work')
+
+      expect(plain.status).toBe('started')
+      await plain.run
+      expect(during.at(-1)).toMatchObject({ here: true, inputs: ['plain-work'] })
+      expect(await held(BOT)).toBe(0)
+      // Its sender is on one, and the target is idle.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $set: { voiceTurn: { proven: false } } },
+      )
+      await (
+        await deliver('held-idle')
+      ).run
+      expect(during.at(-1)?.here).toBe(false)
+      expect(during.at(-1)?.inputs).toContain('held-idle')
+      const kept = await agentMessages().findOne({ sessionId: BOT, messageId: 'held-idle' })
+
+      expect(voiceOriginOf(kept?.metadata)).toEqual({ provider: 'delegated', proven: false })
+      // The target is busy: the work waits, the owner types there meanwhile, and it is still held.
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      expect((await deliver('held-queued')).status).toBe('queued')
+      agentRuns.delete(busy.key)
+      const [waiting] = await listPendingUserMessages(OWNER, BOT)
+
+      expect(voiceOriginOf(JSON.parse(JSON.stringify(waiting?.metadata)))).toEqual({
+        provider: 'delegated',
+        proven: false,
+      })
+      await turn([await typedMessage('typed-before-work')], true)
+      expect(during.at(-1)).toMatchObject({ here: false })
+      // Even with the conversation's own mark taken away, the turn that runs the work is a voice turn.
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      await startQueuedTurn(OWNER, BOT)
+      expect(during.at(-1)?.here).toBe(false)
+      expect(during.at(-1)?.inputs).toContain('held-queued')
+      // A mark that cannot be read: the work does not start, and nothing is queued.
+      const restore = markUnreadable()
+
+      try {
+        await expect(deliver('unreadable')).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+      expect(
+        await agentMessages().countDocuments({ sessionId: BOT, messageId: 'unreadable' }),
+      ).toBe(0)
+    }, 30_000)
+
+    /** The store all replicas share, switched on for one test. */
+    const sharedStore = () => {
+      const was = config.redis.enabled
+
+      config.redis.enabled = true
+
+      return () => {
+        config.redis.enabled = was
+      }
+    }
+
+    test('a shared store that does not answer is not "nothing runs": the owner typing lifts nothing until it answers', async () => {
+      await say()
+      await handOn()
+      const off = sharedStore()
+      // As the real adapter does on an error or a timeout: no exception, just null, for every read.
+      const silent = spyOn(redis, 'withRedis').mockResolvedValue(null)
+
+      try {
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        // It answers, and what it says counts: a run another replica holds, then marked work waiting.
+        const answers = (run: (string | null)[], queue: string[]) =>
+          silent.mockImplementation(((op: (client: unknown) => unknown) =>
+            op({ hmget: async () => run, lrange: async () => queue })) as never)
+
+        answers(['stream-elsewhere'], [])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        answers([null], [JSON.stringify({ renderedText: 'x', metadata: { voice: MARK } })])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        answers([null], ['not a message'])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        // It answers that nothing runs and nothing waits (its own run does not count): lifted.
+        answers(['typed'], [JSON.stringify({ renderedText: 'typed by a teammate' })])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+      } finally {
+        silent.mockRestore()
+        off()
+      }
+    }, 20_000)
+
+    test('with no shared store there is one process: nothing else running here lifts the mark', async () => {
+      expect(config.redis.enabled).toBe(false)
+      await say()
+      await handOn()
+      const calls = spyOn(redis, 'withRedis')
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        calls.mockRestore()
+      }
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    // With a real Redis behind a real Sentinel, when ATLAS_REDIS_SENTINELS points at one.
+    test.skipIf(config.redis.sentinels.length === 0)(
+      'on the real shared store: a run another replica holds and marked work in the queue keep the mark, an empty store lifts it',
+      async () => {
+        await say()
+        await handOn()
+        const off = sharedStore()
+        // Not in this process's runs: only the store knows of it.
+        const release = startAgentRunOwnership(OWNER, OTHER, 'stream-elsewhere')
+        const active = () => redis.withRedis((c) => c.hget(activeRunKey(OWNER, OTHER), 'streamId'))
+
+        try {
+          for (let i = 0; i < 50 && (await active()) !== 'stream-elsewhere'; i++)
+            await Bun.sleep(20)
+          expect(await active()).toBe('stream-elsewhere')
+          await typeIn(OTHER)
+          expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        } finally {
+          release()
+        }
+        for (let i = 0; i < 50 && (await active()) !== null; i++) await Bun.sleep(20)
+        expect(await active()).toBeNull()
+        // Marked work waits in the queue all replicas read.
+        const waiting = buildPendingUserMessage({
+          renderedText: 'do the work',
+          metadata: { voice: MARK } as never,
+          source: 'agent.thread',
+          actorUserId: OWNER,
+        })
+
+        await enqueuePendingUserMessage(OWNER, OTHER, waiting)
+        try {
+          expect(await redis.withRedis((c) => c.llen(pendingKey(OWNER, OTHER)))).toBe(1)
+          await typeIn(OTHER)
+          expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        } finally {
+          await clearPendingUserMessages(OWNER, OTHER)
+        }
+        // The store answers, and has nothing: the owner typing lifts the mark.
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+        off()
+      },
+      30_000,
+    )
+
+    test('the mark is kept by the real conversion that stores a message, said or handed on, and read back on a retry', async () => {
+      for (const [id, source, mark] of [
+        ['said-stored', 'nuphos', { provider: 'google', proven: false }],
+        ['handed-stored', 'agent.thread', MARK],
+        ['typed-stored', 'nuphos', undefined],
+      ] as const) {
+        const metadata = {
+          ...(source === 'nuphos'
+            ? await createMessageMetadata(OWNER, 'nuphos')
+            : {
+                version: 1 as const,
+                sender: { type: 'agent' as const, id: OTHER, displayName: 'Other' },
+                source,
+                sourceSessionId: OTHER,
+                sentAt: new Date().toISOString(),
+              }),
+          ...(mark ? { voice: mark } : {}),
+        }
+
+        // As a turn is accepted: stored through the conversion before it is prepared.
+        await persistAcceptedConversationTurn({
+          sessionId: BOT,
+          ...scope,
+          messages: [{ id, role: 'user', metadata, parts: [{ type: 'text', text: 'work' }] }],
+          firstMessage: '',
+          locale: 'pt-BR',
+          credentialAccess: undefined,
+        })
+        const kept = await agentMessages().findOne({ sessionId: BOT, messageId: id })
+
+        expect(kept?.metadata).toBeDefined()
+        expect(voiceOriginOf(kept?.metadata)).toEqual(mark)
+        // Read back as a retry or a resumed turn reads it, with the conversation's own mark gone.
+        const again = parseMessageMetadata(JSON.parse(JSON.stringify(kept?.metadata)))
+
+        expect(voiceOriginOf(again)).toEqual(mark)
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { voiceTurn: '', voiceBorn: '' } },
+        )
+        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+          { metadata: again },
+        ])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(!mark)
+      }
+      // A mark that is not whole is not kept as one.
+      const broken = parseMessageMetadata({
+        ...(await createMessageMetadata(OWNER, 'nuphos')),
+        voice: { provider: 'google' },
+      })
+
+      expect(broken).toBeDefined()
+      expect(broken).not.toHaveProperty('voice')
+    }, 20_000)
+
+    test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
+      runtime()
+      await (
+        await call('google').send('apaga os arquivos')
+      )?.done
+      // The runtime goes on with that work by itself, on a run of its own.
+      const background = createAgentRun(OWNER, BOT, 'stream-background', undefined, {
+        runtimeOwned: true,
+      })
+
+      agentRuns.set(background.key, background)
+      await turn([await typedMessage('typed-during')], true)
+      expect(during.at(-1)).toMatchObject({ here: false, other: true })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      // That work is over: the owner's next typed request lifts it.
+      agentRuns.delete(background.key)
+      await turn([await typedMessage('typed-after')], true)
+      expect(during.at(-1)).toMatchObject({ here: true })
+    }, 20_000)
+  },
+)

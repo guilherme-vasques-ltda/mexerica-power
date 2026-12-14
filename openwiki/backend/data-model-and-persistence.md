@@ -71,6 +71,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-entries/store.ts
   - id: openwiki-source-d42ff175d0ecc83c5b77c0b9
     resource: repo://apps/backend/src/mexerica/vault-kept.ts
+  - id: openwiki-source-73cadf7a07cc5e1d04d2a119
+    resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
+  - id: openwiki-source-cc89c150478e8fc24016d256
+    resource: repo://apps/backend/src/mexerica/vault-readers.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-84269ae7dfd4c5499af0722a
@@ -97,6 +101,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
     resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
+  - id: openwiki-source-9065daae76d75fe03de2efc0
+    resource: repo://apps/desktop/src/views/settings/VaultSharePicker.test.tsx
   - id: openwiki-source-6d73e41e8407b643e96be175
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
   - id: openwiki-source-f4e6f54f94e6f485388da32b
@@ -247,7 +253,7 @@ that session requested removal. Other sessions stay intact. If no session is lin
 the device out separately.
 
 Removing a Vault device is one database transaction. The backend checks
-that another enrolled device can still open each affected legacy item and
+that another enrolled personal device can still open each affected legacy item and
 typed entry. It removes the device, drops its wrapped keys and clears its
 [device-assisted MCP grants](mcp-server.md#device-assisted-access) together.
 If any step fails, none of these changes are committed.
@@ -263,6 +269,11 @@ is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
 
 ### Linking a computer
+
+Every new share must keep at least one enrolled personal device as a reader.
+A linked personal Desktop qualifies; a remote computer, Box, pending device
+or stale selection does not. The server checks both legacy and typed items.
+Desktop also checks the selection locally, including against older servers.
 
 Desktop can link a personal Vault device to the computer it runs on. With
 approval v2 enabled, that computer must be registered as the person's own,

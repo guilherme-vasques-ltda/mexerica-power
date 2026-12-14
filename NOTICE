@@ -1556,6 +1556,19 @@ Modified paths for locking new Vault keys only for devices confirmed on this dev
 - apps/desktop/electron/vault/vault.ts
 - apps/desktop/src/views/settings/VaultDevices.tsx
 
+Additional inherited files modified to warn when a turn repeats one tool call and
+to tell a silent running tool from a stuck turn:
+
+- apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-permission.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-session.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
+- apps/backend/src/lib/claude-code-preview/preview-agent-update.ts
+- apps/backend/src/routes/agent/chat-preview-autonomous-runs.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/desktop/src/components/agent/panel/agentEventsSse.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+
 Modified paths for locking new Vault keys only for devices confirmed on this phone, and for opening the Vault from the account page:
 
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
@@ -1565,6 +1578,14 @@ Modified paths for locking new Vault keys only for devices confirmed on this pho
 - apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - apps/ios/nuphos-iosTests/VaultStoreTests.swift
+
+Modified paths for approving and removing Vault devices with a device proof:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/nuphos-ios/Services/ConnectorsAPI.swift
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Services/Vault/VaultStore.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 
 Additional inherited files modified to take a channel post into a private Bot
 notebook:
@@ -1590,6 +1611,12 @@ Additional inherited files modified to match Playbooks by error signature:
 - apps/backend/src/lib/agent/memory-native/store/indexes.ts
 - apps/backend/src/lib/agent/memory-native/store/search.ts
 - apps/backend/src/lib/agent/memory-native/types.ts
+
+Modified paths for starting the Vault again after losing every device in it:
+
+- apps/backend/src/models/indexes.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/vault.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

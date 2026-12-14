@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
+
 import { snap } from './helpers'
 
 import type { Snapshot } from './helpers'
@@ -10,6 +12,7 @@ export function useHistory(
   diagramRef: RefObject<Diagram>,
   setDiagram: Dispatch<SetStateAction<Diagram>>,
 ) {
+  const { isActive } = useWorkspaceTab()
   const [past, setPast] = useState<Snapshot[]>([])
   const [future, setFuture] = useState<Snapshot[]>([])
 
@@ -43,6 +46,7 @@ export function useHistory(
   }, [diagramRef, setDiagram])
 
   useEffect(() => {
+    if (!isActive) return
     const onKey = (e: KeyboardEvent) => {
       // Let text fields (name/label/url inputs, kind select) keep their native
       // undo/redo instead of hijacking it for the canvas.
@@ -62,7 +66,7 @@ export function useHistory(
     window.addEventListener('keydown', onKey)
 
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo, redo])
+  }, [isActive, undo, redo])
 
   return { past, future, setPast, setFuture, record, undo, redo }
 }

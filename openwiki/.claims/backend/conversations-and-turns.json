@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
+  "pageVersion": "sha256:d37602f41bc049a49f8b5c4094a1fd4009bb9128e8462450b58e94020ff292b9",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -62,7 +62,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
+          "version": "repo-file-v1:sha256:cc4a719ea986bb2ae74ee3fd4f00d7fdca789f721b9f8fc5f6fe3660889af991"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:e3ef7362037dca184950ca96056abd9e7daa3b62e9886a2ae0239852348e38f1"
+          "version": "repo-file-v1:sha256:54dd5bee6c2521d1855d365e0b4171d252ef4871a1d06c3b2456e6fa84f4b67c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -273,6 +273,60 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
           "version": "repo-file-v1:sha256:960ec042c9053d12609699ed680f76b35eaf16a6cc29934cf1b380f9aeae20f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_aae4ff12ca491a2e4ed0615f93756554",
+      "statement": "Visual selections stay with the queued turn; suggestions do not create documents and team edits require permission and an explicit request.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/visual-work.ts",
+          "version": "repo-file-v1:sha256:9be1abbcef0d1fc4fbd9967b9ad30cb7effa53312fd0900924d70f6ac9be59cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/session-queue-turn.test.ts",
+          "version": "repo-file-v1:sha256:510e8d2b3745d18a11da7817801e5e1cb5438c4683f2e7ee40d97c0972f98f62"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
+          "version": "repo-file-v1:sha256:e28e4348b8bb8a352841d6cf1e02c4b3b07a9d106fc11b75b22a588aac293056"
+        }
+      ]
+    },
+    {
+      "id": "claim_116867173e2d46ad1086a8a3ae86cd6c",
+      "statement": "Map writes require a base revision and check team access before competing writes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/diagram-ops.test.ts",
+          "version": "repo-file-v1:sha256:3ce7da8104b8ad2f41dd9ed29cc094be512186733b6ccbae8f4151ff5a2f420e"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
+          "version": "repo-file-v1:sha256:e3fac4d3333bc9ea69b164935d7e31c9fac82b7e2eb063864b574e91e0a95be2"
+        }
+      ]
+    },
+    {
+      "id": "claim_6db733dc7012770987f68ff7639f6745",
+      "statement": "The backend marks spoken requests and does not apply Full Access to voice-origin work, including queued, resumed and delegated turns. The saved preference is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
+          "version": "repo-file-v1:sha256:cffacc9a7ae0f52fa5052ccce152a0f50138cf6dd380de7bc72f7e6443644bb7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
+          "version": "repo-file-v1:sha256:e2528e665e57c9aceab27e32b67a4b335193019a51a7b97cff7f29c32bcef011"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts",
+          "version": "repo-file-v1:sha256:55b309f34a97f681a99f884768e1b930dd2fb65d0bc660cfb7d02d95d1b8afc2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:419ddd6cd093921bb8f028058449acd9593801873a9b5b4ec556ae519f24f57d"
         }
       ]
     }
