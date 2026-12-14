@@ -9,7 +9,7 @@ import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
-import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
+import { bergaProtected, isBerga, passVoiceMark } from '@/mexerica/berga/marker'
 
 import {
   getConversationBySessionId,
@@ -226,7 +226,7 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
 
 // Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
-  const { source, target: delivered } = await authorizeThreadDelivery(data)
+  const { source, target: delivered } = await passVoiceMark(await authorizeThreadDelivery(data))
   // A thread's turn acts as its owner.
   const target = await fallBackBeforeTurn(delivered, delivered.userId)
 

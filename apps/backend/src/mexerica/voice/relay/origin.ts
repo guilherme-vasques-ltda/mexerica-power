@@ -33,42 +33,13 @@ export function voiceOriginOf(metadata: unknown): VoiceOrigin | undefined {
 
 type Marked = {
   parentSessionId?: string
-  /** The last turn prepared here had an input said in a live call. */
+  /** A turn prepared here had an input said in a live call, and its owner has not typed here since. */
   voiceTurn?: { proven: boolean }
   /** Opened by a turn that was a voice turn, or under one: kept until its owner types here. */
   voiceBorn?: true
 }
 
 const marks = { projection: { parentSessionId: 1, voiceTurn: 1, voiceBorn: 1 } }
-
-/**
- * Settles whether a conversation is on a voice turn, once a turn's inputs are known: the message
- * that started it and what joined from the queue. Kept on the conversation itself, not on the
- * turn's context nor on a run, so it holds through a resumed turn, a run another replica adopted
- * and work the runtime goes on with by itself, with no time limit. A turn with no said input
- * clears it; only a request its owner typed in the app clears what a voice turn opened. A voice
- * turn whose mark cannot be written does not start.
- */
-export async function settleVoiceTurn(
-  turn: { sessionId: string; resumed: boolean; typedByOwner: boolean },
-  inputs: readonly { metadata?: unknown }[],
-) {
-  const said = inputs.flatMap((input) => voiceOriginOf(input.metadata) ?? [])
-  const { sessionId } = turn
-
-  if (said.length > 0) {
-    const voiceTurn = { proven: said.every((origin) => origin.proven) }
-    const written = await agentConversations().updateOne({ sessionId }, { $set: { voiceTurn } })
-
-    if (written.matchedCount !== 1)
-      throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
-  } else if (!turn.resumed) {
-    await agentConversations().updateOne(
-      { sessionId, $or: [{ voiceTurn: { $exists: true } }, { voiceBorn: true }] },
-      { $unset: { voiceTurn: '', ...(turn.typedByOwner ? { voiceBorn: '' } : {}) } },
-    )
-  }
-}
 
 /**
  * Whether this conversation, or any conversation above it up to the one its mode comes from, is on
@@ -78,6 +49,7 @@ export async function voiceMarked(sessionId: string, source = sessionId): Promis
   const seen = new Set<string>()
   let at: string | undefined = sessionId
 
+  // A read that fails is never "not marked": the error goes to the caller, which then allows nothing.
   while (at && !seen.has(at)) {
     seen.add(at)
     const doc: Marked | null = await agentConversations().findOne({ sessionId: at }, marks)
@@ -96,6 +68,29 @@ export async function voiceMarked(sessionId: string, source = sessionId): Promis
 export async function bornOfVoice(sessionId: string) {
   const doc: Marked | null = await agentConversations().findOne({ sessionId }, marks)
 
-  if (doc?.parentSessionId && (await voiceMarked(doc.parentSessionId)))
-    await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+  if (doc?.parentSessionId) await bornUnder(doc.parentSessionId, sessionId)
 }
+
+/**
+ * What a marked conversation starts elsewhere is marked too, for good: a Bot it creates, and a
+ * conversation that already existed and is handed its work. A mark that cannot be written stops it.
+ */
+export async function bornUnder(fromSessionId: string, sessionId: string) {
+  if (await voiceMarked(fromSessionId)) await holdAsVoiceBorn(sessionId)
+}
+
+export async function holdAsVoiceBorn(sessionId: string) {
+  const written = await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+
+  if (written.matchedCount !== 1)
+    throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
+}
+
+/** A delivery of work between two conversations, marked on its way when its sender is. */
+export async function passVoiceMark<T extends { source: Link; target: Link }>(delivery: T) {
+  await bornUnder(delivery.source.sessionId, delivery.target.sessionId)
+
+  return delivery
+}
+
+type Link = { sessionId: string }

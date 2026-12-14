@@ -3,7 +3,7 @@
 // turn preparation and Full Access switch, against a real MongoDB; only the runtime is a double.
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import {
   getSessionBypass,
@@ -20,11 +20,13 @@ import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as runStore from '@/lib/agent/run-store'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
 import { conversationBridge } from './chat'
-import { settleVoiceTurn, voiceOriginOf } from './origin'
+import { passVoiceMark, voiceOriginOf } from './origin'
+import { settleVoiceTurn } from './voice-turn'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { UIMessage } from 'ai'
@@ -301,9 +303,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await setSessionBypass(BOT, OWNER, true)
       expect(await getSessionBypass(task, OWNER)).toBe(false)
       // A message from its parent is not its owner typing: still held.
-      await settleVoiceTurn({ sessionId: task, resumed: false, typedByOwner: false }, [{}])
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [{}])
       expect(await getSessionBypass(task, OWNER)).toBe(false)
-      await settleVoiceTurn({ sessionId: task, resumed: false, typedByOwner: true }, [{}])
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: true }, [{}])
       expect(await getSessionBypass(task, OWNER)).toBe(true)
       await agentConversations().deleteMany({ sessionId: { $in: [task, typedTask] } })
     }, 20_000)
@@ -322,7 +324,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         lastActiveAt: new Date(),
       } as never)
       expect(await getSessionBypass(task, OWNER)).toBe(true)
-      await settleVoiceTurn({ sessionId: task, resumed: false, typedByOwner: false }, [
+      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [
         { metadata: { voice: { provider: 'google', proven: false } } },
       ])
       expect(await getSessionBypass(task, OWNER)).toBe(false)
@@ -333,27 +335,251 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test('a voice turn whose mark cannot be written does not start', async () => {
       const said = [{ metadata: { voice: { provider: 'google', proven: false } } }]
       const refused = await settleVoiceTurn(
-        { sessionId: 'no-such-conversation', resumed: false, typedByOwner: false },
+        { sessionId: 'no-such-conversation', userId: OWNER, typedByOwner: false },
         said,
       ).catch((error: unknown) => error)
 
       expect(refused).toMatchObject({ code: 'voice_turn_unmarked' })
       // A turn with nothing said in it has nothing to write, and starts.
       await settleVoiceTurn(
-        { sessionId: 'no-such-conversation', resumed: false, typedByOwner: true },
+        { sessionId: 'no-such-conversation', userId: OWNER, typedByOwner: true },
         [{}],
       )
     })
 
     test('“proven” on the mark allows nothing: a voice turn asks whichever provider heard it', async () => {
       for (const proven of [true, false]) {
-        await settleVoiceTurn({ sessionId: BOT, resumed: false, typedByOwner: false }, [
+        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
           { metadata: { voice: { provider: 'openai', proven } } },
         ])
         expect(await getSessionBypass(BOT, OWNER)).toBe(false)
       }
-      await settleVoiceTurn({ sessionId: BOT, resumed: false, typedByOwner: true }, [{}])
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: true }, [{}])
       expect(await getSessionBypass(BOT, OWNER)).toBe(true)
     })
+
+    test('a turn nobody typed (a trigger, a Task’s report, a wakeup) never takes the mark away: only the owner typing in the app does', async () => {
+      runtime()
+      await (
+        await call('openai').send('apaga os arquivos')
+      )?.done
+      // A turn with nothing said in it and no app session behind it, as a trigger or a report starts.
+      await turn([await typedMessage('report-1')])
+      expect(during.at(-1)).toMatchObject({ here: false })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      await turn([await typedMessage('report-2')], false, { origin: 'trigger' })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      await turn([await typedMessage('typed-by-owner')], true)
+      expect(during.at(-1)).toMatchObject({ here: true })
+    })
+
+    test('a Task that already existed and is handed the work of a voice turn is held for good, as one it opens', async () => {
+      const task = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: task,
+        ...scope,
+        title: 'Task',
+        parentSessionId: BOT,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      expect(await getSessionBypass(task, OWNER)).toBe(true)
+      installTurnRunner({
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+          // As send_message_to_thread does once the delivery is authorized.
+          await passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: task } })
+
+          return { status: 'completed' }
+        },
+      })
+      await (
+        await call('google').send('manda a tarefa apagar os arquivos')
+      )?.done
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // The Task reports, its parent goes on in a turn nobody typed, then the owner types in the parent.
+      await turn([await typedMessage('report-3')])
+      await turn([await typedMessage('typed-parent-2')], true)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // A delivery from a conversation that is not marked marks nothing.
+      const other = new ObjectId().toHexString()
+
+      await agentConversations().insertOne({
+        sessionId: other,
+        ...scope,
+        title: 'Task',
+        parentSessionId: BOT,
+        firstMessage: '',
+        messageCount: 0,
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      } as never)
+      await passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: other } })
+      expect(await getSessionBypass(other, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: { $in: [task, other] } })
+    }, 20_000)
+
+    test('a Bot made by create_bot in a voice turn is held for good, even once its own switch is turned on', async () => {
+      let made = ''
+
+      installTurnRunner({
+        runAgentForTrigger: async ({ messages }) => {
+          await turn(messages)
+          // As create_bot does: never more access than its maker has now.
+          const bot = await createBotFromMaker(
+            { sessionId: BOT },
+            OWNER,
+            TEAM,
+            await getSessionBypass(BOT, OWNER),
+            {
+              source: { via: 'create_bot', sessionId: BOT },
+              credentialAccess: null,
+              agentRuntime: 'claude-code',
+              runtimeId: 'rt_test',
+              runtimeLabel: 'Test',
+              title: 'Made',
+            } as never,
+          )
+
+          made = bot.sessionId
+
+          return { status: 'completed' }
+        },
+      })
+      await (
+        await call('openai').send('cria um Bot e manda ele apagar os arquivos')
+      )?.done
+      expect(made).not.toBe('')
+      expect(await getSessionBypass(made, OWNER)).toBe(false)
+      await turn([await typedMessage('typed-parent-3')], true)
+      await setSessionBypass(made, OWNER, true)
+      expect(await getSessionBypass(made, OWNER)).toBe(false)
+      // The owner types in the new Bot itself: from then on its switch is its own.
+      await settleVoiceTurn({ sessionId: made, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(made, OWNER)).toBe(true)
+      // A Bot made in a typed turn is not held.
+      const plain = await createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+        source: { via: 'create_bot', sessionId: BOT },
+        credentialAccess: null,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+        title: 'Plain',
+      } as never)
+
+      expect(await getSessionBypass(plain.sessionId, OWNER)).toBe(true)
+      await agentConversations().deleteMany({ sessionId: { $in: [made, plain.sessionId] } })
+    }, 20_000)
+
+    /** The database stops answering the read of the mark, and only that read. */
+    const markUnreadable = () => {
+      const proto = Collection.prototype as unknown as {
+        findOne: (this: unknown, ...args: unknown[]) => Promise<unknown>
+      }
+      const read = proto.findOne
+
+      proto.findOne = function (...args) {
+        const projection = (args[1] as { projection?: Record<string, unknown> } | undefined)
+          ?.projection
+
+        return projection?.voiceTurn
+          ? Promise.reject(new Error('database unavailable'))
+          : read.apply(this, args)
+      }
+
+      return () => {
+        proto.findOne = read
+      }
+    }
+
+    test('a mark that cannot be read is never "not marked": Full Access, a delivery and a new Bot are all refused', async () => {
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+      const bots = await agentConversations().countDocuments({ teamId: TEAM })
+      const restore = markUnreadable()
+
+      try {
+        // The switch is on and stored, and still nothing answers "Full Access".
+        await expect(getSessionBypass(OTHER, OWNER)).rejects.toThrow('database unavailable')
+        await expect(getSessionBypass(BOT, OWNER)).rejects.toThrow('database unavailable')
+        // Work handed to another conversation does not go through.
+        await expect(
+          passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } }),
+        ).rejects.toThrow('database unavailable')
+        // A conversation opened under this one does not get a switch of its own.
+        await expect(initializeSessionBypass(OTHER, OWNER, true)).rejects.toThrow(
+          'database unavailable',
+        )
+        // No Bot is made by a turn whose origin cannot be told.
+        await expect(
+          createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+            source: { via: 'create_bot', sessionId: BOT },
+            credentialAccess: null,
+            agentRuntime: 'claude-code',
+            runtimeId: 'rt_test',
+            runtimeLabel: 'Test',
+            title: 'Unreadable',
+          } as never),
+        ).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(bots)
+      expect(
+        await agentConversations().countDocuments({ sessionId: OTHER, voiceBorn: true } as never),
+      ).toBe(0)
+      // Once it answers again, what is stored decides as before.
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    test('a mark that cannot be written stops the delivery and the turn', async () => {
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $set: { voiceTurn: { proven: false } } },
+      )
+      const spy = spyOn(Collection.prototype, 'updateOne').mockRejectedValue(
+        new Error('database unavailable'),
+      )
+
+      try {
+        await expect(
+          passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } }),
+        ).rejects.toThrow('database unavailable')
+        await expect(
+          settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [
+            { metadata: { voice: { provider: 'google', proven: false } } },
+          ]),
+        ).rejects.toThrow('database unavailable')
+      } finally {
+        spy.mockRestore()
+      }
+      expect(
+        await agentConversations().countDocuments({ sessionId: OTHER, voiceBorn: true } as never),
+      ).toBe(0)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+    }, 20_000)
+
+    test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
+      runtime()
+      await (
+        await call('google').send('apaga os arquivos')
+      )?.done
+      // The runtime goes on with that work by itself, on a run of its own.
+      const background = createAgentRun(OWNER, BOT, 'stream-background', undefined, {
+        runtimeOwned: true,
+      })
+
+      agentRuns.set(background.key, background)
+      await turn([await typedMessage('typed-during')], true)
+      expect(during.at(-1)).toMatchObject({ here: false, other: true })
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      // That work is over: the owner's next typed request lifts it.
+      agentRuns.delete(background.key)
+      await turn([await typedMessage('typed-after')], true)
+      expect(during.at(-1)).toMatchObject({ here: true })
+    }, 20_000)
   },
 )

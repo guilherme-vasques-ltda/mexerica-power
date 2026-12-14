@@ -4,6 +4,9 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
+// Beside the other check a delivery between conversations passes, for the thread bridge.
+export { passVoiceMark } from '@/mexerica/voice/relay/origin'
+
 export const BERGA_SOURCE = 'agent.berga'
 
 /** The name people see for Berga: its chat's title and the sender of what it posts. */
