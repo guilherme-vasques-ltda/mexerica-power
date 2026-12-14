@@ -30,8 +30,8 @@
       "gitHead": "64efcdabfd79e35868c8a598ce0ace864ec1a85f"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:b243f98a22d3ab67b6a8a7ed14b8f7426c837ededbeb365b6455b91df3c6a88e",
-      "gitHead": "5e648a8d4ecbca705fa7f60be768ba5e9e4fc6b0"
+      "pageVersion": "sha256:d91238b303722bdf9e38dbef19ce4b626681d42b14b270f1fb0bc8509c95342f",
+      "gitHead": "9d921734f58419484de9209e142d2103e1a0753d"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:707cca5af72483ed478d6bc8052c6a3ee88e104d28135ec6ae1a4e75ca5fabc2",
@@ -42,8 +42,8 @@
       "gitHead": "f43199a2fc61e8011f997676dda740f5645f43ba"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:e078f2b529d1607ec618eabc4a13e1139048f6eb16d2bfed3d423ae44858ca03",
-      "gitHead": "f43199a2fc61e8011f997676dda740f5645f43ba"
+      "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
+      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
@@ -95,7 +95,7 @@
     },
     "/openwiki/operations/releases.md": {
       "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
-      "gitHead": "ff0dadd1b1d875c513897aaed91845f530f65ecb"
+      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:e3167266040b7f243a4e1fab0ef5639b29f0ae86456485b8a2c49acfe04ee988",
@@ -114,8 +114,8 @@
       "gitHead": "10c882f580e33be88e66d8b9e9224f938b3ac3a0"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:4cc12bc792b6cd0138ce360a0276c77c8b454d5f7f5a7bf2050add03c2975f30",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "pageVersion": "sha256:d01aa7f90d479a0963bbfa2d5acadb1f31af78ae5cb2b5c338e7937fc895b690",
+      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
     }
   }
 }
