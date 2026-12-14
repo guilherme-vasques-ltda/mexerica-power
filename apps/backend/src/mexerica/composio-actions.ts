@@ -251,7 +251,7 @@ export function createCatalogActions(
                 ...(action.version ? { version: action.version } : {}),
               },
             )
-          const raw = await (
+          const raw: { successful?: boolean; data?: unknown; error?: unknown } = await (
             restricted ? executeProjectAction(request, connection, restricted) : call()
           ).catch((error: unknown) => {
             if (!classified.effects?.every((effect) => effect === 'read'))
