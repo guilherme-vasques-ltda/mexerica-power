@@ -8,12 +8,8 @@ import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
-import {
-  ComposerEditor,
-  editorEvents,
-  ComposerSendControls,
-  ComposerTools,
-} from './composerControls'
+import { editorEvents } from './composerEditorEvents'
+import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
 import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { CredentialSelectorButton } from './CredentialSelectorButton'
