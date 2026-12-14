@@ -75,6 +75,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   // Connectors owns a catalog search below its title and copy.
   'team.integrations',
   'team.plugins',
+  'team.projects',
   // The Inbox's search sits in the sidebar, above the list it filters.
   'team.inbox',
 ])

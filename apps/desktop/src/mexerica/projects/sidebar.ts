@@ -6,6 +6,8 @@ import type { ServerProject } from './contract.ts'
 import type { Item } from '../../components/sidebar/types'
 
 export const SERVER_PROJECT_KEY = 'mexerica-project:'
+/** The Projects area's own row, first in Tasks (MEP-625). */
+export const PROJECTS_AREA_ROW = 'mexerica-projects:area'
 const NO_PROJECT_KEY = 'project:none'
 
 /** A group the folder grouping made, which a server project takes precedence over. */
@@ -35,6 +37,18 @@ export function withServerProjects(
     return item.parentKey ? item : { ...item, parentKey: NO_PROJECT_KEY }
   })
   const used = new Set(placed.map((item) => item.parentKey))
+  // A folder group made only by tasks that now sit in their project goes with them; one the
+  // person added on this computer, or a project memory, stays (it carries its own actions).
+  const moved = new Set(
+    items.flatMap((item, index) =>
+      folderGroup(item.parentKey) && placed[index]?.parentKey !== item.parentKey
+        ? [item.parentKey]
+        : [],
+    ),
+  )
+  const kept = placed.filter(
+    (item) => !(moved.has(item.key) && !used.has(item.key) && !item.actions),
+  )
   const rows: Item[] = projects.map((project) => {
     const key = `${SERVER_PROJECT_KEY}${project.id}`
 
@@ -47,8 +61,8 @@ export function withServerProjects(
       ...rowProps(key, project, !used.has(key)),
     }
   })
-  const hasNone = placed.some((item) => item.key === NO_PROJECT_KEY)
-  const rest = placed.filter((item) => item.key !== NO_PROJECT_KEY || used.has(NO_PROJECT_KEY))
+  const hasNone = kept.some((item) => item.key === NO_PROJECT_KEY)
+  const rest = kept.filter((item) => item.key !== NO_PROJECT_KEY || used.has(NO_PROJECT_KEY))
   const none: Item[] =
     !hasNone && used.has(NO_PROJECT_KEY)
       ? [

@@ -7,6 +7,10 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-10ac3211c0b3917d2e94840a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
@@ -59,6 +63,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
     resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
+  - id: openwiki-source-6d73e41e8407b643e96be175
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
+  - id: openwiki-source-f4e6f54f94e6f485388da32b
+    resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-13e1d882974245df06cd14cd
@@ -181,8 +189,9 @@ Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
 a missing capability or an older server's 404 as unavailable. A signed-in
 person or personal token can use `/mexerica-vault/entries`; Bots and tasks
-cannot. On supported servers, [Desktop Vault settings](../desktop/electron-architecture.md#typed-vault-entries)
-expose these entries alongside legacy items.
+cannot. On supported servers, [Desktop](../desktop/electron-architecture.md#typed-vault-entries),
+[Android](../clients/android.md#typed-vault-entries) and [iOS](../clients/ios.md#typed-vault-entries) expose these
+entries alongside legacy items.
 
 The client seals the summary (including title and type) separately from the
 body and checks the returned entry ID. The server stores ciphertext under a

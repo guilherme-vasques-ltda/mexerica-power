@@ -1,3 +1,4 @@
+import { parseArea } from './area-contract.ts'
 import { parseNotes, parseProject } from './contract.ts'
 
 import type { PrivateDevice, PrivateNote, PrivateNotes } from './private-contract.ts'
@@ -40,7 +41,13 @@ function project(value: unknown): ServerProject {
  * Whether this team's server keeps projects. An old one answers 404 and reads as no, so the app
  * keeps its local folders only.
  */
-export type ProjectCapabilities = { projects: boolean; notes: boolean; privateNotes: boolean }
+export type ProjectCapabilities = {
+  projects: boolean
+  notes: boolean
+  privateNotes: boolean
+  /** The Projects area with groups (MEP-620); off unless the server says so. */
+  area: boolean
+}
 
 export async function projectCapabilities(teamId: string): Promise<ProjectCapabilities> {
   try {
@@ -48,16 +55,18 @@ export async function projectCapabilities(teamId: string): Promise<ProjectCapabi
       projects?: unknown
       projectNotes?: unknown
       sealedProjectNotes?: unknown
+      projectsArea?: unknown
     } | null
 
     return {
       projects: value?.projects === 1,
       notes: value?.projectNotes === 1,
       privateNotes: value?.sealedProjectNotes === 1,
+      area: value?.projectsArea === 1,
     }
   } catch (error) {
     if (error instanceof ProjectError && error.status === 404)
-      return { projects: false, notes: false, privateNotes: false }
+      return { projects: false, notes: false, privateNotes: false, area: false }
     throw error
   }
 }
@@ -192,4 +201,37 @@ export async function localProjectFolder(teamId: string, folder: string): Promis
   if (typeof value !== 'string') throw new ProjectError('Unexpected folder', 0)
 
   return value
+}
+
+export const loadArea = async (teamId: string, projectId: string) =>
+  parseArea(await request(teamId, { kind: 'area', projectId }))
+
+/** Makes a group and answers its id, or undefined when the reply does not carry one. */
+export async function createGroup(teamId: string, projectId: string, name: string) {
+  const value = (await request(teamId, { kind: 'createGroup', projectId, name })) as unknown
+  const id = (value as { id?: unknown } | null)?.id
+
+  return typeof id === 'string' ? id : undefined
+}
+
+export async function renameGroup(
+  teamId: string,
+  projectId: string,
+  groupId: string,
+  name: string,
+) {
+  await request(teamId, { kind: 'renameGroup', projectId, groupId, name })
+}
+
+export async function deleteGroup(teamId: string, projectId: string, groupId: string) {
+  await request(teamId, { kind: 'deleteGroup', projectId, groupId })
+}
+
+export async function placeTask(
+  teamId: string,
+  projectId: string,
+  ref: string,
+  groupId: string | null,
+) {
+  await request(teamId, { kind: 'placeTask', projectId, ref, groupId })
 }

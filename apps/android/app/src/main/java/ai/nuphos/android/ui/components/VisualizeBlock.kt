@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -55,7 +57,17 @@ internal object Visualize {
     const val MAX_HEIGHT = 900
 
     private val CDNS = "https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com"
-    private val CSP = listOf(
+    /** Passes the page's own HTML, scripts and script URLs through; refuses a `javascript:` URL. */
+    internal const val TRUSTED_TYPES_DEFAULT =
+        "try{trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s}," +
+            "createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}"
+
+    /** Takes WebRTC, which no policy covers, from a frame before its script runs. */
+    internal const val NO_WEBRTC =
+        "(function(){['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel']" +
+            ".forEach(function(k){try{delete window[k];Object.defineProperty(window,k,{value:undefined,configurable:false,writable:false})}catch(e){}})})();"
+
+    internal val CSP = listOf(
         "default-src 'none'",
         "script-src 'unsafe-inline' 'unsafe-eval' $CDNS",
         "style-src 'unsafe-inline' $CDNS",
@@ -68,6 +80,8 @@ internal object Visualize {
         "object-src 'none'",
         "form-action 'none'",
         "base-uri 'none'",
+        // A javascript: URL would run in a new frame before the document-start script; refuse it.
+        "require-trusted-types-for 'script'",
     ).joinToString("; ")
 
     private val LINK = Regex("^(?:https?://|mailto:)", RegexOption.IGNORE_CASE)
@@ -100,7 +114,8 @@ internal object Visualize {
             ":where(.nx-muted){color:var(--nuphos-text-secondary)}</style>"
 
     // ES5, like the Desktop bridge. NuphosBridge is the native side: height, prompt and open.
-    private val BRIDGE = """(function(){
+    private val BRIDGE = """$TRUSTED_TYPES_DEFAULT
+(function(){
 var max=$PROMPT_MAX,listeners=[];
 ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
 function prompt(type,text){
@@ -231,7 +246,8 @@ internal fun VisualizeBlock(html: String, fallback: @Composable () -> Unit) {
     val openLink by rememberUpdatedState(LocalUriHandler.current)
     var failed by remember(html) { mutableStateOf(false) }
     var height by remember(html) { mutableIntStateOf(160) }
-    if (failed) {
+    // Without a document-start script, a frame the page creates would keep WebRTC: show the code instead.
+    if (failed || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         fallback()
         return
     }
@@ -276,6 +292,7 @@ internal fun VisualizeBlock(html: String, fallback: @Composable () -> Unit) {
                             return true
                         }
                     }
+                    WebViewCompat.addDocumentStartJavaScript(this, Visualize.NO_WEBRTC, setOf("*"))
                     tag = Visualize.themeMessage(dark, vars)
                     loadDataWithBaseURL(null, Visualize.document(html, dark, vars), "text/html", "utf-8", null)
                 }
