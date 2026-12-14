@@ -451,7 +451,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("runtime-pty-{}", uuid::Uuid::new_v4()));
         let agent = root.join("agent home");
         let other = root.join("other home");
-        let hash = format!("{:x}", Sha256::digest(b"conversation"));
+        let hash = hex(&Sha256::digest(b"conversation"));
         let second = other.join(&hash);
         std::fs::create_dir_all(&second).unwrap();
         std::fs::write(second.join("report"), "other").unwrap();
