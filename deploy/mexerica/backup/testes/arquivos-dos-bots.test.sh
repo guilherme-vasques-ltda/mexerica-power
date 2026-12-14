@@ -132,6 +132,18 @@ mkdir -p "$T/bin"
 cat >"$T/bin/docker" <<SHIM
 #!/usr/bin/env bash
 [ "\${1:-}" != run ] || { printf '%s' "\$*" | tr '\\n' ' '; echo; } >>"$T/docker-run.txt"
+if [ -f "$T/limitar-previa" ] && [ "\${1:-}" = run ]; then
+  args=("\$@")
+  for i in "\${!args[@]}"; do
+    case \${args[i]} in
+      /tmp:*) args[i]="/tmp:rw,size=1,nr_inodes=1"; : >"$T/previa-limitada" ;;
+    esac
+  done
+  set -- "\${args[@]}"
+fi
+if [ -f "$T/trocar-copia" ] && [ "\${1:-}" = compose ] && [[ " \$* " == *" create mongo rustfs "* ]]; then
+  printf alterado >>"$T/home/.cache/mexerica-backup/restauracao/conteudo/arquivos-cofre/arquivos.tar.gz"
+fi
 exec $(command -v docker) "\$@"
 SHIM
 chmod +x "$T/bin/docker"
@@ -143,10 +155,12 @@ for _ in $(seq 60); do dc exec -T mongo mongosh --quiet --eval 'db.hello().ok' >
 dc exec -T mongo mongosh --quiet nuphos --eval 'db.conversas.insertMany([{a: 1}, {a: 2}, {a: 3}])' >/dev/null
 docker run --rm -v "${ID}_rustfs-data:/d" "$IMAGEM_PARADA" sh -c '
   mkdir -p /d/nuphos-journal && echo diario >/d/nuphos-journal/obj
+  dd if=/dev/zero of=/d/nuphos-journal/grande bs=1048576 count=40 2>/dev/null
+  printf arquivo >"/d/nuphos-journal/$(printf "a\\\\b\\nc\\rd")"
   chown 1000:1000 /d/nuphos-journal/obj && chmod 640 /d/nuphos-journal/obj'
 somas_rustfs() {
   docker run --rm -v "${ID}_rustfs-data:/d:ro" "$IMAGEM_PARADA" sh -c \
-    'cd /d && sha256sum nuphos-journal/obj && stat -c "%u:%g %a %n" nuphos-journal/obj'
+    'cd /d && sha256sum nuphos-journal/obj nuphos-journal/grande && stat -c "%u:%g %a %n" nuphos-journal/obj'
 }
 ANTES_RUSTFS=$(somas_rustfs)
 docker run --rm -v "${ID}_bot-storage:/d" "$IMAGEM_PARADA" sh -c '
@@ -254,6 +268,30 @@ restaurar_local() {
 age -d -i "$T/chave.txt" -o "$T/original.tar" "$T/com-arquivos.age"
 rodando=$(dc ps -q | sort)
 env_antes=$(sha256sum "$T/pilha/.env")
+codigo=0
+printf 'APAGAR\n' | rodar env ARQUIVOS_S3_ENDPOINT=nao-usar "$AQUI/restaurar.sh" \
+  --chave "$T/chave.txt" --arquivo "$T/com-arquivos.age" --sha256 "$SOMA" --ensaio >"$T/herdada.log" 2>&1 || codigo=$?
+if [ "$codigo" = 2 ] && grep -q 'este shell exporta ARQUIVOS_S3_ENDPOINT' "$T/herdada.log" &&
+  ! grep -Eq 'passo [1-8]/8|digite APAGAR' "$T/herdada.log"; then
+  ok "ensaio recusa variavel externa herdada antes de pedir APAGAR"
+else
+  erro "ensaio nao recusou variavel externa herdada (codigo $codigo)"
+  exit 1
+fi
+: >"$T/limitar-previa"
+codigo=0
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/sem-espaco.log" 2>&1 || codigo=$?
+rm "$T/limitar-previa"
+if [ "$codigo" = 4 ] && [ -f "$T/previa-limitada" ] &&
+  grep -qi 'no space left on device' "$T/sem-espaco.log" &&
+  ! grep -Eq 'passo [1-8]/8|digite APAGAR' "$T/sem-espaco.log" &&
+  [ "$(dc ps -q | sort)" = "$rodando" ] && [ "$(sha256sum "$T/pilha/.env")" = "$env_antes" ] &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ]; then
+  ok "falta de espaco no temporario limitado recusa sem alterar a pilha"
+else
+  erro "previa nao recusou com o temporario sem espaco (codigo $codigo)"
+  exit 1
+fi
 for pasta in arquivos arquivos-bots arquivos-cofre; do
   for defeito in ausente vazio truncado corrompido soma-errada faltando sobrando duplicado; do
     mkdir "$T/pacote"
@@ -293,6 +331,21 @@ if [ "$(dc ps -q | sort)" = "$rodando" ] && [ "$(sha256sum "$T/pilha/.env")" = "
 else
   erro "uma recusa alterou a pilha"
 fi
+
+: >"$T/trocar-copia"
+codigo=0
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/troca.log" 2>&1 || codigo=$?
+rm "$T/trocar-copia"
+if [ "$codigo" = 7 ] && grep -q 'as copias dos volumes mudaram depois da conferencia' "$T/troca.log" &&
+  ! grep -q 'passo 4/8' "$T/troca.log" &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ]; then
+  ok "mudanca depois da previa e recusada antes de limpar qualquer volume"
+else
+  erro "mudanca depois da previa nao foi recusada a tempo (codigo $codigo)"
+  tail -n 25 "$T/troca.log"
+  exit 1
+fi
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/repetir.log" 2>&1
 
 # 5. Backup real de volumes sem arquivos, com uma pasta vazia e metadados.
 dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
