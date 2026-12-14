@@ -55,6 +55,20 @@ function hasUnsafeDraftText(text: string): boolean {
   )
 }
 
+/**
+ * The agent's last message is the question an autonomous reply would answer: it passes the same
+ * secret, structure and risk filters as the draft, so a planted "may I deploy?" is never answered.
+ */
+export function autoQuestionRefusal(text: string): string | null {
+  const question = text.trim()
+
+  if (!question) return 'invalid_question'
+  if (redactSecretsSync(question) !== question) return 'secret_detected'
+  if (hasUnsafeDraftText(question)) return 'unsafe_agent_question'
+
+  return null
+}
+
 export type AutoEligibility = { ok: true; reply: string } | { ok: false; code: string }
 
 export const isAutoAllowedReason = (code: AutopilotReasonCode): code is AutoAllowedReasonCode =>
