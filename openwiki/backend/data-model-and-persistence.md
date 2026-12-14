@@ -41,6 +41,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-ca24400660f760fb1a429385
+    resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
+  - id: openwiki-source-18d80687d8039a672ed72f3f
+    resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
     resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
   - id: openwiki-source-e82c9673f2e8389788df14cc
@@ -211,6 +215,15 @@ items per user, and writes are serialised per user with a 30-second lock in
 one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
+
+With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
+enabled, approving or removing an enrolled device requires another enrolled
+device belonging to the same person. A pending device can withdraw itself.
+Only an account that has never had a Vault gets first-device enrollment.
+A session is linked when it adds a device or proves possession of its key.
+Removing a device commits the end of its linked session in the same
+transaction, leaving other sessions intact. If no session is linked, sign
+the device out separately.
 
 Removing a Vault device is one database transaction. The backend checks
 that another enrolled device can still open each affected legacy item and

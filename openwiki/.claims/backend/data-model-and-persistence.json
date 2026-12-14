@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bcd0fb7b930b83b1c9394d91fcf7950efb20948c49f740c8988e1ea02f6b8723",
+  "pageVersion": "sha256:a1e6b9995429e6b6bb4c0e38b11117f3101f18d5985bdfb018422944eed50aca",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/models/indexes.ts",
-          "version": "repo-file-v1:sha256:f550d87dd62a56ab054eb6c54699f96ccb7f6f5b495ad59c48f0b73a48987a56"
+          "version": "repo-file-v1:sha256:c9650c9cfd266aa3e47788707e3f15a92c9fd41747d9d8d6cea97c5d1fe02f49"
         }
       ]
     },
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
+          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
         }
       ]
     },
@@ -126,7 +126,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts",
-          "version": "repo-file-v1:sha256:7ed836e0d4c2e58eea53f14216553c35ff295859b01b3ad9c40720649d1572d0"
+          "version": "repo-file-v1:sha256:b559343636025949682ffdec18863a8135b3ee23914a1c67a982290a2c106fd5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.test.ts",
@@ -162,11 +162,11 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
+          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
-          "version": "repo-file-v1:sha256:572757db7cd107b94cac642c360eef8e4d5a08206b8e7dc293ec402fc9c13c37"
+          "version": "repo-file-v1:sha256:515935b18cacc9d82d148a969cb376c26d85d5ae11e1fc7ccb3cf79a894c245c"
         }
       ]
     },
@@ -322,7 +322,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
+          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
@@ -357,6 +357,24 @@
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
           "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
+        }
+      ]
+    },
+    {
+      "id": "claim_71f7aff5b228f20ad7bc8a3cbd58f8c7",
+      "statement": "Vault approval v2 requires another enrolled device for approvals and enrolled-device removal. First enrollment is limited to new Vault accounts. A linked session ends atomically with removal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
+          "version": "repo-file-v1:sha256:e86063d5ec3b0c6d945e8663937da543a7205677d17a15fb46b2cf8d2251108f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
+          "version": "repo-file-v1:sha256:00fe5ab39f29a87a79d59a1d3136bfde03e307fa80d2489837ae34c7a5a3d841"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
         }
       ]
     }
