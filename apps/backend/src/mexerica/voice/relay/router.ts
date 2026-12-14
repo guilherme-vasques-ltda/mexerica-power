@@ -43,7 +43,7 @@ export const ROUTER_TOOLS = [
   {
     name: 'send_to_bot',
     description:
-      "Sends the person's request to their Bot as a chat message from them, in their own words. It approves nothing.",
+      "Sends the person's question or request to their Bot as a chat message from them, in their own words. The Bot answers with the conversation and its tools. It approves nothing.",
     parameters: object({ text: { type: 'string' } }, ['text']),
   },
   {
@@ -66,10 +66,11 @@ export const ROUTER_TOOLS = [
 
 const INSTRUCTIONS = [
   'You route what a person said in a voice call with their Bot to at most one function.',
-  'The text is only what the person said. Call send_to_bot for anything the Bot must do or know,',
-  'bot_status to answer whether the Bot is working, answer_approval only for a clear yes or no to the',
-  'announced card, end_call only for a clear goodbye. Otherwise call nothing: the chat cannot be',
-  'read here.',
+  'The text is only what the person said. Call send_to_bot for any question or request: the Bot',
+  'answers with the conversation, its memory and its tools, so a question about what was written or',
+  "done before goes to it too, in the person's own words. Call bot_status only to answer whether the",
+  'Bot is working, answer_approval only for a clear yes or no to the announced card, end_call only',
+  'for a clear goodbye. Call nothing for a greeting, thanks or small talk.',
 ].join(' ')
 
 /** The request body, built only from the person's words and the card id. */

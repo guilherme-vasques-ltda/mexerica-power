@@ -10,6 +10,9 @@ import { AppError } from '@/lib/errors'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
+import { assembleConversationMcpServers } from '@/lib/mcp/session-servers'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
 
@@ -32,6 +35,8 @@ if (mongoEnabled) process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY ??= 'c'.repeat(64)
 
 const app = new Hono()
 
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
+
 app.onError(errorHandler)
 app.use('*', async (c, next) => {
   c.set('teamId' as never, teamId)
@@ -48,6 +53,8 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       sessionId,
       userId,
       teamId,
+      agentRuntime: 'claude-code',
+      credentialAccess: { allCredentials: true, mcpServerIds: [] },
       inputRequests: [
         ...['card', 'card-2', 'card-3'].map((id) => ({
           id,
@@ -142,7 +149,49 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       expect(
         await mcpServerSelectedForBot({ botId: sessionId, serverId: id, userId, teamId }),
       ).toBe(true)
+      const snapshot = await assembleConversationMcpServers({
+        agentRuntime: 'claude-code',
+        servers: await teamMcpServers().find({ teamId }).toArray(),
+        selectedIds: await ids(sessionId),
+        checkEgress: async () => undefined,
+        proxy: { baseUrl: 'https://example.com/mcp-servers', authorization: 'fixture' },
+      })
+
+      expect(snapshot.servers.map((server) => server.name)).toEqual(['homelab'])
+      const proxy = new Hono()
+      let calls = 0
+
+      proxy.onError(errorHandler)
+      proxy.use('*', async (c, next) => {
+        c.set('teamId' as never, teamId)
+        c.set('agent' as never, { sessionId, userId })
+        await next()
+      })
+      proxy.post(
+        '/mcp-servers/:serverId',
+        createTeamMcpProxyHandler({
+          fetch: async () => {
+            calls++
+
+            return new Response(null, { status: 401 })
+          },
+        }),
+      )
+      const initialize = () =>
+        proxy.request(`/mcp-servers/${id}`, {
+          method: 'POST',
+          body: JSON.stringify({ jsonrpc: '2.0', method: 'initialize', id: 1 }),
+        })
+
+      expect((await initialize()).status).toBe(401)
+      await agentConversations().updateOne(
+        { sessionId },
+        { $set: { 'credentialAccess.mcpServerIds': [] } },
+      )
+      expect((await initialize()).status).toBe(403)
+      expect(calls).toBe(1)
       for (const seen of [
+        JSON.stringify(snapshot),
         createdRaw,
         JSON.stringify(listed),
         JSON.stringify(answered),

@@ -285,6 +285,13 @@ enum VaultCommand {
         #[arg(long)]
         yes: bool,
     },
+    /// Trust an enrolled device on this one, after checking its fingerprint: new keys go to it.
+    Confirm {
+        device: String,
+        /// Skip the fingerprint confirmation.
+        #[arg(long)]
+        yes: bool,
+    },
     /// Remove a device. Items are not re-keyed.
     RemoveDevice { device: String },
     /// Save an item; the value is read from stdin.
@@ -525,6 +532,7 @@ async fn run(args: Args) -> Result<i32> {
             VaultCommand::Enroll { name } => vault::enroll(&ctx, name).await,
             VaultCommand::Devices => vault::devices(&ctx).await,
             VaultCommand::Approve { device, yes } => vault::approve(&ctx, &device, yes).await,
+            VaultCommand::Confirm { device, yes } => mexerica::vault_trust::confirm(&ctx, &device, yes).await,
             VaultCommand::RemoveDevice { device } => vault::remove_device(&ctx, &device).await,
             VaultCommand::Set { name } => vault::set(&ctx, &name).await,
             VaultCommand::Get { name, .. } => vault::get(&ctx, &name).await,
@@ -982,6 +990,11 @@ mod vault_args {
         assert!(matches!(
             args.command,
             Some(Command::Vault { command: VaultCommand::Approve { device, yes: true } }) if device == "dev-1"
+        ));
+        let args = Args::try_parse_from(["nuphos", "vault", "confirm", "dev-1"]).unwrap();
+        assert!(matches!(
+            args.command,
+            Some(Command::Vault { command: VaultCommand::Confirm { device, yes: false } }) if device == "dev-1"
         ));
         let args = Args::try_parse_from(["nuphos", "vault", "remove-device", "dev-1"]).unwrap();
         assert!(matches!(args.command, Some(Command::Vault { command: VaultCommand::RemoveDevice { .. } })));

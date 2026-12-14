@@ -96,6 +96,19 @@ describe('the GPT-Live router', () => {
     expect(JSON.stringify(error)).not.toContain(KEY)
   })
 
+  test('a question about the conversation goes to the Bot, which holds it: the router never refuses it', async () => {
+    const api = fakeOpenAI()
+
+    await openAIRouter(
+      KEY,
+      api.fetcher,
+    )({ said: [await forProvider('o que eu escrevi antes?', 'request')], card: null })
+    const body = JSON.stringify(api.requests[0]?.body)
+
+    expect(body).toContain('a question about what was written or done before goes to it too')
+    expect(body).not.toContain('cannot be read')
+  })
+
   test('the four tools are strict functions, and none reads the chat', () => {
     expect(ROUTER_TOOLS.map((tool) => tool.name)).toEqual([
       'send_to_bot',

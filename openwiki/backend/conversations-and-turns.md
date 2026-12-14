@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-c38df3a6392516d0de5314fd
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
   - id: openwiki-source-334a9e1e084819ffeef1a85e
     resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
   - id: openwiki-source-f808c2c534684e4739c1e7e9
@@ -35,12 +37,32 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
   - id: openwiki-source-ed461e33d0b94c698306362b
     resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
+  - id: openwiki-source-f258d9b59103ea1f1bc8dba0
+    resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
+  - id: openwiki-source-5630e924b1c8c2bcd654374f
+    resource: repo://apps/backend/src/mexerica/voice/relay/operator.ts
+  - id: openwiki-source-b977f2e6b2f2d055b039a60f
+    resource: repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts
+  - id: openwiki-source-64c46308764e3e6c2e600cfb
+    resource: repo://apps/backend/src/mexerica/voice/relay/queued-run.ts
+  - id: openwiki-source-454d274a0cde45ae74200e85
+    resource: repo://apps/backend/src/mexerica/voice/relay/requests.ts
+  - id: openwiki-source-c08c9e2d460aaa8d74c32b0a
+    resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
+  - id: openwiki-source-6ff0554fe167d48059379cc3
+    resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
+  - id: openwiki-source-b8a54e626b933fdede103bb7
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
+  - id: openwiki-source-c89c8b6897eda28cca06a756
+    resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
+  - id: openwiki-source-51c53a78fd11084f9e9532b5
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -200,3 +222,36 @@ the turn and declines repeated attempts on the same computer while cached.
 The process keeps at most 500 requests, evicting the oldest first and dropping
 entries older than 30 minutes during lookup.
 In a user-initiated turn, the person can ask again after a timeout.
+
+## Live calls
+
+A live call ("Call the Bot" beside the composer) continues the open conversation
+with the same Bot. In a GPT-Live call the voice model is only the Bot's voice: it
+holds no chat history and no tool. Whatever the person asks or requests is
+delegated to the server, which sends it to the Bot as the person's own chat
+message in that conversation (`relay/chat.ts`), through the same turn admission
+as any other message. The Bot therefore answers with the conversation, its
+memory, its tools and the conversation's mode and approvals, and the message and
+its answer stay in the chat for the text to go on.
+
+The voice provider receives only what the person said and the Bot's answer to a
+message this call sent, found by that run's id and redacted first; the chat
+history is never copied to it. Voice settings on Desktop, Android and iOS explain
+that spoken answers can themselves quote the conversation, files or tool results
+and are sent to the voice provider associated with the person's key.
+
+While the turn runs, a fixed note says the Bot is
+still working, and a run that left no text is told as finished. A message taken
+while the Bot is busy waits in the conversation's queue: the person is told so,
+and the call follows it (`relay/queued-run.ts`) by the message's own id to the
+turn that took it. Only a turn that started after the message, for the same
+person, and that stored the message before its answer is read, and its answer
+is told once even when it took two requests. The turn that was already running
+and a teammate's turn are never read: nothing is guessed, and the answer shows
+in the chat only.
+
+Approval cards stay with the server (`relay/operator.ts`): only a card whose
+tool is known to read, announced in full and answered by the person's own plain
+yes or no, may be decided by voice; every other card waits in the app. Words
+said over the Bot's voice, cut off, or repeated by the provider never start a
+second request. A Gemini Live call does not reach the conversation yet.
