@@ -5,4 +5,5 @@
     <string name="vault_confirm_title">%1$s を確認</string>
     <string name="vault_confirm_body">%1$s で保管庫を開き、同じコードが表示されているか確認してください:\n\n%2$s\n\n一致する場合のみ確認してください。以後、ここで保存したものはそちらでも開けます。</string>
     <string name="vault_confirm_match">一致しています</string>
+    <string name="vault_remove_elsewhere">ほかのデバイスでも削除してください。各デバイスは、そこで削除されたときにだけ信頼しなくなります。</string>
 </resources>

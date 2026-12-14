@@ -84,7 +84,8 @@ struct VaultView: View {
             Button("Remove", role: .destructive) { run { try await store.remove(device) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("It can no longer read items that are shared with it from now on.")
+            Text("It can no longer read items that are shared with it from now on.") + Text(verbatim: "\n\n")
+                + Text("Remove it on your other devices too: each one stops trusting it only when it is removed there.")
         }
         .confirmationDialog("Delete this item?", isPresented: shown($deleting), titleVisibility: .visible, presenting: deleting) { item in
             Button("Delete", role: .destructive) { run { try await store.delete(item.name) } }

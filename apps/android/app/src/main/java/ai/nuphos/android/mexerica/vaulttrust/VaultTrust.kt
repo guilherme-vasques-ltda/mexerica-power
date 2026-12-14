@@ -25,6 +25,8 @@ class VaultRoutes(
 interface TrustStore {
     var trusted: Set<String>
     var waiting: Set<String>
+    /** `deviceId\tfingerprint` for each comparison made here, so a removal drops what was compared. */
+    var bound: Set<String>
 }
 
 class PrefsTrustStore(context: Context, userId: String) : TrustStore {
@@ -35,6 +37,9 @@ class PrefsTrustStore(context: Context, userId: String) : TrustStore {
     override var waiting: Set<String>
         get() = prefs.getStringSet("waiting", emptySet()).orEmpty().toSet()
         set(value) { prefs.edit { putStringSet("waiting", value) } }
+    override var bound: Set<String>
+        get() = prefs.getStringSet("bound", emptySet()).orEmpty().toSet()
+        set(value) { prefs.edit { putStringSet("bound", value) } }
 }
 
 /**
@@ -49,14 +54,19 @@ class VaultTrust(private val store: TrustStore) {
     fun isConfirmed(device: VaultDevice, me: VaultDeviceId) =
         device.id == me.deviceId || printOf(device.publicKey) in store.trusted
 
-    fun trust(print: String) { store.trusted = store.trusted + print }
+    fun trust(print: String, deviceId: String? = null) {
+        store.trusted = store.trusted + print
+        if (deviceId != null) store.bound = store.bound + "$deviceId\t$print"
+    }
 
     /**
      * Removing [device] here takes back the trust in its key and what it was waiting for: listed again
      * later, it is not trusted until compared again. An offline device stays listed and keeps its trust.
      */
     fun untrust(device: VaultDevice) {
-        store.trusted = store.trusted - printOf(device.publicKey)
+        val (compared, rest) = store.bound.partition { it.startsWith("${device.id}\t") }
+        store.trusted = store.trusted - printOf(device.publicKey) - compared.map { it.substringAfter('\t') }.toSet()
+        store.bound = rest.toSet()
         store.waiting = store.waiting.filterNot { it.startsWith("${device.id}\t") }.toSet()
     }
 
@@ -84,7 +94,7 @@ class VaultTrust(private val store: TrustStore) {
     ): Int {
         val current = api.devices().firstOrNull { it.id == device.id }
         if (current == null || !current.enrolled || printOf(current.publicKey) != shown) throw KeyChanged()
-        trust(shown)
+        trust(shown, device.id)
         var handed = 0
         for (ref in takeWaiting(device.id)) {
             val name = ref.substringAfter(':')

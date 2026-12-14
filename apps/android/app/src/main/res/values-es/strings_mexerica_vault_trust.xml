@@ -5,4 +5,5 @@
     <string name="vault_confirm_title">Confirmar %1$s</string>
     <string name="vault_confirm_body">Abre la Bóveda en %1$s y comprueba que muestra este mismo código:\n\n%2$s\n\nConfirma solo si coinciden: desde entonces, lo que guardes aquí también se podrá abrir allí.</string>
     <string name="vault_confirm_match">Coinciden</string>
+    <string name="vault_remove_elsewhere">Quítalo también en tus otros dispositivos: cada uno deja de confiar en él solo cuando se quita allí.</string>
 </resources>

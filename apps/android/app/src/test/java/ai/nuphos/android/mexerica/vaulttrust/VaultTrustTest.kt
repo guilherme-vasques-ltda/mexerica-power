@@ -16,6 +16,7 @@ import org.junit.Test
 private class MemoryStore : TrustStore {
     override var trusted: Set<String> = emptySet()
     override var waiting: Set<String> = emptySet()
+    override var bound: Set<String> = emptySet()
 }
 
 class VaultTrustTest {
@@ -81,5 +82,12 @@ class VaultTrustTest {
         // Listed again, same key: it waits for a new comparison. The tablet was never removed.
         assertEquals(listOf("phone", "tablet"), trust.confirmedFor(listOf(listed("phone", phone), laptopListed, offline), me, "item:y").map { it.id })
         assertEquals(listOf("item:y"), trust.takeWaiting("laptop"))
+    }
+
+    @Test fun `a removal drops the key compared here, even when the list shows another one then`() {
+        val laptopListed = listed("laptop", laptop)
+        trust.trust(VaultTrust.printOf(laptopListed.publicKey), "laptop")
+        trust.untrust(listed("laptop", stranger))
+        assertEquals(listOf("phone"), trust.confirmedFor(listOf(listed("phone", phone), laptopListed), me, "item:z").map { it.id })
     }
 }

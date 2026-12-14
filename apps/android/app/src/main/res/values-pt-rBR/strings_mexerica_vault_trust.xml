@@ -5,4 +5,5 @@
     <string name="vault_confirm_title">Confira %1$s</string>
     <string name="vault_confirm_body">Abra o Cofre em %1$s e veja se ele mostra este mesmo código:\n\n%2$s\n\nConfirme só se forem iguais: daí em diante, o que você guardar aqui também abre lá.</string>
     <string name="vault_confirm_match">São iguais</string>
+    <string name="vault_remove_elsewhere">Remova-o também nos seus outros aparelhos: cada um só deixa de confiar nele quando ele é removido lá.</string>
 </resources>

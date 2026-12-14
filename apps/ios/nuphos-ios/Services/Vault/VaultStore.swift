@@ -98,7 +98,7 @@ final class VaultStore {
             throw Failure(String(localized: "That device’s key changed since you compared it. Nothing was approved."))
         }
         try await VaultAPI.approve(token: token, deviceId: device.id)
-        trust.trust(confirmed)
+        trust.trust(confirmed, deviceId: device.id)
         await load()
     }
 

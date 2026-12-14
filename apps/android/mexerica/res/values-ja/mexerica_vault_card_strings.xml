@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">ボールトに保存しました。</string>
     <string name="mexerica_vault_card_dismissed">却下しました。回答なしで続行します。</string>
     <string name="mexerica_vault_card_closed">このリクエストは終了しています。チャットでもう一度シークレットを依頼してください。</string>
+    <string name="mexerica_vault_card_confirm_first">保存するには、このスマートフォンの保管庫を開いて %1$s を確認してから、もう一度お試しください。</string>
 </resources>

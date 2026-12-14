@@ -35419,6 +35419,64 @@
         }
       }
     },
+    "Remove it on your other devices too: each one stops trusting it only when it is removed there." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quítalo también en tus otros dispositivos: cada uno deja de confiar en él solo cuando se quita allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirez-le aussi sur vos autres appareils : chacun ne cesse de lui faire confiance que lorsqu’il y est retiré."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus juga di perangkat Anda yang lain: setiap perangkat baru berhenti memercayainya saat dihapus di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスでも削除してください。各デバイスは、そこで削除されたときにだけ信頼しなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서도 제거하세요. 각 기기는 그곳에서 제거해야만 더 이상 신뢰하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remova-o também nos seus outros aparelhos: cada um só deixa de confiar nele quando ele é removido lá."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบออกในอุปกรณ์อื่นของคุณด้วย อุปกรณ์แต่ละเครื่องจะเลิกเชื่อถือเมื่อลบออกที่เครื่องนั้นเท่านั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也请在你的其他设备上移除它：每台设备只有在那里移除后才会不再信任它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也請在你的其他裝置上移除它：每台裝置只有在那裡移除後才會不再信任它。"
+          }
+        }
+      }
+    },
     "Remove this device?" : {
       "localizations" : {
         "es" : {
@@ -36923,6 +36981,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此請求已關閉。請在對話中重新請求這個密鑰。"
+          }
+        }
+      }
+    },
+    "To save it, open the Vault on this iPhone and confirm %@ there, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para guardarlo, abre la Bóveda en este iPhone y confirma %@ allí. Luego inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l’enregistrer, ouvrez le Coffre-fort sur cet iPhone et confirmez %@, puis réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk menyimpannya, buka Vault di iPhone ini dan konfirmasi %@ di sana, lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存するには、この iPhone の Vault を開いて %@ を確認してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장하려면 이 iPhone의 Vault를 열어 %@을(를) 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para guardar, abra o Cofre deste iPhone e confira %@ lá. Depois tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการบันทึก ให้เปิด Vault บน iPhone นี้และยืนยัน %@ ที่นั่น แล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要保存，请在此 iPhone 的保险库中确认 %@，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要儲存，請在此 iPhone 的保險庫中確認 %@，然後再試一次。"
           }
         }
       }

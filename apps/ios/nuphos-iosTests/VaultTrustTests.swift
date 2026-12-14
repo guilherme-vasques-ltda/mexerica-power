@@ -65,6 +65,12 @@ enum VaultTrustTests {
         trust.untrust(target)
         #expect(try trust.confirmed([device("phone", phone), target, tablet], me: me, ref: "item:y").map(\.id) == ["phone", "tablet"])
         #expect(trust.takeWaiting("other") == ["item:y"])
+        // A removal drops the key compared here, even when the list shows another one at that moment.
+        let laptopKey = Curve25519.KeyAgreement.PrivateKey()
+        let laptopDevice = device("laptop", laptopKey)
+        trust.trust(VaultTrust.print(of: laptopDevice.publicKey), deviceId: "laptop")
+        trust.untrust(device("laptop", Curve25519.KeyAgreement.PrivateKey()))
+        #expect(try trust.confirmed([device("phone", phone), laptopDevice], me: me, ref: "item:z").map(\.id) == ["phone"])
         print("Vault trust passed")
     }
 }

@@ -32,11 +32,13 @@ final class VaultTrust {
     private let defaults: UserDefaults
     private let trustedKey: String
     private let waitingKey: String
+    private let boundKey: String
 
     init(userId: String, defaults: UserDefaults = .standard) {
         self.defaults = defaults
         trustedKey = "mexerica.vaultTrust.\(userId).trusted"
         waitingKey = "mexerica.vaultTrust.\(userId).waiting"
+        boundKey = "mexerica.vaultTrust.\(userId).bound"
     }
 
     static func print(of publicKey: String) -> String { VaultFormat.fingerprint(Data(base64Encoded: publicKey) ?? Data()) }
@@ -44,6 +46,12 @@ final class VaultTrust {
     private var trusted: Set<String> {
         get { Set(defaults.stringArray(forKey: trustedKey) ?? []) }
         set { defaults.set(newValue.sorted(), forKey: trustedKey) }
+    }
+
+    /// `deviceId\tfingerprint` for each comparison made here, so a removal drops what was compared.
+    private var bound: Set<String> {
+        get { Set(defaults.stringArray(forKey: boundKey) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: boundKey) }
     }
 
     private var waiting: Set<String> {
@@ -55,13 +63,17 @@ final class VaultTrust {
         device.id == me.deviceId || trusted.contains(Self.print(of: device.publicKey))
     }
 
-    func trust(_ print: String) {
+    func trust(_ print: String, deviceId: String? = nil) {
         trusted.insert(print)
+        if let deviceId { bound.insert("\(deviceId)\t\(print)") }
     }
 
     /// Removing `device` here takes back the trust in its key and what it was waiting for: listed again
     /// later, it is not trusted until compared again. An offline device stays listed and keeps its trust.
     func untrust(_ device: VaultAPI.Device) {
+        let compared = bound.filter { $0.hasPrefix("\(device.id)\t") }
+        bound.subtract(compared)
+        trusted.subtract(compared.map { String($0.split(separator: "\t", maxSplits: 1)[1]) })
         trusted.remove(Self.print(of: device.publicKey))
         waiting = waiting.filter { !$0.hasPrefix("\(device.id)\t") }
     }
@@ -90,7 +102,7 @@ final class VaultTrust {
     ) async throws -> Int {
         let current = try await routes.devices().first { $0.id == device.id }
         guard let current, current.state == .enrolled, Self.print(of: current.publicKey) == shown else { throw KeyChanged() }
-        trust(shown)
+        trust(shown, deviceId: device.id)
         var handed = 0
         for ref in takeWaiting(device.id) {
             let name = String(ref.drop(while: { $0 != ":" }).dropFirst())

@@ -222,7 +222,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             is Ask.Approve -> Triple(stringResource(R.string.vault_approve_title, pending.device.name),
                 stringResource(R.string.vault_approve_body, fingerprintOf(pending.device.publicKey)), stringResource(R.string.vault_approve))
             is Ask.Remove -> Triple(stringResource(R.string.vault_remove_title, pending.device.name),
-                stringResource(R.string.vault_remove_body), stringResource(R.string.vault_remove))
+                stringResource(R.string.vault_remove_body) + "\n\n" + stringResource(R.string.vault_remove_elsewhere), stringResource(R.string.vault_remove))
             is Ask.Delete -> Triple(stringResource(R.string.vault_delete_title, pending.name),
                 stringResource(R.string.vault_delete_body), stringResource(R.string.vault_delete))
         }
@@ -240,7 +240,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
                                 val current = api.devices().firstOrNull { it.id == pending.device.id }
                                 if (current?.publicKey != pending.device.publicKey || current.enrolled) throw NuphosApi.Failure.Http(409, null)
                                 api.approve(pending.device.id)
-                                trust.trust(fingerprintOf(current.publicKey))
+                                trust.trust(fingerprintOf(current.publicKey), current.id)
                             }
                             is Ask.Remove -> {
                                 trust.untrust(pending.device)
