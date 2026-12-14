@@ -3,8 +3,8 @@
 // person linked one, the conversations of a Capy project. One task, one state, one action.
 import { t } from '../../i18n/index.ts'
 
+import type { Plan, ExternalThread } from '../plugins/contract'
 import type { ProjectArea } from '../projects/area-contract.ts'
-import type { ExternalThread } from '../plugins/contract.ts'
 
 export type TaskState = 'waiting' | 'working' | 'done' | 'stopped' | 'failed'
 
@@ -20,6 +20,8 @@ export type AreaTask = {
   runtime?: string
   lastActivityAt: string | null
   source: 'native' | 'capy'
+  /** The person started it: they may instruct or stop it from here. */
+  own?: boolean
   sessionId?: string
   connectionId?: string
   threadId?: string
@@ -142,4 +144,18 @@ export function sinceLabel(iso: string | null, now = Date.now()): string {
   if (hours < 24) return t('{count} h ago', { count: hours })
 
   return t('{count} d ago', { count: Math.round(hours / 24) })
+}
+
+/** The plans of the person's Bots that sent work to this conversation, newest first. */
+export function plansFor(plans: Plan[], connectionId: string, threadId: string): Plan[] {
+  return plans
+    .filter(
+      (plan) =>
+        plan.state !== 'cancelled' &&
+        plan.steps.some(
+          (step) => step.destination === connectionId && step.remote?.id === threadId,
+        ),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 3)
 }

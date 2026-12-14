@@ -11,7 +11,6 @@ import { StateWord, WhoCell } from './parts'
 import { boardStates } from './view-state'
 
 import type { AreaGroupView, AreaTask } from './model'
-
 import type { AreaView, BoardBy } from './view-state'
 
 /** Which way the person looks at the tasks; the list opens first. */
