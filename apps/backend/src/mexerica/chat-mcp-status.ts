@@ -20,12 +20,14 @@ import type {
 } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpPost } from '@/lib/mcp/remote-declaration'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
+import type { ConnectionPolicyStore } from './connection-policy-store'
 
 type Access = 'selected' | 'not_selected' | 'denied'
 type Dependencies = {
   allowed(ctx: PreviewToolContext): Promise<boolean>
   servers(teamId: string): Promise<TeamMcpServer[]>
   access(ctx: PreviewToolContext, server: TeamMcpServer): Promise<Access>
+  policy: ConnectionPolicyStore['read']
   post: McpPost
 }
 
@@ -34,18 +36,12 @@ const defaults: Dependencies = {
     (await getTeamMembership(ctx.userId, ctx.teamId))?.role === 'ADMINISTRATOR' &&
     (await botAudience(ctx, ctx.sessionId)) === 'owner',
   servers: (teamId) => teamMcpServers().find({ teamId }).toArray(),
+  policy: (pair) => mongoConnectionPolicyStore.read(pair),
   async access(ctx, server) {
     const id = server._id.toHexString()
     const access = await getAgentCredentialAccess(ctx, ctx.teamId)
 
     if (!access.mcpServerIds.includes(id)) return 'not_selected'
-    const policy = await mongoConnectionPolicyStore.read({
-      teamId: ctx.teamId,
-      botId: ctx.sessionId,
-      connection: `mcp:${id}`,
-    })
-
-    if (!decideConnectionAction(policy, { effects: null, verified: true }).allowed) return 'denied'
     const current = await teamMcpServers().findOne(
       {
         _id: server._id,
@@ -65,6 +61,25 @@ const input = z.strictObject({
   label: z.string().min(1).max(200),
   query: z.string().trim().min(1).max(2048),
 })
+
+async function selection(
+  ctx: PreviewToolContext,
+  server: TeamMcpServer,
+  deps: Dependencies,
+): Promise<Access> {
+  const access = await deps.access(ctx, server)
+
+  if (access !== 'selected') return access
+  const policy = await deps.policy({
+    teamId: ctx.teamId,
+    botId: ctx.sessionId,
+    connection: `mcp:${server._id.toHexString()}`,
+  })
+
+  return decideConnectionAction(policy, { effects: ['read'], verified: true }).allowed
+    ? 'selected'
+    : 'denied'
+}
 
 async function check(ctx: PreviewToolContext, query: string, deps: Dependencies) {
   if (
@@ -102,12 +117,16 @@ async function check(ctx: PreviewToolContext, query: string, deps: Dependencies)
     privateHostReason(new URL(server.url))
   )
     return result('denied')
-  const access = await deps.access(ctx, server)
+  const access = await selection(ctx, server, deps)
 
   if (access !== 'selected') return result(access)
   let failure: string | undefined
   const post: McpPost = async (target, headers, body) => {
-    if (failure || !(await deps.allowed(ctx)) || (await deps.access(ctx, server)) !== 'selected') {
+    if (
+      failure ||
+      !(await deps.allowed(ctx)) ||
+      (await selection(ctx, server, deps)) !== 'selected'
+    ) {
       failure ??= 'denied'
       throw new Error('MCP unavailable')
     }

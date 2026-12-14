@@ -2,6 +2,7 @@ import { expect, mock, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { chatMcpStatusModule } from './chat-mcp-status'
+import type { ConnectionPolicy } from './connection-policy'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -43,6 +44,9 @@ function fixture(status = 200) {
     allowed: mock(async () => true),
     servers: mock(async () => [server]),
     access: mock(async (): Promise<'selected' | 'not_selected' | 'denied'> => 'selected'),
+    policy: mock((): Promise<ConnectionPolicy | null> =>
+      Promise.resolve({ mode: 'selected', effects: ['read'], revision: 1 }),
+    ),
     post,
   }
   const check = (query: string, context = ctx) =>
@@ -67,6 +71,27 @@ test('resolves a registered MCP by name or exact URL and verifies without runnin
       'tools/list',
     ])
   }
+})
+
+test('the card grants only reading for discovery, never implicit execution', async () => {
+  const f = fixture()
+
+  f.policy.mockResolvedValueOnce(null)
+  expect((await f.check(server.name)).structuredContent).toMatchObject({ status: 'denied' })
+  f.policy.mockResolvedValueOnce({ mode: 'selected', effects: ['edit'], revision: 2 })
+  expect((await f.check(server.name)).structuredContent).toMatchObject({ status: 'denied' })
+  expect(f.post).not.toHaveBeenCalled()
+  expect((await f.check(server.name)).structuredContent).toMatchObject({ status: 'available' })
+  expect(f.policy).toHaveBeenCalledWith({
+    teamId: ctx.teamId,
+    botId: ctx.sessionId,
+    connection: `mcp:${server._id.toHexString()}`,
+  })
+  expect(f.post.mock.calls.map(([, , body]) => (body as { method: string }).method)).toEqual([
+    'initialize',
+    'notifications/initialized',
+    'tools/list',
+  ])
 })
 
 test('a challenge is not a selection error, and provider denials never claim success', async () => {
