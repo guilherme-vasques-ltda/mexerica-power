@@ -38,6 +38,7 @@ const CSP = [
   "object-src 'none'",
   "form-action 'none'",
   "base-uri 'none'",
+  "require-trusted-types-for 'script'",
 ].join('; ')
 
 export type VisualizeTheme = { theme: 'light' | 'dark'; vars: Record<string, string> }
