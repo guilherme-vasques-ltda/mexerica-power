@@ -12,7 +12,7 @@ export const VISION_FORMATS: readonly VisionRequest['mime'][] = [
 ]
 
 const QUALITIES = [0.88, 0.78, 0.68]
-const HEADER_BYTES = 1024 * 1024
+const MAX_JPEG_SEGMENTS = 1024
 
 export type VisionImageProblem = 'unsupported' | 'unreadable' | 'too-large'
 
@@ -55,11 +55,19 @@ const jpegFrames = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ])
 
-function jpegSize(bytes: Uint8Array, view: DataView) {
-  for (let offset = 2; offset + 4 <= bytes.length;) {
-    if (bytes[offset] !== 0xff) return null
-    const marker = bytes[offset + 1]
+async function bytesAt(source: Blob, start: number, length: number) {
+  return new Uint8Array(await source.slice(start, start + length).arrayBuffer())
+}
 
+async function jpegSize(source: Blob) {
+  let offset = 2
+
+  for (let hop = 0; hop < MAX_JPEG_SEGMENTS && offset + 4 <= source.size; hop++) {
+    const head = await bytesAt(source, offset, 9)
+    const view = new DataView(head.buffer, head.byteOffset, head.byteLength)
+    const marker = head[1]
+
+    if (head[0] !== 0xff) return null
     if (marker === 0xff) {
       offset++
       continue
@@ -69,11 +77,14 @@ function jpegSize(bytes: Uint8Array, view: DataView) {
       continue
     }
     if (marker === 0xda || marker === 0xd9) return null
+    const length = view.getUint16(2)
+
+    if (length < 2 || offset + 2 + length > source.size) return null
     if (jpegFrames.has(marker))
-      return offset + 9 <= bytes.length
-        ? { height: view.getUint16(offset + 5), width: view.getUint16(offset + 7) }
+      return length >= 8 && head.length >= 9
+        ? { height: view.getUint16(5), width: view.getUint16(7) }
         : null
-    offset += 2 + view.getUint16(offset + 2)
+    offset += 2 + length
   }
 
   return null
@@ -97,7 +108,8 @@ function webpSize(bytes: Uint8Array, view: DataView) {
   return null
 }
 
-export function readImageHeader(bytes: Uint8Array): ImageHeader | null {
+export async function readImageHeader(source: Blob): Promise<ImageHeader | null> {
+  const bytes = await bytesAt(source, 0, 32)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   const sized = (type: ImageHeader['type'], size: { width: number; height: number } | null) => ({
     type,
@@ -112,7 +124,7 @@ export function readImageHeader(bytes: Uint8Array): ImageHeader | null {
         ? { width: view.getUint32(16), height: view.getUint32(20) }
         : null,
     )
-  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return sized('image/jpeg', jpegSize(bytes, view))
+  if (startsWith(bytes, [0xff, 0xd8, 0xff])) return sized('image/jpeg', await jpegSize(source))
   if (startsWith(bytes, text('RIFF')) && startsWith(bytes, text('WEBP'), 8))
     return sized('image/webp', webpSize(bytes, view))
 
@@ -120,7 +132,7 @@ export function readImageHeader(bytes: Uint8Array): ImageHeader | null {
 }
 
 async function inspect(file: File) {
-  const found = readImageHeader(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()))
+  const found = await readImageHeader(file)
 
   if (!found || found.type !== file.type) throw new VisionImageError('unsupported')
   if (!(found.width > 0 && found.height > 0)) throw new VisionImageError('unreadable')

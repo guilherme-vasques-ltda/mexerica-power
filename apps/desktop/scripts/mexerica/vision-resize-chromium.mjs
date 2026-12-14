@@ -347,7 +347,37 @@ try {
       return new File([bytes], 'budget.png', { type: 'image/png' })
     })()
 
+    async function withMetadata(file, bytes) {
+      const source = new Uint8Array(await file.arrayBuffer())
+      const segment = new Uint8Array(0x10001)
+
+      segment.set([0xff, 0xe1, 0xff, 0xff, ...[...'XMPfill'].map((char) => char.charCodeAt(0))])
+      const count = Math.round((bytes - source.length) / segment.length)
+      const parts = [
+        source.slice(0, 2),
+        ...Array.from({ length: count }, () => segment),
+        source.slice(2),
+      ]
+
+      return new File(parts, file.name, { type: file.type })
+    }
+
+    const notes = await withMetadata(
+      await encoded(800, 600, 90, 'image/jpeg', 0.9, 'notes.jpg'),
+      1.45 * 1024 * 1024,
+    )
     const cases = {
+      'jpeg-segment-truncated': new File([notes.slice(0, 500_000)], 'cut.jpg', {
+        type: 'image/jpeg',
+      }),
+      'jpeg-metadata-small': await withMetadata(
+        await encoded(800, 600, 90, 'image/jpeg', 0.9, 'notes.jpg'),
+        1.45 * 1024 * 1024,
+      ),
+      'jpeg-metadata-large': await withMetadata(
+        await encoded(4032, 3024, 255, 'image/jpeg', 0.9, 'heavy.jpg'),
+        12.48 * 1024 * 1024,
+      ),
       'disguised-gif': disguised,
       'over-pixel-budget': overBudget,
       'phone-jpeg': await encoded(4032, 3024, 255, 'image/jpeg', 0.9, 'phone.jpg'),
@@ -622,6 +652,20 @@ try {
   assert.ok(c['dense-png'].providerGotCleanImage)
   assert.equal(c['retina-png-lossless'].output.type, 'image/png')
   assert.equal(c['phone-webp'].output.type, 'image/webp')
+  const notes = c['jpeg-metadata-small']
+  const heavy = c['jpeg-metadata-large']
+
+  assert.ok(notes.input.bytes > 1.4 * MB && notes.untouched, 'small JPEG with metadata is intact')
+  assert.deepEqual(
+    [notes.output.width, notes.output.height, notes.output.bytes],
+    [800, 600, notes.input.bytes],
+  )
+  assert.ok(notes.cleanAccepted && notes.provider.ok && notes.providerGotCleanImage)
+  assert.ok(heavy.input.bytes > 12 * MB && !heavy.untouched, 'large JPEG with metadata is reduced')
+  assert.deepEqual([heavy.output.width, heavy.output.height], [1568, 1176])
+  assert.ok(heavy.output.bytes <= MAX_VISION_BYTES)
+  assert.ok(heavy.cleanAccepted && heavy.provider.ok && heavy.providerGotCleanImage)
+  assert.equal(c['jpeg-segment-truncated'].error, 'unreadable')
   assert.equal(c['small-jpeg'].untouched, true)
   assert.deepEqual([c['small-jpeg'].output.width, c['small-jpeg'].output.height], [800, 600])
   assert.equal(c['small-jpeg'].output.bytes, c['small-jpeg'].input.bytes)

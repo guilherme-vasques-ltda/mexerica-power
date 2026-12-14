@@ -312,21 +312,21 @@ test('a corrupted file is refused as unreadable', async () => {
   assert.deepEqual(log.closed, [])
 })
 
-test('the real format and dimensions come from the file header', () => {
-  const read = (bytes: number[]) => readImageHeader(Uint8Array.from(bytes))
+test('the real format and dimensions come from the file header', async () => {
+  const read = (bytes: number[]) => readImageHeader(new Blob([Uint8Array.from(bytes)]))
 
-  assert.deepEqual(read(header('image/png', 12000, 10000)), {
+  assert.deepEqual(await read(header('image/png', 12000, 10000)), {
     type: 'image/png',
     width: 12000,
     height: 10000,
   })
-  assert.deepEqual(read(header('image/jpeg', 8000, 6000)), {
+  assert.deepEqual(await read(header('image/jpeg', 8000, 6000)), {
     type: 'image/jpeg',
     width: 8000,
     height: 6000,
   })
   for (const variant of ['VP8X', 'VP8 ', 'VP8L'])
-    assert.deepEqual(read(header('image/webp', 4032, 3024, variant)), {
+    assert.deepEqual(await read(header('image/webp', 4032, 3024, variant)), {
       type: 'image/webp',
       width: 4032,
       height: 3024,
@@ -334,24 +334,119 @@ test('the real format and dimensions come from the file header', () => {
   const exif = [0xff, 0xe1, 0xff, 0xff, ...new Array<number>(0xfffd).fill(0)]
   const jpeg = header('image/jpeg', 16320, 12240)
 
-  assert.deepEqual(read([...jpeg.slice(0, 2), ...exif, ...exif, ...jpeg.slice(2)]), {
+  assert.deepEqual(await read([...jpeg.slice(0, 2), ...exif, ...exif, ...jpeg.slice(2)]), {
     type: 'image/jpeg',
     width: 16320,
     height: 12240,
   })
-  assert.equal(read([...ascii('GIF89a'), 8, 7, 132, 3, 0, 0, 0]), null)
-  assert.equal(read([...ascii('BM'), 0, 0, 0, 0]), null)
-  assert.equal(read([1, 2, 3]), null)
-  assert.deepEqual(read(header('image/png', 100, 100).slice(0, 20)), {
+  assert.equal(await read([...ascii('GIF89a'), 8, 7, 132, 3, 0, 0, 0]), null)
+  assert.equal(await read([...ascii('BM'), 0, 0, 0, 0]), null)
+  assert.equal(await read([1, 2, 3]), null)
+  assert.deepEqual(await read(header('image/png', 100, 100).slice(0, 20)), {
     type: 'image/png',
     width: 0,
     height: 0,
   })
-  assert.deepEqual(read([0xff, 0xd8, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), {
+  assert.deepEqual(await read([0xff, 0xd8, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), {
     type: 'image/jpeg',
     width: 0,
     height: 0,
   })
+})
+
+function metadata(count: number) {
+  const segment = new Uint8Array(0x10001)
+
+  segment.set([0xff, 0xe1, 0xff, 0xff])
+
+  return Array.from({ length: count }, () => segment)
+}
+
+function heavyJpeg(name: string, width: number, height: number, segments: number, bytes: number) {
+  const top = header('image/jpeg', width, height)
+  const parts = [
+    Uint8Array.from(top.slice(0, 2)),
+    ...metadata(segments),
+    Uint8Array.from(top.slice(2)),
+  ]
+  const used = parts.reduce((sum, part) => sum + part.length, 0)
+  const file = new File([...parts, new Uint8Array(Math.max(0, bytes - used))], name, {
+    type: 'image/jpeg',
+  })
+
+  decoded.set(file, { width, height })
+
+  return file
+}
+
+function counted(file: File) {
+  const reads: number[] = []
+  const slice = file.slice.bind(file)
+
+  file.slice = (start?: number, end?: number) => {
+    const part = slice(start, end)
+
+    reads.push(part.size)
+
+    return part
+  }
+
+  return reads
+}
+
+test('JPEG metadata past the first megabyte is skipped segment by segment', async () => {
+  const small = heavyJpeg('notes.jpg', 800, 600, 22, Math.round(1.45 * MB))
+  const reads = counted(small)
+
+  assert.deepEqual(await readImageHeader(small), { type: 'image/jpeg', width: 800, height: 600 })
+  assert.ok(small.size > 1.4 * MB)
+  assert.ok(
+    reads.reduce((sum, size) => sum + size, 0) < 1024,
+    'only marker heads are read, never the metadata itself',
+  )
+})
+
+test('a small JPEG with heavy metadata stays untouched and a large one is still reduced', async () => {
+  const small = heavyJpeg('notes.jpg', 800, 600, 22, Math.round(1.45 * MB))
+  const large = heavyJpeg('phone.jpg', 4032, 3024, 40, Math.round(12.48 * MB))
+
+  assert.equal(await prepareVisionImage(small), small)
+  assert.deepEqual(log.encodes, [])
+  const reduced = await prepareVisionImage(large)
+
+  assert.equal(reduced?.type, 'image/jpeg')
+  assert.deepEqual(log.canvases, [{ width: 1568, height: 1176 }])
+})
+
+test('broken JPEG segments are refused without decoding', async () => {
+  const top = header('image/jpeg', 4032, 3024)
+  const cases = [
+    [0xff, 0xd8, 0xff, 0xe1, 0x40, 0x00, 1, 2, 3],
+    [0xff, 0xd8, 0xff, 0xe1, 0x00, 0x01, ...top.slice(2)],
+    [0xff, 0xd8, 0xff, 0xe1, 0x00, 0x00, ...top.slice(2)],
+    [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x05, 8, 0x0b],
+    [0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0x12, 0x34, ...top.slice(2)],
+  ]
+
+  for (const bytes of cases) {
+    const file = new File([Uint8Array.from(bytes)], 'broken.jpg', { type: 'image/jpeg' })
+
+    decoded.set(file, { width: 4032, height: 3024 })
+    assert.deepEqual(await readImageHeader(file), { type: 'image/jpeg', width: 0, height: 0 })
+    assert.equal(await rejection(file), 'unreadable')
+  }
+  const endless = new File(
+    [
+      Uint8Array.from([0xff, 0xd8]),
+      ...Array.from({ length: 2000 }, () => Uint8Array.of(0xff, 0xfe, 0, 2)),
+      Uint8Array.from(top.slice(2)),
+    ],
+    'endless.jpg',
+    { type: 'image/jpeg' },
+  )
+
+  assert.equal((await readImageHeader(endless))?.width, 0)
+  assert.deepEqual(log.decodes, [])
 })
 
 test('a file whose content is not its declared format is refused before decoding', async () => {
