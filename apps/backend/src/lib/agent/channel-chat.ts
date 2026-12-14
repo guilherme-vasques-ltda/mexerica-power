@@ -51,14 +51,7 @@ export async function postChannelMessage(
 ): Promise<boolean> {
   const teamId = channel.teamId
 
-  if (!teamId) return false
-  if (
-    await agentMessages().findOne(
-      { sessionId: channel.sessionId, userId: channel.userId, messageId: post.id },
-      { projection: { _id: 1 } },
-    )
-  )
-    return false
+  if (!teamId || (await hasChannelPost(channel, post.id))) return false
   await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,
@@ -86,6 +79,19 @@ export async function postChannelMessage(
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
+}
+
+/** Whether a post with this id is on the record: a resent one is stored once. */
+export async function hasChannelPost(
+  channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
+  id: string,
+): Promise<boolean> {
+  const found = await agentMessages().findOne(
+    { sessionId: channel.sessionId, userId: channel.userId, messageId: id },
+    { projection: { _id: 1 } },
+  )
+
+  return found !== null
 }
 
 /**
