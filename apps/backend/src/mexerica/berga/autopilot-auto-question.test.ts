@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test'
 
 import { EXTRA_MODULES, previewAiSdkToolSets } from '@/lib/claude-code-preview/preview-tools'
 
+import { AFTER_READ } from '../plugins/turn-guard'
+
 import { fixedAutoReply, issueAutoAuthorization } from './autopilot-auto-policy'
 import { autoQuestionRefusal } from './autopilot-auto-question'
 import {
@@ -285,6 +287,8 @@ describe('every Mexerica tool is classified', () => {
       for (const name of Object.keys(tools)) names.add(name)
 
     expect(names.size).toBeGreaterThan(20)
+    // The plugin guard's read-only tools still read what others wrote: they stay outside here too.
+    expect(Object.keys(AFTER_READ).filter((name) => !OUTSIDE_TOOLS.has(name))).toEqual([])
     expect(
       [...names].filter((name) => !TASK_ONLY_TOOLS.has(name) && !OUTSIDE_TOOLS.has(name)),
     ).toEqual([])

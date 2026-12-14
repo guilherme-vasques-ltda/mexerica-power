@@ -1,6 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { AFTER_READ } from '../plugins/turn-guard'
-
 import { fileNames, rawToolName, record } from './history-parts'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
@@ -24,7 +22,12 @@ export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
  * Slack, Lark), reaches a computer, a browser or another service, or acts beyond the task.
  */
 export const OUTSIDE_TOOLS: ReadonlySet<string> = new Set([
-  ...Object.keys(AFTER_READ),
+  ...['plugin_destinations', 'plugin_status', 'plugin_result', 'plugin_project_overview'],
+  ...['plugin_project_thread', 'plugin_propose', 'plugin_local_finish', 'channel_read'],
+  ...['channel_post', 'team_directory', 'memory_get', 'skill_list', 'list_tasks'],
+  ...['list_recent_conversations', 'read_conversation', 'list_session_resources'],
+  ...['list_agent_runtimes', 'list_boxes', 'list_user_decisions', 'port_forward_list'],
+  ...['wiki_search', 'wiki_read', 'bot_documents_list', 'bot_documents_read'],
   ...[
     'bind_session_resource',
     'unlink_session_resource',
