@@ -132,6 +132,18 @@ mkdir -p "$T/bin"
 cat >"$T/bin/docker" <<SHIM
 #!/usr/bin/env bash
 [ "\${1:-}" != run ] || { printf '%s' "\$*" | tr '\\n' ' '; echo; } >>"$T/docker-run.txt"
+if [ -f "$T/limitar-previa" ] && [ "\${1:-}" = run ]; then
+  args=("\$@")
+  for i in "\${!args[@]}"; do
+    case \${args[i]} in
+      /tmp:*) args[i]="/tmp:rw,size=1,nr_inodes=1"; : >"$T/previa-limitada" ;;
+    esac
+  done
+  set -- "\${args[@]}"
+fi
+if [ -f "$T/trocar-copia" ] && [ "\${1:-}" = compose ] && [[ " \$* " == *" create mongo rustfs "* ]]; then
+  printf alterado >>"$T/home/.cache/mexerica-backup/restauracao/conteudo/arquivos-cofre/arquivos.tar.gz"
+fi
 exec $(command -v docker) "\$@"
 SHIM
 chmod +x "$T/bin/docker"
@@ -141,7 +153,16 @@ dc() { (cd "$T/pilha" && docker compose --env-file .env "$@") </dev/null; }
 dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
 for _ in $(seq 60); do dc exec -T mongo mongosh --quiet --eval 'db.hello().ok' >/dev/null 2>&1 && break; sleep 1; done
 dc exec -T mongo mongosh --quiet nuphos --eval 'db.conversas.insertMany([{a: 1}, {a: 2}, {a: 3}])' >/dev/null
-docker run --rm -v "${ID}_rustfs-data:/d" "$IMAGEM_PARADA" sh -c 'mkdir -p /d/nuphos-journal && echo diario >/d/nuphos-journal/obj'
+docker run --rm -v "${ID}_rustfs-data:/d" "$IMAGEM_PARADA" sh -c '
+  mkdir -p /d/nuphos-journal && echo diario >/d/nuphos-journal/obj
+  dd if=/dev/zero of=/d/nuphos-journal/grande bs=1048576 count=40 2>/dev/null
+  printf arquivo >"/d/nuphos-journal/$(printf "a\\\\b\\nc\\rd")"
+  chown 1000:1000 /d/nuphos-journal/obj && chmod 640 /d/nuphos-journal/obj'
+somas_rustfs() {
+  docker run --rm -v "${ID}_rustfs-data:/d:ro" "$IMAGEM_PARADA" sh -c \
+    'cd /d && sha256sum nuphos-journal/obj nuphos-journal/grande && stat -c "%u:%g %a %n" nuphos-journal/obj'
+}
+ANTES_RUSTFS=$(somas_rustfs)
 docker run --rm -v "${ID}_bot-storage:/d" "$IMAGEM_PARADA" sh -c '
   mkdir -p /d/mexerica/v1/time/bot/espaco/pasta
   printf "arquivo do bot" >/d/mexerica/v1/time/bot/espaco/pasta/um
@@ -177,6 +198,9 @@ else
   sed 's/^/       /' "$T/backup.log"
 fi
 SOMA=$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\),.*/\1/p' "$T/backup.log" | tail -n1)
+OBJETO=$(sed -n 's/.*enviado e conferido: //p' "$T/backup.log" | tail -n1)
+curl -sf -u "$CHAVE_S3:$SEGREDO_S3" --aws-sigv4 aws:amz:us-east-1:s3 \
+  "http://127.0.0.1:$PORTA/backups/$OBJETO" -o "$T/com-arquivos.age"
 
 # 2. Perde tudo, como numa maquina limpa: pilha, volumes, .env e override.
 dc down -v >/dev/null 2>&1
@@ -236,7 +260,151 @@ else
   erro "rotulo do volume dos bots"
 fi
 
-# 4. Um link no volume dos bots faria a restauracao recusar o pacote inteiro:
+# 4. Cada volume recusa inventario invalido antes de alterar a pilha, mesmo
+# com as somas externas corretas. O APAGAR ja esta na entrada para provar isso.
+restaurar_local() {
+  printf 'APAGAR\n' | rodar "$AQUI/restaurar.sh" --chave "$T/chave.txt" --arquivo "$1" --sha256 "$2" --ensaio
+}
+age -d -i "$T/chave.txt" -o "$T/original.tar" "$T/com-arquivos.age"
+rodando=$(dc ps -q | sort)
+env_antes=$(sha256sum "$T/pilha/.env")
+codigo=0
+printf 'APAGAR\n' | rodar env ARQUIVOS_S3_ENDPOINT=nao-usar "$AQUI/restaurar.sh" \
+  --chave "$T/chave.txt" --arquivo "$T/com-arquivos.age" --sha256 "$SOMA" --ensaio >"$T/herdada.log" 2>&1 || codigo=$?
+if [ "$codigo" = 2 ] && grep -q 'este shell exporta ARQUIVOS_S3_ENDPOINT' "$T/herdada.log" &&
+  ! grep -Eq 'passo [1-8]/8|digite APAGAR' "$T/herdada.log"; then
+  ok "ensaio recusa variavel externa herdada antes de pedir APAGAR"
+else
+  erro "ensaio nao recusou variavel externa herdada (codigo $codigo)"
+  exit 1
+fi
+: >"$T/limitar-previa"
+codigo=0
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/sem-espaco.log" 2>&1 || codigo=$?
+rm "$T/limitar-previa"
+if [ "$codigo" = 4 ] && [ -f "$T/previa-limitada" ] &&
+  grep -qi 'no space left on device' "$T/sem-espaco.log" &&
+  ! grep -Eq 'passo [1-8]/8|digite APAGAR' "$T/sem-espaco.log" &&
+  [ "$(dc ps -q | sort)" = "$rodando" ] && [ "$(sha256sum "$T/pilha/.env")" = "$env_antes" ] &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ]; then
+  ok "falta de espaco no temporario limitado recusa sem alterar a pilha"
+else
+  erro "previa nao recusou com o temporario sem espaco (codigo $codigo)"
+  exit 1
+fi
+for pasta in arquivos arquivos-bots arquivos-cofre; do
+  for defeito in ausente vazio truncado corrompido soma-errada faltando sobrando duplicado; do
+    mkdir "$T/pacote"
+    tar -C "$T/pacote" -xf "$T/original.tar"
+    lista="$T/pacote/$pasta/arquivos.sha256"
+    case $defeito in
+      ausente) rm "$lista" ;;
+      vazio) : >"$lista" ;;
+      truncado) truncate -s -1 "$lista" ;;
+      corrompido) sed -i '1s/^./z/' "$lista" ;;
+      soma-errada) sed -i '1s/^.\{64\}/0000000000000000000000000000000000000000000000000000000000000000/' "$lista" ;;
+      faltando) sed -i '$d' "$lista" ;;
+      sobrando) printf '%064d  ./ausente\n' 0 >>"$lista" ;;
+      duplicado) linha=$(head -n 1 "$lista"); printf '%s\n' "$linha" >>"$lista" ;;
+    esac
+    rm "$T/pacote/SOMAS.sha256"
+    (cd "$T/pacote" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$T/somas"
+    mv "$T/somas" "$T/pacote/SOMAS.sha256"
+    tar -C "$T/pacote" -cf - . | age -r "$PUBLICA" -o "$T/invalido.age"
+    rm -rf "$T/pacote"
+    soma_invalida=$(sha256sum "$T/invalido.age" | cut -d' ' -f1)
+    codigo=0
+    restaurar_local "$T/invalido.age" "$soma_invalida" >"$T/invalido.log" 2>&1 || codigo=$?
+    if [ "$codigo" = 4 ] && ! grep -Eq 'passo [1-8]/8|digite APAGAR' "$T/invalido.log"; then
+      ok "recusa $pasta/$defeito antes de pedir APAGAR"
+    else
+      erro "recusa tardia ou ausente de $pasta/$defeito (codigo $codigo)"
+      tail -n 25 "$T/invalido.log"
+      exit 1
+    fi
+    rm "$T/invalido.age"
+  done
+done
+if [ "$(dc ps -q | sort)" = "$rodando" ] && [ "$(sha256sum "$T/pilha/.env")" = "$env_antes" ] &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ]; then
+  ok "recusas deixam os servicos, a configuracao e os tres volumes intactos"
+else
+  erro "uma recusa alterou a pilha"
+fi
+
+: >"$T/trocar-copia"
+codigo=0
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/troca.log" 2>&1 || codigo=$?
+rm "$T/trocar-copia"
+if [ "$codigo" = 7 ] && grep -q 'as copias dos volumes mudaram depois da conferencia' "$T/troca.log" &&
+  ! grep -q 'passo 4/8' "$T/troca.log" &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ]; then
+  ok "mudanca depois da previa e recusada antes de limpar qualquer volume"
+else
+  erro "mudanca depois da previa nao foi recusada a tempo (codigo $codigo)"
+  tail -n 25 "$T/troca.log"
+  exit 1
+fi
+restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/repetir.log" 2>&1
+
+# 5. Backup real de volumes sem arquivos, com uma pasta vazia e metadados.
+dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
+for volume in rustfs-data bot-storage vault-files; do
+  docker run --rm -v "${ID}_$volume:/d" "$IMAGEM_PARADA" sh -ec '
+    find /d -mindepth 1 -delete
+    mkdir /d/vazia
+    chown 1000:1000 /d /d/vazia
+    chmod 750 /d
+    chmod 710 /d/vazia'
+done
+dc exec -T mongo mongosh --quiet nuphos --eval 'db.conversas.insertOne({a: 4})' >/dev/null
+codigo=0
+rodar "$AQUI/backup.sh" >"$T/vazio.log" 2>&1 || codigo=$?
+if [ "$codigo" != 9 ] || [ "$(grep -c ': 0 arquivos,' "$T/vazio.log")" != 3 ]; then
+  erro "backup dos tres volumes vazios (codigo $codigo)"
+  tail -n 25 "$T/vazio.log"
+  exit 1
+fi
+ok "backup real registra os tres manifestos vazios"
+SOMA_VAZIA=$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\),.*/\1/p' "$T/vazio.log" | tail -n1)
+OBJETO_VAZIO=$(sed -n 's/.*enviado e conferido: //p' "$T/vazio.log" | tail -n1)
+curl -sf -u "$CHAVE_S3:$SEGREDO_S3" --aws-sigv4 aws:amz:us-east-1:s3 \
+  "http://127.0.0.1:$PORTA/backups/$OBJETO_VAZIO" -o "$T/sem-arquivos.age"
+if ! restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/antes-vazio.log" 2>&1; then
+  erro "nao consegui repor o estado com arquivos"
+  tail -n 25 "$T/antes-vazio.log"
+  exit 1
+fi
+if ! restaurar_local "$T/sem-arquivos.age" "$SOMA_VAZIA" >"$T/restaurar-vazio.log" 2>&1; then
+  erro "nao consegui restaurar os volumes vazios"
+  tail -n 25 "$T/restaurar-vazio.log"
+  exit 1
+fi
+for volume in rustfs-data bot-storage vault-files; do
+  if docker run --rm -v "${ID}_$volume:/d:ro" "$IMAGEM_PARADA" sh -ec '
+    [ "$(find /d -mindepth 1)" = /d/vazia ]
+    [ "$(stat -c "%u:%g:%a" /d)" = 1000:1000:750 ]
+    [ "$(stat -c "%u:%g:%a" /d/vazia)" = 1000:1000:710 ]'; then
+    ok "$volume fica sem arquivos, com dono e permissao da raiz e da pasta vazia"
+  else
+    erro "inventario ou metadados incorretos em $volume"
+  fi
+done
+if [ "$(dc exec -T mongo mongosh --quiet nuphos --eval 'print(db.conversas.countDocuments({}))')" = 4 ]; then
+  ok "restauracao dos volumes vazios tambem restaura o banco"
+else
+  erro "contagem do banco com volumes vazios"
+fi
+if restaurar_local "$T/com-arquivos.age" "$SOMA" >"$T/volta.log" 2>&1 &&
+  [ "$(somas_rustfs)" = "$ANTES_RUSTFS" ] && [ "$(somas_bots)" = "$ANTES" ] && [ "$(somas_cofre)" = "$ANTES_COFRE" ] &&
+  [ "$(dc exec -T mongo mongosh --quiet nuphos --eval 'print(db.conversas.countDocuments({}))')" = 3 ]; then
+  ok "volta pelo backup anterior recupera os tres volumes, metadados e banco"
+else
+  erro "volta pelo backup anterior"
+  tail -n 25 "$T/volta.log"
+fi
+
+# 6. Um link no volume dos bots faria a restauracao recusar o pacote inteiro:
 # o backup tem de falhar ja no dia dele, sem enviar nada.
 dc up -d --wait --wait-timeout 180 >/dev/null 2>&1
 docker run --rm -v "${ID}_bot-storage:/d" "$IMAGEM_PARADA" ln -s /etc/passwd /d/mexerica/v1/time/bot/espaco/pasta/link
