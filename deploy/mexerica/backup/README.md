@@ -8,7 +8,7 @@ Backup diário, cifrado, do servidor montado com a receita de [`deploy/compose`]
 | `restaurar.sh`                     | Baixa, decifra, confere e grava banco, arquivos e configuração |
 | `lib.sh`                           | Funções usadas pelos dois scripts                              |
 | `backup.conf.exemplo`              | Modelo da configuração, sem nenhum valor real                  |
-| `testes/arquivos-dos-bots.test.sh` | Ensaio de ponta a ponta numa pilha falsa e descartável         |
+| `testes/arquivos-dos-bots.test.sh` | Ensaio de ponta a ponta (bots e Cofre) numa pilha descartável  |
 | `systemd/mexerica-backup.service`  | Serviço do usuário que roda o `backup.sh`                      |
 | `systemd/mexerica-backup.timer`    | Agenda o serviço todo dia (03:30 no exemplo)                   |
 
@@ -19,12 +19,17 @@ Cada execução gera um único arquivo `backup-AAAAMMDDTHHMMSSZ.tar.age` (data e
 - **Banco**: cópia do MongoDB feita com `mongodump` de dentro do contêiner. Como o banco roda em conjunto de réplicas, a cópia leva o oplog e fica consistente num único instante, sem parar o servidor. Vai junto a contagem de documentos de cada coleção, usada na conferência da restauração.
 - **Arquivos**: todo o volume do RustFS (os buckets de arquivos do produto), com a soma de verificação (sha256) de cada arquivo. O RustFS fica pausado durante a cópia, de alguns segundos a poucos minutos, para a cópia não pegar um arquivo pela metade.
 - **Arquivos dos bots**: quando o backend tem a pasta `MEXERICA_BOT_STORAGE_DIR` num volume (o `bot-storage` do override), todo esse volume, com a soma de cada arquivo, na pasta `arquivos-bots/`. O backend continua no ar durante a cópia: ele grava cada arquivo num `.<nome>.partial` e só depois o renomeia, então a cópia deixa os `.partial` (envios ainda no meio) de fora e a soma é tirada da própria cópia. Se o volume tiver link ou arquivo especial, que a restauração recusaria, o backup para no mesmo dia (código 4) sem enviar nada. O manifesto marca `arquivos_bots: sim`. Um backup de antes disso restaura normalmente e deixa o volume dos bots como está, com um `AVISO`.
+- **Arquivos dos Documentos do Cofre**: quando o backend tem a pasta `MEXERICA_VAULT_FILES_DIR` num volume (o `vault-files` do override), todo esse volume, com a soma de cada arquivo, na pasta `arquivos-cofre/`. É copiado como o dos bots: sem pausar o backend, sem os `.partial`, e com a mesma recusa de link ou arquivo especial. Os arquivos já chegam cifrados do aparelho de cada pessoa, e o backup os cifra de novo junto com o resto. A restauração devolve cada arquivo com o dono e a permissão que tinha (o usuário do backend), a pasta de cima inclusive. O manifesto marca `arquivos_cofre: sim`. Um backup de antes disso restaura normalmente e deixa o volume do Cofre como está, com um `AVISO`.
 - **Arquivos fora da pilha**: quando os arquivos de transferência e as skills estão no Cloudflare R2 ([arquivos-r2.md](../arquivos-r2.md)), uma cópia de cada um desses buckets, na pasta `arquivos-fora/`. O manifesto lista esses buckets na linha `arquivos_fora:`; sem R2, ela fica vazia.
 - **Configuração**: o `.env` da pilha (com os segredos gerados pelo `init-env.sh`), o `docker-compose.override.yml` e a pasta do túnel (`config.yml` e a credencial). Sem eles não dá para remontar o servidor do zero.
 
 O arquivo é cifrado na própria máquina, antes de sair dela, com a **chave pública** do [age](https://age-encryption.org). Só quem tem a **chave privada** consegue abrir. A chave privada nunca fica no servidor: quem invadir o servidor ou o bucket não lê o backup.
 
 Não entram no backup: o volume do contêiner `runtime` (ele gera uma senha nova ao subir) e as imagens dos contêineres (vêm de novo do registro ou do código).
+
+### Tamanho dos arquivos do Cofre no backup
+
+Os arquivos do Cofre são cifrados, então o gzip não os diminui: cada backup carrega o volume inteiro, do tamanho que ele tem. O servidor limita cada pessoa a 200 arquivos e 500 MiB, e cada arquivo a 10 MiB. Para ter uma ideia, 50 pessoas com 10 documentos de 1 MiB somam uns 500 MiB por backup. Com `MANTER=14`, são uns 7 GiB guardados no bucket de backup. No Cloudflare R2, isso fica perto de US$ 0,10 por mês (US$ 0,015 por GB por mês, sem custo de saída). Confira o tamanho real no registro de cada backup (`journalctl --user -u mexerica-backup`), que mostra o tamanho de cada parte.
 
 ## Antes de instalar: o que criar
 
@@ -245,7 +250,7 @@ E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados
 
 ### Teste automático
 
-`bash deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh`, na raiz do repositório, monta uma pilha falsa (mongo de verdade, RustFS local no papel do bucket de destino), faz um backup, apaga os volumes e restaura com `--ensaio`, conferindo banco e arquivos dos bots. Não toca na pilha real e apaga tudo no fim. Precisa de docker, age, jq e curl; sem eles, é pulado.
+`bash deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh`, na raiz do repositório, monta uma pilha falsa (mongo de verdade, RustFS local no papel do bucket de destino), faz um backup, apaga os volumes e restaura com `--ensaio`, conferindo banco, arquivos dos bots e do Cofre (soma, dono e permissão). Não toca na pilha real e apaga tudo no fim. Precisa de docker, age, jq e curl; sem eles, é pulado.
 
 ## Trava, limpeza e pasta de trabalho
 

@@ -1,11 +1,19 @@
-import { consumeAuthCode, consumeRefreshToken, issueRefreshToken } from '@/lib/oauth/store'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { getNuphosUserForCredential } from '@/lib/identity'
+import {
+  authCodeIssuedAt,
+  consumeAuthCode,
+  consumeRefreshToken,
+  issueRefreshToken,
+  refreshTokenIssuedAt,
+} from '@/lib/oauth/store'
 import {
   exchangeConversationToken,
   JWT_TOKEN_TYPE,
   TOKEN_EXCHANGE_GRANT,
 } from '@/lib/oauth/token-exchange'
 import { signAccessToken, verifyPkceS256 } from '@/lib/oauth/tokens'
-import { hasDisposableAccount } from '@/mexerica/disposable-account'
+import { isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 import { ACCESS_TOKEN_TTL_SEC, baseUrl } from '@/routes/oauth/shared'
 
 import type { Context, Hono } from 'hono'
@@ -82,7 +90,12 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
       if (!verifyPkceS256(codeVerifier, record.codeChallenge)) {
         return tokenError(c, 'invalid_grant', 'PKCE verification failed')
       }
-      if (await hasDisposableAccount(record.userId))
+      // Like a session, a grant ends with its account: deleted, or signed out
+      // everywhere (a password or two-factor reset) since it was issued.
+      const account = await getNuphosUserForCredential(record.userId, authCodeIssuedAt(record))
+
+      if (!account) return tokenError(c, 'invalid_grant', 'Authorization code is no longer valid')
+      if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       const accessToken = signAccessToken({
@@ -120,7 +133,10 @@ export function registerOauthTokenRoute(oauthRoutes: Hono) {
 
       if (!record) return tokenError(c, 'invalid_grant', 'Refresh token is invalid or expired')
       if (record.clientId !== clientId) return tokenError(c, 'invalid_grant', 'client_id mismatch')
-      if (await hasDisposableAccount(record.userId))
+      const account = await getNuphosUserForCredential(record.userId, refreshTokenIssuedAt(record))
+
+      if (!account) return tokenError(c, 'invalid_grant', 'Refresh token is no longer valid')
+      if (isMexericaDisposableEmail(account.email))
         return tokenError(c, 'invalid_grant', 'This account is not allowed')
 
       const accessToken = signAccessToken({

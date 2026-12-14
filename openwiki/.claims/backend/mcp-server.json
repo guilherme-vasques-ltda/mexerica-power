@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
+  "pageVersion": "sha256:9b8ffd5429fdb6999edd6253e01b903657c1c08729c5c29d097206c758d0b642",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -83,6 +83,24 @@
         {
           "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts#L1-L20",
           "version": "repo-lines-v1:sha256:f9014171577efda9954c4fa8d2a6e63a5e9b474caaa1a0c8618d1de4722b0431:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MjQ4NTljMTFjNDZmZDRhNzI0OGUyNDI4ODNkZjc5NjllYmI0Njc0ZGYwOWEwOTBmYzBhZTdhYmUxNWQ3MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMDA1ZGU2NmNmNDIxMjIzZDFiMDk5OWMyNzdmZjUzMmNhM2YxNThkZWEyY2IxNWI3YmNiZmVhOWNiNTZkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhOTQwNmUxNjhjNTQzZjVjZmUyMWU4NmE0YjZiZGE3NDUzMjEzODZlNDZjOGM2MTI2MmNiZTlmNWE1NWU4NWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c691b640986a532f6c8c7cd3c66cb5",
+      "statement": "Connector sign-in follows the account’s two-factor settings, and authorization codes and tokens follow the account’s sign-out and deletion state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/authorize.ts",
+          "version": "repo-file-v1:sha256:1268a782afe1101e11bafb1c1eabe3a490dce2ac0420327be8ef80d36ed0e0c1"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/oauth/token.ts",
+          "version": "repo-file-v1:sha256:2ed3449b3be6a0066edcbfa92dc1e5a8f4a09282c486bc95c31c70560f539aee"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts",
+          "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
         }
       ]
     }

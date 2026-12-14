@@ -26,6 +26,8 @@ const message = (id: string, source: string, text: string, authorName?: string) 
   createdAt: '2026-12-14T03:00:00.000Z',
   ...(authorName ? { authorName } : {}),
 })
+const refused = () =>
+  new Response('{}', { status: 400, headers: { 'content-type': 'application/json' } })
 const cursor = (n: number) => `0000000000000${String(n).padStart(3, '0')}`
 
 function harness(...responses: unknown[]) {
@@ -54,6 +56,17 @@ describe('Capy captain chat', () => {
         captain({ id: 'captain_2', projectId: 'project_other' }),
         captain({ id: 'captain_3', archived: true }),
         captain({ id: 'captain_4', ask: { kind: 'credits', text: 'Buy credits' }, needsYou: true }),
+        // As the service sends it: null for what is not set, a preset face, no question.
+        captain({
+          id: 'captain_5',
+          ask: null,
+          needsYou: false,
+          status: 'idle',
+          avatar: { kind: 'preset', value: 'capy-avatar-2', background: '#AE69B1' },
+          description: null,
+          captain: null,
+          dock: null,
+        }),
         { id: 'broken' },
       ],
     })
@@ -69,15 +82,26 @@ describe('Capy captain chat', () => {
         ask: 'Can I merge?',
       },
       { id: 'captain_4', name: 'Mexerica Powers', face: '🍊', status: 'waiting', needsYou: true },
+      { id: 'captain_5', name: 'Mexerica Powers', status: 'idle', needsYou: false },
     ])
   })
 
-  test('a page that starts at the newest is shown as it is, with the cursor for older ones', async () => {
-    const h = harness(captain(), {
+  test('the conversation opens at its end in one request, in the real format, older on demand', async () => {
+    const real = (id: string, source: string, text: string, authorName: string | null = null) => ({
+      ...message(id, source, text),
+      authorName,
+      sender: null,
+      attachments: null,
+      editOf: null,
+      clientKey: null,
+      modelDefault: null,
+    })
+    const h = harness(captain({ ask: null, avatar: { kind: 'preset', value: 'p' } }), {
       items: [
-        message('m1', 'user', 'Status?', 'Guilherme'),
-        message('m2', 'tool', 'read file'),
-        message('m3', 'assistant', `All good ${token}`),
+        real('01M9TAWENH3V35VF48HS5BM217', 'user', 'Status?', 'Guilherme'),
+        real('toolu_01', 'tool', 'read file'),
+        real('01M9TAWENH3V35VF48HS5BM218', 'assistant', `All good ${token}`),
+        real('01M9TAWENH3V35VF48HS5BM219', 'user', 'From an automation'),
       ],
       cursor: null,
       beforeCursor: cursor(1),
@@ -85,32 +109,36 @@ describe('Capy captain chat', () => {
     const page = await h.captainMessages!(target, token, C)
 
     expect(page.older).toBe(cursor(1))
-    expect(page.newer).toBeNull()
+    // Newer ones are read after the last event seen, as the service has no newer cursor here.
+    expect(page.newer).toBe('01M9TAWENH3V35VF48HS5BM219')
     expect(page.partial).toBeUndefined()
     expect(page.messages.map((m) => [m.from, m.author, m.text.includes(token)])).toEqual([
       ['person', 'Guilherme', false],
       ['captain', undefined, false],
+      ['person', undefined, false],
     ])
+    // However many pages the conversation has, opening it asks for its last page only.
     expect(h.calls.map((c) => c.url)).toEqual([
       `/captains/${C}`,
-      `/threads/${C}/messages?limit=100`,
+      `/threads/${C}/messages?limit=100&before=7ZZZZZZZZZZZZZZZZZZZZZZZZZ`,
     ])
   })
 
-  test('a page that starts at the oldest walks to the newest, within a bound, and says so', async () => {
+  test('a service that will not open at the end is walked from the start, within a bound', async () => {
     const pages = Array.from({ length: 12 }, (_, i) => ({
       items: [message(`m${String(i)}`, 'assistant', `page ${String(i)}`)],
       cursor: cursor(i + 1),
       beforeCursor: i === 0 ? null : cursor(i),
     }))
-    const h = harness(captain(), ...pages)
+    const h = harness(captain(), refused(), ...pages)
     const page = await h.captainMessages!(target, token, C)
 
     expect(page.partial).toBe(true)
     expect(page.messages.map((m) => m.text)).toEqual(['page 10'])
-    expect(h.calls).toHaveLength(12)
+    expect(h.calls).toHaveLength(13)
     const short = harness(
       captain(),
+      refused(),
       { items: [message('a', 'assistant', 'first')], cursor: cursor(1), beforeCursor: null },
       { items: [message('b', 'assistant', 'last')], cursor: null, beforeCursor: cursor(1) },
     )
@@ -125,6 +153,7 @@ describe('Capy captain chat', () => {
   test('a service that always hands a cursor back still shows the conversation, never an empty one', async () => {
     const h = harness(
       captain(),
+      refused(),
       {
         items: [message('m1', 'user', 'Hi', 'Ana'), message('m2', 'assistant', 'Hello')],
         cursor: cursor(2),
