@@ -27,6 +27,7 @@ import { memoryMethodChannels } from './memory-methods'
 import { privateRoomChannels } from './private-room-channels'
 import { vaultEntryChannels } from './vault-entries/channels'
 import { vaultFileChannels } from './vault-entries/file-channels'
+import { vaultTrustChannels } from './vault-trust-channels'
 import { projectChannels } from './projects'
 import { voiceChannels } from './voice-realtime'
 
@@ -51,6 +52,7 @@ export const mexericaAppChannels = {
   ...privateRoomChannels,
   ...vaultEntryChannels(),
   ...vaultFileChannels(),
+  ...vaultTrustChannels,
   ...engineUpdatesChannels,
   'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
     readGmailAccounts(teamId, botId),

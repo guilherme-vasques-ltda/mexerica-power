@@ -67,6 +67,7 @@ private fun VoiceSection() {
     Text(stringResource(R.string.mexerica_voice_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-voice-settings"))
     Text(stringResource(R.string.mexerica_voice_privacy))
+    Text(stringResource(R.string.mexerica_voice_call_answers), style = MaterialTheme.typography.bodySmall)
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)

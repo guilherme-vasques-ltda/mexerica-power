@@ -1549,6 +1549,13 @@ Modified paths for typed Vault entries:
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - package.json
 
+Modified paths for locking new Vault keys only for devices confirmed on this device:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultDevices.tsx
+
 Modified paths for locking new Vault keys only for devices confirmed on this phone, and for opening the Vault from the account page:
 
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt

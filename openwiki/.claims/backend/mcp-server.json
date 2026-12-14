@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9b8ffd5429fdb6999edd6253e01b903657c1c08729c5c29d097206c758d0b642",
+  "pageVersion": "sha256:e078f2b529d1607ec618eabc4a13e1139048f6eb16d2bfed3d423ae44858ca03",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts#L2-L16",
-          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
+          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
@@ -101,6 +101,70 @@
         {
           "resource": "repo://apps/backend/src/routes/mcp.ts",
           "version": "repo-file-v1:sha256:641c4814e422535e0a15f6950374bd6d86189720cbbe084f270a53508195a0c0"
+        }
+      ]
+    },
+    {
+      "id": "claim_27b0566869a58e600711de62786befb7",
+      "statement": "The Desktop MCP editor validates names, URLs and up to ten case-insensitively distinct headers before saving. Existing values can be retained and the backend applies private destination policy.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.ts",
+          "version": "repo-file-v1:sha256:2039b77456dc70c36fa80b98a55adf0be9adfa69923d64560436ad66d3c4926e"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts",
+          "version": "repo-file-v1:sha256:cd6d37226218eb8d15d655a02858a6b797efacc67b8597f6b2c2e1476a630b1b"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx",
+          "version": "repo-file-v1:sha256:07d0c31013add66c19a4c576aea87d275b60b0f86d3af033b3c8dbcc477df8b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_05d75b39594eadf65d6500360ed02690",
+      "statement": "An answered MCP card keeps its history state. A saved selection is distinct from verified access; the resume instruction stays out of the private chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
+          "version": "repo-file-v1:sha256:ebd2c0c2210857391e1d45f84167c4041216b14ccf15a3b36a61e469d500fec3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
+          "version": "repo-file-v1:sha256:8cbdeed7aeeaf6d6567d57518e84cb65a2508f675a1c7744d78bad4365930a89"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab171a9bed5d8aa0a8362da56ecb4d5a",
+      "statement": "Private chat can verify a selected MCP server by listing tools without executing an action. The check distinguishes provider authorization from selection and rechecks access during negotiation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:27490069ff7978f13c1982c5dc7f4e4c3f63031dbb4c193ca78e000676667908"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
+          "version": "repo-file-v1:sha256:5159cb502ae2f3cddf97c32b1b8b530be6727bee6c6c8c867597611af2099426"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
+          "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
+        }
+      ]
+    },
+    {
+      "id": "claim_796c8a7e73c547aeadd8cf31bb8d48b4",
+      "statement": "The card's explicit MCP selection survives session assembly and proxy access with All credentials enabled.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
         }
       ]
     }

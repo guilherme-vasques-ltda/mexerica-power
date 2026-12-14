@@ -119,3 +119,43 @@ test("a Bot's chat row copies the Bot's id, the one MCP and the API take for the
   await Promise.resolve()
   assert.deepEqual(copied, ['bot-a'])
 })
+
+test('Move to on a pinned Bot unpins it first, so it shows in the Session', async () => {
+  const { queryClient } = await import('../../lib/query/client')
+  const { homeKeys } = await import('../../mexerica/home/queries')
+  const toggled: string[] = []
+
+  queryClient.setQueryData(homeKeys.capabilities('team-a', 'me'), true)
+  queryClient.setQueryData(homeKeys.sections('team-a', 'me'), {
+    sections: [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }],
+    revision: 1,
+    updatedAt: null,
+  })
+  const bot = { key: 'agent-session:a', label: 'Ana', enabled: true, bot: true }
+  const menu = (pinned: boolean) =>
+    (
+      SidebarItemContextMenu({
+        menu: { x: 0, y: 0, item: bot },
+        teamId: 'team-a',
+        onClose: ignore,
+        canFavorite: () => true,
+        favoriteMatch: () => (pinned ? { label: 'Ana', key: bot.key } : undefined),
+        toggleFavorite: (item) => toggled.push(item.key),
+        renameChat: ignore,
+        archiveChat: () => Promise.resolve(),
+        confirmArchiveBot: ignore,
+        confirmLeaveTask: ignore,
+        unlinkChat: () => Promise.resolve(),
+      }) as ReactElement<{ items: MenuItem[] }>
+    ).props.items
+
+  menu(true)
+    .find((item) => item.key === 'move-to:s1')
+    ?.onSelect()
+  assert.deepEqual(toggled, ['agent-session:a'])
+  menu(false)
+    .find((item) => item.key === 'move-to:s1')
+    ?.onSelect()
+  assert.deepEqual(toggled, ['agent-session:a'], 'an unpinned Bot is not toggled')
+  queryClient.clear()
+})
