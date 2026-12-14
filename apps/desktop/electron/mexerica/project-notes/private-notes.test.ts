@@ -472,8 +472,12 @@ test('without a kept copy, a keyring that lost a key this app saw is refused, an
     ],
     updatedAt: 'forged',
   })
-  backend.epoch = 'forged-key-01'
   assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'changed')
+  await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' }))
+  // With the epoch moved to its key too, it reads as a start over elsewhere: still nothing is
+  // sealed until the person matches a code that no device of theirs shows.
+  backend.epoch = 'forged-key-01'
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'restarted')
   await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' }))
   assert.equal(backend.notes.size, 1)
 })
@@ -739,4 +743,135 @@ test('starting over: a new key, the unreadable old notes deleted, and new notes 
     (await notes.listPrivate(TEAM, PROJECT)).items.map((n) => n.text),
     ['novo'],
   )
+})
+
+const localFile = path.join(dir, 'project-notes-u1.yaml')
+
+/** Everything one device keeps here: its vault key, its kept keyrings and its local record. */
+function deviceState() {
+  return {
+    keychain: [...keychain],
+    local: fs.existsSync(localFile) ? fs.readFileSync(localFile, 'utf-8') : null,
+    self,
+  }
+}
+
+function becomeDevice(state: ReturnType<typeof deviceState>) {
+  keychain.clear()
+  for (const [k, v] of state.keychain) keychain.set(k, v)
+  if (state.local === null) fs.rmSync(localFile, { force: true })
+  else fs.writeFileSync(localFile, state.local)
+  self = state.self
+}
+
+test('started over on another device: this one asks to compare, and never writes its old key back', async () => {
+  const b = addDevice({ name: 'new laptop' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'antiga' })
+  await trust(b.device)
+  const a = deviceState()
+
+  // The new laptop, which already trusts the old one, starts over instead of comparing codes.
+  becomeDevice({
+    keychain: [
+      [
+        'u1@http://backend',
+        JSON.stringify({ deviceId: b.device.id, privateKey: b.privateKey.toString('base64') }),
+      ],
+    ],
+    local: null,
+    self: b,
+  })
+  await trust(a.self.device)
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'unverified')
+  await notes.privateOperation(TEAM, { kind: 'startPrivateOver' })
+  const bCode = (await notes.listPrivate(TEAM, PROJECT)).code as string
+  const bState = deviceState()
+  const restarted = backend.items.get(keyringName(TEAM))?.ciphertext
+
+  // The old laptop reads twice: it never writes its old key back over the new keyring.
+  becomeDevice(a)
+  for (const _ of [1, 2]) {
+    const seen = await notes.listPrivate(TEAM, PROJECT)
+
+    assert.equal(seen.key, 'restarted')
+    assert.equal(seen.code, bCode)
+    assert.equal(backend.items.get(keyringName(TEAM))?.ciphertext, restarted)
+  }
+  await assert.rejects(notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'x' }))
+  // Once the person compares the code, the old laptop follows the new key.
+  await notes.privateOperation(TEAM, { kind: 'confirmPrivateKey', code: bCode })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'nova' })
+  becomeDevice(bState)
+  const onB = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(onB.key, 'ready')
+  assert.deepEqual(
+    onB.items.map((n) => n.text),
+    ['nova'],
+  )
+})
+
+test('a forged start over accepted without comparing still loses nothing on this device', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'antiga' })
+  const original = backend.epoch as string
+  const forged = forgeKeyring(self.device.publicKey)
+  const seen = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(seen.key, 'restarted')
+  // The person clicks "Same code" without comparing it with any device.
+  await notes.privateOperation(TEAM, { kind: 'confirmPrivateKey', code: seen.code as string })
+  const after = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(after.key, 'ready')
+  assert.deepEqual(
+    after.items.map((n) => n.text),
+    ['antiga'],
+  )
+  const kept = JSON.parse(
+    [...keychain].find(([k]) => k.includes('#project-notes'))?.[1] ?? '{}',
+  ) as Record<string, { current: string; archived?: Record<string, string> }>
+
+  assert.equal(kept[TEAM]?.current, forged.current)
+  assert.ok(kept[TEAM]?.archived?.[original])
+})
+
+test('C2 twice: a key retired by the first rotation stays answered for after the second', async () => {
+  const phone = addDevice({ name: 'phone' })
+  const tablet = addDevice({ name: 'tablet' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  await trust(tablet.device)
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  await notes.listPrivate(TEAM, PROJECT)
+  const first = backend.epoch
+
+  backend.devices = backend.devices.filter((d) => d.id !== tablet.device.id)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.notEqual(backend.epoch, first)
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  // And with the keyring overwritten, the kept copy still answers for the first retired key.
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
 })

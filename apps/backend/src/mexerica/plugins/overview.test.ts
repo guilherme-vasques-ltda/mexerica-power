@@ -129,6 +129,18 @@ describe('Capy project overview', () => {
     expect(h.calls).toHaveLength(1)
   })
 
+  test('owns reads one thread header and checks its project', async () => {
+    const h = harness(row('thread_1'), row('thread_x', { projectId: 'project_other' }))
+
+    expect(await h.capy.owns!(target, token, 'thread_1')).toBe(true)
+    expect(await h.capy.owns!(target, token, 'thread_x')).toBe(false)
+    expect(await h.capy.owns!(target, token, '../projects')).toBe(false)
+    expect(h.calls.map((call) => call.url.split('?')[0]!.split('/').pop())).toEqual([
+      'thread_1',
+      'thread_x',
+    ])
+  })
+
   test('an invented id is refused before any request', async () => {
     const h = harness()
 

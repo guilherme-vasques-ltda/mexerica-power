@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e2e8c1fbcf7acadb6ee474127fcf394d7c7d7152b1348e3109926dd5d9083114",
+  "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -130,15 +130,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.ts",
-          "version": "repo-file-v1:sha256:16a919af30c52c67fe4e37da7d1369fea4479f81e8a15b65035cab9fcc21bb9e"
+          "version": "repo-file-v1:sha256:0a4219ee1ce974b373106c98ff144e2366c7d112b9d9318bf8387120a992b779"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx",
-          "version": "repo-file-v1:sha256:c09ee5c25ca0a94b7da6c99239e618d92a3d391d34fcaa710ba4d11ced637305"
+          "version": "repo-file-v1:sha256:52a4986b4adc31367ecc4c23a0847a2650763809a8b835d9d8f348634887559b"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.ts",
-          "version": "repo-file-v1:sha256:b8fe2d247b33b4272c3c62c476979e4716c29b6fb5ffbc845e65f1e489bb0602"
+          "version": "repo-file-v1:sha256:633549c5654b820686f01ac6baf932ee9ace8e37036bed81120bb2c892b6ba37"
         }
       ]
     },
@@ -148,11 +148,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
-          "version": "repo-file-v1:sha256:83a579f46335e13be78ba1a4933cfa0217a25652e49eec2a028d24cb3d33ef62"
+          "version": "repo-file-v1:sha256:aa6ddffffc50b020be43fde468f93136208066b2e20f4f0f41c1f625b916f6e7"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:addb4819490c1a6364d0902c236a269ca866153d13e711333688e277114c061d"
+          "version": "repo-file-v1:sha256:646ee83257e3e2f8b2a51ddc701840fef02cf3dca89dc4bd3aa99b8e6d33f972"
         }
       ]
     },
@@ -162,15 +162,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/rotation.ts",
-          "version": "repo-file-v1:sha256:e82b3ef0b2b0deb90b756cbbb8f94d37be839219390053b7aa8202425437ced8"
+          "version": "repo-file-v1:sha256:d2025c33cc19de985af8144b39c4c5a56db7a70262686bba9714ce4cc2aa0eb4"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts",
-          "version": "repo-file-v1:sha256:75d43fd7f419630e2cfa801090336a7e599970ec18f5a173f09ec83306c12384"
+          "version": "repo-file-v1:sha256:bb33d931501b36226f250237555fbb6d0556b3bb0b5fdfd8181f88e2897d5a4d"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
-          "version": "repo-file-v1:sha256:83a579f46335e13be78ba1a4933cfa0217a25652e49eec2a028d24cb3d33ef62"
+          "version": "repo-file-v1:sha256:aa6ddffffc50b020be43fde468f93136208066b2e20f4f0f41c1f625b916f6e7"
         }
       ]
     },
@@ -180,11 +180,151 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/project-notes/reset.ts",
-          "version": "repo-file-v1:sha256:74e29c9dbbf26f7f2470e4e0d9cf4de272245c5f0fb5118dad4dd458e64b77a9"
+          "version": "repo-file-v1:sha256:313db252465cd3f363a63cbd10de25f61c649259fef1133ad0c3a3c705e3322f"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx",
           "version": "repo-file-v1:sha256:4e6c2597203ab3c3b4cfd87b855087dd3bb8347269fc92a5dca2d02575b492a7"
+        }
+      ]
+    },
+    {
+      "id": "claim_40a1de667579f5ea355c2db6e3a4ab11",
+      "statement": "Rule suggestions use the person's private task messages from the previous 30 days, honor memory controls and require explicit activation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-suggest.ts",
+          "version": "repo-file-v1:sha256:fb4dbe404608c95e560d2c9e5cb7be404e1159b12a64d761ffa24dc62da45fff"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx",
+          "version": "repo-file-v1:sha256:d0d09e86a95e444ba945ffe0b5a8a0c537a223e1e44ed6a61b0780b87c5ad22a"
+        },
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+        }
+      ]
+    },
+    {
+      "id": "claim_a64ca1ec0e85f367b30c31d7bcbca94e",
+      "statement": "Berga rechecks evidence, caps active rules at twelve per person per team and excludes dismissed or revoked evidence from new suggestions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.ts",
+          "version": "repo-file-v1:sha256:cb5ece999dfedb80da728e84ba2971951cd06abcc6be2e7f4e4dcefbce004518"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts",
+          "version": "repo-file-v1:sha256:2be413c0a18b4944dd99febe76cf0572112ca844f88024eb50ab1e3ba5284c03"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts",
+          "version": "repo-file-v1:sha256:bf293c4fc9ec331560eb75882953402f5e57f3ad61c94317ed0ec852a8167b65"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4fcb501eab29ea74d1f4787a928ca96",
+      "statement": "Groups belong to each person and project. Removing a group preserves tasks and a missing target leaves work ungrouped. The limits are 50 groups and 2,000 placements per person per project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.ts",
+          "version": "repo-file-v1:sha256:f2983f238ef6498777eb02aa6b9c90f7cf3b4de8319824a7ca9e1a59d4ace5ed"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b29b8d3c8b2c5611138fc5336065a56e7e575c526760eaf87106c76c286ecc58"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
+          "version": "repo-file-v1:sha256:a4fcf5f6b150d910b0a8fec8941dbb8c062e6939a53fc6e9c1764e4fe30e6bea"
+        }
+      ]
+    },
+    {
+      "id": "claim_c29f56bfd12ff422313fd3e621a62aa2",
+      "statement": "After a reset elsewhere, Desktop requests code comparison and archives previous keys locally rather than restoring the old keyring. Later rotations preserve retired key checks.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts",
+          "version": "repo-file-v1:sha256:bb33d931501b36226f250237555fbb6d0556b3bb0b5fdfd8181f88e2897d5a4d"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/private-notes.test.ts",
+          "version": "repo-file-v1:sha256:aa6ddffffc50b020be43fde468f93136208066b2e20f4f0f41c1f625b916f6e7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/project-notes/current-key.ts",
+          "version": "repo-file-v1:sha256:beea542fc22c1fd51332a200fa1a0c4b0d8b26f3707531f5ed8c0070e2284dc8"
+        }
+      ]
+    },
+    {
+      "id": "claim_b094bdbf6bbc46e93a16f183f43ce165",
+      "statement": "Deletion by a noncurrent key records only actual deletions in the same transaction, retaining the last twenty records without note content.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.ts#L223-L249",
+          "version": "repo-lines-v1:sha256:8ca1a4cb28277e0dd05f787df29e010e6619c546b1ea9fe6df5abe9b199d2753:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlOTMxYjgzMTU2OWQ4ZGJjZTIyYzcwNGNkZGQ4ZDM2YWI4YzhmMzU3YTI5NjE2ZmVkMmFjNzJkZmJmY2E2ZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOGUyOTY1MmYxNTk2NTdmYzZjNjdmYjIxMzFkYTczM2E2NjY4ZjhhYWVjZjJiZTUzNGM2YThmMzM0MmM2MWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk4MzZjNTE5ZGQ5OTAxOTYzNTBhZGQzYzZmMzI4YmE2MzRkOTU4NTIyMTY4NTY0YjAwNjdlOTBiMTRjZmYxYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L164-L178",
+          "version": "repo-lines-v1:sha256:0c0b4fb301b2b5a6f662817766cd928ff94cba6b4ccf78e0db28d25a852ea9ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNTYyYWVhYjYzN2VjZWIxMmVmNmM0YjU0MTA4OGVhODg3NDdmZDFhMDQyMDM0MTg1MDg2ZjhkMjRjZWM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOWU1N2Y5MDE4YTNjYmY5YjgzOTZkN2RjMzcyMzA0NDUzNTE5NWQ3MDM2ZDQ4ZDc4NGU1MjZiM2EyYzI0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkN2ViZmM3MjBmNmIzMjgxZDUyNjZhNjUwMmY4OTQwOGEyY2RlMmVhYmI3MGJmZmExNGFkNWMwYzcwMmNkYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ZWMyNzg4ZjAzOTM1ZDA5YjYzMGM2ZGY4N2RlZTAwYTI0MzdiODAxYTczZWZlZTEyZTlhYTdlNzJhMGI0ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_608e509ab92acea8a2730832113fbd4b",
+      "statement": "Projects remembers the chosen view. Cards can move between groups but not between status columns. New Tab requires the server capability.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
+          "version": "repo-file-v1:sha256:d858a21ae9c5a72ba8ce788c824f2c38dc0b4a1937b55bb85ad8d49213fc5df9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",
+          "version": "repo-file-v1:sha256:1e643b9a7501a98be6cb09d9e0702ca31d220006dbb2af177820f2de33e3ae39"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a85dc4b7b2816c5e9a226cbbfa384b7",
+      "statement": "Only eligible placements are returned. Losing project or team access clears a personal layout, and Capy threads are checked against their project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area-refs.ts",
+          "version": "repo-file-v1:sha256:fd9bf4c875fe0595b15586a15ab916b50ac949b66e38973f2222a72041a556c2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b29b8d3c8b2c5611138fc5336065a56e7e575c526760eaf87106c76c286ecc58"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
+          "version": "repo-file-v1:sha256:51214c7aa8c736024be6f7b8c75bc9990750c4bc7b54ef9efa0e9b475492ced8"
+        }
+      ]
+    },
+    {
+      "id": "claim_703735645a92443608b074d38d5aa2f5",
+      "statement": "Desktop computes Berga grouping suggestions locally from the person's own loose task titles, excluding imported work and common words. Acceptance moves only the listed tasks and dismissals are local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/suggest.ts",
+          "version": "repo-file-v1:sha256:55356f798319164633ab1a38c217c0c6f4bfee096fae5cf09f57763fb5713dd3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts",
+          "version": "repo-file-v1:sha256:e92dfce44ab40f97f765aacf298df17bbda9d9ce078f6dd7ff0ae787e8fa9c7f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx",
+          "version": "repo-file-v1:sha256:111d933b7baf66f8b513ad2644b65025bac54ded46919f7658b2ee4e576a4167"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx",
+          "version": "repo-file-v1:sha256:389871b9f5e9c5a847f26c0a74a32bf49ffe122720a953042394c4a500a75e55"
         }
       ]
     }

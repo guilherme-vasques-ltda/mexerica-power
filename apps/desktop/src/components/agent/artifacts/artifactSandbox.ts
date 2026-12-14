@@ -1,17 +1,52 @@
+import { SANDBOX_CDNS } from './sandboxCdns.ts'
+
 // The document an HTML artifact runs as. The frame is sandboxed without
 // allow-same-origin, so the page gets an opaque origin: no app storage, no
-// cookies, no reach into the window around it. What we add runs first: links
-// leave for the user's browser instead of replacing the frame, in-page anchors
-// still move the page's hash, and script errors are reported so the agent can be
-// asked to fix them.
+// cookies, no reach into the window around it. What we add runs first: a
+// policy that lets it load libraries only from a few CDNs and nothing else,
+// links the user clicks are handed to the app, which opens them in the user's
+// browser (the frame cannot open a window itself), in-page
+// anchors still move the page's hash, and script errors are reported so the
+// agent can be asked to fix them. The main process refuses the frame's own
+// navigations (electron/main/visualize-frame-guard.ts), which the policy alone
+// does not stop.
 
-export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms allow-modals'
+/** No popups or top navigation: a link reaches the browser only through the app, after a click. */
+export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-forms allow-modals'
 /** A card's thumbnail runs the page so it draws, but nothing it does can reach the user. */
 export const ARTIFACT_THUMBNAIL_SANDBOX = 'allow-scripts'
 
+const CDNS = SANDBOX_CDNS.join(' ')
+
+/**
+ * The downloaded file's policy (artifactExport.ts), except that libraries,
+ * styles and fonts may come from the visualization's CDNs: nothing a page runs
+ * can send anything out, and the file inlines those CDN files instead.
+ */
+export const ARTIFACT_POLICY = [
+  "default-src 'none'",
+  `script-src 'unsafe-inline' 'unsafe-eval' ${CDNS}`,
+  `style-src 'unsafe-inline' ${CDNS}`,
+  'img-src data: blob:',
+  `font-src data: ${CDNS}`,
+  'media-src data: blob:',
+  'worker-src blob:',
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+  "require-trusted-types-for 'script'",
+].join('; ')
+
+/** Longest link a page may hand the app to open. */
+export const ARTIFACT_LINK_MAX = 2048
+const LINK = /^(?:https?:\/\/|mailto:)/i
+
+const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked', 'open'] as const
+
 export type ArtifactFrameMessage = {
   channel: string
-  type: 'error' | 'escape' | 'click' | 'arrow'
+  type: (typeof MESSAGE_TYPES)[number]
   message: string
 }
 
@@ -27,10 +62,22 @@ export type ArtifactClick = {
   declared: boolean
 }
 
+/**
+ * Under `require-trusted-types-for 'script'`, the page's own script works as
+ * before (this default policy passes HTML, scripts and script URLs through),
+ * but a `javascript:` URL is refused. That is the only way a page could run
+ * script in a frame it creates before the window's preload has taken WebRTC
+ * away there (electron/preload-parts/subframe-lock.ts).
+ */
+export const TRUSTED_TYPES_DEFAULT =
+  "try{trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s}," +
+  'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}'
+
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
 export function artifactBootstrap(channel: string): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
   const script = `(function(){
+${TRUSTED_TYPES_DEFAULT}
 var channel=${JSON.stringify(channel)};
 function send(message){try{parent.postMessage({nuphosArtifact:channel,type:'error',message:String(message).slice(0,2000)},'*')}catch(e){}}
 window.addEventListener('error',function(event){
@@ -86,9 +133,35 @@ export function withArtifactHead(html: string, head: string): string {
   return `<!doctype html><html><head>${head}<meta charset="utf-8">${viewport}${RESPONSIVE_DEFAULTS}</head>${html}`
 }
 
-/** The artifact's markup with the bootstrap ahead of everything it loads. */
+/**
+ * The policy, then a script that takes WebRTC away (no policy covers it) and
+ * reports each load the policy blocks, so the page can be fixed to carry it inline.
+ */
+function artifactLockdown(channel: string): string {
+  const script = `(function(){
+var channel=${JSON.stringify(channel)};
+['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
+document.addEventListener('securitypolicyviolation',function(event){var url=event.blockedURI;if(!/^[a-z][a-z0-9+.-]*:/i.test(url||''))return;
+try{parent.postMessage({nuphosArtifact:channel,type:'blocked',message:String(url).slice(0,500)},'*')}catch(e){}});
+function open(url){var ua=navigator.userActivation;
+if(typeof url!=='string'||!/^(https?:\\/\\/|mailto:)/i.test(url)||url.length>${String(ARTIFACT_LINK_MAX)}||(ua&&!ua.isActive))return;
+try{parent.postMessage({nuphosArtifact:channel,type:'open',message:url},'*')}catch(e){}}
+window.addEventListener('click',function(event){
+if(event.defaultPrevented)return;var t=event.target;var link=t&&t.closest?t.closest('a[href],area[href]'):null;if(!link)return;
+event.preventDefault();open(link.href)});
+window.open=function(url){try{open(new URL(String(url)).href)}catch(e){}return null};
+})();`
+
+  return (
+    '<meta http-equiv="x-dns-prefetch-control" content="off">' +
+    `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_POLICY}">` +
+    `<script>${script}</script>`
+  )
+}
+
+/** The artifact's markup with the policy and the bootstrap ahead of everything it loads. */
 export function artifactSrcDoc(html: string, channel: string): string {
-  return withArtifactHead(html, artifactBootstrap(channel))
+  return withArtifactHead(html, artifactLockdown(channel) + artifactBootstrap(channel))
 }
 
 export function readArtifactFrameMessage(
@@ -99,14 +172,19 @@ export function readArtifactFrameMessage(
   const { nuphosArtifact, type, message } = data as Record<string, unknown>
 
   if (nuphosArtifact !== channel || typeof message !== 'string') return null
-  if (type !== 'error' && type !== 'escape' && type !== 'click' && type !== 'arrow') return null
+  const known = MESSAGE_TYPES.find((name) => name === type)
 
-  return { channel, type, message }
+  return known ? { channel, type: known, message } : null
 }
 
 /** An SVG artifact as an image URL: an <img> never runs the markup's scripts. */
 export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+/** A link the page asked the app to open, or null when it is not one to open. */
+export function readArtifactLink(message: string): string | null {
+  return LINK.test(message) && message.length <= ARTIFACT_LINK_MAX ? message : null
 }
 
 /** A click report from the page, or null when it is not one we can read. */

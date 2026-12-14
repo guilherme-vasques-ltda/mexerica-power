@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
+import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { localizedServerError } from '../serverErrors'
 
@@ -17,12 +18,15 @@ export function ServiceCard({
   bots,
   busy,
   viewable,
+  projects = [],
   onOperation,
 }: {
   destination: Destination
   bots: OwnedBot[]
   busy: boolean
   viewable: boolean
+  /** Mexerica projects this service's work may show in (Projects area); empty hides the choice. */
+  projects?: { id: string; name: string }[]
   onOperation: (op: PluginOp) => Promise<unknown>
 }) {
   const botCount = bots.filter((bot) => destination.grants[bot.sessionId]).length
@@ -76,6 +80,28 @@ export function ServiceCard({
       </div>
       {editing && (
         <>
+          {projects.length > 0 && (
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>{t('Show its work in Projects')}</span>
+              <AppSelect
+                ariaLabel={t('Show its work in Projects')}
+                value={destination.mexericaProjectId ?? 'none'}
+                disabled={busy}
+                className="min-w-0"
+                onValueChange={(value) =>
+                  void onOperation({
+                    kind: 'linkProject',
+                    id: destination.id,
+                    projectId: value === 'none' ? null : value,
+                  }).catch(() => {})
+                }
+                options={[
+                  { value: 'none', label: t('Do not show') },
+                  ...projects.map((project) => ({ value: project.id, label: project.name })),
+                ]}
+              />
+            </label>
+          )}
           <BotGrants
             bots={bots}
             grants={grants}

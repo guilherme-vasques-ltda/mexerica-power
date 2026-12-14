@@ -1445,6 +1445,25 @@
         }
       },
       "canonicalBytes": 110
+    },
+    {
+      "name": "a year below 100 is no date, as Date.UTC reads it as 19xx",
+      "input": {
+        "v": 2,
+        "type": "identity",
+        "title": "Perfil",
+        "fields": {
+          "fullName": "Maria",
+          "birthDate": "0099-01-01"
+        }
+      },
+      "ok": false,
+      "errors": [
+        {
+          "field": "birthDate",
+          "code": "invalid_date"
+        }
+      ]
     }
   ],
   "sizeRule": "UTF-8 bytes of the canonical JSON: keys in the order v, type, title, alias, fields (in the order of the type fields), file (object, name, mime, size, key); no whitespace; strings escaped only for \", \\ and U+0000 to U+001F, with \\b \\f \\n \\r \\t and lowercase \\u00xx. At most maxEntryBytes."

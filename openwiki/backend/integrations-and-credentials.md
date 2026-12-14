@@ -29,6 +29,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
     resource: repo://apps/backend/src/mexerica/plugins/audience.ts
+  - id: openwiki-source-9e7321828b82f25b63beb844
+    resource: repo://apps/backend/src/mexerica/plugins/captain-chat.test.ts
+  - id: openwiki-source-ab740c04d2addf67a1b83d6f
+    resource: repo://apps/backend/src/mexerica/plugins/captain-chat.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-56a7bc552b4733125090a028
@@ -41,16 +45,24 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/private-bots.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-6f62176a4e9f01d083fb9d31
+    resource: repo://apps/backend/src/mexerica/plugins/project-link.ts
+  - id: openwiki-source-f981f4a942e25de80c6f64a4
+    resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-overview.ts
   - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy.ts
   - id: openwiki-source-380c522a29be6250a5fde1f0
     resource: repo://apps/backend/src/mexerica/plugins/rest.test.ts
+  - id: openwiki-source-ff1f9a8a29ead17ade589f86
+    resource: repo://apps/backend/src/mexerica/plugins/store.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-89290b260ab4041d24103880
     resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
+  - id: openwiki-source-d1d866cd553e724c5238e4b8
+    resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-00ffae9114e20712eb163e42
@@ -285,6 +297,10 @@ not as instructions.
 
 ### Project progress in Capy
 
+The connection owner can link Capy to a visible Mexerica project. This makes
+its conversations available for [personal grouping](memory-and-skills.md#personal-project-groups).
+Unlinking or disconnecting removes those placements, not the remote tasks.
+
 In **Plugins → Manage**, the connection owner can grant a Bot project-wide
 progress access separately from sending work. The owner can inspect progress
 without granting it to a Bot. `plugin_project_overview` includes work the Bot
@@ -296,7 +312,18 @@ on the next call and clears saved pagination positions.
 After reading project data, the turn may read, present a review card and
 reply privately to the owner. It cannot write that data to shared memory,
 documents, Bot instructions or another chat. Review cards flag the external
-context and highlight links outside GitHub. The read record expires after a day.
+context and highlight links outside GitHub. Read markers for the turn and its
+conversations expire after seven days. Until the owner writes again, a later
+runtime-initiated turn in a marked conversation also requires
+[confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
+
+### Captain conversations
+
+The Projects area must be enabled. Side chat uses the person's own linked
+Capy connection, not a Bot grant. Only active Captains belonging to that
+project can be read or contacted. History pages follow the service's cursors;
+the initial search for the newest messages is bounded. Each send carries
+a message-specific key so a retry does not submit the same instruction twice.
 
 ### Keeping plugin Bots private
 

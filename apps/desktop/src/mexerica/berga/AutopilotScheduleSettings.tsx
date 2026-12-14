@@ -138,6 +138,12 @@ export function AutopilotScheduleSettings({
                   'Checks stalled private tasks in the background and creates proposals only. Nothing is sent automatically.',
                 )}
           </p>
+          <p className="text-xs text-secondary">
+            {t(
+              'Each check sends the text of up to 3 stalled private tasks to the AI to classify them, and uses your AI account or your team’s plan (up to {count} checks a day).',
+              { count: settings.dailyScanLimit },
+            )}
+          </p>
         </div>
         <Switch
           checked={settings.scheduleEnabled}

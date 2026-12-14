@@ -71,7 +71,9 @@ export function pullRequests(text: string): string[] {
   return [...new Set(text.match(PR) ?? [])].slice(0, 5)
 }
 
-export function capyOverview(request: ApiRequest): Required<Pick<Adapter, 'overview' | 'thread'>> {
+export function capyOverview(
+  request: ApiRequest,
+): Required<Pick<Adapter, 'overview' | 'thread' | 'owns'>> {
   async function names(token: string) {
     const list = parse(users, await request('capy', token, '/users'))
 
@@ -91,6 +93,16 @@ export function capyOverview(request: ApiRequest): Required<Pick<Adapter, 'overv
   }
 
   return {
+    async owns(target, token, threadId) {
+      validate(target, 'capy')
+      if (!id.safeParse(threadId).success) return false
+      const raw = parse(
+        thread,
+        await request('capy', token, `/threads/${encodeURIComponent(threadId)}`),
+      )
+
+      return raw.id === threadId && raw.projectId === target.project
+    },
     async overview(target, token) {
       validate(target, 'capy')
       const page = parse(

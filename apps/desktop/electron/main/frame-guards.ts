@@ -1,5 +1,5 @@
 // What a window's sandboxed frames may load: a file preview its own file, a
-// visualization its own document.
+// visualization or an artifact its own document.
 
 import { guardFilePreviewFrames } from './file-preview-guard'
 import { guardVisualizeFrames } from './visualize-frame-guard'

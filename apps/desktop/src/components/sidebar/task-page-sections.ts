@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { PROJECTS_AREA_ROW } from '../../mexerica/projects/sidebar.ts'
+
 import type { Item, Section } from './types'
 
 function attention(items: Item[]): boolean {
@@ -44,6 +47,7 @@ export function taskPageSections(items: Item[]): Section[] {
       title: 'Tasks',
       compact: true,
       items: [
+        ...items.filter((item) => item.key === PROJECTS_AREA_ROW),
         ...inbox,
         ...read.map((item) =>
           inbox.length > 0 && item.key === firstRead ? { ...item, taskDivider: true } : item,

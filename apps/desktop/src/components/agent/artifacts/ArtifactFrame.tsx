@@ -2,16 +2,23 @@ import { clsx } from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import { t } from '../../../i18n'
+import { userIsActingOn } from '../visualize/userIsActingOn'
 
+import { ARTIFACT_FRAME_NAME } from './artifactFrameName'
 import {
   ARTIFACT_FRAME_SANDBOX,
   ARTIFACT_THUMBNAIL_SANDBOX,
   artifactSrcDoc,
   parseArtifactClick,
   readArtifactFrameMessage,
+  readArtifactLink,
 } from './artifactSandbox'
 
-import type { ArtifactClick } from './artifactSandbox'
+import type { ArtifactClick, ArtifactFrameMessage } from './artifactSandbox'
+
+/** One link per click at most: a page cannot open a burst of tabs behind one activation. */
+const OPEN_GAP_MS = 800
 
 /** An HTML artifact, live, in its sandbox. Pages are drawn on white unless they paint their own ground. */
 export function ArtifactFrame({
@@ -21,6 +28,7 @@ export function ArtifactFrame({
   onEscape,
   onArrow,
   onClickTarget,
+  onBlocked,
   className,
   sandbox = ARTIFACT_FRAME_SANDBOX,
 }: {
@@ -33,6 +41,8 @@ export function ArtifactFrame({
   onArrow?: (direction: 'left' | 'right') => void
   /** Every click inside the page: what was clicked, so a prototype can follow it. */
   onClickTarget?: (click: ArtifactClick) => void
+  /** The policy kept the page from loading `url` from the web. */
+  onBlocked?: (url: string) => void
   className?: string
   sandbox?: string
 }) {
@@ -50,6 +60,22 @@ export function ArtifactFrame({
     if (click) onClickTarget?.(click)
   })
 
+  const lastOpen = useRef(0)
+  const open = useStableCallback((message: string) => {
+    const url = readArtifactLink(message)
+    const now = Date.now()
+
+    if (!url || !userIsActingOn(frame.current) || now - lastOpen.current < OPEN_GAP_MS) return
+    lastOpen.current = now
+    // The app opens it, so it goes to the browser like any other link in a reply.
+    window.open(url, '_blank', 'noopener')
+  })
+
+  const blocked = useStableCallback((url: string) => {
+    onBlocked?.(url)
+    report(t('{url} was not loaded: the preview does not load anything from the web.', { url }))
+  })
+
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       const own: MessageEventSource | null = frame.current?.contentWindow ?? null
@@ -57,20 +83,26 @@ export function ArtifactFrame({
       if (!own || event.source !== own) return
       const message = readArtifactFrameMessage(event.data, channel)
 
-      if (message?.type === 'escape') escape()
-      else if (message?.type === 'arrow') arrow(message.message)
-      else if (message?.type === 'click') clicked(message.message)
-      else if (message) report(message.message)
+      if (message) handlers[message.type](message.message)
+    }
+    const handlers: Record<ArtifactFrameMessage['type'], (message: string) => void> = {
+      error: report,
+      escape: () => escape(),
+      arrow,
+      click: clicked,
+      blocked,
+      open,
     }
 
     window.addEventListener('message', receive)
 
     return () => window.removeEventListener('message', receive)
-  }, [channel, report, escape, arrow, clicked])
+  }, [channel, report, escape, arrow, clicked, blocked, open])
 
   return (
     <iframe
       ref={frame}
+      name={ARTIFACT_FRAME_NAME}
       title={title}
       srcDoc={srcDoc}
       sandbox={sandbox}
@@ -90,6 +122,7 @@ export function ArtifactThumbnail({ html, title }: { html: string; title: string
   const box = useRef<HTMLSpanElement>(null)
   const [width, setWidth] = useState(0)
   const [seen, setSeen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const node = box.current
@@ -132,7 +165,17 @@ export function ArtifactThumbnail({ html, title }: { html: string; title: string
             title={title}
             className="h-full w-full"
             sandbox={ARTIFACT_THUMBNAIL_SANDBOX}
+            onBlocked={() =>
+              setNotice(
+                (before) => before ?? t('Parts of this page load from the web and are not shown.'),
+              )
+            }
           />
+        </span>
+      )}
+      {notice && (
+        <span className="absolute inset-x-0 bottom-0 block bg-main px-2 py-1 text-[11px] text-secondary">
+          {notice}
         </span>
       )}
     </span>
