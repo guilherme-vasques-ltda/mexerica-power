@@ -2,6 +2,7 @@
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { boxUpdateStatus } from '@/lib/claude-code-preview/box-update'
@@ -15,6 +16,7 @@ import {
   listRuntimeMetricSamples,
 } from '@/lib/claude-code-preview/runtime-metrics-store'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
+import { runtimeGone } from '@/lib/claude-code-preview/runtime-refusal'
 import {
   runtimeTerminalTarget,
   runtimeTerminalEvents,
@@ -38,6 +40,14 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
 
 export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
+  teamScoped.use('/agent-runtimes/:runtimeId/*', async (c, next) => {
+    if (
+      !config.mexericaEngineEnabled &&
+      parseLocalRuntimeId(c.req.param('runtimeId'))?.provider === 'mexerica-engine'
+    )
+      throw runtimeGone()
+    await next()
+  })
   registerRuntimeFileRoutes(teamScoped)
   registerRuntimeDesktopRoutes(teamScoped)
   registerBrowserTabRoutes(teamScoped)

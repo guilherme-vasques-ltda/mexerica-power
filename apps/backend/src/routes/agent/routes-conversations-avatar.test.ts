@@ -15,8 +15,11 @@ import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import { agent } from './router'
+
+useEnabledEngine()
 
 let optionsLoad = () => Promise.resolve(options)
 

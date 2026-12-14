@@ -8,6 +8,7 @@ import { assertBotPlacement, chooseEngine } from './choice'
 import { pendingWork, whileIdle } from './idle'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
+import { useEnabledEngine } from './test-enabled'
 import {
   owner,
   teamId,
@@ -22,6 +23,8 @@ import {
 
 import type { AgentConversation } from '@/lib/agent/db/shared'
 import type { PreviewWait } from '@/lib/claude-code-preview/decision-waiter'
+
+useEnabledEngine()
 
 test('only the selected Bot switches, retaining its transcript and return configuration after new writes', async () => {
   const first = bot('first')

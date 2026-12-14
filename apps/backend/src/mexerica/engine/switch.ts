@@ -5,7 +5,7 @@ import { closeMovedSession } from '@/lib/claude-code-preview/conversation-runtim
 import { listRuntimeInstances } from '@/lib/claude-code-preview/runtime-catalog'
 import { AppError } from '@/lib/errors'
 
-import { chooseEngine, unavailable } from './choice'
+import { chooseEngine, requireEngineEnabled, unavailable } from './choice'
 import { busy, whileIdle } from './idle'
 import { recoverEngine } from './recovery'
 
@@ -41,6 +41,7 @@ function endpoints(instances: RuntimeInstance[], request: Request) {
 
 // The old session ends only after the new address, model and return choice are durable.
 export async function switchEngine(request: Request, deps = store) {
+  requireEngineEnabled()
   const { teamId, sessionId, userId, fromRuntimeId } = request
   const bot = await deps.read(request)
 

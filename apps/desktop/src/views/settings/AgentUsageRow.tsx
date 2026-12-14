@@ -7,6 +7,7 @@ import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
 import { quotaLeftPercent, quotaNote, quotaWindowTone } from '../../lib/runtimeQuota'
 import { engineDetails } from '../../mexerica/engine/settings'
+import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 
 import { agentDisplayName, agentOffline, agentRunsOn } from './agentPresentation'
 import { QUOTA_LABEL_CLASS, STATUS_DOT } from './runtimePresentation'
@@ -122,12 +123,14 @@ export function AgentUsageRow({
   onSelect: (runtimeId: string) => void
 }) {
   const thisComputer = useThisComputer()
-  const engine = engineDetails(instance)
+  const engine = useEngineEnabled() ? engineDetails(instance) : undefined
   const me = useCurrentUser()?.id
   // Only the computer's owner can ask it which token the runtime reads.
   const vault = useRuntimeVaultToken(teamId, instance, instance.local?.ownerUserId === me)
   const unshared = vault !== null && !vault.token
   const hours = peak ? atLimitHours(peak) : 0
+
+  if (!engine && instance.provider === 'mexerica-engine') return null
 
   return (
     <button

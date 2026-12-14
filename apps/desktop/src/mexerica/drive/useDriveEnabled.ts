@@ -7,14 +7,14 @@ import { queryClient } from '../../lib/query/client'
 import { driveEnabled, driveMoveEnabled, driveOwnPlace } from './client'
 
 /** The rail and restored tabs share a single check. Old servers show no Drive controls. */
-export function useDriveAvailability() {
+export function useDriveAvailability(enabled = true) {
   const user = useCurrentUser()
 
   return useQuery(
     {
       queryKey: ['user', user?.id, 'mexerica-drive-enabled'],
       queryFn: driveEnabled,
-      enabled: Boolean(user?.id),
+      enabled: enabled && Boolean(user?.id),
       staleTime: 300_000,
       refetchInterval: 300_000,
       retry: false,
@@ -40,10 +40,10 @@ export function useDriveMove() {
   return check.data === true
 }
 
-export function useDriveEnabled() {
-  const check = useDriveAvailability()
+export function useDriveEnabled(enabled = true) {
+  const check = useDriveAvailability(enabled)
 
-  return !check.isError && check.data === true
+  return enabled && !check.isError && check.data === true
 }
 
 /** Whether to say where documents are kept and to offer a computer; an old server never says. */
