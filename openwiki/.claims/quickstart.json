@@ -80,7 +80,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
-          "version": "repo-file-v1:sha256:e5dd40df1ddf93729b1dc0b12cb56f12d6752591f6f6a47a1b94e3af69b6b74c"
+          "version": "repo-file-v1:sha256:7a0cc0e0221bc63c2f37be7c39e88b7206fd5f3afcf40c757a12af7ab9cbfedb"
         }
       ]
     }

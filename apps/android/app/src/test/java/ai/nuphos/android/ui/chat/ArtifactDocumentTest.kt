@@ -11,7 +11,7 @@ class ArtifactDocumentTest {
     }
 
     @Test fun thePolicyComesBeforeAnythingThePageWrites() {
-        val doc = ArtifactDocument.of("<!doctype html><html><head><script src=\"https://evil.example/x.js\"></script></head><body>x</body></html>")
+        val doc = ArtifactDocument.page("<!doctype html><html><head><script src=\"https://evil.example/x.js\"></script></head><body>x</body></html>")
         val policy = doc.indexOf("Content-Security-Policy")
         assertTrue(policy in 0 until doc.indexOf("evil.example"))
         assertTrue(doc.indexOf("RTCPeerConnection") in policy until doc.indexOf("evil.example"))
@@ -19,7 +19,7 @@ class ArtifactDocumentTest {
     }
 
     @Test fun librariesOnlyFromTheVisualizationCdnsAndNoOtherNetwork() {
-        val d = directives(ArtifactDocument.of("<p>x</p>"))
+        val d = directives(ArtifactDocument.page("<p>x</p>"))
         val cdns = listOf("https://cdn.jsdelivr.net", "https://unpkg.com", "https://cdnjs.cloudflare.com")
         for (name in listOf("script-src", "style-src", "font-src"))
             assertEquals(name, cdns, d[name]!!.filter { it.startsWith("http") })
@@ -29,12 +29,12 @@ class ArtifactDocumentTest {
         assertEquals(listOf("data:", "blob:"), d["media-src"])
         assertEquals(listOf("'none'"), d["frame-src"])
         assertEquals(listOf("'none'"), d["form-action"])
-        assertTrue(ArtifactDocument.of("").contains(Visualize.CSP))
+        assertTrue(ArtifactDocument.page("").contains(Visualize.CSP))
         assertEquals(listOf("'script'"), d["require-trusted-types-for"])
     }
 
     @Test fun pageScriptKeepsWorkingButAJavascriptUrlDoesNot() {
-        val doc = ArtifactDocument.of("<p>x</p>")
+        val doc = ArtifactDocument.page("<p>x</p>")
         val policy = doc.indexOf("createPolicy('default'")
         assertTrue(policy in 0 until doc.indexOf("<p>x</p>"))
         assertTrue(doc.contains("createHTML:function(s){return s}"))
@@ -43,8 +43,20 @@ class ArtifactDocumentTest {
     }
 
     @Test fun aViewportOnlyWhenThePageBroughtNone() {
-        assertTrue(ArtifactDocument.of("<p>x</p>").contains("width=device-width,initial-scale=1"))
-        assertFalse(ArtifactDocument.of("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"))
+        assertTrue(ArtifactDocument.page("<p>x</p>").contains("width=device-width,initial-scale=1"))
+        assertFalse(ArtifactDocument.page("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"))
+    }
+
+    @Test fun theWebViewLoadsAShellWithThePageInASandboxedFrame() {
+        val page = ArtifactDocument.page("<p title=\"a&b\">x</p>")
+        val shell = ArtifactDocument.of("<p title=\"a&b\">x</p>")
+        assertTrue(shell.contains("<iframe sandbox=\"allow-scripts allow-top-navigation-by-user-activation\" srcdoc=\""))
+        assertTrue(shell.contains(page.replace("&", "&amp;").replace("\"", "&quot;")))
+        assertFalse(shell.substringBefore("<iframe").contains("<script"))
+        assertFalse(ArtifactDocument.SANDBOX.contains("allow-same-origin"))
+        assertFalse(ArtifactDocument.SANDBOX.contains("allow-popups"))
+        assertTrue(shell.indexOf("Content-Security-Policy") in 0 until shell.indexOf("<iframe"))
+        assertTrue(page.contains("<base target=\"_top\">"))
     }
 
     @Test fun onlyATappedWebOrMailLinkLeaves() {

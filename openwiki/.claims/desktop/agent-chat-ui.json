@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0266671aadff7a940bfbbeacbae005af93505d89a5324312e3226de90dd57321",
+  "pageVersion": "sha256:1831edd51915e8663d14a060ff5937bfe93204307005d147421d05702e15558e",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -105,6 +105,48 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
           "version": "repo-file-v1:sha256:74bf821f738dd042932fd96ec7880c566f0a6c82660eb075cba3c8d0bf1fef53"
+        }
+      ]
+    },
+    {
+      "id": "claim_0c1ee58f919d341849e33e71032a2738",
+      "statement": "Projects leads the task sidebar. Group requests include project and group identifiers, and only the person's own running task accepts instructions and a confirmed stop.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects/area-row.test.ts",
+          "version": "repo-file-v1:sha256:e2a31008acc96d04a9797a98078d7b7acf02ea01a2739c8ec26f3a565ca69071"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx",
+          "version": "repo-file-v1:sha256:d53fc440833123a31918f6901fb4a422ad11404df45dbc29dc19c7724395ad45"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx",
+          "version": "repo-file-v1:sha256:473cf23cae51f20861c884d0f88eecff3b5ed66391ce0594a58e423e025c9a62"
+        }
+      ]
+    },
+    {
+      "id": "claim_1128defc9d8e36d8ef5cce829913d0dd",
+      "statement": "Capy task actions reuse the matching plan cards, newest first.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx",
+          "version": "repo-file-v1:sha256:1702f6371a510fe92d34d8a1433b8ee0baa368717a0b71afe700a99736dd52c0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx",
+          "version": "repo-file-v1:sha256:473cf23cae51f20861c884d0f88eecff3b5ed66391ce0594a58e423e025c9a62"
+        }
+      ]
+    },
+    {
+      "id": "claim_0afb9d5193dbef8d381f35b2f2625704",
+      "statement": "Desktop localizes interruption messages for turns that ended without a reply.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
+          "version": "repo-file-v1:sha256:1e6600fc0b513a23824475a408e72be7a24da68a2057099b130fa5ccba7111d7"
         }
       ]
     }
