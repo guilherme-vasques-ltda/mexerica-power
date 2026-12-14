@@ -336,3 +336,69 @@ test('a waiting item can be removed without making a request to the server', asy
   assert.equal(f.sends.length, 0)
   assert.deepEqual(await model.list(), [])
 })
+
+test('reselecting changed bytes keeps the confirmed sibling and only accepts the original content', async () => {
+  const { offlineDeliveryModel } = await openImplementation()
+  const f = fixture()
+  const model = offlineDeliveryModel(f.ports)
+  const report = file('report.txt', 'a')
+  const table = file('table.txt', 'b')
+  const draft = await model.queue({ text: 'Keep this text', files: [report, table] })
+
+  assert.ok(draft)
+  f.changeFile(table.path)
+  f.goOnline()
+  await model.flush(draft.id)
+  assert.equal(await model.reselectFile(draft.id, table.uploadId, file('wrong.txt', 'c')), false)
+  const original = file('restored-table.txt', 'b')
+
+  assert.equal(await model.reselectFile(draft.id, table.uploadId, original), true)
+  await model.flush(draft.id)
+  assert.deepEqual(f.puts, [report.uploadId, original.uploadId])
+  assert.deepEqual(f.sends[0]?.groups, [`group-${report.uploadId}`, `group-${original.uploadId}`])
+  assert.equal(f.sends[0]?.text, draft.text)
+})
+
+test('cancelling a transfer in flight does not invent an absent receipt or repeat its sibling', async () => {
+  const { offlineDeliveryModel } = await openImplementation()
+  const f = fixture()
+  const model = offlineDeliveryModel(f.ports)
+  const report = file('report.txt', 'a')
+  const table = file('table.txt', 'b')
+  const ship = f.ports.server.transfer
+  const started = Promise.withResolvers<void>()
+  let attempts = 0
+
+  f.ports.server.transfer = async (scope, conversation, picked, progress, signal) => {
+    if (picked.uploadId !== table.uploadId)
+      return await ship(scope, conversation, picked, progress, signal)
+    attempts++
+    progress(40)
+    started.resolve()
+    await new Promise<void>((resolve) =>
+      signal.addEventListener('abort', () => resolve(), { once: true }),
+    )
+    signal.throwIfAborted()
+    throw new Error('fixture did not cancel')
+  }
+  const draft = await model.queue({ text: 'Keep the confirmed file', files: [report, table] })
+
+  assert.ok(draft)
+  f.goOnline()
+  const flight = model.flush(draft.id)
+
+  await started.promise
+  assert.equal(model.cancelFile(draft.id, table.uploadId), true)
+  await flight
+  const reopened = offlineDeliveryModel(f.ports)
+
+  await reopened.flush(draft.id)
+  assert.deepEqual(f.puts, [report.uploadId])
+  assert.equal(attempts, 1)
+  assert.equal(f.sends.length, 0)
+  assert.deepEqual(
+    (await reopened.list())[0]?.files.map((file) => file.status),
+    ['ready', 'unconfirmed'],
+  )
+  assert.equal((await reopened.list())[0]?.text, draft.text)
+})

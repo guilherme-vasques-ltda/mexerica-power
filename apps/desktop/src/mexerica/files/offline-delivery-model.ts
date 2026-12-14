@@ -1,74 +1,23 @@
 import type { OfflineAttachment } from './offline-outbox.ts'
 
-export type DeliveryScope = { device: string; hub: string; user: string; team: string }
-export type StoredUpload = {
-  id: string
-  uploadId: string
-  length: number
-  sha256: string
-  expiresAt: number
-}
-type Entry = {
-  selection: OfflineAttachment
-  status: 'pending' | 'ready' | 'unconfirmed' | 'changed' | 'expired'
-  upload?: StoredUpload
-}
-export type DeliveryDraft = {
-  scope: DeliveryScope
-  id: string
-  conversationId: string
-  text: string
-  status: 'waiting' | 'unconfirmed'
-  revision: number
-  files: Entry[]
-  execution?: DeliveryExecution
-}
-type Submission = {
-  id: string
-  conversationId: string
-  text: string
-  groups: string[]
-  execution?: DeliveryExecution
-}
-type DeliveryExecution = { runtime: string; model?: string; mode: 'auto' | 'bypass' }
+import type {
+  DeliveryDraft,
+  DeliveryExecution,
+  DeliveryPorts,
+  DeliveryScope,
+  Entry,
+  StoredUpload,
+} from './offline-delivery-types.ts'
+
+export type {
+  DeliveryDraft,
+  DeliveryPorts,
+  DeliveryScope,
+  StoredUpload,
+} from './offline-delivery-types.ts'
 
 export function deliveryExecution({ runtime, model, mode }: DeliveryExecution): DeliveryExecution {
   return { runtime, ...(model ? { model } : {}), mode }
-}
-type Receipt = { type: 'accepted'; receipt: string } | { type: 'unknown' | 'not_seen' }
-type UploadProbe =
-  { type: 'confirmed'; upload: StoredUpload } | { type: 'unknown' | 'retry_authorized' }
-type DraftStore = {
-  create(scope: DeliveryScope, draft: DeliveryDraft): Promise<boolean>
-  list(scope: DeliveryScope): Promise<DeliveryDraft[]>
-  replace(scope: DeliveryScope, draft: DeliveryDraft, expectedRevision: number): Promise<boolean>
-  remove(scope: DeliveryScope, id: string, expectedRevision: number): Promise<boolean>
-}
-type DeliveryServer = {
-  capabilities(scope: DeliveryScope): Promise<{ uploads?: unknown; receipts?: unknown }>
-  verifyLocal(selection: OfflineAttachment): Promise<boolean>
-  verifyUpload(
-    scope: DeliveryScope,
-    conversation: string,
-    file: OfflineAttachment,
-  ): Promise<UploadProbe>
-  transfer(
-    scope: DeliveryScope,
-    conversation: string,
-    file: OfflineAttachment,
-    progress: (percent: number) => void,
-  ): Promise<StoredUpload>
-  receipt(scope: DeliveryScope, conversation: string, id: string): Promise<Receipt>
-  submit(scope: DeliveryScope, intent: Submission): Promise<Receipt>
-}
-export type DeliveryPorts = {
-  now: () => number
-  online: () => boolean
-  scope(): DeliveryScope | null
-  id: () => string
-  store: DraftStore
-  server: DeliveryServer
-  progress?(id: string, uploadId: string, percent: number): void
 }
 
 const sameScope = (a: DeliveryScope, b: DeliveryScope | null) =>
@@ -80,9 +29,19 @@ const matches = (file: OfflineAttachment, upload: StoredUpload) =>
   upload.sha256 === file.sha256 &&
   Boolean(upload.id)
 
+const selectionOnly = ({
+  path,
+  uploadId,
+  sha256,
+  size,
+  mtimeMs,
+}: OfflineAttachment): OfflineAttachment => ({ path, uploadId, sha256, size, mtimeMs })
+
 export function offlineDeliveryModel(ports: DeliveryPorts) {
   const { id, server, store, online, now } = ports
   const active = new Set<string>()
+  const uploads = new Map<string, { controller: AbortController; scope: DeliveryScope }>()
+  const uploadKey = (messageId: string, uploadId: string) => JSON.stringify([messageId, uploadId])
 
   function current(scope: DeliveryScope) {
     return sameScope(scope, ports.scope())
@@ -142,14 +101,30 @@ export function offlineDeliveryModel(ports: DeliveryPorts) {
     const sending = await stage(draft, index, { selection, status: 'unconfirmed' })
 
     if (!sending || !current(scope) || !online()) return null
-    const upload = await server
-      .transfer(scope, conversationId, selection, (percent) => {
-        if (current(scope) && Number.isFinite(percent))
-          ports.progress?.(draft.id, selection.uploadId, Math.max(0, Math.min(100, percent)))
-      })
-      .catch(() => null)
+    const controller = new AbortController()
+    const key = uploadKey(draft.id, selection.uploadId)
 
-    return upload ? await confirm(sending, index, selection, upload) : sending
+    uploads.set(key, { controller, scope })
+    try {
+      const upload = await server
+        .transfer(
+          scope,
+          conversationId,
+          selection,
+          (percent) => {
+            if (!controller.signal.aborted && current(scope) && Number.isFinite(percent))
+              ports.progress?.(draft.id, selection.uploadId, Math.max(0, Math.min(100, percent)))
+          },
+          controller.signal,
+        )
+        .catch(() => null)
+
+      return upload && !controller.signal.aborted
+        ? await confirm(sending, index, selection, upload)
+        : sending
+    } finally {
+      uploads.delete(key)
+    }
   }
 
   async function send(draft: DeliveryDraft) {
@@ -220,8 +195,8 @@ export function offlineDeliveryModel(ports: DeliveryPorts) {
         status: 'waiting',
         revision: 0,
         ...(execution ? { execution: deliveryExecution(execution) } : {}),
-        files: files.map(({ path, uploadId, sha256, size, mtimeMs }) => ({
-          selection: { path, uploadId, sha256, size, mtimeMs },
+        files: files.map((file) => ({
+          selection: selectionOnly(file),
           status: 'pending',
         })),
       }
@@ -253,6 +228,44 @@ export function offlineDeliveryModel(ports: DeliveryPorts) {
         return false
 
       return await store.remove(scope, messageId, draft.revision)
+    },
+    cancelFile(messageId: string, uploadId: string) {
+      const target = uploads.get(uploadKey(messageId, uploadId))
+
+      if (!target || !current(target.scope) || target.controller.signal.aborted) return false
+      target.controller.abort()
+
+      return true
+    },
+    async reselectFile(messageId: string, uploadId: string, file: OfflineAttachment) {
+      const scope = ports.scope()
+
+      if (!scope) return false
+      const items = await store.list(scope)
+      const draft = items.find((row) => row.id === messageId && sameScope(row.scope, scope))
+
+      if (
+        !draft ||
+        !current(scope) ||
+        active.has(draft.conversationId) ||
+        draft.status !== 'waiting' ||
+        draft.files.some((entry) => entry.selection.uploadId === file.uploadId)
+      )
+        return false
+      const index = draft.files.findIndex((entry) => entry.selection.uploadId === uploadId)
+      const retrying = draft.files[index]
+
+      if (
+        !retrying ||
+        (retrying.status !== 'changed' && retrying.status !== 'expired') ||
+        retrying.selection.sha256 !== file.sha256 ||
+        retrying.selection.size !== file.size
+      )
+        return false
+
+      return (
+        (await stage(draft, index, { status: 'pending', selection: selectionOnly(file) })) !== null
+      )
     },
     async flush(messageId: string) {
       const scope = ports.scope()

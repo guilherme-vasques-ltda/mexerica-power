@@ -8,12 +8,16 @@ export function OfflineQueuedStrip({
   offline,
   busy,
   onDiscard,
+  canDiscard,
+  checkOnly,
   onTry,
 }: {
   items: OutboxItem[]
   offline: boolean
   busy?: boolean
   onDiscard: (id: string) => void
+  canDiscard?: (item: OutboxItem) => boolean
+  checkOnly?: (item: OutboxItem) => boolean
   onTry: (item: OutboxItem) => void
 }) {
   if (!items.length) return null
@@ -40,9 +44,16 @@ export function OfflineQueuedStrip({
             disabled={index > 0 || offline || busy}
             onClick={() => onTry(item)}
           >
-            {item.state === 'unconfirmed' ? t('Check delivery') : t('Try now')}
+            {item.state === 'unconfirmed' || checkOnly?.(item) === true
+              ? t('Check delivery')
+              : t('Try now')}
           </Button>
-          <Button size="xs" variant="ghost" disabled={busy} onClick={() => onDiscard(item.id)}>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={busy || canDiscard?.(item) === false}
+            onClick={() => onDiscard(item.id)}
+          >
             {item.state === 'unconfirmed' ? t('Remove') : t('Cancel')}
           </Button>
         </div>
