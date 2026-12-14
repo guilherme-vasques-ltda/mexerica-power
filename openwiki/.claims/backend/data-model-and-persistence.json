@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d91238b303722bdf9e38dbef19ce4b626681d42b14b270f1fb0bc8509c95342f",
+  "pageVersion": "sha256:7f1b9977bdc4742860aec0cc20ad505972492e2f1de99b5f67aefb4e432e43d0",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
         }
       ]
     },
@@ -158,11 +158,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
@@ -176,7 +176,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts",
@@ -312,7 +312,29 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
+        }
+      ]
+    },
+    {
+      "id": "claim_041a23e28acdb018fbe3f5199608f931",
+      "statement": "Vault device removal checks remaining readers and commits the device, wrapped key and assisted grant changes in one transaction, rolling back on failure.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/grants.ts",
+          "version": "repo-file-v1:sha256:f5ffde4108c1485cf4b9bbf204713e9efbaf5201e57f2b59a0352a71c76a0e28"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/removal.mongo.test.ts",
+          "version": "repo-file-v1:sha256:93f56c11b4d269d923a66ff899d3b1dd0b8220f7b72c8026a2f7f0d81eeda374"
         }
       ]
     }

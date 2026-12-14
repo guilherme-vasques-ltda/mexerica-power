@@ -35,6 +35,8 @@ sources:
     resource: repo://apps/backend/src/lib/storage/index.ts
   - id: openwiki-source-b8d77af2b3af2b1d06f7245c
     resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-f8980085c6b9d49f9c424456
+    resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
@@ -43,6 +45,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-entries/files.ts
   - id: openwiki-source-9ab5039400e1f4b8b0c22906
     resource: repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts
+  - id: openwiki-source-200f0f812bca48ed2ead11e0
+    resource: repo://apps/backend/src/mexerica/vault-entries/removal.mongo.test.ts
   - id: openwiki-source-58960050f7b0f3a00a29c4bd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.test.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
@@ -204,8 +208,11 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
-Removing a Vault device also clears its
-[device-assisted MCP grants](mcp-server.md#device-assisted-access).
+Removing a Vault device is one database transaction. The backend checks
+that another enrolled device can still open each affected legacy item and
+typed entry. It removes the device, drops its wrapped keys and clears its
+[device-assisted MCP grants](mcp-server.md#device-assisted-access) together.
+If any step fails, none of these changes are committed.
 
 Desktop and the CLI distinguish server enrollment from local trust. Before
 sharing new keys with another enrolled device, compare its fingerprint and
