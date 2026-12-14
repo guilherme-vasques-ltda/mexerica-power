@@ -226,8 +226,10 @@ private fun ToolCardPanel(card: ToolCard, onClose: () -> Unit) {
 private fun ArtifactPage(html: String) {
     AndroidView(modifier = Modifier.fillMaxSize().testTag("artifact-page"), factory = { context ->
         val gate = TapGate(android.os.SystemClock::uptimeMillis)
+        // Without a document-start script, a frame the page creates would keep WebRTC: run no script at all.
+        val startScripts = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         WebView(context).apply {
-            settings.javaScriptEnabled = true
+            settings.javaScriptEnabled = startScripts
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.javaScriptCanOpenWindowsAutomatically = false
@@ -253,8 +255,7 @@ private fun ArtifactPage(html: String) {
                 }
             }
             // Frames the page creates get a fresh window; take WebRTC from them before their script runs.
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
-                WebViewCompat.addDocumentStartJavaScript(this, ArtifactDocument.NO_WEBRTC, setOf("*"))
+            if (startScripts) WebViewCompat.addDocumentStartJavaScript(this, ArtifactDocument.NO_WEBRTC, setOf("*"))
             loadDataWithBaseURL(null, ArtifactDocument.of(html), "text/html", "utf-8", null)
         }
     }, onRelease = { it.destroy() })

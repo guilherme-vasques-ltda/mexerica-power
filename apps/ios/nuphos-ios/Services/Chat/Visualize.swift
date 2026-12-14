@@ -26,6 +26,8 @@ enum Visualize {
         "object-src 'none'",
         "form-action 'none'",
         "base-uri 'none'",
+        // A javascript: URL would run in a new frame before anything else; the default policy refuses it.
+        "require-trusted-types-for 'script'",
     ].joined(separator: "; ")
 
     /// Whether a code fence is run as a page: its language, and a document the renderer will take.
@@ -74,8 +76,23 @@ enum Visualize {
             + ":where(.nx-muted){color:var(--nuphos-text-secondary)}</style>"
     }
 
+    /// Whether this system refuses a `javascript:` frame (Trusted Types, iOS 26 and later).
+    static var framesAreHeld: Bool {
+        if #available(iOS 26, macOS 26, *) { return true }
+        return false
+    }
+
+    /// Passes the page's own HTML, scripts and script URLs through; refuses a `javascript:` URL.
+    static let trustedTypesDefault = "try{trustedTypes.createPolicy('default',{createHTML:function(s){return s},"
+        + "createScriptURL:function(s){return s},createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}"
+
+    /// Takes WebRTC, which no policy covers, from a frame before its script runs; a user script in every frame.
+    static let noWebRTC = "(function(){['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel']"
+        + ".forEach(function(k){try{delete window[k];Object.defineProperty(window,k,{value:undefined,configurable:false,writable:false})}catch(e){}})})();"
+
     // ES5, like the Desktop bridge. NuphosBridge is the native side: height, prompt and open.
     private static let bridge = """
+    \(trustedTypesDefault)
     (function(){
     var post=function(t,v){window.webkit.messageHandlers.nuphos.postMessage({t:t,v:v})};
     var NuphosBridge={height:function(h){post('h',h)},prompt:function(s){post('p',s)},open:function(u){post('o',u)}};
