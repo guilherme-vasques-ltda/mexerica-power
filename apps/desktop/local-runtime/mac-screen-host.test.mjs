@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // The H.264 the Mac's screen host sends must say it never reorders frames.
 // Without that, a Mac's hardware decoder (the Desktop viewer's, in Chromium)
 // holds every frame back, and noVNC, waiting for each one before it asks for
@@ -141,6 +143,61 @@ test(
   },
 )
 
+test(
+  'the screen host survives an encoder released while its frames are in flight (#6876)',
+  { skip: process.platform !== 'darwin' && 'VideoToolbox is macOS only', timeout: 180_000 },
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'mac-screen-host-'))
+    const program = path.join(dir, 'main.swift')
+
+    // Like a viewer leaving, or swapping its encoder for a new size, mid-encode: each frame's
+    // completion holds the owner, so the encoder often goes in its own output callback.
+    writeFileSync(
+      program,
+      [
+        'import CoreMedia',
+        'import CoreVideo',
+        'import Foundation',
+        'import VideoToolbox',
+        'func fail(_ message: String) -> Never { fatalError(message) }',
+        ...source.split('\n').filter((line) => /^func be(16|32)/u.test(line)),
+        encoder,
+        'final class Owner: @unchecked Sendable { var encoder: Encoder? = Encoder(width: 640, height: 400) }',
+        'var image: CVPixelBuffer?',
+        'CVPixelBufferCreate(nil, 640, 400, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,',
+        '                    [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &image)',
+        'let frame = image!',
+        'let all = DispatchGroup()',
+        'for round in 0..<300 {',
+        '    var owner: Owner? = Owner()',
+        '    for k in 0..<3 {',
+        '        all.enter()',
+        '        owner!.encoder!.encode(frame, at: CMTime(value: Int64(k), timescale: 30), keyframe: k == 0) { [owner] _ in',
+        '            _ = owner',
+        '            all.leave()',
+        '        }',
+        '    }',
+        '    if round % 2 == 1 { owner!.encoder = nil }',
+        '    owner = nil',
+        '}',
+        // Every encode is answered: one left waiting would freeze a viewer's picture.
+        'print(all.wait(timeout: .now() + 60) == .success ? "answered" : "waiting")',
+      ].join('\n'),
+    )
+    execFileSync('xcrun', ['swiftc', '-O', '-o', path.join(dir, 'release'), program], {
+      stdio: 'inherit',
+    })
+    const run = spawnSync(path.join(dir, 'release'), { encoding: 'utf8', timeout: 90_000 })
+
+    assert.equal(
+      run.signal,
+      null,
+      `the encoder crashed or hung (${String(run.signal)}): ${run.stderr}`,
+    )
+    assert.equal(run.stdout.trim(), 'answered')
+  },
+)
+
 /**
  * The host's display lookup, as it ships, run against a display that is asleep for `asleep` lookups,
  * each taking `lookupMs`; lookup number `hangAt` never returns, not even when cancelled.
@@ -205,30 +262,36 @@ function permissionFailure(granted) {
     [
       'import Foundation',
       source.slice(source.indexOf('func fail('), source.indexOf('let arguments')),
-      'let ownPermissions = false',
       `func CGPreflightScreenCaptureAccess() -> Bool { ${String(granted.includes('screen'))} }`,
       '@discardableResult func CGRequestScreenCaptureAccess() -> Bool { false }',
       'let kAXTrustedCheckOptionPrompt = Unmanaged.passUnretained("AXTrustedCheckOptionPrompt" as CFString)',
       `func AXIsProcessTrustedWithOptions(_ options: CFDictionary?) -> Bool { ${String(granted.includes('input'))} }`,
-      source.slice(source.indexOf('let permissionHolder'), source.indexOf('// MARK: - Socket')),
+      source.slice(
+        source.indexOf('if !CGPreflightScreenCaptureAccess()'),
+        source.indexOf('// MARK: - Socket'),
+      ),
     ].join('\n'),
   )
   execFileSync('xcrun', ['swiftc', '-o', path.join(dir, 'check'), program], { stdio: 'inherit' })
 
-  return spawnSync(path.join(dir, 'check'), { encoding: 'utf8' }).stderr.trim()
+  const run = spawnSync(path.join(dir, 'check'), { encoding: 'utf8' })
+
+  return { status: run.status, message: run.stderr.trim() }
 }
 
 test(
   'the screen host says where on this Mac to allow each permission it lacks',
   { skip: process.platform !== 'darwin' && 'the host is macOS only', timeout: 120_000 },
   () => {
-    assert.equal(
-      permissionFailure([]),
-      'mac-screen-host: Screen Recording is not allowed for Nuphos yet. Allow it on this Mac in System Settings > Privacy & Security > Screen & System Audio Recording.',
-    )
-    assert.equal(
-      permissionFailure(['screen']),
-      'mac-screen-host: Accessibility is not allowed for Nuphos yet. Allow it on this Mac in System Settings > Privacy & Security > Accessibility.',
-    )
+    assert.deepEqual(permissionFailure([]), {
+      status: 20,
+      message:
+        'mac-screen-host: Allow Screen Recording under System Settings > Privacy & Security.',
+    })
+    assert.deepEqual(permissionFailure(['screen']), {
+      status: 21,
+      message: 'mac-screen-host: Allow Accessibility under System Settings > Privacy & Security.',
+    })
+    assert.deepEqual(permissionFailure(['screen', 'input']), { status: 0, message: '' })
   },
 )

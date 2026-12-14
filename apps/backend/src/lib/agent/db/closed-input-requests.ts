@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { agentConversations } from './shared'
 
 import type { InputRequest } from './pending-decision'
 import type { AgentConversation } from './shared'
-import type { Filter } from 'mongodb'
+import type { ClientSession, Filter } from 'mongodb'
 
 /** What became of a request after it left the list, so a link to it still reads. */
 export type ClosedInputRequest = {
@@ -20,16 +21,24 @@ export async function closeInputRequest(
   filter: Filter<AgentConversation>,
   id: string,
   outcome: ClosedInputRequest['outcome'],
+  session?: ClientSession,
 ): Promise<boolean> {
-  const open = await agentConversations().findOne(filter, { projection: { inputRequests: 1 } })
+  const open = await agentConversations().findOne(filter, {
+    projection: { inputRequests: 1 },
+    ...(session && { session }),
+  })
   const request = open?.inputRequests?.find((entry) => entry.id === id)
 
   if (!request) return false
   const closed: ClosedInputRequest = { id, question: request.question, outcome }
-  const result = await agentConversations().updateOne(filter, {
-    $pull: { inputRequests: { id } },
-    $push: { closedInputRequests: { $each: [closed], $slice: -CLOSED_KEPT } },
-  })
+  const result = await agentConversations().updateOne(
+    filter,
+    {
+      $pull: { inputRequests: { id } },
+      $push: { closedInputRequests: { $each: [closed], $slice: -CLOSED_KEPT } },
+    },
+    ...(session ? [{ session }] : []),
+  )
 
   return result.matchedCount > 0
 }

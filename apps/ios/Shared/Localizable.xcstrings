@@ -44080,64 +44080,6 @@
         }
       }
     },
-    "Give the MCP server a name and a valid URL." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indica un nombre y una URL válida para el servidor MCP."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indiquez un nom et une URL valide pour le serveur MCP."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masukkan nama server MCP dan URL yang valid."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MCP サーバー名と有効な URL を入力してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MCP 서버 이름과 유효한 URL을 입력하세요."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informe um nome e uma URL válida para o servidor MCP."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ระบุชื่อเซิร์ฟเวอร์ MCP และ URL ที่ถูกต้อง"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入 MCP server 名称和有效的 URL。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請輸入 MCP server 名稱與有效的 URL。"
-          }
-        }
-      }
-    },
     "Give the Session a name" : {
       "localizations" : {
         "es" : {
@@ -54559,6 +54501,296 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新群組聊天"
+          }
+        }
+      }
+    },
+    "Check the headers. Use unique, allowed names and fill in new values or remove incomplete rows." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa las cabeceras. Usa nombres permitidos sin repetir y completa los valores nuevos o elimina las filas incompletas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez les en-têtes. Utilisez des noms autorisés et uniques. Complétez les nouvelles valeurs ou supprimez les lignes incomplètes."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periksa header. Gunakan nama unik yang diizinkan. Isi nilai baru atau hapus baris yang belum lengkap."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヘッダーを確認してください。許可された名前を重複なく使い、新しい値を入力するか未完成の行を削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "헤더를 확인하세요. 허용된 이름을 중복 없이 사용하고 새 값을 입력하거나 미완성 행을 삭제하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira os cabeçalhos. Use nomes permitidos, sem repetir. Preencha os novos valores ou remova as linhas incompletas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบส่วนหัว ใช้ชื่อที่อนุญาตและไม่ซ้ำกัน กรอกค่าใหม่หรือลบแถวที่ไม่สมบูรณ์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查请求头。使用允许且不重复的名称，填写新值或删除未填完整的行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請檢查標頭。使用允許且不重複的名稱，填入新值或刪除未填完整的列。"
+          }
+        }
+      }
+    },
+    "Enter the HTTPS MCP endpoint, not the login page. Saving does not sign you in with OAuth." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce la URL HTTPS del MCP, no la página de inicio de sesión. Guardar no inicia sesión con OAuth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’URL HTTPS du MCP, pas la page de connexion. L’enregistrement ne vous connecte pas via OAuth."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masukkan URL HTTPS MCP, bukan halaman masuk. Menyimpan tidak membuat Anda masuk melalui OAuth."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログインページではなく MCP の HTTPS URL を入力してください。保存しても OAuth ログインは行われません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 페이지가 아닌 MCP HTTPS 주소를 입력하세요. 저장해도 OAuth로 로그인되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe a URL HTTPS do MCP, não a página de login. Salvar não faz login via OAuth."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ป้อน URL แบบ HTTPS ของ MCP ไม่ใช่หน้าเข้าสู่ระบบ การบันทึกไม่ได้เข้าสู่ระบบผ่าน OAuth"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 MCP 的 HTTPS 地址，而非登录页面。保存不会通过 OAuth 登录。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入 MCP 的 HTTPS 網址，而非登入頁面。儲存不會透過 OAuth 登入。"
+          }
+        }
+      }
+    },
+    "Name: start with A-Z, a-z or 0-9. Use only these characters, - or _ (up to 64). Example: my-mcp." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre: empieza por A-Z, a-z o 0-9. Usa solo esos caracteres, - o _ (máximo 64). Ejemplo: my-mcp."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom : commencez par A-Z, a-z ou 0-9. Utilisez uniquement ces caractères, - ou _ (64 maximum). Exemple : my-mcp."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama: awali dengan A-Z, a-z atau 0-9. Gunakan hanya karakter tersebut, - atau _ (maksimal 64). Contoh: my-mcp."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名前は A-Z、a-z、0-9 で始め、これらの文字と -、_ のみを使い、64 文字以内にしてください。例：my-mcp。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이름은 A-Z, a-z, 0-9로 시작하고 해당 문자와 -, _만 사용하세요(최대 64자). 예: my-mcp."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome: comece com uma letra (A-Z, a-z) ou número (0-9). Use até 64 caracteres, sem espaços. Também vale usar - ou _. Exemplo: my-mcp."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อ: ขึ้นต้นด้วย A-Z, a-z หรือ 0-9 ใช้เฉพาะอักขระเหล่านี้และ - หรือ _ (สูงสุด 64 ตัว) เช่น my-mcp."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称必须以 A-Z、a-z 或 0-9 开头，只能使用这些字符及 - 或 _，最多 64 个字符。例如：my-mcp。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名稱必須以 A-Z、a-z 或 0-9 開頭，只能使用這些字元及 - 或 _，最多 64 個字元。例如：my-mcp。"
+          }
+        }
+      }
+    },
+    "This name is reserved. Choose another name." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre reservado. Elige otro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom réservé. Choisissez un autre nom."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nama ini dicadangkan. Pilih nama lain."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予約されている名前です。別の名前を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예약된 이름입니다. 다른 이름을 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome reservado. Escolha outro nome."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ชื่อนี้สงวนไว้ โปรดเลือกชื่ออื่น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此名称已保留，请选择其他名称。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此名稱已保留，請選擇其他名稱。"
+          }
+        }
+      }
+    },
+    "Use the HTTPS MCP endpoint, not the login page. Remove credentials, query parameters and fragments." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa la URL HTTPS del MCP, no la página de inicio de sesión. Quita las credenciales, los parámetros y los fragmentos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez l’URL HTTPS du MCP, pas la page de connexion. Retirez les identifiants, paramètres et fragments."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan URL HTTPS MCP, bukan halaman masuk. Hapus kredensial, parameter, dan fragmen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログインページではなく MCP の HTTPS URL を使用し、認証情報、クエリ、フラグメントを削除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 페이지가 아닌 MCP HTTPS 주소를 사용하세요. 인증 정보, 쿼리 및 프래그먼트를 제거하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a URL HTTPS do servidor MCP, não a página de login. Remova credenciais, parâmetros e fragmentos."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ URL แบบ HTTPS ของ MCP ไม่ใช่หน้าเข้าสู่ระบบ ลบข้อมูลรับรอง พารามิเตอร์และส่วนย่อยออก"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用 MCP 的 HTTPS 地址，而非登录页面。请移除凭据、查询参数和片段。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請使用 MCP 的 HTTPS 網址，而非登入頁面。請移除認證資訊、查詢參數和片段。"
           }
         }
       }
@@ -105331,64 +105563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還有 %1$lld 個"
-          }
-        }
-      }
-    },
-    "e.g. Homelab MCP" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "p. ej., Homelab MCP"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ex. Homelab MCP"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mis. Homelab MCP"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "例: Homelab MCP"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "예: Homelab MCP"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ex.: MCP do laboratório doméstico"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เช่น Homelab MCP"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "例如：Homelab MCP"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "例如：Homelab MCP"
           }
         }
       }
