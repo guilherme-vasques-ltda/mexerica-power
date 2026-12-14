@@ -150,3 +150,32 @@ test('the notice reads as the contract has it, a retired device included', async
     assert.deepEqual(await restart.notice(), notice)
   }
 })
+
+test('a Box that alone opens an item refuses the restart up front: nothing starts, no key changes', async () => {
+  const refusal = ex.refusedBoxReader as { error: { code: string; message: string } }
+  const refused = buildAtlasError(refusal.error.message, refusal.error.code)
+  const s = server({ 'POST /vault/restart/challenge': [refused] })
+  const restart = vaultRestart(s.deps)
+
+  await assert.rejects(restart.start('password'), refused)
+  await assert.rejects(restart.answer({ password: 'x' }))
+  await assert.rejects(restart.finish(true))
+  assert.deepEqual(s.log, [])
+  assert.ok(contract.errors.includes('vault_restart_box_reader'))
+})
+
+test('refused again at the end, the old key stays and the receipt is kept for no other use', async () => {
+  const refusal = ex.refusedBoxReader as { error: { code: string; message: string } }
+  const refused = buildAtlasError(refusal.error.message, refusal.error.code)
+  const s = server({
+    'POST /vault/restart/challenge': [ex.challengePassword],
+    'POST /vault/restart/challenge/answer': [ex.answerDone],
+    'POST /vault/restart': [refused],
+  })
+  const restart = vaultRestart(s.deps)
+
+  await restart.start('password')
+  await restart.answer({ password: 'fictional' })
+  await assert.rejects(restart.finish(true), refused)
+  assert.deepEqual(s.log, [])
+})

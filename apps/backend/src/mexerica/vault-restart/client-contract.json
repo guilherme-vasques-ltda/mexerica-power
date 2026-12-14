@@ -1,7 +1,9 @@
 {
   "about": "Vault restart (MEP-539): the shapes the server answers with and every app reads. Fictional values only. The server's tests check its real answers against these shapes; each app parses these examples.",
   "version": 1,
-  "capability": { "vaultRestart": 1 },
+  "capability": {
+    "vaultRestart": 1
+  },
   "methods": ["password", "google", "apple", "oidc"],
   "steps": ["password", "social", "email_code", "mfa"],
   "examples": {
@@ -16,7 +18,9 @@
       "steps": ["social"],
       "browserUrl": "https://mexerica.example/auth/social/vault-restart/begin?t=fictional"
     },
-    "answerPending": { "steps": ["mfa"] },
+    "answerPending": {
+      "steps": ["mfa"]
+    },
     "answerDone": {
       "steps": [],
       "receipt": "ZmljdGlvbmFsLXJlY2VpcHQtZm9yLXRoZS1jb250cmE",
@@ -35,13 +39,28 @@
       },
       "sessionsEnded": 2
     },
-    "notice": { "generation": 1, "restartedAt": "2026-01-01T00:04:00.000Z", "retiredHere": false },
+    "notice": {
+      "generation": 1,
+      "restartedAt": "2026-01-01T00:04:00.000Z",
+      "retiredHere": false
+    },
     "noticeRetired": {
       "generation": 1,
       "restartedAt": "2026-01-01T00:04:00.000Z",
       "retiredHere": true
     },
-    "noticeNever": { "generation": 0, "restartedAt": null, "retiredHere": false }
+    "noticeNever": {
+      "generation": 0,
+      "restartedAt": null,
+      "retiredHere": false
+    },
+    "refusedBoxReader": {
+      "status": 409,
+      "error": {
+        "code": "vault_restart_box_reader",
+        "message": "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again."
+      }
+    }
   },
   "errors": [
     "vault_restart_method",
@@ -55,6 +74,7 @@
     "vault_restart_limit",
     "vault_restart_conflict",
     "vault_restarted",
-    "vault_session_required"
+    "vault_session_required",
+    "vault_restart_box_reader"
   ]
 }
