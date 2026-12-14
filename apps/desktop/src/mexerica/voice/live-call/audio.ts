@@ -165,6 +165,17 @@ export type CallAudio = {
 }
 
 /**
+ * How a call opens the microphone. Echo cancellation stays on: without it the Bot's own voice comes
+ * back through the microphone and may be heard as a request of the person.
+ */
+export const CALL_MICROPHONE = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+} as const
+
+/**
  * The microphone with the system's echo cancellation, and the speaker, on one 24 kHz context:
  * the browser resamples the microphone, and the frames leave as they are.
  */
@@ -172,14 +183,7 @@ export async function openCallAudio(
   onFrame: (pcm: Uint8Array) => void,
   report: (seq: number, ms: number) => void,
 ): Promise<CallAudio> {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: true,
-      noiseSuppression: true,
-      autoGainControl: true,
-      channelCount: 1,
-    },
-  })
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: CALL_MICROPHONE })
   const ctx = new AudioContext({ sampleRate: RELAY_RATE, latencyHint: 'interactive' })
   const close = () => {
     for (const track of stream.getTracks()) track.stop()

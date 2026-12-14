@@ -495,3 +495,45 @@ test('a window closed while the terms are read stops that request too', async ()
     [TERMS],
   )
 })
+
+test('the choice to let Gemini calls reach the Bot is read and answered at the version this app shows', async () => {
+  reply = { version: 1, decided: false, allowed: false }
+  assert.deepEqual(await relayChannels['mexerica:geminiBot'](), {
+    version: 1,
+    decided: false,
+    allowed: false,
+  })
+  assert.deepEqual(requests.at(-1), {
+    method: 'GET',
+    path: '/mexerica-voice/relay/gemini-bot',
+    body: undefined,
+  })
+  reply = { version: 1, decided: true, allowed: true }
+  assert.deepEqual(await relayChannels['mexerica:chooseGeminiBot'](undefined, 1, true), {
+    version: 1,
+    decided: true,
+    allowed: true,
+  })
+  assert.deepEqual(requests.at(-1), {
+    method: 'PUT',
+    path: '/mexerica-voice/relay/gemini-bot',
+    body: { version: 1, allowed: true },
+  })
+  reply = { version: 1, decided: true, allowed: false }
+  await relayChannels['mexerica:chooseGeminiBot'](undefined, 1, false)
+  assert.deepEqual(requests.at(-1)?.body, { version: 1, allowed: false })
+})
+
+test('a choice this app cannot show, or an answer that is not a plain yes or no, is never sent', async () => {
+  const before = requests.length
+
+  await assert.rejects(
+    relayChannels['mexerica:chooseGeminiBot'](undefined, 2, true),
+    /voice_relay_upgrade/u,
+  )
+  await assert.rejects(
+    relayChannels['mexerica:chooseGeminiBot'](undefined, 1, 'yes'),
+    /voice_relay_upgrade/u,
+  )
+  assert.equal(requests.length, before)
+})

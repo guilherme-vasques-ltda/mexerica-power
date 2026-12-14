@@ -5,7 +5,9 @@ import { capabilitiesFromResponse, parseVoiceCapabilities } from './contract.ts'
 import { liveCallProviders, pickedProvider } from './realtime-contract.ts'
 import {
   GEMINI_TERMS_VERSION,
+  geminiBotStep,
   geminiTermsStep,
+  parseGeminiBot,
   parseGeminiTerms,
   parseOpenedCall,
   parseRelayOffer,
@@ -153,4 +155,35 @@ test('only the terms whose text this app shows are accepted; newer ones ask for 
   assert.equal(geminiTermsStep({ version: 1, accepted: false }), 'ask')
   assert.equal(geminiTermsStep({ version: 2, accepted: false }), 'upgrade')
   assert.equal(geminiTermsStep({ version: 2, accepted: true }), 'upgrade')
+})
+
+test('the choice to let a Gemini call reach the Bot is asked once, at the version this app shows', () => {
+  assert.equal(parseRelayOffer({ ...serverRelay, geminiBot: 1 })?.geminiBot, 1)
+  assert.equal(parseRelayOffer(serverRelay)?.geminiBot, undefined)
+  assert.equal(parseRelayOffer({ ...serverRelay, geminiBot: 'yes' })?.geminiBot, undefined)
+  assert.equal(geminiBotStep({ version: 1, decided: false, allowed: false }), 'ask')
+  assert.equal(geminiBotStep({ version: 1, decided: true, allowed: false }), 'call')
+  assert.equal(geminiBotStep({ version: 1, decided: true, allowed: true }), 'call')
+  // A choice whose text this app cannot show is never asked: the call only talks.
+  assert.equal(geminiBotStep({ version: 2, decided: false, allowed: false }), 'call')
+})
+
+test("the server's answer about that choice is read strictly: only a decided yes allows", () => {
+  assert.deepEqual(parseGeminiBot({ version: 1, decided: true, allowed: true }), {
+    version: 1,
+    decided: true,
+    allowed: true,
+  })
+  assert.deepEqual(parseGeminiBot({ version: 1, allowed: true }), {
+    version: 1,
+    decided: false,
+    allowed: false,
+  })
+  assert.deepEqual(parseGeminiBot({ version: 1, decided: true, allowed: 'yes' }), {
+    version: 1,
+    decided: true,
+    allowed: false,
+  })
+  assert.throws(() => parseGeminiBot({ decided: true, allowed: true }))
+  assert.throws(() => parseGeminiBot(null))
 })
