@@ -12,7 +12,7 @@ import { McpServerEditorDialog } from '../../views/connector-info/McpServerEdito
 import { AdminOnlyHint } from '../../views/settings/shared'
 
 import { finished, useCardBots } from './access'
-import { ChatConnectAccess, ConnectedLine } from './ChatConnectAccess'
+import { ChatConnectAccess } from './ChatConnectAccess'
 import { isMcpConnectionOf } from './contract'
 import { enableAndAnswer } from './finish'
 
@@ -46,7 +46,7 @@ export function ChatConnectMcpCard({
   const [chosen, setChosen] = useState<Chosen | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [botChoice, setBotChoice] = useState<string[] | null>(null)
-  const [effects, setEffects] = useState<ConnectionEffect[]>(['read', 'create', 'edit'])
+  const [effects, setEffects] = useState<ConnectionEffect[]>(['read'])
   const [allActions, setAllActions] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ bots: number; forThisBot: boolean } | null>(null)
@@ -54,6 +54,7 @@ export function ChatConnectMcpCard({
 
   const choose = async (server: TeamMcpServer) => {
     setBlocked(false)
+    setEffects(['read'])
     setAllActions(false)
     const reader = thisBot ?? bots[0]?.id
 
@@ -112,9 +113,16 @@ export function ChatConnectMcpCard({
         <p className="text-[12.5px] text-secondary">
           {chosen ? chosen.server.name : t('Your own MCP server')}
         </p>
+        {chosen && !done && (
+          <p className="break-all text-[12.5px] text-secondary">{chosen.server.url}</p>
+        )}
       </div>
       {done ? (
-        <ConnectedLine done={done} />
+        <p className="text-[13px] text-main">
+          {done.forThisBot
+            ? t('Selection saved. Access to the MCP server has not been verified yet.')
+            : t('This Bot cannot use what you chose.')}
+        </p>
       ) : chosen ? (
         <ChatConnectAccess
           bots={bots}

@@ -153,7 +153,13 @@ export async function answerDecision(args: {
         ? asked.questions.map((q) => q.options ?? [])
         : [asked.options ?? []],
     })
-  if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
+  if (asked.channelId) {
+    const visible = args.verifiedChatConnect
+      ? chatConnect.channelAnswer(asked, answer, conversation.metadata?.locale)
+      : answer
+
+    await recordInChannel(conversation, asked, visible, actor, teamId)
+  }
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
 
