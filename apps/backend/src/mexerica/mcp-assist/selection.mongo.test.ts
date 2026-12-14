@@ -15,6 +15,7 @@ import { mongoConnectionPolicyStore } from '../connection-policy-store'
 
 import { liveGrant } from './live'
 import { assistedCall, toolFingerprint } from './proxy'
+import { pageProfile } from './read.fixture'
 
 import type { Grant } from './contract'
 
@@ -41,6 +42,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
     const date = new Date()
     const tools = [{ name: 'list' }, { name: 'edit', annotations: { readOnlyHint: true } }]
     const grant: Grant = {
+      profile: 'page-v1',
       id: randomUUID(),
       teamId,
       userId,
@@ -68,8 +70,7 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
       return assistedCall(use, grant, raw, {
         active: (scope) => liveGrant({ userId, sessionId }, scope, grant),
-        classify: (_scope, action) =>
-          Promise.resolve({ verified: true, effects: [action.name === 'list' ? 'read' : 'edit'] }),
+        profiles: [pageProfile(grant.fingerprint)],
         confirm: () => Promise.resolve(true),
         challenge: (q) =>
           Promise.resolve({
@@ -87,7 +88,10 @@ test.skipIf(!process.env.TEST_MONGODB_URI)(
 
           if (request.method === 'initialize') result.protocolVersion = '2025-03-26'
           if (request.method === 'tools/list') result.tools = tools
-          if (request.method === 'tools/call') calls.push(request.params.name)
+          if (request.method === 'tools/call') {
+            calls.push(request.params.name)
+            result.items = []
+          }
 
           return Promise.resolve(Response.json({ jsonrpc: '2.0', id: request.id, result }))
         },

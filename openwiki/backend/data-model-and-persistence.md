@@ -204,6 +204,9 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
+Removing a Vault device also clears its
+[device-assisted MCP grants](mcp-server.md#device-assisted-access).
+
 Desktop and the CLI distinguish server enrollment from local trust. Before
 sharing new keys with another enrolled device, compare its fingerprint and
 confirm it on the sending device. Approving a device here also confirms it
