@@ -81,6 +81,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                 consentError = auth.consentError,
                 onDevices = { devices = true },
                 onTwoFactor = { twoFactor = true },
+                onVault = { vault = true },
                 onPrivacy = { uri.openUri("https://www.mexerica.app/privacy") },
                 onWithdraw = { withdraw = true },
                 onDeletion = { deletion = true },

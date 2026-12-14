@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">ยังไม่ได้ยืนยันบนอุปกรณ์นี้</string>
+    <string name="vault_confirm">ยืนยัน</string>
+    <string name="vault_confirm_title">ยืนยัน %1$s</string>
+    <string name="vault_confirm_body">เปิดตู้นิรภัยบน %1$s แล้วดูว่าแสดงรหัสเดียวกันนี้หรือไม่:\n\n%2$s\n\nยืนยันเฉพาะเมื่อตรงกัน หลังจากนั้นสิ่งที่คุณบันทึกที่นี่จะเปิดที่นั่นได้ด้วย</string>
+    <string name="vault_confirm_match">ตรงกัน</string>
+    <string name="vault_remove_elsewhere">ลบออกในอุปกรณ์อื่นของคุณด้วย อุปกรณ์แต่ละเครื่องจะเลิกเชื่อถือเมื่อลบออกที่เครื่องนั้นเท่านั้น</string>
+</resources>
