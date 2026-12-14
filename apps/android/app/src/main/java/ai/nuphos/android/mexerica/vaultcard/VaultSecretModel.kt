@@ -51,12 +51,13 @@ object VaultSecretModel {
     /**
      * [target] cut to the devices confirmed on this phone (MEP-658), as the Vault page saves: null when none is,
      * or when this phone is not in the Vault, so nothing is sealed for a key nobody compared here. A device
-     * of an item left out waits, and gets the value once it is confirmed in the Vault.
+     * of an item left out waits, when [queue] (a save), and gets the value once it is confirmed in the Vault.
      */
-    fun confirmed(target: Target, me: VaultDeviceId?, trust: VaultTrust, name: String): Target? {
+    fun confirmed(target: Target, me: VaultDeviceId?, trust: VaultTrust, name: String, queue: Boolean): Target? {
         me ?: return null
         val listed = target.devices.map { VaultDevice(it.id, it.name, it.publicKey, it.state) }
-        val ids = trust.confirmedFor(listed, me, "item:$name").map { it.id }.toSet()
+        // Only a save queues the value for the devices left out; reading the card leaves no trace.
+        val ids = (if (queue) trust.confirmedFor(listed, me, "item:$name") else trust.confirmedOnly(listed, me)).map { it.id }.toSet()
         val devices = target.devices.filter { it.id in ids }
         return if (devices.isEmpty()) null else target.copy(devices = devices)
     }

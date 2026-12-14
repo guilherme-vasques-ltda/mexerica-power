@@ -13,7 +13,10 @@ import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useThreadRuntime } from '@/lib/test/doubles/thread-runtime'
+import { BERGA_TEAM_DATA } from '@/mexerica/team-data/berga-data'
 
+import { freshHandoff } from './autonomy-handoff'
+import { defaultGateDeps } from './autopilot-gate'
 import {
   bergaDispatchDeps,
   dispatchBerga,
@@ -22,6 +25,9 @@ import {
   setupBergaDispatch,
   stopBerga,
 } from './dispatch'
+import { claimStep } from './dispatch-claims'
+import { pauseBerga, resumePausedBerga, readBergaPause } from './dispatch-pause'
+import { checkProgress, startStep } from './dispatch-step'
 import { bergaRequests, LIMITS } from './dispatch-store'
 import { registerBerga } from './routes'
 
@@ -126,6 +132,20 @@ async function report(taskId: string, botId: string, status: TaskStatus, summary
   return reportId
 }
 
+async function park(turn: string) {
+  const request = await dispatchBerga(actor, turn, steps)
+  const task = started.at(-1)!.taskId
+
+  await pauseBerga(scope, request.id, 0)
+  expect((await bergaRequests().findOne({ _id: request.id }))?.slot).toBeDefined()
+  await deliverTaskReport(await report(task, INBOX, 'done', 'Saved'))
+
+  return request.id
+}
+
+const occupied = () =>
+  bergaRequests().countDocuments({ ...scope, status: 'running', slot: { $exists: true } })
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
   beforeAll(async () => {
     registerBerga()
@@ -184,6 +204,378 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
         return Promise.resolve()
       },
     })
+  })
+
+  test('pause wins before a stale worker claims a step; concurrent resumes advance once', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'pause', steps)
+    const doc = await requestOf()
+    const barrier = Promise.withResolvers<undefined>()
+    const stale = barrier.promise.then(() => startStep(doc, doc.steps[1]!))
+    const pauses = await Promise.all([
+      pauseBerga(scope, requestId, 0),
+      pauseBerga(scope, requestId, 0),
+    ])
+
+    barrier.resolve(undefined)
+    expect(await stale).toBe(false)
+    expect(pauses[0]).toEqual(pauses[1])
+    expect(pauses[0]).toEqual({
+      id: requestId,
+      revision: 1,
+      state: 'pausing',
+      pendingCount: 1,
+      startingCount: 0,
+      runningCount: 1,
+      waitingCount: 0,
+      uncertainCount: 0,
+    })
+    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Evidence'))
+    await dispatchBerga(actor, 'pause', steps)
+    await recoverBergaDispatch()
+    expect((await readBergaPause(scope, requestId)).state).toBe('paused')
+    expect(started).toHaveLength(1)
+    await Promise.all([
+      resumePausedBerga(scope, requestId, 1),
+      resumePausedBerga(scope, requestId, 1),
+    ])
+    expect(started).toHaveLength(2)
+    expect(started[1]!.prompt).toContain(started[0]!.taskId)
+    expect(started[1]!.prompt).not.toContain('Evidence')
+    expect((await requestOf()).steps[0]!.summary).toBe('Evidence')
+    expect((await pauseBerga(scope, requestId, 2)).state).toBe('nothing_to_pause')
+    expect((await requestOf()).pauseRevision).toBe(2)
+  })
+
+  test('a reservation won before pause may finish; stop wins during pausing', async () => {
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const prepare = bergaDispatchDeps.prepareThread
+
+    bergaDispatchDeps.prepareThread = async (...args) => {
+      entered.resolve(undefined)
+      await release.promise
+
+      return prepare(...args)
+    }
+    const work = dispatchBerga(actor, 'reserve', steps)
+
+    await entered.promise
+    const { _id } = await requestOf()
+
+    expect(await pauseBerga(scope, _id, 0)).toMatchObject({ state: 'pausing', startingCount: 1 })
+    release.resolve(undefined)
+    await work
+    expect(started).toHaveLength(1)
+    await stopBerga(scope, _id)
+    expect((await resumePausedBerga(scope, _id, 1)).state).toBe('stopped')
+    expect(stopped).toHaveLength(1)
+  })
+
+  test('old resume, wrong scope, lost membership and archived origin cannot release a pause', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'scope', steps)
+
+    await pauseBerga(scope, requestId, 0)
+    await resumePausedBerga(scope, requestId, 1)
+    await pauseBerga(scope, requestId, 2)
+    expect(await resumePausedBerga(scope, requestId, 1)).toMatchObject({
+      revision: 3,
+      state: 'pausing',
+    })
+    for (const other of [
+      { ...scope, teamId: OTHER },
+      { ...scope, userId: OTHER },
+    ]) {
+      members.add(OTHER)
+      for (const action of [pauseBerga, resumePausedBerga])
+        await expect(action(other, requestId, 3)).rejects.toMatchObject({ status: 404 })
+    }
+    members.delete(USER)
+    await expect(resumePausedBerga(scope, requestId, 3)).rejects.toMatchObject({ status: 404 })
+    members.add(USER)
+    await agentConversations().updateOne({ sessionId: BERGA }, { $set: { archivedAt: new Date() } })
+    await expect(resumePausedBerga(scope, requestId, 3)).rejects.toMatchObject({ status: 404 })
+    expect((await requestOf()).pausedAt).toBeDefined()
+  })
+
+  test('a pause suspends the deadline and silence, including a stale retry and expired start', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'quiet', steps)
+    const old = new Date(Date.now() - LIMITS.deadlineMs * 2)
+
+    await agentConversations().updateOne(
+      { sessionId: started[0]!.taskId },
+      { $set: { lastActiveAt: old } },
+    )
+    await bergaRequests().updateOne({ _id: requestId }, { $set: { 'steps.0.startedAt': old } })
+    const stale = await requestOf()
+
+    await pauseBerga(scope, requestId, 0)
+    const paused = await requestOf()
+
+    expect(await checkProgress(paused, paused.steps[0]!)).toBe(false)
+    expect(await checkProgress(stale, stale.steps[0]!)).toBe(false)
+    expect((await requestOf()).steps[0]!.retriedAt).toBeUndefined()
+    await bergaRequests().updateOne(
+      { _id: requestId },
+      {
+        $set: {
+          pausedAt: old,
+          deadlineAt: new Date(old.getTime() + 60000),
+          'steps.0.retriedAt': old,
+        },
+      },
+    )
+    await recoverBergaDispatch()
+    expect(await checkProgress(stale, { ...stale.steps[0]!, retriedAt: old })).toBe(false)
+    expect((await requestOf()).steps[0]!.status).toBe('running')
+    await resumePausedBerga(scope, requestId, 1)
+    const left = (await requestOf()).deadlineAt.getTime() - Date.now()
+
+    expect(left).toBeGreaterThan(55000)
+    expect(left).toBeLessThanOrEqual(60000)
+    await pauseBerga(scope, requestId, 2)
+    await bergaRequests().updateOne(
+      { _id: requestId },
+      { $set: { 'steps.0.status': 'starting', 'steps.0.startingAt': old } },
+    )
+    const interrupted = await requestOf()
+
+    expect(await claimStep(interrupted, interrupted.steps[0]!)).toBeNull()
+    expect(await startStep(interrupted, interrupted.steps[0]!)).toBe(false)
+    await recoverBergaDispatch()
+    expect((await readBergaPause(scope, requestId)).uncertainCount).toBe(1)
+    await resumePausedBerga(scope, requestId, 3)
+    expect(started).toHaveLength(1)
+    expect(stopped).toHaveLength(0)
+  })
+
+  test('owner handoff and automatic scans do not resume, and cancellation preserves evidence', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'automatic', steps)
+
+    await pauseBerga(scope, requestId, 0)
+    expect(await freshHandoff({ ...actor, ownerRequestId: 'automatic' }, 'automatic')).toBeTruthy()
+    await dispatchBerga(actor, 'automatic', steps)
+    const candidates = await defaultGateDeps.findIdleCandidates(scope, new Date(0), new Date())
+
+    expect(candidates.map((c) => c.sessionId)).not.toContain(started[0]!.taskId)
+    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Kept'))
+    expect((await readBergaPause(scope, requestId)).state).toBe('paused')
+    await stopBerga(scope, requestId)
+    expect((await resumePausedBerga(scope, requestId, 1)).state).toBe('stopped')
+    expect((await requestOf()).steps[0]!.summary).toBe('Kept')
+    expect(started).toHaveLength(1)
+  })
+
+  test('a deadline claim excludes pause and concurrent expiry stops the Task once', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'expire', steps)
+    const entered = Promise.withResolvers<undefined>()
+    const release = Promise.withResolvers<undefined>()
+    const stop = bergaDispatchDeps.stopThread
+
+    bergaDispatchDeps.stopThread = async (...args) => {
+      entered.resolve(undefined)
+      await release.promise
+
+      return stop(...args)
+    }
+    await bergaRequests().updateOne({ _id: requestId }, { $set: { deadlineAt: new Date(1) } })
+    const expiry = recoverBergaDispatch()
+
+    await entered.promise
+    expect((await pauseBerga(scope, requestId, 0)).state).toBe('running')
+    await recoverBergaDispatch()
+    release.resolve(undefined)
+    await expiry
+    expect(stopped).toHaveLength(1)
+    expect((await requestOf()).status).toBe('failed')
+  })
+
+  test('over 100 older pauses do not starve recovery or automatically expire', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'active', steps)
+    const doc = await requestOf()
+    const week = 7 * 86400000
+    const now = Date.now()
+    const old = new Date(now - week - 1)
+    const paused = Array.from({ length: 101 }, (_, i) => ({
+      ...doc,
+      _id: `${requestId}-${String(i)}`,
+      slot: i + 10,
+      updatedAt: old,
+      pausedAt: old,
+      pauseRevision: 1,
+    }))
+
+    await bergaRequests().insertMany(paused)
+    await bergaRequests().updateOne({ _id: requestId }, { $set: { deadlineAt: new Date(1) } })
+    await recoverBergaDispatch()
+    expect((await bergaRequests().findOne({ _id: requestId }))?.status).toBe('failed')
+    const due = (at: number) =>
+      bergaRequests().countDocuments({
+        ...scope,
+        status: 'running',
+        pausedAt: { $lte: new Date(at - week) },
+      })
+
+    expect(await due(now - 2)).toBe(0)
+    expect(await due(now)).toBe(101)
+    expect(stopped).toHaveLength(1)
+  })
+
+  test('lab only: warn before the seven-day limit, then cancel without losing prior reports', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'limit', steps)
+
+    await pauseBerga(scope, requestId, 0)
+    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'done', 'Saved'))
+    const day = 86400000
+    const since = (await requestOf()).pausedAt!.getTime()
+    const warned = new Set<string>()
+    const simulate = async (now: number) => {
+      const doc = await bergaRequests().findOne({
+        ...scope,
+        _id: requestId,
+        status: 'running',
+        pausedAt: { $lte: new Date(now - 6 * day) },
+      })
+
+      if (!doc?.pausedAt) return
+      if (!warned.has(doc._id)) {
+        warned.add(doc._id)
+
+        return
+      }
+      if (doc.pausedAt.getTime() + 7 * day <= now) await stopBerga(scope, requestId)
+    }
+
+    await simulate(since + 6 * day)
+    expect(warned.has(requestId)).toBe(true)
+    expect((await readBergaPause(scope, requestId)).state).toBe('paused')
+    await simulate(since + 7 * day)
+    expect((await readBergaPause(scope, requestId)).state).toBe('stopped')
+    expect((await requestOf()).steps[0]!.summary).toBe('Saved')
+    expect(started).toHaveLength(1)
+  })
+
+  test('an old replica ignoring the pause could still reserve a step', async () => {
+    const { id: requestId } = await dispatchBerga(actor, 'legacy', steps)
+
+    await pauseBerga(scope, requestId, 0)
+    const legacy = await bergaRequests().updateOne(
+      { _id: requestId, status: 'running', 'steps.1.status': 'pending' },
+      { $set: { 'steps.1.status': 'starting' } },
+    )
+
+    expect(legacy.modifiedCount).toBe(1)
+  })
+
+  test('two paused requests compete for the last slot without automatic resumption', async () => {
+    const requests = [await park('first'), await park('second')]
+
+    expect(await occupied()).toBe(0)
+    const active = await Promise.all(
+      Array.from({ length: 4 }, (_, i) => dispatchBerga(actor, String(i), steps)),
+    )
+    const resumes = await Promise.all(requests.map((key) => resumePausedBerga(scope, key, 1)))
+
+    expect(resumes.map((r) => r.state)).toEqual(expect.arrayContaining(['no_slot', 'running']))
+    expect(await occupied()).toBe(5)
+    const loser = resumes.find((r) => r.state === 'no_slot')!
+
+    await stopBerga(scope, active[0]!.id)
+    await recoverBergaDispatch()
+    expect(await readBergaPause(scope, loser.id)).toMatchObject({ state: 'paused', revision: 1 })
+    expect((await resumePausedBerga(scope, loser.id, 1)).state).toBe('running')
+    expect(await occupied()).toBe(5)
+  })
+
+  test('creation and explicit resume share the same last slot', async () => {
+    const parked = await park('parked')
+
+    await Promise.all(Array.from({ length: 4 }, (_, i) => dispatchBerga(actor, String(i), steps)))
+    const [created, resumed] = await Promise.all([
+      dispatchBerga(actor, 'new', steps).catch((e: unknown) => (e as { code: string }).code),
+      resumePausedBerga(scope, parked, 1),
+    ])
+
+    expect(await occupied()).toBe(5)
+    if (resumed.state === 'running') expect(created).toBe('berga_requests_limit')
+    else {
+      expect(resumed.state).toBe('no_slot')
+      expect(created).toMatchObject({ status: 'running' })
+    }
+  })
+
+  test('bounded parking retains the sixth slot and never parks waiting work', async () => {
+    for (let i = 0; i < 4; i++) await park(String(i))
+    const waiting = await dispatchBerga(actor, 'waiting', steps)
+
+    await pauseBerga(scope, waiting.id, 0)
+    await deliverTaskReport(await report(started.at(-1)!.taskId, INBOX, 'waiting', 'Question'))
+    expect((await readBergaPause(scope, waiting.id)).state).toBe('pausing')
+    expect(await occupied()).toBe(1)
+    const last = await Promise.all(
+      ['fifth', 'sixth'].map(async (turn) => {
+        const request = await dispatchBerga(actor, turn, steps)
+
+        await pauseBerga(scope, request.id, 0)
+
+        return report(request.steps[0]!.sessionId!, INBOX, 'done', 'Saved')
+      }),
+    )
+
+    await Promise.all(last.map((key) => deliverTaskReport(key)))
+    expect(await bergaRequests().countDocuments({ ...scope, parkedSlot: { $exists: true } })).toBe(
+      5,
+    )
+    expect(await occupied()).toBe(2)
+  })
+
+  test('a parked request never becomes active through an old consumer or a late waiting report', async () => {
+    const parked = await park('legacy-parked')
+    const doc = await requestOf()
+
+    expect(doc.slot).toBeUndefined()
+    expect(doc.status).toBe('running')
+    expect(await bergaRequests().countDocuments({ ...scope, status: 'running' })).toBe(1)
+    await deliverTaskReport(await report(started[0]!.taskId, INBOX, 'waiting', 'Late'))
+    await dispatchBerga(actor, 'legacy-parked', steps)
+    expect((await readBergaPause(scope, parked)).state).toBe('paused')
+    expect(started).toHaveLength(1)
+    expect((await requestOf()).steps[0]!.summary).toBe('Saved')
+    await Promise.all(Array.from({ length: 5 }, (_, i) => dispatchBerga(actor, String(i), steps)))
+    expect(await occupied()).toBe(5)
+    expect(await bergaRequests().countDocuments({ ...scope, status: 'running' })).toBe(6)
+    expect((await listBergaRequests(scope)).find((r) => r.id === parked)?.canStop).toBe(true)
+    await stopBerga(scope, parked)
+    expect((await resumePausedBerga(scope, parked, 1)).state).toBe('stopped')
+  })
+
+  test('30 days is a lab boundary only; parked data stays private and is erased with the team', async () => {
+    const parked = await park('retention')
+    const day = 86400000
+    const since = (await requestOf()).pausedAt!.getTime()
+    const due = (now: number) =>
+      bergaRequests().countDocuments({
+        ...scope,
+        status: 'running',
+        slot: { $exists: false },
+        pausedAt: { $lte: new Date(now - 30 * day) },
+      })
+
+    expect(await due(since + 29 * day)).toBe(0)
+    expect(await due(since + 30 * day)).toBe(1)
+    await bergaRequests().updateOne(
+      { _id: parked },
+      { $set: { pausedAt: new Date(since - 31 * day) } },
+    )
+    await recoverBergaDispatch()
+    expect((await readBergaPause(scope, parked)).state).toBe('paused')
+    const entry = BERGA_TEAM_DATA.find((item) => item.collection === 'mexerica_berga_requests')!
+
+    expect(entry.exported).toBe(false)
+    await entry.eraseTeam!(TEAM)
+    expect(await bergaRequests().countDocuments(scope)).toBe(0)
+    await park('account')
+    await entry.eraseAccount!(USER)
+    expect(await bergaRequests().countDocuments(scope)).toBe(0)
   })
 
   test('a native Task report still wakes its own parent', async () => {

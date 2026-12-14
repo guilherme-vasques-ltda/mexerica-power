@@ -66,6 +66,8 @@ final class VaultStore {
                 VaultDeviceKey.delete(for: userId)
                 self.mine = nil
             }
+            // Mexerica: a compared device the whole list no longer has is forgotten here (MEP-697).
+            if let mine { trust.forgetAbsent(devices, me: mine) }
             phase = .loaded
         } catch {
             // A cancelled request throws URLError(.cancelled), not CancellationError (#3620).

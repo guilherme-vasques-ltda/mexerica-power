@@ -7622,6 +7622,122 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許"
+          }
+        }
+      }
+    },
+    "Allow and call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir y llamar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser et appeler"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan dan panggil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可して発信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하고 통화"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir e ligar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตและโทร"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许并通话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許並通話"
+          }
+        }
+      }
+    },
     "Allow Photos access in Settings." : {
       "localizations" : {
         "es" : {
@@ -27309,6 +27425,64 @@
         }
       }
     },
+    "Could not save your choice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar tu elección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer votre choix"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menyimpan pilihan Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択を保存できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택을 저장하지 못했습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar sua escolha"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถบันทึกตัวเลือกของคุณได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存您的选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存您的選擇"
+          }
+        }
+      }
+    },
     "Could not share this connection." : {
       "localizations" : {
         "es" : {
@@ -33689,6 +33863,64 @@
         }
       }
     },
+    "If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people's data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si lo permites, lo que pidas en una llamada con Gemini va a tu Bot, y sus respuestas se envían a Google para ser habladas. Pueden citar la conversación, archivos, resultados de herramientas y datos de otras personas que haya en ellos. Todo lo que capte el micrófono, incluidas otras voces cercanas, puede tomarse como una petición tuya al Bot. En el nivel gratuito, Google puede usar este contenido para mejorar sus productos, incluso con revisión humana. En el nivel de pago, no. Si no lo permites, la llamada con Gemini solo conversa, como hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous l’autorisez, ce que vous demandez pendant un appel Gemini est transmis à votre Bot, et ses réponses sont envoyées à Google pour être prononcées. Elles peuvent citer la conversation, des fichiers, des résultats d’outils et les données d’autres personnes qui s’y trouvent. Tout ce que le micro capte, y compris d’autres voix à proximité, peut être pris pour une demande de votre part au Bot. Avec l’offre gratuite, Google peut utiliser ce contenu pour améliorer ses produits, y compris avec une relecture humaine. Avec l’offre payante, non. Si vous ne l’autorisez pas, un appel Gemini se limite à discuter, comme aujourd’hui."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika Anda mengizinkan, permintaan Anda dalam panggilan Gemini diteruskan ke Bot Anda, dan jawabannya dikirim ke Google untuk diucapkan. Jawaban itu dapat mengutip percakapan, file, hasil alat, dan data orang lain yang ada di dalamnya. Apa pun yang ditangkap mikrofon, termasuk suara orang lain di sekitar, dapat dianggap sebagai permintaan Anda kepada Bot. Pada tingkat gratis, Google dapat menggunakan konten ini untuk meningkatkan produknya, termasuk dengan peninjauan oleh manusia. Pada tingkat berbayar, tidak. Jika Anda tidak mengizinkan, panggilan Gemini hanya bercakap-cakap, seperti sekarang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可すると、Gemini通話で頼んだ内容があなたのBotに送られ、Botの回答は読み上げのためにGoogleへ送信されます。回答には会話、ファイル、ツールの結果、そこに含まれる他の人のデータが含まれることがあります。マイクが拾った音は、近くにいる他の人の声も含め、あなたからBotへの依頼として扱われることがあります。無料枠では、Googleがこの内容を製品の改善に利用することがあり、人による確認が行われる場合もあります。有料枠では利用されません。許可しない場合、Gemini通話はこれまでどおり会話だけを行います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하면 Gemini 통화에서 요청한 내용이 Bot에 전달되고, Bot의 답변은 음성으로 말하기 위해 Google로 전송됩니다. 답변에는 대화, 파일, 도구 결과와 그 안에 있는 다른 사람의 데이터가 인용될 수 있습니다. 주변의 다른 목소리를 포함해 마이크에 잡힌 모든 소리가 Bot에 대한 사용자의 요청으로 처리될 수 있습니다. 무료 등급에서는 Google이 이 콘텐츠를 제품 개선에 사용할 수 있으며 사람이 검토할 수도 있습니다. 유료 등급에서는 그렇지 않습니다. 허용하지 않으면 Gemini 통화는 지금처럼 대화만 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você permitir, o que você pedir numa ligação pelo Gemini vai para o seu Bot, e as respostas dele são enviadas à Google para serem faladas. Elas podem citar a conversa, arquivos, resultados de ferramentas e dados de outras pessoas que estejam neles. Tudo o que o microfone captar, inclusive outras vozes por perto, pode ser entendido como um pedido seu ao Bot. No nível gratuito, a Google pode usar esse conteúdo para melhorar seus produtos, inclusive com revisão humana. No nível pago, não. Se você não permitir, a ligação pelo Gemini só conversa, como hoje."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคุณอนุญาต สิ่งที่คุณขอในการโทรด้วย Gemini จะถูกส่งไปยัง Bot ของคุณ และคำตอบของ Bot จะถูกส่งไปยัง Google เพื่อพูดออกมา คำตอบอาจอ้างถึงบทสนทนา ไฟล์ ผลลัพธ์ของเครื่องมือ และข้อมูลของผู้อื่นที่อยู่ในนั้น ทุกเสียงที่ไมโครโฟนรับได้ รวมถึงเสียงของคนอื่นที่อยู่ใกล้ อาจถูกถือเป็นคำขอของคุณถึง Bot ในระดับฟรี Google อาจใช้เนื้อหานี้เพื่อปรับปรุงผลิตภัณฑ์ รวมถึงการตรวจสอบโดยมนุษย์ ในระดับชำระเงินจะไม่ใช้ หากคุณไม่อนุญาต การโทรด้วย Gemini จะสนทนาเท่านั้นเหมือนในปัจจุบัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您允许，您在 Gemini 通话中提出的请求会转给您的 Bot，Bot 的回答会发送给 Google 以便朗读。回答可能引用对话、文件、工具结果以及其中包含的他人数据。麦克风收到的任何声音，包括附近其他人的声音，都可能被当作您对 Bot 的请求。在免费层级，Google 可能使用这些内容改进其产品，包括人工审核。在付费层级则不会。如果您不允许，Gemini 通话只进行交谈，和现在一样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您允許，您在 Gemini 通話中提出的請求會轉給您的 Bot，Bot 的回答會傳送給 Google 以便朗讀。回答可能引用對話、檔案、工具結果以及其中包含的他人資料。麥克風收到的任何聲音，包括附近其他人的聲音，都可能被當作您對 Bot 的請求。在免費層級，Google 可能使用這些內容改進其產品，包括人工審查。在付費層級則不會。如果您不允許，Gemini 通話只進行交談，和現在一樣。"
+          }
+        }
+      }
+    },
     "It can no longer read items that are shared with it from now on." : {
       "localizations" : {
         "es" : {
@@ -33859,6 +34091,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其任務和 Bot 會保留，不屬於任何專案。GitHub 上的儲存庫不受影響。"
+          }
+        }
+      }
+    },
+    "Let your Bot join Gemini calls?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar que tu Bot participe en las llamadas con Gemini?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser votre Bot participer aux appels Gemini ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan Bot Anda ikut dalam panggilan Gemini?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BotをGemini通話に参加させますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 Gemini 통화에 참여하도록 허용할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixar o seu Bot participar das ligações pelo Gemini?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ให้ Bot ของคุณร่วมการโทรด้วย Gemini หรือไม่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让您的 Bot 参与 Gemini 通话吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓您的 Bot 參與 Gemini 通話嗎？"
           }
         }
       }
@@ -34791,6 +35081,64 @@
         }
       }
     },
+    "Not allowed: Gemini calls only talk." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No permitido: las llamadas con Gemini solo conversan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non autorisé : les appels Gemini se limitent à discuter."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak diizinkan: panggilan Gemini hanya bercakap-cakap."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未許可：Gemini通話は会話のみです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 안 함: Gemini 통화는 대화만 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não permitido: as ligações pelo Gemini só conversam."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่อนุญาต: การโทรด้วย Gemini สนทนาเท่านั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允许：Gemini 通话只进行交谈。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允許：Gemini 通話只進行交談。"
+          }
+        }
+      }
+    },
     "Not confirmed on this device" : {
       "localizations" : {
         "es" : {
@@ -35603,64 +35951,6 @@
         }
       }
     },
-    "Remove it on your other devices too: each one stops trusting it only when it is removed there." : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quítalo también en tus otros dispositivos: cada uno deja de confiar en él solo cuando se quita allí."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retirez-le aussi sur vos autres appareils : chacun ne cesse de lui faire confiance que lorsqu’il y est retiré."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hapus juga di perangkat Anda yang lain: setiap perangkat baru berhenti memercayainya saat dihapus di sana."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ほかのデバイスでも削除してください。各デバイスは、そこで削除されたときにだけ信頼しなくなります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 기기에서도 제거하세요. 각 기기는 그곳에서 제거해야만 더 이상 신뢰하지 않습니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remova-o também nos seus outros aparelhos: cada um só deixa de confiar nele quando ele é removido lá."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลบออกในอุปกรณ์อื่นของคุณด้วย อุปกรณ์แต่ละเครื่องจะเลิกเชื่อถือเมื่อลบออกที่เครื่องนั้นเท่านั้น"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "也请在你的其他设备上移除它：每台设备只有在那里移除后才会不再信任它。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "也請在你的其他裝置上移除它：每台裝置只有在那裡移除後才會不再信任它。"
-          }
-        }
-      }
-    },
     "Remove this device?" : {
       "localizations" : {
         "es" : {
@@ -36411,6 +36701,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享給 %@"
+          }
+        }
+      }
+    },
+    "Stop allowing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus autoriser"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti mengizinkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可を取り消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 중지"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixar de permitir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกอนุญาต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止允許"
           }
         }
       }
@@ -103897,6 +104245,64 @@
         }
       }
     },
+    "You allowed this." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo permitiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous l’avez autorisé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda mengizinkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可済みです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você permitiu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณอนุญาตแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您已允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您已允許。"
+          }
+        }
+      }
+    },
     "You already confirmed. The deletion stopped before it finished." : {
       "localizations" : {
         "es" : {
@@ -104125,6 +104531,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以隨時改它的臉和名字。"
+          }
+        }
+      }
+    },
+    "You can change this in Settings > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiarlo en Ajustes > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez changer cela dans Réglages > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda dapat mengubahnya di Pengaturan > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 > 音声で変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 > 음성에서 변경할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode mudar isso em Ajustes > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเปลี่ยนได้ที่ การตั้งค่า > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以在“设置 > 语音”中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以在「設定 > 語音」中變更。"
           }
         }
       }
@@ -105285,6 +105749,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你與 Acme 的會議從下午 2 點改到 3 點"
+          }
+        }
+      }
+    },
+    "Your Bot in Gemini calls" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu Bot en las llamadas con Gemini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Bot dans les appels Gemini"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot Anda dalam panggilan Gemini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini通話でのBot"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 통화에서의 Bot"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu Bot nas ligações pelo Gemini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ของคุณในการโทรด้วย Gemini"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 通话中的 Bot"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 通話中的 Bot"
           }
         }
       }
@@ -106590,6 +107112,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的訊息正在等待前一輪結束。"
+          }
+        }
+      }
+    },
+    "Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus otros dispositivos dejan de confiar en él cuando abran la Bóveda. Si se perdió o lo robaron, cierra también sus sesiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos autres appareils cessent de lui faire confiance quand ils ouvrent le Coffre. S’il a été perdu ou volé, fermez aussi ses sessions."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perangkat Anda yang lain berhenti memercayainya saat membuka Brankas. Jika hilang atau dicuri, akhiri juga sesinya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスは保管庫を開いたときにこのデバイスを信頼しなくなります。紛失・盗難の場合は、そのセッションも終了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기는 보관함을 열 때 이 기기를 더 이상 신뢰하지 않습니다. 분실하거나 도난당했다면 해당 세션도 종료하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus outros aparelhos deixam de confiar nele quando abrirem o Cofre. Se ele foi perdido ou roubado, encerre também as sessões dele."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุปกรณ์อื่นของคุณจะเลิกเชื่อถือเครื่องนี้เมื่อเปิดตู้นิรภัย หากเครื่องหายหรือถูกขโมย ให้ปิดเซสชันของเครื่องด้วย"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的其他设备打开保险库时将不再信任它。如果它丢失或被盗，也请结束它的会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的其他裝置開啟保險庫時將不再信任它。如果它遺失或被竊，也請結束它的工作階段。"
           }
         }
       }
@@ -127373,6 +127953,2036 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@%2$@"
+          }
+        }
+      }
+    },
+    "%@ Tasks on %@ wait until it is back. Other Tasks are not interrupted." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tareas de %1$@ en %2$@ esperan hasta que vuelva. Las demás tareas no se interrumpen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Tâches %1$@ sur %2$@ attendent son retour. Les autres Tâches ne sont pas interrompues."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task %1$@ di %2$@ menunggu sampai kembali. Task lain tidak terganggu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ の %1$@ のタスクは戻るまで待ちます。ほかのタスクは中断されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@의 %1$@ 작업은 돌아올 때까지 기다립니다. 다른 작업은 중단되지 않습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "งาน %1$@ บน %2$@ จะรอจนกว่าจะกลับมา งานอื่นไม่ถูกขัดจังหวะ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 上的 %1$@ 任务会等它恢复。其他任务不会中断。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ 上的 %1$@ 任務會等它回來。其他任務不會中斷。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tarefas em %@ aguardam até ele voltar. As outras tarefas não são interrompidas."
+          }
+        }
+      }
+    },
+    "%@ can't be reached right now. Try again when it is online." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede conectar con %@ ahora. Vuelve a intentarlo cuando esté en línea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est injoignable pour le moment. Réessayez quand il sera en ligne."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tidak dapat dijangkau saat ini. Coba lagi saat sudah online."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ に今は接続できません。オンラインになったらもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 %@에 연결할 수 없습니다. 온라인 상태가 되면 다시 시도하세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถเชื่อมต่อ %@ ได้ในขณะนี้ ลองอีกครั้งเมื่อออนไลน์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在无法连接 %@。请在它上线后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在無法連到 %@。請在它上線後再試一次。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está indisponível agora. Tente novamente quando estiver online."
+          }
+        }
+      }
+    },
+    "%@ didn't come back" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no volvió"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas revenu"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tidak kembali"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ が戻りませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@이(가) 돌아오지 않았습니다"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ไม่กลับมา"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 没有恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 沒有回來"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ não voltou"
+          }
+        }
+      }
+    },
+    "%@ is still %@. Other CLIs, Mexerica and Tasks on other CLIs were not affected. Try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ sigue en %2$@. Las demás CLI, Mexerica y las tareas de otras CLI no se vieron afectadas. Vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est toujours en %2$@. Les autres CLI, Mexerica et les Tâches des autres CLI ne sont pas touchés. Réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ masih %2$@. CLI lain, Mexerica, dan Task di CLI lain tidak terpengaruh. Coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ は %2$@ のままです。ほかの CLI、Mexerica、ほかの CLI のタスクには影響ありません。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@은(는) 여전히 %2$@입니다. 다른 CLI, Mexerica, 다른 CLI의 작업에는 영향이 없습니다. 다시 시도하세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ยังเป็น %2$@ CLI อื่น Mexerica และงานบน CLI อื่นไม่ได้รับผลกระทบ ลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 仍是 %2$@。其他 CLI、Mexerica 和其他 CLI 上的任务都不受影响。请重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 仍是 %2$@。其他 CLI、Mexerica 和其他 CLI 上的任務都沒有受到影響。請再試一次。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ainda está na versão %@. As outras CLIs, o Mexerica e as tarefas em outras CLIs não foram afetados. Tente novamente."
+          }
+        }
+      }
+    },
+    "%@ updated" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ actualizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mis à jour"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ diperbarui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を更新しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 업데이트됨"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดต %@ แล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ atualizado"
+          }
+        }
+      }
+    },
+    "%@ · Updated" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Actualizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Mis à jour"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Diperbarui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 更新済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 업데이트됨"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · อัปเดตแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 已更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 已更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Atualizado"
+          }
+        }
+      }
+    },
+    "Ask a team administrator to update this computer." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide a un administrador del equipo que actualice esta computadora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandez à un administrateur de l’équipe de mettre à jour cet ordinateur."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minta administrator tim untuk memperbarui komputer ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコンピュータの更新はチーム管理者に依頼してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "팀 관리자에게 이 컴퓨터를 업데이트해 달라고 요청하세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ขอให้ผู้ดูแลทีมอัปเดตคอมพิวเตอร์เครื่องนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请团队管理员更新这台电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請團隊管理員更新這台電腦。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peça a um administrador da equipe para atualizar este computador."
+          }
+        }
+      }
+    },
+    "Computer actions" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acciones de la computadora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions de l’ordinateur"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tindakan komputer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コンピュータの操作"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터 작업"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การดำเนินการของคอมพิวเตอร์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電腦操作"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ações do computador"
+          }
+        }
+      }
+    },
+    "Couldn't update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo actualizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour impossible"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat memperbarui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트할 수 없음"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตไม่ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar"
+          }
+        }
+      }
+    },
+    "Couldn't update %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo actualizar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de mettre à jour %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat memperbarui %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を更新できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 업데이트할 수 없음"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดต %@ ไม่ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法更新 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法更新 %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível atualizar %@"
+          }
+        }
+      }
+    },
+    "Installing %@…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation de %@…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memasang %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ をインストール中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 설치 중…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังติดตั้ง %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安装 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安裝 %@…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando %@…"
+          }
+        }
+      }
+    },
+    "Installs every CLI update and restarts Mexerica on %@ now. Every Task running on this Box stops where it is. Send a message to continue a stopped Task." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala todas las actualizaciones de CLI y reinicia Mexerica en %@ ahora. Todas las tareas en ejecución en este Box se detienen donde están. Envía un mensaje para continuar una tarea detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installe toutes les mises à jour des CLI et redémarre Mexerica sur %@ maintenant. Chaque Tâche en cours sur cette Box s’arrête là où elle en est. Envoyez un message pour reprendre une Tâche arrêtée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memasang semua pembaruan CLI dan memulai ulang Mexerica di %@ sekarang. Setiap Task yang berjalan di Box ini berhenti di tempatnya. Kirim pesan untuk melanjutkan Task yang berhenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての CLI の更新をインストールし、%@ の Mexerica を今すぐ再起動します。この Box で実行中のタスクはすべてその場で止まります。止まったタスクを続けるにはメッセージを送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 CLI 업데이트를 설치하고 지금 %@에서 Mexerica를 다시 시작합니다. 이 Box에서 실행 중인 모든 작업이 그 자리에서 멈춥니다. 멈춘 작업을 이어가려면 메시지를 보내세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดตั้งอัปเดต CLI ทั้งหมด แล้วรีสตาร์ต Mexerica บน %@ ทันที งานทั้งหมดที่ทำอยู่บน Box นี้จะหยุดอยู่ตรงนั้น ส่งข้อความเพื่อทำงานที่หยุดไปต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装所有 CLI 更新，并立即重启 %@ 上的 Mexerica。这个 Box 上正在运行的任务都会停在原处。发送消息即可继续已停止的任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝所有 CLI 更新，並立即重新啟動 %@ 上的 Mexerica。這台 Box 上執行中的任務都會停在原處。傳送訊息即可繼續已停止的任務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala todas as atualizações de CLI e reinicia o Mexerica em %@ agora. As tarefas neste Box param no ponto atual. Envie uma mensagem para retomar uma tarefa interrompida."
+          }
+        }
+      }
+    },
+    "Installs Mexerica %@ and every CLI update, and restarts Mexerica on %@ now. Every Task running on this Box stops where it is. Send a message to continue a stopped Task." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala Mexerica %1$@ y todas las actualizaciones de CLI, y reinicia Mexerica en %2$@ ahora. Todas las tareas en ejecución en este Box se detienen donde están. Envía un mensaje para continuar una tarea detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installe Mexerica %1$@ et toutes les mises à jour des CLI, puis redémarre Mexerica sur %2$@ maintenant. Chaque Tâche en cours sur cette Box s’arrête là où elle en est. Envoyez un message pour reprendre une Tâche arrêtée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memasang Mexerica %1$@ dan semua pembaruan CLI, lalu memulai ulang Mexerica di %2$@ sekarang. Setiap Task yang berjalan di Box ini berhenti di tempatnya. Kirim pesan untuk melanjutkan Task yang berhenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica %1$@ とすべての CLI の更新をインストールし、%2$@ の Mexerica を今すぐ再起動します。この Box で実行中のタスクはすべてその場で止まります。止まったタスクを続けるにはメッセージを送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica %1$@와(과) 모든 CLI 업데이트를 설치하고 지금 %2$@에서 Mexerica를 다시 시작합니다. 이 Box에서 실행 중인 모든 작업이 그 자리에서 멈춥니다. 멈춘 작업을 이어가려면 메시지를 보내세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ติดตั้ง Mexerica %1$@ และอัปเดต CLI ทั้งหมด แล้วรีสตาร์ต Mexerica บน %2$@ ทันที งานทั้งหมดที่ทำอยู่บน Box นี้จะหยุดอยู่ตรงนั้น ส่งข้อความเพื่อทำงานที่หยุดไปต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 Mexerica %1$@ 和所有 CLI 更新，并立即重启 %2$@ 上的 Mexerica。这个 Box 上正在运行的任务都会停在原处。发送消息即可继续已停止的任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安裝 Mexerica %1$@ 和所有 CLI 更新，並立即重新啟動 %2$@ 上的 Mexerica。這台 Box 上執行中的任務都會停在原處。傳送訊息即可繼續已停止的任務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instala o Mexerica %@ e todas as atualizações de CLI, e reinicia o Mexerica em %@ agora. As tarefas neste Box param no ponto atual. Envie uma mensagem para retomar uma tarefa interrompida."
+          }
+        }
+      }
+    },
+    "Mexerica and its CLIs are on the latest version." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica y sus CLI tienen la última versión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica et ses CLI sont à jour."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica dan CLI-nya sudah versi terbaru."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica とその CLI は最新バージョンです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica와 CLI가 최신 버전입니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica และ CLI เป็นเวอร์ชันล่าสุดแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 及其 CLI 都是最新版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 和它的 CLI 都是最新版本。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica e suas CLIs estão na versão mais recente."
+          }
+        }
+      }
+    },
+    "Mexerica has not reconnected 5 minutes after the update started. Resume it to start it again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica no se ha reconectado 5 minutos después de iniciar la actualización. Reanúdalo para iniciarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ne s’est pas reconnecté 5 minutes après le début de la mise à jour. Reprenez-le pour le relancer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica belum terhubung kembali 5 menit setelah pembaruan dimulai. Lanjutkan untuk memulainya lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新の開始から 5 分経っても Mexerica が再接続していません。再開して起動し直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트를 시작한 지 5분이 지났지만 Mexerica가 다시 연결되지 않았습니다. 재개하여 다시 시작하세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ยังไม่เชื่อมต่อใหม่หลังเริ่มอัปเดตไป 5 นาที เริ่มต่อเพื่อเปิดใหม่อีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新开始 5 分钟后 Mexerica 仍未重新连接。恢复它以重新启动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新開始 5 分鐘後 Mexerica 還沒重新連線。繼續它以重新啟動。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica não se reconectou cinco minutos após o início da atualização. Use Retomar para iniciá-lo novamente."
+          }
+        }
+      }
+    },
+    "Mexerica runtime" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entorno de ejecución de Mexerica"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime Mexerica"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Runtime Mexerica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ランタイム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 런타임"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รันไทม์ Mexerica"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 运行环境"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 執行環境"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambiente de execução do Mexerica"
+          }
+        }
+      }
+    },
+    "Restarting %@…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciando %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrage de %@…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memulai ulang %@…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を再起動中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 다시 시작 중…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังรีสตาร์ต %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重启 %@…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新啟動 %@…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reiniciando %@…"
+          }
+        }
+      }
+    },
+    "Restarts %@ on %@ now to install %@. A %@ Task running now stops where it is; other Tasks keep running. Send a message to continue a stopped Task." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia %1$@ en %2$@ ahora para instalar %3$@. Una tarea de %4$@ en ejecución se detiene donde está; las demás tareas siguen. Envía un mensaje para continuar una tarea detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarre %1$@ sur %2$@ maintenant pour installer %3$@. Une Tâche %4$@ en cours s’arrête là où elle en est ; les autres Tâches continuent. Envoyez un message pour reprendre une Tâche arrêtée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memulai ulang %1$@ di %2$@ sekarang untuk memasang %3$@. Task %4$@ yang sedang berjalan berhenti di tempatnya; Task lain tetap berjalan. Kirim pesan untuk melanjutkan Task yang berhenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$@ をインストールするため、%2$@ の %1$@ を今すぐ再起動します。実行中の %4$@ のタスクはその場で止まり、ほかのタスクは動き続けます。止まったタスクを続けるにはメッセージを送ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%3$@을(를) 설치하기 위해 지금 %2$@에서 %1$@을(를) 다시 시작합니다. 실행 중인 %4$@ 작업은 그 자리에서 멈추고 다른 작업은 계속 실행됩니다. 멈춘 작업을 이어가려면 메시지를 보내세요."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีสตาร์ต %1$@ บน %2$@ ทันทีเพื่อติดตั้ง %3$@ งาน %4$@ ที่ทำอยู่จะหยุดอยู่ตรงนั้น งานอื่นยังทำต่อ ส่งข้อความเพื่อทำงานที่หยุดไปต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即重启 %2$@ 上的 %1$@ 以安装 %3$@。正在运行的 %4$@ 任务会停在原处，其他任务继续运行。发送消息即可继续已停止的任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即重新啟動 %2$@ 上的 %1$@ 以安裝 %3$@。執行中的 %4$@ 任務會停在原處，其他任務繼續執行。傳送訊息即可繼續已停止的任務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia %@ em %@ agora para instalar %@. Uma tarefa de %@ em andamento para no ponto atual; as demais continuam. Envie uma mensagem para retomar uma tarefa interrompida."
+          }
+        }
+      }
+    },
+    "Restarts Mexerica on %@ now to install %@. Every Task running on this Box stops where it is. Send a message to continue a stopped Task. CLIs are not changed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia Mexerica en %1$@ ahora para instalar %2$@. Todas las tareas en ejecución en este Box se detienen donde están. Envía un mensaje para continuar una tarea detenida. Las CLI no cambian."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarre Mexerica sur %1$@ maintenant pour installer %2$@. Chaque Tâche en cours sur cette Box s’arrête là où elle en est. Envoyez un message pour reprendre une Tâche arrêtée. Les CLI ne changent pas."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memulai ulang Mexerica di %1$@ sekarang untuk memasang %2$@. Setiap Task yang berjalan di Box ini berhenti di tempatnya. Kirim pesan untuk melanjutkan Task yang berhenti. CLI tidak diubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ をインストールするため、%1$@ の Mexerica を今すぐ再起動します。この Box で実行中のタスクはすべてその場で止まります。止まったタスクを続けるにはメッセージを送ってください。CLI は変更されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@을(를) 설치하기 위해 지금 %1$@에서 Mexerica를 다시 시작합니다. 이 Box에서 실행 중인 모든 작업이 그 자리에서 멈춥니다. 멈춘 작업을 이어가려면 메시지를 보내세요. CLI는 바뀌지 않습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีสตาร์ต Mexerica บน %1$@ ทันทีเพื่อติดตั้ง %2$@ งานทั้งหมดที่ทำอยู่บน Box นี้จะหยุดอยู่ตรงนั้น ส่งข้อความเพื่อทำงานที่หยุดไปต่อ CLI ไม่มีการเปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即重启 %1$@ 上的 Mexerica 以安装 %2$@。这个 Box 上正在运行的任务都会停在原处。发送消息即可继续已停止的任务。CLI 不会变更。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "立即重新啟動 %1$@ 上的 Mexerica 以安裝 %2$@。這台 Box 上執行中的任務都會停在原處。傳送訊息即可繼續已停止的任務。CLI 不會變更。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia o Mexerica em %@ agora para instalar %@. As tarefas neste Box param no ponto atual. Envie uma mensagem para retomá-las. As CLIs não mudam."
+          }
+        }
+      }
+    },
+    "Restarts only %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo reinicia %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarre uniquement %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya memulai ulang %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再起動するのは %@ だけです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@만 다시 시작합니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีสตาร์ตเฉพาะ %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只会重启 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只會重新啟動 %@。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia apenas %@."
+          }
+        }
+      }
+    },
+    "Restarts only %@. %@ and their Tasks keep running." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo reinicia %1$@. %2$@ y sus tareas siguen en ejecución."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarre uniquement %1$@. %2$@ et leurs Tâches continuent."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hanya memulai ulang %1$@. %2$@ dan Task-nya tetap berjalan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再起動するのは %1$@ だけです。%2$@ とそのタスクは動き続けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@만 다시 시작합니다. %2$@와(과) 그 작업은 계속 실행됩니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รีสตาร์ตเฉพาะ %1$@ %2$@ และงานของพวกมันยังทำต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只会重启 %1$@。%2$@ 及其任务会继续运行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只會重新啟動 %1$@。%2$@ 和它們的任務會繼續執行。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reinicia apenas %@. %@ e suas tarefas continuam rodando."
+          }
+        }
+      }
+    },
+    "Send a message to continue a %@ Task that stopped. New Tasks use %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía un mensaje para continuar una tarea de %1$@ que se detuvo. Las tareas nuevas usan %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyez un message pour reprendre une Tâche %1$@ arrêtée. Les nouvelles Tâches utilisent %2$@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kirim pesan untuk melanjutkan Task %1$@ yang berhenti. Task baru memakai %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "止まった %1$@ のタスクを続けるにはメッセージを送ってください。新しいタスクは %2$@ を使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "멈춘 %1$@ 작업을 이어가려면 메시지를 보내세요. 새 작업은 %2$@을(를) 사용합니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งข้อความเพื่อทำงาน %1$@ ที่หยุดไปต่อ งานใหม่จะใช้ %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送消息即可继续已停止的 %1$@ 任务。新任务使用 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傳送訊息即可繼續已停止的 %1$@ 任務。新任務使用 %2$@。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envie uma mensagem para retomar uma tarefa de %@ interrompida. Novas tarefas usam %@."
+          }
+        }
+      }
+    },
+    "Software" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logiciels"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perangkat lunak"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ソフトウェア"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소프트웨어"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซอฟต์แวร์"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "软件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "軟體"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software"
+          }
+        }
+      }
+    },
+    "Software on this computer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software de esta computadora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logiciels sur cet ordinateur"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perangkat lunak di komputer ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコンピュータのソフトウェア"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 컴퓨터의 소프트웨어"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซอฟต์แวร์บนคอมพิวเตอร์เครื่องนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台电脑上的软件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這台電腦上的軟體"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Software deste computador"
+          }
+        }
+      }
+    },
+    "Tasks on %@ wait until it reconnects." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tareas en %@ esperan hasta que se reconecte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Tâches sur %@ attendent sa reconnexion."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task di %@ menunggu sampai terhubung kembali."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のタスクは再接続するまで待ちます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 작업은 다시 연결될 때까지 기다립니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "งานบน %@ จะรอจนกว่าจะเชื่อมต่อใหม่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的任务会等它重新连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的任務會等它重新連線。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As tarefas em %@ aguardam a reconexão."
+          }
+        }
+      }
+    },
+    "Update" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar"
+          }
+        }
+      }
+    },
+    "Update %@?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Actualizar %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour %@ ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を更新しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@을(를) 업데이트할까요?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดต %@ ไหม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 %@？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新 %@ 嗎？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar %@?"
+          }
+        }
+      }
+    },
+    "Update Mexerica runtime?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Actualizar el entorno de ejecución de Mexerica?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour le runtime Mexerica ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui runtime Mexerica?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ランタイムを更新しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 런타임을 업데이트할까요?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตรันไทม์ Mexerica ไหม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 Mexerica 运行环境？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新 Mexerica 執行環境嗎？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar o ambiente de execução do Mexerica?"
+          }
+        }
+      }
+    },
+    "Update all" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar todo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout mettre à jour"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui semua"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて更新"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 업데이트"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตทั้งหมด"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar tudo"
+          }
+        }
+      }
+    },
+    "Update all on %@?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Actualizar todo en %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout mettre à jour sur %@ ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui semua di %@?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のすべてを更新しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@의 모든 항목을 업데이트할까요?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตทั้งหมดบน %@ ไหม"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 %@ 上的全部内容？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更新 %@ 上的全部項目嗎？"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar tudo em %@?"
+          }
+        }
+      }
+    },
+    "Update and restart" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar y reiniciar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour et redémarrer"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perbarui dan mulai ulang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新して再起動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 후 다시 시작"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อัปเดตและรีสตาร์ต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新并重启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新並重新啟動"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar e reiniciar"
+          }
+        }
+      }
+    },
+    "Updates available" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizaciones disponibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mises à jour disponibles"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pembaruan tersedia"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートがあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 있음"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีอัปเดต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有可用的更新"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizações disponíveis"
+          }
+        }
+      }
+    },
+    "Updating one CLI restarts only that CLI: only its running Tasks stop. Mexerica runtime and Update all restart Mexerica and stop every running Task on %@." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar una CLI solo reinicia esa CLI: solo se detienen sus tareas en ejecución. Entorno de ejecución de Mexerica y Actualizar todo reinician Mexerica y detienen todas las tareas en ejecución en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour une CLI ne redémarre que cette CLI : seules ses Tâches en cours s’arrêtent. Runtime Mexerica et Tout mettre à jour redémarrent Mexerica et arrêtent chaque Tâche en cours sur %@."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui satu CLI hanya memulai ulang CLI itu: hanya Task-nya yang berjalan yang berhenti. Runtime Mexerica dan Perbarui semua memulai ulang Mexerica dan menghentikan setiap Task yang berjalan di %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI を 1 つ更新すると、その CLI だけが再起動し、止まるのはその実行中のタスクだけです。Mexerica ランタイムとすべて更新は Mexerica を再起動し、%@ で実行中のタスクをすべて止めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CLI 하나를 업데이트하면 그 CLI만 다시 시작되며 그 CLI의 실행 중인 작업만 멈춥니다. Mexerica 런타임과 모두 업데이트는 Mexerica를 다시 시작하고 %@에서 실행 중인 모든 작업을 멈춥니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การอัปเดต CLI หนึ่งตัวจะรีสตาร์ตเฉพาะ CLI นั้น และหยุดเฉพาะงานที่ทำอยู่ของมัน รันไทม์ Mexerica และอัปเดตทั้งหมดจะรีสตาร์ต Mexerica และหยุดงานทั้งหมดที่ทำอยู่บน %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新一个 CLI 只会重启该 CLI，只有它正在运行的任务会停止。Mexerica 运行环境和全部更新会重启 Mexerica，并停止 %@ 上所有正在运行的任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新一個 CLI 只會重新啟動該 CLI，只有它執行中的任務會停止。Mexerica 執行環境和全部更新會重新啟動 Mexerica，並停止 %@ 上所有執行中的任務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizar uma CLI reinicia apenas aquela CLI e interrompe só as tarefas dela. Atualizar o ambiente do Mexerica ou atualizar tudo reinicia o Mexerica e interrompe todas as tarefas em %@."
+          }
+        }
+      }
+    },
+    "Updating, restarting…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizando y reiniciando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour et redémarrage…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui, memulai ulang…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新して再起動しています…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 및 다시 시작 중…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังอัปเดตและรีสตาร์ต…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新并重启…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新並重新啟動…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizando e reiniciando…"
+          }
+        }
+      }
+    },
+    "Updating…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizando…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memperbarui…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 중…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังอัปเดต…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atualizando…"
           }
         }
       }

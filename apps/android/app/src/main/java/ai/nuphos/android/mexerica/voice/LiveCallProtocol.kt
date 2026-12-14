@@ -45,6 +45,21 @@ data class GeminiTermsState(val version: Int, val accepted: Boolean) {
 }
 
 /**
+ * `GET/PUT /relay/gemini-bot`: whether this person lets Gemini calls reach their Bot. Read strictly:
+ * an answer without a version or a plain `decided` is no answer, and only a decided, plain `true` allows.
+ */
+data class GeminiBotChoice(val version: Int, val decided: Boolean, val allowed: Boolean) {
+    companion object {
+        fun parse(body: String): GeminiBotChoice? {
+            val root = relayObject(body) ?: return null
+            val version = root.int("version")?.takeIf { it > 0 } ?: return null
+            val decided = root.flag("decided") ?: return null
+            return GeminiBotChoice(version, decided, decided && root.flag("allowed") == true)
+        }
+    }
+}
+
+/**
  * What the server says on a call's socket (protocol 1). Only codes, never words: the app translates
  * them. A message this app does not know parses to null and is ignored, so a newer server stays usable.
  */
@@ -102,6 +117,8 @@ object RelayControl {
 private fun relayObject(text: String) = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
 
 private fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+private fun JsonObject.flag(key: String) = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
 private fun JsonObject.int(key: String): Int? =
     (this[key] as? JsonPrimitive)?.takeUnless(JsonElement::isText)?.intOrNull?.takeIf { it >= 0 }

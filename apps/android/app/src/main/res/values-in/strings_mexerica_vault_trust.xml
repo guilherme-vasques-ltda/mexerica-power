@@ -5,5 +5,5 @@
     <string name="vault_confirm_title">Konfirmasi %1$s</string>
     <string name="vault_confirm_body">Buka Brankas di %1$s dan pastikan kodenya sama dengan ini:\n\n%2$s\n\nKonfirmasi hanya jika cocok: setelah itu, yang Anda simpan di sini juga bisa dibuka di sana.</string>
     <string name="vault_confirm_match">Cocok</string>
-    <string name="vault_remove_elsewhere">Hapus juga di perangkat Anda yang lain: setiap perangkat baru berhenti memercayainya saat dihapus di sana.</string>
+    <string name="vault_remove_elsewhere">Perangkat Anda yang lain berhenti memercayainya saat membuka Brankas. Jika hilang atau dicuri, akhiri juga sesinya.</string>
 </resources>
