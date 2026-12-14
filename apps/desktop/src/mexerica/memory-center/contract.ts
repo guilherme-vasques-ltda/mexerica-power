@@ -89,6 +89,7 @@ export type CenterCommand =
   | ({ op: 'edit'; input: NotebookInput } & EntryRef)
   | ({ op: 'share'; audience: string } & EntryRef)
   | ({ op: 'remove'; purge: boolean } & EntryRef)
+  | { op: 'takeHome'; sourceChannelId: string; messageId: string; targetBotSessionId: string }
 
 type Results = {
   settings: Preferences
@@ -97,11 +98,13 @@ type Results = {
   decide: { ok: true; outcome: 'archived' | 'corrected' | 'candidate' | 'dismissed' }
   history: { history: { revision: number; text: string; at: string; origin: Origin }[] }
   manage: { ok: true }
-  targets: { targets: NotebookTarget[] }
+  /** `takeHome` is absent on servers that cannot copy a channel post into a Bot notebook. */
+  targets: { targets: NotebookTarget[]; takeHome?: boolean }
   entries: { items: NotebookItem[] }
   add: { item: NotebookItem }
   edit: { item: NotebookItem }
   share: { item: NotebookItem }
   remove: { ok: true }
+  takeHome: { item: NotebookItem }
 }
 export type CenterResult<C extends CenterCommand> = Results[C['op']]
