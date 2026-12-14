@@ -141,7 +141,8 @@ export function createUploadLabRoutes(deps: Lab) {
       current,
       labTicketClaim(row._id, current.scope, current.now),
     ).catch((error: unknown) => {
-      if (error instanceof AppError && error.code === 'upload_window_limited') return 'limited'
+      if (error instanceof AppError && error.code === 'upload_window_limited')
+        return 'limited' as const
       throw error
     })
 
