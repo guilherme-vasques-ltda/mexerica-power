@@ -65,6 +65,10 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
+  - id: openwiki-source-a1f02cdbeec051274e6d3ba9
+    resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
+  - id: openwiki-source-b1c14b69070f5b9df989624c
+    resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -254,4 +258,14 @@ Approval cards stay with the server (`relay/operator.ts`): only a card whose
 tool is known to read, announced in full and answered by the person's own plain
 yes or no, may be decided by voice; every other card waits in the app. Words
 said over the Bot's voice, cut off, or repeated by the provider never start a
-second request. A Gemini Live call does not reach the conversation yet.
+second request.
+
+A Gemini Live call reaches the Bot only for a person who allowed it
+(`relay/gemini-bot.ts`): a choice of its own, with a version, kept per person
+on the server and never implied by accepting Google's terms. Until then the
+call only talks and nothing of the Bot goes to Google, so an app that predates
+the choice sends nothing new. With it, Gemini hands a request over by calling
+a function without arguments; the server takes the request from what the
+person said, never from what the voice model wrote. Gemini gives no word
+times, so no card is read to it or answered by voice, and it cannot end the
+call. Taking the choice back ends a call that was using it.

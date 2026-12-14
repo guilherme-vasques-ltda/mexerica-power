@@ -55,7 +55,12 @@ function manualClock() {
 }
 
 function harness(
-  options: { language?: string; cards?: CardFacts[]; proposal?: Proposal | null } = {},
+  options: {
+    language?: string
+    cards?: CardFacts[]
+    proposal?: Proposal | null
+    wordTimes?: false
+  } = {},
 ) {
   const { clock, advance } = manualClock()
   const state = {
@@ -142,6 +147,7 @@ function harness(
     language: options.language ?? 'pt-BR',
     card: (card) => appCards.push(card),
     end: (reason) => ended.push(reason),
+    ...(options.wordTimes === false ? { wordTimes: false as const } : {}),
     clock,
   })
   let seq = 0
@@ -944,5 +950,45 @@ describe('the operator and the Bot', () => {
       cardSignature({ ...READ, input: { a: 2, b: 1 } }),
     )
     expect(cardSignature(READ)).not.toBe(cardSignature({ ...READ, approvalId: 'openab:wait-2' }))
+  })
+})
+
+describe('a provider that gives no word times', () => {
+  const untimed = (cards: CardFacts[] = []) =>
+    harness({ cards, wordTimes: false, proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+  test('a request goes to the Bot without a proven end, with the action the voice model named', async () => {
+    const h = untimed()
+
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, h.seq())
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.asks).toHaveLength(1)
+    expect(h.asks[0]).toMatchObject({ card: null, action: 'send' })
+    expect(String(h.asks[0]?.said)).toBe('roda os testes')
+  })
+
+  test('a request heard while the voice talks, maybe its echo, still never goes to the Bot', async () => {
+    const h = untimed()
+
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, h.seq())
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('no card is read to the provider or answered by voice, even one that only reads', async () => {
+    const h = untimed([READ])
+
+    h.state.proposal = allow()
+    await h.announce()
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+    expect(JSON.stringify(h.told)).not.toContain('src/app.ts')
+    expect(JSON.stringify(h.told)).toContain(APP_ONLY_WHAT)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true }, h.seq())
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.denied).toEqual([])
   })
 })

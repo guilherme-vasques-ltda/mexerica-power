@@ -9,6 +9,7 @@ import { holdLiveCall } from '../live-calls'
 import { listRealtimeModels } from '../realtime'
 
 import { RelayCall } from './call'
+import { geminiBotAllowed, mountGeminiBot, reachesBot } from './gemini-bot'
 import { mountGeminiTerms, requireGeminiTerms } from './gemini-terms'
 import { silenceFor, watchAll } from './ending'
 import { RelaySlots } from './limits'
@@ -16,8 +17,14 @@ import { RELAY_AUDIO, RELAY_PROTOCOL, RELAY_RATE } from './protocol'
 import { guarded } from './chat'
 import { LiveOperator } from './operator'
 import { defaultRelayDeps, watchSignIn } from './relay-deps'
-import { callRequest, endReasonOf, instructions, operatorInstructions } from './requests'
-import { openAIRouter } from './router'
+import {
+  callRequest,
+  endReasonOf,
+  geminiOperatorInstructions,
+  instructions,
+  operatorInstructions,
+} from './requests'
+import { openAIRouter, voiceRouter } from './router'
 import { startGeminiLive } from './upstream/gemini-live'
 import { startOpenAILive } from './upstream/openai-live'
 
@@ -25,7 +32,7 @@ import type { VoiceProvider } from '../capabilities'
 import type { VoiceRouteDeps } from '../routes'
 import type { CallTicket } from './limits'
 import type { RelayDeps } from './relay-deps'
-import type { UpstreamListener } from './upstream/types'
+import type { Upstream, UpstreamListener } from './upstream/types'
 import { consentVersionHeader } from '@/lib/identity/ai-consent'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
@@ -84,6 +91,7 @@ export function mountRelayRoutes(
   }
 
   mountGeminiTerms(app, relayOn, relay.terms)
+  mountGeminiBot(app, relayOn, relay.geminiBot)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
@@ -96,9 +104,15 @@ export function mountRelayRoutes(
 
     if (choice.provider === 'google') await requireGeminiTerms(relay.terms, userId)
     const teamId = await relay.conversation(c, choice.sessionId)
+    const bot = choice.provider === 'google' && (await geminiBotAllowed(relay.geminiBot, userId))
 
     await savedKey(userId, choice.provider)
-    const ticket = slots.open({ ...choice, userId, ...(teamId ? { teamId } : {}) })
+    const ticket = slots.open({
+      ...choice,
+      userId,
+      ...(teamId ? { teamId } : {}),
+      ...(bot ? { bot } : {}),
+    })
 
     if (!(await deps.store.reserve(`relay-call:${userId}`, VOICE_RELAY_CALLS_PER_HOUR, HOUR_MS))) {
       slots.release(ticket.id)
@@ -143,6 +157,7 @@ export function mountRelayRoutes(
         (await signedIn())
       const mayUse = async () =>
         (await allowed()) &&
+        (await reachesBot(relay.geminiBot, ticket)) &&
         relay.conversation(c, ticket.sessionId, ticket).then(
           () => true,
           () => false,
@@ -173,11 +188,14 @@ export function mountRelayRoutes(
     let releaseSignIn = () => {}
     let releaseLive = () => {}
     let over = false
+    const gemini = ticket.provider === 'google'
     const operator =
-      ticket.provider === 'openai'
+      !gemini || ticket.bot
         ? new LiveOperator({
             chat: guarded(relay.chat(ticket), mayUse, () => call?.end('consent')),
-            router: openAIRouter(key, deps.upstream),
+            router: gemini ? voiceRouter : openAIRouter(key, deps.upstream),
+            // Gemini gives no word times: a request needs no proven end, and voice allows no card.
+            ...(gemini ? { wordTimes: false as const } : {}),
             owner: { userId: ticket.userId, sessionId: ticket.sessionId },
             language: ticket.language,
             card: (card) => call?.send({ type: 'card', ...card }),
@@ -189,6 +207,11 @@ export function mountRelayRoutes(
       () => call,
       () => operator?.busy() ?? false,
     )
+    const attach = (upstream: Upstream) => {
+      if (upstream.tell) operator?.attach(upstream.tell.bind(upstream))
+
+      return upstream
+    }
     const connect = (onEvent: UpstreamListener, signal: AbortSignal) =>
       ticket.provider === 'google'
         ? startGeminiLive({
@@ -197,11 +220,12 @@ export function mountRelayRoutes(
             voice: ticket.voice,
             languageCode: ticket.language,
             inputRate: RELAY_RATE,
-            instruction: instructions(ticket.language),
+            instruction: (ticket.bot ? geminiOperatorInstructions : instructions)(ticket.language),
+            functions: ticket.bot,
             onEvent,
             open: deps.openProviderSocket,
             signal,
-          })
+          }).then(attach)
         : startOpenAILive({
             key,
             model: ticket.model,
@@ -210,11 +234,7 @@ export function mountRelayRoutes(
             onEvent,
             open: deps.openProviderSocket,
             signal,
-          }).then((upstream) => {
-            if (upstream.tell) operator?.attach(upstream.tell.bind(upstream))
-
-            return upstream
-          })
+          }).then(attach)
 
     return {
       onOpen: (_event: Event, ws: WSContext) => {

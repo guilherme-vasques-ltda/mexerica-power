@@ -15,8 +15,11 @@ export type UpstreamEvent =
       startMs?: number
       endMs?: number
     }
-  /** The voice model hands a request to the server (GPT-Live client delegation); no text in it. */
-  | { type: 'delegation'; id: string; client: boolean }
+  /**
+   * The voice model hands a request to the server: GPT-Live's client delegation, or a function
+   * Gemini called, which names the action. No text in it.
+   */
+  | { type: 'delegation'; id: string; client: boolean; action?: 'send' | 'status' }
   /** The provider took a note the server sent, by the id the server gave it. */
   | { type: 'appended'; clientEventId: string }
   | { type: 'turn_end' }

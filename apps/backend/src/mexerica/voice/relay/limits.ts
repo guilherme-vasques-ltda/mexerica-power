@@ -21,6 +21,8 @@ export type CallTicket = {
   language: string
   /** Silence before the call ends, already within the server's ceiling. */
   silenceSeconds: number
+  /** A Gemini call the person let reach their Bot, checked when it was asked for. */
+  bot?: true
 }
 
 type Place = CallTicket & { connected: boolean; expiresAt: number }
