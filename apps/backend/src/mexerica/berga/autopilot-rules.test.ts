@@ -1070,7 +1070,7 @@ describe('operational rule adversarial inputs and fallback', () => {
         expect(AUTOPILOT_CONFIDENCES.indexOf(result.confidence)).toBeGreaterThanOrEqual(
           AUTOPILOT_CONFIDENCES.indexOf(original.confidence),
         )
-        if (final.ok) expect(final).toEqual(initial)
+        if (final.ok) expect(initial).toEqual(final)
       }
     }
   })
