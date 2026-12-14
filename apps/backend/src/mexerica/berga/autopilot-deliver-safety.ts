@@ -7,6 +7,7 @@ import { logError } from '@/lib/observability'
 import { privateAppTask } from '../internal-audience'
 
 import { evaluateAutoEligibility } from './autopilot-auto-policy'
+import { autoQuestionGuard } from './autopilot-auto-question'
 import { buildExcerpt } from './autopilot-excerpt'
 import { isBaseEligible } from './autopilot-gate'
 import { readAutopilotSettingsDoc } from './autopilot-settings'
@@ -202,6 +203,7 @@ export async function inspectDeliverySafety(
   scope: Scope,
   proposal: AutopilotProposalDoc,
   gate: GateDeps,
+  mode: AutopilotDeliveryMode = 'assisted',
 ): Promise<{ ok: true; links: Set<string> } | SafetyRefusal> {
   const row = await gate.findConversation(scope, proposal.sessionId)
 
@@ -233,7 +235,7 @@ export async function inspectDeliverySafety(
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This task has newer activity.')
 
-  return { ok: true, links }
+  return autoQuestionGuard(messages, mode) ?? { ok: true, links }
 }
 
 const policyError = (status: 403 | 409, code: string, message: string) =>

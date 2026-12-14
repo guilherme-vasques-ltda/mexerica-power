@@ -46,7 +46,7 @@ const RISKY_PATTERNS: readonly RegExp[] = [
   /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]
 
-function hasUnsafeDraftText(text: string): boolean {
+export function hasUnsafeDraftText(text: string): boolean {
   const normalized = text.normalize('NFKC')
 
   return (
