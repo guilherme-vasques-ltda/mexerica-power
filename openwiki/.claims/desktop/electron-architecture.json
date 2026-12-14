@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0ce5287f1d672b1c6ad08a75b67f527a734710d81d6f19d8d020b86d8fef696c",
+  "pageVersion": "sha256:98db20b0ecc7bffeb69b45151f5c6796f04a5c6fc027700366211756246828e0",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -145,6 +145,20 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts",
           "version": "repo-file-v1:sha256:f3c55ca9c43fb8d29957dbed84bd5e6f174184750016d97585acfc11e74095d8"
+        }
+      ]
+    },
+    {
+      "id": "claim_14b6f202ffdffc9cc81e2a924f5f1fc0",
+      "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/App.tsx#L30-L41",
+          "version": "repo-lines-v1:sha256:562c7d689bdf081d6b2c1e5466544283a00ca0482aab927192083830c0564d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyODAxNWZmNGE2NDg1Zjk1NGE2YzkzODAxZWY3N2NkNjA5YzI0OGFlNjljYjY5ODhhMDdhYjM2M2I5MmMxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjMzODBiYzFjMjEwNzlkNDlkODdiYjE3NGZkMDQwZjEyMzRlZmY4NTFmODNlMzk1MWExZDY4NjQxY2NkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODBlODAwMTQ3YmE0YjYyMDc5ODZiM2Q4MGRhNTVhOTYyNWZkZTk5ZmZiNjkwMDYyYmJkZTQyNDBiMGIxYTcifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
+          "version": "repo-file-v1:sha256:713ff9e18b0063ac5f36df3f32b29a96f6eaf22a971824b183261d922f37b561"
         }
       ]
     }

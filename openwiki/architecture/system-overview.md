@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-audit.ts
   - id: openwiki-source-60ab42cd0a82465c1ca86826
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-policy.ts
+  - id: openwiki-source-4ee72589cf4786bd115f4f52
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts
+  - id: openwiki-source-b80707788e4e30e8e8ce0321
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-question.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-a835bb262c469e49d0bb866b
@@ -29,10 +33,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts
   - id: openwiki-source-c48168728306e4d92e81adac
     resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-4431a3ac70ed2717949015f4
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-owner-span.ts
+  - id: openwiki-source-546f1a0c5a4f69c6485ca451
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts
+  - id: openwiki-source-a647869fd7b99a922a06aa05
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-5e50cd6287a3b25f5a9a0d33
     resource: repo://apps/backend/src/mexerica/berga/autopilot-settings-policy.ts
+  - id: openwiki-source-65991d0f7ab25d2cd417771c
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts
   - id: openwiki-source-916d2fcd0532420e4391e8c8
     resource: repo://apps/backend/src/mexerica/berga/autopilot.test.ts
   - id: openwiki-source-1e507eeec5d003a63f435663
@@ -81,6 +93,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-1eae681f151e810a4e9817b4
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotProposalCard.tsx
+  - id: openwiki-source-ecf99b054c63127f94d4ada1
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
@@ -298,7 +312,25 @@ proposals after consent can qualify: a simple continuation or a retry after a
 temporary failure. The server sends a fixed localized template, never generated
 reply text. Decisions and ineligible tasks stay for human review.
 
+Before sending automatically, the server also checks the question being
+answered and the full history since the owner's last message, including that
+message. An earlier automated reply does not reset this window. If the history
+is incomplete or exceeds 200 messages, Berga does not reply automatically.
+A risky question, an attachment or external content also prevents automatic
+delivery. Examples include network downloads, dependency installs, sub-agent
+work and output from an unverified background process.
+Refusals are recorded in Activity. This check
+does not replace the person's decision in assisted mode. The
+[deployment recipe](../operations/self-hosting-deployment.md#mexerica-deployment-settings)
+leaves automatic replies off by default.
+
 Each send requires a short-lived, single-use authorization and respects the
 task cooldown and daily reply limit. Activity records the automated sender;
 its reply is not a new human turn. Turning off scheduled checks revokes
 automatic replies. See [Berga](../../docs/mexerica/berga.md).
+
+When `autopilotRules: 1` is advertised, **Stalled tasks → Rules** lets the
+person review [suggestions from private tasks](../backend/memory-and-skills.md#berga-operational-rules).
+Berga first classifies without rules. Only a `nudge` can enter the second
+pass. Rules can narrow eligibility, never raise confidence, turn a decision
+into a continuation or make an unsafe draft eligible for automatic delivery.

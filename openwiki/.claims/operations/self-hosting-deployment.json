@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f5eeb3ae71c75f75d02cfed88930c6ff993412c315c5939caf87d82ff8ea946d",
+  "pageVersion": "sha256:bfba2a685c5f334c5573132bad4cc10296f9c9003ea48274332f6c2b2062fda1",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:d23bbf660f2ba8549283370ec262b9ab414a56e61944f3327c2227cf27d49e42"
+          "version": "repo-file-v1:sha256:84ad3f0736a8d98ec1f2cc3f2ad1dfcb1e43445e6a8cacbb738a03b965a8823d"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
         }
       ]
     },
@@ -118,11 +118,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:d23bbf660f2ba8549283370ec262b9ab414a56e61944f3327c2227cf27d49e42"
+          "version": "repo-file-v1:sha256:84ad3f0736a8d98ec1f2cc3f2ad1dfcb1e43445e6a8cacbb738a03b965a8823d"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:76fae4df3163b9311305249a6dda63c66714f63a86d5f0bb2acd09579bdb057e"
+          "version": "repo-file-v1:sha256:1124533f415623278f02581201f806ca2ff9063157a0987e521ac8504dd6bf36"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
@@ -182,7 +182,7 @@
     },
     {
       "id": "claim_a8b5d852a5ace4535ff888d6c0469857",
-      "statement": "Operators can disable automatic replies separately from the background scheduler. Both switches default to true but do not grant consent.",
+      "statement": "The Mexerica deployment recipe disables automatic replies by default, while the standalone backend defaults to enabled. Scheduling is independent and individual consent is still required.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/config/mexerica-berga-autopilot.ts",
@@ -190,11 +190,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:2fadc4a785a409e756fa0f91d161851439ddc6b4e12fd6b55a55bae2200fc8f7"
+          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
+          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
         }
       ]
     }

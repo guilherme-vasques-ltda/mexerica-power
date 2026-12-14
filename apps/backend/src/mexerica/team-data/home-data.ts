@@ -2,7 +2,11 @@
 import { db } from '@/lib/db'
 
 import { BERGA_TEAM_DATA } from './berga-data'
-import { PROJECT_NOTE_KEYS_TEAM_DATA, PROJECTS_TEAM_DATA } from './projects-data'
+import {
+  PROJECT_AREA_TEAM_DATA,
+  PROJECT_NOTE_KEYS_TEAM_DATA,
+  PROJECTS_TEAM_DATA,
+} from './projects-data'
 import { sameTeam } from './sign-in-erasure'
 
 import type { TeamDataEntry } from './registry'
@@ -13,6 +17,7 @@ export const HOME_TEAM_DATA: TeamDataEntry[] = [
   ...BERGA_TEAM_DATA,
   PROJECTS_TEAM_DATA,
   PROJECT_NOTE_KEYS_TEAM_DATA,
+  ...PROJECT_AREA_TEAM_DATA,
   {
     collection: 'mexerica_bot_sections',
     holds: "Each person's Sessions: the names of the folders that group their Bots on the apps",

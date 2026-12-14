@@ -11,7 +11,13 @@ import { readAccountStorage, writeAccountStorage } from '../app/accountStorage.t
 const storageKey = (teamId: string) => `nuphos.taskProjects.${teamId}`
 const added = new Map<string, string[]>()
 const listeners = new Set<() => void>()
-let next: { teamId: string; path: string | null; label?: string; projectId?: string } | null = null
+let next: {
+  teamId: string
+  path: string | null
+  label?: string
+  projectId?: string
+  groupId?: string
+} | null = null
 
 function emit() {
   for (const listener of listeners) listener()
@@ -69,9 +75,15 @@ export function startNextTaskIn(
   path: string | null,
   label?: string,
   projectId?: string,
+  groupId?: string,
 ) {
-  next = path || projectId ? { teamId, path, label, projectId } : null
+  next = path || projectId ? { teamId, path, label, projectId, ...(groupId && { groupId }) } : null
   emit()
+}
+
+/** The person's group (Projects area) the next new task is born in, inside its project. */
+export function nextTaskGroupId(teamId: string | undefined): string | undefined {
+  return next && next.teamId === teamId && next.projectId ? next.groupId : undefined
 }
 
 /** The team project (MEP-500) the next new task opens in, kept whichever computer runs it. */

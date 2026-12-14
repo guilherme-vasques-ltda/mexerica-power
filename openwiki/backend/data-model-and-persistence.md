@@ -7,6 +7,10 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-10ac3211c0b3917d2e94840a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
@@ -182,7 +186,8 @@ version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
 a missing capability or an older server's 404 as unavailable. A signed-in
 person or personal token can use `/mexerica-vault/entries`; Bots and tasks
 cannot. On supported servers, [Desktop Vault settings](../desktop/electron-architecture.md#typed-vault-entries)
-expose these entries alongside legacy items.
+and the [Android Vault](../clients/android.md#typed-vault-entries) expose these
+entries alongside legacy items.
 
 The client seals the summary (including title and type) separately from the
 body and checks the returned entry ID. The server stores ciphertext under a

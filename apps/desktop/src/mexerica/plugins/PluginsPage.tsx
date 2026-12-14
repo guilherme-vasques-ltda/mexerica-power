@@ -9,6 +9,8 @@ import { isBotRow } from '../../lib/agentAvatarChoices'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 
 import { ConnectForm } from './ConnectForm'
+import { useServerProjects } from '../projects/queries'
+
 import { canViewProject } from './model'
 import { usePlugins } from './queries'
 import { PluginsAlert, ServiceCard } from './ServiceCard'
@@ -19,6 +21,7 @@ import type { PluginOp } from './contract'
 
 export function PluginsPage({ teamId }: { teamId: string }) {
   const plugins = usePlugins(teamId)
+  const projects = useServerProjects(teamId)
   const rows = useAgentSessions(teamId).data ?? []
   const bots = rows.filter((row) => row.isOwner && isBotRow(row))
   const [adding, setAdding] = useState(false)
@@ -85,6 +88,12 @@ export function PluginsPage({ teamId }: { teamId: string }) {
               {snapshot.destinations.map((destination) => (
                 <ServiceCard
                   viewable={canViewProject(snapshot, destination)}
+                  projects={
+                    snapshot.features?.includes('projectLink') &&
+                    canViewProject(snapshot, destination)
+                      ? projects
+                      : []
+                  }
                   key={destination.id}
                   destination={destination}
                   bots={bots}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { openFile, openPart, sealFile, sealPart } from './seal.ts'
+import { openFile, openPart, sealFile, sealPart, unwrapEntryKey } from './seal.ts'
 
 import type { Purpose } from './seal.ts'
 
@@ -16,6 +16,7 @@ const vectors = JSON.parse(
   id: string
   parts: Part[]
   file: { fileKey: string; object: string; plain: string; sealed: string }
+  wrap: { recipientPrivateKey: string; wrapped: string }
 }
 const key = Buffer.from(vectors.entryKey, 'hex')
 const nonce = Buffer.from(vectors.nonce, 'hex')
@@ -59,5 +60,14 @@ test('the pinned bytes of a document file', () => {
   assert.equal(openFile(key, bound, Buffer.from(sealed, 'base64')).toString('utf8'), plain)
   assert.throws(() =>
     openFile(key, { ...bound, object: object.toUpperCase() }, Buffer.from(sealed, 'base64')),
+  )
+})
+
+test('the pinned entry key wrap opens for its recipient, and for that entry only', () => {
+  const privateKey = Buffer.from(vectors.wrap.recipientPrivateKey, 'hex')
+
+  assert.ok(unwrapEntryKey(vectors.wrap.wrapped, bound, privateKey).equals(key))
+  assert.throws(() =>
+    unwrapEntryKey(vectors.wrap.wrapped, { ...bound, id: vectors.id.toUpperCase() }, privateKey),
   )
 })

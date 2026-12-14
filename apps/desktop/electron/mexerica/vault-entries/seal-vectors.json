@@ -36,5 +36,11 @@
     "object": "523e4567-e89b-42d3-a456-426614174000",
     "plain": "%PDF-1.7 fictional",
     "sealed": "REREREREREREREREFcGA1Oc3oVyA5M3xgvSlH3vgXQm5b/gC9snFZ5rbBoFgrg=="
+  },
+  "wrap": {
+    "rule": "The entry key is wrapped with HPKE base mode (DHKEM X25519, HKDF-SHA256, AES-256-GCM), info \"mexerica-vault/v2 entry-key\", AAD = userId, NUL, id; wrapped = base64(enc 32 || ciphertext || tag). This one was made by Desktop for the recipient private key below and opens to entryKey.",
+    "recipientPrivateKey": "1111111111111111111111111111111111111111111111111111111111111111",
+    "recipientPublicKey": "e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM=",
+    "wrapped": "8rOc6OkEIuNDkaRQ/Emis0HbmzZNa7X+6GSDesqqQVDHdN9dbcWtUCmTaImGGMa56mqmPevxIm6K8eeIjd1WZ4gofFMS7JBXYq2aBa6vZmU="
   }
 }

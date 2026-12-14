@@ -2,7 +2,6 @@
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
-import { listAutopilotAudit } from './autopilot-audit'
 import { classifyCandidate } from './autopilot-classifier'
 import { deliverAutopilotReply } from './autopilot-deliver'
 import {
@@ -11,19 +10,19 @@ import {
   verifyCandidateLive,
 } from './autopilot-gate'
 import { raceDeadline, runBestEffort } from './autopilot-gateway'
+import { listEnabledAutopilotRules } from './autopilot-rules-store'
 import {
   abortAutopilotAnalysis,
   claimAutopilotAnalysis,
-  dismissAutopilotProposal,
   finishAutopilotAnalysis,
   listOpenAutopilotDocs,
   markAutopilotStale,
   toAutopilotView,
 } from './autopilot-store'
 
-import type { AutopilotAuditView } from './autopilot-audit'
 import type { AutopilotSendResult, DeliverDeps } from './autopilot-deliver'
 import type { DiagnosticCandidate, GateDeps } from './autopilot-gate'
+import type { PromptAutopilotRule } from './autopilot-rules-policy'
 import type {
   AutopilotClaim,
   AutopilotClassification,
@@ -60,6 +59,7 @@ export type AutopilotStoreDeps = {
   abort: (scope: Scope, id: string, leaseId: string) => Promise<void>
   listOpen: (scope: Scope, now: Date) => Promise<AutopilotProposalDoc[]>
   markStale: (scope: Scope, ids: string[], now: Date) => Promise<void>
+  listRules: (scope: Scope) => Promise<PromptAutopilotRule[]>
 }
 
 export type AutopilotDeps = {
@@ -71,7 +71,7 @@ export type AutopilotDeps = {
     scope: Scope,
     candidate: DiagnosticCandidate,
     locale: string,
-    options?: { deadlineAt?: number },
+    options?: { deadlineAt?: number; rules?: readonly PromptAutopilotRule[] },
   ) => Promise<AutopilotClassification>
   onCreated?: (proposalId: string) => void
 }
@@ -82,6 +82,7 @@ const defaultStore: AutopilotStoreDeps = {
   abort: abortAutopilotAnalysis,
   listOpen: listOpenAutopilotDocs,
   markStale: markAutopilotStale,
+  listRules: listEnabledAutopilotRules,
 }
 
 const defaultDeps: AutopilotDeps = {
@@ -131,13 +132,15 @@ async function diagnoseOne(input: {
   scope: Scope
   candidate: DiagnosticCandidate
   locale: string
+  rules: readonly PromptAutopilotRule[]
   workDeadlineAt: number
   deadlineAt: number
   deps: AutopilotDeps
   store: AutopilotStoreDeps
   gateDeps: Partial<GateDeps>
 }): Promise<CandidateOutcome> {
-  const { scope, candidate, locale, workDeadlineAt, deadlineAt, deps, store, gateDeps } = input
+  const { scope, candidate, locale, rules, workDeadlineAt, deadlineAt, deps, store, gateDeps } =
+    input
   const workRemaining = () => workDeadlineAt - deps.now().getTime()
   const abortClaim = (id: string, leaseId: string) =>
     runBestEffort(
@@ -174,7 +177,7 @@ async function diagnoseOne(input: {
       return { kind: 'skipped' }
     }
     const result = await raceDeadline(
-      () => deps.classify(scope, liveBefore, locale, { deadlineAt: workDeadlineAt }),
+      () => deps.classify(scope, liveBefore, locale, { deadlineAt: workDeadlineAt, rules }),
       workRemaining(),
     )
     const liveAfter = await raceDeadline(
@@ -191,7 +194,6 @@ async function diagnoseOne(input: {
       () => store.finish(scope, claim.id, claim.leaseId, result, deps.now()),
       workRemaining(),
     )
-
     const created = saved && result.verdict !== 'finished'
 
     return { kind: 'done', created, ...(created ? { proposalId: claim.id } : {}) }
@@ -202,10 +204,7 @@ async function diagnoseOne(input: {
       session_id: candidate.sessionId,
     })
 
-    return {
-      kind: 'failed',
-      ...(isRuntimeConfigError(error) ? { runtimeError: error } : {}),
-    }
+    return { kind: 'failed', ...(isRuntimeConfigError(error) ? { runtimeError: error } : {}) }
   }
 }
 
@@ -222,10 +221,15 @@ function diagnoseBudget(deps: AutopilotDeps) {
   }
 }
 
-/**
- * Manual diagnostic pass: filters private idle tasks with zero tokens, re-verifies each
- * candidate immediately before and after isolated classification, and stores proposals only.
- */
+const loadActiveRules = (
+  scope: Scope,
+  hasCandidates: boolean,
+  store: AutopilotStoreDeps,
+  remaining: () => number,
+): Promise<PromptAutopilotRule[]> =>
+  hasCandidates ? raceDeadline(() => store.listRules(scope), remaining()) : Promise.resolve([])
+
+/** Manual diagnostic pass: filters private idle tasks, injects active operational rules, and stores proposals only. */
 export async function runAutopilotDiagnostic(
   scope: Scope,
   locale = 'en',
@@ -239,10 +243,8 @@ export async function runAutopilotDiagnostic(
     () => selectDiagnosticCandidates(scope, gateDeps),
     remaining(),
   )
-  let checked = 0
-  let succeeded = 0
-  let created = 0
-  let failed = 0
+  const rules = await loadActiveRules(scope, candidates.length > 0, store, remaining)
+  const counts = { checked: 0, succeeded: 0, created: 0, failed: 0 }
   let firstRuntimeError: AppError | null = null
 
   for (const candidate of candidates) {
@@ -251,6 +253,7 @@ export async function runAutopilotDiagnostic(
       scope,
       candidate,
       locale,
+      rules,
       workDeadlineAt,
       deadlineAt,
       deps,
@@ -259,33 +262,35 @@ export async function runAutopilotDiagnostic(
     })
 
     if (outcome.kind === 'skipped') continue
-    checked += 1
+    counts.checked += 1
     if (outcome.kind === 'done') {
-      succeeded += 1
+      counts.succeeded += 1
       if (outcome.proposalId) {
-        created += 1
+        counts.created += 1
         deps.onCreated?.(outcome.proposalId)
       }
       continue
     }
-    failed += 1
+    counts.failed += 1
     if (outcome.runtimeError) {
       firstRuntimeError ??= outcome.runtimeError
-      if (succeeded === 0) throw outcome.runtimeError
+      if (counts.succeeded === 0) throw outcome.runtimeError
     }
   }
-  if (checked > 0 && failed === checked && firstRuntimeError) throw firstRuntimeError
+  if (counts.checked > 0 && counts.failed === counts.checked && firstRuntimeError) {
+    throw firstRuntimeError
+  }
 
   return {
-    checked,
-    created,
-    failed,
+    checked: counts.checked,
+    created: counts.created,
+    failed: counts.failed,
     proposals: await raceDeadline(() => listAutopilotProposals(scope, deps), remaining()),
   }
 }
 
-export const dismissAutopilot = (scope: Scope, id: string) => dismissAutopilotProposal(scope, id)
-
+export { dismissAutopilotProposal as dismissAutopilot } from './autopilot-store'
+export { listAutopilotAudit as listAutopilotHistory } from './autopilot-audit'
 export const sendAutopilotReply = (
   scope: Scope,
   id: string,
@@ -293,6 +298,3 @@ export const sendAutopilotReply = (
   overrides?: Partial<DeliverDeps>,
 ): Promise<AutopilotSendResult> =>
   deliverAutopilotReply(scope, id, { ...input, mode: 'assisted' }, overrides)
-
-export const listAutopilotHistory = (scope: Scope): Promise<AutopilotAuditView[]> =>
-  listAutopilotAudit(scope)

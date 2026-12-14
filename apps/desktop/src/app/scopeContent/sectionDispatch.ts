@@ -25,6 +25,7 @@ const TEAM_TOOL_ACTIVE_KEYS = new Set([
   'team.home',
   'team.schedule',
   'team.plugins',
+  'team.projects',
   BERGA_TOWER_PAGE,
   ...DRIVE_NAV_ITEMS.map((item) => item.key),
   'team.files',
