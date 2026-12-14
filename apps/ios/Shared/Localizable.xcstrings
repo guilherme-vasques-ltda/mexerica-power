@@ -82319,6 +82319,64 @@
         }
       }
     },
+    "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una llamada, las respuestas habladas del Bot van al proveedor de voz de tu clave. Pueden citar la conversación, archivos y resultados de herramientas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendant un appel, les réponses parlées du Bot sont envoyées au fournisseur de voix de votre clé. Elles peuvent citer la conversation, des fichiers et des résultats d’outils."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam panggilan, jawaban lisan Bot dikirim ke penyedia suara dari kunci Anda. Jawaban itu dapat mengutip percakapan, file, dan hasil alat."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話中、Botが話す回答は、あなたのキーの音声プロバイダーに送信されます。回答には会話、ファイル、ツールの結果が含まれることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통화 중 Bot이 말하는 답변은 사용자 키의 음성 제공업체로 전송됩니다. 답변에는 대화, 파일, 도구 결과가 인용될 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na ligação, as respostas faladas do Bot vão para o provedor de voz da sua chave. Elas podem citar a conversa, arquivos e resultados de ferramentas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ระหว่างการโทร คำตอบที่ Bot พูดจะถูกส่งไปยังผู้ให้บริการเสียงของคีย์ของคุณ คำตอบอาจอ้างถึงบทสนทนา ไฟล์ และผลลัพธ์ของเครื่องมือ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通话中，Bot 说出的回答会发送给您密钥对应的语音提供商。回答可能引用对话、文件和工具结果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通話中，Bot 說出的回答會傳送給您金鑰對應的語音供應商。回答可能引用對話、檔案和工具結果。"
+          }
+        }
+      }
+    },
     "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation." : {
       "localizations" : {
         "es" : {

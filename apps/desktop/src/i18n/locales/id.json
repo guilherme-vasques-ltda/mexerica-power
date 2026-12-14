@@ -3095,6 +3095,7 @@
   "Imports": "Impor",
   "In Secureframe: Company Settings → API keys → Create API Key. This is the key id.": "Di Secureframe: Company Settings → API keys → Create API Key. Ini adalah ID kunci.",
   "In Vanta: Settings → Developer Console → Create a “Manage Vanta” app. The client ID starts with vci_.": "Di Vanta: Settings → Developer Console → buat aplikasi “Manage Vanta”. Client ID diawali vci_.",
+  "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.": "Dalam panggilan, jawaban lisan Bot dikirim ke penyedia suara dari kunci Anda. Jawaban itu dapat mengutip percakapan, file, dan hasil alat.",
   "In a terminal, run": "Di terminal, jalankan",
   "In each Notion page or database you want Nuphos to reach, open {menu} and add this integration — Notion only exposes pages that have been shared with it.": "Di setiap halaman atau database Notion yang ingin dijangkau Nuphos, buka {menu} dan tambahkan integrasi ini — Notion hanya menampilkan halaman yang telah dibagikan dengannya.",
   "In parallel (independent work)": "In parallel (independent work)",
