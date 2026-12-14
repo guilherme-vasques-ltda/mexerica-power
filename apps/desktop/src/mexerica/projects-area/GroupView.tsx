@@ -1,0 +1,166 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ArrowUp, Pencil, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+
+import { Button } from '../../components/ui/button'
+import { toast } from '../../components/ui/toast'
+import { t } from '../../i18n'
+import { startNextTaskIn } from '../../lib/taskProjects'
+import { localProjectFolder, renameGroup } from '../projects/client'
+
+import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
+import { ExternalTaskDialog } from './ExternalTaskDialog'
+import { tasksText } from './labels'
+import { countStates } from './model'
+import { StateSummary, TaskRow } from './parts'
+
+import type { AreaGroupView, AreaTask } from './model'
+import type { ServerProject } from '../projects/contract'
+
+/** One group: what waits for the person first, one action per task, and a field to ask for more. */
+export function GroupView({
+  teamId,
+  project,
+  group,
+  views,
+  now,
+  onChanged,
+  onNavigate,
+  onMove,
+  onOpenConversation,
+  onOpenAgentChat,
+}: {
+  teamId: string
+  project: ServerProject
+  group: AreaGroupView
+  views: AreaGroupView[]
+  now: number
+  onChanged: () => Promise<unknown>
+  onNavigate: (filter: string) => void
+  onMove: (task: AreaTask, groupId: string | null) => void
+  onOpenConversation: (sessionId: string) => void
+  onOpenAgentChat: (prompt: string, options?: { send?: boolean }) => void
+}) {
+  const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
+  const [opened, setOpened] = useState<AreaTask | null>(null)
+  const [ask, setAsk] = useState('')
+  const act = (task: AreaTask) => {
+    if (task.source === 'native' && task.sessionId) onOpenConversation(task.sessionId)
+    else setOpened(task)
+  }
+  // A new task here starts in this project and is born in this group.
+  const send = () => {
+    const text = ask.trim()
+
+    if (!text) return
+    localProjectFolder(teamId, project.folder).then(
+      (path) => {
+        startNextTaskIn(teamId, path, project.name, project.id, group.id ?? undefined)
+        onOpenAgentChat(text, { send: true })
+        setAsk('')
+      },
+      (error: unknown) => toast.apiError(t('Could not open the project'), error),
+    )
+  }
+
+  return (
+    <div className="projects-page">
+      <Crumbs project={project} group={group.name} onNavigate={onNavigate} />
+      <header className="projects-head">
+        <h1>{group.name}</h1>
+        <span className="projects-head-actions">
+          {group.id && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('Rename group')}
+                onClick={() => setDialog('rename')}
+              >
+                <Pencil aria-hidden className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t('Delete group')}
+                onClick={() => setDialog('delete')}
+              >
+                <Trash2 aria-hidden className="size-4" />
+              </Button>
+            </>
+          )}
+          <span className="text-sm text-tertiary">{tasksText(group.tasks.length)}</span>
+        </span>
+      </header>
+      <StateSummary counts={countStates(group.tasks)} />
+      <form
+        className="projects-ask"
+        onSubmit={(event) => {
+          event.preventDefault()
+          send()
+        }}
+      >
+        <input
+          className="focus-visible:outline-none"
+          aria-label={t('What do you want to do?')}
+          placeholder={t('What do you want to do?')}
+          value={ask}
+          maxLength={8000}
+          onChange={(event) => setAsk(event.target.value)}
+        />
+        <button type="submit" className="plugin-button primary" disabled={!ask.trim()}>
+          <ArrowUp aria-hidden className="size-4" />
+          {t('Ask')}
+        </button>
+      </form>
+      {group.tasks.length === 0 ? (
+        <p className="projects-empty">{t('No tasks in this group yet.')}</p>
+      ) : (
+        <ol className="projects-card projects-tasks">
+          {group.tasks.map((task) => (
+            <TaskRow
+              key={task.ref}
+              task={task}
+              groups={views}
+              currentGroup={group.id}
+              onAct={act}
+              onMove={onMove}
+              now={now}
+            />
+          ))}
+        </ol>
+      )}
+      {dialog === 'rename' && group.id && (
+        <NameDialog
+          title={t('Rename group')}
+          initial={group.name}
+          onClose={() => setDialog(null)}
+          onSave={(name) => renameGroup(teamId, project.id, group.id!, name).then(onChanged)}
+        />
+      )}
+      {dialog === 'delete' && group.id && (
+        <DeleteGroupDialog
+          teamId={teamId}
+          projectId={project.id}
+          groupId={group.id}
+          onClose={() => setDialog(null)}
+          onDeleted={() => {
+            setDialog(null)
+            onNavigate(project.id)
+
+            return onChanged()
+          }}
+        />
+      )}
+      {opened?.connectionId && opened.threadId && (
+        <ExternalTaskDialog
+          teamId={teamId}
+          connectionId={opened.connectionId}
+          threadId={opened.threadId}
+          title={opened.title}
+          onClose={() => setOpened(null)}
+        />
+      )}
+    </div>
+  )
+}

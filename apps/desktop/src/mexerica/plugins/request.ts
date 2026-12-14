@@ -101,8 +101,19 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
       if (!Array.isArray(op.bots) || op.bots.length > 100) throw new Error('Invalid plugin bots')
       body = { kind: op.kind, id: id(op.id), bots: op.bots.map(id) }
       break
+    case 'linkProject':
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        projectId: op.projectId === null ? null : id(op.projectId),
+      }
+      break
+    case 'projectThread':
+      body = { kind: op.kind, id: id(op.id), thread: id(op.thread) }
+      break
     case 'disconnect':
     case 'refresh':
+    case 'projectOverview':
       body = { kind: op.kind, id: id(op.id) }
       break
     case 'revise':

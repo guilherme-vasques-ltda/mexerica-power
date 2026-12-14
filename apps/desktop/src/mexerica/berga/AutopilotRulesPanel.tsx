@@ -155,6 +155,11 @@ export function AutopilotRulesPanel({
           'Rules guide how Berga flags stalled tasks and drafts assisted replies. They never weaken privacy or automatic reply safeguards.',
         )}
       </p>
+      <p className="text-secondary">
+        {t(
+          'With active rules, a check that suggests a reply asks the AI once more with the same task text, on the same AI account or plan.',
+        )}
+      </p>
       <RulesEmptyOrPaused
         memoryPaused={memoryPaused}
         isEmpty={suggestedRules.length === 0 && activeRules.length === 0}

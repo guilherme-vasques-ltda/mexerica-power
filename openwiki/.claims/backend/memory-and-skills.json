@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e2e8c1fbcf7acadb6ee474127fcf394d7c7d7152b1348e3109926dd5d9083114",
+  "pageVersion": "sha256:44915ac9c3397a8b391544bb81aa0fcc14b81b08707c2fd0d8e096cac2725a11",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -185,6 +185,60 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx",
           "version": "repo-file-v1:sha256:4e6c2597203ab3c3b4cfd87b855087dd3bb8347269fc92a5dca2d02575b492a7"
+        }
+      ]
+    },
+    {
+      "id": "claim_40a1de667579f5ea355c2db6e3a4ab11",
+      "statement": "Rule suggestions use the person's private task messages from the previous 30 days, honor memory controls and require explicit activation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-suggest.ts",
+          "version": "repo-file-v1:sha256:fb4dbe404608c95e560d2c9e5cb7be404e1159b12a64d761ffa24dc62da45fff"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx",
+          "version": "repo-file-v1:sha256:d0d09e86a95e444ba945ffe0b5a8a0c537a223e1e44ed6a61b0780b87c5ad22a"
+        },
+        {
+          "resource": "repo://docs/mexerica/berga.md",
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
+        }
+      ]
+    },
+    {
+      "id": "claim_a64ca1ec0e85f367b30c31d7bcbca94e",
+      "statement": "Berga rechecks evidence, caps active rules at twelve per person per team and excludes dismissed or revoked evidence from new suggestions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.ts",
+          "version": "repo-file-v1:sha256:cb5ece999dfedb80da728e84ba2971951cd06abcc6be2e7f4e4dcefbce004518"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts",
+          "version": "repo-file-v1:sha256:2be413c0a18b4944dd99febe76cf0572112ca844f88024eb50ab1e3ba5284c03"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts",
+          "version": "repo-file-v1:sha256:bf293c4fc9ec331560eb75882953402f5e57f3ad61c94317ed0ec852a8167b65"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4fcb501eab29ea74d1f4787a928ca96",
+      "statement": "Groups belong to each person and project. Removing a group preserves tasks and a missing target leaves work ungrouped. The limits are 50 groups and 2,000 placements per person per project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.ts",
+          "version": "repo-file-v1:sha256:80e7bfcd366357da89b8d535a005128d9c0d7d1e6bcc0017ccb27436c5415bf5"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
+          "version": "repo-file-v1:sha256:d4dfdb4c61d206a3e9792fd18344c536abae79f4325c2d677ab00128120a0033"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
+          "version": "repo-file-v1:sha256:1553f109a81f58443d8e86434060cabffd063c07f257b34f50c4b493beb4e742"
         }
       ]
     }

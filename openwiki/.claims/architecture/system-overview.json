@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff1101598c979782c4e7def9f92216571113dbe980ac269863d444871ca2c845",
+  "pageVersion": "sha256:b6954cd087d4705780d88277848314f54fdf04eeb0ed893959c271376ed36324",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -142,23 +142,23 @@
       "evidence": [
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:47ba3729bff13cd3d75e6dde660da83e2c192737e8cd2bc74b5e4c3df293a632"
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-gate.ts",
-          "version": "repo-file-v1:sha256:6db7b1ee0705fdbe3efd1fed58fc536bc6b3b8629646bb6f11a64adbf2157fd6"
+          "version": "repo-file-v1:sha256:a790fbf5d735134303b5b9dcef8fe44021963178d065f86a93b6baa9f81a0fe0"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.ts",
-          "version": "repo-file-v1:sha256:a72d1cf0db41ba90e9bb1b08a299d4f5e1b20b182ad45d9f871f01560a7926da"
+          "version": "repo-file-v1:sha256:d8c1c4b3b6ce12fa3a310abb0f5401725deef5158f77a09cab74312cceff10c6"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot.test.ts",
-          "version": "repo-file-v1:sha256:5f171c21546f4e9332d0ff88f176093302548624ac35beb0567b83161f5a2f09"
+          "version": "repo-file-v1:sha256:bac1dc8f3d5cc750faa325e48d004e04b0c6a9477c760f7a9a983f6b80a76755"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx",
-          "version": "repo-file-v1:sha256:a7d338fb4350aa4615ce1f6c95b85cb934e69cf418afeb769252c99b645f3669"
+          "version": "repo-file-v1:sha256:e3360278b6bac2307709872326527cf0535a6843d31fd2b77de809aacd9917b1"
         }
       ]
     },
@@ -208,11 +208,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:8e2a7998f3734d40bfb571f486945bac36b3cdc2e01e6fb9a9392c60fe37da5a"
+          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:47ba3729bff13cd3d75e6dde660da83e2c192737e8cd2bc74b5e4c3df293a632"
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
         }
       ]
     },
@@ -226,7 +226,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts",
-          "version": "repo-file-v1:sha256:4cf6fb74221bb64544e5a73c6cd4877ed3b4b92950b6cea0637b3b5aad77b6af"
+          "version": "repo-file-v1:sha256:34b28a4f4ed1b721ffb658bda3621864f5987ff3b908b4ca407b5815ea9b756b"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-audit.ts",
@@ -248,11 +248,11 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
-          "version": "repo-file-v1:sha256:0cfc49ffe3ad5892a74b607bd4f14af8e88889cae925ee2efc4095a2e060725f"
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:47ba3729bff13cd3d75e6dde660da83e2c192737e8cd2bc74b5e4c3df293a632"
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
         }
       ]
     },
@@ -262,11 +262,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-policy.ts",
-          "version": "repo-file-v1:sha256:12cd03aa02881379354d18b078ae051921f96e0d4a2baab99846bda0b98e6441"
+          "version": "repo-file-v1:sha256:d6aa25189b21623292d0347810302f7cc24e4580a0386dc68d5fab5a9f15a1a1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
+          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotAutoSection.tsx",
@@ -274,7 +274,7 @@
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
-          "version": "repo-file-v1:sha256:47ba3729bff13cd3d75e6dde660da83e2c192737e8cd2bc74b5e4c3df293a632"
+          "version": "repo-file-v1:sha256:4133ed41400fe18e59bba69c20f4f27d412b3c4d3ec92a0d7b058f0bcf1d064d"
         }
       ]
     },
@@ -288,7 +288,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
+          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
         }
       ]
     },
@@ -298,15 +298,69 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.ts",
-          "version": "repo-file-v1:sha256:693aefc5ff4eddce2f9748246ed505f8a2776db37076df87c66202b391e4cba1"
+          "version": "repo-file-v1:sha256:89ddc5584fd2342bfab48ab8d4d39eeb42687713f2d542b263c677c784071469"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
-          "version": "repo-file-v1:sha256:378c686035a3ee7e65fd13dc93d2ed63cf7fc933da53db516f8f1b576ca03a72"
+          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
-          "version": "repo-file-v1:sha256:c4faa0a64f5b05c2598733ebbe9506a39cabd27b5e1cefb572036d0f9db4d385"
+          "version": "repo-file-v1:sha256:6892884a50416ca838137d1724eb2b0edba59e1a6e7e03aac6a7878b835c803a"
+        }
+      ]
+    },
+    {
+      "id": "claim_e57cf9c0b068f8f357965a2321e03080",
+      "statement": "The rules capability enables review in Desktop. Only a baseline nudge can enter a second pass, which cannot widen automatic eligibility.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts",
+          "version": "repo-file-v1:sha256:9c51e62961a55b3ca4092927696d20f8bae6d27c87f3793e404d3de35353064d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-rules.test.ts",
+          "version": "repo-file-v1:sha256:748730273dc964c940dd03a337c26a9d03a006050e086d33fa142936eff7fa7d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
+          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+        }
+      ]
+    },
+    {
+      "id": "claim_79250bd734fe5f198c20481bb7cb3908",
+      "statement": "Automatic replies require a complete history of at most 200 messages from the owner's last message. Network activity and delegated work in that history preclude automatic delivery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-owner-span.ts",
+          "version": "repo-file-v1:sha256:76b2f5d74d9ea0dde3d6936017caaebe9c4193cddbafdf0ffccb12218e0f5b0d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
+          "version": "repo-file-v1:sha256:6892884a50416ca838137d1724eb2b0edba59e1a6e7e03aac6a7878b835c803a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
+          "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c661c5756fffe027bcea0076849d07c",
+      "statement": "The schedule discloses AI processing of up to three private tasks per check. Active rules can require a second request using the same text and account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
+          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
         }
       ]
     }

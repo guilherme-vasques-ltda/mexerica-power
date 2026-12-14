@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
     resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
+  - id: openwiki-source-6045635ee2a0db2f265eb9cd
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -90,6 +92,9 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+For organizing tasks and linked Capy conversations in Projects, see
+[Personal project groups](backend/memory-and-skills.md#personal-project-groups).
 
 For approved coding tasks in private Bot chats, see
 [Development plugins](backend/integrations-and-credentials.md#development-plugins).

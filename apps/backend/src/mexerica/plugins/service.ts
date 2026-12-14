@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
+import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { viewsProjects } from './adapter'
@@ -76,7 +77,7 @@ export async function snapshot(
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
     providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
-    features: ['overview'],
+    features: config.projectsArea ? ['overview', 'projectLink'] : ['overview'],
     overviewProviders: providers.filter((p) => viewsProjects(deps.adapters[p])),
   }
 }
@@ -263,7 +264,7 @@ export async function change(
   scope: Scope,
   op: Exclude<
     Operation,
-    { kind: 'list' | 'refresh' | 'overview' | 'projectOverview' | 'projectThread' }
+    { kind: 'list' | 'refresh' | 'overview' | 'projectOverview' | 'projectThread' | 'linkProject' }
   >,
 ) {
   if (op.kind === 'connect') return connect(deps, scope, op)

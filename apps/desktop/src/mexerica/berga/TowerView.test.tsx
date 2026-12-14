@@ -864,6 +864,9 @@ test('schedule opt-in, conflict refresh, pause and cadence use the latest revisi
   await settle()
   assert.match(view.text(), /Automatic checks/)
   assert.match(view.text(), /Nothing is sent automatically\./)
+  // The schedule says the task text goes to the AI and what it costs.
+  assert.match(view.text(), /sends the text of up to 3 stalled private tasks to the AI/)
+  assert.match(view.text(), /uses your AI account or your team’s plan \(up to \d+ checks a day\)/)
 
   const enableSwitch = view.container.querySelector(
     'button[role="switch"][aria-label="Automatic checks"]',

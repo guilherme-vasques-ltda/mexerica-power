@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/config.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
+  - id: openwiki-source-285debd9e1273ddf4e5c523f
+    resource: repo://apps/backend/src/config/mexerica-memory.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
     resource: repo://apps/backend/src/config/mexerica-vault-entries.test.ts
   - id: openwiki-source-a5f6323474206982025c59f9
@@ -25,8 +27,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-ba4f6469bddeb1486b57063e
+    resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
@@ -154,6 +160,11 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+`MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
+the [project area](../backend/memory-and-skills.md#personal-project-groups)
+capability and its routes return 404. Desktop keeps the page closed on older
+servers that do not advertise it.
 
 `MEXERICA_BERGA_AUTOPILOT_SCHEDULER` defaults to true. This permits the
 [Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
