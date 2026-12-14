@@ -90,7 +90,7 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:2c53421f673b8c10b029278e4a7b49573ae9ed185f4226f394431e1c78f73d54"
+          "version": "repo-file-v1:sha256:692ed34dcbf77a249a2fa48b8a6ef8b0ce7b9eff55da16b0ec63b97f60b9ab44"
         }
       ]
     },

@@ -44,6 +44,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-uti
 unicode-width = "0.2"
 url = "2"
 uuid = { version = "1", features = ["v4"] }
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 
 # The session token lives in the OS credential store, where the desktop app reads it too:
 # the login keychain on macOS, Credential Manager on Windows, the Secret Service on Linux.
