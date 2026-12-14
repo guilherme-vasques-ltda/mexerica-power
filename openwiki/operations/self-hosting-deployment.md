@@ -49,6 +49,14 @@ sources:
     resource: repo://deploy/helm/README.md
   - id: openwiki-source-502f218d23390c966904f648
     resource: repo://deploy/mexerica/README.md
+  - id: openwiki-source-b91cc9a9e395ed2f7bee2b8d
+    resource: repo://deploy/mexerica/backup/backup.sh
+  - id: openwiki-source-36804fffab892e468fd6ab51
+    resource: repo://deploy/mexerica/backup/lib.sh
+  - id: openwiki-source-4c2c2c55296cd9c7fd482dbd
+    resource: repo://deploy/mexerica/backup/restaurar.sh
+  - id: openwiki-source-6f9e7d679ce15a2c9c685b12
+    resource: repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh
   - id: openwiki-source-01c938e4055ddc2579bbd73c
     resource: repo://deploy/mexerica/docker-compose.override.yml
   - id: openwiki-source-be356e181b38160067d73766
@@ -220,6 +228,13 @@ even when typed entries are off. The directory initially belongs to root.
 After that first start, follow the [deployment recipe](../../deploy/mexerica/README.md)
 to transfer ownership to `bun` once and verify the backend can write there
 before enabling the Vault.
+
+The [encrypted backup recipe](../../deploy/mexerica/backup/README.md) includes
+the local Vault document volume under `arquivos-cofre/` with per-file checksums.
+It skips unfinished `.partial` files. Allow space for a full copy on each run:
+the files are already encrypted and compress poorly. This volume copy does
+not cover a separately configured object bucket. The disposable restore test
+checks file contents, ownership and permissions for both Bot and Vault files.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
