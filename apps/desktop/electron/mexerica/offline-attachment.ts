@@ -38,10 +38,20 @@ async function fingerprint(path: string): Promise<Omit<OfflineAttachment, 'path'
 
 export async function snapshotOfflineAttachment(path: string): Promise<OfflineAttachment> {
   try {
-    return { path, uploadId: randomUUID(), ...(await fingerprint(path)) }
+    return offlineAttachmentMetadata({ path, uploadId: randomUUID(), ...(await fingerprint(path)) })
   } catch {
     throw new Error('The selected file could not be queued')
   }
+}
+
+export function offlineAttachmentMetadata({
+  path,
+  uploadId,
+  size,
+  mtimeMs,
+  sha256,
+}: OfflineAttachment): OfflineAttachment {
+  return { path, uploadId, size, mtimeMs, sha256 }
 }
 
 export async function verifyOfflineAttachment(item: OfflineAttachment) {

@@ -30,3 +30,22 @@ test('a queued file is pinned to its bytes even if a replacement has the same si
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('the durable attachment projection does not carry transfer authority', async () => {
+  const { offlineAttachmentMetadata } = await import('./offline-attachment.ts')
+  const source = {
+    path: 'fixture.txt',
+    uploadId: 'fixture-id',
+    size: 12,
+    mtimeMs: 10,
+    sha256: 'a'.repeat(64),
+  }
+
+  const transport = {
+    ...source,
+    uploadUrl: 'fixture-ephemeral',
+    headers: { authorization: 'fixture-ephemeral' },
+  }
+
+  assert.deepEqual(offlineAttachmentMetadata(transport), source)
+})
