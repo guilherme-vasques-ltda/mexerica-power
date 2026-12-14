@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt
   - id: openwiki-source-d753c7db3575b909b2710af5
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt
+  - id: openwiki-source-a9c24112503f61bcbd3fce02
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprover.kt
   - id: openwiki-source-7501f606bbb733e44f625786
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
   - id: openwiki-source-10ac3211c0b3917d2e94840a
@@ -45,6 +47,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
+  - id: openwiki-source-3c1450a37b8c71a74c401911
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt
   - id: openwiki-source-c294195a6e728765312fdaf8
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt
   - id: openwiki-source-f43e79a001dab38794178a57
@@ -182,6 +186,11 @@ Visualization frames also reject JavaScript URLs and restrict WebRTC.
 See the [iOS counterpart](ios.md#live-artifacts).
 
 ## Typed Vault entries
+
+With [approval v2](../backend/data-model-and-persistence.md#device-confirmation),
+Android can prove this phone holds its enrolled key and retry a refused
+approval or removal once. The result distinguishes leaving the Vault from
+signing out of the account.
 
 Open the Vault from the account page. Compare the device code on this phone
 before sharing new keys. The chat's Vault card also uses only locally

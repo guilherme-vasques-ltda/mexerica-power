@@ -11,6 +11,8 @@ import { zv } from '@/lib/validate'
 import { appLink } from './app-link'
 import { pluginsBrandText } from './brand'
 import { toolkitSlug } from './composio-catalog'
+import { chatConnectAvailable } from './chat-connect'
+import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import {
   COMPOSIO_NAME_PREFIX,
@@ -19,6 +21,7 @@ import {
   ready,
 } from './composio-connections'
 import { sweepComposioDepartures } from './composio-departures'
+import { canProbeCatalog, probeCatalogAccount } from './composio-diagnostics'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { visibleCatalogRows } from './composio-google-migration'
 import { canonicalPair } from './composio-id-case'
@@ -27,12 +30,16 @@ import { composioNameSource, removeNamed } from './composio-name-source'
 import { createTeamConnectionRoutes } from './composio-team-connection-routes'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
+import { leavingAmong } from './composio-team-connections'
+import { resolveLanguage } from './error-copy'
+import { botAudience } from './plugins/audience'
 import { connectionNames } from './connection-names'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
 
 type Flags = {
+  mexericaChatConnect?: boolean
   mexericaComposioCatalog: boolean
   mexericaConnectionNames: boolean
   mexericaComposioProjectConnectors?: boolean
@@ -90,6 +97,35 @@ export function createComposioConnectionRoutes(
 
   team.use('*', requireAvailable)
   team.route('/team', createTeamConnectionRoutes({ flags, store, views: namedViews }))
+
+  team.post(
+    '/:id/probe',
+    zv('json', z.strictObject({ sessionId: z.string().min(1).max(160) })),
+    async (c) => {
+      if (!chatConnectAvailable(flags)) return c.notFound()
+      const teamId = c.get('teamId')
+      const userId = c.get('userId')
+      const botId = c.req.valid('json').sessionId
+      const stillAllowed = async () =>
+        (await botAudience({ teamId, userId }, botId)) === 'owner' &&
+        !(await leavingAmong([userId])).size
+      const bot = { teamId, ownerUserId: userId, botId, stillAllowed }
+      const actions = createCatalogActions()
+
+      if (!(await stillAllowed())) return c.notFound()
+      await actions.rateLimit(bot)
+      const row = await actions.reachable(bot, c.req.param('id'))
+
+      if (row.userId !== userId || !canProbeCatalog(row) || !(await stillAllowed()))
+        return c.notFound()
+      const locale = resolveLanguage({
+        atlasLocale: c.req.header('X-Atlas-Locale'),
+        acceptLanguage: c.req.header('Accept-Language'),
+      })
+
+      return c.json(await probeCatalogAccount(row, locale))
+    },
+  )
 
   team.get('/', async (c) => {
     const userId = c.get('userId')

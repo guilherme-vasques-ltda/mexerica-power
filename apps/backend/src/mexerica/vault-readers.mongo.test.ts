@@ -31,6 +31,7 @@ import {
 import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { boxesDomain } from '@/mexerica/team-data/origin/machines'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 import { entries, putVaultEntry } from '@/mexerica/vault-entries/store'
 import { createAgentDeviceBoxRoutes } from '@/routes/agent/routes-devices-box'
 import { registerTeamManagementRoutes } from '@/routes/teams/management'
@@ -79,7 +80,7 @@ async function setup() {
     member = ids()
   const oid = await seedTeam(admin.oid, undefined, [member.oid])
   const teamId = oid.toHexString()
-  const user = member.hex
+  const user = await vaultAccount(member.hex)
   const computer = await machine(teamId, user)
   const phone = await addVaultDevice(user, 'Phone', key)
   const remote = await addVaultDevice(user, 'Box', key, computer)
@@ -102,7 +103,10 @@ async function setup() {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
-  beforeAll(connectDb)
+  beforeAll(async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE ??= MARKS_BEGAN
+    await connectDb()
+  })
   afterAll(closeDb)
 
   test('a previously hidden team does not lose its last reader during erasure and a verified repair allows retry', async () => {
@@ -267,7 +271,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('personal Vault readers', () => {
 
   test('a legacy link in another account cannot be removed by an administrator', async () => {
     const { user, computer, teamId, admin } = await setup()
-    const stranger = randomUUID()
+    const stranger = await vaultAccount()
     const reader = await addVaultDevice(stranger, 'Other', key)
     const item = await putVaultItem(stranger, 'example', 'value', keys(reader.id), null)
 

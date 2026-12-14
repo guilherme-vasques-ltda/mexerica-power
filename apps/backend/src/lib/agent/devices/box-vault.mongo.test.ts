@@ -31,6 +31,7 @@ import {
 import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { boxesDomain } from '@/mexerica/team-data/origin/machines'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 import { entries, getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
 
 import { createBox, destroyBox, killBox } from './box-instabox'
@@ -84,7 +85,7 @@ async function shareBox(userId: string, deviceId: string, soleReader?: 'classic'
 }
 
 async function fixture(soleReader?: 'classic' | 'typed', teamId = new ObjectId().toHexString()) {
-  const userId = randomUUID()
+  const userId = await vaultAccount()
   const deviceId = randomUUID()
 
   await insertBoxAgentDevice(userId, {
@@ -106,6 +107,7 @@ async function fixture(soleReader?: 'classic' | 'typed', teamId = new ObjectId()
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vault', () => {
   beforeAll(async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE ??= MARKS_BEGAN
     await connectDb()
   })
   afterAll(async () => {
@@ -285,7 +287,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
 
   test('a legacy link in another Vault keeps both Vaults intact if it is the last reader', async () => {
     const { userId, deviceId, box, desktop } = await fixture()
-    const guest = randomUUID()
+    const guest = await vaultAccount()
     const other = await addVaultDevice(guest, 'Desktop', publicKey)
     const linked = await addVaultDevice(guest, 'Legacy Box', publicKey)
 
@@ -370,7 +372,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box destruction and the real Vau
   })
 
   test('an interrupted order unlinks by computer id before looking for a machine', async () => {
-    const userId = randomUUID()
+    const userId = await vaultAccount()
     const image = config.box.isolatedImage
     const previous = config.box.instabox
     const previousUrl = config.agent.publicBackendUrl

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The connector half of api.nuphos.ai: the aggregated inventory, the
@@ -112,7 +113,7 @@ enum ConnectorsAPI {
         _ = try await raw(method, path, token: token, body: body, timeout: timeout)
     }
 
-    private static func raw<B: Encodable>(
+    static func raw<B: Encodable>(
         _ method: String, _ path: String, token: String, body: B?, timeout: TimeInterval
     ) async throws -> Data {
         try await StepUp.retrying(token: token) {

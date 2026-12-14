@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">Open the Vault on %1$s and check that it shows this same code:\n\n%2$s\n\nConfirm only if they match: from then on, what you save here can be opened there too.</string>
     <string name="vault_confirm_match">They match</string>
     <string name="vault_remove_elsewhere">Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.</string>
+    <string name="vault_removed_session_ended">%1$s left the Vault and its session was ended. If it was signed in some other way, end those sessions in Signed-in devices.</string>
+    <string name="vault_removed_session_kept">%1$s left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices.</string>
+    <string name="vault_removed_this_device">This device left the Vault. You are still signed in to this account.</string>
+    <string name="vault_error_approver_required">Do this from another device already in your Vault</string>
+    <string name="vault_error_proof_failed">This device could not be confirmed; try again</string>
+    <string name="vault_error_proof_limit">Too many attempts; try again in a few minutes</string>
+    <string name="vault_error_last_enrolled">This is the last device in your Vault; it stays</string>
+    <string name="vault_error_session_required">Sign in on this device to do this</string>
 </resources>

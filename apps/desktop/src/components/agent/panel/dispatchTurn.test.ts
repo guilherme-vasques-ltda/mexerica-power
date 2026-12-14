@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { before, mock, test } from 'node:test'
 
-import type { DispatchTurnCtx } from './dispatchTurn.ts'
-import type { Message, Tab } from './model'
 import { inboxCount } from '../../../views/inbox/inboxItems.ts'
 
+import type { DispatchTurnCtx } from './dispatchTurn.ts'
+import type { Message, Tab } from './model'
 import type { AgentConversation } from '../../../api/agent-types'
 import type { WindowAgentApi } from '../../../api/window-agent'
 
@@ -23,8 +23,8 @@ let importGate: Promise<void> | null = null
 const toasts: string[] = []
 
 before(async () => {
-  mock.module('../../../architecture/activeDiagram.ts', {
-    namedExports: { getActiveDiagramId: () => null },
+  mock.module('../../../activeCanvas.ts', {
+    namedExports: { canvasAtSend: () => {} },
   })
   mock.module('../../../lib/analytics.ts', {
     namedExports: { track: () => {}, trackError: () => {} },

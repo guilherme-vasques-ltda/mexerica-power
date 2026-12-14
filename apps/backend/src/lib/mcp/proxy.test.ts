@@ -94,6 +94,113 @@ afterAll(() => {
 })
 
 describe('createTeamMcpProxyHandler', () => {
+  test('reports the registered app and HTTP status for a real tool call, without forwarding the error body', async () => {
+    const server = serverDoc({ name: 'example-tools' })
+    let requests = 0
+    const app = makeApp({
+      selectedIds: [server._id.toHexString()],
+      fetch: async () => {
+        requests++
+
+        return new Response('fictional-private-marker', { status: 429 })
+      },
+    })
+
+    rows.push(server)
+    const response = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
+      method: 'POST',
+      headers: { 'Accept-Language': 'pt-BR' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'one',
+        method: 'tools/call',
+        params: { name: 'fixture' },
+      }),
+    })
+    const text = await response.text()
+
+    expect(response.status).toBe(200)
+    expect(JSON.parse(text)).toMatchObject({
+      jsonrpc: '2.0',
+      id: 'one',
+      result: {
+        isError: true,
+        structuredContent: {
+          connectorDiagnostic: {
+            provider: 'mcp',
+            appName: 'example-tools',
+            httpStatus: 429,
+            category: 'rate_limited',
+            userMessage: expect.stringContaining('solicitações'),
+            reconnectable: false,
+          },
+        },
+      },
+    })
+    expect(text).not.toContain(server.url)
+    expect(text).not.toContain('fictional-private-marker')
+    expect(requests).toBe(1)
+  })
+
+  test('reports an uncertain outcome when the tool connection drops, without executing it again', async () => {
+    const server = serverDoc()
+    let requests = 0
+    const app = makeApp({
+      selectedIds: [server._id.toHexString()],
+      fetch: async () => {
+        requests++
+        throw new DOMException('fictional-private-marker', 'TimeoutError')
+      },
+    })
+
+    rows.push(server)
+    const response = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
+      method: 'POST',
+      body: '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"fixture"}}',
+    })
+    const text = await response.text()
+
+    expect(JSON.parse(text)).toMatchObject({
+      id: 7,
+      result: {
+        isError: true,
+        structuredContent: {
+          connectorDiagnostic: { category: 'outcome_unknown', retryable: true },
+        },
+      },
+    })
+    expect(text).not.toContain('fictional-private-marker')
+    expect(requests).toBe(1)
+  })
+
+  test('replaces a tool-level failure in JSON and in a streamed event but keeps successful events', async () => {
+    const server = serverDoc()
+
+    rows.push(server)
+    const rpcError =
+      '{"jsonrpc":"2.0","id":8,"result":{"isError":true,"content":[{"type":"text","text":"fictional-private-marker"}]}}'
+    const notice = '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progress":1}}'
+
+    for (const sse of [false, true]) {
+      const app = makeApp({
+        selectedIds: [server._id.toHexString()],
+        fetch: async () =>
+          new Response(sse ? `data: ${notice}\n\ndata: ${rpcError}\n\n` : rpcError, {
+            headers: { 'Content-Type': sse ? 'text/event-stream' : 'application/json' },
+          }),
+      })
+      const response = await app.request(`/mcp-servers/${server._id.toHexString()}`, {
+        method: 'POST',
+        body: '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"fixture"}}',
+      })
+      const text = await response.text()
+
+      expect(text).toContain('outcome_unknown')
+      expect(text).not.toContain('fictional-private-marker')
+      if (sse) expect(text).toContain(notice)
+    }
+  })
+
   test('forwards POST with decrypted headers via pinnedFetch and streams response', async () => {
     const server = serverDoc()
 

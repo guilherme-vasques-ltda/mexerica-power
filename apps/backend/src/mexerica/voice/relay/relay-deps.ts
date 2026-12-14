@@ -14,7 +14,7 @@ import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
 import type { CallSummary } from './call'
-import type { ChatBridge } from './chat'
+import type { ChatBridge, VoiceCall } from './chat'
 import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
 import type { CallTicket, RelaySlots } from './limits'
@@ -46,7 +46,7 @@ export type RelayDeps = {
   /** The places for calls; a test passes its own to watch them. */
   slots?: RelaySlots
   /** How a GPT-Live call reaches the conversation; a test passes a double. */
-  chat: (call: { userId: string; sessionId: string; teamId?: string }) => ChatBridge
+  chat: (call: VoiceCall) => ChatBridge
   /** Whether the sign-in the call was opened with is still live: not revoked, not expired. */
   signedIn: (userId: string, signInId: string) => Promise<boolean>
   /** Where sign-in revocations arrive, and how often a call confirms its sign-in; tests pass their own. */

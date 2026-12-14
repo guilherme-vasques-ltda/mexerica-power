@@ -14,21 +14,20 @@ import { useTheme } from '../../hooks/useTheme'
 import { FRAME_PRESETS } from '../schema'
 import { useDesignSync } from '../useDesignSync'
 
-import { DesignCanvasContext } from './context'
 import { CanvasChrome } from './CanvasChrome'
 import { CanvasOverlays } from './CanvasOverlays'
+import { DesignCanvasContext } from './context'
 import { CreateOverlay } from './CreateOverlay'
 import { edgeTypes, nodeTypes } from './flowTypes'
 import { DEFAULT_INK, downloadHtml, firstFrame } from './helpers'
-import { useCanvasGraph } from './useCanvasGraph'
+import { isEditableTarget } from './tools'
 import { useCanvasController } from './useCanvasController'
+import { useCanvasGraph } from './useCanvasGraph'
 import { useCanvasPages } from './useCanvasPages'
 import { useCanvasTools } from './useCanvasTools'
 import { useDesignHistory } from './useDesignHistory'
 
 import type { DesignCanvasActions } from './context'
-import { isEditableTarget } from './tools'
-
 import type { Tool } from './tools'
 import type { Design, DesignFrame, DesignPage, DesignShapeKind, FramePreset } from '../schema'
 
@@ -178,6 +177,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
         }}
       >
         <CanvasChrome
+          onAsk={onOpenAgentChat ? () => setAskAgentOpen(true) : undefined}
           design={design}
           page={page}
           setDesign={setDesign}
@@ -203,6 +203,7 @@ function Canvas({ teamId, initial, onRename, shownName, onOpenAgentChat }: Props
           fitAll={fitAll}
           fitSelection={fitSelection}
           hasSelection={graph.selectedObjects.length > 0}
+          selectedFrames={graph.selectedFrames}
           onPlay={() => {
             const start = graph.selectedFrames[0] ?? firstFrame(page)
 

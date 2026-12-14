@@ -37,7 +37,7 @@ export function ZoomMenu(p: ZoomMenuProps) {
             onClick={p.onPlay}
           >
             <Play className="h-3.5 w-3.5" />
-            {t('Play')}
+            {t('Test')}
           </Button>
         </Tooltip>
         <span className="mx-0.5 h-5 w-px bg-surface-sunken" />

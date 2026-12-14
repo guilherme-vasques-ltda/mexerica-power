@@ -65,7 +65,7 @@ export type ErrorToastDecision =
 // found" business errors also use, so those are matched by message shape.
 const ROUTE_NOT_FOUND_MESSAGE = /^Route [A-Z]+ \S* not found$/
 
-function isRouteNotFound(parsed: AtlasError): boolean {
+export function isRouteNotFound(parsed: AtlasError): boolean {
   if (parsed.code === 'route_not_found') return true
 
   return parsed.code === 'not_found' && ROUTE_NOT_FOUND_MESSAGE.test(parsed.message)

@@ -20,6 +20,7 @@ import { logError } from '@/lib/observability'
 import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { permissionCard } from './card-identity'
+import { saidByVoice } from './origin'
 import { queuedRun } from './queued-run'
 
 import type { UIMessage } from 'ai'
@@ -116,11 +117,10 @@ export function guarded(
 }
 
 /** The real bridge for one person's own conversation, checked when the call opened. */
-export function conversationBridge(call: {
-  userId: string
-  sessionId: string
-  teamId?: string
-}): ChatBridge {
+/** The call a bridge serves: whose, in which conversation, and through which provider. */
+export type VoiceCall = { userId: string; sessionId: string; teamId?: string; provider?: string }
+
+export function conversationBridge(call: VoiceCall): ChatBridge {
   const { userId, sessionId, teamId } = call
   /** Runs of queued requests already tied to an answer in this call. */
   const told = new Set<string>()
@@ -186,14 +186,17 @@ export function runReply(
  * sent, files and all: the queue starts each as its own turn once this one is over.
  */
 async function sendToBot(
-  call: { userId: string; sessionId: string; teamId?: string },
+  call: VoiceCall,
   text: string,
   history: (tail?: number) => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
   over?: () => boolean,
   told = new Set<string>(),
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
-  const metadata = await createMessageMetadata(userId, 'nuphos')
+  const metadata = saidByVoice(await createMessageMetadata(userId, 'nuphos'), {
+    provider: call.provider ?? 'unknown',
+    proven: call.provider === 'openai',
+  })
   const pending = buildPendingUserMessage({
     renderedText: text,
     source: 'mcp',

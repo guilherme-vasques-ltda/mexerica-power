@@ -46,3 +46,29 @@ test('a plain conversation link leads where its mention did', () => {
   assert.equal(target?.type, 'agent-session')
   assert.deepEqual(navigationForLink(new URL(CHAT)), target && navigationFromMentionTarget(target))
 })
+
+for (const [type, section] of [
+  ['map', 'architecture'],
+  ['design', 'designs'],
+] as const) {
+  test(`a ${type} mention opens the same team document as its link`, () => {
+    const teamId = 'a'.repeat(24)
+    const id = 'b'.repeat(24)
+    const url = new URL(`https://web.mexerica.app/teams/${teamId}/${section}/${id}`)
+    const target = parseAtlasLink(url.href)
+
+    assert.ok(target)
+    assert.equal(target.type, type)
+    const navigation = navigationFromMentionTarget(target)
+
+    assert.deepEqual(navigation?.scope, { kind: 'team', teamId })
+    assert.equal(navigation?.active, `team.${section}`)
+    assert.equal(
+      type === 'map'
+        ? navigation?.architectureDetail?.diagramId
+        : navigation?.designDetail?.designId,
+      id,
+    )
+    assert.deepEqual(navigationForLink(url), navigation)
+  })
+}

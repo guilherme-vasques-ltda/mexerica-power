@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
+  "pageVersion": "sha256:f21d6b80e5afdb3a368ccda108a222fee38c456782ff6d9d5ea6c0f6df2b3848",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/store.ts",
-          "version": "repo-file-v1:sha256:7e9b05567b079ee79c4e19ea578064407952618d29abe7fe8a210721ab5365fd"
+          "version": "repo-file-v1:sha256:c5aa557077a434a7e12b46aac9800445ba86939ef426819cdb97c5ed3d8c9cc5"
         }
       ]
     },
@@ -143,6 +143,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
           "version": "repo-file-v1:sha256:6b9997b969461faf2b04945e1b9f82978b5ff76bcd270dd91ff65c0043c21799"
+        }
+      ]
+    },
+    {
+      "id": "claim_891fabfd319e0df77c54e2beb8000598",
+      "statement": "Box and team removal check personal Vault readers before deletion. A blocked operation preserves privacy and requires confirmation on retry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f502160561159d39127eb133119f3af13fa53e2e72b1af01b53e0bddd5c3e7c6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",
+          "version": "repo-file-v1:sha256:653359a119a28a625435585a7a9dbc49adaa00558717ff77adaaf0ffaf8dc222"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vault-readers.ts",
+          "version": "repo-file-v1:sha256:5c7e186f6aec06a04d26a2a7c9fe53fe37c5612bf38dd2ac3dc9b55aefcf58a1"
         }
       ]
     }

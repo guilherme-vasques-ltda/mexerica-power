@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { OpenAbTimeoutError } from './turn-diagnostics'
 
 import type { PendingCall } from './openab-acp-session.ts'
@@ -122,5 +123,6 @@ export function refreshSessionTimers(pending: Iterable<PendingCall>, params: unk
     if (call.sessionId !== sessionId) continue
     clearTimeout(call.timer)
     call.timer = call.arm(progress)
+    call.watchdog?.observe(params, progress)
   }
 }
