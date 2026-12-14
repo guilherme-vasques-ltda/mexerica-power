@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Backup cifrado do servidor: banco (mongodump), arquivos do RustFS e dos bots, o .env da
-# pilha e a credencial do tunel. Tudo vira um unico arquivo cifrado com a chave
+# Backup cifrado do servidor: banco (mongodump), arquivos do RustFS, dos bots e
+# dos Documentos do Cofre, o .env da pilha e a credencial do tunel. Tudo vira um unico arquivo cifrado com a chave
 # publica do age, que vai para um bucket S3 compativel. Depois aplica a
 # retencao (guarda os MANTER mais novos). Passo a passo no README.md ao lado.
 #
@@ -223,6 +223,21 @@ if [ -n "$VOLUME_BOTS" ]; then
   log "arquivos dos bots: $(wc -l <"$PASTA/arquivos-bots/arquivos.sha256") arquivos, $(du -h "$PASTA/arquivos-bots/arquivos.tar.gz" | cut -f1)"
 fi
 
+# Arquivos dos Documentos do Cofre (MEXERICA_VAULT_FILES_DIR): volume proprio do
+# backend, gravado como o dos bots. Os bytes ja chegam cifrados do aparelho de
+# cada pessoa; o backup os cifra de novo com o resto. Copiado sem pausar o backend.
+ETAPA=arquivos-do-cofre
+COFRE=$(volume_cofre "$JSON_PILHA") || falha 4 "nao consegui ler na receita a pasta dos arquivos do Cofre"
+[ "$COFRE" != "?" ] || falha 4 "a pasta dos arquivos do Cofre (MEXERICA_VAULT_FILES_DIR) do backend nao e um volume nomeado; o backup so sabe copiar volume"
+VOLUME_COFRE=${COFRE%%$'\t'*}
+if [ -n "$VOLUME_COFRE" ]; then
+  docker volume inspect "$VOLUME_COFRE" >/dev/null 2>&1 </dev/null || falha 4 "nao achei o volume $VOLUME_COFRE dos arquivos do Cofre"
+  mkdir -p "$PASTA/arquivos-cofre"
+  copiar_volume "$VOLUME_COFRE" "$IMAGEM_MONGO" "$PASTA/arquivos-cofre" "a copia dos arquivos do Cofre ($VOLUME_COFRE)" ||
+    falha 4 "nao consegui copiar os arquivos do Cofre ($VOLUME_COFRE)"
+  log "arquivos do Cofre: $(wc -l <"$PASTA/arquivos-cofre/arquivos.sha256") arquivos, $(du -h "$PASTA/arquivos-cofre/arquivos.tar.gz" | cut -f1)"
+fi
+
 # Arquivos de transferencia e skills guardados fora da pilha (no R2): baixa
 # uma copia de cada bucket. O R2 nao guarda versoes, entao esta copia e a unica
 # volta para um arquivo apagado ou trocado la.
@@ -250,6 +265,7 @@ agora=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
   echo "tunel: ${TUNEL_DIR:+sim}"
   echo "arquivos_fora: ${LOJAS_FORA[*]}"
   echo "arquivos_bots: ${VOLUME_BOTS:+sim}"
+  echo "arquivos_cofre: ${VOLUME_COFRE:+sim}"
   echo "chave_publica_id: $CHAVE_ID"
 } >"$PASTA/MANIFESTO.txt"
 (cd "$PASTA" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$TRABALHO_DIR/SOMAS.sha256"

@@ -31,6 +31,10 @@ sources:
     resource: repo://apps/backend/src/routes/slack/tool-approval-decide.ts
   - id: openwiki-source-53dca0cbc9ac76fc68b39a12
     resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
+  - id: openwiki-source-932b947c75ef6bd0ddcf0697
+    resource: repo://apps/backend/src/routes/slack/history-files.ts
+  - id: openwiki-source-f4f438b825e8231ae0b56f8a
+    resource: repo://apps/backend/src/lib/slack/agent-outbound/read.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -89,6 +93,10 @@ a tool call the utterance is posted and a transient status line shows the tool's
 label ("Thinking" during reasoning). Nothing is streamed or edited afterwards,
 and Slack delivery is best-effort: a failed post is logged and dropped. All
 Slack I/O runs on a serial queue. Produced files are attached after the turn.
+
+File entries in Slack history are shown as references by default. When file
+content is requested, the Slack integration reads it through the conversation,
+without placing private Slack URLs in the returned message history.
 
 ### Approvals from Slack
 

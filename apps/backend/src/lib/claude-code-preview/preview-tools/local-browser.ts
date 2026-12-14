@@ -1,14 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `local_browser` drives the browser tabs on the conversation's computer: the
 // in-app browser of the owner's Nuphos Desktop, or a headless Chromium that a
 // computer running only `nuphos agent` starts. It rides the same device tunnel
 // and checks as `local_cua`; neither opens a debugging port, and nothing outside
 // those tabs is reachable.
-import { getLocalActiveAgentRun, runChannels } from '@/lib/agent/run-admission'
-import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { toolError } from '@/lib/mcp/protocol'
 
 import { createDeviceToolHandler } from './device-tool'
 import { fillProblem, FillRefused, fillScriptFor, readSecret } from './local-browser-fill'
+import { approvedFirst, turnChannels } from './local-cua-approval'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 import type { DeviceTool, DeviceToolDeps } from './device-tool'
@@ -35,16 +35,6 @@ type Args = {
   fields?: FillField[]
   video?: boolean
   device?: string
-}
-
-/** The channels the conversation's running turn answers. */
-async function turnChannels(ctx: PreviewToolContext): Promise<string[]> {
-  const userId = ctx.conversationOwnerUserId ?? ctx.userId
-  const run =
-    getLocalActiveAgentRun(userId, ctx.sessionId) ??
-    (await getActiveAgentRunForSession(userId, ctx.sessionId))
-
-  return run ? runChannels({ userId, sessionId: ctx.sessionId, streamId: run.streamId }) : []
 }
 
 const browserTool = (channels: typeof turnChannels, fill?: string): DeviceTool => ({
@@ -200,7 +190,10 @@ export function createLocalBrowserHandler(
   }
 }
 
-export const localBrowserToolModule: PreviewToolModule = {
-  definitions: [definition],
-  handlers: (ctx) => ({ local_browser: createLocalBrowserHandler(ctx) }),
-}
+export const localBrowserToolModule: PreviewToolModule = approvedFirst(
+  {
+    definitions: [definition],
+    handlers: (ctx) => ({ local_browser: createLocalBrowserHandler(ctx) }),
+  },
+  ['local_browser'],
+)

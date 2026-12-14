@@ -20,7 +20,7 @@ const record = (userId: string) => ({
 })
 
 useIdentity({
-  getNuphosUserById: async (id: string) =>
+  getNuphosUserForCredential: async (id: string) =>
     ({ id, email: id === 'temp' ? 'ana@mailinator.com' : 'ana@gmail.com' }) as never,
 })
 useOauthStore({
