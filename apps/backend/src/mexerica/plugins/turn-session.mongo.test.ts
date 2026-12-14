@@ -7,6 +7,8 @@ import { config } from '@/config'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
+import { settleOwnerRequest } from '../owner-typed'
+
 import { mongoStore, pluginReads } from './store'
 import { permissionAfterPluginRead } from './turn-guard'
 
@@ -123,7 +125,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         updatedAt: new Date(),
       } as never)
       expect((await wakeup(bot)).asked).toBe(true)
-      // The owner's next message ends it.
+      // A message stored as the owner's, whatever way it came in, does not lift it either.
       await agentMessages().insertOne({
         sessionId: bot,
         userId: owner,
@@ -135,6 +137,28 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         createdAt: new Date(Date.now() + 2000),
         updatedAt: new Date(),
       } as never)
+      expect((await wakeup(bot)).asked).toBe(true)
+      // The owner's next request, typed alone from the signed-in app, ends it.
+      await agentConversations().updateOne(
+        { sessionId: bot },
+        {
+          $set: {
+            'claudeCodePreviewContext.activeTurnKey': 'typed-turn',
+            'claudeCodePreviewContext.ownerRequestId': 'typed-message',
+          },
+        },
+      )
+      await settleOwnerRequest({ sessionId: bot, teamId, turnKey: 'typed-turn' }, 1)
+      expect((await wakeup(bot)).asked).toBe(true)
+      await agentConversations().updateOne(
+        { sessionId: bot },
+        { $set: { 'claudeCodePreviewContext.ownerRequestId': 'typed-message' } },
+      )
+      await settleOwnerRequest(
+        { sessionId: bot, teamId, turnKey: 'typed-turn' },
+        0,
+        new Date(Date.now() + 3000),
+      )
       expect((await wakeup(bot)).asked).toBe(false)
     })
   },

@@ -13,6 +13,8 @@ import type { Context, MiddlewareHandler } from 'hono'
 type AgentCaller = Pick<Context<{ Variables: AuthVariables }>, 'get'>
 
 export { isBerga } from './marker'
+// Beside the other check of who is calling, for the chat route.
+export { withSessionProof } from '../owner-typed'
 
 /** An agent's run token or a Bot's agent token, rather than a person. */
 export function isAgentCaller(c: AgentCaller): boolean {

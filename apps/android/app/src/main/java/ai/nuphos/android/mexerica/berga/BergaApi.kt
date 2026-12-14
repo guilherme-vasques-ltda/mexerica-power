@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 interface BergaSource {
     suspend fun supported(): Boolean
     suspend fun waiting(): BergaWaiting
+    suspend fun change(request: BergaRequest, action: BergaAction): Boolean
     /** The person's private Berga conversation, made on the first open. */
     suspend fun openChat(locale: String): String
     suspend fun answer(proposalId: String, accept: Boolean): String?
@@ -21,16 +22,30 @@ class BergaApi(
     constructor(token: String, teamId: String) : this(teamId, { method, path, body -> AgentChatApi.send(method, path, token, body = body) })
 
     private val base get() = "teams/${java.net.URLEncoder.encode(teamId, "UTF-8")}/berga"
+    private var allowPause = false
 
     private suspend fun json(method: String, path: String, body: JsonValue? = null): JsonValue? =
         http(method, "$base/$path", body).let { if (it.isBlank()) null else JsonValue.parse(it) }
 
     /** Any failure, a 404 from an older server included, hides Berga. */
     override suspend fun supported(): Boolean = try {
-        BergaContract.supported(json("GET", "capabilities"))
+        val reply = json("GET", "capabilities")
+        val enabled = BergaContract.supported(reply)
+        allowPause = enabled && reply?.get("requestPause")?.numberValue == 1.0
+        enabled
     } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
 
-    override suspend fun waiting(): BergaWaiting = BergaContract.parseTower(json("GET", "tower"))
+    override suspend fun waiting(): BergaWaiting = BergaContract.parseTower(json("GET", "tower"), allowPause)
+
+    override suspend fun change(request: BergaRequest, action: BergaAction): Boolean {
+        require(allowPause && BergaContract.validId(request.id) && request.allows(action))
+        val body = if (action == BergaAction.Stop) JsonValue.obj()
+            else JsonValue.obj("expectedRevision" to JsonValue.Number(request.revision.toDouble()))
+        val response = requireNotNull(json("POST", "requests/${request.id}/${action.path}", body))
+        require(response["id"]?.stringValue == request.id)
+        val state = response[if (action == BergaAction.Stop) "status" else "state"]?.stringValue
+        return requireNotNull(state) != "no_slot"
+    }
 
     override suspend fun openChat(locale: String): String =
         BergaContract.parseChat(json("POST", "chat", JsonValue.obj("locale" to JsonValue.Str(locale.take(35)))))

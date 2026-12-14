@@ -1,0 +1,90 @@
+import { agentConversations } from '@/lib/agent/db/shared'
+
+/**
+ * What counts as the owner's own typed request. Authority comes only from what the server itself
+ * authenticated: a send from a signed-in app, by the conversation's owner, alone in its turn. A
+ * message that reached the conversation any other way (said in a live call, sent through MCP,
+ * left in the queue) is stored as the person's, but is never that: joined to a typed send it takes
+ * the turn's stamp away, and it never counts as the owner writing again.
+ */
+
+type Typed = { ownerTypedAt?: Date }
+
+/**
+ * Settles a turn once its queue was taken, before the runtime gets a prompt. A turn that took
+ * anything from the queue is not only what its owner typed: it loses the stamp of the owner's own
+ * request. A turn that kept the stamp records that the owner wrote, now.
+ */
+export async function settleOwnerRequest(
+  turn: { sessionId: string; teamId: string; turnKey: string },
+  joined: number,
+  now = new Date(),
+) {
+  const active = {
+    sessionId: turn.sessionId,
+    teamId: turn.teamId,
+    'claudeCodePreviewContext.activeTurnKey': turn.turnKey,
+  }
+
+  if (joined > 0)
+    await agentConversations().updateOne(active, {
+      $unset: { 'claudeCodePreviewContext.ownerRequestId': '' },
+    })
+  else
+    await agentConversations().updateOne(
+      { ...active, 'claudeCodePreviewContext.ownerRequestId': { $exists: true } },
+      { $set: { ownerTypedAt: now } as Typed },
+    )
+}
+
+/** Whether the owner typed a request of their own in this conversation after `at`. */
+export async function ownerTypedSince(sessionId: string, at: Date): Promise<boolean> {
+  const doc = (await agentConversations().findOne(
+    { sessionId },
+    { projection: { ownerTypedAt: 1 } },
+  )) as Typed | null
+
+  return doc?.ownerTypedAt instanceof Date && doc.ownerTypedAt > at
+}
+
+/**
+ * Text put into a running turn by anything but the owner's signed-in app (a token without an app
+ * session) is not typed by the owner: the turn it joins loses the stamp before it gets the text.
+ */
+export async function insertedUnsigned(sessionId: string) {
+  let conversations
+
+  try {
+    conversations = agentConversations()
+  } catch {
+    // No database yet: no turn holds a stamp either.
+    return
+  }
+  await conversations.updateOne(
+    { sessionId },
+    { $unset: { 'claudeCodePreviewContext.ownerRequestId': '' } },
+  )
+}
+
+type Request = { get: (key: 'sessionId' | 'cliToken' | 'agentRun') => unknown }
+
+/** Whether a request comes from a signed-in app, not from a CLI token, an agent token or a run. */
+export const fromSignedInApp = (c: Request) =>
+  Boolean(c.get('sessionId')) && !c.get('cliToken') && !c.get('agentRun')
+
+/**
+ * The proof a waiting send carries that it came from a signed-in app: recorded by the server when
+ * the send is taken, never read from the client. A waiting message without it (one queued before
+ * this proof existed, or sent with a token) is of uncertain origin.
+ */
+export const withSessionProof = <T extends object>(
+  c: Request,
+  context: T,
+): T & { signedIn?: true } => (fromSignedInApp(c) ? { ...context, signedIn: true } : context)
+
+/**
+ * Whether text going into a running turn leaves its stamp in place: typed now in the signed-in app
+ * and, when it is a waiting message pushed in, one that carries its own proof.
+ */
+export const keepsOwnerRequest = (c: Request, waiting: { chat?: { signedIn?: true } } | null) =>
+  fromSignedInApp(c) && (!waiting || waiting.chat?.signedIn === true)

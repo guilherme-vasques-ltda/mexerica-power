@@ -1,0 +1,190 @@
+// Approving or removing a Vault device takes another enrolled device of the person, and removing
+// one ends only its own sign-in session (MEP-539). Off unless MEXERICA_VAULT_APPROVAL_V2: with it
+// off the server keeps its earlier behavior. A device is tied to a session in two ways only: the
+// session that added it, or one that proves it holds the device's key (`proveDevice`).
+import { ObjectId } from 'mongodb'
+
+import { bool } from '@/config/env'
+import { recheckTunnels } from '@/lib/agent/devices/local-runtime/recheck'
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+import { userSessions } from '@/lib/identity/sessions'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
+
+import type { ClientSession, Collection } from 'mongodb'
+
+export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false)
+
+/** The device as these checks need it: its id, state, key and the session tied to it. */
+export type DeviceTie = { _id: string; state: string; publicKey: string; sessionId?: string }
+
+type DeviceDoc = DeviceTie & {
+  userId: string
+  name: string
+  createdAt: Date
+  enrolledAt?: Date
+  computer?: { userId: string; deviceId: string }
+  desktop?: true
+}
+
+/** Who asks, as the routes pass it: their session, and the device a removal took out. */
+export type Caller = {
+  sessionId?: string
+  removed?: DeviceTie
+  /** The removed device's session, deleted in the removal's own transaction. */
+  sessionEnded?: boolean
+}
+
+export const devices = (): Collection<DeviceDoc> => db().collection('vault_devices')
+
+/** An enrolled device of this person, other than `target`, tied to the calling session. */
+async function enrolledHere(userId: string, sessionId: string | undefined, target: DeviceTie) {
+  if (!sessionId || target.sessionId === sessionId) return false
+
+  return !!(await devices().findOne({
+    userId,
+    state: 'enrolled',
+    sessionId,
+    _id: { $ne: target._id },
+  }))
+}
+
+const notAllowed = () =>
+  new AppError(403, 'vault_approver_required', 'Do this from another device already in your Vault')
+
+/** Approving takes another enrolled device; the pending device's own session never approves it. */
+export async function assertApprover(
+  userId: string,
+  sessionId: string | undefined,
+  target: DeviceTie,
+) {
+  if (approvalEnabled() && !(await enrolledHere(userId, sessionId, target))) throw notAllowed()
+}
+
+/**
+ * Removing takes another enrolled device, or the device itself (its own session). The last
+ * enrolled device is never removed: a vault with none would take anyone's next device as its first.
+ */
+export async function assertRemover(
+  userId: string,
+  sessionId: string | undefined,
+  target: DeviceTie,
+  enrolledCount: number,
+) {
+  if (!approvalEnabled()) return
+  const itself = !!target.sessionId && target.sessionId === sessionId
+
+  if (!itself && !(await enrolledHere(userId, sessionId, target))) throw notAllowed()
+  if (target.state === 'enrolled' && enrolledCount <= 1)
+    throw new AppError(
+      409,
+      'vault_last_enrolled',
+      'This is the last device in your Vault; it stays',
+    )
+}
+
+/**
+ * Inside the removal's transaction: deletes the one session tied to the removed device, never the
+ * caller's and never any other, so the device and its session go together or not at all.
+ */
+async function endTiedSession(
+  userId: string,
+  removed: DeviceTie,
+  callerSession: string | undefined,
+  session: ClientSession,
+) {
+  if (
+    !removed.sessionId ||
+    removed.sessionId === callerSession ||
+    !ObjectId.isValid(removed.sessionId)
+  )
+    return false
+  const ended = await userSessions().deleteOne(
+    { _id: new ObjectId(removed.sessionId), userId },
+    { session },
+  )
+
+  return ended.deletedCount === 1
+}
+
+/** The session that added a device is tied to it; another session adding the same key never moves it. */
+export async function tieAddedDevice(
+  userId: string,
+  deviceId: string,
+  sessionId: string | undefined,
+) {
+  if (sessionId)
+    await devices().updateOne(
+      { _id: deviceId, userId, sessionId: { $exists: false } },
+      { $set: { sessionId } },
+    )
+}
+
+/** The device to approve, checked first (`assertApprover`); null when it is not there. */
+export async function approvable(userId: string, deviceId: string, caller: Caller | undefined) {
+  const device = await devices().findOne({ _id: deviceId, userId })
+
+  if (device) await assertApprover(userId, caller?.sessionId, device)
+
+  return device
+}
+
+/**
+ * Deletes the device inside the removal's transaction, once the removal checks pass
+ * (`assertRemover`), and keeps it on `caller` for `afterRemoval`. Nothing deleted when absent.
+ */
+export async function removeChecked(
+  userId: string,
+  deviceId: string,
+  caller: Caller | undefined,
+  session: ClientSession,
+) {
+  const target = await devices().findOne({ _id: deviceId, userId }, { session })
+
+  if (!target) return { deletedCount: 0 }
+  const enrolledCount = await devices().countDocuments({ userId, state: 'enrolled' }, { session })
+
+  await assertRemover(userId, caller?.sessionId, target, enrolledCount)
+  const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
+
+  if (caller && removed.deletedCount === 1) {
+    caller.removed = target
+    if (approvalEnabled())
+      caller.sessionEnded = await endTiedSession(userId, target, caller.sessionId, session)
+  }
+
+  return removed
+}
+
+/**
+ * What the removal answers, after its commit: nothing with the switch off, else whether the
+ * device's session was ended with it. Its tunnels close here; failing that, the session is
+ * already gone, and they close at the next recheck.
+ */
+export async function afterRemoval(userId: string, caller: Caller) {
+  if (!approvalEnabled() || !caller.removed) return {}
+  const id = caller.removed.sessionId
+
+  if (caller.sessionEnded && id)
+    await Promise.all([closeSessionTunnels(userId, [id]), recheckTunnels(userId)]).catch(() => null)
+
+  return { sessionEnded: caller.sessionEnded === true }
+}
+
+/**
+ * Whether a device added now may be the vault's first, enrolled on its own: only an account that
+ * never had a vault (no item, no entry). Another starts over only by the restart (RC4).
+ */
+export async function firstAllowed(userId: string) {
+  if (!approvalEnabled()) return true
+  const [item, entry] = await Promise.all([
+    db()
+      .collection('vault_items')
+      .findOne({ userId }, { projection: { _id: 1 } }),
+    db()
+      .collection('mexerica_vault_entries')
+      .findOne({ userId }, { projection: { _id: 1 } }),
+  ])
+
+  return !item && !entry
+}

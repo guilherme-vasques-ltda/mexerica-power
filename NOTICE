@@ -1566,6 +1566,12 @@ Modified paths for locking new Vault keys only for devices confirmed on this pho
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - apps/ios/nuphos-iosTests/VaultStoreTests.swift
 
+Modified paths for approving and removing Vault devices from another enrolled device:
+
+- apps/backend/src/lib/vault.ts
+- apps/backend/src/models/indexes.ts
+- apps/backend/src/routes/vault.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
