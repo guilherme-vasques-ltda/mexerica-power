@@ -161,6 +161,21 @@ describe.skipIf(!mongoEnabled)('sealed "só eu" notes in Mongo', () => {
       deleted: expect.any(Number),
     })
     expect(await entries().findOne({ _id: old.id })).toBeNull()
+    // The deletion leaves a trace without content: when, which key and how many.
+    const trace = (await keyEpochs().findOne({ _id: `${team}:${ana}` }))?.deletions?.at(-1)
+
+    expect(trace).toMatchObject({ keyId: state.keyId ?? K1, count: expect.any(Number) })
+    expect(trace?.at).toBeInstanceOf(Date)
+    expect(Object.keys(trace ?? {}).sort((x, y) => x.localeCompare(y))).toEqual([
+      'at',
+      'count',
+      'keyId',
+    ])
+    // Deleting a key no note uses leaves no trace.
+    const traces = (await keyEpochs().findOne({ _id: `${team}:${ana}` }))?.deletions?.length
+
+    expect(await deleteSealedByKey(me, 'key-never-used')).toEqual({ deleted: 0 })
+    expect((await keyEpochs().findOne({ _id: `${team}:${ana}` }))?.deletions?.length).toBe(traces)
     const kept = await createSealed(store, me, loja._id, sealed('key-three-03'))
 
     await deleteSealed(me, kept.id)

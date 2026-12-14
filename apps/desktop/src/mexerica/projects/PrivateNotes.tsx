@@ -69,15 +69,22 @@ export function PrivateNotes({
       <p className="text-[12px] text-secondary">
         {t(
           'Notes marked "Only me" are encrypted on your devices: only you read them, and the server keeps them encrypted. If every device in your vault is lost, they cannot be recovered.',
+        )}{' '}
+        {t(
+          'Signing out keeps their key on this computer; removing this computer from your vault deletes it.',
         )}
       </p>
       {notice && <p className="text-[12px] text-warning">{notice}</p>}
-      {data?.key === 'unverified' && code && (
+      {(data?.key === 'unverified' || data?.key === 'restarted') && code && (
         <div className="space-y-1.5 rounded-lg border border-line-control p-2.5 text-[12px]">
           <p className="text-secondary">
-            {t(
-              'Before this computer reads your private notes, compare this code with the notes key code on a device that already reads them.',
-            )}
+            {data.key === 'restarted'
+              ? t(
+                  'Your private notes started over on another of your devices, and the notes from before are gone. Compare this code with the notes key code on that device.',
+                )
+              : t(
+                  'Before this computer reads your private notes, compare this code with the notes key code on a device that already reads them.',
+                )}
           </p>
           <p className="text-warning">
             {t(
