@@ -8,6 +8,8 @@ import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
 import { agentTriggers, generateWebhookSecret } from '../trigger-db'
@@ -45,6 +47,9 @@ export async function createTrigger(
   // Keep the role check at the service boundary so HTTP, Agent tools, and
   // automation cannot disagree about who may create a team Trigger.
   await assertCanCreateTrigger(ctx)
+  const agentDraft = isAgentCaller(ctx)
+
+  input = draftForAgent(input, ctx)
 
   const name = input.name.trim().slice(0, 100)
 
@@ -127,6 +132,7 @@ export async function createTrigger(
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,
+      ...(agentDraft ? { lifecycle: 'draft' as const } : {}),
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),
       ...(input.expiresAt ? { expiresAt: input.expiresAt } : {}),

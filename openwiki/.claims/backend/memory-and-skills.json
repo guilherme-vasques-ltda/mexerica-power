@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:74e9cf90afbd283f755039b862c09ba04fa2e302511f78898ab78e8354f89920",
+  "pageVersion": "sha256:b37a8c7bfd8266e11384001007311ee3fffd77a9053a35231d910721e8082015",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -369,6 +369,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts",
           "version": "repo-file-v1:sha256:a9286c47735560c05007f29863f1b0e2a145c1b2171fb0cbe89fd4f26cf9868f"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9052fff88e2b433e96b564a353cb45a",
+      "statement": "Unattended turns may propose memory only. Bot tools cannot replace or delete owner-written or approved memories.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/unattended-guard.ts",
+          "version": "repo-file-v1:sha256:5b218f3632891921b88a438ad2fe4a0a39eb22b31d10e4568d16ca0497e7c41e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/memory-control/unattended-guard.test.ts",
+          "version": "repo-file-v1:sha256:f0ab5c704de33fac86f718a2a3cfdbc34a45b4adb8b2efa335340174a55d4c67"
         }
       ]
     }

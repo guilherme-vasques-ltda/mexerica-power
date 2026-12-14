@@ -1,11 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { buildOwnerIdentityLine } from '@/mexerica/memory-guidance'
+import { refuseOwnerLockedTarget } from '@/mexerica/memory-control/unattended-guard'
 
 import { playbookToItem } from './records-api'
-import { createMemoryRecord, getTeamMemory } from './store'
+import { agentMemories, createMemoryRecord, getTeamMemory } from './store'
 import { savePlaybook } from './store/publication'
 import { label, playbookInput, requireEditorAccess } from './tools-shared'
 
@@ -125,6 +127,18 @@ export function createSaveMemoryTool(deps: {
         }
       }),
     execute: async (input) => {
+      // What the owner wrote or approved is never replaced by a Bot (MEP-716).
+      const locked =
+        input.supersedes && ObjectId.isValid(input.supersedes)
+          ? refuseOwnerLockedTarget(
+              await agentMemories().findOne(
+                { _id: new ObjectId(input.supersedes), ownerUserId: userId },
+                { projection: { origin: 1 } },
+              ),
+            )
+          : null
+
+      if (locked) return locked
       if (input.scope === 'team') {
         if (!teamId) {
           return { ok: false, error: 'no team in this conversation — use scope "personal"' }

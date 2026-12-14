@@ -13,6 +13,10 @@ sources:
     resource: repo://apps/backend/src/index-app.ts
   - id: openwiki-source-78369e1a6b03f9e3861b48e2
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-7c9f476566def309c697869c
+    resource: repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts
+  - id: openwiki-source-ccb6a9bf7e9b99088db4dc2e
+    resource: repo://apps/backend/src/mexerica/berga/agent-queues.test.ts
   - id: openwiki-source-97d7dc3d09a88319801cb00c
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
   - id: openwiki-source-515a8735f89a6b364e936ec1
@@ -71,6 +75,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
   - id: openwiki-source-adb038859565fbb78a246d4c
     resource: repo://apps/backend/src/mexerica/berga/routes.ts
+  - id: openwiki-source-5c4e8d71471a2e1766ced4f2
+    resource: repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
     resource: repo://apps/backend/src/mexerica/drive/access.ts
   - id: openwiki-source-59d66e6315250f88e44a91b6
@@ -300,6 +306,15 @@ an audit trail for reads. Do not infer management access from ordinary team memb
 The chat title and sender display **Berga**. At startup the backend uses the
 identity index to rename only Berga chats with the former all-caps title.
 Unrelated chats with the same title are left alone.
+
+### Berga queues and interrupted work
+
+`berga_overview` reads the person's Bot queues for the current team in one
+query. It counts waiting, running and needs-attention steps, including zero
+counts for idle Bots. An unexpected run failure marks the step failed rather
+than leaving it in progress. The request stays open for recovery until its
+deadline. Restarting the Task puts the step back in progress. Cancellation,
+pause and stop are not crashes.
 
 ### Pausing Berga dispatch
 

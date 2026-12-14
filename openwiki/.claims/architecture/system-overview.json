@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c974de49e6a5c53d0348f926d535843ab9e8f49ed23a3217f9c7750f5d7a5251",
+  "pageVersion": "sha256:d4b4a047bf7ffe6a4deb78731e971f406bce79199a146e58932160b95504ee4b",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:1f5fdfde95aa13902ead73101fde2d0ea5c27cf7cbdb9f11d913d42d7449d2d6"
+          "version": "repo-file-v1:sha256:e6977963ec2f6d097033ff3c381448d0ab2e58db1ecde4292a81ffea04772bc7"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:06a2cd49ae75149cfcfafa0b1a196d4046471f00e39d7e2ff71c3a639a041d43"
+          "version": "repo-file-v1:sha256:f4e9e5beda56b75cbef28d3612842a87fb66071786a16bfef88f309dd479aeb8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -392,7 +392,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
-          "version": "repo-file-v1:sha256:d9a0b2f9ba2b19e4257ee139aae7764ce38f5cd676eb5d539f4c835935684585"
+          "version": "repo-file-v1:sha256:85665eeffdea8a18a7cc62d1d58ff98c491330627917bf39c4e4aca91a0751c9"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
@@ -449,10 +449,28 @@
           "version": "repo-lines-v1:sha256:e73d09b78a0fb5cf14f2e4e9b5d897ee6475c6cd7888e582275cf18f649516d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjRkNWI4YzA1YzYyNzgzMDQ1M2UyNTRiYTcxZDEzN2U3Zjk1ZWZjZDlmMDljMjZlYmJjOWFmNmRlNjgyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MjYwODY5ZTdhOGUyYTc3MGEwM2IyZjVjYTYyMDg5OWZlNWI5ZTA0ZDMwMzhkNzJiY2E0ZDhlY2M0YzU3YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMjk5OWVkZjMzOGMzOTkwNDgwMGQzZWJkODcxYmFiODMwZWUzMjg4MTdiYjI5Mzk0OTRiMjQxNDkwZjcyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ODkxNWZiMjAxODNlOTE2ZDM2Njk0MWUyYzE1NTM4OGQ2NWVlMGYxMDg1NWZjMjI2YTJiM2NiNmYzMjg1ZGQifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c05c0a213bb452ab127f2807f6033098",
+      "statement": "Berga reads all owned Bot queues together and reports failed steps separately from pause and cancellation. Resuming the task restores progress.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/agent-queues.test.ts",
+          "version": "repo-file-v1:sha256:bf7d1016ed7132179e7222a6b46d23f420d0311e5dc14ebbe6760b899cfdb3d2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/run-crash.mongo.test.ts",
+          "version": "repo-file-v1:sha256:15f9143d7ece554f8ca82f2f3ed25a81f4f5d0b94e1d44940bf906f43224b80f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/agent-queues-tool.test.ts",
+          "version": "repo-file-v1:sha256:385981a84683f1dbd1593544b4e31b6f55d7904765f8b8eac3782e5c27701dee"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T23:31:55.795Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }
