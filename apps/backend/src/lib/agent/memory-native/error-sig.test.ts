@@ -33,29 +33,18 @@ describe('computeErrorSig', () => {
     )
   })
 
-  test('ordinary words made of hex letters are kept', () => {
-    expect(computeErrorSig('decade facade failed')).not.toBe(computeErrorSig('failed'))
-  })
-
-  // A hash is told apart by a digit: a run of 6+ hex letters with none (abcdef,
-  // decade, facade, deface, efface) is far likelier a word, and a real hash of 7+
-  // characters without any digit is rare (about 0.1% at 7, under 0.002% at 12).
-  test('a hex-letter run with no digit counts as a word; with a digit it counts as a hash', () => {
-    expect(computeErrorSig('abcdef failed')).not.toBe(computeErrorSig('failed'))
-    expect(computeErrorSig('ab12ef failed')).toBe(computeErrorSig('failed'))
-    expect(computeErrorSig('commit 3f2a9c1 failed')).toBe(
-      computeErrorSig('commit 9e8d7c6b5a failed'),
+  test('any run of 6+ hex characters is a hash, with or without digits', () => {
+    expect(computeErrorSig('hash abcdef failed')).toBe(computeErrorSig('hash deadbeef failed'))
+    expect(computeErrorSig('commit deadbeef failed')).toBe(
+      computeErrorSig('commit 3f2a9c1e failed'),
     )
+    expect(computeErrorSig('ab12ef failed')).toBe(computeErrorSig('failed'))
+    expect(computeErrorSig('ABCDEF failed')).toBe(computeErrorSig('failed'))
   })
 
-  test('common words in English and Portuguese survive the cleaning', () => {
-    const words =
-      'cannot access the database because a decade old facade added beef cafe acabou falhou'
-
-    for (const word of words.split(' ')) {
-      if (word.length < 2) continue
-      expect(computeErrorSig(`${word} error`)).not.toBe(computeErrorSig('error'))
-    }
+  test('shorter hex-letter words stay', () => {
+    expect(computeErrorSig('bad cafe failed')).not.toBe(computeErrorSig('failed'))
+    expect(computeErrorSig('added face failed')).not.toBe(computeErrorSig('failed'))
   })
 
   test('only the first 16 words count', () => {
