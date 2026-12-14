@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-f4ac93cf06841c3f2750c93b
+    resource: repo://apps/backend/src/lib/agent/decision-answer.test.ts
   - id: openwiki-source-f55cc782ceddd0cce4b86f1c
     resource: repo://apps/backend/src/lib/mcp/declaration-budget.ts
   - id: openwiki-source-2b2a90ef198b7a9176853854
@@ -17,12 +19,16 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/session-servers.ts
   - id: openwiki-source-670e8031318a0098d64afee2
     resource: repo://apps/backend/src/lib/mcp/team-servers.ts
+  - id: openwiki-source-d2a94b9aed3dba2ae82594b4
+    resource: repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
     resource: repo://apps/backend/src/routes/oauth/token.ts
+  - id: openwiki-source-0325d3cf9e4b31f54725cc91
+    resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
   - id: openwiki-source-0125c12997adc8df7b86bc75
     resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
   - id: openwiki-source-e31c4783cf19b9f14adc2a19
@@ -98,6 +104,12 @@ URLs with embedded credentials, query strings or fragments, and accepts
 up to ten optional headers. Header names must be unique regardless of case.
 An existing saved value can be retained without typing it again. The server
 still decides whether a private destination is allowed.
+
+The [iPhone connection card](../clients/ios.md#mcp-connection-card) also
+validates the form before submission. When a conversation resumes, the
+answered card keeps its status in history. A saved selection does not prove
+access: Desktop distinguishes an unverified selection from a verified
+connection. The Bot's resume instruction is not posted to the private chat.
 
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
 `routes/team-mcp-servers.ts`, collection `team_mcp_servers`):
