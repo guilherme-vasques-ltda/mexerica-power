@@ -96,7 +96,7 @@ test('a clean computer without OpenCode never says Mexerica AI is ready, and say
   local = computer({ installed: false })
   await show()
   assert.ok(!card()?.textContent.includes('Ready with your account'))
-  assert.ok(card()?.textContent.includes('Needs OpenCode on this computer'))
+  assert.ok(card()?.textContent.includes('Needs OpenCode'))
   await click(card())
   assert.ok(
     body.textContent.includes(

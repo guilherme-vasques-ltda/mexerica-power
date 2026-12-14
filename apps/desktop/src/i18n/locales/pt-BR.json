@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "Precisa da sua resposta · {count}",
   "Needs your input: {q}": "Precisa da sua resposta: {q}",
   "Needs your reply": "Precisa da sua resposta",
-  "Needs {name} on this computer": "Precisa do {name} neste computador",
+  "Needs {name}": "Precisa do {name}",
   "Network": "Rede",
   "Network ACL": "ACL de rede",
   "Network ACLs": "ACLs de rede",

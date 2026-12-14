@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "需要你的回复 · {count}",
   "Needs your input: {q}": "需要你回复：{q}",
   "Needs your reply": "需要你回复",
-  "Needs {name} on this computer": "此电脑需要 {name}",
+  "Needs {name}": "需要 {name}",
   "Network": "网络",
   "Network ACL": "网络 ACL",
   "Network ACLs": "网络 ACL",

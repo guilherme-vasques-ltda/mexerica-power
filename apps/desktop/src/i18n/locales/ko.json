@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "입력이 필요합니다 · {count}",
   "Needs your input: {q}": "입력이 필요합니다: {q}",
   "Needs your reply": "답변이 필요함",
-  "Needs {name} on this computer": "이 컴퓨터에 {name}이(가) 필요합니다",
+  "Needs {name}": "{name} 필요",
   "Network": "네트워크",
   "Network ACL": "네트워크 ACL",
   "Network ACLs": "네트워크 ACL",

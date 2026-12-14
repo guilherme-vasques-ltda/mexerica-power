@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "Perlu masukan Anda · {count}",
   "Needs your input: {q}": "Perlu masukan Anda: {q}",
   "Needs your reply": "Perlu balasan Anda",
-  "Needs {name} on this computer": "Perlu {name} di komputer ini",
+  "Needs {name}": "Perlu {name}",
   "Network": "Jaringan",
   "Network ACL": "ACL jaringan",
   "Network ACLs": "ACL Jaringan",

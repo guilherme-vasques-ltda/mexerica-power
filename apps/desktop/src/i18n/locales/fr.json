@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "En attente de votre réponse · {count}",
   "Needs your input: {q}": "En attente de votre réponse : {q}",
   "Needs your reply": "Attend votre réponse",
-  "Needs {name} on this computer": "Nécessite {name} sur cet ordinateur",
+  "Needs {name}": "Nécessite {name}",
   "Network": "Réseau",
   "Network ACL": "ACL réseau",
   "Network ACLs": "ACL réseau",

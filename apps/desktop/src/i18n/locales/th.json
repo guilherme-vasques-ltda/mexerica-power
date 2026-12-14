@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "ต้องการคำตอบจากคุณ · {count}",
   "Needs your input: {q}": "ต้องการคำตอบจากคุณ: {q}",
   "Needs your reply": "รอการตอบของคุณ",
-  "Needs {name} on this computer": "ต้องมี {name} บนคอมพิวเตอร์เครื่องนี้",
+  "Needs {name}": "ต้องมี {name}",
   "Network": "เครือข่าย",
   "Network ACL": "ACL เครือข่าย",
   "Network ACLs": "Network ACL",

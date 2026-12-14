@@ -3897,7 +3897,7 @@
   "Needs your input · {count}": "入力が必要です · {count}",
   "Needs your input: {q}": "入力が必要です：{q}",
   "Needs your reply": "返信が必要",
-  "Needs {name} on this computer": "このコンピューターに {name} が必要です",
+  "Needs {name}": "{name} が必要",
   "Network": "ネットワーク",
   "Network ACL": "ネットワーク ACL",
   "Network ACLs": "ネットワーク ACL",
