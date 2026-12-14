@@ -33,6 +33,7 @@ export const ARTIFACT_POLICY = [
   "frame-src 'none'",
   "form-action 'none'",
   "base-uri 'none'",
+  "require-trusted-types-for 'script'",
 ].join('; ')
 
 const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked'] as const
@@ -55,10 +56,22 @@ export type ArtifactClick = {
   declared: boolean
 }
 
+/**
+ * Under `require-trusted-types-for 'script'`, the page's own script works as
+ * before (this default policy passes HTML, scripts and script URLs through),
+ * but a `javascript:` URL is refused. That is the only way a page could run
+ * script in a frame it creates before the window's preload has taken WebRTC
+ * away there (electron/preload-parts/subframe-lock.ts).
+ */
+export const TRUSTED_TYPES_DEFAULT =
+  "try{trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s}," +
+  'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}'
+
 /** Error, key and click reporting every sandboxed page runs first; ends with `<base target="_blank">`. */
 export function artifactBootstrap(channel: string): string {
   // Kept ES5 and self-contained: it runs before any of the artifact's own code.
   const script = `(function(){
+${TRUSTED_TYPES_DEFAULT}
 var channel=${JSON.stringify(channel)};
 function send(message){try{parent.postMessage({nuphosArtifact:channel,type:'error',message:String(message).slice(0,2000)},'*')}catch(e){}}
 window.addEventListener('error',function(event){

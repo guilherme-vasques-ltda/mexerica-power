@@ -8,6 +8,7 @@ import {
   ARTIFACT_FRAME_SANDBOX,
   ARTIFACT_POLICY,
   ARTIFACT_THUMBNAIL_SANDBOX,
+  TRUSTED_TYPES_DEFAULT,
   artifactSrcDoc,
   parseArtifactClick,
   readArtifactFrameMessage,
@@ -149,7 +150,8 @@ test('the live policy is the downloaded file’s, plus the CDNs for libraries, s
   const live = directives(ARTIFACT_POLICY)
   const offline = directives(EXPORT_POLICY)
 
-  assert.deepEqual([...live.keys()], [...offline.keys()])
+  assert.deepEqual([...live.keys()], [...offline.keys(), 'require-trusted-types-for'])
+  assert.deepEqual(live.get('require-trusted-types-for'), ["'script'"])
   for (const [name, values] of offline) {
     const extra = ['script-src', 'style-src', 'font-src'].includes(name) ? SANDBOX_CDNS : []
 
@@ -205,4 +207,17 @@ test('a blocked load is read as its own message', () => {
     readArtifactFrameMessage({ nuphosArtifact: 'c', type: 'navigate', message: 'x' }, 'c'),
     null,
   )
+})
+
+test('page script keeps working under Trusted Types, but a javascript: URL does not run', () => {
+  const doc = artifactSrcDoc('<p>x</p>', 'c')
+
+  assert.ok(doc.includes(TRUSTED_TYPES_DEFAULT))
+  assert.ok(doc.indexOf(TRUSTED_TYPES_DEFAULT) < doc.indexOf('<p>x</p>'))
+  for (const rule of [
+    'createHTML:function(s){return s}',
+    'createScriptURL:function(s){return s}',
+    'createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}',
+  ])
+    assert.ok(TRUSTED_TYPES_DEFAULT.includes(rule), rule)
 })
