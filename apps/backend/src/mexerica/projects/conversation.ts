@@ -1,18 +1,23 @@
 // A task or Bot inside a project (MEP-500). A task gets its project with its first message and
 // keeps it; a Bot's owner may move it into a project, or out, at any time.
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { isFirstTurn } from '@/routes/agent/chat-permission-mode'
 
 import { canSeeProject } from './access'
+import { placeNewTaskInGroup } from './area'
 import { PROJECT_ID } from './schema'
 import { mongoProjectStore } from './store'
 
 import type { ProjectStore } from './store'
 import type { AgentChatBody } from '@/routes/agent/types'
 
-type Sent = Pick<AgentChatBody, 'mexericaProjectId' | 'resume' | 'messages' | 'baseIndex'>
+type Sent = Pick<
+  AgentChatBody,
+  'mexericaProjectId' | 'mexericaProjectGroupId' | 'resume' | 'messages' | 'baseIndex'
+>
 type NewTask = { sessionId: string; teamId: string; userId: string; actor: string }
 
 /**
@@ -39,7 +44,16 @@ export async function placeNewTask(
       { $set: { mexericaProjectId: projectId } },
     )
 
-    return placed.modifiedCount > 0
+    if (placed.modifiedCount === 0) return false
+    // Never fails the turn: a group gone or not theirs leaves the task in "Soltas".
+    if (config.projectsArea && body.mexericaProjectGroupId !== undefined)
+      await placeNewTaskInGroup(
+        { teamId, userId, projectId },
+        sessionId,
+        body.mexericaProjectGroupId,
+      )
+
+    return true
   } catch (error) {
     logEvent('warn', 'mexerica.projects.place_failed', {
       team_id: teamId,

@@ -29,6 +29,8 @@ export type AgentStartArgs = {
   workspace?: { kind: 'folder'; path: string }
   /** The team project a new task opens in (MEP-500). */
   mexericaProjectId?: string
+  /** The person's group in that project (Projects area); an older server ignores it. */
+  mexericaProjectGroupId?: string
 }
 
 export type AgentDecisionApi = {

@@ -3,6 +3,8 @@ import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 
+import { PROJECT_ID } from '../projects/schema'
+
 import type { Remote, Target, Provider } from './adapter'
 
 export const providers = ['capy', 'devin', 'cursor', 'paradev', 't3'] as const
@@ -79,6 +81,13 @@ export const operation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('projectOverview'), id: uuid }).strict(),
   z.object({ kind: z.literal('projectThread'), id: uuid, thread: threadId }).strict(),
   z.object({ kind: z.literal('disconnect'), id: uuid }).strict(),
+  z
+    .object({
+      kind: z.literal('linkProject'),
+      id: uuid,
+      projectId: z.string().regex(PROJECT_ID).nullable(),
+    })
+    .strict(),
   z.object({ kind: z.literal('revise'), ...version, steps: instructions }).strict(),
   z.object({ kind: z.literal('confirm'), ...version }).strict(),
   z.object({ kind: z.literal('cancel'), ...version }).strict(),
@@ -100,6 +109,8 @@ export type Destination = {
   actions: ('followUp' | 'stop')[]
   /** Bots that may read everything running in the project, not only their own tasks. */
   overview?: string[]
+  /** The person's Mexerica project this connection's work shows in (MEP-620). */
+  mexericaProjectId?: string
 }
 export type Connection = Destination & { version: string; permits?: Record<string, string> }
 export const permit = (connection: Connection, botId: string) =>
@@ -129,7 +140,7 @@ export type Snapshot = {
   plans: Plan[]
   providers: Provider[]
   /** What this server supports beyond the first version; an older app ignores it. */
-  features?: 'overview'[]
+  features?: ('overview' | 'projectLink')[]
   /** Providers whose whole project can be read (`overview`). */
   overviewProviders?: Provider[]
 }
@@ -185,6 +196,7 @@ export const publicDestination = ({
   grants,
   actions,
   overview,
+  mexericaProjectId,
 }: Connection): Destination => ({
   id,
   name,
@@ -193,6 +205,7 @@ export const publicDestination = ({
   grants,
   actions,
   ...(overview?.length ? { overview } : {}),
+  ...(mexericaProjectId ? { mexericaProjectId } : {}),
 })
 export const equalProject = (a: string, b: string) =>
   a.normalize().toLowerCase() === b.normalize().toLowerCase()
