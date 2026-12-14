@@ -6,5 +6,6 @@ pub mod lang;
 pub mod private;
 pub mod projects;
 pub mod transcription;
+pub mod vault_trust;
 #[cfg(target_os = "linux")]
 pub mod vps;

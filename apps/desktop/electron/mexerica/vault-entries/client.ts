@@ -5,6 +5,7 @@
 import { signedIn } from '../../account-request.ts'
 import { call } from '../../atlas/client.ts'
 import { devices, enrolledKey, fail } from '../../vault/vault.ts'
+import { confirmedFor } from '../vault-trust.ts'
 
 import { downloadFile, uploadFile, withExtension } from './files.ts'
 import { ENTRY_TYPES, ENTRY_VERSION, checkEntry } from './schema.ts'
@@ -28,6 +29,8 @@ export type EntryDeps = {
   call: typeof call
   userId: () => Promise<string>
   devices: typeof devices
+  /** The listed devices a new key may be wrapped for (MEP-658). */
+  confirmed: typeof confirmedFor
   mine: () => Promise<{ deviceId: string; privateKey: Buffer }>
   today: () => string
   newId: () => string
@@ -45,6 +48,7 @@ const liveDeps: EntryDeps = {
     return userId
   },
   devices,
+  confirmed: confirmedFor,
   mine: enrolledKey,
   today: () => new Date().toLocaleDateString('en-CA'),
   newId: () => crypto.randomUUID(),
@@ -203,12 +207,11 @@ export function createEntryClient(deps: Partial<EntryDeps> = {}) {
       const bound = { userId, id }
       const key = newEntryKey()
       const wanted = new Set([mine.deviceId, ...(at.deviceIds ?? [])])
-      const keys = known
-        .filter((device) => device.state === 'enrolled' && wanted.has(device.id))
-        .map((device) => ({
-          deviceId: device.id,
-          wrapped: wrapEntryKey(key, bound, Buffer.from(device.publicKey, 'base64')),
-        }))
+      const listed = known.filter((device) => device.state === 'enrolled' && wanted.has(device.id))
+      const keys = (await d.confirmed(listed, mine, `entry:${id}`)).map((device) => ({
+        deviceId: device.id,
+        wrapped: wrapEntryKey(key, bound, Buffer.from(device.publicKey, 'base64')),
+      }))
       const { entry } = checked
       // Padded with spaces to a fixed size, so it says nothing of the title's length.
       const json = Buffer.from(

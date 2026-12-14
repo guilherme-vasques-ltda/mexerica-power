@@ -5,6 +5,7 @@ import { beforeEach, mock, test } from 'node:test'
 import { generateDeviceKey } from '../../vault/crypto.ts'
 
 import { openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
+import { printOf, splitByTrust } from '../vault-trust.ts'
 
 type Key = { deviceId: string; wrapped: string }
 type Stored = {
@@ -88,9 +89,23 @@ const remote = (d: typeof laptop, state: 'enrolled' | 'pending' = 'enrolled') =>
   publicKey: d.publicKey.toString('base64'),
   state,
 })
+// This device's record of the devices the person confirmed on it, in memory (MEP-658).
+const trust = { prints: new Set<string>(), waiting: [] as string[] }
+const confirmed = async <D extends { id: string; publicKey: string }>(
+  listed: D[],
+  own: { deviceId: string; privateKey: Buffer },
+  ref: string,
+) => {
+  const { to, left } = splitByTrust(listed, own, trust.prints)
+
+  for (const device of left) trust.waiting.push(`${device.id} ${ref}`)
+
+  return to
+}
 const clientAs = (me: typeof laptop, userId = 'u1') =>
   createEntryClient({
     call: route as never,
+    confirmed,
     userId: async () => userId,
     devices: async () => [remote(laptop), remote(phone), remote(pending, 'pending')],
     mine: async () => ({ deviceId: me.id, privateKey: me.privateKey }),
@@ -107,6 +122,8 @@ const bank = {
 }
 
 beforeEach(() => {
+  trust.prints = new Set([laptop, phone].map((d) => printOf(d.publicKey.toString('base64'))))
+  trust.waiting = []
   server.entries.clear()
   server.calls = []
   server.capabilities = {}
@@ -156,6 +173,7 @@ function clientDeps() {
     call: route as never,
     userId: async () => 'u1',
     devices: async () => [remote(laptop)],
+    confirmed,
     mine: async () => ({ deviceId: laptop.id, privateKey: laptop.privateKey }),
     today: () => '2026-12-13',
   }
@@ -367,4 +385,75 @@ test('a document write lists its file id for the server to attach; other writes 
   assert.deepEqual(bodies[0]!.files, [file.object])
   assert.deepEqual(bodies[1]!.files, [])
   assert.ok(!JSON.stringify(bodies[0]).includes(file.key))
+})
+
+test('a new key goes only to devices confirmed here: one listed by the server alone waits', async () => {
+  const stranger = generateDeviceKey()
+  const swapped = generateDeviceKey()
+  const extra = {
+    id: randomUUID(),
+    name: 'd',
+    publicKey: stranger.publicKey.toString('base64'),
+    state: 'enrolled' as const,
+  }
+  const client = createEntryClient({
+    ...clientDeps(),
+    // The list says the phone holds another key, and adds a device nobody confirmed here.
+    devices: async () => [
+      remote(laptop),
+      { ...remote(phone), publicKey: swapped.publicKey.toString('base64') },
+      extra,
+    ],
+  })
+  const saved = await client.save(bank, { deviceIds: [phone.id, extra.id] })
+
+  assert.deepEqual(
+    server.entries.get(saved.id)!.keys.map((key) => key.deviceId),
+    [laptop.id],
+  )
+  assert.deepEqual(
+    trust.waiting.sort(),
+    [`${extra.id} entry:${saved.id}`, `${phone.id} entry:${saved.id}`].sort(),
+  )
+})
+
+test('sealing again never adds a device the server put in the entry', async () => {
+  const saved = await clientAs(laptop).save(bank, { deviceIds: [phone.id] })
+  const stranger = generateDeviceKey()
+  const extra = {
+    id: randomUUID(),
+    name: 'd',
+    publicKey: stranger.publicKey.toString('base64'),
+    state: 'enrolled' as const,
+  }
+  const before = server.entries.get(saved.id)!
+
+  server.entries.set(saved.id, {
+    ...before,
+    keys: [...before.keys, { deviceId: extra.id, wrapped: 'x' }],
+    rekey: true,
+  })
+  const client = createEntryClient({
+    ...clientDeps(),
+    devices: async () => [remote(laptop), remote(phone), extra],
+  })
+
+  assert.equal(await client.rotateLeft(), 1)
+  assert.deepEqual(
+    server.entries.get(saved.id)!.keys.map((key) => key.deviceId),
+    [laptop.id, phone.id],
+  )
+  assert.deepEqual(trust.waiting, [`${extra.id} entry:${saved.id}`])
+})
+
+test('a list that gives this device a key it does not hold is refused', async () => {
+  const client = createEntryClient({
+    ...clientDeps(),
+    devices: async () => [
+      { ...remote(laptop), publicKey: generateDeviceKey().publicKey.toString('base64') },
+    ],
+  })
+
+  await assert.rejects(client.save(bank), /key it does not hold/)
+  assert.equal(server.entries.size, 0)
 })

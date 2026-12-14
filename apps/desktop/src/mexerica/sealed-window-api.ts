@@ -1,5 +1,6 @@
 // The window API parts whose secrets main seals and opens: private rooms and typed Vault entries.
 import type { PrivateRoomWindowApi } from './private-room/contract'
 import type { VaultEntriesWindowApi } from './vault-entries/contract'
+import type { VaultTrustWindowApi } from './vault-trust-contract'
 
-export type SealedWindowApi = PrivateRoomWindowApi & VaultEntriesWindowApi
+export type SealedWindowApi = PrivateRoomWindowApi & VaultEntriesWindowApi & VaultTrustWindowApi
