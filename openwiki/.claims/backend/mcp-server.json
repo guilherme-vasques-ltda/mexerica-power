@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a41599b7ea9c98f5e3c1278a865db4396ec9f8bdc4de239e323a8937a1049780",
+  "pageVersion": "sha256:6b579df3bedd95727d472e4665b02438bdcc6cc4e7292509fe7698e46fdd910f",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -174,11 +174,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:4ec2ecf4a75cbce2e210224fa3d52a35800e86d3cf953e747854f263eb1f5de0"
+          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts",
-          "version": "repo-file-v1:sha256:57a690d9d64dc500bac6f1f9d3b59fadf2eb263b19a09503f5e2188b10acd7d6"
+          "version": "repo-file-v1:sha256:822e52e87abf2d54da5ab3c3f9d784181e6375796d17f20b6a0e61e0195858a5"
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
@@ -219,6 +219,52 @@
         {
           "resource": "repo://apps/backend/src/mexerica/chat-connect-device.mongo.test.ts",
           "version": "repo-file-v1:sha256:21103be1545ff0da13e1acfca75e7a74b7a5904db79ebcc2771a1f1d6966927d"
+        }
+      ]
+    },
+    {
+      "id": "claim_42702fb0ff4f3e2b98d45b770110ed2f",
+      "statement": "The production assisted-read catalog is empty. Only an exact reviewed profile with valid arguments may proceed to confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
+          "version": "repo-file-v1:sha256:58e0ea214db00e7ed082658ff37d76ecf31bf94f336022efe06f11a01069fca2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
+          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+        }
+      ]
+    },
+    {
+      "id": "claim_45d86ea42b395a484ddd99f86670645b",
+      "statement": "Desktop and mobile clients share device identity, scope and lifetime checks through common test vectors.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/binding.test.ts",
+          "version": "repo-file-v1:sha256:462166e7606bcb9943ab1cfbd6bccfa32be4fc7a19bdde5697b73d2b2010485e"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt",
+          "version": "repo-file-v1:sha256:e8d82db4617d831d5e5b9822b82a6ac91e6e793a8f6f77cfddd795364fa55b7a"
+        },
+        {
+          "resource": "repo://apps/ios/tests/McpDeviceBindingTests.swift",
+          "version": "repo-file-v1:sha256:01ec1f98c9810b8e50b522abb8c3fc3ca2c701d76f461b0f93612d057c428169"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf20171d462e9956a16c1fbb74b817bd",
+      "statement": "Desktop tests cover one confirmed proof of possession scoped to a local key and session, without activating production access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.test.ts",
+          "version": "repo-file-v1:sha256:adc1faf914d97b63646d296ad7771d2b0a723b5448bc71dad1278b46a981d5b7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.ts",
+          "version": "repo-file-v1:sha256:9c6d63c730d5b7afb4d8d1ba5dfde6a253e30b78ccf2b33c7bd1a78dd2ab698d"
         }
       ]
     },
