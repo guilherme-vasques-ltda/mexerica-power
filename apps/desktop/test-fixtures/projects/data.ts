@@ -24,7 +24,13 @@ export const projects = [
   revision: 1,
 }))
 
-type Fixture = [string, string, 'done' | 'working' | 'waiting' | 'stopped' | 'failed', string, number]
+type Fixture = [
+  string,
+  string,
+  'done' | 'working' | 'waiting' | 'stopped' | 'failed',
+  string,
+  number,
+]
 
 const tasks: Fixture[] = [
   ['menu', 'Escolher o novo menu', 'waiting', 'claude-code', 3],
@@ -74,12 +80,24 @@ export const conversations = tasks.map(([id, title, state, provider, ago]) => ({
         ],
       }
     : {}),
-  ...(state === 'working' ? { activeRun: { streamId: `run-${id}`, startedAt: minutesAgo(ago) } } : {}),
+  ...(state === 'working'
+    ? { activeRun: { streamId: `run-${id}`, startedAt: minutesAgo(ago) } }
+    : {}),
   ...(state === 'failed' ? { runtimeState: { state: 'idle', phase: 'failed' } } : {}),
   ...(state === 'stopped' ? { runtimeState: { state: 'interrupted' } } : {}),
 }))
 
-const refactor = ['menu', 'inicial', 'busca', 'letras', 'icones', 'botoes', 'cores', 'barra', 'escuro']
+const refactor = [
+  'menu',
+  'inicial',
+  'busca',
+  'letras',
+  'icones',
+  'botoes',
+  'cores',
+  'barra',
+  'escuro',
+]
 const chegada = ['convites', 'boas-vindas', 'email', 'senha']
 
 export const areas: Record<string, unknown> = {

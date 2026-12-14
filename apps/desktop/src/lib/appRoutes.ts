@@ -3,11 +3,11 @@
 // Each PROVIDER_SECTIONS row serves both directions.
 // Runtime imports must stay free of React for plain `node --test`.
 import { parseDashboardViewRange } from '../dashboards/view/range.ts'
-import { BERGA_TOWER_PAGE } from '../mexerica/berga/page.ts'
 
 import { kubernetesNavigation } from './app-routes/clusterParse.ts'
 import { architectureDetailOf, designDetailOf } from './app-routes/detailParse.ts'
 import { linearNavigation } from './app-routes/linearParse.ts'
+import { mexericaNavigation } from './app-routes/mexericaParse.ts'
 import {
   agentSession,
   emptyNavigation,
@@ -138,17 +138,11 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
         browserUrl: query.get('url') || undefined,
       })
     case 'plugins':
-      return emptyNavigation(teamScope, 'team.plugins')
     case 'projects':
-      return emptyNavigation(
-        teamScope,
-        'team.projects',
-        rest[1] ? { filter: rest.slice(1, 3).join('/') } : {},
-      )
+    case 'berga':
+      return mexericaNavigation(teamScope, rest)
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
-    case 'berga':
-      return emptyNavigation(teamScope, BERGA_TOWER_PAGE)
     case 'calendar':
     case 'schedule':
       return emptyNavigation(teamScope, 'team.schedule')

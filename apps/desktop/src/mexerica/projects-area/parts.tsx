@@ -4,33 +4,13 @@ import { ChevronRight, GripVertical } from 'lucide-react'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
-import { STATE_ORDER, actionLabel, countStates, sinceLabel, stateLabel } from './model'
+import { countText, tasksText } from './labels'
+import { actionLabel, countStates, sinceLabel, stateLabel } from './model'
 
 import type { AreaGroupView, AreaTask, StateCounts, TaskState } from './model'
 
 /** Ready first, as the people who asked read it: what is done, then what is still going on. */
 const BAR_ORDER: TaskState[] = ['done', 'working', 'waiting', 'stopped', 'failed']
-
-export function countText(state: TaskState, count: number) {
-  const one = count === 1
-
-  switch (state) {
-    case 'waiting':
-      return one ? t('1 waiting for you') : t('{count} waiting for you', { count })
-    case 'working':
-      return one ? t('1 doing') : t('{count} doing', { count })
-    case 'done':
-      return one ? t('1 done|task') : t('{count} done', { count })
-    case 'stopped':
-      return one ? t('1 stopped') : t('{count} stopped', { count })
-    case 'failed':
-      return one ? t('1 with an error') : t('{count} with errors', { count })
-  }
-}
-
-export function tasksText(count: number) {
-  return count === 1 ? t('1 task') : t('{count} tasks', { count })
-}
 
 /** How many tasks are in each state, as a bar of real counts and the words under it. */
 export function StateSummary({ counts }: { counts: StateCounts }) {
@@ -122,6 +102,3 @@ export function TaskRow({
     </li>
   )
 }
-
-export const urgentFirst = (tasks: AreaTask[]) =>
-  STATE_ORDER.flatMap((state) => tasks.filter((task) => task.state === state))

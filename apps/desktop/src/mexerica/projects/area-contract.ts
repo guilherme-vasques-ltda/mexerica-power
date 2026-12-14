@@ -2,6 +2,7 @@
 // The Projects area (MEP-620): a person's own groups inside a project, and which task sits in
 // which group. Mounted by the server under each project; only main turns these into paths.
 import type { ProjectHttpRequest } from './contract.ts'
+import type { PrivateOperation } from './private-contract.ts'
 
 export type AreaGroup = { id: string; name: string; order: number }
 export type AreaPlacement = { ref: string; groupId: string }
@@ -14,8 +15,13 @@ export type AreaOperation =
   | { kind: 'deleteGroup'; projectId: string; groupId: string }
   | { kind: 'placeTask'; projectId: string; ref: string; groupId: string | null }
 
+/** Operations main routes outside `projectRequest`: sealed notes, and the area below. */
+export type RoutedElsewhere = PrivateOperation | AreaOperation
+
 export const GROUP_NAME_MAX = 80
+
 const UUID = /^[a-f0-9-]{36}$/u
+
 /** `task:<sessionId>` for a task here, `capy:<connection>:<thread>` for a Capy conversation. */
 export const TASK_REF = /^(?:task:[\w.:-]{1,128}|capy:[a-f0-9-]{36}:[A-Za-z0-9][\w-]{0,190})$/u
 
@@ -40,8 +46,9 @@ export const isAreaOperation = (op: { kind?: unknown } | null | undefined): op i
   typeof op?.kind === 'string' && AREA_KINDS.has(op.kind)
 
 /** The route for an area operation; the renderer's value is checked, not trusted. */
-export function areaRequest(base: string, op: AreaOperation): ProjectHttpRequest {
-  const area = `${base}/${uuid(op.projectId)}/area`
+export function areaRequest(teamId: string, op: AreaOperation): ProjectHttpRequest {
+  if (typeof teamId !== 'string' || !/^[\w.:-]{1,128}$/u.test(teamId)) throw new Error('Invalid id')
+  const area = `/teams/${encodeURIComponent(teamId)}/mexerica-projects/${uuid(op.projectId)}/area`
 
   switch (op.kind) {
     case 'area':

@@ -22,7 +22,13 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "test-fixtures/plugins/*.tsx", "test-fixtures/plugins/*.ts", "test-fixtures/projects/*.tsx", "test-fixtures/projects/*.ts"],
+  "include": [
+    "src",
+    "test-fixtures/plugins/*.tsx",
+    "test-fixtures/plugins/*.ts",
+    "test-fixtures/projects/*.tsx",
+    "test-fixtures/projects/*.ts"
+  ],
   // Unit tests run under `node --test` (pnpm test), not the renderer build, and
   // import node:test which isn't in the app's lib/types. Keep them out of tsc -b.
   "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]

@@ -18,7 +18,10 @@ const api = {
       return Promise.resolve({ ok: true, value: { projects: 1, projectsArea: 1 } })
     if (op.kind === 'list') return Promise.resolve({ ok: true, value: { projects } })
     if (op.kind === 'area')
-      return Promise.resolve({ ok: true, value: areas[op.projectId ?? ''] ?? { groups: [], placements: [] } })
+      return Promise.resolve({
+        ok: true,
+        value: areas[op.projectId ?? ''] ?? { groups: [], placements: [] },
+      })
 
     return Promise.resolve({ ok: true, value: null })
   },
@@ -29,7 +32,10 @@ const api = {
         destination: CAPY,
         thread: {
           ...capyOverview.overview.threads[0],
-          lastReply: { text: 'Rodei os testes no celular. Dois botões ficaram pequenos; sugiro aumentar.', at: '' },
+          lastReply: {
+            text: 'Rodei os testes no celular. Dois botões ficaram pequenos; sugiro aumentar.',
+            at: '',
+          },
           activity: ['Rodou os testes', 'Abriu o simulador'],
           pullRequests: [],
         },
@@ -65,7 +71,7 @@ const { ProjectsPage } = await import('../../src/mexerica/projects-area/Projects
 await import('../../src/index.css')
 queryClient.setQueryData(queryKeys.agentSessions('demo'), conversations)
 
-function Demo() {
+export function Demo() {
   const [filter, setFilter] = React.useState(params.get('filter') ?? '')
 
   return (
