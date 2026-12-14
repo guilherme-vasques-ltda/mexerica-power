@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a965b830e090e51f5f18421b07f6f755cf1c0f323664cf0d4b52aa204445b06e",
+  "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -265,6 +265,24 @@
         {
           "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.ts",
           "version": "repo-file-v1:sha256:9c6d63c730d5b7afb4d8d1ba5dfde6a253e30b78ccf2b33c7bd1a78dd2ab698d"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dc24be7f5ad2a31e4723bd1d96c85be",
+      "statement": "The app-only MCP proof is scoped to the approved request and session. It is cancelled on replica changes, locking, sign-out or expiration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.ts",
+          "version": "repo-file-v1:sha256:b9a883de094df39233d5675c018c9472ef656e3c09f14169433bd12ea42ba4ca"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts",
+          "version": "repo-file-v1:sha256:43de2c7ecde0e8d0286aea0f03f81cb2c4fbdf5efa35f7c7fed398091026e740"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
+          "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
         }
       ]
     }
