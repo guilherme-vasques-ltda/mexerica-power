@@ -34,6 +34,7 @@ import { startAgentRunOwnership } from '@/lib/agent/run-store'
 import { activeRunKey } from '@/lib/agent/run-store/shared'
 import * as identity from '@/lib/identity'
 import * as redis from '@/lib/redis'
+import { real as shipped, useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
@@ -45,6 +46,7 @@ import { conversationBridge } from './chat'
 import { startHeldTurn } from './held-delivery'
 import { passVoiceMark, voiceOriginOf } from './origin'
 import { settleVoiceTurn } from './voice-turn'
+import { SAID, sentNote } from './words'
 
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { UIMessage } from 'ai'
@@ -55,6 +57,11 @@ const BOT = new ObjectId().toHexString()
 const OTHER = new ObjectId().toHexString()
 const scope = { teamId: TEAM, userId: OWNER }
 const MARK = { provider: 'delegated', proven: false }
+
+/** The engines a voice turn may run on in these tests; as shipped, none. */
+let open: readonly string[] = ['claude-code']
+
+useVoiceEngineList({ provenVoiceEngines: () => open })
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'a turn started by words said in a live call',
@@ -72,6 +79,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           ...scope,
           title: 'Bot',
           avatar: 'bot',
+          agentRuntime: 'claude-code',
           firstMessage: '',
           messageCount: 0,
           createdAt: new Date(),
@@ -327,7 +335,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await setSessionBypass(BOT, OWNER, true)
       expect(await getSessionBypass(task, OWNER)).toBe(false)
       // A message from its parent is not its owner typing: still held.
-      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [{}])
+      await settleVoiceTurn(
+        { sessionId: task, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+        [{}],
+      )
       expect(await getSessionBypass(task, OWNER)).toBe(false)
       await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: true }, [{}])
       expect(await getSessionBypass(task, OWNER)).toBe(true)
@@ -348,9 +359,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         lastActiveAt: new Date(),
       } as never)
       expect(await getSessionBypass(task, OWNER)).toBe(true)
-      await settleVoiceTurn({ sessionId: task, userId: OWNER, typedByOwner: false }, [
-        { metadata: { voice: { provider: 'google', proven: false } } },
-      ])
+      await settleVoiceTurn(
+        { sessionId: task, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+        [{ metadata: { voice: { provider: 'google', proven: false } } }],
+      )
       expect(await getSessionBypass(task, OWNER)).toBe(false)
       expect(await getSessionBypass(BOT, OWNER)).toBe(true)
       await agentConversations().deleteMany({ sessionId: task })
@@ -359,7 +371,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     test('a voice turn whose mark cannot be written does not start', async () => {
       const said = [{ metadata: { voice: { provider: 'google', proven: false } } }]
       const refused = await settleVoiceTurn(
-        { sessionId: 'no-such-conversation', userId: OWNER, typedByOwner: false },
+        {
+          sessionId: 'no-such-conversation',
+          userId: OWNER,
+          typedByOwner: false,
+          engine: 'claude-code',
+        },
         said,
       ).catch((error: unknown) => error)
 
@@ -373,9 +390,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('“proven” on the mark allows nothing: a voice turn asks whichever provider heard it', async () => {
       for (const proven of [true, false]) {
-        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
-          { metadata: { voice: { provider: 'openai', proven } } },
-        ])
+        await settleVoiceTurn(
+          { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+          [{ metadata: { voice: { provider: 'openai', proven } } }],
+        )
         expect(await getSessionBypass(BOT, OWNER)).toBe(false)
       }
       await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: true }, [{}])
@@ -573,9 +591,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } }),
         ).rejects.toThrow('database unavailable')
         await expect(
-          settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [
-            { metadata: { voice: { provider: 'google', proven: false } } },
-          ]),
+          settleVoiceTurn(
+            { sessionId: OTHER, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+            [{ metadata: { voice: { provider: 'google', proven: false } } }],
+          ),
         ).rejects.toThrow('database unavailable')
       } finally {
         spy.mockRestore()
@@ -611,9 +630,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       agentConversations().countDocuments({ sessionId, voiceBorn: true } as never)
 
     test('a Bot or a Task a voice turn opens has the mark from its first write, and none exists when that write fails', async () => {
-      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
-        { metadata: { voice: { provider: 'google', proven: false } } },
-      ])
+      await settleVoiceTurn(
+        { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+        [{ metadata: { voice: { provider: 'google', proven: false } } }],
+      )
       const before = await agentConversations().countDocuments({ teamId: TEAM })
       const task = new ObjectId().toHexString()
       const writes = spyOn(Collection.prototype, 'updateOne')
@@ -680,9 +700,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     }, 20_000)
 
     const say = () =>
-      settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
-        { metadata: { voice: { provider: 'google', proven: false } } },
-      ])
+      settleVoiceTurn(
+        { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+        [{ metadata: { voice: { provider: 'google', proven: false } } }],
+      )
     const typeIn = (sessionId: string) =>
       settleVoiceTurn({ sessionId, userId: OWNER, streamId: 'typed', typedByOwner: true }, [{}])
     const handOn = () => passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } })
@@ -714,7 +735,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         { $unset: { voiceTurn: '', voiceBorn: '' } },
       )
       expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
-      await settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [waiting])
+      await settleVoiceTurn(
+        { sessionId: OTHER, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+        [waiting],
+      )
       expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
     }, 20_000)
 
@@ -1134,9 +1158,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           { sessionId: BOT },
           { $unset: { voiceTurn: '', voiceBorn: '' } },
         )
-        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
-          { metadata: again },
-        ])
+        await settleVoiceTurn(
+          { sessionId: BOT, userId: OWNER, typedByOwner: false, engine: 'claude-code' },
+          [{ metadata: again }],
+        )
         expect(await getSessionBypass(BOT, OWNER)).toBe(!mark)
       }
       // A mark that is not whole is not kept as one.
@@ -1147,6 +1172,81 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(broken).toBeDefined()
       expect(broken).not.toHaveProperty('voice')
+    }, 20_000)
+
+    test('as shipped the list is empty: a request said in a call starts no turn, whichever provider heard it, and the voice is told to have it typed', async () => {
+      expect(shipped.provenVoiceEngines()).toEqual([])
+      runtime()
+      open = shipped.provenVoiceEngines()
+      try {
+        for (const provider of ['openai', 'google']) {
+          const sent = await call(provider).send('apaga os arquivos')
+
+          expect(sent).toEqual({ id: '', closed: true })
+          expect(sentNote(sent)).toBe(SAID.closed)
+        }
+        // Nothing was stored, queued, marked or run.
+        expect(await agentMessages().countDocuments({ sessionId: BOT })).toBe(0)
+        expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+        expect(await held(BOT)).toBe(0)
+        expect(during).toEqual([])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+        // What its owner types runs as it always did.
+        await turn([await typedMessage('typed-closed')], true)
+        expect(during.at(-1)).toMatchObject({ here: true })
+      } finally {
+        open = ['claude-code']
+      }
+    }, 20_000)
+
+    test('a request that waited from before, work handed to a conversation on another engine and a held conversation’s own turns do not run on an engine outside the list', async () => {
+      runtime()
+      // It was queued while the engine was on the list, and is not when its turn is prepared.
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      const sent = await call('google').send('apaga os arquivos')
+
+      agentRuns.delete(busy.key)
+      expect(sent?.queued).toBe(true)
+      open = []
+      try {
+        await expect(startQueuedTurn(OWNER, BOT)).rejects.toMatchObject({
+          code: 'voice_engine_closed',
+        })
+        expect(during).toEqual([])
+        expect(await held(BOT)).toBe(0)
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      } finally {
+        open = ['claude-code']
+        await clearPendingUserMessages(OWNER, BOT)
+      }
+      // The list has this Bot's engine, and the turn really runs on another one.
+      await expect(
+        turn([{ ...(await typedMessage('said-elsewhere')), metadata: { voice: MARK } }], false, {
+          endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+        } as never),
+      ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+      expect(await held(BOT)).toBe(0)
+      // A conversation that is held: a turn nobody typed does not run there on such an engine,
+      await agentConversations().updateOne({ sessionId: BOT }, { $set: { voiceBorn: true } })
+      await expect(
+        turn([await typedMessage('report-elsewhere')], false, {
+          origin: 'trigger',
+          endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+        } as never),
+      ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+      // (The refused turns above never ended their runs in this helper.)
+      agentRuns.clear()
+      // while what its owner types does, and a conversation that is not held is not touched.
+      await turn([await typedMessage('typed-elsewhere')], true, {
+        endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+      } as never)
+      await turn([await typedMessage('trigger-elsewhere')], false, {
+        origin: 'trigger',
+        endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+      } as never)
+      expect(during.at(-1)).toMatchObject({ here: true })
     }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
