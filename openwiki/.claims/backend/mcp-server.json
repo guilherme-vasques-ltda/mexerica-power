@@ -164,7 +164,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
-          "version": "repo-file-v1:sha256:8b348b306d826b92942fbcf42f769ed85093be27533a662d89735a7520cae56f"
+          "version": "repo-file-v1:sha256:d60438e9c9ad8280009e1541babb26319097bcaaa4f8201421980453681b1a6a"
         },
         {
           "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
