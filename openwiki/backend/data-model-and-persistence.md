@@ -45,6 +45,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
+  - id: openwiki-source-21dac17df6272ef5ecf35b8c
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts
+  - id: openwiki-source-74fe65866d9036bcf5fec789
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.ts
+  - id: openwiki-source-cb9d86e47b00ee43388e3084
+    resource: repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts
   - id: openwiki-source-d63fa0e4e3c5f2b3a2fb4c6e
     resource: repo://apps/backend/src/mexerica/vault-approval/proof.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
@@ -255,6 +261,16 @@ its local confirmations. Other clients forget it when a complete, valid list
 for the same account no longer includes it. An offline device still listed
 is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
+
+### Linking a computer
+
+Desktop can link a personal Vault device to the computer it runs on. With
+approval v2 enabled, that computer must be registered as the person's own,
+not enrolled with a join token. With either setting, a Box cannot use a
+personal device key and linking never replaces an existing computer reader.
+If the CLI already enrolled this computer, first share any items only its
+key can open with another device and verify access before removing that
+CLI entry and linking Desktop.
 
 ### Typed entries
 
