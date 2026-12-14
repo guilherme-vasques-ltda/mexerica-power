@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { redisEnabled, withRedis } from '@/lib/redis'
 
 import { parseJson } from './protocol'
@@ -27,8 +28,11 @@ export type LocalRuntimePresence = {
   usedAt?: number
 }
 
-/** Whether a failed model catalog has become usable since the previous status. */
-export function modelCatalogRecovered(
+/**
+ * Whether a status is published at once rather than on the next heartbeat: a failed model
+ * catalog became usable, or an agent update started or ended, which its card reads back.
+ */
+export function publishAtOnce(
   previousStatus: LocalRuntimeStatus | undefined,
   reported: LocalRuntimeStatus,
 ): boolean {
@@ -46,7 +50,8 @@ export function modelCatalogRecovered(
         previousStatus?.instances?.some(
           (previous) => previous.instanceId === agent.instanceId && previous.models?.failed,
         ),
-    )
+    ) ||
+    JSON.stringify(previousStatus?.agentUpdate) !== JSON.stringify(reported.agentUpdate)
   )
 }
 

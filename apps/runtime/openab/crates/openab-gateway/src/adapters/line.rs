@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::media::{
     audio_extension, format_bytes, resize_and_compress, AUDIO_MAX_DOWNLOAD, IMAGE_MAX_DOWNLOAD,
 };
@@ -84,7 +85,7 @@ pub async fn webhook(
     // Validate X-Line-Signature
     if let Some(ref channel_secret) = state.line_channel_secret {
         use base64::Engine;
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         use sha2::Sha256;
 
         let signature = headers

@@ -1,8 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The existing device catalog, including its explicit access and metrics freshness.
 struct AgentDevice: Decodable, Sendable {
-    struct Box: Decodable, Sendable { let state: String }
+    struct Box: Decodable, Sendable {
+        let state: String
+        /// While an Update restarts its host; the backend drops it once the host is back or gives up.
+        var updateStartedAt: String? = nil
+    }
     struct ComputerAccess: Decodable, Sendable {
         let screen: Bool?
         let apps: Bool?

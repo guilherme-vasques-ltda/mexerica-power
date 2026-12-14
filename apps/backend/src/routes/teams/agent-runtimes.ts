@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
-import { boxUpdateStatus } from '@/lib/claude-code-preview/box-update'
+import { BOX_UPDATE_TARGETS, boxUpdateStatus } from '@/lib/claude-code-preview/box-update'
 import { localRuntimeStatus } from '@/lib/claude-code-preview/local-runtime-report'
 import {
   listRuntimeInstances,
@@ -38,6 +38,8 @@ import { registerRuntimeQuotaRoutes } from './runtime-quota'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
+
+const updateBodySchema = z.object({ target: z.enum(BOX_UPDATE_TARGETS).default('all') })
 
 export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAuthVariables }>) {
   teamScoped.use('/agent-runtimes/:runtimeId/*', async (c, next) => {
@@ -158,7 +160,13 @@ export function registerAgentRuntimeRoutes(teamScoped: Hono<{ Variables: TeamAut
         c.get('userId'),
       )
 
-      return c.json(await requestRuntimeUpdate(c.get('teamId'), instance, c.get('userId')), 202)
+      // Without a body, as every client before `target` sends it: everything, as before.
+      const { target } = updateBodySchema.parse((await c.req.json().catch(() => null)) ?? {})
+
+      return c.json(
+        await requestRuntimeUpdate(c.get('teamId'), instance, c.get('userId'), target),
+        202,
+      )
     },
   )
 
