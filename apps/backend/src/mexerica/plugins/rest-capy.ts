@@ -2,6 +2,7 @@
 import { z } from 'zod'
 
 import { Ambiguous, Mismatch, Rejected } from './adapter'
+import { capyOverview } from './rest-capy-overview'
 import {
   capyThread,
   id,
@@ -40,6 +41,7 @@ function capyRemote(data: unknown, target: Target, expected?: string): Remote {
 
 export function createCapy(request: ApiRequest): Adapter {
   const capy: Adapter = {
+    ...capyOverview(request),
     validate: (target) => {
       validate(target, 'capy')
     },

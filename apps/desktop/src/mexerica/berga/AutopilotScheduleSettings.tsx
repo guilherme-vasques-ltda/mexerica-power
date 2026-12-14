@@ -9,6 +9,7 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { scheduleStatusText } from './autopilot-notices'
+import { AutopilotAutoSection } from './AutopilotAutoSection'
 import { BergaError, saveAutopilotSettings } from './client'
 import { AUTOPILOT_DAILY_SCAN_OPTIONS, AUTOPILOT_INTERVAL_OPTIONS } from './contract'
 import { bergaKeys } from './queries'
@@ -40,10 +41,22 @@ function dailyLimitOptions(current: number) {
     }))
 }
 
+function settingsErrorMessage(error: unknown): string {
+  if (error instanceof BergaError && error.status === 409) {
+    if (error.code === 'berga_autopilot_settings_conflict')
+      return t('Settings changed elsewhere. Refreshed.')
+    if (error.code === 'berga_autopilot_auto_disabled')
+      return t('Bounded automatic replies are disabled on this server.')
+  }
+
+  return t('Could not update schedule settings.')
+}
+
 export function AutopilotScheduleSettings({
   teamId,
   userId,
   settings,
+  autoEnabled,
   isPending,
   isError,
   onRetry,
@@ -52,6 +65,7 @@ export function AutopilotScheduleSettings({
   teamId: string
   userId: string
   settings?: AutopilotSettings
+  autoEnabled: boolean
   isPending: boolean
   isError: boolean
   onRetry: () => void
@@ -73,12 +87,7 @@ export function AutopilotScheduleSettings({
         queryClient.setQueryData(bergaKeys.autopilotSettings(teamId, userId), updated)
       },
       onError: (error) => {
-        const message =
-          error instanceof BergaError &&
-          error.status === 409 &&
-          error.code === 'berga_autopilot_settings_conflict'
-            ? t('Settings changed elsewhere. Refreshed.')
-            : t('Could not update schedule settings.')
+        const message = settingsErrorMessage(error)
 
         onStatus(message)
         if (error instanceof BergaError && error.status === 409) toast.info(message)
@@ -118,9 +127,16 @@ export function AutopilotScheduleSettings({
         <div className="min-w-0 flex-1">
           <p className="font-medium text-primary">{t('Automatic checks')}</p>
           <p className="text-xs text-secondary">
-            {t(
-              'Checks stalled private tasks in the background and creates proposals only. Nothing is sent automatically.',
-            )}
+            {autoEnabled &&
+            settings.scheduleEnabled &&
+            settings.autonomousEnabled &&
+            !settings.paused
+              ? t(
+                  'Checks stalled private tasks in the background. Bounded automatic replies are on below.',
+                )
+              : t(
+                  'Checks stalled private tasks in the background and creates proposals only. Nothing is sent automatically.',
+                )}
           </p>
         </div>
         <Switch
@@ -164,6 +180,16 @@ export function AutopilotScheduleSettings({
               onValueChange={(value) => save.mutate({ dailyScanLimit: Number(value) })}
             />
           </div>
+          {autoEnabled && (
+            <AutopilotAutoSection
+              settings={settings}
+              busy={busy}
+              onSave={(change) => save.mutate(change)}
+              onSaveAsync={async (change) => {
+                await save.mutateAsync(change)
+              }}
+            />
+          )}
           {status && <p className="text-xs text-secondary">{status}</p>}
           {settings.lastSkipReason === 'runtime_unavailable' && (
             <p className="text-xs text-tertiary">

@@ -19,6 +19,12 @@ sources:
     resource: repo://apps/desktop/electron/main/auto-update.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
     resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
+  - id: openwiki-source-3b23e0eaaa571234b8e712cb
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts
+  - id: openwiki-source-361f58b35335dd828898ade4
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
+  - id: openwiki-source-2276cdea9e348baf2000f3e5
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
     resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
@@ -151,6 +157,12 @@ filter entries, open details, and reveal a masked field individually. Leaving
 a masked field blank on edit preserves its value. The main process handles
 copying and later clears the clipboard only if its contents are unchanged.
 Opening the Vault or removing a device triggers pending key rotation.
+
+When [document files](../backend/data-model-and-persistence.md#vault-document-files)
+are supported, Desktop accepts PDF, JPEG or PNG files up to 10 MiB. The main
+process checks the file contents and encrypts the bytes. The window receives
+a selection handle and file name, not the bytes or key. Editing preserves the
+file unless replaced. Saving a local copy requires the person's confirmation.
 
 ## Diagnostics and usage
 

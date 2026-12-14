@@ -39,6 +39,7 @@ export type AutopilotProposalDoc = Scope & {
   leaseUntil?: Date
   sendLeaseId?: string
   sendLeaseUntil?: Date
+  autoTimedOutAt?: Date
   sentAt?: Date
   sentMessageId?: string
   deliveryMode?: AutopilotDeliveryMode

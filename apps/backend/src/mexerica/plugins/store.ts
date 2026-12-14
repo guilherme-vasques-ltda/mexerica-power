@@ -23,6 +23,13 @@ type PlanRow = PrivateRow & {
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
+type ReadRow = Scope & { _id: string; expiresAt: Date }
+/** Turns that read conversations of a project: ids and a digest only, gone after a day. */
+export const pluginReads = () => db().collection<ReadRow>('mexerica_coding_reads')
+const turnDigest = ({ teamId, userId }: Scope, turnKey: string) =>
+  createHash('sha256')
+    .update(JSON.stringify([teamId, userId, turnKey]))
+    .digest('hex')
 const owner = ({ userId, teamId }: Scope) => ({ userId, teamId })
 const audience = (scope: Scope, id: string) => ({ ...owner(scope), _id: id })
 const byOwner = { teamId: 1, userId: 1 } as const
@@ -39,6 +46,7 @@ function indexes() {
     pluginPlans().createIndex({ dueAt: 1 }, { sparse: true }),
     pluginPlans().createIndex({ proposal: 1 }, { unique: true, sparse: true }),
     pluginPlans().createIndex({ outstanding: 1 }, { unique: true, sparse: true }),
+    pluginReads().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]).catch((err: unknown) => {
     ready = undefined
     throw err
@@ -145,6 +153,29 @@ export const mongoStore = {
     )
 
     if (!result.matchedCount) throw conflict()
+  },
+  async overview(scope: Scope, id: string, bots: string[]) {
+    const result = await pluginConnections().updateOne(audience(scope, id), {
+      $set: { 'connection.overview': [...new Set(bots)] },
+    })
+
+    if (!result.matchedCount) throw missing()
+  },
+  async markRead(scope: Scope, turnKey: string) {
+    await indexes()
+    await pluginReads().updateOne(
+      { _id: turnDigest(scope, turnKey) },
+      { $set: { ...owner(scope), expiresAt: new Date(Date.now() + day) } },
+      { upsert: true },
+    )
+  },
+  async readInTurn(scope: Scope, turnKey: string) {
+    return Boolean(
+      await pluginReads().findOne(
+        { _id: turnDigest(scope, turnKey), ...owner(scope) },
+        { projection: { _id: 1 } },
+      ),
+    )
   },
   async reauthorize(scope: Scope, connection: Connection, token: string) {
     const secret = envelope(scope, connection.id, 'credential', token)

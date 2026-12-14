@@ -37,7 +37,37 @@ export type Adapter = {
   stop?(target: Target, token: string, remote: Remote): Promise<Remote>
   // Turn what the person typed into the service's own ids (Capy: project code to id), no side effects.
   resolve?(target: Target, token: string): Promise<Target>
+  // Read-only view of everything running in the target project, not only Mexerica's own tasks.
+  overview?(target: Target, token: string): Promise<ProjectOverview>
+  // One work item of that project. `from` is an opaque resume point the adapter returned before.
+  thread?(
+    target: Target,
+    token: string,
+    id: string,
+    from?: string,
+  ): Promise<{ detail: ThreadDetail; from?: string }>
 }
+export type ProjectThread = {
+  id: string
+  title: string
+  status: 'working' | 'waiting' | 'idle' | 'failed'
+  needsYou: boolean
+  lastActivityAt: string | null
+  captain?: string
+  owner?: string
+  issue?: string
+}
+export type ProjectOverview = { threads: ProjectThread[]; archived: number; more: boolean }
+export type ThreadDetail = ProjectThread & {
+  lastReply: { text: string; at: string } | null
+  activity: string[]
+  pullRequests: string[]
+  // Set when the newest reply could not be reached; never shows an older one as the last.
+  incomplete?: 'long_thread'
+}
+/** Whether the service can show everything running in a project. */
+export const viewsProjects = (adapter: Adapter) =>
+  typeof adapter.overview === 'function' && typeof adapter.thread === 'function'
 // Throw ONLY on explicit denial before launch (e.g. validation, HTTP 400/401/403/404), avoid leaking secrets.
 export class Rejected extends Error {
   constructor(

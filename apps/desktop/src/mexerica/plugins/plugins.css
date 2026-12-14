@@ -110,3 +110,14 @@
   outline: 2px solid #f58b16;
   outline-offset: 2px;
 }
+.plugin-warning {
+  border: 1px solid #f58b16;
+  color: rgb(var(--color-text-base));
+}
+.plugin-link-mark {
+  background: rgb(245 139 22 / 0.25);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 4px;
+  overflow-wrap: anywhere;
+}

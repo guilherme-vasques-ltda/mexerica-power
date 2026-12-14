@@ -112,6 +112,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
+      autopilotAuto: 1,
     })
     expect((await app.request('/berga/tower?cursor=oops')).status).toBe(400)
     expect((await app.request('/berga/chat', post(other))).status).toBe(400)
@@ -123,7 +124,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
   test('settings PUT returns the canonical conflict and GET refreshes the winning revision', async () => {
     const path = '/berga/autopilot/settings'
     const save = (revision: number) =>
-      app.request(path, { ...post({ revision, paused: true }), method: 'PUT' })
+      app.request(path, {
+        ...post({ revision, scheduleEnabled: true, autonomousEnabled: true }),
+        method: 'PUT',
+      })
 
     for (const revision of [0, 1]) {
       const responses = await Promise.all([save(revision), save(revision)])
@@ -136,14 +140,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
       })
       expect(await (await app.request(path)).json()).toMatchObject({
         revision: revision + 1,
-        paused: true,
-        scheduleEnabled: false,
+        paused: false,
+        scheduleEnabled: true,
+        autonomousEnabled: true,
       })
       expect(await (await appFor(other).request(path)).json()).toMatchObject({
         revision: 0,
         paused: false,
       })
     }
+
+    // Stale devices must still be able to stop checks and revoke consent concurrently.
+    const stops = await Promise.all(
+      [{ paused: true }, { autonomousEnabled: false }, { scheduleEnabled: false }].map((patch) =>
+        app.request(path, { ...post({ revision: 1, ...patch }), method: 'PUT' }),
+      ),
+    )
+
+    expect(stops.map((response) => response.status)).toEqual([200, 200, 200])
+    expect(await (await app.request(path)).json()).toMatchObject({
+      revision: 5,
+      paused: true,
+      scheduleEnabled: false,
+      autonomousEnabled: false,
+    })
   })
 
   test('the native personal conversation opens without a bot and is not a task', async () => {

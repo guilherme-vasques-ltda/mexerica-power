@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { privateRun, readPermissions } from '@/mexerica/berga/autonomy-read'
+import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import type { PreviewChatTurnArgs, PreviewRunState, createPreviewToolLog } from './chat-preview-run'
 import type {
@@ -9,7 +9,7 @@ import type {
   OpenAbPermissionHandler,
 } from '@/lib/claude-code-preview/openab-acp-session'
 
-type Bridge = Parameters<typeof handleOpenAbPermissionRequest>[0]
+type Bridge = Parameters<typeof permissionAfterPluginRead>[0]
 
 function directOwnerMessage(args: PreviewChatTurnArgs) {
   return (
@@ -113,8 +113,9 @@ export function turnPermissions(
   const turn = ownerReadTurn(args, servers, state)
   const reads = turn && readPermissions(turn)
 
+  // Mexerica: after a plugin read, every native or MCP call asks the person (MEP-593).
   return (request) =>
-    handleOpenAbPermissionRequest({
+    permissionAfterPluginRead({
       userId: args.actorUserId ?? args.userId,
       conversationOwnerUserId: args.userId,
       conversationId: args.sessionId,

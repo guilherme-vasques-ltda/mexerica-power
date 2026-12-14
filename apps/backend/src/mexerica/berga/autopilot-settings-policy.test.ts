@@ -1,7 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import { nextSkipScanAt, toSettingsView } from './autopilot-settings-policy'
+import {
+  isRestrictiveKillSwitchPatch,
+  nextSkipScanAt,
+  toSettingsView,
+} from './autopilot-settings-policy'
 import { DEFAULT_PREFERENCES, inQuietHours, localDay, MINUTE } from './brief-policy'
 
 import type { AutopilotSettingsDoc } from './autopilot-settings-policy'
@@ -77,5 +81,37 @@ describe('local scheduler boundaries', () => {
     expect(toSettingsView(null, prefs, noon).quietNow).toBe(true)
     expect(toSettingsView(null, prefs, new Date('2026-12-13T16:00Z')).quietNow).toBe(false)
     expect(toSettingsView(null, { ...prefs, quietEnd: 720 }, noon).quietNow).toBe(false)
+  })
+
+  test('kill-switch classifier matches only restrictive patches and auto view masks server flag', () => {
+    expect(isRestrictiveKillSwitchPatch({ revision: 1, paused: true })).toBe(true)
+    expect(isRestrictiveKillSwitchPatch({ revision: 1, autonomousEnabled: false })).toBe(true)
+    expect(
+      isRestrictiveKillSwitchPatch({ revision: 1, scheduleEnabled: false, locale: 'en' }),
+    ).toBe(true)
+    expect(isRestrictiveKillSwitchPatch({ revision: 1, paused: false })).toBe(false)
+    expect(isRestrictiveKillSwitchPatch({ revision: 1, autonomousEnabled: true })).toBe(false)
+    expect(isRestrictiveKillSwitchPatch({ revision: 1, paused: true, dailyScanLimit: 12 })).toBe(
+      false,
+    )
+
+    const now = new Date('2026-12-13T14:00Z')
+    const doc: AutopilotSettingsDoc = {
+      teamId: 't',
+      userId: 'u',
+      scheduleEnabled: true,
+      paused: false,
+      autonomousEnabled: true,
+      autonomousEnabledAt: now,
+      dailyScanLimit: 8,
+      intervalMinutes: 30,
+      scansToday: 0,
+      revision: 2,
+      locale: 'en',
+      updatedAt: now,
+    }
+
+    expect(toSettingsView(doc, DEFAULT_PREFERENCES, now, true).autonomousEnabled).toBe(true)
+    expect(toSettingsView(doc, DEFAULT_PREFERENCES, now, false).autonomousEnabled).toBe(false)
   })
 })

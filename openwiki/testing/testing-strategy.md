@@ -87,7 +87,8 @@ unsuccessfully if any file failed.
 
 `bun run e2e:vault-entries` exercises Desktop against a real backend, including
 creation, search, reveal, clipboard clearing, editing, deletion and key rotation
-after device removal. Desktop prints its profile path only under the test harness.
+after device removal. The walk also attaches a sample PNG to a document and
+checks the saved copy. Desktop prints its profile path only under the test harness.
 
 `bun run e2e` invokes Playwright via `scripts/e2e/playwright.config.ts`.
 Choose a chain, e.g. `bun run e2e scripts/e2e/chains/1.ts`. The configuration
