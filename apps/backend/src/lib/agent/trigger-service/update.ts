@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { parseComposioTriggerConfig } from '@/lib/composio-triggers'
 import { CRON_TIME_ZONE, isValidCronExpression, isValidTimeZone } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
+
+import { assertAgentMayArm, humanArmUpdate } from '@/mexerica/trigger-guard'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { agentTriggers, triggerConfigRevisionFilter } from '../trigger-db'
@@ -49,6 +52,7 @@ export async function updateTrigger(
     throw new AppError(400, 'invalid_request', 'timeZone must be an IANA zone for a cron Trigger')
 
   await assertTriggerAccess(trigger, actor, 'manage')
+  assertAgentMayArm(actor, patch)
 
   const nextName =
     typeof patch.name === 'string' && patch.name.trim()
@@ -182,6 +186,10 @@ export async function updateTrigger(
     if (cronChanged || timeZoneChanged || enabledChanged) $unset.missedRunAt = true
     // The reason it was paused for, which its owner has now acted on.
     if (enabledChanged && nextEnabled) $unset.executionAuthorizationError = true
+    const armed = humanArmUpdate(actor, enabledChanged && nextEnabled)
+
+    Object.assign($set, armed.$set)
+    Object.assign($unset, armed.$unset)
     if (expiresAtChanged && patch.expiresAt === null) $unset.expiresAt = true
     if (filtersChanged && !nextFilters?.length) $unset.payloadFilters = true
     if (Object.keys($unset).length > 0) {

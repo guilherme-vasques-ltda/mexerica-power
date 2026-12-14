@@ -1629,6 +1629,20 @@ modes, apps that are never reached, allowed apps):
 - apps/desktop/electron/main/local-runtime/cua-stream.ts
 - apps/desktop/electron/main/local-runtime/tunnel-client.ts
 
+Modified inherited paths so Bots only draft automations, and an automation
+pauses itself after five failed runs in a row:
+
+- apps/backend/src/lib/agent/trigger-access.ts
+- apps/backend/src/lib/agent/trigger-db-types.ts
+- apps/backend/src/lib/agent/trigger-dropped-fire.test.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.test.ts
+- apps/backend/src/lib/agent/trigger-scheduler.ts
+- apps/backend/src/lib/agent/trigger-service/create.ts
+- apps/backend/src/lib/agent/trigger-service/test-fire.ts
+- apps/backend/src/lib/agent/trigger-service/update.ts
+- apps/backend/src/routes/agent-triggers/shared.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
