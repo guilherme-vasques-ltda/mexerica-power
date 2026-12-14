@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">Gunakan nomor telepon.</string>
     <string name="mexerica_vault_entries_error_too_large">Entri ini terlalu besar.</string>
     <string name="mexerica_vault_entries_error_check">Periksa kolom ini.</string>
+    <string name="mexerica_vault_entries_copy_title">Simpan salinan file ini yang dapat dibaca?</string>
+    <string name="mexerica_vault_entries_copy_body">Salinan tidak dienkripsi: siapa pun yang membuka foldernya dapat membacanya.</string>
+    <string name="mexerica_vault_entries_copy_confirm">Simpan salinan</string>
 </resources>

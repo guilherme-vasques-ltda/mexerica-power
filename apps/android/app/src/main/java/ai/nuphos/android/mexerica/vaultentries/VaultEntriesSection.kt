@@ -146,6 +146,7 @@ private fun EntryDetail(client: EntryClient, summary: EntryClient.Summary, enabl
     // A revealed value lives here only, and goes after REVEAL_MS or when the entry closes.
     var revealed by remember(summary.id) { mutableStateOf(setOf<String>()) }
     var deleting by remember { mutableStateOf(false) }
+    var confirmingCopy by remember { mutableStateOf(false) }
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) scope.launch {
             runCatching {
@@ -184,7 +185,7 @@ private fun EntryDetail(client: EntryClient, summary: EntryClient.Summary, enabl
                     Text(fieldLabel("file"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(file.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                TextButton(onClick = { saveCopy.launch(EntryFiles.withExtension(file.name, file.mime)) }) {
+                TextButton(onClick = { confirmingCopy = true }) {
                     Text(stringResource(R.string.mexerica_vault_entries_save_copy))
                 }
             }
@@ -194,6 +195,19 @@ private fun EntryDetail(client: EntryClient, summary: EntryClient.Summary, enabl
             TextButton(onClick = { onEdit(opened!!) }, enabled = enabled) { Text(stringResource(R.string.vault_edit)) }
             TextButton(onClick = { deleting = true }, enabled = enabled) { Text(stringResource(R.string.vault_delete), color = MaterialTheme.colorScheme.error) }
         }
+    }
+    // As on Desktop: the copy leaves the Vault readable, wherever the picker puts it (a cloud drive included).
+    if (confirmingCopy) entry.file?.let { file ->
+        AlertDialog(
+            onDismissRequest = { confirmingCopy = false },
+            title = { Text(stringResource(R.string.mexerica_vault_entries_copy_title)) },
+            text = { Text(stringResource(R.string.mexerica_vault_entries_copy_body)) },
+            confirmButton = { TextButton(onClick = {
+                confirmingCopy = false
+                saveCopy.launch(EntryFiles.withExtension(file.name, file.mime))
+            }) { Text(stringResource(R.string.mexerica_vault_entries_copy_confirm)) } },
+            dismissButton = { TextButton(onClick = { confirmingCopy = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },

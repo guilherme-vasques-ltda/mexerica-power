@@ -10,6 +10,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
+import { removeProjectArea } from './area'
+import { createAreaRoutes } from './area-routes'
 import { moveBot } from './conversation'
 import {
   NOTE_LIMITS,
@@ -55,7 +57,10 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
-  removeNotes: removeProjectNotes,
+  removeNotes: async (teamId, projectId) => {
+    await removeProjectNotes(teamId, projectId)
+    await removeProjectArea(teamId, projectId)
+  },
 }
 
 const actor = (c: Context<Env>): ProjectActor => ({
@@ -107,14 +112,19 @@ const sealedDrop = zv(
 const sealedId = zv('param', z.object({ noteId: z.string().regex(PROJECT_ID) }))
 const sealedPatch = sealedSchema.extend({ version })
 
-/** What this server announces, with project notes only while the operator turns them on. */
-export const projectCapabilities = (notes: boolean) =>
-  notes
-    ? { ...MEXERICA_PROJECTS_CAPABILITIES, projectNotes: 1, sealedProjectNotes: 1 }
-    : MEXERICA_PROJECTS_CAPABILITIES
+/** What this server announces, with notes and the area only while the operator turns them on. */
+export const projectCapabilities = (notes: boolean, area = false) => ({
+  ...MEXERICA_PROJECTS_CAPABILITIES,
+  ...(notes ? { projectNotes: 1, sealedProjectNotes: 1 } : {}),
+  ...(area ? { projectsArea: 1 } : {}),
+})
 
 export function createProjectRoutes(
-  deps: Partial<ProjectDeps> & { move?: typeof moveBot; notes?: () => boolean } = {},
+  deps: Partial<ProjectDeps> & {
+    move?: typeof moveBot
+    notes?: () => boolean
+    area?: () => boolean
+  } = {},
 ) {
   const live = { ...liveDeps, ...deps }
   const move = deps.move ?? moveBot
@@ -123,6 +133,7 @@ export function createProjectRoutes(
     if (!notesOn()) throw new AppError(404, 'not_found', 'Not found')
     await next()
   }
+  const areaOn = deps.area ?? (() => config.projectsArea)
   const app = new Hono<Env>()
 
   app.use('*', async (c, next) => {
@@ -145,7 +156,7 @@ export function createProjectRoutes(
     }),
   )
 
-  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn())))
+  app.get('/capabilities', (c) => c.json(projectCapabilities(notesOn(), areaOn())))
   app.get('/', async (c) => c.json({ projects: await listProjects(live, actor(c)) }))
   app.post('/', zv('json', createProjectSchema), async (c) => {
     const who = actor(c)
@@ -244,6 +255,7 @@ export function createProjectRoutes(
       ),
     )
   })
+  app.route('/', createAreaRoutes(live, areaOn))
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)
 
