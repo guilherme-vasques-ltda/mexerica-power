@@ -1,0 +1,64 @@
+import CryptoKit
+import Foundation
+import Testing
+@testable import nuphos_ios
+
+/// New Vault keys go only to devices confirmed on this iPhone (MEP-658), as Desktop's
+/// electron/mexerica/vault-trust.ts: a device only the server lists, or a key it swapped, is left out
+/// and waits; confirming hands it what it missed.
+enum VaultTrustTests {
+    private static func device(_ id: String, _ key: Curve25519.KeyAgreement.PrivateKey) -> VaultAPI.Device {
+        VaultAPI.Device(id: id, name: id, publicKey: key.publicKey.rawRepresentation.base64EncodedString(), state: .enrolled, computer: false)
+    }
+
+    @Test @MainActor static func run() async throws {
+        let phone = Curve25519.KeyAgreement.PrivateKey()
+        let laptop = Curve25519.KeyAgreement.PrivateKey()
+        let stranger = Curve25519.KeyAgreement.PrivateKey()
+        let me = VaultDeviceKey.Meta(deviceId: "phone", publicKey: phone.publicKey.rawRepresentation)
+        let trust = VaultTrust(userId: "u1", defaults: UserDefaults(suiteName: "vault-trust-\(UUID().uuidString)")!)
+
+        // Only this phone until the person confirms another device here; the rest wait.
+        let listed = [device("phone", phone), device("laptop", laptop), device("extra", stranger)]
+        #expect(try trust.confirmed(listed, me: me, ref: "item:token").map(\.id) == ["phone"])
+        trust.trust(VaultTrust.print(of: listed[1].publicKey))
+        #expect(try trust.confirmed(listed, me: me, ref: "item:token").map(\.id) == ["phone", "laptop"])
+        #expect(trust.takeWaiting("extra") == ["item:token"])
+        #expect(trust.takeWaiting("extra").isEmpty)
+
+        // A confirmed device whose key the list swapped is left out.
+        #expect(try trust.confirmed([device("laptop", stranger)], me: me, ref: "entry:e1").isEmpty)
+        // A list giving this phone a key it does not hold is refused.
+        #expect(throws: VaultTrust.WrongOwnKey.self) { try trust.confirmed([device("phone", stranger)], me: me, ref: "item:x") }
+
+        // Confirming hands over an item it missed: the same key, wrapped for it.
+        let itemKey = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+        var item = VaultAPI.Item(
+            ciphertext: try VaultFormat.seal(Data("secret".utf8), name: "token", with: itemKey),
+            keys: [VaultAPI.Key(deviceId: "phone", wrapped: try VaultFormat.wrap(itemKey, name: "token", to: phone.publicKey.rawRepresentation))],
+            updatedAt: "t1"
+        )
+        let other = device("other", Curve25519.KeyAgreement.PrivateKey())
+        let otherKey = Curve25519.KeyAgreement.PrivateKey()
+        let target = device("other", otherKey)
+        _ = try trust.confirmed([target], me: me, ref: "item:token")
+        let routes = VaultTrust.Routes(
+            devices: { [device("phone", phone), target] },
+            item: { _ in item },
+            put: { _, ciphertext, keys, seen in
+                #expect(seen == "t1")
+                item = VaultAPI.Item(ciphertext: ciphertext, keys: keys, updatedAt: "t2")
+            }
+        )
+        await #expect(throws: VaultTrust.KeyChanged.self) {
+            try await trust.confirm(other, shown: VaultTrust.print(of: other.publicKey), me: me, routes: routes, entries: nil) { phone }
+        }
+        _ = try trust.confirmed([target], me: me, ref: "item:token")
+        let handed = try await trust.confirm(target, shown: VaultTrust.print(of: target.publicKey), me: me, routes: routes, entries: nil) { phone }
+        #expect(handed == 1)
+        let wrapped = try #require(item.keys.first { $0.deviceId == "other" }?.wrapped)
+        #expect(try VaultFormat.unwrap(wrapped, name: "token", with: otherKey) == itemKey)
+        #expect(trust.isConfirmed(target, me: me))
+        print("Vault trust passed")
+    }
+}

@@ -1,0 +1,118 @@
+import CryptoKit
+import Foundation
+
+/// The Vault devices this iPhone checked itself (MEP-658), as Desktop's `electron/mexerica/vault-trust.ts`.
+/// A new item key is wrapped only for this iPhone and the devices whose fingerprint the person compared
+/// here, at approval or with "Confirm"; a device the server lists that nobody compared here is left out,
+/// and gets what it missed once it is confirmed.
+final class VaultTrust {
+    struct WrongOwnKey: LocalizedError {
+        var errorDescription: String? { String(localized: "The server lists this device with a key it does not hold.") }
+    }
+
+    struct KeyChanged: LocalizedError {
+        var errorDescription: String? { String(localized: "That device’s key changed since you compared it. Nothing was confirmed.") }
+    }
+
+    /// The Vault routes a hand-over uses.
+    struct Routes {
+        let devices: () async throws -> [VaultAPI.Device]
+        let item: (String) async throws -> VaultAPI.Item
+        let put: (_ name: String, _ ciphertext: String, _ keys: [VaultAPI.Key], _ seen: String?) async throws -> Void
+
+        static func live(token: String) -> Routes {
+            Routes(
+                devices: { try await VaultAPI.devices(token: token) },
+                item: { try await VaultAPI.item(token: token, name: $0) },
+                put: { try await VaultAPI.put(token: token, name: $0, ciphertext: $1, keys: $2, seen: $3) }
+            )
+        }
+    }
+
+    private let defaults: UserDefaults
+    private let trustedKey: String
+    private let waitingKey: String
+
+    init(userId: String, defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        trustedKey = "mexerica.vaultTrust.\(userId).trusted"
+        waitingKey = "mexerica.vaultTrust.\(userId).waiting"
+    }
+
+    static func print(of publicKey: String) -> String { VaultFormat.fingerprint(Data(base64Encoded: publicKey) ?? Data()) }
+
+    private var trusted: Set<String> {
+        get { Set(defaults.stringArray(forKey: trustedKey) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: trustedKey) }
+    }
+
+    private var waiting: Set<String> {
+        get { Set(defaults.stringArray(forKey: waitingKey) ?? []) }
+        set { defaults.set(newValue.sorted(), forKey: waitingKey) }
+    }
+
+    func isConfirmed(_ device: VaultAPI.Device, me: VaultDeviceKey.Meta) -> Bool {
+        device.id == me.deviceId || trusted.contains(Self.print(of: device.publicKey))
+    }
+
+    func trust(_ print: String) {
+        trusted.insert(print)
+    }
+
+    /// The devices in `listed` a new key for `ref` (`item:NAME` or `entry:ID`) may go to; the rest wait for it.
+    func confirmed(_ listed: [VaultAPI.Device], me: VaultDeviceKey.Meta, ref: String) throws -> [VaultAPI.Device] {
+        if listed.contains(where: { $0.id == me.deviceId && Data(base64Encoded: $0.publicKey) != me.publicKey }) { throw WrongOwnKey() }
+        let left = listed.filter { !isConfirmed($0, me: me) }
+        if !left.isEmpty { waiting.formUnion(left.map { "\($0.id)\t\(ref)" }) }
+        return listed.filter { isConfirmed($0, me: me) }
+    }
+
+    /// What `deviceId` missed, taken off the list.
+    func takeWaiting(_ deviceId: String) -> [String] {
+        let mine = waiting.filter { $0.hasPrefix("\(deviceId)\t") }
+        waiting.subtract(mine)
+        return mine.sorted().map { String($0.split(separator: "\t", maxSplits: 1)[1]) }
+    }
+
+    /// Trusts `device` after the person compared `shown` on both screens, then hands it what it missed: an
+    /// item gets the same key wrapped for it, an entry is sealed again for it. Returns how many it got.
+    @discardableResult
+    func confirm(
+        _ device: VaultAPI.Device, shown: String, me: VaultDeviceKey.Meta, routes: Routes, entries: EntryClient?,
+        privateKey: () async throws -> Curve25519.KeyAgreement.PrivateKey
+    ) async throws -> Int {
+        let current = try await routes.devices().first { $0.id == device.id }
+        guard let current, current.state == .enrolled, Self.print(of: current.publicKey) == shown else { throw KeyChanged() }
+        trust(shown)
+        var handed = 0
+        for ref in takeWaiting(device.id) {
+            let name = String(ref.drop(while: { $0 != ":" }).dropFirst())
+            let done = ref.hasPrefix("item:")
+                ? (try? await handItem(name, to: current, me: me, routes: routes, privateKey: privateKey)) ?? false
+                : (try? await handEntry(name, to: current.id, entries: entries)) ?? false
+            if done { handed += 1 }
+        }
+        return handed
+    }
+
+    private func handItem(
+        _ name: String, to: VaultAPI.Device, me: VaultDeviceKey.Meta, routes: Routes,
+        privateKey: () async throws -> Curve25519.KeyAgreement.PrivateKey
+    ) async throws -> Bool {
+        let item = try await routes.item(name)
+        guard !item.keys.contains(where: { $0.deviceId == to.id }),
+              let mine = item.keys.first(where: { $0.deviceId == me.deviceId }) else { return false }
+        let itemKey = try VaultFormat.unwrap(mine.wrapped, name: name, with: try await privateKey())
+        let wrapped = try VaultFormat.wrap(itemKey, name: name, to: Data(base64Encoded: to.publicKey) ?? Data())
+        try await routes.put(name, item.ciphertext, item.keys + [VaultAPI.Key(deviceId: to.id, wrapped: wrapped)], item.updatedAt)
+        return true
+    }
+
+    private func handEntry(_ id: String, to: String, entries: EntryClient?) async throws -> Bool {
+        guard let entries else { return false }
+        let opened = try await entries.read(id)
+        guard !opened.deviceIds.contains(to) else { return false }
+        try await entries.save(opened.entry, id: id, revision: opened.revision, deviceIds: opened.deviceIds + [to])
+        return true
+    }
+}

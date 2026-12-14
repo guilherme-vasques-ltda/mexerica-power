@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Sin confirmar en este dispositivo</string>
+    <string name="vault_confirm">Confirmar</string>
+    <string name="vault_confirm_title">Confirmar %1$s</string>
+    <string name="vault_confirm_body">Abre la Bóveda en %1$s y comprueba que muestra este mismo código:\n\n%2$s\n\nConfirma solo si coinciden: desde entonces, lo que guardes aquí también se podrá abrir allí.</string>
+    <string name="vault_confirm_match">Coinciden</string>
+</resources>

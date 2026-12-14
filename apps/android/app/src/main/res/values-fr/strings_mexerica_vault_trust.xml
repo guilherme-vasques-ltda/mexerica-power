@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Non confirmé sur cet appareil</string>
+    <string name="vault_confirm">Confirmer</string>
+    <string name="vault_confirm_title">Confirmer %1$s</string>
+    <string name="vault_confirm_body">Ouvrez le Coffre sur %1$s et vérifiez qu’il affiche ce même code :\n\n%2$s\n\nConfirmez seulement s’ils correspondent : ensuite, ce que vous enregistrez ici pourra aussi s’ouvrir là-bas.</string>
+    <string name="vault_confirm_match">Ils correspondent</string>
+</resources>

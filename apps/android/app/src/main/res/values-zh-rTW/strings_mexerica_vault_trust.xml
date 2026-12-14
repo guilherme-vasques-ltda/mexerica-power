@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">尚未在此裝置上確認</string>
+    <string name="vault_confirm">確認</string>
+    <string name="vault_confirm_title">確認 %1$s</string>
+    <string name="vault_confirm_body">在 %1$s 上開啟保險庫，確認它顯示的代碼與此相同：\n\n%2$s\n\n僅在一致時確認：之後你在這裡儲存的內容也能在那裡開啟。</string>
+    <string name="vault_confirm_match">一致</string>
+</resources>

@@ -7,6 +7,7 @@ struct VaultView: View {
     @State private var store: VaultStore
     @State private var approving: VaultAPI.Device?
     @State private var removing: VaultAPI.Device?
+    @State private var confirming: VaultAPI.Device?
     @State private var deleting: VaultAPI.Summary?
     @State private var adding = false
     @State private var busy = false
@@ -73,6 +74,12 @@ struct VaultView: View {
         } message: { device in
             Text("Approve only if this code is the one shown on that device.\n\n\(store.fingerprint(of: device))")
         }
+        .alert(confirmTitle, isPresented: shown($confirming), presenting: confirming) { device in
+            Button("They match") { run { try await store.confirm(device, entries: entries?.client) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { device in
+            Text("Open the Vault on \(device.name) and check that it shows this same code:\n\n\(store.fingerprint(of: device))\n\nConfirm only if they match: from then on, what you save here can be opened there too.")
+        }
         .confirmationDialog("Remove this device?", isPresented: shown($removing), titleVisibility: .visible, presenting: removing) { device in
             Button("Remove", role: .destructive) { run { try await store.remove(device) } }
             Button("Cancel", role: .cancel) {}
@@ -93,9 +100,19 @@ struct VaultView: View {
         let model = VaultEntriesModel(client: EntryClient(
             api: EntryAPI(token: token), userId: userId, deviceId: deviceId,
             privateKey: { try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to read this item.")) },
-            devices: { await MainActor.run { store.devices } }
+            devices: { await MainActor.run { store.devices } },
+            confirmed: { listed, ref in
+                try await MainActor.run {
+                    guard let mine = store.mine else { return [] }
+                    return try store.trust.confirmed(listed, me: mine, ref: ref)
+                }
+            }
         ))
         return model
+    }
+
+    private var confirmTitle: String {
+        String(localized: "Confirm \(confirming?.name ?? "")")
     }
 
     private var approveTitle: String {
@@ -128,6 +145,9 @@ struct VaultView: View {
                     Text(store.fingerprint(of: device)).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.muted)
                     if device.state == .pending && device.id != store.mine?.deviceId && store.canOpenItems {
                         Button("Approve…") { approving = device }.buttonStyle(.bordered).controlSize(.small).disabled(busy)
+                    }
+                    if store.canOpenItems, device.state == .enrolled, let mine = store.mine, !store.trust.isConfirmed(device, me: mine) {
+                        ConfirmVaultDeviceRow { confirming = device }.disabled(busy)
                     }
                 }
                 .padding(.vertical, 2)

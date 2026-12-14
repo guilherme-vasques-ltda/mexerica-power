@@ -11,6 +11,10 @@ import ai.nuphos.android.mexerica.vaultentries.EntryApi
 import ai.nuphos.android.mexerica.vaultentries.EntryClient
 import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
 import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
+import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
+import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
+import ai.nuphos.android.mexerica.vaulttrust.VaultRoutes
+import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.vault.VaultCrypto
@@ -81,6 +85,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val keys = remember(user.id) { VaultKeys(context, user.id) }
+    val trust = remember(user.id) { VaultTrust(PrefsTrustStore(context, user.id)) }
     val api = remember(token) { newApi(token) }
     var snapshot by remember(token) { mutableStateOf<Snapshot?>(null) }
     var me by remember(token) { mutableStateOf(keys.device()) }
@@ -142,6 +147,13 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
         return key
     }
 
+    val entryClient = remember(token, me?.deviceId) {
+        me?.let { mine ->
+            EntryClient(EntryApi(token), user.id, mine.deviceId, { privateKey() }, { api.devices() }, ::vaultEntriesToday,
+                confirmed = { listed, ref -> trust.confirmedFor(listed, mine, ref) })
+        }
+    }
+
     PushedPage(stringResource(R.string.vault_title), onDismiss) {
         SecureWindow()
         VaultContent(
@@ -191,12 +203,16 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             onAdd = { draft = Draft("", "", null) },
             onDelete = { ask = Ask.Delete(it) },
             // Mexerica: typed Vault entries (MEP-561), once this phone is in the vault.
-            entries = { deviceIds ->
+            entries = { deviceIds -> entryClient?.let { VaultEntriesSection(it, deviceIds, enabled = !busy) } },
+            // Mexerica: "Confirm this device" (MEP-658).
+            deviceExtra = { device ->
                 val mine = me ?: return@VaultContent
-                val client = remember(token, mine.deviceId) {
-                    EntryClient(EntryApi(token), user.id, mine.deviceId, { privateKey() }, { api.devices() }, ::vaultEntriesToday)
+                ConfirmVaultDevice(device, confirmed = trust.isConfirmed(device, mine), enabled = !busy) {
+                    run {
+                        trust.confirm(device, fingerprintOf(device.publicKey), mine, VaultRoutes.of(api), entryClient) { privateKey() }
+                        refresh()
+                    }
                 }
-                VaultEntriesSection(client, deviceIds, enabled = !busy)
             },
         )
     }
@@ -224,6 +240,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
                                 val current = api.devices().firstOrNull { it.id == pending.device.id }
                                 if (current?.publicKey != pending.device.publicKey || current.enrolled) throw NuphosApi.Failure.Http(409, null)
                                 api.approve(pending.device.id)
+                                trust.trust(fingerprintOf(current.publicKey))
                             }
                             is Ask.Remove -> {
                                 api.removeDevice(pending.device.id)
@@ -252,7 +269,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
                     // An older backend does not say which devices are computers: sharing blind could reach one.
                     if (current.seen == null && devices.all { it.computer == null }) throw OutdatedBackend()
                     val existing = snapshot?.items?.firstOrNull { it.name == current.name }?.deviceIds.orEmpty()
-                    val targets = vaultTargets(devices, current.seen == null, existing)
+                    val targets = trust.confirmedFor(vaultTargets(devices, current.seen == null, existing), me ?: return@run, "item:${current.name}")
                     val (ciphertext, wrapped) = VaultCrypto.sealFor(
                         current.name, current.value.encodeToByteArray(), targets.associate { it.id to VaultCrypto.fromB64(it.publicKey) })
                     api.put(current.name, ciphertext, wrapped.map { VaultKey(it.key, it.value) }, current.seen)
@@ -313,6 +330,7 @@ private fun VaultContent(
     onAdd: () -> Unit,
     onDelete: (String) -> Unit,
     entries: @Composable (deviceIds: List<String>) -> Unit = {},
+    deviceExtra: @Composable (VaultDevice) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
@@ -341,6 +359,7 @@ private fun VaultContent(
                             if (index > 0) HorizontalDivider()
                             DeviceRow(device, publicKey = if (device.id == me?.deviceId) me.publicKey else device.publicKey, mine = device.id == me?.deviceId, canApprove = mine?.enrolled == true, enabled = !busy,
                                 onApprove = { onApprove(device) }, onRemove = { onRemove(device) })
+                            if (mine?.enrolled == true && device.id != me?.deviceId) deviceExtra(device)
                         }
                     }
                 }

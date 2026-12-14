@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vault_not_confirmed">Not confirmed on this device</string>
+    <string name="vault_confirm">Confirm</string>
+    <string name="vault_confirm_title">Confirm %1$s</string>
+    <string name="vault_confirm_body">Open the Vault on %1$s and check that it shows this same code:\n\n%2$s\n\nConfirm only if they match: from then on, what you save here can be opened there too.</string>
+    <string name="vault_confirm_match">They match</string>
+</resources>
