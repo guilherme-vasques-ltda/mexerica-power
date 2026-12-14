@@ -65,7 +65,7 @@ class VaultApi internal constructor(private val token: String, private val clien
 
     suspend fun items() = call<Items>("GET", "items").items.filterNot { VaultCrypto.keptByApp(it.name) }
 
-    suspend fun item(name: String) = call<ItemEnvelope>("GET", "items/${segment(name)}").item
+    suspend fun item(name: String) = call<ItemEnvelope>("GET", "items/${segment(checked(name))}").item
 
     /** [seen] is the item's `updatedAt` as last read, null for a new one: a changed item is refused. */
     suspend fun put(name: String, ciphertext: String, keys: List<VaultKey>, seen: String?) {
@@ -74,10 +74,13 @@ class VaultApi internal constructor(private val token: String, private val clien
             putJsonArray("keys") { keys.forEach { add(buildJsonObject { put("deviceId", it.deviceId); put("wrapped", it.wrapped) }) } }
             put("updatedAt", seen)
         }
-        call<Unit>("PUT", "items/${segment(name)}", body)
+        call<Unit>("PUT", "items/${segment(checked(name))}", body)
     }
 
-    suspend fun delete(name: String) { call<Unit>("DELETE", "items/${segment(name)}") }
+    suspend fun delete(name: String) { call<Unit>("DELETE", "items/${segment(checked(name))}") }
+
+    /** Mexerica: a name the app keeps for itself (the notes keyring, MEP-538) never reaches the server here. */
+    private fun checked(name: String) = name.also { require(VaultCrypto.validName(it)) { "not a Vault item name" } }
 
     private fun segment(value: String) = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 

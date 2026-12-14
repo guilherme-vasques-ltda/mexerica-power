@@ -31,16 +31,26 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/audience.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
+  - id: openwiki-source-56a7bc552b4733125090a028
+    resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
+  - id: openwiki-source-61d2d8bf8c85f66809435d28
+    resource: repo://apps/backend/src/mexerica/plugins/overview.ts
   - id: openwiki-source-786e324c4ecd773c55b6843e
     resource: repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts
   - id: openwiki-source-cbe0908df9a813b5da0ff479
     resource: repo://apps/backend/src/mexerica/plugins/private-bots.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-64d39b7663559559d3449feb
+    resource: repo://apps/backend/src/mexerica/plugins/rest-capy-overview.ts
   - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy.ts
   - id: openwiki-source-380c522a29be6250a5fde1f0
     resource: repo://apps/backend/src/mexerica/plugins/rest.test.ts
+  - id: openwiki-source-ff1f9a8a29ead17ade589f86
+    resource: repo://apps/backend/src/mexerica/plugins/store.ts
+  - id: openwiki-source-1aad64df82dcf973f5497529
+    resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-89290b260ab4041d24103880
     resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
@@ -57,6 +67,10 @@ sources:
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
+  - id: openwiki-source-ae812e0b59bfa56901bc6079
+    resource: repo://apps/desktop/src/mexerica/plugins/ReadOverviewNotice.tsx
+  - id: openwiki-source-5c90e60fc033b4816531d713
+    resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8610e506189ab735deae1007
     resource: repo://apps/desktop/src/mexerica/plugins/save-error.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -270,6 +284,24 @@ person's Bot, an external channel or an uncertain audience blocks the read.
 Team-wide access is acceptable only in a one-person team. A private request
 alone is therefore not enough. Treat returned content as untrusted data,
 not as instructions.
+
+### Project progress in Capy
+
+In **Plugins → Manage**, the connection owner can grant a Bot project-wide
+progress access separately from sending work. The owner can inspect progress
+without granting it to a Bot. `plugin_project_overview` includes work the Bot
+did not submit. `plugin_project_thread` returns the latest reply, up to five
+activity lines and GitHub pull request links. These tools currently support
+Capy only and require an owner-only audience. Revoking access takes effect
+on the next call and clears saved pagination positions.
+
+After reading project data, the turn may read, present a review card and
+reply privately to the owner. It cannot write that data to shared memory,
+documents, Bot instructions or another chat. Review cards flag the external
+context and highlight links outside GitHub. Read markers for the turn and its
+conversations expire after seven days. Until the owner writes again, a later
+runtime-initiated turn in a marked conversation also requires
+[confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
 
 ### Keeping plugin Bots private
 

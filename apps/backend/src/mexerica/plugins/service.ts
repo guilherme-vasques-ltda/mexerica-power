@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
+import { viewsProjects } from './adapter'
 import {
   conflict,
   day,
@@ -13,6 +14,7 @@ import {
   publicPlan,
 } from './contract'
 import { draftSteps } from './draft'
+import { forgetConnection } from './overview-cursors'
 import { markBots } from './private-bots'
 import { connectQuota, tooFast, verificationError } from './verification'
 
@@ -74,10 +76,12 @@ export async function snapshot(
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
     providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
+    features: ['overview'],
+    overviewProviders: providers.filter((p) => viewsProjects(deps.adapters[p])),
   }
 }
 
-async function checkGrants(deps: Services, scope: Scope, grants: Connection['grants']) {
+export async function checkGrants(deps: Services, scope: Scope, grants: Connection['grants']) {
   for (const id of Object.keys(grants)) {
     if ((await deps.identify(scope, id)).botId !== id) throw missing()
   }
@@ -132,7 +136,7 @@ export async function propose(
   who: Audience,
   project: string,
   input: StepInput[],
-  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey'>,
+  source?: Pick<RecordPlan, 'source' | 'action' | 'turnKey' | 'readOverview'>,
 ) {
   const { sessionId, botId } = who
   const connections = await allowed(deps, who, botId)
@@ -257,7 +261,10 @@ async function updateDraft(
 export async function change(
   deps: Services,
   scope: Scope,
-  op: Exclude<Operation, { kind: 'list' | 'refresh' }>,
+  op: Exclude<
+    Operation,
+    { kind: 'list' | 'refresh' | 'overview' | 'projectOverview' | 'projectThread' }
+  >,
 ) {
   if (op.kind === 'connect') return connect(deps, scope, op)
   if (op.kind === 'reauthorize') {
@@ -270,9 +277,10 @@ export async function change(
       throw invalid()
     }
 
-    return deps.store.reauthorize(scope, c, op.token)
+    return deps.store.reauthorize(scope, c, op.token).then(() => forgetConnection(scope, c.id))
   }
-  if (op.kind === 'disconnect') return deps.store.disconnect(scope, op.id)
+  if (op.kind === 'disconnect')
+    return deps.store.disconnect(scope, op.id).then(() => forgetConnection(scope, op.id))
   if (op.kind === 'access') {
     await checkGrants(deps, scope, op.grants)
     await deps.store.access(scope, op.id, op.grants)

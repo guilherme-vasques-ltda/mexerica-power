@@ -31,6 +31,11 @@ export function VaultEntries({ userId, deviceIds }: { userId: string; deviceIds:
     queryFn: () => window.api.vaultEntriesList(),
     enabled: on,
   })
+  const documents = useQuery({
+    queryKey: [...key(userId), 'documents'],
+    queryFn: () => window.api.vaultEntriesDocuments(),
+    enabled: on,
+  })
   const refresh = () => queryClient.invalidateQueries({ queryKey: key(userId) })
   const devicesKey = deviceIds.join(',')
 
@@ -86,21 +91,23 @@ export function VaultEntries({ userId, deviceIds }: { userId: string; deviceIds:
           role="group"
           aria-label={t('New entry')}
         >
-          {CREATABLE.map((type) => (
-            <Button
-              key={type}
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setChoosing(false)
-                setEditing(null)
-                setCreating(type)
-              }}
-            >
-              {typeLabel(type)}
-            </Button>
-          ))}
+          {CREATABLE.filter((type) => type !== 'document' || documents.data === true).map(
+            (type) => (
+              <Button
+                key={type}
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  setChoosing(false)
+                  setEditing(null)
+                  setCreating(type)
+                }}
+              >
+                {typeLabel(type)}
+              </Button>
+            ),
+          )}
           <LegacyCopy userId={userId} onSaved={done} />
         </div>
       )}

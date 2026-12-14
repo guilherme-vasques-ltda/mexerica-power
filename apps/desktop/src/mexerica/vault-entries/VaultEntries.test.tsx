@@ -44,6 +44,7 @@ const editing: EntryView = {
 Object.assign(dom, {
   api: {
     vaultEntriesAvailable: async () => true,
+    vaultEntriesDocuments: async () => false,
     vaultEntriesList: async () => [],
     vaultEntriesRotate: async () => {
       calls.push(['rotate'])

@@ -196,6 +196,14 @@ services:
       MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB: ${MEXERICA_PRIVATE_ROOMS_MAX_PACKET_KB:-}
       MEXERICA_PRIVATE_ROOMS_MAX_PACKETS: ${MEXERICA_PRIVATE_ROOMS_MAX_PACKETS:-}
       MEXERICA_VAULT_ENTRIES: ${MEXERICA_VAULT_ENTRIES:-false}
+      # Arquivos dos Documentos do Cofre: pasta propria num volume persistente (abaixo),
+      # ou um balde S3 proprio. Sem nenhum dos dois, o servidor nao oferece Documento.
+      MEXERICA_VAULT_FILES_DIR: ${MEXERICA_VAULT_FILES_DIR:-/data/vault-files}
+      MEXERICA_VAULT_FILES_S3_BUCKET: ${MEXERICA_VAULT_FILES_S3_BUCKET:-}
+      MEXERICA_VAULT_FILES_S3_ENDPOINT: ${MEXERICA_VAULT_FILES_S3_ENDPOINT:-}
+      MEXERICA_VAULT_FILES_S3_REGION: ${MEXERICA_VAULT_FILES_S3_REGION:-}
+      MEXERICA_VAULT_FILES_S3_ACCESS_KEY_ID: ${MEXERICA_VAULT_FILES_S3_ACCESS_KEY_ID:-}
+      MEXERICA_VAULT_FILES_S3_SECRET_ACCESS_KEY: ${MEXERICA_VAULT_FILES_S3_SECRET_ACCESS_KEY:-}
       MEXERICA_CODING_PLUGIN_TEAMS: ${MEXERICA_CODING_PLUGIN_TEAMS:-}
       MEXERICA_CODING_PLUGIN_DISABLED: ${MEXERICA_CODING_PLUGIN_DISABLED:-}
       MEXERICA_CHANNEL_ROUTER_JEV: ${MEXERICA_CHANNEL_ROUTER_JEV:-false}
@@ -218,12 +226,16 @@ services:
       MEXERICA_TRANSCRIPTION_API_URL: ${MEXERICA_TRANSCRIPTION_API_URL:-}
       MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS: ${MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS:-}
       MEXERICA_BERGA_AUTOPILOT_SCHEDULER: ${MEXERICA_BERGA_AUTOPILOT_SCHEDULER:-true}
+      MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-true}
       <<: *arquivos
     # Arquivos dos bots (MEXERICA_BOT_STORAGE): volume proprio, para nao sumirem
     # quando o backend e recriado. Num volume novo, passe a posse da pasta ao usuario
     # bun uma vez (README.md, secao Funcoes ligaveis).
     volumes:
       - bot-storage:/data/bot-storage
+      # Arquivos dos Documentos do Cofre (MEXERICA_VAULT_FILES_DIR): volume proprio,
+      # separado dos arquivos dos bots. Num volume novo, passe a posse ao usuario bun.
+      - vault-files:/data/vault-files
   # Confere, antes de cada subida do backend, que o endereco e a chave de cada
   # armazenamento de arquivos combinam (deploy/mexerica/conferir-arquivos.sh).
   # Se nao combinam, ele sai com erro e o backend nao sobe. Nao usa rede.
@@ -339,3 +351,5 @@ volumes:
     name: nuphos-local_redis-data
   bot-storage:
     name: nuphos-local_bot-storage
+  vault-files:
+    name: nuphos-local_vault-files

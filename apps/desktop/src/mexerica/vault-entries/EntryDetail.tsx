@@ -59,6 +59,13 @@ export function EntryDetail({
       toast.apiError(t('Could not open the item'), err)
     }
   }
+  async function saveCopy() {
+    try {
+      if (await window.api.vaultEntrySaveFileCopy(id)) toast.success(t('Copy saved.'))
+    } catch (err) {
+      toast.apiError(t('Could not save the copy'), err)
+    }
+  }
   async function copy(field: string) {
     try {
       await window.api.vaultEntryCopy(id, field)
@@ -105,6 +112,17 @@ export function EntryDetail({
           </div>
         )
       })}
+      {view.file && (
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] text-tertiary">{fieldLabel('file')}</p>
+            <p className="truncate text-[13px] text-main">{view.file.name}</p>
+          </div>
+          <Button type="button" size="sm" variant="secondary" onClick={() => void saveCopy()}>
+            {t('Save a copy…')}
+          </Button>
+        </div>
+      )}
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" size="sm" variant="secondary" onClick={() => onEdit(view)}>
           {t('Edit')}

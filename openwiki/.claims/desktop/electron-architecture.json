@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:356abaaa4cb731ca3b317d4cf08b246e997f950ab5f1f11b780a1d556c0c954b",
+  "pageVersion": "sha256:98db20b0ecc7bffeb69b45151f5c6796f04a5c6fc027700366211756246828e0",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -118,15 +118,47 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
-          "version": "repo-file-v1:sha256:356795bdb499754a5b1e37f4ece13a4abf5689d02210be4f8f423ba8037420d7"
+          "version": "repo-file-v1:sha256:fba7fc60325ebde95c97772a4f8367790932becfe4712ab16af2d1c7836ac1f9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx",
-          "version": "repo-file-v1:sha256:8440a59578ceb9e62701cc1e78ca483d39314eb7db3c4da3c96b6f0aff5e0760"
+          "version": "repo-file-v1:sha256:e17d6d684f55cbd73c2c00785968b7eb1ffb3aa32dc9ce27f8d936d3b2aa578c"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts",
-          "version": "repo-file-v1:sha256:404d0e5eaa6b4919f17316f334d7a0592cb3c349eb6774ea0877b33815e631b4"
+          "version": "repo-file-v1:sha256:9ba97d41800fc59f456dc6a3172768cb659bc790783c2fe92fa49a96492de1fa"
+        }
+      ]
+    },
+    {
+      "id": "claim_5356a5d0769811edd2a604f2004d984a",
+      "statement": "Desktop checks PDF, JPEG and PNG contents and the 10 MiB limit in the main process. Saving a copy requires confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file.ts",
+          "version": "repo-file-v1:sha256:408278678ff1a9d2603ca899650fd59b17ae20c14b01cb142d73f3e3f2f0147c"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/files.ts",
+          "version": "repo-file-v1:sha256:86292265ca54a5d36bf2241b25558be9cd9cfa50ae44a98c78ef86e6be6dd03f"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts",
+          "version": "repo-file-v1:sha256:f3c55ca9c43fb8d29957dbed84bd5e6f174184750016d97585acfc11e74095d8"
+        }
+      ]
+    },
+    {
+      "id": "claim_14b6f202ffdffc9cc81e2a924f5f1fc0",
+      "statement": "Desktop loads Workspace lazily and preloads it after startup authentication confirms a session. A test checks the static import graph.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/App.tsx#L30-L41",
+          "version": "repo-lines-v1:sha256:562c7d689bdf081d6b2c1e5466544283a00ca0482aab927192083830c0564d5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyODAxNWZmNGE2NDg1Zjk1NGE2YzkzODAxZWY3N2NkNjA5YzI0OGFlNjljYjY5ODhhMDdhYjM2M2I5MmMxY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZjMzODBiYzFjMjEwNzlkNDlkODdiYjE3NGZkMDQwZjEyMzRlZmY4NTFmODNlMzk1MWExZDY4NjQxY2NkMGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODBlODAwMTQ3YmE0YjYyMDc5ODZiM2Q4MGRhNTVhOTYyNWZkZTk5ZmZiNjkwMDYyYmJkZTQyNDBiMGIxYTcifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
+          "version": "repo-file-v1:sha256:713ff9e18b0063ac5f36df3f32b29a96f6eaf22a971824b183261d922f37b561"
         }
       ]
     }

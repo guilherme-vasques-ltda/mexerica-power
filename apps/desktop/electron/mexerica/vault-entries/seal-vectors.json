@@ -29,5 +29,18 @@
       "plain": "{\"v\":2,\"type\":\"api_key\",\"title\":\"Pagamentos\",\"fields\":{\"key\":\"k-1\"}}",
       "sealed": "RERERERERERERERE/vZUSMKuYqe6pDxthyxzUoSOhOE22QUltXU9z3MJ5GAS3BGtA+HQvi6+46ZeNoPhXevUAjXe8obgI5Y/ksFau+eeKKaXxQiGQFNg4lapKJcAuw7p"
     }
-  ]
+  ],
+  "file": {
+    "rule": "A document file is sealed with AES-256-GCM under its own 32-byte key (the FileRef key in the entry body), AAD = \"mexerica-vault/v2\", \"file\", userId, object joined by one NUL byte; sealed = nonce 12 || ciphertext || tag 16, uploaded as raw bytes. The object id is a lowercase UUID.",
+    "fileKey": "3333333333333333333333333333333333333333333333333333333333333333",
+    "object": "523e4567-e89b-42d3-a456-426614174000",
+    "plain": "%PDF-1.7 fictional",
+    "sealed": "REREREREREREREREFcGA1Oc3oVyA5M3xgvSlH3vgXQm5b/gC9snFZ5rbBoFgrg=="
+  },
+  "wrap": {
+    "rule": "The entry key is wrapped with HPKE base mode (DHKEM X25519, HKDF-SHA256, AES-256-GCM), info \"mexerica-vault/v2 entry-key\", AAD = userId, NUL, id; wrapped = base64(enc 32 || ciphertext || tag). This one was made by Desktop for the recipient private key below and opens to entryKey.",
+    "recipientPrivateKey": "1111111111111111111111111111111111111111111111111111111111111111",
+    "recipientPublicKey": "e06Qm75//kTEZaIgA31gjuNYl9Me+XLwf3SJLLD3PxM=",
+    "wrapped": "8rOc6OkEIuNDkaRQ/Emis0HbmzZNa7X+6GSDesqqQVDHdN9dbcWtUCmTaImGGMa56mqmPevxIm6K8eeIjd1WZ4gofFMS7JBXYq2aBa6vZmU="
+  }
 }

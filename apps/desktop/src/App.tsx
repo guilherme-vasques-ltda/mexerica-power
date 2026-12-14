@@ -12,7 +12,6 @@ import {
 } from './app/accounts'
 import { signOutLocally } from './app/signOutLocally'
 import { enterAs, startupAuth } from './app/startupAuth'
-import { Workspace } from './app/workspace/Workspace'
 import { ChangeBotAvatarHost } from './components/agent/ChangeBotAvatarHost'
 import { StepUpPrompt } from './components/StepUpPrompt'
 import { toast } from './components/ui/toast'
@@ -28,6 +27,18 @@ import type { AccountSummary } from './types'
 const LazyLoginView = lazy(() =>
   import('./views/LoginView').then((m) => ({ default: m.LoginView })),
 )
+// The workspace (chat panels, markdown renderer, integration dialogs) is the
+// bulk of the entry's code but renders only after auth resolves; load it as
+// its own chunk so the first paint parses less. Splash covers the gap.
+const loadWorkspace = () =>
+  import('./app/workspace/Workspace').then((m) => ({ default: m.Workspace }))
+const LazyWorkspace = lazy(loadWorkspace)
+
+// Already signed in: fetch the workspace while the session is read, not once
+// the first render asks for it. A failed load is shown when it renders.
+void startupAuth().then((auth) => {
+  if (auth.status === 'authenticated') loadWorkspace().catch(() => undefined)
+})
 
 function Splash() {
   return (
@@ -154,7 +165,7 @@ function SignedInApp() {
     <CurrentUserContext value={auth.user}>
       {/* Inert behind the sign-in screen: no focus, no keys, nothing to approve. */}
       <div className="contents" inert={adding !== null}>
-        <Workspace
+        <LazyWorkspace
           user={auth.user}
           onUserUpdated={(user) => {
             identifyUser(user)

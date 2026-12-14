@@ -19,14 +19,24 @@ sources:
     resource: repo://apps/desktop/electron/main/auto-update.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
     resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
+  - id: openwiki-source-3b23e0eaaa571234b8e712cb
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/file-channels.test.ts
+  - id: openwiki-source-361f58b35335dd828898ade4
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
+  - id: openwiki-source-2276cdea9e348baf2000f3e5
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
     resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-e2c679277ca2dfd665874b17
+    resource: repo://apps/desktop/src/App.tsx
   - id: openwiki-source-14937bb3719ca781e165de09
     resource: repo://apps/desktop/src/lib/analytics.test.tsx
+  - id: openwiki-source-9357cb173aab298bc6da6c64
+    resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
@@ -106,6 +116,13 @@ subscribed through the preload.
 
 ## Startup
 
+The renderer loads `Workspace` as a separate chunk so the first screen does
+not need to parse the chat panels, Markdown renderer and integration dialogs.
+When `startupAuth()` confirms a signed-in session, `src/App.tsx` starts
+fetching the chunk before React requests it. The splash covers the wait.
+`src/mexerica/startup-chunk.test.ts` checks that no static import path from
+the entry point pulls the workspace back into the initial bundle.
+
 `electron/main.ts`:
 
 1. **`main/app-paths.ts` is imported first.** It sets the app name and the
@@ -151,6 +168,12 @@ filter entries, open details, and reveal a masked field individually. Leaving
 a masked field blank on edit preserves its value. The main process handles
 copying and later clears the clipboard only if its contents are unchanged.
 Opening the Vault or removing a device triggers pending key rotation.
+
+When [document files](../backend/data-model-and-persistence.md#vault-document-files)
+are supported, Desktop accepts PDF, JPEG or PNG files up to 10 MiB. The main
+process checks the file contents and encrypts the bytes. The window receives
+a selection handle and file name, not the bytes or key. Editing preserves the
+file unless replaced. Saving a local copy requires the person's confirmation.
 
 ## Diagnostics and usage
 

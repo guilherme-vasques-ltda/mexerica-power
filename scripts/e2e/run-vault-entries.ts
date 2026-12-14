@@ -1,10 +1,8 @@
 // `bun run e2e:vault-entries`: typed Vault entries (MEP-561) on Desktop with a real backend:
 // each type created, search, filter, reveal and hide, copy and clear, a blank masked field kept
 // on edit, a delete, and an entry sealed again after a second device leaves.
-import { randomUUID } from 'node:crypto'
-
-import { generateDeviceKey } from '../../apps/desktop/electron/vault/crypto.ts'
-import { unwrapEntryKey } from '../../apps/desktop/electron/mexerica/vault-entries/seal.ts'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { startDesktop } from './desktop.ts'
 import { artifacts, freePorts, signInCode, stopAll, until } from './processes.ts'
@@ -14,8 +12,9 @@ import {
   nameDevice,
   openVault,
   save,
-  sealedForAll,
+  shareWithNewDevice,
   startBackend,
+  unwraps,
 } from './vault-entries-ui.ts'
 
 import type { Desktop } from './desktop.ts'
@@ -29,6 +28,14 @@ const email = `vault-entries-${String(Date.now())}@example.com`
 // Fictional values, built at run time.
 const PASSWORD = ['fictional', 'site', 'pass', '42'].join('-')
 const API_KEY = ['sk', 'fictional', 'e2e', 'value'].join('_')
+// A fictional PNG the document picks (the harness skips the system dialog).
+const PNG = Buffer.concat([
+  Buffer.from('89504e470d0a1a0a', 'hex'),
+  Buffer.from('fictional document scan'),
+])
+const DOCUMENT = join(artifacts, 'rg-ficticio.png')
+
+writeFileSync(DOCUMENT, PNG)
 let token = ''
 let desktop: Desktop | undefined
 let failed = false
@@ -68,8 +75,7 @@ try {
 
   token = (await ok('POST', '/auth/email/verify-code', { email, code: first })).token
   await ok('POST', '/teams', { name: 'Vault Entries E2E' })
-  const me = await ok('GET', '/auth/me')
-  const userId = ((me.user as Json | undefined)?.id ?? me.id) as string
+  const userId = (await ok('GET', '/auth/me')).id as string
 
   check(
     'the server says v2 entries are on',
@@ -80,10 +86,12 @@ try {
   // --disable-gpu; CI leaves it unset.
   const override = process.env.ELECTRON_OVERRIDE_DIST_PATH
 
-  desktop = await startDesktop(
-    apiUrl,
-    override ? { env: { ELECTRON_OVERRIDE_DIST_PATH: override } } : {},
-  )
+  desktop = await startDesktop(apiUrl, {
+    env: {
+      NUPHOS_E2E_VAULT_FILE: DOCUMENT,
+      ...(override ? { ELECTRON_OVERRIDE_DIST_PATH: override } : {}),
+    },
+  })
   const { page } = desktop
 
   page.setDefaultTimeout(30_000)
@@ -143,7 +151,12 @@ try {
     'Instruções de recuperação',
   )
   await save(page, 'Instruções de recuperação')
-  check('five entries are saved', (await entries()).length === 5)
+  await create(page, 'Document', { Category: 'RG', Number: '00.000.000-0' }, 'RG da Maria')
+  await page.getByRole('button', { name: 'Choose a file…' }).click()
+  await page.getByText('rg-ficticio.png').waitFor()
+  await shot('02b-novo-documento')
+  await save(page, 'RG da Maria')
+  check('six entries are saved', (await entries()).length === 6)
   const stored = JSON.stringify(await entries())
 
   check(
@@ -231,28 +244,21 @@ try {
   await page.getByRole('button', { name: /Instruções de recuperação/ }).click()
   await page.getByRole('button', { name: 'Delete', exact: true }).last().click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-  await until('the delete', async () => (await entries()).length === 4)
-  check('deleting removes the entry', (await entries()).length === 4)
+  await until('the delete', async () => (await entries()).length === 5)
+
+  // The document's file comes back whole only as a copy the person saves.
+  await page.getByRole('button', { name: /RG da Maria/ }).click()
+  await page.getByText('rg-ficticio.png').waitFor()
+  await page.getByRole('button', { name: 'Save a copy…' }).click()
+  await page.getByText('Copy saved.').first().waitFor()
+  await shot('08b-documento-copia')
+  const copy = readFileSync(join(artifacts, 'saved', 'rg-ficticio.png'))
+
+  check('the saved copy of the document file is the file picked', copy.equals(PNG))
 
   // A second device, approved, shares one entry; removing it has the app seal that entry again.
-  const studio = generateDeviceKey()
-  const added = (
-    await ok('POST', '/vault/devices', {
-      name: 'Studio Mac',
-      publicKey: studio.publicKey.toString('base64'),
-    })
-  ).device as Json
+  const { id, bound, studio } = await shareWithNewDevice(ok, userId, 'Chave compartilhada')
 
-  await ok('POST', `/vault/devices/${String(added.id)}/approve`, {})
-  const devices = (await ok('GET', '/vault/devices')).devices as Json[]
-  const id = randomUUID()
-  const bound = { userId, id }
-
-  await ok(
-    'PUT',
-    `/mexerica-vault/entries/${id}`,
-    sealedForAll(bound, 'Chave compartilhada', devices),
-  )
   await openVault(page, true)
   await page.getByText('Chave compartilhada').waitFor()
   await shot('09-ficha-compartilhada-com-studio')
@@ -277,14 +283,10 @@ try {
     'the entry is wrapped only for this computer',
     (after.keys as Json[]).map((k) => k.deviceId).join() === mine,
   )
-  let oldKeyOpens = true
-
-  try {
-    unwrapEntryKey((after.keys as Json[])[0]!.wrapped as string, bound, studio.privateKey)
-  } catch {
-    oldKeyOpens = false
-  }
-  check('the departed device cannot unwrap the new key', !oldKeyOpens)
+  check(
+    'the departed device cannot unwrap the new key',
+    !unwraps((after.keys as Json[])[0]!.wrapped as string, bound, studio.privateKey),
+  )
   await shot('10-depois-de-remover-o-studio')
 } catch (error) {
   failed = true

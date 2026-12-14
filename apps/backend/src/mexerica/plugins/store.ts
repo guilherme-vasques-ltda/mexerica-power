@@ -23,6 +23,17 @@ type PlanRow = PrivateRow & {
 }
 export const pluginConnections = () => db().collection<ConnectionRow>('mexerica_coding_connections')
 export const pluginPlans = () => db().collection<PlanRow>('mexerica_coding_plans')
+type ReadRow = Scope & { _id: string; expiresAt: Date; at?: Date }
+/** Turns that read conversations of a project: ids and a digest only, gone after a day. */
+export const pluginReads = () => db().collection<ReadRow>('mexerica_coding_reads')
+const turnDigest = ({ teamId, userId }: Scope, turnKey: string) =>
+  createHash('sha256')
+    .update(JSON.stringify([teamId, userId, turnKey]))
+    .digest('hex')
+const sessionDigest = ({ teamId, userId }: Scope, sessionId: string) =>
+  createHash('sha256')
+    .update(JSON.stringify([teamId, userId, 'session', sessionId]))
+    .digest('hex')
 const owner = ({ userId, teamId }: Scope) => ({ userId, teamId })
 const audience = (scope: Scope, id: string) => ({ ...owner(scope), _id: id })
 const byOwner = { teamId: 1, userId: 1 } as const
@@ -39,6 +50,7 @@ function indexes() {
     pluginPlans().createIndex({ dueAt: 1 }, { sparse: true }),
     pluginPlans().createIndex({ proposal: 1 }, { unique: true, sparse: true }),
     pluginPlans().createIndex({ outstanding: 1 }, { unique: true, sparse: true }),
+    pluginReads().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
   ]).catch((err: unknown) => {
     ready = undefined
     throw err
@@ -145,6 +157,46 @@ export const mongoStore = {
     )
 
     if (!result.matchedCount) throw conflict()
+  },
+  async overview(scope: Scope, id: string, bots: string[]) {
+    const result = await pluginConnections().updateOne(audience(scope, id), {
+      $set: { 'connection.overview': [...new Set(bots)] },
+    })
+
+    if (!result.matchedCount) throw missing()
+  },
+  /** The turn, and the conversations it ran in until the owner writes again. */
+  async markRead(scope: Scope, turnKey: string, sessions: string[] = []) {
+    await indexes()
+    const at = new Date()
+    const marks = [turnDigest(scope, turnKey), ...sessions.map((id) => sessionDigest(scope, id))]
+
+    await Promise.all(
+      marks.map((_id) =>
+        pluginReads().updateOne(
+          { _id },
+          { $set: { ...owner(scope), at, expiresAt: new Date(at.getTime() + 7 * day) } },
+          { upsert: true },
+        ),
+      ),
+    )
+  },
+  /** When the conversation last read plugin data, if it did within the week. */
+  async sessionReadAt(scope: Scope, sessionId: string) {
+    const row = await pluginReads().findOne(
+      { _id: sessionDigest(scope, sessionId), ...owner(scope) },
+      { projection: { at: 1 } },
+    )
+
+    return row?.at
+  },
+  async readInTurn(scope: Scope, turnKey: string) {
+    return Boolean(
+      await pluginReads().findOne(
+        { _id: turnDigest(scope, turnKey), ...owner(scope) },
+        { projection: { _id: 1 } },
+      ),
+    )
   },
   async reauthorize(scope: Scope, connection: Connection, token: string) {
     const secret = envelope(scope, connection.id, 'credential', token)

@@ -1,14 +1,17 @@
 // What run-vault-entries.ts does on the Vault screen, and an entry another device seals.
 import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 
 import {
   newEntryKey,
   sealPart,
+  unwrapEntryKey,
   wrapEntryKey,
 } from '../../apps/desktop/electron/mexerica/vault-entries/seal.ts'
+import { generateDeviceKey } from '../../apps/desktop/electron/vault/crypto.ts'
 
-import { spawn } from './processes.ts'
+import { artifacts, spawn } from './processes.ts'
 
 import type { Page } from 'playwright-core'
 
@@ -101,6 +104,43 @@ export function startBackend(port: string, apiUrl: string, mongoUri: string) {
       NUPHOS_LOCAL_STACK: 'true',
       NUPHOS_BACKEND_URL: apiUrl,
       MEXERICA_VAULT_ENTRIES: 'true',
+      // The Vault's own folder for document files, as the recipe's volume.
+      MEXERICA_VAULT_FILES_DIR: resolve(artifacts, 'vault-files'),
     },
   })
+}
+
+type Ok = (method: string, path: string, body?: unknown) => Promise<Record<string, any>>
+
+/** A second device, approved, and a new entry `title` wrapped for it and every other device. */
+export async function shareWithNewDevice(ok: Ok, userId: string, title: string) {
+  const studio = generateDeviceKey()
+  const { device } = await ok('POST', '/vault/devices', {
+    name: 'Studio Mac',
+    publicKey: studio.publicKey.toString('base64'),
+  })
+
+  await ok('POST', `/vault/devices/${String(device.id)}/approve`, {})
+  const { devices } = await ok('GET', '/vault/devices')
+  const id = randomUUID()
+  const bound = { userId, id }
+
+  await ok('PUT', `/mexerica-vault/entries/${id}`, sealedForAll(bound, title, devices))
+
+  return { id, bound, studio }
+}
+
+/** Whether `privateKey` unwraps `wrapped` for the entry `bound` names. */
+export function unwraps(
+  wrapped: string,
+  bound: { userId: string; id: string },
+  privateKey: Buffer,
+) {
+  try {
+    unwrapEntryKey(wrapped, bound, privateKey)
+
+    return true
+  } catch {
+    return false
+  }
 }

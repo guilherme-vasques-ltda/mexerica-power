@@ -449,6 +449,8 @@ describe('what each token kind may call', () => {
       ['GET', `/mexerica-vault/entries/${id}`],
       ['PUT', `/mexerica-vault/entries/${id}`],
       ['DELETE', `/mexerica-vault/entries/${id}`],
+      ['PUT', `/mexerica-vault/files/${id}`],
+      ['GET', `/mexerica-vault/files/${id}`],
     ]) {
       for (const kind of [agent, run]) expect(cliTokenDenied(kind, method!, path!)).not.toBeNull()
       expect(cliTokenDenied(personal, method!, path!)).toBeNull()

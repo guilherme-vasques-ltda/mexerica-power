@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { openPart, sealPart } from './seal.ts'
+import { openFile, openPart, sealFile, sealPart, unwrapEntryKey } from './seal.ts'
 
 import type { Purpose } from './seal.ts'
 
@@ -15,6 +15,8 @@ const vectors = JSON.parse(
   userId: string
   id: string
   parts: Part[]
+  file: { fileKey: string; object: string; plain: string; sealed: string }
+  wrap: { recipientPrivateKey: string; wrapped: string }
 }
 const key = Buffer.from(vectors.entryKey, 'hex')
 const nonce = Buffer.from(vectors.nonce, 'hex')
@@ -46,5 +48,26 @@ test('the id in capitals opens nothing: every client seals with the lowercase id
       part.revision,
       part.sealed,
     ),
+  )
+})
+
+test('the pinned bytes of a document file', () => {
+  const { fileKey, object, plain, sealed } = vectors.file
+  const bound = { userId: vectors.userId, object }
+  const key = Buffer.from(fileKey, 'hex')
+
+  assert.equal(sealFile(key, bound, Buffer.from(plain), nonce).toString('base64'), sealed)
+  assert.equal(openFile(key, bound, Buffer.from(sealed, 'base64')).toString('utf8'), plain)
+  assert.throws(() =>
+    openFile(key, { ...bound, object: object.toUpperCase() }, Buffer.from(sealed, 'base64')),
+  )
+})
+
+test('the pinned entry key wrap opens for its recipient, and for that entry only', () => {
+  const privateKey = Buffer.from(vectors.wrap.recipientPrivateKey, 'hex')
+
+  assert.ok(unwrapEntryKey(vectors.wrap.wrapped, bound, privateKey).equals(key))
+  assert.throws(() =>
+    unwrapEntryKey(vectors.wrap.wrapped, { ...bound, id: vectors.id.toUpperCase() }, privateKey),
   )
 })
