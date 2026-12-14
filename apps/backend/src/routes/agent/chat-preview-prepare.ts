@@ -34,6 +34,7 @@ import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-conne
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
+import { markVoiceTurn } from '@/mexerica/voice/relay/origin'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -316,6 +317,12 @@ export async function preparePreviewTurn(
   const messages = turnPromptMessages(args.messages, args.resume)
   const inputs = turnInputMessages(messages)
   const inputCount = args.resume ? 0 : inputs.length
+
+  // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
+  await markVoiceTurn(
+    { sessionId, teamId, turnKey: requestId, streamId: args.run.streamId },
+    args.resume ? carried : [...inputs, ...carried],
+  )
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
     conversation,
