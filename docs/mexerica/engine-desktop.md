@@ -1,5 +1,29 @@
 # Mexerica Engine on Desktop
 
+## Activation is separate from installation
+
+The embedded engine is off by default. The backend reads `MEXERICA_ENGINE_ENABLED`
+and the deployment recipe passes it through with a default of `false`. The Desktop
+build has its own `MEXERICA_ENGINE_ENABLED` constant in `src/mexerica/availability.ts`.
+Setting an environment variable on an installed Desktop does not change that build.
+
+| Desktop build     | Server advertisement                | New Bot on this computer                                                         |
+| ----------------- | ----------------------------------- | -------------------------------------------------------------------------------- |
+| Standard or older | Any                                 | Keeps the selected existing runtime.                                             |
+| Enabled           | Missing, unsupported or unavailable | Keeps the existing connection flow.                                              |
+| Enabled           | Supported                           | May use the matching embedded profile for a connected API card or managed model. |
+
+The last row is not a migration. A manual OpenCode installation and other external
+agents remain available. Disabling the server refuses existing embedded sessions
+instead of moving them silently to another provider. Return test Bots to their
+previous connection before ending a trial. New mobile catalog support and the
+CLI `mexerica-engine` build feature also stay off by default.
+
+Run `bash scripts/mexerica/receita-flags.sh` at the repository root to check the
+recipe. The compatibility tests use local fixtures and do not require a deployment.
+
+## Package
+
 Desktop runs a verified JavaScript module with the Electron executable shipped in the app.
 The engine files live in `resources/mexerica-engine` (`Contents/Resources/mexerica-engine`
 on macOS). The module and third-party notices have separate SHA-256 values in

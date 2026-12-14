@@ -2,6 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { queryClient } from '../../lib/query/client'
+import { useEngineEnabled } from '../engine/useEngineEnabled'
 
 const OFFER_MS = 5 * 60 * 1000
 
@@ -16,13 +17,34 @@ export function mexericaAiOfferQuery(userId: string | undefined) {
   })
 }
 
-export function useMexericaAiModels() {
+export function useMexericaAiModels(enabled = true) {
   const user = useCurrentUser()
 
-  return useQuery(mexericaAiOfferQuery(user?.id), queryClient)
+  return useQuery(mexericaAiOfferQuery(enabled ? user?.id : undefined), queryClient)
 }
 
-/** Whether the signed-in server offers IA do Mexerica; hidden until it says so. */
+export function useLegacyAiOffer(enabled: boolean) {
+  const user = useCurrentUser()
+
+  return (
+    useQuery(
+      {
+        queryKey: ['user', user?.id, 'mexerica-ai-legacy-offered'],
+        queryFn: () => window.api.mexericaAiOffered(),
+        enabled: enabled && Boolean(user?.id),
+        staleTime: OFFER_MS,
+        refetchInterval: OFFER_MS,
+        retry: false,
+      },
+      queryClient,
+    ).data === true
+  )
+}
+
 export function useMexericaAiOffered(): boolean {
-  return (useMexericaAiModels().data?.length ?? 0) > 0
+  const enabled = useEngineEnabled()
+  const models = useMexericaAiModels(enabled)
+  const legacy = useLegacyAiOffer(!enabled)
+
+  return enabled ? (models.data?.length ?? 0) > 0 : legacy
 }

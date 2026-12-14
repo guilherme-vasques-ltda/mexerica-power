@@ -246,9 +246,17 @@ impl Api {
     }
 
     pub async fn runtimes(&self, team: &str) -> Result<Vec<Value>, ApiError> {
-        let query = [("mexericaEngine", "1")];
-        let v = self.call(Method::GET, &format!("/teams/{team}/agent-runtimes"), &query, None).await?;
-        Ok(v["runtimes"].as_array().cloned().unwrap_or_default())
+        self.runtime_catalog(team, crate::mexerica::engine::ENABLED).await
+    }
+
+    pub(crate) async fn runtime_catalog(&self, team: &str, enabled: bool) -> Result<Vec<Value>, ApiError> {
+        let query: &[(&str, &str)] = if enabled { &[("mexericaEngine", "1")] } else { &[] };
+        let v = self.call(Method::GET, &format!("/teams/{team}/agent-runtimes"), query, None).await?;
+        let mut rows = v["runtimes"].as_array().cloned().unwrap_or_default();
+        if !enabled {
+            rows.retain(|row| !crate::mexerica::engine::embedded(row));
+        }
+        Ok(rows)
     }
 
     pub async fn vault_devices(&self) -> Result<Vec<Value>, ApiError> {

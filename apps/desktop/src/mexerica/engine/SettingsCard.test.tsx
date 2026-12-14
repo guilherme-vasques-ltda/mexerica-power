@@ -10,6 +10,8 @@ import type { RuntimeInstance } from '../../types/runtime'
 
 const here = { userId: 'owner', deviceId: 'mac' }
 
+mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
+mock.module('./useEngineEnabled', () => ({ useEngineEnabled: () => true }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => here }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: here.userId }) }))
 mock.module('../../views/settings/useAgentDevices', () => ({

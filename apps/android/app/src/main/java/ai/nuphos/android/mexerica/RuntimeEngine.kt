@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Only the display fields from the computer's last report belong on this device. */
 data class RuntimeEngine(val origin: String, val version: String?) {
     companion object {
+        const val enabled = false
         private val versions = Regex("""v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9_.+-]+)?""")
         fun decode(value: JsonElement?): RuntimeEngine? {
             val obj = value as? JsonObject ?: return null
@@ -23,13 +24,13 @@ data class RuntimeEngine(val origin: String, val version: String?) {
 val AgentRuntime.engineDescription: String?
     get() {
         val host = local ?: return null
-        val origin = host.engine?.origin
+        val origin = host.engine?.origin ?: return null
         val label = when {
             provider == "mexerica-engine" && origin == "embedded" -> Words(R.string.mexerica_engine_bundled)
             provider == "opencode" && origin == "external" -> Words(R.string.mexerica_external_opencode)
             provider == "pi" && origin == "external" -> Words(R.string.mexerica_external_pi)
-            provider == "opencode" -> return Words(R.string.mexerica_legacy_opencode)
+            provider == "opencode" && origin == "legacy" -> return Words(R.string.mexerica_legacy_opencode)
             else -> return null
         }
-        return listOfNotNull(label, host.engine?.version).joinToString(" · ")
+        return listOfNotNull(label, host.engine.version).joinToString(" · ")
     }
