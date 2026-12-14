@@ -2,6 +2,8 @@
 import { z } from 'zod'
 
 import { block, line } from './redact'
+import { Rejected } from './adapter'
+import { CAPY_END } from './rest-capy-captains'
 import { id, parse, validate } from './rest-shared'
 
 import type { Adapter, ProjectThread, Target } from './adapter'
@@ -19,14 +21,12 @@ const thread = z.object({
   status: z.enum(['working', 'waiting', 'idle', 'failed', 'archived']),
   archived: z.boolean(),
   lastActivityAt: z.string().max(64).nullable(),
-  needsYou: z.boolean().optional(),
+  needsYou: z.boolean().nullish(),
   linearIssue: z.object({ key: z.string().max(64) }).nullable(),
-  captain: z.object({ name: owned }).optional(),
+  captain: z.object({ name: owned }).nullish(),
 })
 const users = z.object({
-  items: z
-    .array(z.object({ id: z.string().max(200), name: owned.nullable().optional() }))
-    .max(5000),
+  items: z.array(z.object({ id: z.string().max(200), name: owned.nullish() })).max(5000),
 })
 const messages = z.object({
   items: z
@@ -34,12 +34,13 @@ const messages = z.object({
       z.object({
         id: z.string().max(64),
         source: z.enum(['user', 'assistant', 'tool']),
-        text: z.string().max(200_000),
-        createdAt: z.string().max(64),
+        text: z.string().max(200_000).nullish(),
+        createdAt: z.string().max(64).nullish(),
       }),
     )
     .max(PAGE),
   cursor: z.string().max(64).nullable(),
+  beforeCursor: z.string().max(64).nullish(),
 })
 
 type Thread = z.infer<typeof thread>
@@ -92,6 +93,46 @@ export function capyOverview(
     return raw
   }
 
+  /**
+   * The newest reply, read back from the end of the conversation: its last page first, then older
+   * ones while that page held no reply, within a bound. Null when the service refuses to start
+   * from the end, so the caller reads from the start as before.
+   */
+  async function fromEnd(token: string, threadId: string) {
+    let before = CAPY_END
+    const activity: string[] = []
+
+    for (let pageIndex = 0; pageIndex < PAGES; pageIndex++) {
+      let page
+
+      try {
+        page = parse(
+          messages,
+          await request(
+            'capy',
+            token,
+            `/threads/${encodeURIComponent(threadId)}/messages?limit=${String(PAGE)}&before=${before}`,
+          ),
+        )
+      } catch (error) {
+        if (pageIndex === 0 && error instanceof Rejected && error.status === 400) return null
+        throw error
+      }
+      for (const message of [...page.items].reverse()) {
+        const text = message.text ?? ''
+
+        if (!text.trim()) continue
+        if (message.source === 'assistant')
+          return { found: true, last: { text, at: message.createdAt ?? '' }, activity }
+        if (message.source === 'tool') activity.unshift(text)
+      }
+      if (!page.beforeCursor) return { found: true, last: null, activity }
+      before = page.beforeCursor
+    }
+
+    return { found: false, last: null, activity }
+  }
+
   return {
     async owns(target, token, threadId) {
       validate(target, 'capy')
@@ -137,6 +178,30 @@ export function capyOverview(
       if (!id.safeParse(threadId).success) throw new Error('Destino divergente.')
       const raw = await ownThread(target, token, threadId)
       const people = raw.authorId ? await names(token) : new Map<string, string>()
+      const end = await fromEnd(token, threadId)
+
+      if (end) {
+        const base = item(raw, token, people)
+
+        return {
+          detail: end.found
+            ? {
+                ...base,
+                lastReply: end.last
+                  ? { text: block(end.last.text, token, 3000), at: date(end.last.at) ?? '' }
+                  : null,
+                activity: end.activity.slice(-5).map((text) => line(text, token, 160)),
+                pullRequests: end.last ? pullRequests(end.last.text) : [],
+              }
+            : {
+                ...base,
+                lastReply: null,
+                activity: [],
+                pullRequests: [],
+                incomplete: 'long_thread',
+              },
+        }
+      }
       // Pages run oldest to newest. `from` is `r:<cursor>` for the page that held the last reply,
       // or `s:<cursor>` for where an unfinished scan stopped.
       const scan = from?.startsWith('s:') === true
@@ -158,10 +223,12 @@ export function capyOverview(
         )
 
         for (const message of page.items) {
-          if (!message.text.trim()) continue
+          const text = message.text ?? ''
+
+          if (!text.trim()) continue
           if (message.source === 'assistant')
-            last = { text: message.text, at: message.createdAt, ...(start ? { start } : {}) }
-          else if (message.source === 'tool') activity.push(message.text)
+            last = { text, at: message.createdAt ?? '', ...(start ? { start } : {}) }
+          else if (message.source === 'tool') activity.push(text)
         }
         if (!page.cursor || page.cursor === cursor) {
           done = true
