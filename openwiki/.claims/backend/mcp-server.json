@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
+  "pageVersion": "sha256:2e66e8d5c8d1664be296e663ba87f1034b82cc2d53e8b9c11f3c1aee320aadf2",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts",
@@ -228,11 +228,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
-          "version": "repo-file-v1:sha256:58e0ea214db00e7ed082658ff37d76ecf31bf94f336022efe06f11a01069fca2"
+          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
         }
       ]
     },
@@ -283,6 +283,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
           "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e741b87df816561197c66a96fec64f1",
+      "statement": "Granted and reviewed read scopes must match irrespective of order, without duplicates in either list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
+          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
         }
       ]
     }

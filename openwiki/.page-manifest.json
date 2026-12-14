@@ -42,8 +42,8 @@
       "gitHead": "f43199a2fc61e8011f997676dda740f5645f43ba"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
-      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
+      "pageVersion": "sha256:2e66e8d5c8d1664be296e663ba87f1034b82cc2d53e8b9c11f3c1aee320aadf2",
+      "gitHead": "b79e5c218b4afc4f7591398ebb6358b5a60ba921"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
@@ -114,8 +114,8 @@
       "gitHead": "10c882f580e33be88e66d8b9e9224f938b3ac3a0"
     },
     "/openwiki/testing/testing-strategy.md": {
-      "pageVersion": "sha256:d01aa7f90d479a0963bbfa2d5acadb1f31af78ae5cb2b5c338e7937fc895b690",
-      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
+      "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",
+      "gitHead": "b79e5c218b4afc4f7591398ebb6358b5a60ba921"
     }
   }
 }

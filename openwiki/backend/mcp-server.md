@@ -200,7 +200,9 @@ request (POST, GET, DELETE) from a runtime to the upstream server:
 This optional path is disabled by default. The production catalog of reviewed
 read profiles is empty, so no operation is currently authorized through it.
 Discovery alone does not add a profile. A read needs an exact local contract
-match and valid arguments before confirmation. Desktop, Android and iOS
+match and valid arguments before confirmation. The granted and reviewed
+scopes must match as sets: order does not matter, but duplicate entries
+on either side are rejected. Desktop, Android and iOS
 share test cases for device identity, read scopes and expiration; these
 checks do not enable the feature. The app-only proof of possession binds a
 single confirmed response to the account, session, local key and approved
