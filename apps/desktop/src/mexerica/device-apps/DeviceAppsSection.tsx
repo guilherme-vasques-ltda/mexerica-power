@@ -65,7 +65,7 @@ function MacApps({
             onAsk={() => ask.mutate(row.app)}
           >
             {isDestinationApp(row.app) && writable.has(row.app) && (
-              <DestinationList app={row.app} bot={bot} />
+              <DestinationList app={row.app} bot={bot} canWrite={row.access === 'readWrite'} />
             )}
           </AppRowView>
         ))}
@@ -109,7 +109,7 @@ export function DeviceAppsSection({ teamId, mac = isMac }: { teamId: string; mac
             <div className="min-w-0">
               <p className="text-[11.5px] text-tertiary">{t('Bot you are setting up')}</p>
               <p className="text-[12.5px] text-secondary">
-                {t('Choices below apply only to {bot}.', { bot: botName })}
+                {t('The access choices below apply only to {bot}.', { bot: botName })}
               </p>
             </div>
             <AppSelect

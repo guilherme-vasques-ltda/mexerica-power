@@ -60,15 +60,17 @@ export function AppRowView({
             onChange={onAccess}
           />
         </div>
-        <p
-          className={clsx(
-            'mt-1 text-[12.5px] leading-snug',
-            row.available ? 'text-success' : 'text-tertiary',
-          )}
-          aria-live="polite"
-        >
-          {row.status}
-        </p>
+        {row.status && (
+          <p
+            className={clsx(
+              'mt-1 text-[12.5px] leading-snug',
+              row.available ? 'text-success' : 'text-tertiary',
+            )}
+            aria-live="polite"
+          >
+            {row.status}
+          </p>
+        )}
         {row.block && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-line-control bg-surface-sheet px-3 py-2">
             <p className="min-w-0 flex-1 text-[12px] leading-snug text-secondary">

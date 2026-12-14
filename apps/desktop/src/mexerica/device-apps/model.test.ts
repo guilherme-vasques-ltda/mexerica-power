@@ -58,7 +58,7 @@ test('the system, the grant for this bot and "available now" stay apart', () => 
 
   assert.equal(asked.access, 'none')
   assert.equal(asked.available, false)
-  assert.equal(asked.status, 'No access')
+  assert.equal(asked.status, '', 'the selected choice already says it')
   assert.equal(asked.block?.action, 'ask')
 
   const allowedButBlocked = appRow(calendar, mac('denied'), grant('read'), 'bot-1')
@@ -76,7 +76,7 @@ test('the system, the grant for this bot and "available now" stay apart', () => 
 
   const free = appRow(calendar, mac('authorized'), [], 'bot-1')
 
-  assert.equal(free.status, 'No access', 'macOS allows but the Bot has none: one fact only')
+  assert.equal(free.status, '', 'macOS allows but the Bot has none: nothing repeated')
   assert.equal(free.block, null)
 
   for (const status of ['restricted', 'write_only'] as const) {
@@ -204,8 +204,9 @@ const SCREEN_KEYS = [
   'Only view|deviceApp',
   'View and create|deviceApp',
   'Bot you are setting up',
-  'Choices below apply only to {bot}.',
-  'This choice applies to all your Bots, not only {bot}.',
+  'The access choices below apply only to {bot}.',
+  'Shared setting, not only for {bot}. Only Bots set to View and create can write here.',
+  'Checking one here does not give {bot} access. Choose View and create above first.',
   'Allowed for this Bot, but macOS blocks it',
   'Approve once',
   'Decline',

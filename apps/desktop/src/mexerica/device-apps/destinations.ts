@@ -19,11 +19,11 @@ export const destinationApps = (offers: readonly DeviceAppOffer[]): DeviceDestin
   offers.flatMap((offer) => (offer.write && isDestinationApp(offer.app) ? [offer.app] : []))
 
 export function destinationsTitle(app: DeviceDestinationApp) {
-  if (app === 'notes') return t('Notes folders where Bots can write')
+  if (app === 'notes') return t('Notes folders for all your Bots')
 
   return app === 'calendar'
-    ? t('Calendars where Bots can write')
-    : t('Reminder lists where Bots can write')
+    ? t('Calendars for all your Bots')
+    : t('Reminder lists for all your Bots')
 }
 
 /**

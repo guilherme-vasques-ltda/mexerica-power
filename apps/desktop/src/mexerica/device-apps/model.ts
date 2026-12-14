@@ -168,7 +168,7 @@ function statusText(
   system: DeviceAppSystemStatus,
   access: DeviceAppAccess,
 ): string {
-  if (access === 'none') return accessLabel('none')
+  if (access === 'none') return ''
   if (system !== 'authorized') return t('Allowed for this Bot, but macOS blocks it')
 
   return capabilityText(app, access)
