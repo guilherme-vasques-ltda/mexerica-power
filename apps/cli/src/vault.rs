@@ -472,7 +472,7 @@ mod tests {
         const OLD: &str = "ai.nuphos.vault.device";
         secret::imp::set(OLD, USER, "sentinel").unwrap();
         assert!(load_device(USER).unwrap().is_none());
-        let (key, _) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+        let (key, _) = X25519HkdfSha256::gen_keypair();
         save_device(USER, &Device { id: "device".into(), key }).unwrap();
         assert_eq!(load_device(USER).unwrap().unwrap().id, "device");
         forget_device(USER).unwrap();
