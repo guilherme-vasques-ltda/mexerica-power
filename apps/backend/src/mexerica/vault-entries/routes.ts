@@ -5,6 +5,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { approvalEnabled } from '@/mexerica/vault-approval/approval'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
@@ -95,7 +96,13 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', requireAuth)
-  app.get('/capabilities', (c) => c.json(vaultEntryCapabilities(settings())))
+  app.get('/capabilities', (c) =>
+    c.json({
+      ...vaultEntryCapabilities(settings()),
+      // Mexerica: approving and removing a Vault device take another enrolled device (MEP-539).
+      ...(approvalEnabled() ? { vaultApproval: 2 } : {}),
+    }),
+  )
   const ready: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
     if (!settings().enabled)
       throw new AppError(
