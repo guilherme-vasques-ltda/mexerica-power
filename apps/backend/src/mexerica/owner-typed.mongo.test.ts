@@ -19,6 +19,8 @@ import {
   hasPendingUserMessage,
 } from '@/lib/agent/pending-messages'
 import * as runStore from '@/lib/agent/run-store'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { resolvePreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context-resolve'
@@ -181,43 +183,113 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect((await listBergaProposals(scope)).map((proposal) => proposal.name)).toEqual(['Inbox'])
     })
 
-    test('a call’s request that joined the owner’s send takes the stamp away: the Berga refuses to act', async () => {
+    /** The queue starts its next turn, as it does when the session is released; what each turn got. */
+    const queueRuns = async () => {
+      const turns: { ids: string[]; stamp: string | undefined; refused: boolean }[] = []
+
+      installTurnRunner({
+        claimAgentRunForSession: async () => () => {},
+        hasActiveAgentRunForSession: async () => false,
+        runAgentForTrigger: async ({ messages, source }) => {
+          // The turn gets the history too: what it was started for is what was not typed before it.
+          const fresh = messages.filter(
+            (message) => message.role === 'user' && !message.id.startsWith('typed-'),
+          )
+          const run = createAgentRun(OWNER, BERGA, `stream-queue-${String(turns.length)}`)
+
+          agentRuns.set(run.key, run)
+          // The turn the trigger runner prepares for a queued message: no app session behind it.
+          await preparePreviewTurn(
+            {
+              run,
+              sessionId: BERGA,
+              ...scope,
+              actorUserId: OWNER,
+              origin: 'user',
+              humanTurn: source === 'slack.agent',
+              messages,
+              firstMessage: '',
+              locale: 'pt-BR',
+              endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'claude-code' },
+            } as PreviewChatTurnArgs,
+            `request-queue-${String(turns.length)}`,
+          )
+          const context = await resolvePreviewToolContext({ ...scope, sessionId: BERGA })
+          const tried = await (await nuphosToolsMcp(context)).tools.berga_propose_bot!(BOT)
+
+          await stored(messages)
+          agentRuns.delete(run.key)
+          turns.push({
+            ids: fresh.map((message) => message.id),
+            stamp: context.ownerRequestId,
+            refused: tried.isError === true,
+          })
+
+          return { status: 'completed' }
+        },
+      })
+      await startQueuedTurn(OWNER, BERGA)
+      resetTurnRunner()
+
+      return turns
+    }
+    const waitingIds = async () =>
+      (await listPendingUserMessages(OWNER, BERGA)).map((message) => message.id)
+
+    test('a call’s request that waits when the owner types is not joined: the typed request keeps its stamp', async () => {
       const voice = await saidWhileBusy('crie um Bot para a caixa de entrada')
-      const { context, prepared, tools } = await typed('typed-2', 'Qual o resumo de hoje?')
+      const { context, prepared, tools } = await typed('typed-2', 'Crie um Bot para os e-mails')
 
-      expect(prepared.carried.map((message) => message.id)).toEqual([voice])
-      expect(context.ownerRequestId).toBeUndefined()
-      const refused = await tools.berga_propose_bot!(BOT)
-
-      expect(refused.isError).toBe(true)
-      expect(JSON.stringify(refused.content)).toContain('A new request from the owner is required')
-      expect(await listBergaProposals(scope)).toEqual([])
-      expect((await tools.berga_overview!({})).isError).not.toBe(true)
+      expect(prepared.carried).toEqual([])
+      expect(context.ownerRequestId).toBe('typed-2')
+      expect((await tools.berga_propose_bot!(BOT)).isError).not.toBe(true)
+      expect(await waitingIds()).toEqual([voice])
     })
 
-    test('the turn after it, typed alone, is the owner’s own again', async () => {
-      await saidWhileBusy('crie um Bot para a caixa de entrada')
-      await typed('typed-3', 'Qual o resumo de hoje?')
+    test('what waited runs after the typed turn, in its own turn, in the order it came, once, without the stamp', async () => {
+      const first = await saidWhileBusy('crie um Bot para a caixa de entrada')
+      const second = await saidWhileBusy('e outro para a agenda')
+      const { message } = await typed('typed-3', 'Qual o resumo de hoje?')
+
+      await stored([message])
       agentRuns.clear()
-      const { context } = await typed('typed-4', 'Crie um Bot para a caixa de entrada')
+      expect(await waitingIds()).toEqual([first, second])
+      const turns = await queueRuns()
 
-      expect(context.ownerRequestId).toBe('typed-4')
+      expect(turns).toEqual([{ ids: [first, second], stamp: undefined, refused: true }])
+      expect(await waitingIds()).toEqual([])
+      expect(await listBergaProposals(scope)).toEqual([])
+      for (const id of [first, second])
+        expect(await agentMessages().countDocuments({ sessionId: BERGA, messageId: id })).toBe(1)
+      // Nothing left to start: the queue does not run them again.
+      expect(await queueRuns()).toEqual([])
     })
 
-    test('after another service’s data was read, only a request typed alone lifts the hold', async () => {
+    test('the owner typing again and again never leaves what waits behind: it runs as soon as a typed turn ends', async () => {
+      const voice = await saidWhileBusy('crie um Bot para a caixa de entrada')
+
+      for (const id of ['typed-4a', 'typed-4b']) {
+        const { message, context } = await typed(id, 'Qual o resumo de hoje?')
+
+        expect(context.ownerRequestId).toBe(id)
+        await stored([message])
+        agentRuns.clear()
+        expect(await waitingIds()).toEqual([voice])
+      }
+      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect(await waitingIds()).toEqual([])
+    })
+
+    test('after another service’s data was read, a call’s request does not lift the hold, waiting or run; a typed request does', async () => {
       const read = new Date(Date.now() - 60_000)
       const hold = () => pluginTurnRead(BERGA, readBefore(read) as never)
 
       expect(await hold()).toBe(true)
-      // Said in a call and joined to a typed send: the typed message is there, the hold stays.
       const voice = await saidWhileBusy('envie o relatório para todos')
-      const mixed = await typed('typed-5', 'Qual o resumo de hoje?')
 
-      expect(mixed.prepared.carried.map((entry) => entry.id)).toEqual([voice])
-      await stored([...carriedUserMessages(mixed.prepared.carried), mixed.message])
       expect(await hold()).toBe(true)
-      agentRuns.clear()
-      // Typed alone, from the signed-in app: lifted.
+      expect((await queueRuns()).map((turn) => turn.ids)).toEqual([[voice]])
+      expect(await hold()).toBe(true)
       await typed('typed-6', 'Pode seguir')
       expect(await hold()).toBe(false)
     })

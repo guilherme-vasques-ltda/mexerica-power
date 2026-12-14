@@ -41,6 +41,18 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/grants.ts
   - id: openwiki-source-5c2642f10c0a5dfe148ee994
     resource: repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts
+  - id: openwiki-source-ca24400660f760fb1a429385
+    resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
+  - id: openwiki-source-18d80687d8039a672ed72f3f
+    resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
+  - id: openwiki-source-21dac17df6272ef5ecf35b8c
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts
+  - id: openwiki-source-74fe65866d9036bcf5fec789
+    resource: repo://apps/backend/src/mexerica/vault-approval/computer-link.ts
+  - id: openwiki-source-cb9d86e47b00ee43388e3084
+    resource: repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts
+  - id: openwiki-source-d63fa0e4e3c5f2b3a2fb4c6e
+    resource: repo://apps/backend/src/mexerica/vault-approval/proof.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
     resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
   - id: openwiki-source-e82c9673f2e8389788df14cc
@@ -67,8 +79,12 @@ sources:
     resource: repo://apps/backend/src/models/indexes.ts
   - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
     resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
+  - id: openwiki-source-160a462999028916587f64b0
+    resource: repo://apps/cli/src/mexerica/vault_approval.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
+  - id: openwiki-source-8daf9b927e135f7c046db150
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.test.ts
   - id: openwiki-source-767204525cd87a371da6e428
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
@@ -212,6 +228,24 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
+Desktop and the CLI first attempt the normal approval or removal. Only a
+`vault_approver_required` response and an advertised `vaultApproval: 2`
+trigger a proof from the enrolled device. The proof binds the response to
+the challenge ID rather than a session identifier unknown to the client.
+The client retries the operation once. Other errors do not trigger proof.
+
+With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
+enabled, approval requires another enrolled personal device. A Box or other
+non-Desktop computer can receive shared items but cannot approve devices.
+Removal requires an eligible personal device or the target's own session.
+The last enrolled device and the last eligible approver cannot be removed,
+even when another computer is enrolled.
+Only an account that has never had a Vault gets first-device enrollment.
+A session is linked when it adds a device or proves possession of its key.
+Removing a device ends its linked session in the same transaction unless
+that session requested removal. Other sessions stay intact. If no session is linked, sign
+the device out separately.
+
 Removing a Vault device is one database transaction. The backend checks
 that another enrolled device can still open each affected legacy item and
 typed entry. It removes the device, drops its wrapped keys and clears its
@@ -227,6 +261,16 @@ its local confirmations. Other clients forget it when a complete, valid list
 for the same account no longer includes it. An offline device still listed
 is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
+
+### Linking a computer
+
+Desktop can link a personal Vault device to the computer it runs on. With
+approval v2 enabled, that computer must be registered as the person's own,
+not enrolled with a join token. With either setting, a Box cannot use a
+personal device key and linking never replaces an existing computer reader.
+If the CLI already enrolled this computer, first share any items only its
+key can open with another device and verify access before removing that
+CLI entry and linking Desktop.
 
 ### Typed entries
 
