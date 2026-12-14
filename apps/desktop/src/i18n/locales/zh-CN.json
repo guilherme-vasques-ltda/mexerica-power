@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "请更新应用以给你的 Bot 打电话。",
   "Update the app to read the current notice before linking WhatsApp.": "请先更新应用，阅读最新的说明后再关联 WhatsApp。",
   "Update the runtime on its host to get the latest models and fixes.": "请在主机上更新运行环境，以获取最新的模型和修复。",
+  "Update the server to edit maps. Maps are read-only.": "请更新服务器以编辑地图。地图目前为只读。",
   "Update this Bot": "更新此 Bot",
   "Update this bot's runtime": "请更新此机器人的运行环境",
   "Update this runtime on the computer that runs it.": "请在运行它的电脑上更新此运行环境。",

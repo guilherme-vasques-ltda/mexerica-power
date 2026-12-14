@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "Perbarui aplikasi untuk menelepon Bot Anda.",
   "Update the app to read the current notice before linking WhatsApp.": "Perbarui aplikasi untuk membaca pemberitahuan terbaru sebelum menautkan WhatsApp.",
   "Update the runtime on its host to get the latest models and fixes.": "Perbarui runtime di host-nya untuk mendapatkan model dan perbaikan terbaru.",
+  "Update the server to edit maps. Maps are read-only.": "Perbarui server untuk mengedit peta. Peta hanya dapat dibaca.",
   "Update this Bot": "Perbarui Bot ini",
   "Update this bot's runtime": "Perbarui runtime bot ini",
   "Update this runtime on the computer that runs it.": "Perbarui runtime ini di komputer yang menjalankannya.",

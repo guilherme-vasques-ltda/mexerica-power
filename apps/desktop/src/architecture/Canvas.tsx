@@ -19,6 +19,7 @@ import { useHistory } from './canvas/useHistory'
 import { useIso3d } from './canvas/useIso3d'
 import { useMutations } from './canvas/useMutations'
 import { edgeTypes, nodeTypes } from './flowTypes'
+import { mapWriteMode } from './mapProtocol'
 
 import type { Snapshot } from './canvas/helpers'
 import type { Diagram, DiagramView } from './schema'
@@ -74,7 +75,8 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
     dragSnap,
   })
 
-  const editing = !threeD && mode === 'edit'
+  const readOnly = mapWriteMode(diagram) === 'read-only'
+  const editing = !readOnly && !threeD && mode === 'edit'
   const view: DiagramView | undefined =
     diagram.views.find((v) => v.id === viewId) ?? diagram.views[0]
   const selectedNode = editing ? (diagram.nodes.find((n) => n.id === selectedNodeId) ?? null) : null
@@ -160,17 +162,19 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <Toolbar
-        onAsk={onAsk}
-        onCopy={onCopy}
+        onAsk={readOnly ? undefined : onAsk}
+        onCopy={readOnly ? undefined : onCopy}
         retry={retry}
         diagram={diagram}
         editing={editing}
+        readOnly={readOnly}
         threeD={threeD}
         mode={mode}
         saveState={saveState}
         canUndo={past.length > 0}
         canRedo={future.length > 0}
         onNameChange={(name) => {
+          if (readOnly) return
           setDiagram((d) => ({ ...d, name }))
           onRename?.(name)
         }}
@@ -220,7 +224,7 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
                 edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
+                onConnect={editing ? onConnect : undefined}
                 onNodeDragStart={() => {
                   setDragging(true)
                   dragSnap.current = snap(diagramRef.current)

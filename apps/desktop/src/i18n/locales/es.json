@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "Actualiza la app para llamar a tu Bot.",
   "Update the app to read the current notice before linking WhatsApp.": "Actualiza la app para leer el aviso actual antes de vincular WhatsApp.",
   "Update the runtime on its host to get the latest models and fixes.": "Actualiza el entorno de ejecución en su host para obtener los modelos y correcciones más recientes.",
+  "Update the server to edit maps. Maps are read-only.": "Actualiza el servidor para editar mapas. Los mapas son de solo lectura.",
   "Update this Bot": "Actualizar este Bot",
   "Update this bot's runtime": "Actualiza el entorno de ejecución de este bot",
   "Update this runtime on the computer that runs it.": "Actualiza este entorno de ejecución en la computadora donde se ejecuta.",

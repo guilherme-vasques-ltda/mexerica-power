@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "Bot に電話するにはアプリを更新してください。",
   "Update the app to read the current notice before linking WhatsApp.": "WhatsAppをリンクする前に、アプリを更新して最新の注意事項を確認してください。",
   "Update the runtime on its host to get the latest models and fixes.": "最新のモデルと修正を利用するには、ホストでランタイムをアップデートしてください。",
+  "Update the server to edit maps. Maps are read-only.": "マップを編集するにはサーバーを更新してください。マップは読み取り専用です。",
   "Update this Bot": "このBotを更新",
   "Update this bot's runtime": "このボットのランタイムを更新してください",
   "Update this runtime on the computer that runs it.": "このランタイムを実行しているコンピュータで更新してください。",

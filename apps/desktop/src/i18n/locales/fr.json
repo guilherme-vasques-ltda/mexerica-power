@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "Mettez l’app à jour pour appeler votre Bot.",
   "Update the app to read the current notice before linking WhatsApp.": "Mettez à jour l’app pour lire l’avis actuel avant d’associer WhatsApp.",
   "Update the runtime on its host to get the latest models and fixes.": "Mettez à jour l’environnement d’exécution sur son hôte pour obtenir les derniers modèles et correctifs.",
+  "Update the server to edit maps. Maps are read-only.": "Mets le serveur à jour pour modifier les cartes. Les cartes sont en lecture seule.",
   "Update this Bot": "Mettre à jour ce Bot",
   "Update this bot's runtime": "Mettez à jour l’environnement d’exécution de ce bot",
   "Update this runtime on the computer that runs it.": "Mettez à jour cet environnement d’exécution sur l’ordinateur qui l’exécute.",

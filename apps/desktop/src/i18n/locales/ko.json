@@ -7248,6 +7248,7 @@
   "Update the app to call your Bot.": "Bot에게 전화하려면 앱을 업데이트하세요.",
   "Update the app to read the current notice before linking WhatsApp.": "WhatsApp을 연결하기 전에 앱을 업데이트해 최신 안내를 확인하세요.",
   "Update the runtime on its host to get the latest models and fixes.": "최신 모델과 수정 사항을 받으려면 호스트에서 런타임을 업데이트하세요.",
+  "Update the server to edit maps. Maps are read-only.": "지도를 편집하려면 서버를 업데이트하세요. 지도는 읽기 전용입니다.",
   "Update this Bot": "이 Bot 업데이트",
   "Update this bot's runtime": "이 봇의 런타임을 업데이트하세요",
   "Update this runtime on the computer that runs it.": "이 런타임을 실행 중인 컴퓨터에서 업데이트하세요.",
