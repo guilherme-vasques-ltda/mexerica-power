@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">보관함에 저장했습니다.</string>
     <string name="mexerica_vault_card_dismissed">닫았습니다. 답변 없이 계속합니다.</string>
     <string name="mexerica_vault_card_closed">이 요청은 종료되었습니다. 채팅에서 비밀을 다시 요청하세요.</string>
+    <string name="mexerica_vault_card_confirm_first">저장하려면 이 휴대폰의 보관함을 열어 %1$s을(를) 확인한 뒤 다시 시도하세요.</string>
 </resources>
