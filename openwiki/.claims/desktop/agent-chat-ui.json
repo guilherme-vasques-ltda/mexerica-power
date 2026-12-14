@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b4f63e9a3c324b59c5b2c6ba72b1107d4b816091f9d64a3a5749472c0d1c0d8f",
+  "pageVersion": "sha256:fbeaacb24f2cbec55e8c7d372e22e0b36cc3fd91e2342d675e91c7d9d515bd64",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:fe7533cff3824e3e05970e0c1d71e8c91f94c9c52fddc8bfc1d9a2cf368935f8"
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L17-L57",
+          "version": "repo-lines-v1:sha256:bd70faae79882fa1d34f6a3748ea3bdc68fc83d01713b76c8dad1f37f5d4200c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L72-L82",
-          "version": "repo-lines-v1:sha256:bf34790db0e082c029a36c734c0967119c6d3e1ff0b7b4c6a6e5ae3da571a4ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNjdiYjNkYTNjMzU4NDZhZWEzMWM3NjRiN2E0NmNjMmYzMTY0NGQ3MWY1MzQ4YjhhNzdhOTdlYjBlNjlmMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2E4ZGVjZjFmMDJkZWEzYjI5NDhjNjdhZDk1NDVkY2JlMDg1YTc0ZTI1M2I3NTBmNGYxOTIwZjQ1ZGY4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjA1MTJhMzNjZmExMGM5NDgzYTljMzRkZmI2NDNlMjdlNTM5YmJkZjJkYzJmYjg1MmIxZWMzN2RmNDIyYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNmJlZTQxZjRjMjgzM2M1NmY2ZjFlOTI3NjY2NmE4NjA3YmM2NGM5YzI5ODliNzY0YTUyMjk5YTNmYjI2MDkifQ"
+          "version": "repo-lines-v1:sha256:3baf08557298e88dabfc8f5498577b89a36b193001b3024c5b0b3130b62e44fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3NTdhM2YyYzEwNmE3ODhkMjExNWJhOTMwZmVjOGY4NmI5ZDEyNWFmNDI1Y2NiOTQ5NWVkOWYzMTdmMDNjMGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmMGNkYjk3MmE3YmZiN2VkMjQ2ZjlmZjY3MjM4NWU1NWY0OTY4ZmMxMTA0M2RjNWI2ODRkNTFkZmEzMWRiY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA4Y2I5N2EyZGQ5MTJiNjJlYzVjZWZhZWZmMDFlZDhmZDViZmQxMGYxNjFhMDk4OTU0OGYwNWMzZDRhODJjOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE3MzFiZGRlZWVjZTc0N2JkMmZlNjI1YWI2NzEyZjdkMTUxMGFmZDkwNWY3YjkwOTM1YWNmMjI1YjRkYWM2YjQifQ"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L10-L12",
-          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVlZWY3OGRjZTdmMzA3YzU5YjEwMTllYTAwYjM0NWFlZmZhNjY3ZmZkOTQ1MTRmYThkN2Y3MjcyNTM5YzIwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
+          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVhZTAzZmMwNjM0YmI3OGM0Nzc2ODNlMTU1MDRhOWRhYjNmYWJhM2U1MDYzNmI2NjEyMzc2N2QzZGY4MTcyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
         }
       ]
     },
@@ -205,38 +205,58 @@
       ]
     },
     {
-      "id": "claim_837d6c65ae724ad5b790159e57c2555e",
-      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy.",
+      "id": "claim_fa02c1a0e2611ad13bb4f3c5b5a53ce2",
+      "statement": "Desktop captures a team-scoped selection at send time and opens the document identified by a mention or link.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
-          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
+          "resource": "repo://apps/desktop/src/activeCanvas.test.ts",
+          "version": "repo-file-v1:sha256:f2f169737d5c5d856f89f589d9b973be185435b2382796205cb23bc5c2382bd5"
         },
         {
-          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
-          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
+          "resource": "repo://apps/desktop/src/app/workspace/linkNavigation.test.ts",
+          "version": "repo-file-v1:sha256:eb558e2183d94adb324e24a3f971e9a621fc2380e10ba0fb7082149597947174"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+          "resource": "repo://apps/desktop/src/lib/atlasLinkMention.test.ts",
+          "version": "repo-file-v1:sha256:c06cee7999aae11e68309c6e30da9bfd422d2b330d71dbb76e3aa4ced7b7004d"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c3588836a370a3dfb180daefc984aa3",
+      "statement": "Screen simulations handle clicks locally rather than opening external destinations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
+          "version": "repo-file-v1:sha256:ef6a2af08ba41f71aedee4877d0b746277d8063b4504e2b8355091c08ebb9f53"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
-          "version": "repo-file-v1:sha256:7063e52f59f6c3332d009cdeb57de74ef13c78b78f52b74aec8f16d6381792aa"
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
+          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
+        }
+      ]
+    },
+    {
+      "id": "claim_81c04045a5527817c63249ce9c084073",
+      "statement": "The third and sixth matching calls trigger warnings without cancelling a turn. Desktop tracks quiet time and repeat notices by stream.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
+          "version": "repo-file-v1:sha256:2c2690b2625eaa5098c47130b77c723c44790bffd906bee79d3a9b40dd33dfed"
         },
         {
-          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:682f0d2bfcdca4f7c5ce27aa7fc307531f6f0c786e9b18c473664bd4d9245efc"
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
+          "version": "repo-file-v1:sha256:23842ca609bfe26a569fb906b96f4f4a331a22704d93c2c37135acaa9c1d24ca"
         },
         {
-          "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
+          "version": "repo-file-v1:sha256:e1b7d7e54e2d0a9959dd932aa181c116716101d348c2395096c93bccbf1d4455"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T22:07:43.757Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }

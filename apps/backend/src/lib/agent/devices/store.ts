@@ -1,5 +1,8 @@
 /* eslint-disable max-lines -- the Mexerica computer access field (MEP-393) adds one line */
-import { db } from '@/lib/db'
+import { ObjectId } from 'mongodb'
+
+import { db, withTransaction } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 
 import * as forgotten from './forgotten-devices'
 
@@ -151,6 +154,7 @@ export async function insertBoxAgentDevice(
   userId: string,
   device: AgentDeviceRegistration & { box: AgentDeviceBox },
   shared?: { everyone: boolean; userIds: string[] },
+  requireActiveTeam = false,
 ): Promise<AgentDevice> {
   const now = new Date()
   const created: AgentDevice = {
@@ -169,7 +173,20 @@ export async function insertBoxAgentDevice(
     updatedAt: now,
   }
 
-  await agentDevices().insertOne(created)
+  if (requireActiveTeam) {
+    await withTransaction(async (session) => {
+      const team = await db()
+        .collection('teams')
+        .updateOne(
+          { _id: new ObjectId(device.box.teamId), deletedAt: { $exists: false } },
+          { $inc: { boxRegistrationRevision: 1 } },
+          { session },
+        )
+
+      if (!team.matchedCount) throw new AppError(409, 'team_not_found', 'Team not found')
+      await agentDevices().insertOne(created, { session })
+    })
+  } else await agentDevices().insertOne(created)
 
   return created
 }

@@ -131,6 +131,11 @@ enum ServerErrorCopy {
         case "session_required": key = "Sign in again to continue"
         case "credential_key_unavailable", "database_credential_key_unavailable": key = "Secure storage is not available on this server. Tell whoever manages it."
         case "ai_consent_required": key = "Review and accept the current AI data sharing notice in the app before using AI features"
+        case "vault_approver_required": key = "Do this from another device already in your Vault"
+        case "vault_proof_failed": key = "This device could not be confirmed; try again"
+        case "vault_proof_limit": key = "Too many attempts; try again in a few minutes"
+        case "vault_last_enrolled": key = "This is the last device in your Vault; it stays"
+        case "vault_session_required": key = "Sign in on this device to do this"
         // No "forbidden": its messages vary (not a member, required roles) and
         // the server already localizes both shapes; the server message wins.
         default: return nil

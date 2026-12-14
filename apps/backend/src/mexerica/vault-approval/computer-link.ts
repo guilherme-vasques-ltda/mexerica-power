@@ -5,6 +5,7 @@
 // that approves out of one that reads on their behalf. Nothing is ever swapped for the person.
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { checkComputerLink } from '@/mexerica/vault-readers'
 
 import { approvalEnabled, devices } from './approval'
 
@@ -23,6 +24,7 @@ export async function assertLinkable(userId: string, id: string, deviceId: strin
 
   if (!(await devices().findOne({ _id: id, userId })))
     throw new AppError(404, 'not_found', 'Device not found')
+  await checkComputerLink(computer)
   if (await devices().findOne({ _id: id, userId, ...readsFor() })) throw refused()
   const registered = await agentDevices().findOne(computer)
 

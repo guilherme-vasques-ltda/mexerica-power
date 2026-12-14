@@ -478,6 +478,122 @@
         }
       }
     },
+    "%@ left the Vault and its session was ended. If it was signed in some other way, end those sessions in Signed-in devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ salió de la Bóveda y su sesión se cerró. Si tenía la sesión iniciada de otra forma, ciérrala en Dispositivos con sesión iniciada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a quitté le Coffre et sa session a été fermée. S’il était connecté d’une autre façon, fermez ces sessions dans Appareils connectés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ keluar dari Brankas dan sesinya telah diakhiri. Jika perangkat itu masuk dengan cara lain, akhiri sesi tersebut di Perangkat yang masuk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は保管庫から外れ、そのセッションは終了しました。別の方法でサインインしていた場合は、「サインイン中のデバイス」でそのセッションを終了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 기기가 보관함에서 나갔고 해당 세션이 종료되었습니다. 다른 방법으로 로그인되어 있었다면 로그인된 기기에서 그 세션을 종료하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saiu do Cofre e a sessão dele foi encerrada. Se ele estava conectado de outro jeito, encerre essas sessões em Dispositivos conectados."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ออกจากตู้นิรภัยแล้ว และเซสชันของเครื่องถูกปิดแล้ว หากเครื่องนั้นลงชื่อเข้าใช้ด้วยวิธีอื่น ให้ปิดเซสชันเหล่านั้นในอุปกรณ์ที่ลงชื่อเข้าใช้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已退出保险库，它的会话已结束。如果它还以其他方式登录，请在“已登录设备”中结束这些会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已退出保險庫，它的工作階段已結束。如果它還以其他方式登入，請在「已登入的裝置」中結束這些工作階段。"
+          }
+        }
+      }
+    },
+    "%@ left the Vault, but its session was not ended. If it was lost or stolen, end its session in Signed-in devices." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ salió de la Bóveda, pero su sesión no se cerró. Si se perdió o lo robaron, cierra su sesión en Dispositivos con sesión iniciada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a quitté le Coffre, mais sa session n’a pas été fermée. S’il a été perdu ou volé, fermez sa session dans Appareils connectés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ keluar dari Brankas, tetapi sesinya belum diakhiri. Jika hilang atau dicuri, akhiri sesinya di Perangkat yang masuk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は保管庫から外れましたが、セッションは終了していません。紛失・盗難の場合は、「サインイン中のデバイス」でセッションを終了してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 기기가 보관함에서 나갔지만 세션은 종료되지 않았습니다. 분실하거나 도난당했다면 로그인된 기기에서 세션을 종료하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ saiu do Cofre, mas a sessão dele não foi encerrada. Se ele foi perdido ou roubado, encerre a sessão em Dispositivos conectados."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ออกจากตู้นิรภัยแล้ว แต่เซสชันของเครื่องยังไม่ถูกปิด หากเครื่องหายหรือถูกขโมย ให้ปิดเซสชันในอุปกรณ์ที่ลงชื่อเข้าใช้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已退出保险库，但它的会话没有结束。如果它丢失或被盗，请在“已登录设备”中结束它的会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已退出保險庫，但它的工作階段沒有結束。如果它遺失或被竊，請在「已登入的裝置」中結束它的工作階段。"
+          }
+        }
+      }
+    },
     "%@ moved to %@" : {
       "localizations" : {
         "es" : {
@@ -25043,6 +25159,412 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法要求共用"
+          }
+        }
+      }
+    },
+    "Do this from another device already in your Vault" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazlo desde otro dispositivo que ya esté en tu Bóveda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites-le depuis un autre appareil déjà dans votre Coffre"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lakukan ini dari perangkat lain yang sudah ada di Brankas Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保管庫にすでにある別のデバイスから操作してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보관함에 이미 있는 다른 기기에서 진행하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faça isso em outro aparelho que já está no seu Cofre"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำรายการนี้จากอุปกรณ์อื่นที่อยู่ในตู้นิรภัยของคุณแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在已加入保险库的另一台设备上操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在已加入保險庫的另一台裝置上操作"
+          }
+        }
+      }
+    },
+    "Sign in on this device to do this" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión en este dispositivo para hacerlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous sur cet appareil pour le faire"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masuk di perangkat ini untuk melakukannya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作を行うには、このデバイスでサインインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업을 하려면 이 기기에서 로그인하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre na sua conta neste aparelho para fazer isso"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลงชื่อเข้าใช้ในอุปกรณ์นี้เพื่อทำรายการนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在此设备上登录后再操作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在此裝置上登入後再操作"
+          }
+        }
+      }
+    },
+    "This device could not be confirmed; try again" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo confirmar este dispositivo; inténtalo de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de confirmer cet appareil ; réessayez"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perangkat ini tidak dapat dikonfirmasi; coba lagi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスを確認できませんでした。もう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기를 확인할 수 없습니다. 다시 시도하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível confirmar este aparelho; tente de novo"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยันอุปกรณ์นี้ไม่ได้ ลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认此设备，请重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法確認此裝置，請再試一次"
+          }
+        }
+      }
+    },
+    "This device left the Vault. You are still signed in to this account." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este dispositivo salió de la Bóveda. Sigues con la sesión iniciada en esta cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil a quitté le Coffre. Vous restez connecté à ce compte."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perangkat ini keluar dari Brankas. Anda tetap masuk ke akun ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスは保管庫から外れました。このアカウントにはサインインしたままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기가 보관함에서 나갔습니다. 이 계정에는 계속 로그인되어 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este aparelho saiu do Cofre. Você continua conectado nesta conta."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อุปกรณ์นี้ออกจากตู้นิรภัยแล้ว คุณยังลงชื่อเข้าใช้บัญชีนี้อยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备已退出保险库。你仍登录着此账户。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置已退出保險庫。你仍登入著此帳號。"
+          }
+        }
+      }
+    },
+    "This is the last device in your Vault; it stays" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es el último dispositivo de tu Bóveda; se queda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est le dernier appareil de votre Coffre ; il reste"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ini perangkat terakhir di Brankas Anda; perangkat ini tetap ada"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これは保管庫に残っている最後のデバイスのため、外せません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "보관함의 마지막 기기라서 제거할 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este é o último aparelho do seu Cofre; ele fica"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นี่คืออุปกรณ์เครื่องสุดท้ายในตู้นิรภัยของคุณ จึงต้องคงไว้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是你保险库中的最后一台设备，不能移除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是你保險庫中的最後一台裝置，不能移除"
+          }
+        }
+      }
+    },
+    "Too many attempts; try again in a few minutes" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiados intentos; inténtalo de nuevo en unos minutos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de tentatives ; réessayez dans quelques minutes"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terlalu banyak percobaan; coba lagi dalam beberapa menit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試行回数が多すぎます。数分後にもう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시도 횟수가 너무 많습니다. 몇 분 후에 다시 시도하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muitas tentativas; tente de novo em alguns minutos"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลองหลายครั้งเกินไป ลองอีกครั้งในอีกไม่กี่นาที"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尝试次数过多，请几分钟后再试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嘗試次數過多，請幾分鐘後再試"
+          }
+        }
+      }
+    },
+    "Unlock your Vault to confirm this device." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea la Bóveda para confirmar este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouillez le Coffre pour confirmer cet appareil."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Brankas untuk mengonfirmasi perangkat ini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスを確認するには、保管庫のロックを解除してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기를 확인하려면 보관함 잠금을 해제하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloqueie o Cofre para confirmar este aparelho."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปลดล็อกตู้นิรภัยเพื่อยืนยันอุปกรณ์นี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁保险库以确认此设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖保險庫以確認此裝置。"
           }
         }
       }

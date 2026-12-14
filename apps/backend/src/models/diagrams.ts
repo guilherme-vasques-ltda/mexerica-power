@@ -1,13 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { Collection, ObjectId } from 'mongodb'
-
 import { db } from '@/lib/db'
+
+import type { Collection, ObjectId } from 'mongodb'
 
 // --- Architecture diagrams ---------------------------------------------------
 
 export type DiagramNode = {
   id: string
   label: string
+  owner?: string
   kind?: string
   // Absolute position (top-left). All nodes are flat / absolute — there is no
   // parent nesting. A node is "inside" a group purely by geometry.

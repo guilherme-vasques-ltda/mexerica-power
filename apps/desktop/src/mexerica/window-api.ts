@@ -9,14 +9,7 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type {
-  CatalogCapabilities,
-  CatalogConnection,
-  CatalogConnectionResult,
-  CatalogPage,
-  CatalogProject,
-  CatalogWaitingChoice,
-} from './composio/contract'
+import type { CatalogWindowApi } from './composio/window-bridge'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
 import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
@@ -74,7 +67,11 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & DraftWindowApi & MexericaBridge
+export type MexericaWindowApi = SealedWindowApi &
+  StorageWindowApi &
+  DraftWindowApi &
+  CatalogWindowApi &
+  MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
@@ -97,13 +94,6 @@ type MexericaBridge = AiBridge & {
   mexericaAccountSocialLinks(): Promise<AccountSocialLinks | null>
   mexericaConnectAccountSocialLink(provider: string): Promise<void>
   mexericaRemoveAccountSocialLink(provider: string): Promise<void>
-  atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
-  atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
-  atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
-  atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
-  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
-  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
   mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
   mexericaSettingProposal(id: string, locale?: string): Promise<SettingProposal>
@@ -113,11 +103,6 @@ type MexericaBridge = AiBridge & {
     card: ChatSettingsDecision,
     locale?: string,
   ): Promise<SettingProposal>
-  atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
-  atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
-  atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
-  atlasForgetCatalogConnection(state: string): Promise<void>
-  atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   atlasTeamConnections(teamId: string): Promise<TeamConnection[] | null>
   atlasStartTeamConnection(teamId: string, toolkit: string, reconnect?: string): Promise<void>
   atlasSetTeamConnectionMembers(
@@ -138,7 +123,6 @@ type MexericaBridge = AiBridge & {
   ): Promise<void>
   atlasDeclineShare(teamId: string, connectionId: string): Promise<void>
   atlasUnshareConnection(teamId: string, connectionId: string): Promise<void>
-  onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
   mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>

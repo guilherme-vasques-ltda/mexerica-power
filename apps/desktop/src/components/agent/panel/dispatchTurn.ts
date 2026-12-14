@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
+import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import { answeringInbox } from '../../../views/inbox/useInbox.ts'
@@ -66,6 +66,7 @@ export async function runDispatchTurn(
     urlRef,
   } = ctx
 
+  const canvasContext = canvasAtSend(teamId)
   const trimmed = text.trim()
 
   if (!trimmed && filePaths.length === 0) return
@@ -150,7 +151,7 @@ export async function runDispatchTurn(
         locale: getAgentLocale(),
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
-        diagramId: getActiveDiagramId() ?? undefined,
+        canvasContext,
         credentialAccess,
         ...((attachmentScope ?? ctx.outbox?.scope)
           ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }

@@ -5,6 +5,7 @@ import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { agentDevices } from '@/lib/agent/devices/store'
+import { protectBox } from '@/mexerica/vault-readers'
 
 import { boxDepartures, departureId, killDepartedBox, orphanKeys } from './box-departures'
 
@@ -173,6 +174,7 @@ export const boxesDomain = (
   // same write. A key given afterwards finds no row and its giver revokes it, or keeps it owed.
   block: async (target, manifest, session) => {
     for (const { userId, deviceId } of boxRefs(manifest)) {
+      await protectBox(userId!, deviceId!, session)
       const left = await agentDevices().findOneAndDelete(
         { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
         { session },

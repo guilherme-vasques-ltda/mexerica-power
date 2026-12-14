@@ -63,7 +63,7 @@ export function CanvasOverlays(p: Props) {
         <AskAgentDialog
           screens={p.selectedFrames.map((f) => f.title)}
           onClose={() => p.setAskAgentOpen(false)}
-          onSend={(request) => {
+          onSend={(request, send) => {
             p.setAskAgentOpen(false)
             p.onOpenAgentChat?.(
               askAgentPrompt({
@@ -73,7 +73,7 @@ export function CanvasOverlays(p: Props) {
                 frames: p.selectedFrames,
                 request,
               }),
-              { send: true },
+              { send },
             )
           }}
         />

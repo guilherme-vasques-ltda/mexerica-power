@@ -153,8 +153,8 @@ export async function status(): Promise<VaultStatus> {
       id: d.id,
       name: d.name,
       state: d.state,
-      // This device's print comes from the key it holds, never from what
-      // the backend returned, so a swapped key cannot show a matching one.
+      computer: d.computer,
+      // Use this device's own key so a swapped server key cannot show a matching print.
       fingerprint: fingerprint(
         d.id === mine?.deviceId
           ? publicKeyFromPrivate(mine.privateKey)

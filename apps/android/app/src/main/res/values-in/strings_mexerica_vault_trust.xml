@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">Buka Brankas di %1$s dan pastikan kodenya sama dengan ini:\n\n%2$s\n\nKonfirmasi hanya jika cocok: setelah itu, yang Anda simpan di sini juga bisa dibuka di sana.</string>
     <string name="vault_confirm_match">Cocok</string>
     <string name="vault_remove_elsewhere">Perangkat Anda yang lain berhenti memercayainya saat membuka Brankas. Jika hilang atau dicuri, akhiri juga sesinya.</string>
+    <string name="vault_removed_session_ended">%1$s keluar dari Brankas dan sesinya telah diakhiri. Jika perangkat itu masuk dengan cara lain, akhiri sesi tersebut di Perangkat yang masuk.</string>
+    <string name="vault_removed_session_kept">%1$s keluar dari Brankas, tetapi sesinya belum diakhiri. Jika hilang atau dicuri, akhiri sesinya di Perangkat yang masuk.</string>
+    <string name="vault_removed_this_device">Perangkat ini keluar dari Brankas. Anda tetap masuk ke akun ini.</string>
+    <string name="vault_error_approver_required">Lakukan ini dari perangkat lain yang sudah ada di Brankas Anda</string>
+    <string name="vault_error_proof_failed">Perangkat ini tidak dapat dikonfirmasi; coba lagi</string>
+    <string name="vault_error_proof_limit">Terlalu banyak percobaan; coba lagi dalam beberapa menit</string>
+    <string name="vault_error_last_enrolled">Ini perangkat terakhir di Brankas Anda; perangkat ini tetap ada</string>
+    <string name="vault_error_session_required">Masuk di perangkat ini untuk melakukannya</string>
 </resources>

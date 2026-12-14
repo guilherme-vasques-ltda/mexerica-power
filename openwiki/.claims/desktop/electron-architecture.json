@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4aef11f8a449ae912f162669b5315d9a6e634f3a8f0ee220c832c297eae061b9",
+  "pageVersion": "sha256:01b53d302413627a596456732754d3804d1fa19b29e69593c03743c36595f478",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
+          "version": "repo-file-v1:sha256:19453aac0a9975e3184d3a3e56fe5ee3d973b635c8d1e6daf91b9d16eac4a094"
         }
       ]
     },
@@ -168,11 +168,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:519f47a07d4189bdd5f4a1fcda1bb7eddeed04b8ea65e3d22a9c4cfeeb1d009d"
+          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
-          "version": "repo-file-v1:sha256:3aa8782608ada353d6d7a31f32f29386950f6dec69b7539207b10c0fe346242e"
+          "version": "repo-file-v1:sha256:ef6a2af08ba41f71aedee4877d0b746277d8063b4504e2b8355091c08ebb9f53"
         },
         {
           "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
@@ -243,28 +243,10 @@
           "version": "repo-file-v1:sha256:76c7117fbd5ce13c90d43c032e4986487a55d2bd602b6ba8356d087cbeaf6c00"
         }
       ]
-    },
-    {
-      "id": "claim_349284a2b1374ea68247ea7141c9b920",
-      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. File progress events carry no presigned destination. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:162239c99de0d38c0b7e12e15c930e3552502ab0acbf61d42468fd59db4a0cda"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T22:07:43.759Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }

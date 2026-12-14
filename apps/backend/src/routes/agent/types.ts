@@ -79,6 +79,7 @@ export type InternalChatCtx = {
   kubeContext: string | undefined
   // Architecture diagram the desktop's current tab has open (X-Atlas-Diagram-Id).
   // When present, the agent gets the arch_* editing tools scoped to this diagram.
+  canvasContext?: string
   diagramId: string | undefined
   // Whether this turn originated from an interactive in-app session (the Nuphos
   // web/desktop UI) vs. an automated trigger or external channel (cron, Slack,

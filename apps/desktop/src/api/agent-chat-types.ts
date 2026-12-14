@@ -15,7 +15,7 @@ export type AgentStartArgs = {
   locale?: string
   url?: string
   kubeContext?: string
-  diagramId?: string
+  canvasContext?: string
   resume?: boolean
   resumeFrom?: number
   continueAfterInterruption?: boolean

@@ -244,6 +244,7 @@ export function launchAcceptedChatTurn(args: {
           ? { resume: { ...(body.resumeReason ? { reason: body.resumeReason } : {}) } }
           : {}),
         ...(chatCtx.kubeContext ? { kubeContext: chatCtx.kubeContext } : {}),
+        ...(chatCtx.canvasContext ? { canvasContext: chatCtx.canvasContext } : {}),
         ...(chatCtx.diagramId ? { diagramId: chatCtx.diagramId } : {}),
         currentUrl: chatCtx.currentUrl,
         ...(slack

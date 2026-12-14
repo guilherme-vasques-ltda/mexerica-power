@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { AgentProvider } from '../../src/types/runtime.ts'
-import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
 import { captureMain } from '../analytics.ts'
 
 import { agentAccount } from './http.ts'
 
 import type { AgentCredentialSelection } from './types.ts'
+import type { SessionConfigPick } from '../../src/api/session-config-types.ts'
+import type { AgentProvider } from '../../src/types/runtime.ts'
 
 export const CHAT_STREAM_RECONNECT_BASE_MS = 500
 export const CHAT_STREAM_RECONNECT_MAX_MS = 5_000
@@ -70,7 +70,7 @@ export type StartChatArgs = {
   locale?: string
   url?: string
   kubeContext?: string
-  diagramId?: string
+  canvasContext?: string
   resume?: boolean
   resumeFrom?: number
   // Set by the renderer when auto-resuming a stream that ended without an

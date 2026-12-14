@@ -19,7 +19,7 @@ export type ResumePayload = {
   locale?: string
   url?: string
   kubeContext?: string
-  diagramId?: string
+  canvasContext?: string
   credentialAccess?: AgentCredentialSelection
 }
 

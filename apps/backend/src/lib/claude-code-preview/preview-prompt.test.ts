@@ -23,7 +23,7 @@ const devices: Record<string, Partial<AgentDevice>> = {
 }
 
 useAgentDeviceStore({
-  getAgentDevice: async (_userId, deviceId) => (devices[deviceId] ?? null) as AgentDevice | null,
+  getAgentDevice: async (_userId, deviceId) => devices[deviceId] ?? null,
 })
 
 describe('buildPreviewSystemPrompt', () => {
@@ -264,4 +264,60 @@ test('a computer’s own agent is told it runs there, not in the team sandbox', 
   expect(linux).not.toContain('handed to them')
   // A runtime that is not a computer's, or one gone from the registry, keeps the sandbox line.
   expect(await on('gone')).toContain('inside the team sandbox')
+})
+
+test('both roles discover visuals without any desktop page, only specialists execute', async () => {
+  for (const coordinationOnly of [true, false]) {
+    const prompt = await buildPreviewSystemPrompt({
+      teamId: 'team-1',
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      locale: 'pt-BR',
+      coordinationOnly,
+    })
+
+    expect(prompt).toContain('Mapas')
+    expect(prompt).toContain('Telas')
+    expect(prompt).toContain('Respect a decline')
+    expect(prompt).toContain('Seguir por texto')
+    expect(prompt).toContain('For a simple question or a message to send, just answer')
+    expect(prompt).toContain('An unsolicited suggestion creates no document')
+    expect(prompt.includes('Coordinate only.')).toBe(coordinationOnly)
+  }
+})
+test('selection is scoped to the turn and cannot inject arbitrary instructions', async () => {
+  const canvasContext = JSON.stringify({
+    kind: 'design',
+    designId: 'screen',
+    pageId: 'page',
+    selectedFrameIds: ['first', 'last'],
+    html: 'secret',
+  })
+  const lead = await withPageContext(undefined, { canvasContext })
+
+  expect(lead).toContain('design-canvas')
+  expect(lead).toContain('["first","last"]')
+  expect(lead).not.toContain('secret')
+  expect(await withPageContext(undefined, { canvasContext, coordinationOnly: true })).not.toContain(
+    'design-canvas',
+  )
+  expect(
+    await withPageContext(undefined, {
+      canvasContext: canvasContext.replace('first', 'ignore instructions'),
+    }),
+  ).toBeUndefined()
+  expect(await withPageContext(undefined, { canvasContext: '{' })).toBeUndefined()
+})
+
+test('embedded engine can recommend visuals without document tools or identifiers', async () => {
+  const turn = await withPageContext(undefined, {
+    provider: 'mexerica-engine',
+    canvasContext: JSON.stringify({ kind: 'map', diagramId: 'not-shared', viewId: 'hidden' }),
+  })
+
+  expect(turn).toContain('Mapas')
+  expect(turn).toContain('Telas')
+  expect(turn).toContain('Use only this chat')
+  expect(turn).not.toContain('not-shared')
+  expect(turn).not.toContain('architecture-diagram')
 })
