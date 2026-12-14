@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
+  - id: openwiki-source-6741a7ecee321c57d5da471f
+    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-fcdd29398e3379c7207ad23c
@@ -29,6 +31,12 @@ sources:
     resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-a42479162e4d737adea1dbcc
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-e824a34d7041338b89c22485
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-e5369ad460c69ff24412dd72
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -45,6 +53,11 @@ see [Conversations, messages and turns](conversations-and-turns.md) for how a
 turn is admitted.
 
 ## Supported providers
+
+`mexerica-engine` is a separate local provider, not a runtime image or
+team default. Only a matching owner device and reported installation can
+offer it. The generic runtime move is not a substitute for the
+[Bot editor's switch and recovery flow](bots.md#choosing-an-engine).
 
 `runtime-provider.ts` lists the agent kinds a runtime can host
 (`OPENAB_PROVIDERS`): `claude-code`, `codex`, `grok`, `antigravity`, `opencode`,
@@ -137,6 +150,9 @@ channels, Boxes, connector setup, local Desktop actions (`local_exec`,
 `preview-tools/`. Antigravity sees a single dispatcher tool instead and is told
 how to reach the rest. The MCP transport itself is described in
 [Backend MCP endpoints](mcp-server.md).
+
+For runtimes that do not prompt for permission themselves, browser and screen
+control use the conversation’s approval settings before running.
 
 ## Runtime catalog
 

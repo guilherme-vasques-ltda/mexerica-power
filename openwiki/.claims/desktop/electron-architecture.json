@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5a5707efbe575694c2ebca9666b8588c518fcc836dad3ff987f4014476e5a22c",
+  "pageVersion": "sha256:b255ea027fca40900c3934c6ca5e5a040307c2cb259a53508652bca6386f7fc2",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:90999d1b34389e03eb2e310fc3c7196a8cefe7a3e59276e17e85881380c13657"
+          "version": "repo-file-v1:sha256:060c8078a22243a3525445ac6caae8f919d0b71707de427ac46add85492e538b"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -181,6 +181,20 @@
         {
           "resource": "repo://apps/desktop/electron/main/visualize-frame-guard.test.ts",
           "version": "repo-file-v1:sha256:58b1b0a195b0af01c8d0daa4d8d3e83be225306911e99add18d737e55786fbb8"
+        }
+      ]
+    },
+    {
+      "id": "claim_1f1bf7b7813b2171de6c866c2edae1bd",
+      "statement": "Image analysis requires consent and a current connection. Changing the card, cancelling or switching accounts invalidates pending results.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/vision/service.test.ts",
+          "version": "repo-file-v1:sha256:b3845feb7735d134563f074813566eca1279f81d478d57eb079937c6e51c38b2"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts",
+          "version": "repo-file-v1:sha256:bd2a15db0639218379aa041630c64a7dbb9362707128177949e9838c3421ae4d"
         }
       ]
     }

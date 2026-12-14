@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d89e5059a556a064d5c106c0a769a1e36c9fbd099f982feff03e4d9dfe855ea5",
+  "pageVersion": "sha256:4cc12bc792b6cd0138ce360a0276c77c8b454d5f7f5a7bf2050add03c2975f30",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:90999d1b34389e03eb2e310fc3c7196a8cefe7a3e59276e17e85881380c13657"
+          "version": "repo-file-v1:sha256:060c8078a22243a3525445ac6caae8f919d0b71707de427ac46add85492e538b"
         },
         {
           "resource": "repo://apps/desktop/scripts/test-ui.mjs",
@@ -115,6 +115,32 @@
         {
           "resource": "repo://scripts/e2e/run-vault-entries.ts",
           "version": "repo-file-v1:sha256:81dc3c783adf887c21adffd9a963bf24267f8c889b13c169861c66835e504f4d"
+        }
+      ]
+    },
+    {
+      "id": "claim_5b8a9bcfb86d5b592ecdca87b05ee0bc",
+      "statement": "Package tests verify target resources, upgrade tests check ordering and backend fixtures exercise feature negotiation, switch and recovery.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
+          "version": "repo-file-v1:sha256:1c85c44556277f9a17d07f387d9432940af9a4d5b5b207e472359bac7d513706"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/engine-upgrade.test.mjs",
+          "version": "repo-file-v1:sha256:93f344706f5200a7898f95ac327bb6d74ec79de688bebdd7c0a879c938a87462"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
+          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
+          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
+          "version": "repo-file-v1:sha256:f51bc327f78fadbc82e23ff8f5d8e3552fd85c0994a7763f67cf54c910c00b72"
         }
       ]
     }

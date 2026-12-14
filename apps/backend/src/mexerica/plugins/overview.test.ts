@@ -44,6 +44,9 @@ const message = (id: string, source: string, text: string) => ({
   createdAt: '2026-12-13T20:30:00.000Z',
 })
 
+const refused = () =>
+  new Response('{}', { status: 400, headers: { 'content-type': 'application/json' } })
+
 function harness(...responses: unknown[]) {
   const calls: { url: string; method: string }[] = []
   const transport: RestTransport = (url, init) => {
@@ -148,10 +151,66 @@ describe('Capy project overview', () => {
     expect(h.calls).toHaveLength(0)
   })
 
+  test('a conversation is read from its end, whatever its length, in real-format replies', async () => {
+    const real = (id: string, source: string, text: string) => ({
+      ...message(id, source, text),
+      authorName: null,
+      sender: null,
+      attachments: null,
+      editOf: null,
+      clientKey: null,
+    })
+    const h = harness(
+      row('thread_1', { captain: null, needsYou: null, linearIssue: null }),
+      users,
+      {
+        items: [real('t1', 'tool', 'Ran tests'), real('t2', 'tool', 'Pushed')],
+        cursor: null,
+        beforeCursor: 'b2',
+      },
+      {
+        items: [
+          real('m1', 'user', 'Go'),
+          real('m2', 'assistant', 'Done: https://github.com/o/r/pull/3'),
+        ],
+        cursor: 'c3',
+        beforeCursor: 'b1',
+      },
+    )
+    const { detail } = await h.capy.thread!(target, token, 'thread_1')
+
+    expect(detail.lastReply?.text).toContain('Done')
+    expect(detail.activity).toEqual(['Ran tests', 'Pushed'])
+    expect(detail.incomplete).toBeUndefined()
+    expect(h.calls.slice(2).map((c) => c.url.split('?')[1])).toEqual([
+      'limit=200&before=7ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+      'limit=200&before=b2',
+    ])
+    // Hundreds of pages of work with no reply within reach: no reply rather than an old one.
+    const busy = Array.from({ length: 5 }, (_, i) => ({
+      items: [real(`t${String(i)}`, 'tool', 'Working')],
+      cursor: null,
+      beforeCursor: `b${String(i)}`,
+    }))
+    const long = harness(row('thread_1'), users, ...busy)
+
+    expect((await long.capy.thread!(target, token, 'thread_1')).detail.incomplete).toBe(
+      'long_thread',
+    )
+    // A row the service sends with null where nothing is set still lists.
+    const list = harness(
+      { items: [row('thread_1', { captain: null, needsYou: null })], cursor: null },
+      users,
+    )
+
+    expect((await list.capy.overview!(target, token)).threads).toHaveLength(1)
+  })
+
   test('the newest reply, recent activity and PR links; people’s messages stay out', async () => {
     const h = harness(
       row('thread_1'),
       users,
+      refused(),
       {
         items: [
           message('m1', 'user', 'my password=hunter22 please'),
@@ -191,13 +250,22 @@ describe('Capy project overview', () => {
       cursor: `c${String(n)}`,
       beforeCursor: null,
     })
-    const h = harness(row('thread_1'), users, page(1), page(2), page(3), page(4), page(5))
+    const h = harness(
+      row('thread_1'),
+      users,
+      refused(),
+      page(1),
+      page(2),
+      page(3),
+      page(4),
+      page(5),
+    )
     const first = await h.capy.thread!(target, token, 'thread_1')
 
     expect(first.detail.lastReply).toBeNull()
     expect(first.detail.incomplete).toBe('long_thread')
     expect(first.from).toBe('s:c5')
-    const next = harness(row('thread_1'), users, {
+    const next = harness(row('thread_1'), users, refused(), {
       items: [message('m6', 'assistant', 'Newest')],
       cursor: null,
       beforeCursor: 'c5',
@@ -210,7 +278,7 @@ describe('Capy project overview', () => {
   })
 
   test('a scan resumed past the last reply never guesses it', async () => {
-    const h = harness(row('thread_1'), users, {
+    const h = harness(row('thread_1'), users, refused(), {
       items: [message('m7', 'tool', 'Still working')],
       cursor: null,
       beforeCursor: 'c5',

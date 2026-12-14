@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3ced7ca3022ca165f38129ed65050d350d8bedb787f4c3e3bbc98c2a988dc6d4",
+  "pageVersion": "sha256:aa11026442d92cb25a2f43854af659cca56d58cf9d0b615d445407a8aef0d083",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -81,6 +81,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
           "version": "repo-file-v1:sha256:63fc3424067cf0122741f3f12f098de542e38d852572c0e579e4272512205db8"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7550cd4fe2cbfcdfda8fbcd691de0cc",
+      "statement": "The optional embedded engine has separate Desktop and Linux deployment guides.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+        },
+        {
+          "resource": "repo://docs/mexerica/engine-vps.md",
+          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
         }
       ]
     }
