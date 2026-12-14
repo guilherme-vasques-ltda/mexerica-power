@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { approvalEnabled } from '@/mexerica/vault-approval/approval'
+import { refuseRetiredWrites, restartEnabled } from '@/mexerica/vault-restart/generation'
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { MAX_DEVICES } from '@/lib/vault'
@@ -101,6 +102,8 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
       ...vaultEntryCapabilities(settings()),
       // Mexerica: approving and removing a Vault device take another enrolled device (MEP-539).
       ...(approvalEnabled() ? { vaultApproval: 2 } : {}),
+      // Starting the Vault again after losing every device in it (MEP-539).
+      ...(restartEnabled() ? { vaultRestart: 1 } : {}),
     }),
   )
   const ready: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
@@ -111,7 +114,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
         'This server does not support this',
       )
     personOnly(c)
-    await next()
+    await refuseRetiredWrites(c, next)
   }
 
   app.use('/entries', ready)

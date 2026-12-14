@@ -10,6 +10,7 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { userSessions } from '@/lib/identity/sessions'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
+import { everRestarted, markVaultUsed, vaultEverUsed } from '@/mexerica/vault-restart/generation'
 
 import type { ClientSession, Collection } from 'mongodb'
 
@@ -166,6 +167,8 @@ export async function removeChecked(
   await assertRemover(userId, caller?.sessionId, target, enrolled)
   const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
+  if (removed.deletedCount === 1) await markVaultUsed(userId, session)
+
   if (caller && removed.deletedCount === 1) {
     caller.removed = target
     if (approvalEnabled())
@@ -192,10 +195,13 @@ export async function afterRemoval(userId: string, caller: Caller) {
 
 /**
  * Whether a device added now may be the vault's first, enrolled on its own: only an account that
- * never had a vault (no item, no entry). Another starts over only by the restart (RC4).
+ * never had a vault: no device ever, no item, no entry, never started again. Another starts over
+ * only by the restart (RC4); a Vault started again, whichever switch is on.
  */
 export async function firstAllowed(userId: string) {
+  if (await everRestarted(userId)) return false
   if (!approvalEnabled()) return true
+  if (await vaultEverUsed(userId)) return false
   const [item, entry] = await Promise.all([
     db()
       .collection('vault_items')

@@ -1604,6 +1604,12 @@ Additional inherited files modified to match Playbooks by error signature:
 - apps/backend/src/lib/agent/memory-native/store/search.ts
 - apps/backend/src/lib/agent/memory-native/types.ts
 
+Modified paths for starting the Vault again after losing every device in it:
+
+- apps/backend/src/models/indexes.ts
+- apps/backend/src/routes/auth-social.ts
+- apps/backend/src/routes/vault.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

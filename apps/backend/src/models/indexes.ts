@@ -51,6 +51,8 @@ import { setupSlackAgentIndexes } from '@/lib/slack/agent-bot'
 import { unwatchExternalChats } from '@/lib/slack/external-chats'
 import { setupVaultIndexes } from '@/lib/vault'
 import { setupVaultApprovalIndexes } from '@/mexerica/vault-approval/proof'
+import { setupVaultGenerationIndexes } from '@/mexerica/vault-restart/generation'
+import { setupVaultRestartIndexes } from '@/mexerica/vault-restart/identity'
 import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
@@ -100,6 +102,8 @@ export async function setupIndexes(): Promise<void> {
     ['email-otp', setupEmailOtpIndexes],
     ['vault', setupVaultIndexes],
     ['vault approval', setupVaultApprovalIndexes],
+    ['vault restart', setupVaultRestartIndexes],
+    ['vault generations', setupVaultGenerationIndexes],
     ['berga', setupBergaIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
     ['vault-entries', setupVaultEntryIndexes],
