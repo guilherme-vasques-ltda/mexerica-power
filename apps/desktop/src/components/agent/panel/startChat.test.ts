@@ -15,8 +15,8 @@ const requests: Parameters<WindowAgentApi['agentStart']>[0][] = []
 before(async () => {
   // Keep renderer/platform services outside this dispatch test. The actual
   // start flow owns the draft, transcript sync, and deferred upload closure.
-  mock.module('../../../architecture/activeDiagram.ts', {
-    namedExports: { getActiveDiagramId: () => null },
+  mock.module('../../../activeCanvas.ts', {
+    namedExports: { canvasAtSend: () => {} },
   })
   mock.module('../../../lib/analytics.ts', {
     namedExports: { track: () => {}, trackError: () => {} },

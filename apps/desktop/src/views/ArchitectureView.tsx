@@ -1,18 +1,22 @@
-import { Workflow as WorkflowIcon, Network, Plus, Trash2 } from 'lucide-react'
+import { Workflow as WorkflowIcon, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { api } from '../api'
 import { DiagramCanvas } from '../architecture/Canvas'
 import { ContextMenu } from '../components/ContextMenu'
-import { EmptyState } from '../components/EmptyState'
 import { Table } from '../components/Table'
 import { toast } from '../components/ui/toast'
 import { UiIcon } from '../components/ui/ui-icon'
 import { useToolbarPrimaryAction } from '../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../hooks/useWorkspaceTab'
 import { t } from '../i18n'
+import { WEB_BASE_URL } from '../lib/webBaseUrl'
+import { useRowLinkActions } from '../lib/workspaceRowLink'
 
 import { useResetOnKey } from './useResetOnKey'
+import { useVisualProjects } from './useVisualProjects'
+import { mapStart } from './visualExamples'
+import { VisualStart } from './VisualStart'
 
 import type { Diagram, DiagramSummary } from '../architecture/schema'
 import type { Column } from '../components/Table'
@@ -56,11 +60,23 @@ export function ArchitectureView({
   const [creating, setCreating] = useState(false)
   const [menu, setMenu] = useState<{ row: DiagramSummary; x: number; y: number } | null>(null)
   const { isActive } = useWorkspaceTab()
+  const project = useVisualProjects({ teamId, path: 'architecture' })
+  const links = useRowLinkActions<DiagramSummary>(
+    (row) => `/teams/${teamId}/architecture/${row.id}`,
+  )
 
-  async function createDiagram() {
+  async function createDiagram(example = false, copy?: Diagram) {
     setCreating(true)
     try {
-      const dg = await api.archCreateDiagram(teamId, 'Untitled diagram')
+      const dg = await api.archCreateDiagram(
+        teamId,
+        copy
+          ? `${copy.name.slice(0, 83)} · ${t('Copy')}`
+          : example
+            ? t('Order flow')
+            : t('New diagram'),
+        copy ? { nodes: copy.nodes, views: copy.views } : mapStart(example),
+      )
 
       onOpenDiagram?.(dg.id, dg.name)
     } catch (e) {
@@ -161,6 +177,17 @@ export function ArchitectureView({
 
     return (
       <DiagramCanvas
+        key={loaded.id}
+        onAsk={
+          onOpenAgentChat
+            ? (request, send) =>
+                onOpenAgentChat(
+                  `${request}\n${WEB_BASE_URL}/teams/${teamId}/architecture/${loaded.id}`,
+                  { send },
+                )
+            : undefined
+        }
+        onCopy={creating ? undefined : (copy) => void createDiagram(false, copy)}
         teamId={teamId}
         initial={loaded}
         onRename={(name) => onRenameDiagram?.(name)}
@@ -187,7 +214,7 @@ export function ArchitectureView({
     },
     {
       key: 'nodes',
-      header: t('Nodes'),
+      header: t('Steps'),
       width: 110,
       sortAccessor: (d) => d.nodeCount,
       render: (d) => <span className="text-tertiary font-mono text-[12px]">{d.nodeCount}</span>,
@@ -220,6 +247,7 @@ export function ArchitectureView({
           y={menu.y}
           onClose={() => setMenu(null)}
           items={[
+            ...links(menu.row),
             {
               key: 'delete',
               label: t('Delete diagram'),
@@ -231,31 +259,20 @@ export function ArchitectureView({
           ]}
         />
       )}
-      {!listLoading && diagrams.length === 0 ? (
-        <EmptyState
-          icon={Network}
-          title={t('Architecture')}
-          description={t(
-            'Architecture diagrams map how your systems connect. Create one from scratch, or let Nuphos chart your systems.',
-          )}
-          primaryAction={{
-            label: t('New diagram'),
-            icon: Plus,
-            onClick: () => void createDiagram(),
-            disabled: creating,
-          }}
-          agentAction={{
-            label: t('Map my system for me'),
-            prompt: t(
-              'Map my system architecture — look at my connected accounts and create an architecture diagram of how everything connects.',
-            ),
-          }}
-          onOpenAgentChat={onOpenAgentChat}
+      {!listLoading && (
+        <VisualStart
+          map
+          empty={diagrams.length === 0}
+          busy={creating}
+          create={(example) => void createDiagram(example)}
+          ask={onOpenAgentChat}
         />
-      ) : (
+      )}
+      {diagrams.length > 0 && project.filter}
+      {(diagrams.length > 0 || listLoading) && (
         <Table<DiagramSummary>
           columns={columns}
-          rows={visible}
+          rows={visible.filter(project.includes)}
           rowKey={(d) => d.id}
           onPrimaryAction={(d) => onOpenDiagram?.(d.id, d.name)}
           onRowContextMenu={(row, e) => setMenu({ row, x: e.clientX, y: e.clientY })}

@@ -27,8 +27,15 @@ export async function postChatAttempt(
   shouldResume: boolean,
 ): Promise<Response | null> {
   const { streamId, sessionId, teamId, explicitResume, state } = ctx
-  const { messages, locale, url, kubeContext, diagramId, continueAfterInterruption, resumeReason } =
-    args
+  const {
+    messages,
+    locale,
+    url,
+    kubeContext,
+    canvasContext,
+    continueAfterInterruption,
+    resumeReason,
+  } = args
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     authorization: `Bearer ${account.token}`,
@@ -42,7 +49,7 @@ export async function postChatAttempt(
   if (locale) headers['x-atlas-locale'] = locale
   if (url) headers['x-atlas-url'] = url
   if (kubeContext) headers['x-atlas-kube-context'] = kubeContext
-  if (diagramId) headers['x-atlas-diagram-id'] = diagramId
+  if (canvasContext) headers['x-atlas-canvas'] = canvasContext
   const requestId = tagRequest(headers)
 
   let firstByteTimedOut = false

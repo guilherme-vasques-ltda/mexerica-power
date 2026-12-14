@@ -2,31 +2,7 @@ import { appendQuery, call, callMultipart } from './client'
 
 import type { DashboardViewRange } from '../../src/dashboards/schema'
 
-export async function archListDiagrams(teamId: string): Promise<unknown> {
-  const data = await call<{ diagrams: unknown[] }>('GET', `/teams/${teamId}/architecture-diagrams`)
-
-  return data.diagrams ?? []
-}
-
-export async function archGetDiagram(teamId: string, diagramId: string): Promise<unknown> {
-  return call('GET', `/teams/${teamId}/architecture-diagrams/${diagramId}`)
-}
-
-export async function archCreateDiagram(teamId: string, name: string): Promise<unknown> {
-  return call('POST', `/teams/${teamId}/architecture-diagrams`, { name }, { retry: false })
-}
-
-export async function archSaveDiagram(
-  teamId: string,
-  diagramId: string,
-  patch: unknown,
-): Promise<unknown> {
-  return call('PUT', `/teams/${teamId}/architecture-diagrams/${diagramId}`, patch)
-}
-
-export async function archDeleteDiagram(teamId: string, diagramId: string): Promise<void> {
-  await call('DELETE', `/teams/${teamId}/architecture-diagrams/${diagramId}`)
-}
+export * from './maps'
 
 // --- Designs ---
 
