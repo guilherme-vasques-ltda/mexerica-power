@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 
+import { t } from '../../i18n'
 import { FRAME_PRESETS } from '../schema'
 
 import { DEFAULT_NOTE, genId } from './helpers'
@@ -51,7 +52,7 @@ export function useCanvasTools({
 
       if (tool === 'frame') {
         const count = page?.objects.filter((o) => o.type === 'frame').length ?? 0
-        const title = `Screen ${String(count + 1)}`
+        const title = t('Screen {n}', { n: count + 1 })
 
         object = {
           id,
@@ -66,7 +67,7 @@ export function useCanvasTools({
         object = {
           id,
           type: 'section',
-          title: 'Section',
+          title: t('Section'),
           x,
           y,
           ...sized(placement, DEFAULT_SIZE.section, 120),
