@@ -101,9 +101,12 @@ export async function holdAsVoiceBorn(sessionId: string) {
  * What it was when the work was done is what counts.
  */
 export async function workMark(sessionId: string) {
-  const source = (await credentialSourceOf(sessionId))?.sessionId
+  return (await heldByVoice(sessionId)) ? saidByVoice({}, DELEGATED) : {}
+}
 
-  return (await voiceMarked(sessionId, source)) ? saidByVoice({}, DELEGATED) : {}
+/** Whether this conversation is held, itself or through the conversation its mode comes from. */
+export async function heldByVoice(sessionId: string) {
+  return voiceMarked(sessionId, (await credentialSourceOf(sessionId))?.sessionId)
 }
 
 /**

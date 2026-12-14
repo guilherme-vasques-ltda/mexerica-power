@@ -1,9 +1,8 @@
-import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
 import { provenVoiceEngines } from './engine-list'
-import { voiceMarked } from './origin'
+import { heldByVoice } from './origin'
 
 /** Whether a turn started from a live call may run on this engine (engine-list.ts). */
 export const voiceEngineOpen = (engine: string | undefined) =>
@@ -30,8 +29,6 @@ export async function refuseClosedEngine(
   said: boolean,
 ) {
   if (turn.typedByOwner || voiceEngineOpen(turn.engine)) return
-  const source = (await credentialSourceOf(turn.sessionId))?.sessionId
-
-  if (said || (await voiceMarked(turn.sessionId, source)))
+  if (said || (await heldByVoice(turn.sessionId)))
     throw new AppError(409, 'voice_engine_closed', 'Type this request in the app')
 }

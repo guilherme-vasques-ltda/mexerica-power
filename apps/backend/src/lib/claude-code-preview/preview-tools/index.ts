@@ -23,11 +23,11 @@ import { driveToolModule } from '@/mexerica/drive/tools'
 import { guardProjectReads } from '@/mexerica/plugins/turn-guard'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { methodToolModule } from '@/mexerica/memory-methods/tools'
-import { brandModules } from '@/mexerica/model-brand'
 import { notebookToolModule } from '@/mexerica/notebooks/tools'
 import { pluginTools } from '@/mexerica/plugins/tools'
 import { withReactionTools } from '@/mexerica/reactions/tools'
 import { transcriptionToolModule } from '@/mexerica/transcription/bot-tool-module'
+import { heldBrandModules } from '@/mexerica/voice/relay/tool-guard'
 import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
@@ -222,7 +222,7 @@ export function toolModulesForRuntime(
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
   if (ctx.bergaRole === 'leader') {
     return toolModulesForRuntime(
-      brandModules([
+      heldBrandModules(ctx, [
         ...leaderTools(),
         onlyTool(threadToolModule(), 'list_agent_runtimes'),
         onlyTool(decisionToolModule(), 'request_user_decision'),
@@ -236,7 +236,8 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
 
   return toolModulesForRuntime(
-    brandModules(
+    heldBrandModules(
+      ctx,
       // Mexerica: a turn that read a project through Mexerica Plugins keeps it private.
       guardProjectReads(
         [
