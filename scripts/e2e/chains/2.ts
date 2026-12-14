@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Chain 2 (#5893): one CI runner, on one stack and one Desktop app, in this order.
 import { chain } from '../chain.ts'
 import { commandScenarios } from '../command-scenarios.ts'
@@ -15,6 +16,7 @@ import { offlineScenarios } from '../offline-scenarios.ts'
 import { settingsHistoryScenarios } from '../settings-history-scenarios.ts'
 import { signInScenarios } from '../sign-in-scenarios.ts'
 import { subscriptionUsageScenarios } from '../subscription-usage-scenarios.ts'
+import { teamRoleScenarios } from '../team-role-scenarios.ts'
 import { threadScenarios } from '../thread-scenarios.ts'
 import { webhookScenarios } from '../webhook-scenarios.ts'
 
@@ -32,6 +34,7 @@ chain('2', [
   ...commandScenarios,
   ...threadScenarios,
   ...settingsHistoryScenarios,
+  ...teamRoleScenarios,
   newTaskGreetingScenario,
   ...offlineScenarios,
   ...mcpNotificationScenarios,

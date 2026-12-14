@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { addInputRequest } from '@/lib/agent/db/pending-decision'
+import { entityLink } from '@/lib/agent/entity-link'
 import {
   createUserDecisionTools,
   withQuestionsInBody,
@@ -234,6 +235,7 @@ function requestHandler(
         ...chatConnectReply(args),
         ...chatSettingsReply(args),
         requestId: toolCallId,
+        ...entityLink('decision', toolCallId),
       }
     })
   }

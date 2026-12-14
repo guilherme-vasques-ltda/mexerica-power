@@ -15,6 +15,10 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/vectors.json
   - id: openwiki-source-af57edfde5ffcf1fb188015a
     resource: repo://apps/ios/README.md
+  - id: openwiki-source-95e7c37543691f7c73ecac17
+    resource: repo://apps/ios/UITests/BergaRowUITests.swift
+  - id: openwiki-source-39b423f24079baab8de5f501
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift
   - id: openwiki-source-7738677d2179426bbb6a3d01
     resource: repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift
   - id: openwiki-source-58093c6e880ba79d16780652
@@ -43,6 +47,8 @@ sources:
     resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
   - id: openwiki-source-0a85fa798e38e69d666985d8
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
+  - id: openwiki-source-2d950ae9dde3d0e9225a3704
+    resource: repo://apps/ios/tests/MexericaBergaTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -121,6 +127,14 @@ token and is on the built-in backend sends a curated set of PostHog events
 Desktop. Builds without a token, Debug builds, signed-out sessions and other
 endpoints capture nothing, and no prompts, message text, attachment data, tokens
 or backend URLs are recorded.
+
+## Berga in the Bots list
+
+On iPhone, the first row in Bots opens Berga and shows the same waiting
+count as Desktop: proposals plus work needing a response. The row lets the
+person review proposals and open the relevant conversation. Like
+[Android](android.md#berga-in-the-bots-list), it requires `berga: 1`;
+an absent or unsupported version hides the row.
 
 ## Live artifacts
 

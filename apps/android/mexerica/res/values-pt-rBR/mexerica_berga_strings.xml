@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
+<resources>
+    <string name="mexerica_berga_needs_computer">Precisa de um computador para conversar</string>
+    <string name="mexerica_berga_delegates">Delega o trabalho aos seus Bots</string>
+    <string name="mexerica_berga_chat">Conversar com o Berga</string>
+    <string name="mexerica_berga_handoff_approved">Repasse aprovado</string>
+    <string name="mexerica_berga_bot_created">Bot criado</string>
+    <string name="mexerica_berga_create_title">Criar %1$s?</string>
+    <string name="mexerica_berga_create_body">O Bot é criado sem conexões. Depois você escolhe o que ele pode acessar, nos ajustes dele.</string>
+    <string name="mexerica_berga_cancel">Cancelar</string>
+    <string name="mexerica_berga_create_bot">Criar Bot</string>
+    <string name="mexerica_berga_needs_computer_title">O Berga precisa de um computador</string>
+    <string name="mexerica_berga_open_failed">Não foi possível abrir o Berga</string>
+    <string name="mexerica_berga_answer_failed">Não foi possível responder à proposta</string>
+    <string name="mexerica_berga_ok">OK</string>
+    <string name="mexerica_berga_proposals">Propostas</string>
+    <string name="mexerica_berga_handoff_kind">Repasse entre Bots</string>
+    <string name="mexerica_berga_specialist_kind">Novo especialista</string>
+    <string name="mexerica_berga_pass_to">Repassar para %1$s</string>
+    <string name="mexerica_berga_approve_handoff">Aprovar repasse</string>
+    <string name="mexerica_berga_create_without">Criar sem conexões</string>
+    <string name="mexerica_berga_not_now">Agora não</string>
+    <string name="mexerica_berga_open_origin">Abrir conversa de origem</string>
+    <string name="mexerica_berga_needs_you">Precisa de você</string>
+    <string name="mexerica_berga_untitled">Sem título</string>
+    <string name="mexerica_berga_open">Abrir</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="one">%1$d pedido esperando sua decisão</item>
+        <item quantity="many">%1$d pedidos esperando sua decisão</item>
+        <item quantity="other">%1$d pedidos esperando sua decisão</item>
+    </plurals>
+</resources>
