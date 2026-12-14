@@ -1572,6 +1572,12 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for proving a Vault device and saying which session a removal ended:
+
+- apps/desktop/electron/main/channels-vault.ts
+- apps/desktop/electron/preload-parts/api-vault.ts
+- apps/desktop/src/api/window-vault.ts
+
 Additional inherited files modified to take a channel post into a private Bot
 notebook:
 
