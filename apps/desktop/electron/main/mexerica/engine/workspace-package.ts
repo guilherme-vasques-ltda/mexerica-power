@@ -1,4 +1,4 @@
 export const workspacePackage = {
   file: 'workspace.mjs',
-  sha256: '79983782af42a60987401b17c05849ff5dd2f49ea66e7ec89cebf601a650b176',
+  sha256: 'f35641379069b6c2a8b650a85dca63cb81a713dba6ce983347cde9da89d2ab31',
 } as const

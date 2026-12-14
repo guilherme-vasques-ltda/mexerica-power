@@ -3,6 +3,16 @@ import path from 'node:path'
 import { createReader } from './reader.mjs'
 import { workspaceRead } from './workspace-read.ts'
 
+if (
+  !process.permission ||
+  process.permission.has('child') ||
+  process.permission.has('worker') ||
+  process.permission.has('fs.write') ||
+  process.permission.has('fs.read', '/') ||
+  process.permission.has('addons')
+)
+  throw new Error('Invalid workspace permissions')
+
 async function inspect({ root, name, args }) {
   const load = () => workspaceRead(root, name, args)
 

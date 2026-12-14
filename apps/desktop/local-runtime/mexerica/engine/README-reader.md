@@ -56,7 +56,14 @@ Run `node --test local-runtime/mexerica/engine/{reader,search-prepare,workspace-
 with `MEXERICA_SEARCH_TEST_ARCHIVES` pointing at the input directory and
 `MEXERICA_TEST_WORKSPACE_RESOURCES` pointing at the parent of the prepared
 `mexerica-engine` and `mexerica-workspace` directories. Build tests fetch
-the pinned sources. The prepared session test needs only loopback.
+the pinned sources. The prepared session test needs only loopback. The opt-in
+Linux package build runs `verify-installed.mjs` on its staged output and
+rejects skips. For acceptance, repeat the following command on the actual
+installed resources after signing; the build-only run cannot certify an install:
+
+```sh
+node local-runtime/mexerica/engine/verify-installed.mjs /absolute/installed/resources /absolute/search-inputs
+```
 
 The worker runs the bounded text operations with `PI_OFFLINE=1`. It uses
 the Pi factories over a virtual view, not the default file implementations.

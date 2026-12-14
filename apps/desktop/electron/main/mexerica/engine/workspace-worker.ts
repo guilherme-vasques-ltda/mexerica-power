@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { verifySearchBinaries } from './search-binaries.ts'
 import { workspacePackage } from './workspace-package.ts'
+import { withWorkspaceScope } from './workspace-read-scope.ts'
 
 import type { Sources } from './bindings.ts'
 import type { Identity } from './profile.ts'
@@ -67,49 +68,62 @@ export function desktopWorkspace(directory: string, root: string, folder: string
       const stop = AbortSignal.any([signal, AbortSignal.timeout(15_000)])
 
       stop.throwIfAborted()
-      const child = spawn(process.execPath, ['--input-type=module', '-'], {
-        cwd: '/',
-        env: {
-          HOME: '/',
-          PATH: '',
-          LANG: 'C',
-          TERM: 'dumb',
-          PI_OFFLINE: '1',
-          ELECTRON_RUN_AS_NODE: '1',
-        },
-        stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
-        signal: stop,
-        killSignal: 'SIGKILL',
-      })
 
-      try {
-        return await new Promise<string>((resolve, reject) => {
-          const fail = () => reject(refused())
-          let started = false
+      return withWorkspaceScope(root, [], async (node) => {
+        const child = spawn(
+          process.execPath,
+          [
+            '--permission',
+            '--allow-fs-read=/proc/self/fd',
+            '--allow-fs-read=/proc/self/fdinfo',
+            '--input-type=module',
+            '-',
+          ],
+          {
+            cwd: '/',
+            env: {
+              HOME: '/',
+              PATH: '',
+              LANG: 'C',
+              TERM: 'dumb',
+              PI_OFFLINE: '1',
+              ELECTRON_RUN_AS_NODE: '1',
+            },
+            stdio: ['pipe', 'ignore', 'ignore', 'ipc', node.handle.fd],
+            signal: stop,
+            killSignal: 'SIGKILL',
+          },
+        )
 
-          child.once('error', fail)
-          child.once('exit', fail)
-          if (!child.stdin) return fail()
-          child.stdin.once('error', fail)
-          child.on('message', (message: { ready?: boolean; text?: string }) => {
-            if (!message || stop.aborted) return fail()
-            if (!started && message.ready === true) {
-              started = true
-              child.send({ root, name, args }, (error) => {
-                if (error) fail()
-              })
+        try {
+          return await new Promise<string>((resolve, reject) => {
+            const fail = () => reject(refused())
+            let started = false
 
-              return
-            }
-            if (!started || typeof message.text !== 'string' || message.text.length > 65536)
-              return fail()
-            resolve(message.text)
+            child.once('error', fail)
+            child.once('exit', fail)
+            if (!child.stdin) return fail()
+            child.stdin.once('error', fail)
+            child.on('message', (message: { ready?: boolean; text?: string }) => {
+              if (!message || stop.aborted) return fail()
+              if (!started && message.ready === true) {
+                started = true
+                child.send({ root, name, args }, (error) => {
+                  if (error) fail()
+                })
+
+                return
+              }
+              if (!started || typeof message.text !== 'string' || message.text.length > 65536)
+                return fail()
+              resolve(message.text)
+            })
+            child.stdin.end(program)
           })
-          child.stdin.end(program)
-        })
-      } finally {
-        child.kill('SIGKILL')
-      }
+        } finally {
+          child.kill('SIGKILL')
+        }
+      })
     },
   }
 }

@@ -139,10 +139,16 @@ async function verifyChain(node: Pinned) {
   }
 }
 
-async function pin(parent: Pinned | null, name: string, scanning: boolean): Promise<Pinned | null> {
-  const source = parent ? `${descriptor(parent.handle)}/${name}` : '/'
+async function pin(
+  parent: Pinned | null,
+  name: string,
+  scanning: boolean,
+  selected?: string,
+): Promise<Pinned | null> {
+  const base = selected ? `${procFds}/4/.` : '/'
+  const source = parent ? `${descriptor(parent.handle)}/${name}` : base
   const prefix = parent?.path === '/' ? '' : parent?.path
-  const path = parent ? `${prefix ?? ''}/${name}` : '/'
+  const path = parent ? `${prefix ?? ''}/${name}` : (selected ?? '/')
   const before = await fs.lstat(source, { bigint: true })
 
   if (!allowed(before)) return scanning ? null : refuse()
@@ -171,17 +177,19 @@ export async function withWorkspaceScope<T>(
   parts: string[],
   operate: (node: Pinned, relative: string) => Promise<T>,
 ): Promise<T> {
+  const selected = process.execArgv.includes('--permission') ? root : undefined
+
   if (
     process.platform !== 'linux' ||
-    (await fs.statfs(procFds)).type !== 0x9fa0 ||
-    !localFilesystems.has((await fs.statfs('/')).type)
+    (await fs.statfs(selected ? '/proc/self/fdinfo/4' : procFds)).type !== 0x9fa0 ||
+    !localFilesystems.has((await fs.statfs(selected ? `${procFds}/4/.` : '/')).type)
   )
     return refuse()
-  const rootParts = scopeParts(root, true)
+  const rootParts = selected ? [] : scopeParts(root, true)
   const handles: Pinned[] = []
 
   try {
-    let node = (await pin(null, '', false)) ?? refuse()
+    let node = (await pin(null, '', false, selected)) ?? refuse()
 
     handles.push(node)
     for (const name of [...rootParts, ...parts]) {

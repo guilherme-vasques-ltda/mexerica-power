@@ -39,6 +39,15 @@ export default {
         arch,
         `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
       )
+      if (electronPlatformName === 'linux') {
+        const { verifyInstalled } =
+          await import('../apps/desktop/local-runtime/mexerica/engine/verify-installed.mjs')
+
+        await verifyInstalled({
+          resources,
+          archives: `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
+        })
+      }
     }
   },
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
