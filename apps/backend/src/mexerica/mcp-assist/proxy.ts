@@ -8,22 +8,27 @@ import { readUniqueMcpMessages } from '../connection-policy-mcp'
 
 import { ASSISTED_MCP, grantSchema } from './contract'
 import { liveGrant } from './live'
+import { resolveRead, reviewedProfiles } from './read-profile'
 
 import type { Grant } from './contract'
-import type { ClassifiedAction } from '../connection-policy'
+import type { ReadProfile } from './read-profile'
 import type { AgentRef } from '@/lib/agents/identity'
 
 export type { Grant }
-export type Challenge = Grant & { executionId: string; nonce: string; deadline: number }
+export type Challenge = Grant & {
+  executionId: string
+  nonce: string
+  deadline: number
+  actionHash: string
+}
 export type Use = Grant & { executionId: string; signal: AbortSignal }
 type Reply = { nonce: string; access: string; expiresAt: number }
 export type DeviceChannel = {
   active(use: Use): Promise<boolean>
-  classify(use: Use, action: z.infer<typeof command>['params']): Promise<ClassifiedAction>
   confirm(use: Use, actionHash: string): Promise<boolean>
   challenge(request: Challenge, signal: AbortSignal): Promise<Reply>
 }
-type Lab = DeviceChannel & { fetch: typeof pinnedFetch }
+type Lab = DeviceChannel & { fetch: typeof pinnedFetch; profiles: readonly ReadProfile[] }
 
 function demand(ok: unknown): asserts ok {
   if (!ok) throw new Error('MCP access unavailable')
@@ -92,7 +97,10 @@ async function readJson(response: Response, access: string) {
     await reader.cancel()
   }
   const text = Buffer.concat(chunks).toString('utf8')
-  const data: unknown = JSON.parse(text)
+  const parsed = readUniqueMcpMessages(Buffer.from(text))
+
+  demand(parsed && !parsed.batch && parsed.messages.length === 1)
+  const data = parsed.messages[0]
 
   demand(!text.includes(access) && !JSON.stringify(data).includes(access))
 
@@ -106,30 +114,48 @@ async function readJson(response: Response, access: string) {
     .parse(data)
 }
 
-async function withDevice(
-  use: Use,
-  grant: Grant,
-  raw: string,
-  channel: DeviceChannel,
-  fetch: typeof pinnedFetch,
-) {
+async function withDevice(use: Use, grant: Grant, raw: string, channel: Lab) {
   demand(sameGrant(use, grant) && Buffer.byteLength(raw) <= 256 * 1024)
   const parsed = readUniqueMcpMessages(Buffer.from(raw))
 
   demand(parsed && !parsed.batch && parsed.messages.length === 1)
-  const message = command.parse(parsed.messages[0])
+  const { id, params } = command.parse(parsed.messages[0])
+  const profile = resolveRead(grant, params.name, channel.profiles)
 
-  demand(await channel.active(use))
-  const action = await channel.classify(use, structuredClone(message.params))
-
-  demand(action.verified && action.effects?.length === 1 && action.effects[0] === 'read')
-  const hash = toolFingerprint([grant.id, grant.fingerprint, use.executionId, message])
+  demand(profile && (await channel.active(use)))
+  const body = JSON.stringify({
+    jsonrpc: '2.0',
+    id,
+    method: 'tools/call',
+    params: {
+      name: profile.name,
+      arguments: profile.arguments(params.arguments ?? {}),
+    },
+  })
+  const hash = toolFingerprint([
+    'mcp-read-v1',
+    grant.id,
+    grant.profile,
+    grant.revision,
+    grant.fingerprint,
+    grant.userId,
+    grant.teamId,
+    grant.deviceId,
+    grant.botId,
+    grant.sessionId,
+    grant.requestId,
+    grant.resource,
+    grant.issuer,
+    grant.scopes,
+    use.executionId,
+    body,
+  ])
 
   demand(await channel.confirm(use, hash))
   const signal = AbortSignal.any([use.signal, AbortSignal.timeout(20_000)])
   const nonce = randomBytes(32).toString('hex')
   const deadline = Date.now() + 20_000
-  const challenge = { ...grant, nonce, executionId: use.executionId, deadline }
+  const challenge = { ...grant, nonce, executionId: use.executionId, deadline, actionHash: hash }
   const reply = await Promise.race([
     channel.challenge(challenge, signal),
     new Promise<never>((_, reject) => {
@@ -153,7 +179,7 @@ async function withDevice(
         /^[\x21-\x7e]{1,8192}$/u.test(reply.access),
     )
     let session: string | undefined
-    const send = async (body: {
+    const send = async (message: {
       jsonrpc: string
       method: string
       id?: number | string
@@ -161,24 +187,24 @@ async function withDevice(
     }) => {
       demand(await channel.active(use))
       demand(!signal.aborted && Date.now() < Math.min(reply.expiresAt, deadline))
-      const response = await fetch(grant.resource, {
+      const response = await channel.fetch(grant.resource, {
         method: 'POST',
         signal,
-        body: JSON.stringify(body),
+        body: message.method === 'tools/call' ? body : JSON.stringify(message),
         headers: {
           'content-type': 'application/json',
           accept: 'application/json, text/event-stream',
           authorization: `Bearer ${reply.access}`,
           ...(session ? { 'mcp-session-id': session } : {}),
-          ...(body.method === 'initialize' ? {} : { 'mcp-protocol-version': '2025-03-26' }),
+          ...(message.method === 'initialize' ? {} : { 'mcp-protocol-version': '2025-03-26' }),
         },
       })
 
-      if (body.method === 'initialize') {
+      if (message.method === 'initialize') {
         session = response.headers.get('mcp-session-id') ?? undefined
         demand(!session || /^[\x21-\x7e]{1,512}$/u.test(session))
       }
-      if (body.method === 'notifications/initialized') {
+      if (message.method === 'notifications/initialized') {
         await response.body?.cancel()
         demand(response.ok && !response.redirected)
 
@@ -212,15 +238,14 @@ async function withDevice(
         !list.result.nextCursor &&
         toolFingerprint(tools) === grant.fingerprint &&
         tools.filter(
-          (item: unknown) =>
-            z.object({ name: z.literal(message.params.name) }).safeParse(item).success,
+          (item: unknown) => z.object({ name: z.literal(profile.name) }).safeParse(item).success,
         ).length === 1,
     )
-    const result = await send(message)
+    const result = await send({ jsonrpc: '2.0', method: 'tools/call', id })
 
-    demand(result.id === message.id)
+    demand(result.id === id && !result.result.isError)
 
-    return result
+    return { jsonrpc: '2.0', id, result: profile.project(result.result) }
   } finally {
     reply.access = ''
   }
@@ -230,7 +255,7 @@ export async function assistedCall(use: Use, grant: Grant, raw: string, lab?: La
   try {
     demand(lab)
 
-    return await withDevice(use, grant, raw, lab, lab.fetch)
+    return await withDevice(use, grantSchema.parse(grant), raw, lab)
   } catch {
     throw new Error('MCP access unavailable')
   }
@@ -243,7 +268,7 @@ export function assistedProxy(agent: AgentRef, channel: DeviceChannel) {
     assistedCall(use, grant, raw, {
       active: async (scope) =>
         (await channel.active(scope)) && (await liveGrant(agent, scope, grant)),
-      classify: (scope, action) => channel.classify(scope, action),
+      profiles: reviewedProfiles,
       confirm: (scope, hash) => channel.confirm(scope, hash),
       challenge: (question, signal) => channel.challenge(question, signal),
       fetch: pinnedFetch,

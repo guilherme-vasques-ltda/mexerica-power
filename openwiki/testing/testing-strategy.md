@@ -13,12 +13,16 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-75d2da90233d5027002ec89e
     resource: repo://apps/backend/bunfig.toml
+  - id: openwiki-source-fe6bbe5b944ea145083a2d4d
+    resource: repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-b215886f407eca9a35f4591a
     resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
+  - id: openwiki-source-b3950a4ba04a50eff62cfbfa
+    resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts
   - id: openwiki-source-b20c951a81d630a7bb71e01e
     resource: repo://apps/backend/src/test-preload.ts
   - id: openwiki-source-57688eb46b04792ca7423b5e
@@ -65,6 +69,11 @@ Repository tooling has its own Node tests (`bun run test` at the root).
 | End to end              | scenario harness                     | `scripts/e2e/`                                                                               |
 
 ## Backend
+
+`src/mexerica/mcp-assist/app-proof.test.ts` starts a separate app fixture
+process to exercise [device-assisted MCP](../backend/mcp-server.md#device-assisted-access).
+It checks a single confirmed response and cancellation across session and
+replica changes, without requiring a live provider.
 
 Run `bun run typecheck`, `bun run lint` and `bun test` in `apps/backend`.
 The required job splits shared tests into four groups. Suites with conflicting
