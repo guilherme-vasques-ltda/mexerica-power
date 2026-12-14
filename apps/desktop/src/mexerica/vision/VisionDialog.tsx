@@ -12,8 +12,7 @@ import { Field } from '../connect-ai/ConnectAiParts'
 import { ImagePicker } from './ImagePicker'
 import { MAX_VISION_INSTRUCTION } from './types'
 
-import type { VisionFile } from './ImagePicker'
-import type { VisionProvider } from './types'
+import type { VisionFile, VisionProvider } from './types'
 
 export function VisionDialog({
   onClose,
