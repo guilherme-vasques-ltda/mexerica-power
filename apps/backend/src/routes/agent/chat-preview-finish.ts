@@ -19,6 +19,7 @@ import {
   LOCAL_TURN_DISCONNECT_NOTICE,
   localTurnDisconnectNotice,
 } from '@/mexerica/local-turn-disconnect'
+import { noteBergaRunEnd } from '@/mexerica/berga/run-crash-hook'
 import { withTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
@@ -165,6 +166,8 @@ export async function persistInterruptedPreviewTurn(args: {
 }): Promise<void> {
   const { run, sessionId, teamId, userId } = args
   const interruption = classifyPreviewInterruption(args.error, run.abortController.signal.aborted)
+
+  noteBergaRunEnd({ userId, teamId, sessionId }, interruption.reason)
   const part = {
     ...turnInterruptedPart(`${run.streamId}:interrupted`, interruption),
     ...(args.diagnostics ? { diagnostics: args.diagnostics } : {}),
