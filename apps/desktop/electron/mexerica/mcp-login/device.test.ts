@@ -1,13 +1,20 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { test } from 'node:test'
+import { mock, test } from 'node:test'
+import { inspect } from 'node:util'
 
 import { generateDeviceKey } from '../../vault/crypto.ts'
 
-import { createDeviceLogin } from './device.ts'
-import { endpoint, publicRequest } from './provider.ts'
-
 import type { DeviceGrant, SealedGrant } from './device.ts'
+
+const reports: string[] = []
+const record = (...values: unknown[]) => reports.push(inspect(values, { depth: null }))
+
+mock.module('../../analytics.ts', {
+  namedExports: { captureMain: record, captureMainException: record },
+})
+const { createDeviceLogin } = await import('./device.ts')
+const { endpoint, publicRequest } = await import('./provider.ts')
 
 const origin = 'https://example.com'
 const resource = `${origin}/tools`
@@ -26,7 +33,7 @@ const binding = {
   scopes: [scope],
 }
 
-function fixture() {
+function fixture(callback?: (url: URL) => Promise<void>) {
   const { privateKey } = generateDeviceKey()
   const calls: string[] = []
   let stored: SealedGrant | undefined
@@ -64,6 +71,7 @@ function fixture() {
 
       redirect.searchParams.set('iss', origin)
       redirect.searchParams.set('state', auth.searchParams.get('state')!)
+      if (callback) return callback(redirect)
       redirect.searchParams.set('code', 'fixture-code')
       assert.equal((await fetch(redirect)).status, 200)
     },
@@ -129,6 +137,37 @@ const challenge = (grant: DeviceGrant) => ({
   executionId: 'run',
   nonce: randomBytes(32).toString('hex'),
   deadline: Date.now() + 10_000,
+})
+
+test('loopback codes never reach main logs, telemetry or reportable errors', async (t) => {
+  const marker = randomBytes(24).toString('hex')
+  const responses: string[] = []
+
+  reports.length = 0
+  for (const level of ['log', 'info', 'warn', 'error', 'debug', 'trace'] as const)
+    t.mock.method(console, level, record)
+  for (const failure of [false, true]) {
+    const f = fixture(async (url) => {
+      url.searchParams.set('code', marker)
+      const reply = await fetch(url)
+
+      responses.push(await reply.text())
+      if (failure) throw new Error(url.href)
+    })
+
+    if (failure) {
+      await assert.rejects(f.device.authorize(binding), (error: unknown) => {
+        record(error)
+
+        return error instanceof Error && error.message === 'MCP authorization failed'
+      })
+    } else await f.device.authorize(binding)
+  }
+  assert.equal(responses.length, 2)
+  assert.equal(
+    [...reports, ...responses].some((line) => line.includes(marker) || line.includes('code=')),
+    false,
+  )
 })
 
 test('the device discovers the canonical resource, binds an ephemeral callback and seals only the rotating credential', async () => {
