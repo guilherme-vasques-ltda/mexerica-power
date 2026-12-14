@@ -47,6 +47,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy.ts
   - id: openwiki-source-380c522a29be6250a5fde1f0
     resource: repo://apps/backend/src/mexerica/plugins/rest.test.ts
+  - id: openwiki-source-ff1f9a8a29ead17ade589f86
+    resource: repo://apps/backend/src/mexerica/plugins/store.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-89290b260ab4041d24103880
@@ -296,7 +298,10 @@ on the next call and clears saved pagination positions.
 After reading project data, the turn may read, present a review card and
 reply privately to the owner. It cannot write that data to shared memory,
 documents, Bot instructions or another chat. Review cards flag the external
-context and highlight links outside GitHub. The read record expires after a day.
+context and highlight links outside GitHub. Read markers for the turn and its
+conversations expire after seven days. Until the owner writes again, a later
+runtime-initiated turn in a marked conversation also requires
+[confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
 
 ### Keeping plugin Bots private
 
