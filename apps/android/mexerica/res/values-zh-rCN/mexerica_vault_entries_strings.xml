@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">请输入电话号码。</string>
     <string name="mexerica_vault_entries_error_too_large">此条目过大。</string>
     <string name="mexerica_vault_entries_error_check">请检查此字段。</string>
+    <string name="mexerica_vault_entries_copy_title">保存此文件的可读副本？</string>
+    <string name="mexerica_vault_entries_copy_body">副本未加密：任何能打开其所在文件夹的人都能读取。</string>
+    <string name="mexerica_vault_entries_copy_confirm">保存副本</string>
 </resources>

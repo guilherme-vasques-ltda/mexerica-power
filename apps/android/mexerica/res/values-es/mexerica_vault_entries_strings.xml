@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">Usa un número de teléfono.</string>
     <string name="mexerica_vault_entries_error_too_large">Esta ficha es demasiado grande.</string>
     <string name="mexerica_vault_entries_error_check">Revisa este campo.</string>
+    <string name="mexerica_vault_entries_copy_title">¿Guardar una copia legible de este archivo?</string>
+    <string name="mexerica_vault_entries_copy_body">La copia no está cifrada: cualquiera que abra su carpeta puede leerla.</string>
+    <string name="mexerica_vault_entries_copy_confirm">Guardar una copia</string>
 </resources>
