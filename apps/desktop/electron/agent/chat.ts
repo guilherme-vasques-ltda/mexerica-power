@@ -162,11 +162,7 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         // eslint-disable-next-line require-atomic-updates -- one writer per turn; ChatStreamState is deliberately shared across awaits
         if (res.ok) state.continuationAccepted = true
         if (!res.ok) {
-          if (args.noFreshReplay) {
-            emit({ type: 'error', error: 'Delivery could not be confirmed.' })
-
-            return
-          }
+          if (args.noFreshReplay) return
           if ((await handleChatHttpFailure(ctx, res, shouldResume)) === 'stop') return
           continue
         }
