@@ -123,12 +123,15 @@ for enrollment, rotation and recovery.
 
 ## Vault
 
+The CLI compatibility test opens an item sealed by an earlier release;
+upgrading the client does not require recreating those items.
+
 Use `mexerica vault confirm <device>` after comparing the fingerprint of
 an enrolled device. The CLI derives this computer's code from its own key.
 Confirmation is local, not a blanket approval on every device. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
-Removing a device clears all locally compared keys for it. Repeat removal
-on other devices where it was trusted.
+The CLI forgets a removed device after a complete list no longer includes
+it. A known key appearing under a new device ID is not automatically trusted.
 
 `mexerica vault` manages the end-to-end encrypted vault: `enroll` this device,
 `devices`, `approve`, `remove-device`, `set` (value from stdin), `get`, `list`,
