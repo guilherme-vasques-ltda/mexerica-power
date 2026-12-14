@@ -159,8 +159,9 @@ private struct ChartBody: View {
     }
 }
 
-/// An artifact's page: its scripts run so it draws, in a store that keeps nothing, with no
-/// bridge to the app. A link leaves for the browser instead of replacing the page.
+/// An artifact's page: its scripts run so it draws, in a store that keeps nothing, with no bridge to
+/// the app and no network beyond `ArtifactPage`'s policy. Nothing replaces the page; a link the person
+/// taps leaves for the browser.
 private struct ArtifactWebView: UIViewRepresentable {
     let html: String
     let open: (URL) -> Void
@@ -170,32 +171,44 @@ private struct ArtifactWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
         view.accessibilityIdentifier = "artifact.page"
-        let viewport = html.range(of: #"<meta[^>]*name\s*=\s*["']?viewport"#, options: [.regularExpression, .caseInsensitive]) == nil
-            ? "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" : ""
-        view.loadHTMLString("<meta charset=\"utf-8\">\(viewport)\(html)", baseURL: nil)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped))
+        tap.cancelsTouchesInView = false
+        tap.delegate = context.coordinator
+        view.addGestureRecognizer(tap)
+        view.loadHTMLString(ArtifactPage.document(html), baseURL: nil)
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
+    @MainActor
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
         let open: (URL) -> Void
+        private var gate = TapGate(now: { Int(ProcessInfo.processInfo.systemUptime * 1000) })
         init(open: @escaping (URL) -> Void) { self.open = open }
 
+        @objc func tapped() { gate.tap() }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        /// Only the page's own load and its in-page anchors; a tapped link goes to the browser, anything else is dropped.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-            guard action.navigationType == .linkActivated, let url = action.request.url else { return .allow }
-            if url.fragment != nil, url.absoluteString.hasPrefix("about:") { return .allow }
-            if ["http", "https", "mailto"].contains(url.scheme?.lowercased() ?? "") { open(url) }
+            guard let url = action.request.url else { return .cancel }
+            if url.scheme == "about", action.targetFrame?.isMainFrame == true,
+               action.navigationType == .other || url.fragment != nil { return .allow }
+            if action.navigationType == .linkActivated,
+               let link = ArtifactPage.linkToOpen(url.absoluteString, tapped: gate.take()) { open(link) }
             return .cancel
         }
 
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-            if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") { open(url) }
+            if let link = ArtifactPage.linkToOpen(action.request.url?.absoluteString, tapped: gate.take()) { open(link) }
             return nil
         }
     }

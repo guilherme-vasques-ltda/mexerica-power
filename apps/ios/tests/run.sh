@@ -21,6 +21,9 @@ swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexer
 # Which images the app fetches on its own, and which wait for a tap (MEP-479).
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift nuphos-ios/Mexerica/SvgImage.swift nuphos-ios/Mexerica/ExternalImagePolicy.swift \
   nuphos-ios/Services/Chat/MarkdownImages.swift nuphos-ios/Services/Chat/Visualize.swift tests/ExternalImagePolicyTests.swift -o "$test_dir/external-image-policy-tests"
+# An artifact's page: the inline visualization's policy first, and only a tapped link leaves (MEP-621).
+swiftc -parse-as-library nuphos-ios/Services/Chat/Visualize.swift nuphos-ios/Services/Chat/ArtifactPage.swift tests/ArtifactPageTests.swift -o "$test_dir/artifact-page-tests"
+"$test_dir/artifact-page-tests"
 # Catalog logos are SVG: what counts as one and the page that draws it (MEP-534).
 swiftc -parse-as-library nuphos-ios/Mexerica/SvgImage.swift tests/SvgImageTests.swift -o "$test_dir/svg-image-tests"
 "$test_dir/svg-image-tests"
