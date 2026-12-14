@@ -271,11 +271,27 @@ executores de recuperação. Confira também o índice único parcial
 Uma versão antiga pode ignorar a pausa ou executar pedidos sem vaga além do limite.
 Sem capacidade dos dois lados, o cliente não deve oferecer a ação.
 
+O servidor continua sem a opção `requestPause` na montagem de `createBergaRoutes`.
+Os modos abaixo são internos, não parâmetros enviados pelo cliente:
+
+| Opção                        | Leitura e ações do titular                                                                                                                   |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ausente ou `false` (padrão)  | Sem capacidade anunciada. Pausar e retomar respondem 404.                                                                                    |
+| `true`                       | A Torre oferece pausa das próximas etapas e retomada explícita.                                                                              |
+| `'resume-only'` (manutenção) | A Torre mantém a versão 1 e os controles só nos pedidos pausados ou pausando. Novas pausas respondem 404, inclusive em telas desatualizadas. |
+
+O cancelamento definitivo é independente desses modos. Nenhuma mudança de modo
+retoma ou cancela um pedido. Clientes anteriores ao controle ignoram os campos
+novos. Clientes compatíveis usam a mesma versão durante a manutenção: a ausência
+de `pause` no pedido em andamento oculta o botão, sem exigir atualização do app.
+
 **Antes de desligar a capacidade ou reverter a versão**, siga estes passos:
 
-1. Bloqueie somente a entrada de novas pausas em todas as réplicas e aguarde as
-   gravações em trânsito. Mantenha a leitura do estado e a retomada pelo titular.
-   Se não for possível separar essas operações, não desligue nem reverta.
+1. Passe todas as réplicas que aceitam pausas para `'resume-only'` e aguarde as
+   gravações em trânsito. Confirme que nenhum outro canal admite novas pausas e que
+   o titular ainda vê e pode retomar ou cancelar as existentes. Uma réplica em
+   `true` ainda aceita pausas; uma em `false` esconde a retomada. Se não puder
+   confirmar o modo em toda a implantação, não desligue nem reverta.
 2. No banco de cada implantação, conte os pedidos abertos de **todas** as equipes,
    inclusive as inativas. A consulta abaixo é somente de leitura:
 

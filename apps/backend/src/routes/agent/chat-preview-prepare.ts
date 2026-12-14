@@ -39,6 +39,7 @@ import { workspaceForTurn } from '@/mexerica/engine/workspace-authorization'
 import { workspacePrompt } from '@/mexerica/engine/workspace-offer'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
+import { settleOwnerRequest } from '@/mexerica/owner-typed'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -311,6 +312,9 @@ export async function preparePreviewTurn(
     carried.length || coordinationOnly
       ? undefined
       : await workspaceForTurn(args, conversation, requestId)
+
+  // Mexerica: only a send typed alone is the owner's own request (owner-typed.ts).
+  await settleOwnerRequest({ sessionId, teamId, turnKey: requestId }, carried.length)
 
   // A queued MCP instruction can join a direct send after the original
   // context was stamped. Drop its grant before the runtime gets a prompt.

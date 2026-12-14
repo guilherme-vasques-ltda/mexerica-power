@@ -12,9 +12,18 @@ import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
-import { addVaultDevice, approveVaultDevice, devices, items, putVaultItem } from '@/lib/vault'
+import {
+  addVaultDevice,
+  approveVaultDevice,
+  devices,
+  items,
+  linkVaultDevice,
+  putVaultItem,
+} from '@/lib/vault'
+import { detachBoxVaultDevice } from '@/mexerica/box-vault'
 import * as grants from '@/mexerica/mcp-assist/grants'
 import { departureId, killDepartedBox } from '@/mexerica/team-data/origin/box-departures'
+import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
 
@@ -65,6 +74,37 @@ async function seed(computer: Computer, userId: string) {
 describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => {
   beforeAll(connectDb)
   afterAll(closeDb)
+
+  test('with approval enabled, only an untied Box with another enrolled reader can leave automatically', async () => {
+    const previous = process.env.MEXERICA_VAULT_APPROVAL_V2
+    const userId = randomUUID()
+    const deviceId = randomUUID()
+    const sessionId = randomUUID()
+    const computer = { userId, deviceId }
+    const remove = () => detachBoxVaultDevice(userId, deviceId)
+
+    try {
+      process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+      const first = await addVaultDevice(userId, 'First', publicKey)
+
+      await linkVaultDevice(userId, first.id, deviceId)
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_last_enrolled' })
+      await tieAddedDevice(userId, first.id, sessionId)
+      const other = await addVaultDevice(userId, 'Other', publicKey)
+
+      await approveVaultDevice(userId, other.id, { sessionId })
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_device_linked' })
+      expect(await retired().findOne(computer)).toBeNull()
+      expect(await devices().countDocuments({ userId })).toBe(2)
+      await linkVaultDevice(userId, other.id, deviceId)
+      await remove()
+      expect(await devices().findOne({ userId, _id: first.id })).toMatchObject({ sessionId })
+      expect(await devices().findOne({ userId, _id: other.id })).toBeNull()
+    } finally {
+      if (previous === undefined) delete process.env.MEXERICA_VAULT_APPROVAL_V2
+      else process.env.MEXERICA_VAULT_APPROVAL_V2 = previous
+    }
+  })
 
   test.each(['kill', 'destroy', 'discard', 'departed', 'discard-retry'])(
     '%s rolls back both accounts before any machine cleanup',
