@@ -13,7 +13,7 @@ import { InstaboxError, Sandbox } from '@insforge/instabox-sdk'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { protectBox } from '@/mexerica/vault-readers'
 import {
   quiesceIsolatedBox,
   startIsolatedBox,
@@ -233,7 +233,7 @@ export async function runOnBox(
 export async function killBox(userId: string, deviceId: string): Promise<void> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
 
-  await detachBoxVaultDevice(userId, deviceId)
+  await protectBox(userId, deviceId, undefined, device.box.credentialScope === 'engine-restricted')
   await killBoxMachine(
     await boxConnection(device.box, QUICK_TIMEOUT_MS),
     device.box.sandboxId,
@@ -252,7 +252,7 @@ export async function killBox(userId: string, deviceId: string): Promise<void> {
 export async function destroyBox(userId: string, deviceId: string): Promise<boolean> {
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
 
-  await detachBoxVaultDevice(userId, deviceId)
+  await protectBox(userId, deviceId, undefined, device.box.credentialScope === 'engine-restricted')
   try {
     const conn = await boxConnection(device.box, QUICK_TIMEOUT_MS)
 

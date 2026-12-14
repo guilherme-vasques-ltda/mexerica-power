@@ -33,6 +33,8 @@ export function localizedServerError(code: string | undefined, message: string):
   // a code with no entry here keeps the server's message, which the backend
   // already sends in the request's language.
   switch (code) {
+    case 'vault_personal_reader_required':
+      return t('Keep a personal device selected')
     case undefined:
       break
     case 'invalid_credentials':

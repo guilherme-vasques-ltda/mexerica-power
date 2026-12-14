@@ -12,20 +12,14 @@ import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
-import {
-  addVaultDevice,
-  approveVaultDevice,
-  devices,
-  items,
-  linkVaultDevice,
-  putVaultItem,
-} from '@/lib/vault'
-import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { addVaultDevice, approveVaultDevice, devices, items, putVaultItem } from '@/lib/vault'
 import * as grants from '@/mexerica/mcp-assist/grants'
 import { departureId, killDepartedBox } from '@/mexerica/team-data/origin/box-departures'
+import { ids, seedTeam } from '@/mexerica/team-data/origin/fixtures'
 import { tieAddedDevice } from '@/mexerica/vault-approval/approval'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
+import { protectBox } from '@/mexerica/vault-readers'
 
 type Computer = { userId: string; deviceId: string }
 type Options = Parameters<typeof Sandbox.create>[1]
@@ -48,7 +42,10 @@ useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 async function seed(computer: Computer, userId: string) {
   const other = await addVaultDevice(userId, 'Desktop', publicKey)
   const pending = await addVaultDevice(userId, 'Box', publicKey)
-  const linked = await approveVaultDevice(userId, pending.id)
+  const sessionId = randomUUID()
+
+  await tieAddedDevice(userId, other.id, sessionId)
+  const linked = await approveVaultDevice(userId, pending.id, { sessionId })
   const keys = [other.id, linked.id].map((deviceId) => ({ deviceId, wrapped: 'fixture' }))
   const id = randomUUID()
 
@@ -81,22 +78,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
     const deviceId = randomUUID()
     const sessionId = randomUUID()
     const computer = { userId, deviceId }
-    const remove = () => detachBoxVaultDevice(userId, deviceId)
+    const remove = () => protectBox(userId, deviceId, undefined, true)
 
     try {
       process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
       const first = await addVaultDevice(userId, 'First', publicKey)
 
-      await linkVaultDevice(userId, first.id, deviceId)
-      await expect(remove()).rejects.toMatchObject({ code: 'vault_last_enrolled' })
+      await devices().updateOne({ _id: first.id }, { $set: { computer } })
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_box_in_use' })
+      await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
       await tieAddedDevice(userId, first.id, sessionId)
       const other = await addVaultDevice(userId, 'Other', publicKey)
 
       await approveVaultDevice(userId, other.id, { sessionId })
-      await expect(remove()).rejects.toMatchObject({ code: 'vault_device_linked' })
+      await devices().updateOne({ _id: first.id }, { $set: { computer } })
+      await expect(remove()).rejects.toMatchObject({ code: 'vault_box_in_use' })
       expect(await retired().findOne(computer)).toBeNull()
       expect(await devices().countDocuments({ userId })).toBe(2)
-      await linkVaultDevice(userId, other.id, deviceId)
+      await devices().updateOne({ _id: first.id }, { $unset: { computer: '' } })
+      await devices().updateOne({ _id: other.id }, { $set: { computer } })
       await remove()
       expect(await devices().findOne({ userId, _id: first.id })).toMatchObject({ sessionId })
       expect(await devices().findOne({ userId, _id: other.id })).toBeNull()
@@ -110,7 +110,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
     '%s rolls back both accounts before any machine cleanup',
     async (path) => {
       const userId = randomUUID()
-      const teamId = randomUUID()
+      const teamId = (await seedTeam(ids().oid)).toHexString()
       const computer: Computer = { userId, deviceId: randomUUID() }
       const discard = path === 'discard' || path === 'discard-retry'
       const retryOrder = path === 'discard-retry'
@@ -118,8 +118,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
         provider: 'instabox' as const,
         teamId,
         sandboxId: 'fixture',
-        accountId: 'fixture',
+        credentialScope: 'engine-restricted' as const,
       }
+      const image = config.box.isolatedImage
       const previous = config.box.instabox
       const previousUrl = config.agent.publicBackendUrl
       const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
@@ -143,12 +144,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
       )
       const real = entries.dropEntryKeys
       let failure: 'abort' | 'retry' | 'none' = retryOrder ? 'retry' : 'abort'
+      let writes = 0
       const drop = spyOn(entries, 'dropEntryKeys').mockImplementation(
         async (owner, id, session) => {
           const result = await real(owner, id, session)
 
-          if (owner === userId && failure === 'abort') throw new Error('abort typed write')
-          if (owner === userId && failure === 'retry') {
+          writes++
+          if (writes % 2 !== 0) return result
+          if (failure === 'abort') throw new Error('abort typed write')
+          if (failure === 'retry') {
             failure = 'none'
             throw new MongoServerError({
               message: 'retry',
@@ -175,11 +179,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
 
       try {
         config.box.instabox = { apiKey: 'fixture' }
+        config.box.isolatedImage = {
+          template: 'test',
+          artifacts: { worker: 'x', engineHost: 'x', piChild: 'x', confinement: 'x' },
+        }
         config.agent.publicBackendUrl = 'https://api.example.test'
         if (discard) {
-          await expect(
-            createBox(userId, teamId, 'Box', { accountId: 'fixture' }),
-          ).rejects.toMatchObject({ code: 'box_unavailable' })
+          await expect(createBox(userId, teamId, 'Box', { isolated: true })).rejects.toMatchObject({
+            code: 'box_unavailable',
+          })
         } else {
           await insertBoxAgentDevice(userId, {
             deviceId: computer.deviceId,
@@ -212,6 +220,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => 
         kill.mockRestore()
         revoke.mockRestore()
         drop.mockRestore()
+        config.box.isolatedImage = image
         config.box.instabox = previous
         config.agent.publicBackendUrl = previousUrl
       }

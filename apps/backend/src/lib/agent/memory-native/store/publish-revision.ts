@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { errorSigsOf } from '../error-sig'
 import { buildCjkSearchText } from '../search-text'
 
 import { teamMemories } from './shared'
@@ -29,6 +30,11 @@ export async function ensurePublishedMemory(
     ...proposal.draftGene.triggerSignals,
     proposal.draftCapsule.problem,
     proposal.draftCapsule.rootCause,
+  ])
+  const errorSigs = errorSigsOf([
+    proposal.draftCapsule.problem,
+    proposal.draftCapsule.rootCause,
+    ...proposal.draftGene.triggerSignals,
   ])
   // Recheck the live predecessor before publishing a new revision.
   let lineageId = memoryId.toHexString()
@@ -64,6 +70,7 @@ export async function ensurePublishedMemory(
     updatedAt: now,
     ...(supersedesId ? { supersedesId } : {}),
     ...(searchText ? { searchText } : {}),
+    ...(errorSigs.length ? { errorSigs } : {}),
   }
 
   try {
