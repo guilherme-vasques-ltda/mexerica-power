@@ -21,20 +21,38 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/session-servers.ts
   - id: openwiki-source-670e8031318a0098d64afee2
     resource: repo://apps/backend/src/lib/mcp/team-servers.ts
+  - id: openwiki-source-9d32b6e50aedfeb2badadc55
+    resource: repo://apps/backend/src/mexerica/chat-connect-device.mongo.test.ts
   - id: openwiki-source-d2a94b9aed3dba2ae82594b4
     resource: repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts
   - id: openwiki-source-c2e50bf095134506181bc967
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.test.ts
   - id: openwiki-source-d362ad5092a79ab93cf161ef
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.ts
+  - id: openwiki-source-7bc81fdc06f1afc98cd196cb
+    resource: repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts
+  - id: openwiki-source-bb69055e0d3c1cb6739b9e37
+    resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
     resource: repo://apps/backend/src/routes/oauth/token.ts
+  - id: openwiki-source-2a8c4e3791063d2a7ed76011
+    resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-523516b716793aacd2964747
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/device.test.ts
+  - id: openwiki-source-99de8a40cee966e48b9312bd
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/device.ts
+  - id: openwiki-source-c39a25e7ff8a2806bd573056
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
     resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
+  - id: openwiki-source-d077dc1f68cbfd33f9c652bb
+    resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts
+  - id: openwiki-source-d4aa037679be2ec6084fc57b
+    resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.ts
   - id: openwiki-source-0125c12997adc8df7b86bc75
     resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
   - id: openwiki-source-e31c4783cf19b9f14adc2a19
@@ -165,6 +183,21 @@ request (POST, GET, DELETE) from a runtime to the upstream server:
 - the dial uses `pinnedFetch`: DNS-pinned per call, private hosts blocked unless
   `OUTBOUND_ALLOW_PRIVATE_HOSTS` is set, and redirects refused;
 - request bodies are size-limited while streaming.
+
+### Device-assisted access
+
+This optional path is disabled by default. Desktop verifies the provider's
+tool list before storing the rotating authorization locally. A server
+challenge covers one confirmed, verified read in a single execution, not a
+standing permission. Writes and unknown operations are not eligible.
+If the device, selection or approval is no longer available, the request
+stops rather than falling back to another connection. Changing or removing
+the team server invalidates its device grants.
+
+The owner's login card is also off by default. Discovery reuses an exact
+registration and only offers read access. Creating a registration requires
+confirmation. A refusal, changed identity or failed sign-in does not select
+the server or resume the Bot.
 
 ### Antigravity declaration budget
 
