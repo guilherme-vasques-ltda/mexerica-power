@@ -15,7 +15,6 @@ export async function saveDeviceGrant(input: Grant, session: ClientSession) {
 }
 
 export async function currentGrant(grant: Grant) {
-  if (!ASSISTED_MCP) return false
   const expected = grantSchema.parse(grant)
 
   return Boolean(

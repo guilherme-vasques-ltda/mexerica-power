@@ -34,6 +34,7 @@ const call = {
 function fixture() {
   const access = randomBytes(32).toString('hex')
   const deps = {
+    classify: mock(() => Promise.resolve({ verified: true, effects: ['read'] as ['read'] })),
     active: mock(async () => true),
     confirm: mock(async () => true),
     challenge: mock(async (ch: Challenge) => ({
@@ -111,6 +112,25 @@ test('a single challenge authorizes only one execution and one confirmed action'
     'tools/call',
   ])
   expect(JSON.stringify(response)).not.toContain(f.access)
+})
+
+test('a write, an unknown action and an unverified read never reach the device', async () => {
+  for (const action of [
+    { verified: true, effects: ['edit'] as ['edit'] },
+    { verified: true, effects: null },
+    { verified: false, effects: ['read'] as ['read'] },
+  ]) {
+    const f = fixture()
+
+    await expect(
+      assistedCall(use, grant, JSON.stringify(call), {
+        ...f,
+        classify: () => Promise.resolve(action),
+      }),
+    ).rejects.toThrow()
+    expect(f.challenge).not.toHaveBeenCalled()
+    expect(f.fetch).not.toHaveBeenCalled()
+  }
 })
 
 test('stale replies, excessive lifetimes and mid-call revocation cannot dispatch', async () => {

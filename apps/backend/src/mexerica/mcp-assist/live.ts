@@ -7,7 +7,7 @@ import { mcpServerUrlReason, teamMcpServers } from '@/lib/mcp/team-servers'
 import { devices } from '@/lib/vault'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
-import { enforceMcpConnectionPolicy } from '../connection-policy-mcp'
+import { decideConnectionAction } from '../connection-policy'
 import { mongoConnectionPolicyStore } from '../connection-policy-store'
 import { queryServerBoundary } from '../mcp-query-profile'
 import { botAudience } from '../plugins/audience'
@@ -18,7 +18,7 @@ import type { Grant } from './contract'
 import type { Use } from './proxy'
 import type { AgentRef } from '@/lib/agents/identity'
 
-export async function liveGrant(agent: AgentRef, use: Use, grant: Grant, body: string) {
+export async function liveGrant(agent: AgentRef, use: Use, grant: Grant) {
   const { userId, sessionId, teamId, serverId, deviceId, botId } = grant
 
   if (
@@ -51,14 +51,11 @@ export async function liveGrant(agent: AgentRef, use: Use, grant: Grant, body: s
     server.headers.length ||
     queryServerBoundary(server).kind !== 'legacy' ||
     mcpServerUrlReason(server.url) ||
-    policy?.mode !== 'all' ||
+    !decideConnectionAction(policy, { effects: ['read'], verified: true }).allowed ||
     (await botAudience({ userId, teamId }, botId)) !== 'owner'
   )
     return false
   const access = await getAgentCredentialAccess(agent, teamId)
 
-  if (!access.mcpServerIds.includes(serverId)) return false
-  await enforceMcpConnectionPolicy(teamId, agent, serverId, Buffer.from(body))
-
-  return true
+  return access.mcpServerIds.includes(serverId)
 }

@@ -10,6 +10,7 @@ import { ASSISTED_MCP, grantSchema } from './contract'
 import { liveGrant } from './live'
 
 import type { Grant } from './contract'
+import type { ClassifiedAction } from '../connection-policy'
 import type { AgentRef } from '@/lib/agents/identity'
 
 export type { Grant }
@@ -18,6 +19,7 @@ export type Use = Grant & { executionId: string; signal: AbortSignal }
 type Reply = { nonce: string; access: string; expiresAt: number }
 export type DeviceChannel = {
   active(use: Use): Promise<boolean>
+  classify(use: Use, action: z.infer<typeof command>['params']): Promise<ClassifiedAction>
   confirm(use: Use, actionHash: string): Promise<boolean>
   challenge(request: Challenge, signal: AbortSignal): Promise<Reply>
 }
@@ -118,6 +120,9 @@ async function withDevice(
   const message = command.parse(parsed.messages[0])
 
   demand(await channel.active(use))
+  const action = await channel.classify(use, structuredClone(message.params))
+
+  demand(action.verified && action.effects?.length === 1 && action.effects[0] === 'read')
   const hash = toolFingerprint([grant.id, grant.fingerprint, use.executionId, message])
 
   demand(await channel.confirm(use, hash))
@@ -237,7 +242,8 @@ export function assistedProxy(agent: AgentRef, channel: DeviceChannel) {
   return (use: Use, grant: Grant, raw: string) =>
     assistedCall(use, grant, raw, {
       active: async (scope) =>
-        (await channel.active(scope)) && (await liveGrant(agent, scope, grant, raw)),
+        (await channel.active(scope)) && (await liveGrant(agent, scope, grant)),
+      classify: (scope, action) => channel.classify(scope, action),
       confirm: (scope, hash) => channel.confirm(scope, hash),
       challenge: (question, signal) => channel.challenge(question, signal),
       fetch: pinnedFetch,
