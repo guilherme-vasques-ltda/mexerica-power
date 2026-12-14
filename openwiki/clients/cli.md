@@ -127,6 +127,8 @@ Use `mexerica vault confirm <device>` after comparing the fingerprint of
 an enrolled device. The CLI derives this computer's code from its own key.
 Confirmation is local, not a blanket approval on every device. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
+Removing a device clears all locally compared keys for it. Repeat removal
+on other devices where it was trusted.
 
 `mexerica vault` manages the end-to-end encrypted vault: `enroll` this device,
 `devices`, `approve`, `remove-device`, `set` (value from stdin), `get`, `list`,
