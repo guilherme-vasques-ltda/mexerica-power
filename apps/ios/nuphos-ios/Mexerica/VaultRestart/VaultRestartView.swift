@@ -61,6 +61,7 @@ struct VaultRestartView: View {
             }
         }
         .interactiveDismissDisabled(busy)
+        .task { if (try? await flow.reconcile()) == true { close(true) } }
         // Back from the browser: ask which steps are left.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, inBrowser {

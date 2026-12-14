@@ -63,6 +63,8 @@ protocol VaultRestartRoutes {
     func sendEmailCode(challengeId: String) async throws
     func restart(receipt: String, name: String, publicKey: String, endOtherSessions: Bool) async throws -> VaultRestart.Restarted
     func notice() async throws -> VaultRestart.Notice
+    /// `GET /vault/devices`: where a start whose answer was lost is found again.
+    func devices() async throws -> [VaultRestart.Device]
 }
 
 struct VaultRestartAPI: VaultRestartRoutes {
@@ -112,5 +114,11 @@ struct VaultRestartAPI: VaultRestartRoutes {
 
     func notice() async throws -> VaultRestart.Notice {
         try await ConnectorsAPI.send("GET", "vault/restart/notice", token: token, body: ConnectorsAPI.Empty?.none)
+    }
+
+    func devices() async throws -> [VaultRestart.Device] {
+        struct Reply: Decodable { let devices: [VaultRestart.Device] }
+        let reply: Reply = try await ConnectorsAPI.send("GET", "vault/devices", token: token, body: ConnectorsAPI.Empty?.none)
+        return reply.devices
     }
 }

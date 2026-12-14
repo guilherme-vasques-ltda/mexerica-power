@@ -62,14 +62,27 @@ import Testing
             == #"{"device":{"name":"iPhone","publicKey":"k"},"endOtherSessions":true,"receipt":"r"}"#)
     }
 
+    /// `events` is what happened to the Vault key and trust; `log` adds the held key, all in order.
     private final class Keys: RestartKeys {
         var events: [String] = []
+        var log: [String] = []
         var failKeep = 0
-        func forgetOld() { events.append("forget") }
+        var holding: Curve25519.KeyAgreement.PrivateKey?
+        var unlocks = true
+        func forgetOld() { events.append("forget"); log.append("forget") }
         func keep(deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws {
             if failKeep > 0 { failKeep -= 1; throw VaultDeviceKey.Failure.noPasscode }
-            events.append("keep \(deviceId) \(key.publicKey.rawRepresentation.base64EncodedString())")
+            let kept = "keep \(deviceId) \(key.publicKey.rawRepresentation.base64EncodedString())"
+            events.append(kept)
+            log.append(kept)
         }
+        func hold(_ key: Curve25519.KeyAgreement.PrivateKey) throws {
+            holding = key
+            log.append("hold \(key.publicKey.rawRepresentation.base64EncodedString())")
+        }
+        func held() -> String? { holding?.publicKey.rawRepresentation.base64EncodedString() }
+        func heldKey() async -> Curve25519.KeyAgreement.PrivateKey? { unlocks ? holding : nil }
+        func dropHeld() { holding = nil; log.append("drop") }
     }
 
     /// A stand-in server: answers are taken in order; every call is written down.
@@ -81,6 +94,9 @@ import Testing
         var challengeError: Error?
         var noticeName = "notice"
         var noticeError: Error?
+        var devices: [VaultRestart.Device] = []
+        var devicesError: Error?
+        var onRestart: () -> Void = {}
         var calls: [String] = []
         var keys: [String] = []
 
@@ -99,6 +115,7 @@ import Testing
         func restart(receipt: String, name: String, publicKey: String, endOtherSessions: Bool) async throws -> VaultRestart.Restarted {
             calls.append("restart \(name) \(endOtherSessions)")
             keys.append(publicKey)
+            onRestart()
             if let restartError { throw restartError }
             return try VaultRestartTests.example("restart")
         }
@@ -106,6 +123,11 @@ import Testing
             calls.append("notice")
             if let noticeError { throw noticeError }
             return try VaultRestartTests.example(noticeName)
+        }
+        func devices() async throws -> [VaultRestart.Device] {
+            calls.append("devices")
+            if let devicesError { throw devicesError }
+            return devices
         }
     }
 
@@ -128,7 +150,8 @@ import Testing
         try await flow.finish()
         #expect(flow.stage == .done(generation: 1, sessionsEnded: 2))
         #expect(server.calls == ["challenge password", "answer password=fictional-password", "restart iPhone (iOS) true"])
-        #expect(keys.events == ["forget", "keep \(deviceId) \(server.keys[0])"])
+        #expect(keys.events == ["keep \(deviceId) \(server.keys[0])", "forget"])
+        #expect(keys.held() == nil)
         #expect(Data(base64Encoded: server.keys[0])?.count == 32)
     }
 
@@ -166,6 +189,7 @@ import Testing
                 throw NuphosAPI.Failure.invalidResponse
             }
             func notice() async throws -> VaultRestart.Notice { .init(generation: 0) }
+            func devices() async throws -> [VaultRestart.Device] { [] }
         }
         let server = EmailServer()
         let flow = VaultRestartFlow(routes: server, keys: Keys(), deviceName: "iPhone")
@@ -253,6 +277,7 @@ import Testing
         try await flow.answer(password: "p")
         await #expect(throws: NuphosAPI.Failure.self) { try await flow.finish() }
         #expect(keys.events.isEmpty)
+        #expect(keys.held() == nil)
         guard case .ready = flow.stage else { Issue.record("not ready"); return }
 
         server.restartError = NuphosAPI.Failure.http(403, message: nil, serverCode: "vault_restart_proof_invalid")
@@ -265,11 +290,13 @@ import Testing
         try await flow.choose("password")
         try await flow.answer(password: "p")
         await #expect(throws: VaultDeviceKey.Failure.self) { try await flow.finish() }
-        #expect(keys.events == ["forget"])
+        #expect(keys.events.isEmpty)
+        #expect(keys.held() == server.keys.last)
         #expect(flow.stage == .keeping(generation: 1, sessionsEnded: 2, deviceId: deviceId))
         try flow.keep()
         #expect(flow.stage == .done(generation: 1, sessionsEnded: 2))
-        #expect(keys.events == ["forget", "keep \(deviceId) \(server.keys.last ?? "")"])
+        #expect(keys.events == ["keep \(deviceId) \(server.keys.last ?? "")", "forget"])
+        #expect(keys.held() == nil)
     }
 
     /// The server's refusal while an item opens only on a Box (MEP-733), as the contract shows it.
@@ -318,7 +345,129 @@ import Testing
         }
         #expect(flow.stage == ready)
         #expect(keys.events.isEmpty)
+        #expect(keys.log == ["hold \(server.keys[0])", "drop"])
         #expect(server.calls == ["challenge password", "answer password=p", "restart iPhone true"])
+    }
+
+    private static func ready(_ server: Server, _ keys: Keys) async throws -> VaultRestartFlow {
+        let flow = VaultRestartFlow(routes: server, keys: keys, deviceName: "iPhone")
+        flow.accept()
+        try await flow.choose("password")
+        try await flow.answer(password: "p")
+        return flow
+    }
+
+    @Test static func theNewKeyIsHeldBeforeItIsSentAndTheVaultKeyIsUntouchedUntilThe201() async throws {
+        let keys = Keys()
+        let server = Server()
+        var seenAtRestart: (held: String?, events: [String])?
+        server.onRestart = { seenAtRestart = (keys.held(), keys.events) }
+        let flow = try await ready(server, keys)
+        try await flow.finish()
+        let sent = server.keys[0]
+        #expect(seenAtRestart?.held == sent)
+        #expect(seenAtRestart?.events == [])
+        #expect(keys.log == ["hold \(sent)", "keep \(deviceId) \(sent)", "drop", "forget"])
+        #expect(keys.held() == nil)
+    }
+
+    @Test static func aRefusalFromTheServerDropsTheHeldKeyAndKeepsTheVaultKey() async throws {
+        let refusals: [Error] = [
+            NuphosAPI.Failure.http(400, message: nil, serverCode: "vault_restart_invalid"),
+            NuphosAPI.Failure.http(429, message: nil, serverCode: "vault_restart_rate_limited"),
+            try boxReader(), NuphosAPI.Failure.http(500, message: nil, serverCode: nil), NuphosAPI.Failure.unauthorized,
+        ]
+        for refusal in refusals {
+            let keys = Keys()
+            let server = Server()
+            server.restartError = refusal
+            let flow = try await ready(server, keys)
+            await #expect(throws: NuphosAPI.Failure.self) { try await flow.finish() }
+            #expect(keys.events.isEmpty)
+            #expect(keys.held() == nil)
+            #expect(keys.log == ["hold \(server.keys[0])", "drop"])
+        }
+    }
+
+    @Test static func noAnswerAtAllKeepsTheHeldKey() async throws {
+        let lost: [Error] = [URLError(.notConnectedToInternet), URLError(.timedOut), NuphosAPI.Failure.invalidResponse]
+        for failure in lost {
+            let keys = Keys()
+            let server = Server()
+            server.restartError = failure
+            let flow = try await ready(server, keys)
+            do { try await flow.finish(); Issue.record("no failure") } catch {}
+            #expect(keys.events.isEmpty)
+            #expect(keys.held() == server.keys[0])
+            #expect(keys.log == ["hold \(server.keys[0])"])
+            guard case .ready = flow.stage else { Issue.record("not ready"); return }
+        }
+    }
+
+    @Test static func aNewStartReplacesTheHeldKey() async throws {
+        let keys = Keys()
+        let server = Server()
+        server.answers = ["answerDone"]
+        server.restartError = URLError(.networkConnectionLost)
+        let flow = try await ready(server, keys)
+        do { try await flow.finish(); Issue.record("no failure") } catch {}
+        server.restartError = nil
+        try await flow.finish()
+        #expect(server.keys[0] != server.keys[1])
+        #expect(keys.log == ["hold \(server.keys[0])", "hold \(server.keys[1])", "keep \(deviceId) \(server.keys[1])", "drop", "forget"])
+    }
+
+    private static func holding(_ keys: Keys) throws -> String {
+        try keys.hold(Curve25519.KeyAgreement.PrivateKey())
+        keys.log.removeAll()
+        return try #require(keys.held())
+    }
+
+    private static func device(_ id: String, _ name: String, _ publicKey: String, _ state: String) -> VaultRestart.Device {
+        VaultRestart.Device(id: id, name: name, publicKey: publicKey, state: state)
+    }
+
+    @Test static func reconcilingPromotesOnlyTheDeviceWithTheExactPublicKey() async throws {
+        let keys = Keys()
+        let publicKey = try holding(keys)
+        let server = Server()
+        server.devices = [
+            device("first", "iPhone (iOS)", "b3RoZXI=", "enrolled"),
+            device("waiting", "iPhone (iOS)", publicKey, "pending"),
+            device("mine", "Another name", publicKey, "enrolled"),
+        ]
+        #expect(try await VaultRestartFlow.reconcile(routes: server, keys: keys))
+        #expect(server.calls == ["capabilities", "devices"])
+        #expect(keys.log == ["keep mine \(publicKey)", "drop", "forget"])
+        #expect(keys.held() == nil)
+        #expect(try await VaultRestartFlow(routes: Server(), keys: keys, deviceName: "iPhone").reconcile() == false)
+    }
+
+    @Test static func reconcilingWithoutAMatchChangesNothing() async throws {
+        let keys = Keys()
+        let publicKey = try holding(keys)
+        let unmatched = Server()
+        unmatched.devices = [device("same-name", "iPhone (iOS)", "b3RoZXI=", "enrolled"), device("waiting", "iPhone (iOS)", publicKey, "pending")]
+        #expect(try await VaultRestartFlow.reconcile(routes: unmatched, keys: keys) == false)
+        let quiet = Server()
+        quiet.announce = false
+        quiet.devices = [device("mine", "iPhone", publicKey, "enrolled")]
+        #expect(try await VaultRestartFlow.reconcile(routes: quiet, keys: keys) == false)
+        #expect(quiet.calls == ["capabilities"])
+        keys.unlocks = false
+        let locked = Server()
+        locked.devices = [device("mine", "iPhone", publicKey, "enrolled")]
+        #expect(try await VaultRestartFlow.reconcile(routes: locked, keys: keys) == false)
+        keys.unlocks = true
+        let failing = Server()
+        failing.devicesError = URLError(.notConnectedToInternet)
+        await #expect(throws: URLError.self) { try await VaultRestartFlow.reconcile(routes: failing, keys: keys) }
+        #expect(keys.held() == publicKey)
+        #expect(keys.log.isEmpty)
+        let nothingHeld = Server()
+        nothingHeld.devices = [device("mine", "iPhone", publicKey, "enrolled")]
+        #expect(try await VaultRestartFlow.reconcile(routes: nothingHeld, keys: Keys()) == false)
+        #expect(nothingHeld.calls.isEmpty)
     }
 
     @Test static func forgettingTheOldTrust() throws {

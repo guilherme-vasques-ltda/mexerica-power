@@ -94,7 +94,7 @@ struct VaultView: View {
             Button("Delete", role: .destructive) { run { try await store.delete(item.name) } }
             Button("Cancel", role: .cancel) {}
         }
-        .vaultRestart(restart, store: store, token: token)
+        .vaultRestart(restart, store: store, token: token, userId: userId)
         .vaultPrivacyCover()
     }
 
