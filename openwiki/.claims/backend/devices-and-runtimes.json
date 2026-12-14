@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:902766d151a771784c56b28b2b4dfb4a0a5d7a7675e20f9d8385d81a594e47e6",
+  "pageVersion": "sha256:707cca5af72483ed478d6bc8052c6a3ee88e104d28135ec6ae1a4e75ca5fabc2",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -52,7 +52,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L86-L89",
-          "version": "repo-lines-v1:sha256:e4d05e468fbfa45b59122d6b8e6fb7d891e690156a84b745ffe9402cbb348c1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2UzZWQ2YjNkOGEwNDE5YmY3MjRkMDJjNjQ2ZGU0MmFhMzlkZGY0ZjZlZjVhYTQxNTBhNGM1MDk5MTZlZTJjZSJ9"
+          "version": "repo-lines-v1:sha256:2d3cd57e10f9344601e409131b99c054f7e0bb65da38f752ea0f2688e8c8ebfb:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2YzNWE0NGI4OGY2ZmJmMjY3OGM5MjdkNzY1ZTZiOWYzNDE3MWY5MWU1NWMyY2JhNmZiOGEwOTVlZDg3MDc4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTliZTQyYWRlNDM2OWU1NTU1NmYzYjRhY2U1ZmIxYTE5MWY2M2JlZWZhNTkxZjQ5ZTJkYTM0OWNhNjUwN2VhMyJ9"
         }
       ]
     },
@@ -71,8 +71,8 @@
       "statement": "Local runtime ids have the form local_<userId>_<deviceId> with optional provider and instance suffixes, Claude Code ids carrying no provider, and local runtime URLs use the nuphos-device: scheme.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L10-L30",
-          "version": "repo-lines-v1:sha256:b2a5c977d4c871ee6446ac2ba99a5bc7da122d73b536aebe7989df8b42541204:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZDQ3Yjg2OWE2MzM0ZWVkNWYxNzU4MDg3NTJkN2QwN2ExNTRmZDE4YWQ5OWYyYmY0OTdlZTIzYzU5MTMzZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYjNiMzE3MWRmNDkyYzNlMTE3NWRjNzg4MmI0NWRhNTk1OGQ2M2RjMjViYjZkOWZmMTdkMDdlNmE4ZWUwY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMDBiYThlOWM0ZTlhZDRhNDgwMzMwOGQwZWYyNDNlNzc0ZWExMjc3ZWJmMDA5ODU4NTM2OWI3ODUwNmQzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZDcxZWMzMGQ3ZjE3NTk5YTY3MTE0NTdlYmVhNDZiZmQ0NDJjZjI3YmIwMDQ5MzljZDFkN2Y3YWNiZTBiNDAifQ"
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
+          "version": "repo-file-v1:sha256:f9de658a6a7e385f392718b21e839395b6d056c870addca1009a7b4cff67a1b5"
         }
       ]
     },
@@ -111,6 +111,20 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts",
           "version": "repo-file-v1:sha256:d4f50b2f88021134809e25d1b45545ce1bdc2c5384a6d1b2418fc26ccd0d7cfb"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb34293a69c81195bd9631e87a4015bf",
+      "statement": "The engine requires its own instance ID and a supported platform.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/report.ts",
+          "version": "repo-file-v1:sha256:10c1acd28c56917858b7fe89f76d9fbd481253dc271f29b0372600bb98920aea"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
+          "version": "repo-file-v1:sha256:f9de658a6a7e385f392718b21e839395b6d056c870addca1009a7b4cff67a1b5"
         }
       ]
     }

@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx
   - id: openwiki-source-6045635ee2a0db2f265eb9cd
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx
+  - id: openwiki-source-67805057d6901175c74f9b78
+    resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-c1f096ce20d76084096af459
+    resource: repo://docs/mexerica/engine-vps.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -92,6 +96,11 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+For the optional [embedded engine](desktop/local-runtime.md#embedded-engine),
+see [per-Bot selection](backend/bots.md#choosing-an-engine),
+[private Linux hosting](clients/cli.md#private-linux-engine-host) and
+[image analysis](desktop/electron-architecture.md#image-analysis).
 
 For organizing tasks and linked Capy conversations in Projects, see
 [Personal project groups](backend/memory-and-skills.md#personal-project-groups).

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Item } from './types'
 
 export type PinBox = { key: string; left: number; top: number; width: number; height: number }
@@ -56,7 +57,10 @@ export function previewPinOrder<T extends { key: string }>(
 export type PinFace = 'bubble' | 'mark' | undefined
 
 // Room above a pin's face for its bubble, and the gap between pins.
-export const LANE = 18
+export const LANE = 8
+export const PIN_FACE = 38
+// One 14px name line under the face, with its gap and bottom padding.
+export const PIN_LABEL = 20
 export const GAP = 4
 
 /**

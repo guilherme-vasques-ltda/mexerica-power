@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import type { ReactNode } from 'react'
@@ -28,7 +29,7 @@ export function SidebarPinShelf({ open, children }: { open: boolean; children: R
       aria-hidden={!open}
       inert={!open}
     >
-      <div ref={inner} className="pb-3">
+      <div ref={inner} className="pb-1.5">
         {children}
       </div>
     </div>
