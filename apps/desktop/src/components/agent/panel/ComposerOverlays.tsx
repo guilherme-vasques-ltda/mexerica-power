@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { currentModel } from './creditNotice'
 import { AgentStatusBanner } from './ReadOnlyNotice'
 
@@ -8,6 +9,7 @@ import type { ReactNode } from 'react'
 /** Stack the reply and status overlays above the composer instead of letting them overlap. */
 export function ComposerOverlays({
   aboveStatus,
+  inFlow,
   readOnly,
   runtimeControl,
   hero,
@@ -15,6 +17,7 @@ export function ComposerOverlays({
   modelControl,
 }: {
   aboveStatus?: ReactNode
+  inFlow?: boolean
   readOnly: boolean
   runtimeControl?: RuntimeControl
   hero: boolean
@@ -25,7 +28,7 @@ export function ComposerOverlays({
   const model = runtimeControl?.model ?? currentModel(modelControl?.data)
 
   return (
-    <div className="absolute inset-x-0 bottom-full">
+    <div className={inFlow ? undefined : 'absolute inset-x-0 bottom-full'}>
       {aboveStatus}
       {!readOnly && runtimeControl && (
         <AgentStatusBanner

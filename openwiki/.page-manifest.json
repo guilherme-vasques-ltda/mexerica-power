@@ -7,7 +7,7 @@
     },
     "/openwiki/architecture/system-overview.md": {
       "pageVersion": "sha256:b6954cd087d4705780d88277848314f54fdf04eeb0ed893959c271376ed36324",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:e48578ceed3cad91376c9af9a623769f385bdf87c10d5c51e3f0fcde190b673d",
@@ -42,8 +42,8 @@
       "gitHead": "f43199a2fc61e8011f997676dda740f5645f43ba"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:2e66e8d5c8d1664be296e663ba87f1034b82cc2d53e8b9c11f3c1aee320aadf2",
-      "gitHead": "b79e5c218b4afc4f7591398ebb6358b5a60ba921"
+      "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
+      "gitHead": "a6c76a038e5d174527df05411ffbe2bfe190ff9e"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
@@ -75,7 +75,7 @@
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "pageVersion": "sha256:b255ea027fca40900c3934c6ca5e5a040307c2cb259a53508652bca6386f7fc2",
@@ -110,8 +110,8 @@
       "gitHead": "f6db64787e5b807a737b19e4c60a4c7eaf1927a0"
     },
     "/openwiki/runtime/runtime-image.md": {
-      "pageVersion": "sha256:c8340cfb1f225adb4339046ddba4adf5ff783ce433bfe1076c141f1f4602f712",
-      "gitHead": "10c882f580e33be88e66d8b9e9224f938b3ac3a0"
+      "pageVersion": "sha256:f93771c12de80d95a198d5899fd3ab0a21e13958adab6f816ea02b30627d177e",
+      "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",

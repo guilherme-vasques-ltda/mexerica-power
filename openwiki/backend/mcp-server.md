@@ -43,6 +43,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
+  - id: openwiki-source-0e2c552a227e0a98b2b63a5d
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.test.ts
+  - id: openwiki-source-93652b96abe287424761e3ed
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
@@ -138,6 +142,9 @@ stored value and `[]` clears it; the older cloud and service id lists use
 replacement semantics. Unavailable ids are filtered by the same resolver as
 `PATCH /agent/conversations/:sessionId/credentials`, and the effective selection
 applies to the next run.
+
+A person sets the credentials a session can use. A task or Bot acting through
+an agent token cannot change that selection through MCP.
 
 ## Team MCP servers
 
