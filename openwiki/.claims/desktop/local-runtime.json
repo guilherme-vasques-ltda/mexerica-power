@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff4bee831f62f3370bd7878769a6faaa2bb00a92ae8a7e812301a239db6f534e",
+  "pageVersion": "sha256:9c99d4fadde2b80af8df061aea9e09ab53fd2f22dc2e856539ad2091f76f7bb3",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -115,6 +115,34 @@
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
           "version": "repo-file-v1:sha256:20585fdebf677f05b7053b29800389c1c7e57758323128a71a307100daabe6ff"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c2e3fde2ea761a3e8ccd9e22e728986",
+      "statement": "This Mac requires a supported responding Mac. Selecting a Bot displays its access without changing grants or system permissions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx",
+          "version": "repo-file-v1:sha256:6a3668c897718e3da1c85681539707c9a1602924d2807e3c3636bec926539478"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/device-apps/model.test.ts",
+          "version": "repo-file-v1:sha256:af496bef549f8dcc2496740701f64d5540bd35e379c114d97de0b8e719f584cf"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f2387e33b9ea9a922776a829437ae2d",
+      "statement": "Write destinations are shared settings for Calendar, Reminders and Notes, distinct from the grant for each Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx",
+          "version": "repo-file-v1:sha256:a58caf183c6c35bb095b74845e2b343fee8cbe53d299fb0de74951986c1541cf"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts",
+          "version": "repo-file-v1:sha256:e1aaf91f384524c30e2a54e269ed816a0edbee49167fd0ca83a0cb0b61ecb10f"
         }
       ]
     }

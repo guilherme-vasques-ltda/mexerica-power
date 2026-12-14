@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { expandAll, setAll } from './allSelection.ts'
 import { EMPTY_CREDENTIAL_OPTIONS } from './constants.ts'
 import {
   allCredentialAccess,
@@ -13,6 +15,21 @@ import {
   countSelectedCredentials,
   countTotalCredentials,
 } from './credentialSelectorButtonCounts.ts'
+
+test('All keeps only the MCP servers already selected in the conversation', () => {
+  const options = {
+    ...EMPTY_CREDENTIAL_OPTIONS,
+    mcpServers: [
+      { id: 'first', name: 'first' },
+      { id: 'second', name: 'second' },
+    ],
+  }
+  const stored = { ...defaultCredentialAccess(options), mcpServerIds: ['second'] }
+
+  assert.deepEqual(expandAll(stored, options).mcpServerIds, ['second'])
+  assert.deepEqual(setAll(stored, options, 'allCredentials', false).mcpServerIds, ['second'])
+  assert.deepEqual(setAll(stored, options, 'allCredentials', true).mcpServerIds, ['second'])
+})
 
 test('custom MCP servers stay opt-in in defaultCredentialAccess and allCredentialAccess', () => {
   const options = {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pinnedFetch } from '@/lib/net/safe-outbound'
 
 import { declarationBytes } from './declaration-budget'
@@ -152,7 +153,7 @@ async function readBoundedText(response: Response, limit: number): Promise<strin
   return Buffer.concat(chunks).toString('utf8')
 }
 
-async function pinnedPost(
+export async function pinnedPost(
   url: string,
   headers: Record<string, string>,
   body: unknown,

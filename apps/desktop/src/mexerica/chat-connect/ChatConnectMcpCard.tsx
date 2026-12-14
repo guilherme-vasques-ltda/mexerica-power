@@ -15,7 +15,10 @@ import { finished, useCardBots } from './access'
 import { ChatConnectAccess } from './ChatConnectAccess'
 import { isMcpConnectionOf } from './contract'
 import { enableAndAnswer } from './finish'
+import { McpOwnerLogin } from './McpOwnerLogin'
+import { ownerLoginEnabled } from './owner-card'
 
+import type { Origin, OwnerChannel } from './owner-card'
 import type { TeamMcpServer } from '../../types/mcp-servers'
 import type { ConnectionEffect } from '../connection-policy-contract'
 
@@ -33,10 +36,12 @@ export function ChatConnectMcpCard({
   teamId,
   requestId,
   question,
+  ownerLogin,
 }: {
   teamId: string
   requestId: string
   question: string
+  ownerLogin?: { origin: Origin; channel: OwnerChannel }
 }) {
   const role = useTeamRole(teamId)
   const isAdmin = role === 'ADMINISTRATOR'
@@ -147,6 +152,21 @@ export function ChatConnectMcpCard({
         </div>
       ) : (
         <>
+          {ownerLoginEnabled &&
+            ownerLogin &&
+            isAdmin &&
+            thisBot &&
+            thisBot === sessionId &&
+            ownerLogin.origin.teamId === teamId &&
+            ownerLogin.origin.requestId === requestId &&
+            ownerLogin.origin.botId === thisBot &&
+            ownerLogin.origin.sessionId === sessionId && (
+              <McpOwnerLogin
+                key={JSON.stringify(ownerLogin.origin)}
+                {...ownerLogin}
+                bot={bots.find((bot) => bot.id === thisBot)?.title ?? t('This Bot')}
+              />
+            )}
           {blocked && (
             <p className="text-[13px] text-secondary">
               {t('This server cannot be enabled for Bots from the chat.')}
