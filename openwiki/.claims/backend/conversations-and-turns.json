@@ -370,7 +370,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts",
-          "version": "repo-file-v1:sha256:70dfd2ac440d5e79a038c479d932e97a05bfe9e933acd88d3d1285e079efc2f9"
+          "version": "repo-file-v1:sha256:d7e3f268eb08841ac50effafd25bff18f76d30dec804fe76ad87217609447784"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts",
