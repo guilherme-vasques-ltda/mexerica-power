@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { toolResult } from '@/lib/mcp/protocol'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -11,6 +12,9 @@ import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { agentSessions } from '@/routes/agent-sessions'
 
 import { ENGINE } from './report'
+import { useEnabledEngine } from './test-enabled'
+
+useEnabledEngine()
 
 const owner = '64b000000000000000000001'
 const teamId = '64b000000000000000000002'
@@ -113,6 +117,14 @@ test('the same grant is checked against the live bot, owner and turn on every us
   membership()
   resolve({ resolvePreviewToolContext: async () => ({ ...context, bergaRole: 'leader' }) })
   await denied(token)
+})
+
+test('a grant issued before shutdown cannot authorize a new host event', async () => {
+  const token = await mintPreviewMcpToken({ ...claims, engine: grant })
+
+  config.mexericaEngineEnabled = false
+  membership({ authenticateToken: () => Promise.resolve(null) })
+  expect((await request(token)).status).toBe(401)
 })
 
 test('revocation and loss of actor access interrupt further host checks', async () => {

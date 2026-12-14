@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.R
 import ai.nuphos.android.data.*
 import ai.nuphos.android.session.*
@@ -88,7 +89,7 @@ internal fun NewBoxSheet(store: NewBoxStore, onDismiss: () -> Unit,
                         Icon(Icons.Outlined.Inventory2, null, Modifier.size(20.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.box_title), style = MaterialTheme.typography.titleSmall)
-                            Text(stringResource(R.string.box_description), style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(if (RuntimeEngine.enabled) R.string.box_description_opencode else R.string.box_description), style = MaterialTheme.typography.bodySmall)
                         }
                         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(20.dp))
                     }
@@ -98,7 +99,7 @@ internal fun NewBoxSheet(store: NewBoxStore, onDismiss: () -> Unit,
                 TextButton(onClick = { uri.openUri("https://www.mexerica.app") }) { Text(stringResource(R.string.box_visit)) }
             } else when (store.phase) {
                 NewBox.Phase.Idle -> {
-                    Text(stringResource(R.string.box_body))
+                    Text(stringResource(if (RuntimeEngine.enabled) R.string.box_body_opencode else R.string.box_body))
                     OutlinedTextField(store.name, { store.name = it }, enabled = !store.busy && !store.uncertain,
                         label = { Text(stringResource(R.string.box_name)) }, placeholder = { Text(store.placeholder) }, singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("box-name"))

@@ -115,6 +115,6 @@ function checkedBinding(
   return binding(target)
 }
 
-function binding(runtime: RuntimeInstance) {
+export function binding(runtime: RuntimeInstance) {
   return { runtimeId: runtime.id, agentRuntime: runtime.provider, runtimeLabel: runtime.label }
 }

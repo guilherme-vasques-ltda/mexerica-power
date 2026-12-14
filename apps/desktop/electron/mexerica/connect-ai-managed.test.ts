@@ -1,3 +1,5 @@
+import '../main/mexerica/engine/test-enabled.ts'
+
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mock, test } from 'node:test'
@@ -24,6 +26,7 @@ mock.module('../main/mexerica/engine/announcement.ts', {
 mock.module('./model-check.ts', { namedExports: { modelCheck: assert.fail } })
 
 const { connectAiChannels } = await import('./connect-ai.ts')
+const { acceptEngineOffer } = await import('../main/mexerica/engine/activation.ts')
 
 test('the managed offer returns all supported models in order only to the current account', async () => {
   let status = 200
@@ -61,6 +64,11 @@ test('the managed offer returns all supported models in order only to the curren
     authSession.use(origin, null, null)
     assert.deepEqual(await models('owner'), [])
     authSession.use(origin, 'fixture', 'owner')
+    assert.deepEqual(await models('owner'), [])
+    acceptEngineOffer(authSession.context().signal, {
+      mexericaEngine: 1,
+      mexericaEnginePlatforms: [process.platform],
+    })
     assert.deepEqual(await models('another-owner'), [])
     assert.deepEqual(await read({ ...event, senderFrame: null }, 'owner'), [])
     assert.equal(requests, 0)

@@ -1,3 +1,5 @@
+import '../main/mexerica/engine/test-enabled.ts'
+
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -21,7 +23,8 @@ mock.module('../agent/http.ts', {
   namedExports: {
     agentAccount: async () => ({ userId: 'owner', signal: new AbortController().signal }),
     callJson: async (method: string, path: string, body: unknown) => {
-      if (method === 'GET') return supported ? { mexericaEngine: 1 } : {}
+      if (method === 'GET')
+        return supported ? { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] } : {}
       posts.push({ path, body })
 
       return { runtimeId: choice.runtimeId }

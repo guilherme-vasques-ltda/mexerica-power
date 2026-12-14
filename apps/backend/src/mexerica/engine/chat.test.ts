@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { mintPreviewMcpToken, verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { promptMeta, sessionMeta } from '@/lib/claude-code-preview/openab-acp-session'
@@ -18,6 +19,7 @@ import { verifyMexericaAiTurnToken, withMexericaAiTurn } from '../ai-gateway-tur
 
 import { chatTools, engineChat } from './chat'
 import { ENGINE } from './report'
+import { useEnabledEngine } from './test-enabled'
 
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
@@ -86,6 +88,7 @@ useDb({
   }),
 })
 
+useEnabledEngine()
 beforeEach(() => {
   updates.length = 0
 })
@@ -106,6 +109,18 @@ async function call(token: string, name: string, args: object) {
 
   return response.json()
 }
+
+test('disabling the engine invalidates issued grants and refuses a renewal', async () => {
+  const args = { userId, sessionId, teamId, apiOrigin: 'https://test.invalid', engine: grant }
+  const token = await mintPreviewMcpToken(args)
+
+  expect(verifyPreviewMcpToken(token, path)?.engine).toEqual(grant)
+  config.mexericaEngineEnabled = false
+  expect(verifyPreviewMcpToken(token, path)).toBeNull()
+  await expect(mintPreviewMcpToken(args)).rejects.toThrow()
+  expect(engineChat(context, grant, 'engine_authorize').tools).toEqual({})
+  expect(engineChat(context, grant).tools).toEqual({})
+})
 
 test('initial and renewed credentials only grant this turn on the tools endpoint', async () => {
   for (const includeCustomMcp of [true, false]) {

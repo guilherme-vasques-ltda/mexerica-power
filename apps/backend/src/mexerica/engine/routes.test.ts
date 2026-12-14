@@ -3,6 +3,7 @@ import '@/routes/agent'
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { setConversationAvatar } from '@/lib/agent/db/maintenance'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -20,6 +21,7 @@ import { agent } from '@/routes/agent/router'
 import { registerAgentRuntimeRoutes } from '@/routes/teams/agent-runtimes'
 
 import { ENGINE } from './report'
+import { useEnabledEngine } from './test-enabled'
 import { bot } from './test-installations'
 
 import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
@@ -104,6 +106,9 @@ teams.use('*', async (c, next) => {
   await next()
 })
 registerAgentRuntimeRoutes(teams)
+teams.onError((error, c) =>
+  c.json({ error: error.message }, error instanceof AppError ? error.status : 500),
+)
 app.onError((error, c) =>
   c.json({ error: error.message }, error instanceof AppError ? error.status : 500),
 )
@@ -114,11 +119,54 @@ const request = (body: unknown, token = 'app-token', url = '/agent/bots', method
     body: JSON.stringify(body),
   })
 
+useEnabledEngine()
 beforeEach(() => {
   memory = portabilityDb()
   online = true
   shells.length = 0
 })
+
+test('disabled servers reject direct placement, switches and saved sessions without fallback', async () => {
+  config.mexericaEngineEnabled = false
+  const capabilities = await app.request('/agent/bots/capabilities', {
+    headers: { authorization: 'Bearer app-token' },
+  })
+  const body = await capabilities.json()
+
+  expect(body).toMatchObject({ roleAvatars: true })
+  expect(body).not.toHaveProperty('mexericaEngine')
+  expect(body).not.toHaveProperty('mexericaEnginePlatforms')
+  const result = await teams.request('/agent-runtimes?mexericaEngine=1')
+  const catalog = (await result.json()) as { runtimes: LocalRuntimeInstance[] }
+
+  expect(catalog.runtimes.map((entry) => entry.id)).toEqual(['previous'])
+  for (const route of ['models', 'status', 'metrics', 'files', 'files/content'])
+    expect((await teams.request(`/agent-runtimes/${id}/${route}`)).status).toBe(404)
+  expect((await request(selected)).status).toBe(409)
+  expect((await request({ teamId, runtimeId: id })).status).toBe(409)
+  const move = { teamId, runtimeId: id, fromRuntimeId: 'previous' }
+
+  expect((await request(move, 'app-token', '/agent/bots/bot/engine')).status).toBe(409)
+  await agentConversations().insertOne({ ...stored })
+  for (const purpose of ['transport', 'control', 'steer'] as const)
+    await expect(resolveConversationChatRuntime(teamId, stored, { purpose })).rejects.toThrow()
+  const chat = await request({ messages, teamId, id: 'saved' }, 'app-token', '/agent/chat')
+
+  expect(chat.status).toBe(409)
+  expect(shells).toEqual([])
+  expect(await agentConversations().findOne({ sessionId: 'saved' })).toMatchObject(selected)
+})
+
+test.each(['opencode', 'pi'])(
+  'disabled servers still create %s Bots selected by an older client',
+  async (agentRuntime) => {
+    config.mexericaEngineEnabled = false
+    const previous = { teamId, runtimeId: 'previous', agentRuntime }
+
+    expect((await request(previous)).status).toBe(201)
+    expect(shells.at(-1)).toMatchObject({ agentRuntime, runtimeId: 'previous' })
+  },
+)
 
 test('an older client gets its original inventory and only the negotiated catalog adds the engine', async () => {
   for (const [suffix, included] of [

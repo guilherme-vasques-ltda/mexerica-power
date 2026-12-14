@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import {
   isPendingRemoval,
   keepsAgent,
@@ -133,7 +134,7 @@ export async function listOwnLocalRuntimes(
       const registered = new Set((device.agents ?? []).map(registryKey))
       // One removed while the computer was offline stays gone until the computer deletes it.
       const seen = [...(device.agents ?? []), ...reportedAgents(presence?.status)].filter(
-        (agent) => !isPendingRemoval(agent, device.removedAgents ?? []),
+        (row) => row.provider !== ENGINE && !isPendingRemoval(row, device.removedAgents ?? []),
       )
 
       for (const agent of seen)
@@ -144,8 +145,7 @@ export async function listOwnLocalRuntimes(
         for (const profile of engineProfiles(report, device.platform))
           known.set(registryKey(profile), profile)
       }
-      // A host from before its inventory (#6501) reports every installed CLI's own agent: one
-      // never signed in, such as a CLI no one set up, is left out.
+      // Hosts before #6501 report every installed CLI, including agents never signed in.
       const running = [...known.values()].filter(
         (agent) =>
           agent.instanceId ||
@@ -182,7 +182,7 @@ export async function listOwnLocalRuntimes(
               ownerUserId: deviceOwner(device),
               deviceId: device.deviceId,
               deviceLabel: device.label,
-              ...(engine ? { engine } : {}),
+              ...(config.mexericaEngineEnabled && engine ? { engine } : {}),
               ...(provider === ENGINE && engine && presence?.status && !reported
                 ? { engine: { ...engine, profileMissing: true as const } }
                 : {}),

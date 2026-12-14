@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
-
-import { engineDetails } from './settings.ts'
+import { mock, test } from 'node:test'
 
 import type { RuntimeInstance } from '../../types/runtime.ts'
+
+mock.module('../availability.ts', { namedExports: { MEXERICA_ENGINE_ENABLED: true } })
+const { engineDetails } = await import('./settings.ts')
 
 const local = { deviceId: 'mac', deviceLabel: 'Mac', ownerUserId: 'owner', signedIn: false }
 

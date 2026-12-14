@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
+
 import { call } from './client'
 
 import type { OpenAbRuntimeStatus } from './claude-code'
@@ -20,8 +22,12 @@ function path(teamId: string, runtimeId?: string): string {
 }
 
 export async function listRuntimeInstances(teamId: string): Promise<RuntimeInstance[]> {
-  return (await call<{ runtimes: RuntimeInstance[] }>('GET', path(teamId) + '?mexericaEngine=1'))
-    .runtimes
+  const query = MEXERICA_ENGINE_ENABLED ? '?mexericaEngine=1' : ''
+  const { runtimes } = await call<{ runtimes: RuntimeInstance[] }>('GET', path(teamId) + query)
+
+  return MEXERICA_ENGINE_ENABLED
+    ? runtimes
+    : runtimes.filter((row) => row.provider !== 'mexerica-engine')
 }
 export function updateRuntimeInstance(
   teamId: string,

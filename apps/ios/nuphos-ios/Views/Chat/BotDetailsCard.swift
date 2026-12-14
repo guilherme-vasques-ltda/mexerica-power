@@ -62,12 +62,12 @@ struct BotRuntimeCard: View {
     @Environment(AgentStore.self) private var store
 
     private var installation: RuntimeInstance? {
-        guard store.selectedTeam?.id == bot.teamId else { return nil }
+        guard RuntimeEngine.enabled, store.selectedTeam?.id == bot.teamId else { return nil }
         return store.runtimes.first { $0.id == bot.runtimeId }
     }
 
     private var canChoose: Bool {
-        bot.ownsChat && bot.agentRuntime != "mexerica-engine" && installation?.provider != .mexericaEngine
+        bot.ownsChat && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != .mexericaEngine))
     }
 
     var body: some View {

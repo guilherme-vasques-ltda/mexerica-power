@@ -69,7 +69,7 @@ struct RuntimeInstance: Codable, Identifiable, Equatable, Hashable, Sendable {
     let label: String
     let status: Status
     let kind: String?
-    let local: Local?
+    var local: Local?
 
     /// iOS never runs an agent itself, so every local agent is on another computer.
     var tier: Tier { kind == "local" || local != nil ? .myComputers : .cloud }
@@ -138,8 +138,8 @@ extension RuntimeInstance.Provider {
         case "claude-code": "Claude Code"
         case "grok": "Grok Build"
         case "antigravity": "Antigravity"
-        case "opencode": "OpenCode"
-        case "mexerica-engine": "Mexerica Engine"
+        case "opencode": RuntimeEngine.enabled ? "OpenCode" : "Mexerica Engine"
+        case "mexerica-engine" where RuntimeEngine.enabled: "Mexerica Engine"
         case "hermes": "Hermes Agent"
         case "dsh": "DeepSeek Harness"
         case "pi": "Pi"
@@ -339,4 +339,3 @@ struct SidebarFavorites: Codable, Equatable, Sendable {
     var entries: [Entry]
     var revision: Int
 }
-

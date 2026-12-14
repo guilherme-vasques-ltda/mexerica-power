@@ -5,7 +5,7 @@ import { requireRuntimeInstance } from '@/lib/claude-code-preview/runtime-catalo
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import { requireEmbedded, unavailable } from './choice'
+import { requireEmbedded, requireEngineEnabled, unavailable } from './choice'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
 
@@ -16,6 +16,7 @@ import type { Context } from 'hono'
 type AppContext = Context<{ Variables: AuthVariables }>
 
 function appUser(c: AppContext) {
+  requireEngineEnabled()
   if (
     !c.get('sessionId') ||
     c.get('cliToken') ||

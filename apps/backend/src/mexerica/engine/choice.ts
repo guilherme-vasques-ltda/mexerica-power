@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { storedPick } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
@@ -10,6 +11,10 @@ import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instance
 export const unavailable = () =>
   new AppError(409, 'engine_unavailable', 'This engine is not available on this computer.')
 
+export function requireEngineEnabled() {
+  if (!config.mexericaEngineEnabled) throw unavailable()
+}
+
 export function assertBotPlacement(
   provider: string | undefined,
   id: string | undefined,
@@ -19,10 +24,12 @@ export function assertBotPlacement(
 
   if (provider !== ENGINE && local?.provider !== ENGINE) return
 
+  requireEngineEnabled()
   if (provider !== ENGINE || local?.provider !== ENGINE || via !== 'new_bot') throw unavailable()
 }
 
 export function requireLiveTarget(target: RuntimeInstance, owner: string) {
+  requireEngineEnabled()
   const local = target.local
   const address = parseLocalRuntimeId(target.id)
 

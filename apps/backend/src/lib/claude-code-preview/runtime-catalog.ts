@@ -64,7 +64,10 @@ export async function listRuntimeInstances(
 
   return [
     ...groups.flat(),
-    ...local.filter((entry) => includeEngine || entry.provider !== 'mexerica-engine'),
+    ...local.filter(
+      (entry) =>
+        (includeEngine && config.mexericaEngineEnabled) || entry.provider !== 'mexerica-engine',
+    ),
   ]
 }
 
