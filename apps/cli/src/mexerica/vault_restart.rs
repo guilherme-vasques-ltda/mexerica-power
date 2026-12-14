@@ -15,8 +15,7 @@ use serde_json::{json, Value};
 
 use crate::api::Api;
 use crate::cli::Ctx;
-use crate::render::clean;
-use crate::vault::{forget_device, hostname, save_device, Device};
+use crate::vault::{forget_device, hostname, load_device, save_device, Device};
 
 pub const METHODS: [&str; 4] = ["password", "google", "apple", "oidc"];
 
@@ -65,6 +64,36 @@ pub(crate) fn summary(done: &Value) -> String {
     format!("Your Vault was started again on this device (generation {generation}). {sessions} You are still signed in here.")
 }
 
+/// Where the key a restart is about to give this device waits, apart from the Vault key.
+fn pending_slot(user: &str) -> String {
+    format!("{user}-restart")
+}
+
+/// Whether the server answered and refused: then it made nothing for the key; with no answer it may have.
+pub(crate) fn refused(err: &anyhow::Error) -> bool {
+    err.downcast_ref::<crate::api::ApiError>().is_some_and(|e| e.status != 0 && e.code.is_some())
+}
+
+/// The device the server made for `public`, among the listed ones: by that exact key only.
+pub(crate) fn made_for<'a>(devices: &'a [Value], public: &str) -> Option<&'a str> {
+    devices
+        .iter()
+        .find(|d| d["state"] == "enrolled" && d["publicKey"].as_str() == Some(public))
+        .and_then(|d| d["id"].as_str())
+}
+
+/// A restart whose answer was lost finishes here, with the key this device kept for it.
+async fn recover(ctx: &Ctx) -> Result<bool> {
+    let Some(kept) = load_device(&pending_slot(&ctx.me_id))? else { return Ok(false) };
+    let public = B64.encode(X25519HkdfSha256::sk_to_pk(&kept.key).to_bytes());
+    let devices = ctx.api.vault_devices().await?;
+    let Some(id) = made_for(&devices, &public).map(String::from) else { return Ok(false) };
+    forget_device(&ctx.me_id)?;
+    save_device(&ctx.me_id, &Device { id, key: kept.key })?;
+    forget_device(&pending_slot(&ctx.me_id))?;
+    Ok(true)
+}
+
 async fn announced(api: &Api) -> bool {
     api.call(Method::GET, "/mexerica-vault/capabilities", &[], None)
         .await
@@ -111,6 +140,10 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
     if !announced(&ctx.api).await {
         bail!("This server does not offer starting the Vault again.");
     }
+    if recover(ctx).await? {
+        println!("Your earlier restart finished: this device is in your new Vault.");
+        return Ok(());
+    }
     if !std::io::stdin().is_terminal() {
         bail!("Start your Vault again from a terminal.");
     }
@@ -128,8 +161,11 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
     let challenge =
         started["challengeId"].as_str().ok_or_else(|| anyhow!("the server sent an unexpected challenge"))?.to_string();
     if let Some(url) = started["browserUrl"].as_str() {
-        eprintln!("Opening your browser to sign in again: {}", clean(url));
-        let _ = open::that(url);
+        // The link carries a one-time start for this sign-in: it opens in the browser, never printed.
+        if open::that(url).is_err() {
+            bail!("Could not open your browser. Run this where a browser can open, or use --method password.");
+        }
+        eprintln!("Your browser opened to sign in again.");
     }
     let mut left = steps(&started);
     let mut receipt = None;
@@ -145,7 +181,7 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
             .await?;
         }
         let mut body = json!({ "challengeId": challenge });
-        let typed = read_line(prompt(&step), step == "password")?;
+        let typed = read_line(prompt(&step), step != "social")?;
         if let Some(field) = answer_field(&step) {
             body[field] = json!(typed);
         }
@@ -155,7 +191,10 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
     }
     let Some(receipt) = receipt else { bail!("Not confirmed. Run `mexerica vault restart` to try again.") };
     let (key, public) = X25519HkdfSha256::gen_keypair();
-    let done = api
+    let slot = pending_slot(&ctx.me_id);
+    // Kept apart first: a lost answer is found again by this key, and the current one stays.
+    save_device(&slot, &Device { id: "pending".into(), key: key.clone() })?;
+    let sent = api
         .call(
             Method::POST,
             "/vault/restart",
@@ -166,11 +205,24 @@ pub async fn restart(ctx: &Ctx, method: &str, keep_other_sessions: bool, yes: bo
                 "endOtherSessions": !keep_other_sessions,
             })),
         )
-        .await?;
+        .await
+        .map_err(anyhow::Error::from);
+    let done = match sent {
+        Ok(done) => done,
+        Err(err) => {
+            if refused(&err) {
+                forget_device(&slot)?;
+            } else {
+                eprintln!("No answer from Mexerica. Run `mexerica vault restart` again to finish.");
+            }
+            return Err(err);
+        }
+    };
     let id = done["device"]["id"].as_str().ok_or_else(|| anyhow!("Mexerica did not return a device id"))?.to_string();
     // Only now: the server holds the new device, and the earlier one is retired.
     forget_device(&ctx.me_id)?;
     save_device(&ctx.me_id, &Device { id, key })?;
+    forget_device(&slot)?;
     if ctx.json {
         ctx.print_json(&done);
     } else {
@@ -229,6 +281,30 @@ mod tests {
         assert_eq!(refusal["code"], "vault_restart_box_reader");
         assert!(c["errors"].as_array().unwrap().iter().any(|e| e == "vault_restart_box_reader"));
         assert!(refusal["message"].as_str().unwrap().contains("Box"));
+    }
+
+    #[test]
+    fn a_lost_answer_is_found_again_by_the_exact_key_only() {
+        let devices = vec![
+            json!({ "id": "a", "publicKey": "a2V5LWE=", "state": "enrolled" }),
+            json!({ "id": "p", "publicKey": "a2V5LXA=", "state": "pending" }),
+            json!({ "id": "b", "publicKey": "a2V5LWI=", "state": "enrolled" }),
+        ];
+        assert_eq!(made_for(&devices, "a2V5LWI="), Some("b"));
+        assert_eq!(made_for(&devices, "a2V5LXA="), None);
+        assert_eq!(made_for(&devices, "bm9uZQ=="), None);
+        assert_eq!(pending_slot("u1"), "u1-restart");
+    }
+
+    #[test]
+    fn only_an_answered_refusal_drops_the_kept_key() {
+        let api = |status: u16, code: Option<&str>| {
+            anyhow::Error::from(crate::api::ApiError { status, code: code.map(String::from), message: "x".into() })
+        };
+        assert!(refused(&api(409, Some("vault_restart_box_reader"))));
+        assert!(!refused(&api(0, None)));
+        assert!(!refused(&api(502, None)));
+        assert!(!refused(&anyhow!("timed out")));
     }
 
     #[test]

@@ -6,7 +6,10 @@
 import os from 'node:os'
 
 import { call } from '../atlas/client.ts'
+import { atlasErrorInfo } from '../atlas/error.ts'
 import { openExternal } from '../main/open-external.ts'
+
+import { pendingKey } from './vault-restart-pending.ts'
 import { generateDeviceKey } from '../vault/crypto.ts'
 import { fail, forgetDevice, saveDevice } from '../vault/vault.ts'
 
@@ -22,6 +25,7 @@ import type {
 type Challenge = { challengeId: string; steps: RestartStep[]; browserUrl?: string }
 type Answered = { steps: RestartStep[]; receipt?: string }
 type Restarted = { generation: number; device: { id: string }; sessionsEnded: number }
+type Listed = { id: string; publicKey: string; state: string }
 
 export type RestartDeps = {
   call: typeof call
@@ -30,6 +34,7 @@ export type RestartDeps = {
   newKey: typeof generateDeviceKey
   forget: typeof forgetDevice
   save: typeof saveDevice
+  pending: typeof pendingKey
 }
 
 const live: RestartDeps = {
@@ -39,6 +44,7 @@ const live: RestartDeps = {
   newKey: generateDeviceKey,
   forget: forgetDevice,
   save: saveDevice,
+  pending: pendingKey,
 }
 
 export function vaultRestart(deps: Partial<RestartDeps> = {}) {
@@ -108,23 +114,47 @@ export function vaultRestart(deps: Partial<RestartDeps> = {}) {
 
       if (!receipt) throw fail('Finish confirming who you are first.')
       const key = d.newKey()
-      const done = await d.call<Restarted>(
-        'POST',
-        '/vault/restart',
-        {
-          receipt,
-          device: { name: d.name(), publicKey: key.publicKey.toString('base64') },
-          endOtherSessions,
-        },
-        { retry: false },
-      )
+      const privateKey = key.privateKey.toString('base64')
+      const publicKey = key.publicKey.toString('base64')
 
+      // Kept apart first: a lost answer is found again by this key, and the current one stays.
+      await d.pending.save({ privateKey, publicKey })
+      let done: Restarted
+
+      try {
+        done = await d.call<Restarted>(
+          'POST',
+          '/vault/restart',
+          { receipt, device: { name: d.name(), publicKey }, endOtherSessions },
+          { retry: false },
+        )
+      } catch (err) {
+        // The server said no: nothing was made for that key. With no answer it may have been.
+        if (atlasErrorInfo(err).code) await d.pending.clear()
+        throw err
+      }
       pending = null
       // Only now: the server holds the new device, and the earlier one is retired.
       await d.forget()
-      await d.save({ deviceId: done.device.id, privateKey: key.privateKey.toString('base64') })
+      await d.save({ deviceId: done.device.id, privateKey })
+      await d.pending.clear()
 
       return { generation: done.generation, sessionsEnded: done.sessionsEnded }
+    },
+    /** A restart whose answer was lost: the device the server made for the kept key, found by it. */
+    async recover(): Promise<boolean> {
+      const kept = await d.pending.load()
+
+      if (!kept || !(await available())) return false
+      const { devices } = await d.call<{ devices: Listed[] }>('GET', '/vault/devices')
+      const made = devices.find((x) => x.state === 'enrolled' && x.publicKey === kept.publicKey)
+
+      if (!made) return false
+      await d.forget()
+      await d.save({ deviceId: made.id, privateKey: kept.privateKey })
+      await d.pending.clear()
+
+      return true
     },
     cancel() {
       pending = null
@@ -141,6 +171,7 @@ export function vaultRestartChannels(restart = vaultRestart()) {
     'vaultRestart:emailCode': () => restart.emailCode(),
     'vaultRestart:finish': (_e: unknown, endOtherSessions: boolean) =>
       restart.finish(endOtherSessions),
+    'vaultRestart:recover': () => restart.recover(),
     'vaultRestart:cancel': () => restart.cancel(),
   }
 }

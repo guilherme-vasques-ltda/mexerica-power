@@ -53,6 +53,7 @@ Object.assign(dom, {
 
       return { generation: 1, sessionsEnded: 2 }
     },
+    vaultRestartRecover: async () => false,
     vaultRestartCancel: async () => {
       calls.push(['cancel'])
     },

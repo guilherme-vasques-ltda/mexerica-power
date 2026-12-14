@@ -56,7 +56,13 @@ export function VaultRestart({ userId }: { userId: string }) {
   const queryClient = useQueryClient()
   const available = useQuery({
     queryKey: [...queryKeys.vault(userId), 'restart-available'],
-    queryFn: () => window.api.vaultRestartAvailable(),
+    queryFn: async () => {
+      // A restart whose answer was lost finishes here, with the key this computer kept for it.
+      if (await window.api.vaultRestartRecover())
+        void queryClient.invalidateQueries({ queryKey: queryKeys.vault(userId) })
+
+      return window.api.vaultRestartAvailable()
+    },
   })
   const [stage, setStage] = useState<Stage>({ at: 'offer' })
   const [understood, setUnderstood] = useState(false)
@@ -111,17 +117,11 @@ export function VaultRestart({ userId }: { userId: string }) {
           <li>{t('Nothing comes back on its own: you share again what you need.')}</li>
         </ul>
         <label className="flex items-center gap-2 text-[12.5px] text-main">
-          <Checkbox
-            checked={endOthers}
-            onCheckedChange={(checked) => setEndOthers(checked)}
-          />
+          <Checkbox checked={endOthers} onCheckedChange={(checked) => setEndOthers(checked)} />
           {t('Sign out every other session of this account')}
         </label>
         <label className="flex items-center gap-2 text-[12.5px] text-main">
-          <Checkbox
-            checked={understood}
-            onCheckedChange={(checked) => setUnderstood(checked)}
-          />
+          <Checkbox checked={understood} onCheckedChange={(checked) => setUnderstood(checked)} />
           {t('I understand that my earlier items will not open again')}
         </label>
         <div className="flex gap-2 pt-1">

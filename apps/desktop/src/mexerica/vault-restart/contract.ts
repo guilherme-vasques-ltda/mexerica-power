@@ -21,5 +21,7 @@ export type VaultRestartWindowApi = {
   vaultRestartEmailCode(): Promise<void>
   /** Starts the Vault again with a key made here, kept only once the server answered. */
   vaultRestartFinish(endOtherSessions: boolean): Promise<RestartDone>
+  /** Finishes a restart whose answer was lost, when the server holds a device for the kept key. */
+  vaultRestartRecover(): Promise<boolean>
   vaultRestartCancel(): Promise<void>
 }

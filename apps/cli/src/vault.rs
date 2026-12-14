@@ -53,7 +53,7 @@ fn device_file(user: &str) -> Result<std::path::PathBuf> {
     config::checked_path(&config::session_path().with_file_name(format!("vault-{user}.json")))
 }
 
-fn load_device(user: &str) -> Result<Option<Device>> {
+pub(crate) fn load_device(user: &str) -> Result<Option<Device>> {
     let text = if secret::enabled() {
         secret::imp::get(&SERVICE, user)?
     } else {

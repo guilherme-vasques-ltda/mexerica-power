@@ -11,5 +11,6 @@ export const vaultRestartPreloadApi: VaultRestartWindowApi = {
   vaultRestartEmailCode: () => ipcRenderer.invoke('vaultRestart:emailCode'),
   vaultRestartFinish: (endOtherSessions) =>
     ipcRenderer.invoke('vaultRestart:finish', endOtherSessions),
+  vaultRestartRecover: () => ipcRenderer.invoke('vaultRestart:recover'),
   vaultRestartCancel: () => ipcRenderer.invoke('vaultRestart:cancel'),
 }

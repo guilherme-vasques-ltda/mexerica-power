@@ -31,10 +31,12 @@ type Call = [string, string, unknown?]
 function server(routes: Record<string, unknown[]>, capabilities: object = contract.capability) {
   const calls: Call[] = []
   const log: string[] = []
+  const kept: { key: { privateKey: string; publicKey: string } | null } = { key: null }
 
   return {
     calls,
     log,
+    kept,
     deps: {
       call: (async (method: string, path: string, body?: unknown) => {
         calls.push([method, path, body])
@@ -54,6 +56,17 @@ function server(routes: Record<string, unknown[]>, capabilities: object = contra
       },
       save: async (device: { deviceId: string; privateKey: string }) => {
         log.push(`save ${device.deviceId}`)
+      },
+      pending: {
+        load: async () => kept.key,
+        save: async (key: { privateKey: string; publicKey: string }) => {
+          kept.key = key
+          log.push('pending')
+        },
+        clear: async () => {
+          kept.key = null
+          log.push('clear')
+        },
       },
     },
   }
@@ -83,7 +96,13 @@ test('a password: the steps, the receipt kept here, then the key replaced once t
   assert.deepEqual(await restart.answer({ mfaCode: '123456' }), { steps: [], done: true })
   assert.deepEqual(s.log, [])
   assert.deepEqual(await restart.finish(true), { generation: 1, sessionsEnded: 2 })
-  assert.deepEqual(s.log, ['forget', `save ${(ex.restart.device as { id: string }).id}`])
+  assert.deepEqual(s.log, [
+    'pending',
+    'forget',
+    `save ${(ex.restart.device as { id: string }).id}`,
+    'clear',
+  ])
+  assert.equal(s.kept.key, null)
   const [, , body] = s.calls.find(([, path]) => path === '/vault/restart')!
 
   assert.deepEqual(body, {
@@ -131,7 +150,7 @@ test('a refusal keeps the old key, and nothing finishes without a receipt', asyn
   await assert.rejects(restart.finish(true))
   await restart.answer({ password: 'fictional' })
   await assert.rejects(restart.finish(false), refused)
-  assert.deepEqual(s.log, [])
+  assert.deepEqual(s.log, ['pending', 'clear'])
   await assert.rejects(restart.finish(false))
   assert.ok(contract.errors.includes('vault_restart_challenge_invalid'))
 })
@@ -177,5 +196,45 @@ test('refused again at the end, the old key stays and the receipt is kept for no
   await restart.start('password')
   await restart.answer({ password: 'fictional' })
   await assert.rejects(restart.finish(true), refused)
+  // Refused: the kept key goes, the current one was never touched.
+  assert.deepEqual(s.log, ['pending', 'clear'])
+})
+
+test('a lost answer keeps the new key apart, and the device the server made is found again by it', async () => {
+  const s = server({
+    'POST /vault/restart/challenge': [ex.challengePassword],
+    'POST /vault/restart/challenge/answer': [ex.answerDone],
+    'POST /vault/restart': [new Error('fetch failed')],
+    'GET /vault/devices': [
+      { devices: [{ id: 'other', publicKey: 'b3RoZXI=', state: 'enrolled' }] },
+      {
+        devices: [
+          { id: 'other', publicKey: 'b3RoZXI=', state: 'enrolled' },
+          { id: 'made', publicKey: Buffer.alloc(32, 9).toString('base64'), state: 'enrolled' },
+        ],
+      },
+    ],
+  })
+  const restart = vaultRestart(s.deps)
+
+  await restart.start('password')
+  await restart.answer({ password: 'fictional' })
+  await assert.rejects(restart.finish(true))
+  // No answer: the current key is untouched, the new one waits apart.
+  assert.deepEqual(s.log, ['pending'])
+  assert.equal(s.kept.key?.publicKey, Buffer.alloc(32, 9).toString('base64'))
+  // A server without the device for it changes nothing; one with it finishes the restart.
+  assert.equal(await restart.recover(), false)
+  assert.deepEqual(s.log, ['pending'])
+  assert.equal(await restart.recover(), true)
+  assert.deepEqual(s.log, ['pending', 'forget', 'save made', 'clear'])
+  assert.equal(await restart.recover(), false)
+})
+
+test('nothing is recovered from a server that does not offer the restart', async () => {
+  const s = server({}, {})
+
+  s.kept.key = { privateKey: 'cA==', publicKey: 'cQ==' }
+  assert.equal(await vaultRestart(s.deps).recover(), false)
   assert.deepEqual(s.log, [])
 })
