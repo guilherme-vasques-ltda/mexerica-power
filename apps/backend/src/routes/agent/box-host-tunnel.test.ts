@@ -3,6 +3,7 @@ import { expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 import { websocket } from 'hono/bun'
 
+import { config } from '@/config'
 import { DEVICE_CREDENTIAL_PREFIX, hashDeviceSecret } from '@/lib/agent/devices/join-tokens'
 import { localRuntimeId, localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -25,6 +26,8 @@ import {
   engineBoxTunnel,
   resolveEngineTransport,
 } from '@/mexerica/engine/box-tunnel'
+import { engineReport } from '@/mexerica/engine/report'
+import { useEnabledEngine } from '@/mexerica/engine/test-enabled'
 
 import { requireAuthOrDeviceCredential } from './router'
 import { createDeviceRuntimeRoutes } from './routes-device-runtime'
@@ -32,6 +35,8 @@ import { createDeviceRuntimeRoutes } from './routes-device-runtime'
 import type { AgentAuthVariables } from './router'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { LocalRuntimeCatalogDeps } from '@/lib/claude-code-preview/local-runtime-catalog'
+
+useEnabledEngine()
 
 const identity = {
   computer: { userId: 'transport-owner', deviceId: 'box-device' },
@@ -53,6 +58,12 @@ const reported = {
     ],
   },
 }
+
+test('an isolated Box report cannot turn the server gate on', () => {
+  expect(engineReport.safeParse(reported.mexericaEngine).success).toBe(true)
+  config.mexericaEngineEnabled = false
+  expect(engineReport.safeParse(reported.mexericaEngine).success).toBe(false)
+})
 
 function boxDevice(): AgentDevice {
   return {
