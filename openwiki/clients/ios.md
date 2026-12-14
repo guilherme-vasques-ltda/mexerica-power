@@ -182,8 +182,8 @@ the choice and lets the person change it. Desktop follows the same rule.
 
 The account page opens the Vault. New keys, including those for secrets
 saved through a chat card, go only to devices confirmed on this iPhone.
-Removing a device clears local trust; repeat the removal on other devices
-that confirmed it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
+The iPhone forgets a device removed elsewhere after receiving a complete
+list without it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The iPhone Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
 using the shared Desktop format. `EntryAPI` uses an ephemeral session to

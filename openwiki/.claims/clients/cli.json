@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5e48e531e2d915894708e1b37a2208486fab02856d93476368f7b38f409cbdbc",
+  "pageVersion": "sha256:a650336ce47c8757ba6630096070737d561a54fdd5dda2cf63074d38232acd3b",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -114,11 +114,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:347617a3dd2f4e44db732793aaeaaf32b985ab3ed50a6e6883e65acca0bca2b0"
+          "version": "repo-file-v1:sha256:9687bca5fb392cf084eba22eb3d8e4b36a53836da7458df7ab03a7caeb5443f0"
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:688f05336f618065963044afcace8300b0a2bbd0e0ce1772d209e0236719a170"
+          "version": "repo-file-v1:sha256:a91a119e65fc7bef314bcde110faf00e9ab0fe12e7ce4c32b29d9dd01e3a79c5"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",

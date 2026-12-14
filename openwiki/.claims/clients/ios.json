@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:283729b7bafdbd4ae7ff26babb979fd4bcb8aeccce28d7f1f3ea63f2205e7fd5",
+  "pageVersion": "sha256:b7166353964c843a8a84eaeaeb04c534b1b000ea990d5e5c9aeedcd9b3a5ca40",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -110,7 +110,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift",
-          "version": "repo-file-v1:sha256:2249fd0a8af332972c4d3a7f53cf1917915209d30b03432d29e110e8027b34fc"
+          "version": "repo-file-v1:sha256:57455a4162b3ccb901b42a9de43e2d1d02776c3d8541bb8d2c85efc7d899e85a"
         }
       ]
     },
@@ -214,11 +214,11 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",
-          "version": "repo-file-v1:sha256:18cc7a1277be4d450bae4170a4293cbefc4630fe7b55a24faf5b7bda9d89c693"
+          "version": "repo-file-v1:sha256:31d4959700d401ddb883d9818fabb0148ba436984b2d2c4d141ac96149b3ac53"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
+          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
         }
       ]
     },
