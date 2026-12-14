@@ -69,4 +69,14 @@
     <string name="mexerica_live_gemini_needed">Gemini で通話するには Google の規約に同意してください。</string>
     <string name="mexerica_live_gemini_read">Google の規約を読む</string>
     <string name="mexerica_live_gemini_changed">規約が変更されました。同意する前にもう一度お読みください。</string>
+    <string name="mexerica_live_bot_title">BotをGemini通話に参加させますか？</string>
+    <string name="mexerica_live_bot_change">設定 &gt; 音声で変更できます。</string>
+    <string name="mexerica_live_bot_allow_call">許可して発信</string>
+    <string name="mexerica_live_bot_not_now">後で</string>
+    <string name="mexerica_live_bot_card_title">Gemini通話でのBot</string>
+    <string name="mexerica_live_bot_allowed">許可済みです。</string>
+    <string name="mexerica_live_bot_not_allowed">未許可：Gemini通話は会話のみです。</string>
+    <string name="mexerica_live_bot_allow">許可</string>
+    <string name="mexerica_live_bot_stop">許可を取り消す</string>
+    <string name="mexerica_live_bot_save_failed">選択を保存できませんでした</string>
 </resources>

@@ -69,4 +69,14 @@
     <string name="mexerica_live_gemini_needed">请接受 Google 条款以使用 Gemini 通话。</string>
     <string name="mexerica_live_gemini_read">阅读 Google 条款</string>
     <string name="mexerica_live_gemini_changed">这些条款已更改。接受前请重新阅读。</string>
+    <string name="mexerica_live_bot_title">让您的 Bot 参与 Gemini 通话吗？</string>
+    <string name="mexerica_live_bot_change">您可以在“设置 &gt; 语音”中更改。</string>
+    <string name="mexerica_live_bot_allow_call">允许并通话</string>
+    <string name="mexerica_live_bot_not_now">以后再说</string>
+    <string name="mexerica_live_bot_card_title">Gemini 通话中的 Bot</string>
+    <string name="mexerica_live_bot_allowed">您已允许。</string>
+    <string name="mexerica_live_bot_not_allowed">未允许：Gemini 通话只进行交谈。</string>
+    <string name="mexerica_live_bot_allow">允许</string>
+    <string name="mexerica_live_bot_stop">停止允许</string>
+    <string name="mexerica_live_bot_save_failed">无法保存您的选择</string>
 </resources>

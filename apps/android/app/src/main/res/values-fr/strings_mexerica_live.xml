@@ -69,4 +69,14 @@
     <string name="mexerica_live_gemini_needed">Acceptez les conditions de Google pour appeler avec Gemini.</string>
     <string name="mexerica_live_gemini_read">Lire les conditions de Google</string>
     <string name="mexerica_live_gemini_changed">Ces conditions ont changé. Relisez-les avant d\'accepter.</string>
+    <string name="mexerica_live_bot_title">Laisser votre Bot participer aux appels Gemini ?</string>
+    <string name="mexerica_live_bot_change">Vous pouvez changer cela dans Réglages &gt; Voix.</string>
+    <string name="mexerica_live_bot_allow_call">Autoriser et appeler</string>
+    <string name="mexerica_live_bot_not_now">Plus tard</string>
+    <string name="mexerica_live_bot_card_title">Votre Bot dans les appels Gemini</string>
+    <string name="mexerica_live_bot_allowed">Vous l’avez autorisé.</string>
+    <string name="mexerica_live_bot_not_allowed">Non autorisé : les appels Gemini se limitent à discuter.</string>
+    <string name="mexerica_live_bot_allow">Autoriser</string>
+    <string name="mexerica_live_bot_stop">Ne plus autoriser</string>
+    <string name="mexerica_live_bot_save_failed">Impossible d’enregistrer votre choix</string>
 </resources>
