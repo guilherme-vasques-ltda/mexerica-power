@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">Votre Coffre a été recommencé récemment. Réessayez demain.</string>
     <string name="vault_restart_error_conflict">Votre Coffre a changé. Réessayez.</string>
     <string name="vault_restart_error_restarted">Votre Coffre a été recommencé sur un autre appareil. Cet appareil n’en fait plus partie.</string>
+    <string name="vault_restart_error_box_reader">Le Coffre n’a pas été recommencé. Un élément ne s’ouvre que sur la Box. Gardez-en une copie sur un appareil personnel et vérifiez que vous pouvez l’ouvrir avant de réessayer.</string>
 </resources>

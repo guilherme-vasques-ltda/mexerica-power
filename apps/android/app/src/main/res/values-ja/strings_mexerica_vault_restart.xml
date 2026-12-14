@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">ボールトは最近やり直されました。明日もう一度お試しください。</string>
     <string name="vault_restart_error_conflict">ボールトが変更されました。もう一度お試しください。</string>
     <string name="vault_restart_error_restarted">ボールトは別のデバイスでやり直されました。このデバイスはもう含まれていません。</string>
+    <string name="vault_restart_error_box_reader">やり直しは行われませんでした。Box でしか開けない項目があります。個人のデバイスにコピーを保存し、開けることを確認してからもう一度お試しください。</string>
 </resources>

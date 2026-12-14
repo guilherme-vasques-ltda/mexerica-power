@@ -97,6 +97,7 @@ object ServerErrorText {
         "vault_restart_email_unavailable" -> R.string.vault_restart_error_email_unavailable
         "vault_restart_limit" -> R.string.vault_restart_error_limit
         "vault_restart_conflict" -> R.string.vault_restart_error_conflict
+        "vault_restart_box_reader" -> R.string.vault_restart_error_box_reader
         "vault_restarted" -> R.string.vault_restart_error_restarted
         else -> null
     }

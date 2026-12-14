@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">Seu Cofre foi recomeçado há pouco. Tente amanhã.</string>
     <string name="vault_restart_error_conflict">Seu Cofre mudou. Tente de novo.</string>
     <string name="vault_restart_error_restarted">Seu Cofre foi recomeçado em outro aparelho. Este aparelho não faz mais parte dele.</string>
+    <string name="vault_restart_error_box_reader">O recomeço não foi feito. Há um item que só abre no Box. Guarde uma cópia em um aparelho pessoal e confirme que consegue abri-la antes de tentar de novo.</string>
 </resources>

@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">你的保险库最近已重新开始，请明天再试。</string>
     <string name="vault_restart_error_conflict">你的保险库已更改，请重试。</string>
     <string name="vault_restart_error_restarted">你的保险库已在另一台设备上重新开始，此设备已不在其中。</string>
+    <string name="vault_restart_error_box_reader">未重新开始。有一个条目只能在 Box 上打开。请在个人设备上保留一份副本，并确认能打开后再试。</string>
 </resources>

@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">Vault Anda baru saja dimulai ulang. Coba besok.</string>
     <string name="vault_restart_error_conflict">Vault Anda berubah. Coba lagi.</string>
     <string name="vault_restart_error_restarted">Vault Anda dimulai ulang di perangkat lain. Perangkat ini tidak lagi ada di dalamnya.</string>
+    <string name="vault_restart_error_box_reader">Mulai ulang tidak dilakukan. Ada item yang hanya bisa dibuka di Box. Simpan salinannya di perangkat pribadi dan pastikan Anda bisa membukanya sebelum mencoba lagi.</string>
 </resources>

@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">Tu Bóveda se reinició hace poco. Inténtalo mañana.</string>
     <string name="vault_restart_error_conflict">Tu Bóveda cambió. Inténtalo de nuevo.</string>
     <string name="vault_restart_error_restarted">Tu Bóveda se reinició en otro dispositivo. Este dispositivo ya no forma parte de ella.</string>
+    <string name="vault_restart_error_box_reader">No se hizo el reinicio. Hay un elemento que solo se abre en el Box. Guarda una copia en un dispositivo personal y comprueba que puedes abrirla antes de volver a intentarlo.</string>
 </resources>

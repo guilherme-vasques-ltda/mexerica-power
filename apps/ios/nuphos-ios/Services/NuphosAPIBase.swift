@@ -136,12 +136,22 @@ enum ServerErrorCopy {
         case "vault_proof_limit": key = "Too many attempts; try again in a few minutes"
         case "vault_last_enrolled": key = "This is the last device in your Vault; it stays"
         case "vault_session_required": key = "Sign in on this device to do this"
+        // Mexerica: starting the Vault again (MEP-731, MEP-733).
+        case "vault_restart_method": key = "This account does not sign in this way."
+        case "vault_restart_attempts": key = "Too many attempts. Try again in an hour."
+        case "vault_restart_challenge_invalid": key = "Start confirming who you are again."
+        case "vault_restart_proof_invalid": key = "Confirm who you are again to start your Vault again."
+        case "vault_restart_not_fresh": key = "Sign in again at the provider with your password."
+        case "vault_restart_identity": key = "We could not confirm it is you."
+        case "vault_restart_code_sent": key = "There is no code to send for this step."
+        case "vault_restart_email_unavailable": key = "This cannot be confirmed here right now. Contact support."
+        case "vault_restart_limit": key = "Your Vault was started again recently. Try tomorrow."
+        case "vault_restart_conflict": key = "Your Vault changed. Try again."
+        case "vault_restart_box_reader": key = "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again."
+        case "vault_restarted": key = "Your Vault was started again on another device. This device is no longer in it."
         // No "forbidden": its messages vary (not a member, required roles) and
         // the server already localizes both shapes; the server message wins.
-        default:
-            // Mexerica: starting the Vault again (MEP-731).
-            guard let restart = VaultRestartCopy.key(for: code) else { return nil }
-            key = restart
+        default: return nil
         }
 
         return localized(key)

@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">你的保險庫最近已重新開始，請明天再試。</string>
     <string name="vault_restart_error_conflict">你的保險庫已變更，請重試。</string>
     <string name="vault_restart_error_restarted">你的保險庫已在另一台裝置上重新開始，此裝置已不在其中。</string>
+    <string name="vault_restart_error_box_reader">未重新開始。有一個項目只能在 Box 上開啟。請在個人裝置上保留一份副本，並確認能開啟後再試。</string>
 </resources>

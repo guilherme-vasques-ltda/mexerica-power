@@ -292,6 +292,50 @@ class VaultRestartTest {
         assertEquals(listOf("forget", "keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys.last()} true"), keys.events)
     }
 
+    /** The server's refusal while an item opens only on a Box (MEP-733), as the contract shows it. */
+    private fun boxReader(): NuphosApi.Failure.Http {
+        val refused = examples.getValue("refusedBoxReader").jsonObject
+        val error = refused.getValue("error").jsonObject
+        assertEquals(setOf("code", "message"), error.keys)
+        return NuphosApi.Failure.Http(refused.getValue("status").jsonPrimitive.content.toInt(),
+            error.getValue("message").jsonPrimitive.content, error.getValue("code").jsonPrimitive.content)
+    }
+
+    private val boxReaderText = "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again."
+
+    @Test fun `an item only a Box opens refuses the challenge, and nothing changes`() = runTest {
+        val keys = Keys()
+        val server = Server(challengeError = boxReader())
+        val flow = flow(server, keys)
+        flow.accept()
+        val error = assertThrows(NuphosApi.Failure.Http::class.java) { runBlocking { flow.choose("password") } }
+        assertEquals(409, error.code)
+        assertEquals(boxReaderText, error.message)
+        assertEquals(Stage.Method, flow.stage)
+        assertEquals(listOf("challenge password"), server.calls)
+        assertEquals(emptyList<String>(), keys.events)
+    }
+
+    @Test fun `an item only a Box opens refuses the restart at the end, and nothing changes`() = runTest {
+        val keys = Keys()
+        val server = Server(restartError = boxReader())
+        val flow = flow(server, keys)
+        flow.accept(); flow.choose("password"); flow.answer(password = "p")
+        val ready = flow.stage
+        val error = assertThrows(NuphosApi.Failure.Http::class.java) { runBlocking { flow.finish() } }
+        assertEquals(boxReaderText, error.message)
+        assertEquals(ready, flow.stage)
+        assertEquals(emptyList<String>(), keys.events)
+        assertEquals(listOf("challenge password", "answer password=p", "restart Pixel (Android) true"), server.calls)
+        val seen = mutableListOf<String>()
+        val refused = examples.getValue("refusedBoxReader").jsonObject
+        val viaHttp = assertThrows(NuphosApi.Failure.Http::class.java) { runBlocking {
+            api(mapOf("/vault/restart" to (409 to refused.toString())), seen).restart("r", "Pixel", "k", true)
+        } }
+        assertEquals("vault_restart_box_reader", viaHttp.errorCode)
+        assertEquals(boxReaderText, viaHttp.message)
+    }
+
     @Test fun `every language has the new texts`() {
         val keys = Regex("""name="(vault_restart_\w+)"""").findAll(File("src/main/res/values/strings_mexerica_vault_restart.xml").readText()).map { it.groupValues[1] }.toList()
         assertTrue(keys.size > 40)

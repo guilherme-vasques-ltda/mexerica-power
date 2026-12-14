@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">Your Vault was started again recently. Try tomorrow.</string>
     <string name="vault_restart_error_conflict">Your Vault changed. Try again.</string>
     <string name="vault_restart_error_restarted">Your Vault was started again on another device. This device is no longer in it.</string>
+    <string name="vault_restart_error_box_reader">The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again.</string>
 </resources>

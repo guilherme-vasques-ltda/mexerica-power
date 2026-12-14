@@ -42,9 +42,9 @@ import Testing
 
     @Test static func everyRestartErrorIsSaidByItsCode() throws {
         let codes = try #require(try contract()["errors"] as? [String]).filter { $0.hasPrefix("vault_restart") }
-        #expect(codes.count == 11)
+        #expect(codes.count == 12)
         for code in codes {
-            #expect(VaultRestartCopy.key(for: code) != nil, "\(code)")
+            #expect(ServerErrorCopy.text(for: code) != nil, "\(code)")
             #expect(NuphosAPI.Failure.http(400, message: "server words", serverCode: code).errorDescription != "server words", "\(code)")
         }
         #expect(NuphosAPI.Failure.http(400, message: "x", serverCode: "vault_restart_method").errorDescription == "This account does not sign in this way.")
@@ -270,6 +270,55 @@ import Testing
         try flow.keep()
         #expect(flow.stage == .done(generation: 1, sessionsEnded: 2))
         #expect(keys.events == ["forget", "keep \(deviceId) \(server.keys.last ?? "")"])
+    }
+
+    /// The server's refusal while an item opens only on a Box (MEP-733), as the contract shows it.
+    nonisolated private static func boxReader() throws -> NuphosAPI.Failure {
+        let examples = try #require(try contract()["examples"] as? [String: Any])
+        let refused = try #require(examples["refusedBoxReader"] as? [String: Any])
+        let error = try #require(refused["error"] as? [String: String])
+        #expect(Set(error.keys) == ["code", "message"])
+        return .http(try #require(refused["status"] as? Int), message: error["message"], serverCode: error["code"])
+    }
+
+    private static let boxReaderText =
+        "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again."
+
+    @Test static func anItemOnlyABoxOpensRefusesTheChallengeAndNothingChanges() async throws {
+        let keys = Keys()
+        let server = Server()
+        server.challengeError = try boxReader()
+        let flow = VaultRestartFlow(routes: server, keys: keys, deviceName: "iPhone")
+        flow.accept()
+        do {
+            try await flow.choose("password")
+            Issue.record("not refused")
+        } catch {
+            #expect(error.localizedDescription == boxReaderText)
+        }
+        #expect(flow.stage == .method)
+        #expect(server.calls == ["challenge password"])
+        #expect(keys.events.isEmpty)
+    }
+
+    @Test static func anItemOnlyABoxOpensRefusesTheRestartAtTheEndAndNothingChanges() async throws {
+        let keys = Keys()
+        let server = Server()
+        server.restartError = try boxReader()
+        let flow = VaultRestartFlow(routes: server, keys: keys, deviceName: "iPhone")
+        flow.accept()
+        try await flow.choose("password")
+        try await flow.answer(password: "p")
+        let ready = flow.stage
+        do {
+            try await flow.finish()
+            Issue.record("not refused")
+        } catch {
+            #expect(error.localizedDescription == boxReaderText)
+        }
+        #expect(flow.stage == ready)
+        #expect(keys.events.isEmpty)
+        #expect(server.calls == ["challenge password", "answer password=p", "restart iPhone true"])
     }
 
     @Test static func forgettingTheOldTrust() throws {

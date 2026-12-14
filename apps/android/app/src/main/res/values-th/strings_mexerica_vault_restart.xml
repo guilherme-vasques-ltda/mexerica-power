@@ -49,4 +49,5 @@
     <string name="vault_restart_error_limit">ห้องนิรภัยเพิ่งถูกเริ่มใหม่ ลองอีกครั้งพรุ่งนี้</string>
     <string name="vault_restart_error_conflict">ห้องนิรภัยของคุณเปลี่ยนไป ลองอีกครั้ง</string>
     <string name="vault_restart_error_restarted">ห้องนิรภัยของคุณถูกเริ่มใหม่บนอุปกรณ์อื่น อุปกรณ์นี้ไม่อยู่ในนั้นอีกต่อไป</string>
+    <string name="vault_restart_error_box_reader">ยังไม่ได้เริ่มใหม่ มีรายการที่เปิดได้เฉพาะบน Box เก็บสำเนาไว้บนอุปกรณ์ส่วนตัวและตรวจว่าเปิดได้ก่อนลองอีกครั้ง</string>
 </resources>

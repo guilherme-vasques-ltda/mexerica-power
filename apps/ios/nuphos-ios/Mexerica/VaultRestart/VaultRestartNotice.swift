@@ -53,23 +53,3 @@ enum VaultRestartNotice {
         at.formatted(date: .abbreviated, time: .shortened)
     }
 }
-
-/// The `vault_restart_*` error codes in the app's language (`ServerErrorCopy`, MEP-402).
-enum VaultRestartCopy {
-    static func key(for code: String) -> String.LocalizationValue? {
-        switch code {
-        case "vault_restart_method": "This account does not sign in this way."
-        case "vault_restart_attempts": "Too many attempts. Try again in an hour."
-        case "vault_restart_challenge_invalid": "Start confirming who you are again."
-        case "vault_restart_proof_invalid": "Confirm who you are again to start your Vault again."
-        case "vault_restart_not_fresh": "Sign in again at the provider with your password."
-        case "vault_restart_identity": "We could not confirm it is you."
-        case "vault_restart_code_sent": "There is no code to send for this step."
-        case "vault_restart_email_unavailable": "This cannot be confirmed here right now. Contact support."
-        case "vault_restart_limit": "Your Vault was started again recently. Try tomorrow."
-        case "vault_restart_conflict": "Your Vault changed. Try again."
-        case "vault_restarted": "Your Vault was started again on another device. This device is no longer in it."
-        default: nil
-        }
-    }
-}

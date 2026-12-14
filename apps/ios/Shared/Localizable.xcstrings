@@ -25692,6 +25692,65 @@
         }
       }
     },
+    "The restart was not done. An item opens only on a Box. Keep a copy on a personal device and check that you can open it there before trying again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se hizo el reinicio. Hay un elemento que solo se abre en el Box. Guarda una copia en un dispositivo personal y comprueba que puedes abrirla antes de volver a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le Coffre n’a pas été recommencé. Un élément ne s’ouvre que sur la Box. Gardez-en une copie sur un appareil personnel et vérifiez que vous pouvez l’ouvrir avant de réessayer."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulai ulang tidak dilakukan. Ada item yang hanya bisa dibuka di Box. Simpan salinannya di perangkat pribadi dan pastikan Anda bisa membukanya sebelum mencoba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "やり直しは行われませんでした。Box でしか開けない項目があります。個人のデバイスにコピーを保存し、開けることを確認してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시작하지 않았습니다. Box에서만 열리는 항목이 있습니다. 개인 기기에 사본을 보관하고 열 수 있는지 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O recomeço não foi feito. Há um item que só abre no Box. Guarde uma cópia em um aparelho pessoal e confirme que consegue abri-la antes de tentar de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้เริ่มใหม่ มีรายการที่เปิดได้เฉพาะบน Box เก็บสำเนาไว้บนอุปกรณ์ส่วนตัวและตรวจว่าเปิดได้ก่อนลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未重新开始。有一个条目只能在 Box 上打开。请在个人设备上保留一份副本，并确认能打开后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未重新開始。有一個項目只能在 Box 上開啟。請在個人裝置上保留一份副本，並確認能開啟後再試。"
+          }
+        }
+      }
+    },
     "This device could not be confirmed; try again" : {
       "localizations" : {
         "es" : {
