@@ -1,12 +1,15 @@
 package ai.nuphos.android.mexerica.vaultcard
 
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.VaultDevice
 import ai.nuphos.android.data.VaultItemSummary
 import ai.nuphos.android.data.VaultKey
 import ai.nuphos.android.mexerica.privateroom.VaultDeviceRow
 import ai.nuphos.android.mexerica.privateroom.parseLocalRuntimeId
+import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.vault.VaultCrypto
+import ai.nuphos.android.vault.VaultDeviceId
 
 /**
  * Desktop's `vaultSecretModel.ts` (MEP-529): a single secret the agent asks for goes to the person's Vault,
@@ -43,6 +46,19 @@ object VaultSecretModel {
         val runtime = parseLocalRuntimeId(runtimeId) ?: return null
         val linked = enrolled.filter { it.computerUserId == runtime.userId && it.computerDeviceId == runtime.deviceId }
         return linked.singleOrNull()?.let { Target(listOf(it), null, replaces = false) }
+    }
+
+    /**
+     * [target] cut to the devices confirmed on this phone (MEP-658), as the Vault page saves: null when none is,
+     * or when this phone is not in the Vault, so nothing is sealed for a key nobody compared here. A device
+     * of an item left out waits, and gets the value once it is confirmed in the Vault.
+     */
+    fun confirmed(target: Target, me: VaultDeviceId?, trust: VaultTrust, name: String): Target? {
+        me ?: return null
+        val listed = target.devices.map { VaultDevice(it.id, it.name, it.publicKey, it.state) }
+        val ids = trust.confirmedFor(listed, me, "item:$name").map { it.id }.toSet()
+        val devices = target.devices.filter { it.id in ids }
+        return if (devices.isEmpty()) null else target.copy(devices = devices)
     }
 
     /** The value sealed on this phone for [target]'s devices: only ciphertext and wrapped keys leave it. */

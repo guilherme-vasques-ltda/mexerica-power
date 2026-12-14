@@ -39,7 +39,7 @@ function ConnectionDetails({
   const hasActions = actions.length > 0 || Boolean(externalUrl) || Boolean(onDisconnect)
 
   return (
-    <div className="border-t border-line-control/55 bg-state-selected px-4 pb-5 pt-4">
+    <div className="border-t border-line-control/55 bg-surface px-4 pb-5 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[12px] font-medium text-secondary">{t('Connection details')}</h3>
         {hasActions && (
@@ -237,7 +237,7 @@ export function ConnectorInfoPage({
                       }
                     />
                     {connection.details && (
-                      <div className="border-t border-line-control/55 bg-state-selected px-4 py-5">
+                      <div className="border-t border-line-control/55 bg-surface px-4 py-5">
                         {connection.details}
                       </div>
                     )}

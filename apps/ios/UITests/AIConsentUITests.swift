@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A backend that answers with the notice before this build's must not lock the
@@ -10,6 +11,14 @@ final class AIConsentUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Types once the field has the keyboard: a tap right after launch does not always give it (#6561).
+    private func type(_ text: String, into field: XCUIElement) {
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: field)
+        field.tap()
+        if XCTWaiter.wait(for: [focused], timeout: 5) != .completed { field.tap() }
+        field.typeText(text)
+    }
+
     func testAgreeingGoesThroughWhenTheBackendAnswersWithAnOlderNotice() {
         let fixture = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
@@ -20,8 +29,7 @@ final class AIConsentUITests: XCTestCase {
         app.launch()
         let email = app.textFields["login.email"]
         XCTAssertTrue(email.waitForExistence(timeout: 20))
-        email.tap()
-        email.typeText("alex@example.com")
+        type("alex@example.com", into: email)
         app.buttons["login.submit"].tap()
         let code = app.textFields["login.code"]
         XCTAssertTrue(code.waitForExistence(timeout: 10))
@@ -61,8 +69,7 @@ final class AIConsentUITests: XCTestCase {
             let notice = app.staticTexts["Before you use AI agents"]
             _ = email.waitForExistence(timeout: 20)
             if email.exists && !notice.exists {
-                email.tap()
-                email.typeText("alex@example.com")
+                type("alex@example.com", into: email)
                 app.buttons["login.submit"].tap()
                 let code = app.textFields["login.code"]
                 XCTAssertTrue(code.waitForExistence(timeout: 10))

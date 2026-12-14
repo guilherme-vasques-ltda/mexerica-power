@@ -76,6 +76,10 @@ export type BergaRequestDoc = {
   createdAt: Date
   updatedAt: Date
   deadlineAt: Date
+  pausedAt?: Date
+  resumedAt?: Date
+  pauseRevision?: number
+  expiringAt?: Date
   stopRequestedAt?: Date
   delivery?: {
     claimedAt?: Date
@@ -87,6 +91,14 @@ export type BergaRequestDoc = {
 }
 
 export const bergaRequests = () => db().collection<BergaRequestDoc>('mexerica_berga_requests')
+
+export const activeDispatch = (doc: BergaRequestDoc) => ({
+  _id: doc._id,
+  status: 'running' as const,
+  pausedAt: { $exists: false },
+  expiringAt: { $exists: false },
+  pauseRevision: doc.pauseRevision ?? { $exists: false },
+})
 
 export const LIMITS = {
   steps: 6,
