@@ -343,22 +343,77 @@ describe('Capy REST', () => {
       items: [{ source: 'assistant', text: 'old reply' }],
       cursor,
     })
-    const h = harness(thread, page('one'), page('two'), page('three'))
+    // A service that will not open at the end is read from the start, as before.
+    const h = harness(
+      thread,
+      new Response('{}', { status: 400, headers: { 'content-type': 'application/json' } }),
+      page('one'),
+      page('two'),
+      page('three'),
+    )
+
+    expect(
+      (await h.capy.status(capyTarget, token, { id: 'thread_1', status: 'running' }, true)).summary,
+    ).toBeUndefined()
+    expect(h.calls).toHaveLength(5)
+    expect(h.calls[3]!.url).toEndWith('&after=one')
+  })
+  test('stalled transcript cursor never exposes an old result', async () => {
+    const page = { items: [{ source: 'assistant', text: 'old reply' }], cursor: 'same' }
+    const h = harness(
+      thread,
+      new Response('{}', { status: 400, headers: { 'content-type': 'application/json' } }),
+      page,
+      page,
+    )
 
     expect(
       (await h.capy.status(capyTarget, token, { id: 'thread_1', status: 'running' }, true)).summary,
     ).toBeUndefined()
     expect(h.calls).toHaveLength(4)
-    expect(h.calls[2]!.url).toEndWith('&after=one')
   })
-  test('stalled transcript cursor never exposes an old result', async () => {
-    const page = { items: [{ source: 'assistant', text: 'old reply' }], cursor: 'same' }
-    const h = harness(thread, page, page)
+  test('the final result is read from the end of a long conversation, in the real format', async () => {
+    const real = (source: string, text: string | null) => ({
+      source,
+      text,
+      authorName: null,
+      sender: null,
+      attachments: null,
+    })
+    const h = harness(
+      thread,
+      { items: [real('tool', 'Ran tests'), real('tool', null)], cursor: null, beforeCursor: 'b2' },
+      {
+        items: [
+          real('assistant', 'Old reply'),
+          real('user', 'Go'),
+          real('assistant', 'Final reply'),
+        ],
+        cursor: 'c3',
+        beforeCursor: 'b1',
+      },
+    )
 
     expect(
       (await h.capy.status(capyTarget, token, { id: 'thread_1', status: 'running' }, true)).summary,
+    ).toBe('Final reply')
+    expect(h.calls.slice(1).map((c) => c.url.split('?')[1])).toEqual([
+      'limit=200&before=7ZZZZZZZZZZZZZZZZZZZZZZZZZ',
+      'limit=200&before=b2',
+    ])
+    // Three pages of work with no reply in reach: no result rather than an old one.
+    const busy = (n: number) => ({
+      items: [real('tool', 'Working')],
+      cursor: null,
+      beforeCursor: `b${String(n)}`,
+    })
+    const long = harness(thread, busy(1), busy(2), busy(3), { items: [real('assistant', 'Old')] })
+
+    expect(
+      (await long.capy.status(capyTarget, token, { id: 'thread_1', status: 'running' }, true))
+        .summary,
     ).toBeUndefined()
-    expect(h.calls).toHaveLength(3)
+    expect(long.calls).toHaveLength(4)
   })
   test('follow-up steers with explicit clientKey; interrupt receipt does not claim stopped', async () => {
     const h = harness(thread, { id: 'message_1', deduped: false }, thread, {

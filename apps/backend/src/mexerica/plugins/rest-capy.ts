@@ -2,7 +2,7 @@
 import { z } from 'zod'
 
 import { Ambiguous, Mismatch, Rejected } from './adapter'
-import { capyCaptains } from './rest-capy-captains'
+import { CAPY_END, capyCaptains } from './rest-capy-captains'
 import { capyOverview } from './rest-capy-overview'
 import {
   capyThread,
@@ -41,6 +41,43 @@ function capyRemote(data: unknown, target: Target, expected?: string): Remote {
 }
 
 export function createCapy(request: ApiRequest): Adapter {
+  const transcript = async (token: string, threadId: string, query: string) =>
+    parse(
+      z.object({
+        items: z.array(z.object({ source: state, text: text.nullish() })).max(200),
+        cursor: z.string().max(512).nullable(),
+        beforeCursor: z.string().max(512).nullish(),
+      }),
+      await request('capy', token, `/threads/${threadId}/messages?limit=200${query}`),
+    )
+
+  /**
+   * The newest reply, read back from the end of the conversation within the same three pages:
+   * its text, '' when the conversation holds none or it is out of reach, or null when the
+   * service refuses to start from the end, so the caller reads from the start as before.
+   */
+  async function lastReplyFromEnd(token: string, threadId: string): Promise<string | null> {
+    let before = CAPY_END
+
+    for (let page = 0; page < 3; page++) {
+      let response
+
+      try {
+        response = await transcript(token, threadId, `&before=${before}`)
+      } catch (error) {
+        if (page === 0 && error instanceof Rejected && error.status === 400) return null
+        throw error
+      }
+      const reply = response.items.findLast((m) => m.source === 'assistant' && m.text)?.text
+
+      if (reply) return reply
+      if (!response.beforeCursor) return ''
+      before = response.beforeCursor
+    }
+
+    // Never present an old reply as the final result.
+    return ''
+  }
   const capy: Adapter = {
     ...capyOverview(request),
     ...capyCaptains(request),
@@ -125,31 +162,27 @@ export function createCapy(request: ApiRequest): Adapter {
 
       if (includeResult) {
         // Bounded transcript reads. Do not fetch any messages for status-only callers.
-        let cursor: string | null = null
+        const fromEnd = await lastReplyFromEnd(token, remote.id)
 
-        for (let page = 0; page < 3; page++) {
-          const after = cursor ? `&after=${encodeURIComponent(cursor)}` : ''
-          const response: {
-            items: { source: string; text?: string | null }[]
-            cursor: string | null
-          } = parse(
-            z.object({
-              items: z.array(z.object({ source: state, text: text.nullish() })).max(200),
-              cursor: z.string().max(512).nullable(),
-            }),
-            await request('capy', token, `/threads/${remote.id}/messages?limit=200${after}`),
-          )
+        if (fromEnd !== null) result.summary = fromEnd ? summary(fromEnd, token) : undefined
+        else {
+          let cursor: string | null = null
 
-          for (const message of response.items)
-            if (message.source === 'assistant' && message.text)
-              result.summary = summary(message.text, token)
-          if (!response.cursor) break
-          if (response.cursor === cursor) {
-            result.summary = undefined
-            break
+          for (let page = 0; page < 3; page++) {
+            const after = cursor ? `&after=${encodeURIComponent(cursor)}` : ''
+            const response = await transcript(token, remote.id, after)
+
+            for (const message of response.items)
+              if (message.source === 'assistant' && message.text)
+                result.summary = summary(message.text, token)
+            if (!response.cursor) break
+            if (response.cursor === cursor) {
+              result.summary = undefined
+              break
+            }
+            cursor = response.cursor
+            if (page === 2) result.summary = undefined // Never present an old page as the final result.
           }
-          cursor = response.cursor
-          if (page === 2) result.summary = undefined // Never present an old page as the final result.
         }
       }
 
