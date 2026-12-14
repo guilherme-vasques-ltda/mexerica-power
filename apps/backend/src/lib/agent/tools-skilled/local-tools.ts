@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
-import { LOCAL_EXEC_APPROVAL_FIELDS } from '@/mexerica/computer-access/command-prefix'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { dispatchLocalExec } from '../devices/dispatch'
@@ -291,7 +290,13 @@ export function createLocalExecTool(
     {
       command: z.string().describe('Shell command to run on the local device'),
       device: z.string().optional().describe('deviceId to run on; omit if only one device.'),
-      ...LOCAL_EXEC_APPROVAL_FIELDS,
+      justification: z
+        .string()
+        .trim()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Short plain-language reason shown to the user if this command needs approval.'),
     },
   )
 }

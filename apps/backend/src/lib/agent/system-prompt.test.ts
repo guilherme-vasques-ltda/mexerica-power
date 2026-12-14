@@ -87,6 +87,8 @@ describe('vendored prompt files', () => {
     expect(prompt).toContain('Exercise independent judgment')
     expect(prompt).toContain('keep going')
     expect(prompt).toContain('OTP / 2FA')
+    expect(prompt).toContain('have the user enter it directly in the service')
+    expect(prompt).toContain('Never ask them to send the code to you in chat or on a decision card')
     expect(prompt).toContain('## Writing for others')
   })
 })
