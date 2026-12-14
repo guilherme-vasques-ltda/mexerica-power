@@ -59,6 +59,12 @@ enum VaultTrustTests {
         let wrapped = try #require(item.keys.first { $0.deviceId == "other" }?.wrapped)
         #expect(try VaultFormat.unwrap(wrapped, name: "token", with: otherKey) == itemKey)
         #expect(trust.isConfirmed(target, me: me))
+        // Removing a device here drops its trust; an offline one stays listed and trusted.
+        let tablet = device("tablet", Curve25519.KeyAgreement.PrivateKey())
+        trust.trust(VaultTrust.print(of: tablet.publicKey))
+        trust.untrust(target)
+        #expect(try trust.confirmed([device("phone", phone), target, tablet], me: me, ref: "item:y").map(\.id) == ["phone", "tablet"])
+        #expect(trust.takeWaiting("other") == ["item:y"])
         print("Vault trust passed")
     }
 }

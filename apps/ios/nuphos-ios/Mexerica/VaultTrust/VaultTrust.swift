@@ -59,6 +59,13 @@ final class VaultTrust {
         trusted.insert(print)
     }
 
+    /// Removing `device` here takes back the trust in its key and what it was waiting for: listed again
+    /// later, it is not trusted until compared again. An offline device stays listed and keeps its trust.
+    func untrust(_ device: VaultAPI.Device) {
+        trusted.remove(Self.print(of: device.publicKey))
+        waiting = waiting.filter { !$0.hasPrefix("\(device.id)\t") }
+    }
+
     /// The devices in `listed` a new key for `ref` (`item:NAME` or `entry:ID`) may go to; the rest wait for it.
     func confirmed(_ listed: [VaultAPI.Device], me: VaultDeviceKey.Meta, ref: String) throws -> [VaultAPI.Device] {
         if listed.contains(where: { $0.id == me.deviceId && Data(base64Encoded: $0.publicKey) != me.publicKey }) { throw WrongOwnKey() }

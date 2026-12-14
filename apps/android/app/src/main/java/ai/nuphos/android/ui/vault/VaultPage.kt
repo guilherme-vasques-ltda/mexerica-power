@@ -243,6 +243,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
                                 trust.trust(fingerprintOf(current.publicKey))
                             }
                             is Ask.Remove -> {
+                                trust.untrust(pending.device)
                                 api.removeDevice(pending.device.id)
                                 if (pending.device.id == me?.deviceId) { keys.forget(); me = null }
                             }

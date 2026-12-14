@@ -51,6 +51,15 @@ class VaultTrust(private val store: TrustStore) {
 
     fun trust(print: String) { store.trusted = store.trusted + print }
 
+    /**
+     * Removing [device] here takes back the trust in its key and what it was waiting for: listed again
+     * later, it is not trusted until compared again. An offline device stays listed and keeps its trust.
+     */
+    fun untrust(device: VaultDevice) {
+        store.trusted = store.trusted - printOf(device.publicKey)
+        store.waiting = store.waiting.filterNot { it.startsWith("${device.id}\t") }.toSet()
+    }
+
     /** The devices in [listed] a new key for [ref] (`item:NAME` or `entry:ID`) may go to; the rest wait for it. */
     fun confirmedFor(listed: List<VaultDevice>, me: VaultDeviceId, ref: String): List<VaultDevice> {
         if (listed.any { it.id == me.deviceId && it.publicKey != me.publicKey }) throw WrongOwnKey()

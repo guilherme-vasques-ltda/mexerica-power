@@ -104,6 +104,7 @@ final class VaultStore {
 
     /// Items are not re-keyed: a removed device that kept a copy of a key can still open that copy.
     func remove(_ device: VaultAPI.Device) async throws {
+        trust.untrust(device)
         try await VaultAPI.removeDevice(token: token, deviceId: device.id)
         if device.id == mine?.deviceId {
             VaultDeviceKey.delete(for: userId)

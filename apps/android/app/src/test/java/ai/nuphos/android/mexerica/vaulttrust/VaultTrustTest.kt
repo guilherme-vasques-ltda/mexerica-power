@@ -70,4 +70,16 @@ class VaultTrustTest {
         assertArrayEquals(itemKey, VaultCrypto.unwrap(wrapped, name, laptop.privateKey))
         assertTrue(trust.isConfirmed(laptopListed, me))
     }
+
+    @Test fun `removing a device here drops its trust, an offline one keeps it`() {
+        val laptopListed = listed("laptop", laptop)
+        val offline = listed("tablet", stranger)
+        trust.trust(VaultTrust.printOf(laptopListed.publicKey))
+        trust.trust(VaultTrust.printOf(offline.publicKey))
+        trust.confirmedFor(listOf(listed("extra", VaultCrypto.generateDeviceKey())), me, "item:x")
+        trust.untrust(laptopListed)
+        // Listed again, same key: it waits for a new comparison. The tablet was never removed.
+        assertEquals(listOf("phone", "tablet"), trust.confirmedFor(listOf(listed("phone", phone), laptopListed, offline), me, "item:y").map { it.id })
+        assertEquals(listOf("item:y"), trust.takeWaiting("laptop"))
+    }
 }
