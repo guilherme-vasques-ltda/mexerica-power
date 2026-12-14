@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-d00558f9f0104ba9899d773c
+    resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
     resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
   - id: openwiki-source-3b23e0eaaa571234b8e712cb
@@ -27,12 +29,18 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
     resource: repo://apps/desktop/electron/preload-parts/boot-config.ts
+  - id: openwiki-source-4463255604fe8f01a082bdf9
+    resource: repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts
   - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
     resource: repo://apps/desktop/electron/preload.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-e2c679277ca2dfd665874b17
     resource: repo://apps/desktop/src/App.tsx
+  - id: openwiki-source-7a3f92f5c32d058e04b54d5d
+    resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
+  - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
+    resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
   - id: openwiki-source-14937bb3719ca781e165de09
     resource: repo://apps/desktop/src/lib/analytics.test.tsx
   - id: openwiki-source-9357cb173aab298bc6da6c64
@@ -202,3 +210,11 @@ a page can be opened in a new window (`window:open-page`). `main/webview-guard.t
 decides which popups become real windows (sign-in pages that report back to their
 opener) and constrains embedded web content; `main/browser-sessions.ts` gives the
 built-in browser its own sessions, downloads and Chrome extensions.
+
+### Live artifacts
+
+Live artifacts and thumbnails stay inside their documents. The live preview
+uses the export policy plus approved sources for libraries, styles and fonts.
+Other assets must be inline. A click can hand a web or mail link to the app;
+the frame cannot navigate the app window. Only the main app page receives
+the Desktop API, and the preload disables WebRTC in child frames.

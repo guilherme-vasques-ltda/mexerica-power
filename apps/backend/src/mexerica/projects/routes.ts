@@ -10,7 +10,10 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
 
-import { removeProjectArea } from './area'
+import { ownsProjectThread } from '../plugins/overview'
+import { services } from '../plugins/runtime'
+
+import { keepAreaOfViewers, removeProjectArea } from './area'
 import { createAreaRoutes } from './area-routes'
 import { moveBot } from './conversation'
 import {
@@ -44,6 +47,7 @@ import {
 } from './service'
 import { mongoProjectStore } from './store'
 
+import type { OwnsThread } from './area-refs'
 import type { ProjectActor, ProjectDeps } from './service'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -57,11 +61,15 @@ const liveDeps: ProjectDeps = {
   store: mongoProjectStore,
   memberIds: async (teamId) => (await getTeamMembers(teamId)).map((member) => member.id),
   now: () => new Date(),
+  keepAreaOfViewers,
   removeNotes: async (teamId, projectId) => {
     await removeProjectNotes(teamId, projectId)
     await removeProjectArea(teamId, projectId)
   },
 }
+
+const liveOwns: OwnsThread = (scope, connection, thread) =>
+  ownsProjectThread(services, scope, connection, thread)
 
 const actor = (c: Context<Env>): ProjectActor => ({
   teamId: c.get('teamId'),
@@ -124,6 +132,7 @@ export function createProjectRoutes(
     move?: typeof moveBot
     notes?: () => boolean
     area?: () => boolean
+    owns?: OwnsThread
   } = {},
 ) {
   const live = { ...liveDeps, ...deps }
@@ -255,7 +264,7 @@ export function createProjectRoutes(
       ),
     )
   })
-  app.route('/', createAreaRoutes(live, areaOn))
+  app.route('/', createAreaRoutes(live, areaOn, deps.owns ?? liveOwns))
   app.get('/:projectId', project, async (c) => {
     const who = actor(c)
 

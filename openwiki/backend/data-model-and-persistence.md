@@ -63,6 +63,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
     resource: repo://apps/desktop/src/views/settings/VaultSection.tsx
+  - id: openwiki-source-6d73e41e8407b643e96be175
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
+  - id: openwiki-source-f4e6f54f94e6f485388da32b
+    resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-13e1d882974245df06cd14cd
@@ -185,8 +189,8 @@ Typed entries are separate from legacy named items. The server advertises
 version 2 through `GET /mexerica-vault/capabilities` only when enabled. Treat
 a missing capability or an older server's 404 as unavailable. A signed-in
 person or personal token can use `/mexerica-vault/entries`; Bots and tasks
-cannot. On supported servers, [Desktop Vault settings](../desktop/electron-architecture.md#typed-vault-entries)
-and the [Android Vault](../clients/android.md#typed-vault-entries) expose these
+cannot. On supported servers, [Desktop](../desktop/electron-architecture.md#typed-vault-entries),
+[Android](../clients/android.md#typed-vault-entries) and [iOS](../clients/ios.md#typed-vault-entries) expose these
 entries alongside legacy items.
 
 The client seals the summary (including title and type) separately from the

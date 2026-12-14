@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:98db20b0ecc7bffeb69b45151f5c6796f04a5c6fc027700366211756246828e0",
+  "pageVersion": "sha256:5a5707efbe575694c2ebca9666b8588c518fcc836dad3ff987f4014476e5a22c",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:318b8c11ef5e4c6243ee30e80b9f24ac6ba988c80c3aa1f9d768820805e3dfd0"
+          "version": "repo-file-v1:sha256:19453aac0a9975e3184d3a3e56fe5ee3d973b635c8d1e6daf91b9d16eac4a094"
         }
       ]
     },
@@ -159,6 +159,28 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/startup-chunk.test.ts",
           "version": "repo-file-v1:sha256:713ff9e18b0063ac5f36df3f32b29a96f6eaf22a971824b183261d922f37b561"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4ab94182ee3f93b0c05ea6e4c8741e6",
+      "statement": "Live artifacts allow approved library sources and pass web and mail links to the app only on a user click. Child frames cannot navigate the app, access its API or use WebRTC.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
+          "version": "repo-file-v1:sha256:519f47a07d4189bdd5f4a1fcda1bb7eddeed04b8ea65e3d22a9c4cfeeb1d009d"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
+          "version": "repo-file-v1:sha256:1429b4a5dcf58183d4243aaa2218bc81d425392e82dfe6fdd4b5897cf0b55911"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
+          "version": "repo-file-v1:sha256:70a0801a8d0cd165691310c68ad2cd19d67e3c8d9b1c13e710a792518fa31007"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/visualize-frame-guard.test.ts",
+          "version": "repo-file-v1:sha256:58b1b0a195b0af01c8d0daa4d8d3e83be225306911e99add18d737e55786fbb8"
         }
       ]
     }

@@ -206,8 +206,12 @@ export async function localProjectFolder(teamId: string, folder: string): Promis
 export const loadArea = async (teamId: string, projectId: string) =>
   parseArea(await request(teamId, { kind: 'area', projectId }))
 
+/** Makes a group and answers its id, or undefined when the reply does not carry one. */
 export async function createGroup(teamId: string, projectId: string, name: string) {
-  await request(teamId, { kind: 'createGroup', projectId, name })
+  const value = (await request(teamId, { kind: 'createGroup', projectId, name })) as unknown
+  const id = (value as { id?: unknown } | null)?.id
+
+  return typeof id === 'string' ? id : undefined
 }
 
 export async function renameGroup(

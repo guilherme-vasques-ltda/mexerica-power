@@ -8,6 +8,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { readExternalThread } from '../plugins/client'
 
+import { CapyTaskActions } from './CapyTaskActions'
 import { externalState } from './model'
 import { StateWord } from './parts'
 
@@ -18,12 +19,15 @@ export function ExternalTaskDialog({
   threadId,
   title,
   onClose,
+  onTalk,
 }: {
   teamId: string
   connectionId: string
   threadId: string
   title: string
   onClose: () => void
+  /** Opens the side chat with the captain, the task quoted in an editable draft. */
+  onTalk?: () => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const read = useQuery(
@@ -94,9 +98,12 @@ export function ExternalTaskDialog({
                 </ul>
               </section>
             )}
-            <p className="text-xs text-tertiary">
-              {t('Read from the linked Capy project. To act on it, open it in Capy.')}
-            </p>
+            <CapyTaskActions teamId={teamId} connectionId={connectionId} threadId={threadId} />
+            {onTalk && (
+              <button type="button" className="plugin-button" onClick={onTalk}>
+                {t('Talk to the captain about this')}
+              </button>
+            )}
           </>
         )}
       </div>

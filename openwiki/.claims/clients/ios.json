@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:254889a61c58f65bc5174612aa0c67659e172333f8c59d4a95e14f68558cdd98",
+  "pageVersion": "sha256:c34e2acd6b2bf3e443cc443ec9ffe7c9b53ce81654211bb28cc855c3f778052f",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -93,6 +93,78 @@
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift",
           "version": "repo-file-v1:sha256:cc42e3e4daaad02d1c9b75f9a49a96a13f9a103708244238114807171f44219e"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb3e39c153b9bfce098941009b523d2e",
+      "statement": "iOS uses an ephemeral session with consent headers for typed Vault requests and confirms unencrypted document exports.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift",
+          "version": "repo-file-v1:sha256:b9899c44f43daa4372eaafe2feb5fb48329d5473a4e78b95a5b6948bec2f440e"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift",
+          "version": "repo-file-v1:sha256:13bfd812e6e75578ef036c4b914b413658ab7802560d66ebf6fa187860b11d4f"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift",
+          "version": "repo-file-v1:sha256:f7463200eee074167391d09fd07da80ee5df1d07cb23b1bbd59f7e44f12c3e55"
+        }
+      ]
+    },
+    {
+      "id": "claim_bde0a70ef3a9e4b9772b5ff26fb71008",
+      "statement": "Mobile Vault schemas reject years below 100 in date fields to match Desktop.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntrySchema.swift",
+          "version": "repo-file-v1:sha256:7fc3c25a6035e68d3c9301cf6e4762edaf8fae85e218b4ff7e51f5e6ca5a45b4"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntrySchema.kt",
+          "version": "repo-file-v1:sha256:78c28095ca004a04c36c70e9c239f4841b738961c4b4278613f9fdd54bc0800d"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/vectors.json",
+          "version": "repo-file-v1:sha256:b090e458dee28919b7eba98c741f328a9811b8e1d815d50053f8a54ca42fe318"
+        }
+      ]
+    },
+    {
+      "id": "claim_305b51a3735238da4dc6dc0fca44a52a",
+      "statement": "iOS artifacts preserve the supplied viewport, restrict links to tapped web and mail destinations, and apply frame guards to child frames.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
+          "version": "repo-file-v1:sha256:fd3b052bbecc01825effdfcfd4e45f16d5751bb6f29a143286d9a222b32f072e"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
+          "version": "repo-file-v1:sha256:a5d50aa8211e8239fbcf4588929385671eea35e0ea2cf14d673b6d807c3e7b3e"
+        },
+        {
+          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
+          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+        }
+      ]
+    },
+    {
+      "id": "claim_00318521b97d5323d623b8bdcf6fb548",
+      "statement": "iOS renders artifact HTML in a sandboxed frame without popups or same-origin access and restricts navigation in visualizations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
+          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
+          "version": "repo-file-v1:sha256:dfe7a0b1be8261a9753b360b2a81c6dc09b57b303e77840e01e0233b6cfaad11"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
+          "version": "repo-file-v1:sha256:b210aab5e1e7fddf87e90ae05fe69d7d56365c2d07b31cfb752c25e3b5a48b80"
         }
       ]
     }

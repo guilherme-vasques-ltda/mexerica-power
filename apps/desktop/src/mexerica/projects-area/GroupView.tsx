@@ -6,15 +6,17 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
+import { BergaFace } from '../berga/Welcome'
 import { localProjectFolder, renameGroup } from '../projects/client'
 
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
-import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { tasksText } from './labels'
 import { countStates } from './model'
 import { StateSummary, TaskRow } from './parts'
+import { StateBoard, TaskCards, ViewSwitch } from './views'
 
 import type { AreaGroupView, AreaTask } from './model'
+import type { AreaView } from './view-state'
 import type { ServerProject } from '../projects/contract'
 
 /** One group: what waits for the person first, one action per task, and a field to ask for more. */
@@ -23,31 +25,31 @@ export function GroupView({
   project,
   group,
   views,
+  view,
+  onView,
   now,
+  onAct,
   onChanged,
   onNavigate,
   onMove,
-  onOpenConversation,
   onOpenAgentChat,
 }: {
   teamId: string
   project: ServerProject
   group: AreaGroupView
   views: AreaGroupView[]
+  view: AreaView
+  onView: (view: AreaView) => void
   now: number
+  onAct: (task: AreaTask) => void
   onChanged: () => Promise<unknown>
   onNavigate: (filter: string) => void
   onMove: (task: AreaTask, groupId: string | null) => void
-  onOpenConversation: (sessionId: string) => void
   onOpenAgentChat: (prompt: string, options?: { send?: boolean }) => void
 }) {
   const [dialog, setDialog] = useState<'rename' | 'delete' | null>(null)
-  const [opened, setOpened] = useState<AreaTask | null>(null)
   const [ask, setAsk] = useState('')
-  const act = (task: AreaTask) => {
-    if (task.source === 'native' && task.sessionId) onOpenConversation(task.sessionId)
-    else setOpened(task)
-  }
+  const act = onAct
   // A new task here starts in this project and is born in this group.
   const send = () => {
     const text = ask.trim()
@@ -93,6 +95,7 @@ export function GroupView({
         </span>
       </header>
       <StateSummary counts={countStates(group.tasks)} />
+      <ViewSwitch view={view} onChange={onView} />
       <form
         className="projects-ask"
         onSubmit={(event) => {
@@ -100,6 +103,7 @@ export function GroupView({
           send()
         }}
       >
+        <BergaFace />
         <input
           className="focus-visible:outline-none"
           aria-label={t('What do you want to do?')}
@@ -115,6 +119,15 @@ export function GroupView({
       </form>
       {group.tasks.length === 0 ? (
         <p className="projects-empty">{t('No tasks in this group yet.')}</p>
+      ) : view === 'cards' ? (
+        <TaskCards
+          tasks={group.tasks}
+          now={now}
+          onAct={act}
+          move={{ groups: views, current: group.id, onMove }}
+        />
+      ) : view === 'board' ? (
+        <StateBoard tasks={group.tasks} now={now} onAct={act} />
       ) : (
         <ol className="projects-card projects-tasks">
           {group.tasks.map((task) => (
@@ -150,15 +163,6 @@ export function GroupView({
 
             return onChanged()
           }}
-        />
-      )}
-      {opened?.connectionId && opened.threadId && (
-        <ExternalTaskDialog
-          teamId={teamId}
-          connectionId={opened.connectionId}
-          threadId={opened.threadId}
-          title={opened.title}
-          onClose={() => setOpened(null)}
         />
       )}
     </div>

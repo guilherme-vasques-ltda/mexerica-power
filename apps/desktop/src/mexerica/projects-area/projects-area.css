@@ -172,7 +172,7 @@
   border: 1px solid rgb(var(--color-border));
   background: rgb(var(--color-surface-sheet));
   border-radius: 14px;
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 8px 12px;
 }
 .projects-ask:focus-within {
   border-color: rgb(var(--color-text-tertiary));
@@ -194,7 +194,7 @@
 }
 .projects-task {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) 130px 120px 80px 150px 110px;
+  grid-template-columns: 14px minmax(0, 1fr) 130px 170px 80px 150px 110px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -212,7 +212,35 @@
   white-space: nowrap;
   font-weight: 500;
 }
-.projects-task-who,
+.projects-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-who-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--color-text-base));
+}
+.projects-who-runtime {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-who .plugin-provider-mark {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 10px;
+}
 .projects-task-when {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -265,9 +293,219 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .projects-task > svg,
-  .projects-task-who,
+  .projects-who,
   .projects-task-when,
   .projects-move {
     display: none;
   }
+}
+.projects-switch {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  border-radius: 10px;
+  background: rgb(var(--color-appBg));
+  padding: 3px;
+}
+.projects-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-switch button[aria-pressed='true'] {
+  background: rgb(var(--color-surface-sheet));
+  color: rgb(var(--color-text-base));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+.projects-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.projects-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.projects-taskcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 14px;
+}
+.projects-taskcard[data-state='waiting'] {
+  background: rgb(245 139 22 / 0.12);
+}
+.projects-taskcard[draggable='true'] {
+  cursor: grab;
+}
+.projects-taskcard-actions {
+  flex-wrap: wrap;
+}
+.projects-taskcard .projects-move-card {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.projects-taskcard:hover .projects-move-card,
+.projects-taskcard:focus-within .projects-move-card {
+  opacity: 1;
+}
+.projects-taskcard-meta,
+.projects-taskcard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.projects-board {
+  display: grid;
+  grid-auto-columns: minmax(240px, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.projects-column {
+  display: flex;
+  min-height: 120px;
+  flex-direction: column;
+  gap: 10px;
+  border-radius: 14px;
+  background: rgb(var(--color-appBg));
+  padding: 12px;
+}
+.projects-column[data-over] {
+  outline: 2px dashed #f58b16;
+}
+.projects-column h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.projects-column-counts {
+  font-size: 12px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-groupcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.projects-groupcards .projects-row {
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  border-radius: 14px;
+}
+.projects-groupcards .projects-row + .projects-row {
+  border-top: 1px solid rgb(var(--color-border));
+}
+.projects-confirm {
+  display: grid;
+  gap: 10px;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.projects-chat {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  width: min(400px, 100%);
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+  border-left: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  padding: 16px;
+  font-size: 14px;
+}
+.projects-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.projects-chat-head h2 {
+  flex: 1;
+  font-weight: 600;
+}
+.projects-chat-ask {
+  border-radius: 12px;
+  border: 1px solid rgb(var(--color-border));
+  padding: 10px 12px;
+  white-space: pre-wrap;
+}
+.projects-chat-lines {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.projects-chat-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.projects-chat-line[data-from='person'] {
+  align-self: flex-end;
+  max-width: 85%;
+  border-radius: 12px;
+  background: rgb(var(--color-border) / 0.4);
+  padding: 8px 10px;
+}
+.projects-chat-who {
+  display: block;
+  font-size: 12px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-chat-compose {
+  display: grid;
+  gap: 8px;
+}
+.projects-chat-compose textarea {
+  resize: vertical;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 12px;
+  background: transparent;
+  padding: 8px 10px;
+}
+.projects-grip {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: rgb(var(--color-text-tertiary));
+  cursor: grab;
+}
+.projects-hint {
+  font-size: 13px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-suggestion {
+  display: flex;
+  gap: 12px;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.projects-suggestion ul {
+  margin: 6px 0 10px;
+  list-style: disc;
+  padding-left: 18px;
+  color: rgb(var(--color-text-secondary));
 }

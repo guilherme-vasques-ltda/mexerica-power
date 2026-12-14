@@ -10,13 +10,14 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
 import { missing, providers } from '../plugins/contract'
-import { respond } from '../plugins/routes'
+import { perform, respond } from '../plugins/routes'
 import { mongoStore, pluginConnections } from '../plugins/store'
 import { PROJECT_AREA_TEAM_DATA } from '../team-data/projects-data'
 
 import { AREA_LIMITS, projectGroups, projectPlacements } from './area'
 import { placeNewTask } from './conversation'
 import { createProjectRoutes } from './routes'
+import { dropAreaOnDeparture } from './sealed-departure'
 import { mongoProjectStore, projects } from './store'
 
 import type { ProjectDoc } from './schema'
@@ -93,6 +94,7 @@ function harness() {
       now: () => at,
       notes: () => false,
       area: () => config.projectsArea,
+      owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )
   const call = (method: string, path: string, body?: unknown) =>
@@ -111,6 +113,8 @@ function harness() {
   }
 }
 
+const chatCalls: unknown[][] = []
+
 function plugins(userId = ana) {
   const adapter: Adapter = {
     validate() {},
@@ -121,8 +125,26 @@ function plugins(userId = ana) {
     thread: async () => {
       throw new Error('unused')
     },
+    captains: async () => [{ id: 'captain_1', name: 'Powers', status: 'idle', needsYou: false }],
+    captainMessages: async () => ({ messages: [], older: null, newer: null }),
+    captainSend: async (_t, _k, captain, text) => {
+      chatCalls.push(['send', captain, text])
+
+      return { deduped: false }
+    },
+    captainStop: async (_t, _k, captain) => {
+      chatCalls.push(['stop', captain])
+    },
   }
-  const plain = { ...adapter, overview: undefined, thread: undefined }
+  const plain = {
+    ...adapter,
+    overview: undefined,
+    thread: undefined,
+    captains: undefined,
+    captainMessages: undefined,
+    captainSend: undefined,
+    captainStop: undefined,
+  }
   const deps: Services = {
     store: mongoStore,
     adapters: { capy: adapter, devin: plain, cursor: plain, paradev: plain, t3: plain },
@@ -325,6 +347,23 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect(await placements()).toEqual([])
   })
 
+  test('the area answers only with refs the person may still file there', async () => {
+    const { call } = harness()
+    const base = `/${open._id}/area`
+    const a = await json(await call('POST', `${base}/groups`, { name: 'Kept' }))
+    const task = await conversation({ mexericaProjectId: open._id })
+    const ref = `task:${task}`
+
+    expect((await call('PUT', `${base}/placements`, { ref, groupId: a.id })).status).toBe(204)
+    expect((await json(await call('GET', base))).placements).toEqual([{ ref, groupId: a.id }])
+    // The task left the project: its old placement is not handed back.
+    await agentConversations().updateOne(
+      { sessionId: task },
+      { $set: { mexericaProjectId: randomUUID() } },
+    )
+    expect((await json(await call('GET', base))).placements).toEqual([])
+  })
+
   test('only refs of this person, team and project are filed', async () => {
     const { call } = harness()
     const base = `/${open._id}/area`
@@ -367,6 +406,8 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect((await put(`capy:${capy}:thread_1`)).status).toBe(404)
     await owner.send({ kind: 'linkProject', id: capy, projectId: open._id })
     expect((await put(`capy:${capy}:thread_1`)).status).toBe(204)
+    // A conversation the service says is of another project is refused.
+    expect((await put(`capy:${capy}:thread_elsewhere`)).status).toBe(404)
     // Another person's connection, even linked to the same project, is not.
     const theirs = plugins(bia)
     const biaCapy = await theirs.connect()
@@ -469,7 +510,7 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     config.projectsArea = true
     const linked = await owner.send({ kind: 'linkProject', id, projectId: open._id })
 
-    expect(linked.features).toEqual(['overview', 'projectLink'])
+    expect(linked.features).toEqual(['overview', 'projectLink', 'captainChat'])
     expect(linked.destinations.find((d) => d.id === id)?.mexericaProjectId).toBe(open._id)
     expect(linked.destinations.find((d) => d.id === devin)?.mexericaProjectId).toBeUndefined()
     await expect(
@@ -518,6 +559,83 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     )
     await owner.send({ kind: 'disconnect', id: keep })
     expect(await refs()).toEqual([`task:${task}`])
+  })
+
+  test('who stops seeing a project, or leaves the team, loses their layout of it', async () => {
+    const h = harness()
+    const shared = project()
+
+    await mongoProjectStore.insert(shared)
+    const base = `/${shared._id}/area`
+
+    await h.call('POST', `${base}/groups`, { name: 'Ana' })
+    h.as({ userId: bia })
+    await h.call('POST', `${base}/groups`, { name: 'Bia' })
+    h.as({ userId: ana })
+    const narrowed = await h.call('PATCH', `/${shared._id}`, {
+      visibility: 'members',
+      memberIds: [],
+      expectedRevision: shared.revision,
+    })
+
+    expect(narrowed.status).toBe(200)
+    expect(await projectGroups().distinct('userId', { projectId: shared._id })).toEqual([ana])
+    await dropAreaOnDeparture(team, ana)
+    expect(await projectGroups().countDocuments({ projectId: shared._id })).toBe(0)
+  })
+
+  test('the side chat with a captain is the person’s own, on a connection linked to a project', async () => {
+    const owner = plugins()
+    const id = await owner.connect()
+    const chat = (op: Record<string, unknown>, who = owner) =>
+      who.send({
+        id,
+        ...(op.kind === 'captains' ? {} : { captain: 'captain_1' }),
+        ...op,
+      }) as Promise<unknown>
+
+    chatCalls.length = 0
+    // Not linked to a Mexerica project yet: nothing is read or sent.
+    await expect(chat({ kind: 'captains' })).rejects.toMatchObject({
+      status: 404,
+    })
+    await owner.send({ kind: 'linkProject', id, projectId: open._id })
+    expect(await chat({ kind: 'captains' })).toEqual({
+      captains: [{ id: 'captain_1', name: 'Powers', status: 'idle', needsYou: false }],
+    })
+    expect(await chat({ kind: 'captainMessages' })).toEqual({
+      messages: [],
+      older: null,
+      newer: null,
+    })
+    await chat({ kind: 'captainSend', text: '  Go on  ', clientKey: 'k'.repeat(16) })
+    await chat({ kind: 'captainStop' })
+    expect(chatCalls).toEqual([
+      ['send', 'captain_1', 'Go on'],
+      ['stop', 'captain_1'],
+    ])
+    // Another person, a bad captain id, both cursors, or no text: refused before any call.
+    await expect(chat({ kind: 'captainStop' }, plugins(bia))).rejects.toMatchObject({
+      status: 404,
+    })
+    for (const op of [
+      { kind: 'captainStop', captain: '../x' },
+      { kind: 'captainMessages', before: '0000000000000001', after: '0000000000000002' },
+      { kind: 'captainSend', text: '   ', clientKey: 'k'.repeat(16) },
+      { kind: 'captainSend', text: 'hi', clientKey: 'short' },
+    ])
+      await expect(chat(op)).rejects.toMatchObject({ status: 400 })
+    expect(chatCalls).toHaveLength(2)
+    // With the area off, the chat is not there either: the same 404, and nothing reaches Capy.
+    config.projectsArea = false
+    await expect(chat({ kind: 'captains' })).rejects.toMatchObject({ status: 404 })
+    await expect(chat({ kind: 'captainStop' })).rejects.toMatchObject({ status: 404 })
+    config.projectsArea = true
+    expect(chatCalls).toHaveLength(2)
+    // The chat never runs through the path a Bot's tools or the snapshot use.
+    await expect(
+      perform({} as never, { teamId: team, userId: ana }, { kind: 'captains', id }),
+    ).rejects.toMatchObject({ status: 400 })
   })
 
   test('the registry erases the area by account and by team', async () => {

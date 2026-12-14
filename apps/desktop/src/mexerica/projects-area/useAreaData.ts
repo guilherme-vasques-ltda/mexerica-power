@@ -14,8 +14,8 @@ import { awaitsToolApproval } from '../../lib/subAgentState'
 import { AGENT_PROVIDER } from '../../types/runtime'
 import { readExternalOverview } from '../plugins/client'
 import { usePlugins } from '../plugins/queries'
-import { conversationProjectId } from '../projects/sidebar'
 import { loadArea } from '../projects/client'
+import { conversationProjectId } from '../projects/sidebar'
 
 import { externalTask, nativeState } from './model'
 
@@ -38,9 +38,11 @@ const EMPTY_AREA: ProjectArea = { groups: [], placements: [] }
 export function nativeTask(
   conversation: AgentConversation,
   live: RuntimeExecution | undefined,
+  owner?: AgentConversation,
 ): AreaTask {
   const state = live ?? conversation.runtimeState
   const provider = conversation.agentRuntime
+  const runtime = provider ? (AGENT_PROVIDER[provider]?.label ?? provider) : undefined
 
   return {
     ref: `task:${conversation.sessionId}`,
@@ -57,9 +59,18 @@ export function nativeTask(
       failed: Boolean(failureOf(state)),
       interrupted: state?.state === 'interrupted',
     }),
-    who: provider ? (AGENT_PROVIDER[provider]?.label ?? provider) : 'Mexerica',
+    who: owner?.title || runtime || 'Mexerica',
+    ...(owner && {
+      bot: {
+        id: owner.sessionId,
+        ...(owner.avatar && { avatar: owner.avatar }),
+        ...(owner.avatarBackground && { avatarBackground: owner.avatarBackground }),
+      },
+    }),
+    ...(runtime && { runtime }),
     lastActivityAt: conversation.lastActiveAt ?? null,
     source: 'native',
+    ...(conversation.isOwner && { own: true }),
     sessionId: conversation.sessionId,
   }
 }
@@ -71,6 +82,9 @@ export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
 
   return useMemo(() => {
     const byProject = new Map<string, AreaTask[]>()
+    const bots = new Map(
+      (sessions ?? []).filter((row) => isBotRow(row)).map((row) => [row.sessionId, row]),
+    )
 
     for (const conversation of sessions ?? []) {
       const projectId = conversationProjectId(conversation)
@@ -79,7 +93,12 @@ export function useNativeTasks(teamId: string): Map<string, AreaTask[]> {
       if (isBotRow(conversation)) continue
       const tasks = byProject.get(projectId) ?? []
 
-      tasks.push(nativeTask(conversation, live.get(conversation.sessionId)))
+      // A Task under a Bot runs on its credentials; that Bot is who the person asked.
+      const owner = bots.get(
+        conversation.credentialSource?.sessionId ?? conversation.parentSessionId ?? '',
+      )
+
+      tasks.push(nativeTask(conversation, live.get(conversation.sessionId), owner))
       byProject.set(projectId, tasks)
     }
 

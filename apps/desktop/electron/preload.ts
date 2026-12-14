@@ -35,6 +35,7 @@ import { voiceApi } from './preload-parts/api-voice'
 import { vpsApi } from './preload-parts/api-vps'
 import { webhooksApi } from './preload-parts/api-webhooks'
 import { windowSessionApi } from './preload-parts/api-window-session'
+import { lockSubFrame } from './preload-parts/subframe-lock'
 
 const api = {
   ...appConfigApi,
@@ -74,6 +75,9 @@ const api = {
   ...vaultApi,
 }
 
-contextBridge.exposeInMainWorld('api', api)
+// Only the app's own page gets the API; a frame inside it, such as an artifact, gets nothing
+// and loses WebRTC (preload-parts/subframe-lock.ts).
+if (process.isMainFrame) contextBridge.exposeInMainWorld('api', api)
+else lockSubFrame()
 
 export type API = typeof api

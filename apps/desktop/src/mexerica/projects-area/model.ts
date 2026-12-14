@@ -3,8 +3,8 @@
 // person linked one, the conversations of a Capy project. One task, one state, one action.
 import { t } from '../../i18n/index.ts'
 
+import type { Plan, ExternalThread } from '../plugins/contract'
 import type { ProjectArea } from '../projects/area-contract.ts'
-import type { ExternalThread } from '../plugins/contract.ts'
 
 export type TaskState = 'waiting' | 'working' | 'done' | 'stopped' | 'failed'
 
@@ -12,10 +12,16 @@ export type AreaTask = {
   ref: string
   title: string
   state: TaskState
-  /** Who does the work, by name: an agent here, or the service (its captain when known). */
+  /** Who does the work, by name: the person's Bot, its captain in a service, else the agent. */
   who: string
+  /** The Mexerica Bot the task belongs to, shown with its face. */
+  bot?: { id: string; avatar?: string; avatarBackground?: string }
+  /** The agent that runs it (Claude Code, Codex…), a detail beside the Bot. */
+  runtime?: string
   lastActivityAt: string | null
   source: 'native' | 'capy'
+  /** The person started it: they may instruct or stop it from here. */
+  own?: boolean
   sessionId?: string
   connectionId?: string
   threadId?: string
@@ -88,6 +94,7 @@ export function externalTask(connectionId: string, thread: ExternalThread): Area
     title: thread.title || t('Untitled task'),
     state: externalState(thread),
     who: thread.captain ?? 'Capy',
+    runtime: 'Capy',
     lastActivityAt: thread.lastActivityAt,
     source: 'capy',
     connectionId,
@@ -137,4 +144,18 @@ export function sinceLabel(iso: string | null, now = Date.now()): string {
   if (hours < 24) return t('{count} h ago', { count: hours })
 
   return t('{count} d ago', { count: Math.round(hours / 24) })
+}
+
+/** The plans of the person's Bots that sent work to this conversation, newest first. */
+export function plansFor(plans: Plan[], connectionId: string, threadId: string): Plan[] {
+  return plans
+    .filter(
+      (plan) =>
+        plan.state !== 'cancelled' &&
+        plan.steps.some(
+          (step) => step.destination === connectionId && step.remote?.id === threadId,
+        ),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 3)
 }

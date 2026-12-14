@@ -22,8 +22,8 @@ export { keyCheck, keyCode } from './keyring-format.ts'
 export type { Keyring } from './keyring-format.ts'
 
 type Read =
-  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified'> }
-  | { state: 'unverified'; code: string }
+  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified' | 'restarted'> }
+  | { state: 'unverified' | 'restarted'; code: string }
   | { state: 'ready'; ring: Keyring; updatedAt: string; deviceIds: string[]; code: string }
 
 const TEAM = /^[A-Za-z0-9_-]{1,64}$/u
@@ -77,7 +77,7 @@ export async function deviceView(local?: LocalState): Promise<DeviceView | null>
 }
 
 type Opened =
-  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified' | 'changed'> }
+  | { state: Exclude<PrivateKeyState, 'ready' | 'unverified' | 'changed' | 'restarted'> }
   | { state: 'changed'; updatedAt: string }
   | { state: 'opened'; ring: Keyring; updatedAt: string; deviceIds: string[] }
 
@@ -127,6 +127,11 @@ export async function readKeyring(
 
     return { ...opened, state: 'ready', code: keyCode(opened.ring) }
   }
+  // Started over on another of the person's devices: the server's key is in this keyring and in
+  // no copy here. Writing ours back would fight that device on every read, so the person compares
+  // the new keyring's code instead.
+  if (opened.state === 'opened' && (await startedOverElsewhere(teamId, opened.ring)))
+    return { state: 'restarted', code: keyCode(opened.ring) }
   // Overwritten (unreadable, or missing a key this app saw) or removed by another client: write
   // back the copy this device kept, once, instead of losing the key to the private notes.
   const seen =
@@ -141,6 +146,13 @@ export async function readKeyring(
   }
 
   return opened.state === 'opened' ? { state: 'changed' } : { state: opened.state }
+}
+
+async function startedOverElsewhere(teamId: string, ring: Keyring): Promise<boolean> {
+  const epoch = (await keyState(teamId)).keyId
+  const kept = await keptKeyring(teamId).catch(() => null)
+
+  return Boolean(epoch && ring.keys[epoch] && !kept?.keys[epoch])
 }
 
 /** Every key this app saw is in the ring, or retired with the check only its holder computes. */
@@ -182,7 +194,17 @@ export async function confirmKeyring(teamId: string, code: string) {
 
   if (opened.state !== 'opened' || !view || keyCode(opened.ring) !== code)
     throw fail('That code changed since you compared it. Nothing was trusted.')
-  await remember(view.local, teamId, opened.ring)
+  const known = view.local.keys[teamId] ?? {}
+
+  if (holds(opened.ring, known)) return remember(view.local, teamId, opened.ring)
+  // The keyring started over on another device: the keys this app knew are gone for good.
+  const { ring } = opened
+
+  await view.local.startTeamOver(
+    teamId,
+    Object.fromEntries(Object.entries(ring.keys).map(([id, key]) => [id, keyCheck(key)])),
+  )
+  await keepKeyring(teamId, ring, 'archive')
 }
 
 async function remember(local: LocalState, teamId: string, ring: Keyring) {
