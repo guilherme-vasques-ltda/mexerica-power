@@ -14,12 +14,14 @@ import type { ReactNode } from 'react'
 
 let runtime: RuntimeInstance | null = null
 let servers: RuntimeInstance[] = []
+let engineEnabled = true
 const created: unknown[] = []
 const groups: unknown[][] = []
 const introductions: string[] = []
 
 mock.module('../agent/panel/useNewConversationRuntime', () => ({
   useNewConversationRuntime: () => ({
+    engineEnabled,
     newConversationRuntime: runtime,
     runtimeInstances: servers,
     botComputer: { userId: 'owner', deviceId: 'computer' },
@@ -248,7 +250,13 @@ test('connect before creating, preserving the name and avatar when returning to 
   }
 })
 
-test('an AI connected from the form goes on to make the Bot, without pressing Create again', async () => {
+test('an AI connected from the form goes on to make the Bot, without pressing Create again', () =>
+  createConnectedBot(true))
+test('without Engine support a new Bot keeps the selected OpenCode card', () =>
+  createConnectedBot(false))
+
+async function createConnectedBot(enabled: boolean) {
+  engineEnabled = enabled
   const dom = new Window()
   const values = {
     window: dom,
@@ -347,14 +355,15 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     assert.equal(created.length, 1, 'the Bot is made without pressing Create again')
-    assert.deepEqual(calls, [['team', runtime.id, 'nuphos-custom/chosen']])
+    assert.deepEqual(calls, enabled ? [['team', runtime.id, 'nuphos-custom/chosen']] : [])
     assert.equal(
       (created[0] as { runtimeId: string }).runtimeId,
-      'local_owner_computer_mexerica-engine_profile',
+      enabled ? 'local_owner_computer_mexerica-engine_profile' : runtime.id,
     )
     assert.deepEqual(created[0] && (created[0] as { title: string }).title, 'Helper')
     assert.deepEqual(opened, ['made-chat'])
   } finally {
+    engineEnabled = true
     runtime = null
     await act(() => root.unmount())
     await dom.happyDOM.close()
@@ -364,7 +373,7 @@ test('an AI connected from the form goes on to make the Bot, without pressing Cr
     }
     mock.restore()
   }
-})
+}
 
 test('a tour that ended without an AI lands on the first Bot with Connect your AI open, once', async () => {
   const dom = new Window()
@@ -456,7 +465,7 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
     })
   const instanceId = 'engine-3307636b-f4fc-4606-88ea-978f32713d56'
   const server = (model: string): RuntimeInstance => ({
-    id: 'local_owner_server_mexerica-engine_' + instanceId,
+    id: `local_owner_server_mexerica-engine_${instanceId}`,
     provider: 'mexerica-engine',
     kind: 'local',
     label: 'Remote',

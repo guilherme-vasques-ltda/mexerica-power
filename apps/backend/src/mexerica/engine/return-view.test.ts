@@ -4,9 +4,12 @@ import { serializeConversationForViewer } from '@/routes/agent/conversation-view
 import { listRow } from '@/routes/agent/list-row'
 
 import { ENGINE } from './report'
+import { useEnabledEngine } from './test-enabled'
 import { bot, embedded, external, owner, sourcePick } from './test-installations'
 
 import type { NuphosUser } from '@/lib/identity'
+
+useEnabledEngine()
 
 test('only the owner gets the Bot return address, without the saved model settings', () => {
   const doc = {

@@ -1,3 +1,5 @@
+import '../main/mexerica/engine/test-enabled.ts'
+
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
@@ -131,7 +133,25 @@ mock.module('./connect-ai.ts', {
 })
 
 const { engineChannels } = await import('./engine-choice.ts')
+const { engineActive, acceptEngineOffer } = await import('../main/mexerica/engine/activation.ts')
 const resolve = engineChannels['agent:engineDefault']
+
+test('an enabled build drops the previous offer on an older server, an outage or a session change', () => {
+  const first = new AbortController()
+  const other = new AbortController()
+  const features = { mexericaEngine: 1, mexericaEnginePlatforms: [process.platform] }
+
+  for (const unsupported of [{}, null, { mexericaEngine: 0 }, { mexericaEngine: '1' }]) {
+    assert.equal(acceptEngineOffer(first.signal, features), true)
+    assert.equal(engineActive(other.signal), false)
+    assert.equal(acceptEngineOffer(first.signal, unsupported), false)
+    assert.equal(engineActive(first.signal), false)
+  }
+  assert.equal(acceptEngineOffer(first.signal, features), true)
+  first.abort()
+  assert.equal(engineActive(first.signal), false)
+  assert.equal(acceptEngineOffer(first.signal, features), false)
+})
 
 test('managed setup respects a selected model and rejects a retired selection', async () => {
   const connect = engineChannels['agent:engineConnect']
@@ -181,10 +201,12 @@ test('managed setup respects a selected model and rejects a retired selection', 
 })
 
 test('the previous server cannot opt in and manual, remote and free choices stay external', async () => {
+  assert.equal(await engineChannels['agent:engineEnabled'](event), false)
   assert.equal(await engineChannels['agent:engineOffer'](event), null)
   assert.equal(await resolve(event, 'team', source), null)
   await assert.rejects(resolve({ ...event, senderFrame: null }, 'team', source))
   capabilities = 1
+  assert.equal(await engineChannels['agent:engineEnabled'](event), true)
   assert.equal(await resolve(event, 'team', source, 'free'), null)
   assert.equal(await resolve(event, 'team', 'local_owner_other_opencode', 'mexerica-ai/demo'), null)
   assert.equal(await resolve(event, 'team', 'local_owner_mac_opencode'), null)

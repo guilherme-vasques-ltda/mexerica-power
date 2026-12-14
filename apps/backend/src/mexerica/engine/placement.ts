@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { isBot } from '@/lib/agent/db/read-state'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
@@ -15,6 +16,7 @@ type Conversation = Placement &
 
 export function isEngineBot(row: Conversation | null) {
   return (
+    config.mexericaEngineEnabled &&
     row?.agentRuntime === ENGINE &&
     isBot(row) &&
     !row.workspace &&

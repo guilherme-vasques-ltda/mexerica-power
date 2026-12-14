@@ -164,6 +164,7 @@ chat_sources=(
   nuphos-ios/Models/Connector.swift \
   nuphos-ios/Models/OnboardingConnectors.swift \
   nuphos-ios/Models/AgentRuntime.swift \
+  nuphos-ios/Mexerica/RuntimeEngine.swift \
   nuphos-ios/Models/SelectorBox.swift \
   nuphos-ios/Models/NuphosUser.swift \
   nuphos-ios/Models/Team.swift \

@@ -18,6 +18,7 @@ import { useRuntimeStatusQuery } from '../../lib/query/runtime'
 import { RuntimeCardIcon } from '../../mexerica/connect-ai/RuntimeCardIcon'
 import { CONNECT_AI_SECTION } from '../../mexerica/connect-ai/settings-nav'
 import { engineDetails } from '../../mexerica/engine/settings'
+import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 import { requestSettingsSection } from '../../mexerica/settings-link/openSettings'
 import { agentProvider } from '../../types/runtime'
 
@@ -65,7 +66,7 @@ export function RuntimeInstanceCard({
     enabled: instance.local !== undefined,
   }).list?.devices.find((device) => device.deviceId === instance.local?.deviceId)
   const here = useThisComputer()
-  const engine = engineDetails(instance)
+  const engine = useEngineEnabled() ? engineDetails(instance) : undefined
   const manages = !engine?.embedded && managesRuntime(instance, computer, isAdmin)
   const { signIn, usage } = useVaultCard(teamId, instance, manages, quota)
   const [editing, setEditing] = useState(false)
@@ -112,6 +113,8 @@ export function RuntimeInstanceCard({
   const runtimeUpdate =
     statusError || instance.kind === 'local' ? undefined : runtime?.runtimeUpdate
 
+  if (!engine && instance.provider === 'mexerica-engine') return null
+
   return (
     <section aria-label={instance.label} className="mx-auto w-full max-w-5xl">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5">
@@ -156,7 +159,7 @@ export function RuntimeInstanceCard({
               {engine?.description ?? agentProvider(instance.provider).label}
               {agentProvider(instance.provider).preview && <PreviewTag />}
               {instance.local && <span> · {instance.local.deviceLabel}</span>}
-              {!instance.local?.engine && runtime?.runtimeVersion && (
+              {(!engine || !instance.local?.engine) && runtime?.runtimeVersion && (
                 <span> · v{runtime.runtimeVersion}</span>
               )}
             </p>

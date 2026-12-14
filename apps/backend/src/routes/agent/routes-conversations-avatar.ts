@@ -189,7 +189,7 @@ const createBotBody = z
   .strict()
 
 agent.get('/bots/capabilities', (c) =>
-  c.json({ roleAvatars: true, ...engineCapabilities, ...replyFailureCapabilities() }),
+  c.json({ roleAvatars: true, ...engineCapabilities(), ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)

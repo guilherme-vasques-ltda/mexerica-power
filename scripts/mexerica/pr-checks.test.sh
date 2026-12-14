@@ -456,6 +456,12 @@ printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_
 printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=false\n' >"$ligada/deploy/mexerica/env.exemplo"
 expect 0 "receita: desligada no override e no env.exemplo passa" bash "$flags" "$ligada"
 
+printf "const engine = bool('MEXERICA_ENGINE_ENABLED', false)\n" >>"$ligada/apps/backend/src/c.ts"
+printf '      MEXERICA_ENGINE_ENABLED: ${MEXERICA_ENGINE_ENABLED:-true}\n' >>"$ligada/deploy/mexerica/docker-compose.override.yml"
+printf 'MEXERICA_ENGINE_ENABLED=false\n' >>"$ligada/deploy/mexerica/env.exemplo"
+expect 1 "receita: Engine ligado no override falha" bash "$flags" "$ligada"
+expect_output "receita: identifica o Engine" "receita liga por padrao: MEXERICA_ENGINE_ENABLED"
+
 admin="$work/receita-admin"
 mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
 printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"

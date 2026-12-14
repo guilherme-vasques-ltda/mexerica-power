@@ -4,6 +4,8 @@ use serde_json::Value;
 
 use super::lang;
 
+pub const ENABLED: bool = cfg!(feature = "mexerica-engine");
+
 pub fn embedded(runtime: &Value) -> bool {
     runtime["provider"] == "mexerica-engine"
 }
@@ -81,9 +83,20 @@ mod tests {
             let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
             reader.get_mut().write_all(response.as_bytes()).await.unwrap();
         });
-        let rows = api.runtimes("test").await.unwrap();
+        let rows = api.runtime_catalog("test", true).await.unwrap();
         server.await.unwrap();
         assert_eq!(detail(&rows[0], None).unwrap(), "OpenCode — previous configuration");
+    }
+
+    #[test]
+    fn no_opt_in_preserves_the_original_labels_and_catalog() {
+        let runtime = json!({"provider":"opencode","kind":"local","local":{}});
+        assert_eq!(shared::runtime_detail_for(&runtime, false), "local");
+        assert_eq!(shared::runtime_detail_for(&runtime, true), "OpenCode — previous configuration");
+        if !ENABLED {
+            assert_eq!(shared::label(&runtime), "opencode");
+            assert_eq!(shared::runtime_detail(&runtime), "local");
+        }
     }
 
     #[test]
@@ -95,7 +108,7 @@ mod tests {
         });
         assert_eq!(shared::label(&runtime), "Studio");
         assert_eq!(detail(&runtime, Some("pt-BR")).unwrap(), "Mexerica Engine — incluído e testado · 1.8.0");
-        assert!(shared::runtime_detail(&runtime).contains("1.8.0"));
+        assert!(shared::runtime_detail_for(&runtime, true).contains("1.8.0"));
         let rows = [runtime.clone()];
         assert!(shared::find(&rows, "Studio", "runtime").is_err());
         let mut prefs = Prefs::default();
