@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
+<resources>
+    <string name="mexerica_berga_needs_computer">Needs a computer to chat</string>
+    <string name="mexerica_berga_delegates">Delegates work to your Bots</string>
+    <string name="mexerica_berga_chat">Chat with Berga</string>
+    <string name="mexerica_berga_handoff_approved">Handoff approved</string>
+    <string name="mexerica_berga_bot_created">Bot created</string>
+    <string name="mexerica_berga_create_title">Create %1$s?</string>
+    <string name="mexerica_berga_create_body">The Bot is created with no connections. You choose what it may reach later, in its settings.</string>
+    <string name="mexerica_berga_cancel">Cancel</string>
+    <string name="mexerica_berga_create_bot">Create Bot</string>
+    <string name="mexerica_berga_needs_computer_title">Berga needs a computer</string>
+    <string name="mexerica_berga_open_failed">Could not open Berga</string>
+    <string name="mexerica_berga_answer_failed">Could not answer the proposal</string>
+    <string name="mexerica_berga_ok">OK</string>
+    <string name="mexerica_berga_proposals">Proposals</string>
+    <string name="mexerica_berga_handoff_kind">Handoff between Bots</string>
+    <string name="mexerica_berga_specialist_kind">New specialist</string>
+    <string name="mexerica_berga_pass_to">Pass to %1$s</string>
+    <string name="mexerica_berga_approve_handoff">Approve handoff</string>
+    <string name="mexerica_berga_create_without">Create without connections</string>
+    <string name="mexerica_berga_not_now">Not now</string>
+    <string name="mexerica_berga_open_origin">Open origin conversation</string>
+    <string name="mexerica_berga_needs_you">Needs you</string>
+    <string name="mexerica_berga_untitled">Untitled</string>
+    <string name="mexerica_berga_open">Open</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="one">%1$d request waiting for your decision</item>
+        <item quantity="other">%1$d requests waiting for your decision</item>
+    </plurals>
+</resources>
