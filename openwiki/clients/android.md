@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/README.md
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-df5693628a5ff04cd72247b4
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
   - id: openwiki-source-3352e55b397557840032bac4
@@ -27,8 +29,12 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
+  - id: openwiki-source-1abf0f2cb8d5ce8be0e4a98b
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-63881aefede9fcf4a58e27a4
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
   - id: openwiki-source-f43e79a001dab38794178a57
@@ -139,6 +145,12 @@ Android shows Berga at the top of Bots only when the server announces
 and disappears at zero. The person can approve or decline a proposal or
 open a task at the step awaiting a reply. A refused answer leaves the
 proposal visible. Older servers do not receive follow-up requests.
+
+## Channel attachments
+
+Android renders images inside channel Markdown, preserving neighboring text
+and quotes. A file citation displays an attachment rather than loading it
+as an image. Standalone Bot citations appear only once in the attachment list.
 
 ## Live artifacts
 
