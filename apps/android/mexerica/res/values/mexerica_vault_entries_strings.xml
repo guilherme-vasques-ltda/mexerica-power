@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">Use a phone number.</string>
     <string name="mexerica_vault_entries_error_too_large">This entry is too large.</string>
     <string name="mexerica_vault_entries_error_check">Check this field.</string>
+    <string name="mexerica_vault_entries_copy_title">Save a readable copy of this file?</string>
+    <string name="mexerica_vault_entries_copy_body">The copy is not encrypted: anyone who can open its folder can read it.</string>
+    <string name="mexerica_vault_entries_copy_confirm">Save a copy</string>
 </resources>
