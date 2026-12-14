@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Plus } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { botSubtasksOf } from '../../mexerica/home/bot-subtasks'
 import { BotSessionGroups } from '../../mexerica/home/BotSessionGroups'
+import { BotSubtasks } from '../../mexerica/home/BotSubtasks'
 import { useBotSections } from '../../mexerica/home/useBotSections'
 import { SkeletonReveal } from '../SkeletonReveal'
 
@@ -54,6 +57,7 @@ export function SidebarPageList({
       }),
     }))
   const loading = source.some((section) => section.loading)
+  const subtasks = page === 1 ? botSubtasksOf(sections) : []
   // Bots drops its title to hide its heading, so its row folds take back the Bots scope.
   const scoped = (fold: Pick<Section, 'title' | 'defaultCollapsed'>) =>
     page === 0 && fold.title?.startsWith('agent-session:')
@@ -144,9 +148,14 @@ export function SidebarPageList({
           </SidebarBotPins>
         ) : (
           <div className="shrink-0">
+            <BotSubtasks
+              key={listProps.scope.teamId}
+              items={subtasks}
+              onSelect={listProps.onSelect}
+            />
             {content(
               t('No tasks yet'),
-              shown.some((section) => section.items.length > 0),
+              subtasks.length > 0 || shown.some((section) => section.items.length > 0),
             )}
           </div>
         )}

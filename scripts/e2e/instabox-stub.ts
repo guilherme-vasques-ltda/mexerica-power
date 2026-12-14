@@ -1,6 +1,6 @@
-// instabox as the backend sees it: only the machines a scenario adds, each with its
-// operation log. Nothing here starts, pauses or resumes a machine. An order is accepted and
-// its machine runs, but nothing on it ever answers, so a new Box stays starting.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Models scenario machines and their operation logs without running a real machine.
+// An accepted order never answers, so a new Box stays starting.
 import { createServer } from 'node:http'
 
 export type StubOperation = { type: string; state: string; trigger?: string; createdAt: string }
@@ -94,6 +94,11 @@ export async function startInstaboxStub(): Promise<Record<string, string>> {
       // A team key that has expired: instabox refuses to kill the machine (#3733).
       if (instaboxKill.refuse)
         return send(401, { error: { code: 'expired_key', message: 'API key expired' } })
+      // instabox deletes nothing unless the request names the machine again.
+      if (request.headers['x-confirm-delete'] !== machine.id)
+        return send(400, {
+          error: { code: 'confirmation_required', message: 'X-Confirm-Delete header is required' },
+        })
       machines.delete(machine.id)
 
       return send(202, { id: `op_kill_${machine.id}`, state: 'succeeded', machineId: machine.id })

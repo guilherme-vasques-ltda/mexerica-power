@@ -41,8 +41,14 @@ sources:
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
+  - id: openwiki-source-c2f8dd664045b690ed5df150
+    resource: repo://apps/backend/src/routes/team-role-capabilities.test.ts
   - id: openwiki-source-203c8951252a73866787ecfe
     resource: repo://apps/backend/src/routes/teams/invitations.ts
+  - id: openwiki-source-68d7b1ac2618c27e31077452
+    resource: repo://apps/desktop/src/types/team-role-capabilities.ts
+  - id: openwiki-source-2dab4077997cdcacda6ea0d2
+    resource: repo://apps/desktop/src/views/members/memberRows.test.ts
   - id: openwiki-source-b498bfcd4c5ca259551f29a9
     resource: repo://apps/desktop/src/views/settings/twoFactorAvailability.test.ts
   - id: openwiki-source-613037661040242eccf88a0f
@@ -148,6 +154,14 @@ rate-limited per approving user. See [CLI](../clients/cli.md).
 ## Teams, roles and invitations
 
 Team roles are `ADMINISTRATOR`, `EDITOR` and `VIEWER` (`lib/identity/types.ts`).
+
+Desktop's member and invitation screens use one capability list to show
+what each role can and cannot do. Viewers may query team databases but
+cannot use cloud, Kubernetes or Git credentials. Editors can use those
+credentials but cannot manage members. Administrators can manage members
+subject to the role-change restrictions below. The backend tests compare
+the displayed minimum role with the actual route and handler checks.
+
 Team-scoped routes compose two guards from `middleware/auth/core.ts`:
 
 - `requireTeamMember()` validates the `:teamId` param, loads the membership and
