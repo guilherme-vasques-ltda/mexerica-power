@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ffc7b95cec4074bfeb3356476a9237b1d1575eec7051a47cd7c2b8b809154d4c",
+  "pageVersion": "sha256:2d57159e1893edec9f3ebb6c78274deb1ffcdd80090f59497a0edd2b1f148233",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:fa4cbb20037dac7f53775848a3ea50357a16438620375ef46421227c5db150b9"
+          "version": "repo-file-v1:sha256:a48c4259605cb8e82c0b668e6a3cc5e36577ad7d47f5e699bb04545d0f39a33a"
         }
       ]
     },
@@ -141,6 +141,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
           "version": "repo-file-v1:sha256:310386916b4c484f67c1b2828702e19490054a9c461686b3f037c6d4e9cc4712"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c6bf76b74bbf53f3fe51c74e3de98f9",
+      "statement": "Moving a pinned Bot by drag or menu unpins it and places it in the selected Session, including No session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts",
+          "version": "repo-file-v1:sha256:0bcef119ff1bfb34ce249199342da32b75208c2dea40c53fbff9009d5d3af502"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
+          "version": "repo-file-v1:sha256:93f2e1b298785a5a0fa72a249ed328fe1689be75e9f4ef13b0b5923c942e43db"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx",
+          "version": "repo-file-v1:sha256:15aecffba35950df7d19bf39ef28bd1f4edfa9a88e72b5a8ccd1504ae067b641"
         }
       ]
     }

@@ -19,8 +19,14 @@ sources:
     resource: repo://apps/backend/src/lib/agent/channel-chat.ts
   - id: openwiki-source-779d95bf27794d7fa3275966
     resource: repo://apps/backend/src/lib/agent/channel-wake.ts
+  - id: openwiki-source-311e957350ac3ba0c2bd6d50
+    resource: repo://apps/backend/src/lib/agent/entity-link.ts
+  - id: openwiki-source-c7d219a7b78f5c232eddbcd7
+    resource: repo://apps/backend/src/lib/agent/entity-refs.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-d296e57467c69e4eb24726d0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-c17568425f77cb1ecee29ff2
     resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
@@ -33,16 +39,16 @@ sources:
     resource: repo://apps/backend/src/mexerica/home/sections-store.ts
   - id: openwiki-source-1248c1df8c151cb4771d2ce2
     resource: repo://apps/backend/src/mexerica/home/sections.ts
+  - id: openwiki-source-37f00a6007c5953a79399e47
+    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
+  - id: openwiki-source-b7264d1be0efe5fc16411e1c
+    resource: repo://apps/desktop/src/components/sidebar/useBotPinDrag.session.test.ts
+  - id: openwiki-source-a619b69877389858cc5e42ca
+    resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.test.tsx
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
-  - id: openwiki-source-311e957350ac3ba0c2bd6d50
-    resource: repo://apps/backend/src/lib/agent/entity-link.ts
-  - id: openwiki-source-c7d219a7b78f5c232eddbcd7
-    resource: repo://apps/backend/src/lib/agent/entity-refs.ts
-  - id: openwiki-source-d296e57467c69e4eb24726d0
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -182,6 +188,9 @@ checked for each viewer; a link does not grant access.
 ## Sessions and scheduled runs
 
 Sessions in the Bots list organize session IDs into named, collapsible groups.
+On Desktop, drag a pinned Bot onto a Session or use **Move to**. Both paths
+unpin the Bot so it appears in the destination. Dropping it on **No session**
+also unpins it and removes its group assignment.
 Desktop sends a revision with layout changes; refresh before retrying a conflict.
 The agenda reads automation runs separately. Moving a session between groups
 is not the same operation as rescheduling its trigger.
