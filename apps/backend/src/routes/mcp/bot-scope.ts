@@ -6,6 +6,8 @@ import { toolError } from '@/lib/mcp/protocol'
 
 import type { AgentConversation } from '@/lib/agent/db'
 import type { ToolHandler } from '@/lib/mcp/protocol'
+import { refuseSessionCredentials } from '@/mexerica/mcp-person-decisions'
+
 import type { McpCallContext } from '@/routes/mcp/types'
 
 // A token bound to one Bot drives that Bot's Tasks over MCP and nothing else:
@@ -80,8 +82,7 @@ export function agentTools(tools: Record<string, ToolHandler>): Record<string, T
       typeof args.full_access === 'boolean'
         ? toolError('Only its person changes Full Access, not a task or agent token.')
         : update(args),
-    nuphos_update_credentials: async () =>
-      toolError('Only its person changes a session’s credentials, not a task or agent token.'),
+    nuphos_update_credentials: refuseSessionCredentials,
   }
 }
 

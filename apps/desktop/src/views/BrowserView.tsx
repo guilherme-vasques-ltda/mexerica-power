@@ -97,7 +97,6 @@ export function BrowserView({
       setNav({ back: view.canGoBack(), forward: view.canGoForward() })
     }
     const onDocument = () => {
-      // A new document drops comment mode along with the old page.
       resetComments()
       sync()
     }

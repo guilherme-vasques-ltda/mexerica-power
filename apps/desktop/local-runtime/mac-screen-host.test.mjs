@@ -287,7 +287,7 @@ test(
     assert.deepEqual(permissionFailure([]), {
       status: 20,
       message:
-        'mac-screen-host: Screen Recording is not allowed for Mexerica yet. Allow it in System Settings > Privacy & Security > Screen & System Audio Recording. If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica.',
+        'mac-screen-host: Allow Screen Recording for Mexerica in System Settings > Privacy & Security > Screen & System Audio Recording. If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica.',
     })
     assert.deepEqual(permissionFailure(['screen']), {
       status: 21,
@@ -297,7 +297,7 @@ test(
     assert.deepEqual(permissionFailure([], true), {
       status: 20,
       message:
-        'mac-screen-host: Screen Recording is not allowed for mac-screen-host yet. Allow it in System Settings > Privacy & Security > Screen & System Audio Recording.',
+        'mac-screen-host: Allow Screen Recording for mac-screen-host in System Settings > Privacy & Security > Screen & System Audio Recording.',
     })
   },
 )

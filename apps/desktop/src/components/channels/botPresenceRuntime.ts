@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../../i18n'
-import { joinNames } from '../agent/joinNames'
-import { presenceLook, presenceNote, presenceViewer } from '../agent/presenceReason'
+import { t } from '../../i18n/index.ts'
+import { joinNames } from '../agent/joinNames.ts'
+import { presenceLook, presenceNote, presenceViewer } from '../agent/presenceReason.ts'
 
 import type { ChannelAgent } from '../../api/agent-types'
 import type { RuntimeControl } from '../agent/panel/RuntimeSelector'

@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
-import { test } from 'bun:test'
+import { test } from 'node:test'
 
-import { memberPresenceNote, nameFrom } from '../agent/presenceReason'
+import { memberPresenceNote, nameFrom } from '../agent/presenceReason.ts'
 
-import { offlineMembers, offlineNotice } from './botPresenceRuntime'
+import { offlineMembers, offlineNotice } from './botPresenceRuntime.ts'
 
 import type { ChannelAgent } from '../../api/agent-types'
 
@@ -17,6 +17,17 @@ const bot = (title: string, presence: ChannelAgent['presence'], ownerId = 'o'): 
   ...(presence ? { presence } : {}),
 })
 const names = (id: string) => (id === 'o' ? 'Olga' : undefined)
+
+test('a group chat names a member Bot whose computer is offline, and no other', () => {
+  const active = bot('Atlas', { state: 'busy' })
+  const offline = bot('Scribe', { state: 'offline', reason: 'computer_offline' })
+
+  assert.deepEqual(
+    offlineMembers([active, offline]).map(({ title }) => title),
+    ['Scribe'],
+  )
+  assert.deepEqual(offlineMembers([active]), [])
+})
 
 test('a group chat reports a member Bot that cannot reply for any reason, not only an offline computer', () => {
   const reasons = [

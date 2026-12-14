@@ -61,8 +61,7 @@ export function SessionParticipants({
   /** Opens Settings → Computers, where the chat's computer's sharing is managed. */
   onOpenComputers?: () => void
 }) {
-  // Null until the list loads, so a Bot never flashes a Share button. Every access call answers
-  // with the whole state, so the card never merges.
+  // Wait for the whole list before showing actions.
   const [access, apply] = useState<ConversationAccessState | null>(null)
   // Removal leaves their use of the computer as it is; a notice names whoever keeps it.
   const sharing = useComputerSharing({ sessionId, teamId, apply, onOpenComputers }, channel)

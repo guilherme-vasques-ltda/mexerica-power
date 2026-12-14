@@ -53,7 +53,6 @@ export type RuntimeControl = {
   onSelect?: (runtimeId: string, access?: AgentDevice['access']) => void
   /** Nothing can be picked right now: a move is in flight. A running turn does not block one (#4619). */
   selectDisabled?: boolean
-  /** The runtime this conversation is bound to is disabled or gone. */
   unavailable?: boolean
   /** A group chat's: no runtime of its own, only member Bots that cannot reply (#3308, #6838). */
   offlineAgent?: {

@@ -12,6 +12,8 @@ export const isAgentMcpCaller = (ctx: Pick<McpCallContext, 'agentRun' | 'cliToke
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 const refused = (message: string) => Promise.resolve(toolError(message))
+export const refuseSessionCredentials = () =>
+  refused('Only the person chooses a session’s credentials, in the app.')
 
 /** A session nuphos_ask would create: no id yet, or an id nobody has, and not a Task under a Bot. */
 async function startsNewSession(args: Record<string, unknown>) {
@@ -75,8 +77,7 @@ export function withPersonDecisions(
           : update(args),
     }),
     ...(credentials && {
-      nuphos_update_credentials: () =>
-        refused('Only the person chooses a session’s credentials, in the app.'),
+      nuphos_update_credentials: refuseSessionCredentials,
     }),
   }
 }

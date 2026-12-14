@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { t } from '../../i18n'
-import { formatResetsDuration } from '../../lib/runtimeQuota'
+import { t } from '../../i18n/index.ts'
+import { formatResetsDuration } from '../../lib/runtimeQuota.ts'
 
 import type { BotPresence, ChannelAgent } from '../../api/agent-types'
 
