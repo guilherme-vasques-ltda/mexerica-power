@@ -110,6 +110,7 @@ struct VaultEntryView: View {
     @State private var editing = false
     @State private var deleting = false
     @State private var exporting: ExportedFile?
+    @State private var confirmingCopy = false
     @State private var failure: String?
 
     var body: some View {
@@ -129,7 +130,7 @@ struct VaultEntryView: View {
                                 Text(file.name).lineLimit(1)
                             }
                             Spacer()
-                            Button("Save a copy…") { Task { await saveCopy() } }.buttonStyle(.bordered)
+                            Button("Save a copy…") { confirmingCopy = true }.buttonStyle(.bordered)
                         }
                     }
                 }
@@ -153,6 +154,10 @@ struct VaultEntryView: View {
         .sheet(isPresented: $editing) {
             NavigationStack { VaultEntryForm(model: model, type: summary.type ?? "note", editing: opened, id: summary.id) }
         }
+        .confirmationDialog("Save a readable copy of this file?", isPresented: $confirmingCopy, titleVisibility: .visible) {
+            Button("Save a copy") { Task { await saveCopy() } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("The copy is not encrypted: anyone who can open its folder can read it.") }
         .confirmationDialog("Delete this item?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {

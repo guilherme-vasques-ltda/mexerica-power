@@ -39,6 +39,9 @@ struct EntryAPI: EntryTransport {
 
     let token: String
 
+    /// No cache on disk: even ciphertext of the vault stays out of Library/Caches.
+    private static let session = URLSession(configuration: .ephemeral)
+
     func capabilities() async -> Capabilities? {
         struct Reply: Decodable { let vaultEntries: Capabilities? }
         let reply: Reply? = try? await ConnectorsAPI.send("GET", "mexerica-vault/capabilities", token: token, body: ConnectorsAPI.Empty?.none)
@@ -109,7 +112,7 @@ struct EntryAPI: EntryTransport {
             request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await Self.session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw NuphosAPI.Failure.invalidResponse }
         if http.statusCode == 401 { throw NuphosAPI.Failure.unauthorized }
         guard (200..<300).contains(http.statusCode) else { throw NuphosAPI.Failure.http(http.statusCode, message: nil, serverCode: nil) }
