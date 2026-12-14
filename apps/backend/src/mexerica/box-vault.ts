@@ -29,6 +29,7 @@ export function detachBoxVaultDevice(
         .devices()
         .find({ ...link, userId: owner }, { projection: { _id: 1, sessionId: 1 }, session })
         .toArray()
+
       if (approval.approvalEnabled() && linked.some((device) => device.sessionId))
         throw new AppError(409, 'vault_device_linked', 'Remove this device from your Vault first')
       const other = owners[next]
