@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:87068dcc5b3831218e832c3386425bb7db01a5d7c2a8dccb92c3f2fe37fea285",
+  "pageVersion": "sha256:73758a4f7d83e03a9ed1009c01ecc9689a3b661e222c3b819f4eda43dd086c1e",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts",
-          "version": "repo-file-v1:sha256:1e6600fc0b513a23824475a408e72be7a24da68a2057099b130fa5ccba7111d7"
+          "version": "repo-file-v1:sha256:3f25feaacae3cec6f9ea3637a72fc7a5b7c6f9acc30c31491b285d1a7456b66d"
         }
       ]
     },
@@ -156,15 +156,33 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx",
-          "version": "repo-file-v1:sha256:100e9685f487c05189e9c74c534ce90494bcfb97a962b5787e2810def7264d93"
+          "version": "repo-file-v1:sha256:0a3f574a107ecebda8efce82130f7ffb1a2efb693aaf8aa956a5ed53691c9de9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx",
-          "version": "repo-file-v1:sha256:fc4b6dcd7161d3fa159bec02ed7ac8077be1a8c82ba31eb8e3614cb9eea73c0b"
+          "version": "repo-file-v1:sha256:86a646a4c4bb55f8cbf54fce0bda1f6f9f36637914e10e3a67b6dce111e4d04a"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:a4fcf5f6b150d910b0a8fec8941dbb8c062e6939a53fc6e9c1764e4fe30e6bea"
+          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+        }
+      ]
+    },
+    {
+      "id": "claim_a371bc38cf69786ebfadd234f7c00e5f",
+      "statement": "Captain chat polling backs off from five seconds to one minute and pauses when hidden. Stop is available before the working status arrives.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts",
+          "version": "repo-file-v1:sha256:e00d9243aa79f94862393ac3355830439092d9a1ae568dc92fcaa964e8d27252"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx",
+          "version": "repo-file-v1:sha256:0a3f574a107ecebda8efce82130f7ffb1a2efb693aaf8aa956a5ed53691c9de9"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
+          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
         }
       ]
     }

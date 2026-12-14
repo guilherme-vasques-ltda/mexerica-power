@@ -234,11 +234,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b29b8d3c8b2c5611138fc5336065a56e7e575c526760eaf87106c76c286ecc58"
+          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:a4fcf5f6b150d910b0a8fec8941dbb8c062e6939a53fc6e9c1764e4fe30e6bea"
+          "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
         }
       ]
     },
@@ -298,7 +298,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b29b8d3c8b2c5611138fc5336065a56e7e575c526760eaf87106c76c286ecc58"
+          "version": "repo-file-v1:sha256:e6b41949e8e2ba3ce6a4acc8b14ac0631f1a51810228c3e2eadfb6014d821998"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
