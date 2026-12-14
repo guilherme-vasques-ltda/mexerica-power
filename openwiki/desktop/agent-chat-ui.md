@@ -27,6 +27,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/entity-refs/EntityList.tsx
   - id: openwiki-source-327745052834d3f4243d3da4
     resource: repo://apps/desktop/src/mexerica/entity-refs/order.ts
+  - id: openwiki-source-5b131a204a77be458902b4d0
+    resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx
+  - id: openwiki-source-6b94c9e11d4ec3b07c214121
+    resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
+  - id: openwiki-source-dd6f2b08d79c334963afc0eb
+    resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
@@ -157,6 +163,14 @@ A post may reference several objects. Desktop lists pending questions accessible
 to the viewer first, then overdue tasks, then the rest in their original order.
 Three are visible before expansion. Changes to referenced objects refresh their
 state without requiring the author to post a new message.
+
+## Bot sub-tasks
+
+In **Tasks**, expand **Bot sub-tasks** to open a visible task nested under
+a Bot. The list starts collapsed, identifies the originating Bot and marks
+tasks waiting for the person. It reuses the visible Bots section, excluding
+channels and Bots themselves, so it does not expose hidden conversations or
+create another task.
 
 ## Project task actions
 
