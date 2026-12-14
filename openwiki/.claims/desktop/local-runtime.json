@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9c99d4fadde2b80af8df061aea9e09ab53fd2f22dc2e856539ad2091f76f7bb3",
+  "pageVersion": "sha256:4c42d6c231ec7b5ebfe81543539cb582bdb18e6565f8c75349987c759dd8898c",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -143,6 +143,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts",
           "version": "repo-file-v1:sha256:e1aaf91f384524c30e2a54e269ed816a0edbee49167fd0ca83a0cb0b61ecb10f"
+        }
+      ]
+    },
+    {
+      "id": "claim_517e56512f1a763c76569c538d771dc3",
+      "statement": "Without the embedded engine, a confirmed missing OpenCode installation blocks the ready state. The user must choose installation. Checking and signed-out states do not trigger the missing prompt.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts",
+          "version": "repo-file-v1:sha256:a983af8a3582b7a107ab8c48f8b9a5ae8a43e86eb2e5c2f19771039b59877fef"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx",
+          "version": "repo-file-v1:sha256:840ad2e2d40f6fffaca7b6e9787c4700e3f75744acff95d9814af6d992bfd0a5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
+          "version": "repo-file-v1:sha256:09750a1d098e2e5c84be74cb8ac78c54def8ca89baf6d70db7b1dc6d465deabc"
         }
       ]
     }
