@@ -3,6 +3,8 @@ import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
+import { authSession } from '../auth-session.ts'
+import { workspaceTestBuild } from './mexerica/engine/workspace-test-build.ts'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
 
@@ -186,8 +188,16 @@ export const agentChannels = {
     _e: unknown,
     args: Parameters<typeof agent.syncConversationTranscript>[0],
   ) => agent.syncConversationTranscript(args),
-  'agent:deleteConversation': (_e: unknown, sessionId: string, teamId?: string) =>
-    agent.deleteConversation(sessionId, teamId),
+  'agent:deleteConversation': async (_e: unknown, sessionId: string, teamId?: string) => {
+    const account = authSession.context()
+
+    await agent.deleteConversation(sessionId, teamId)
+    if (workspaceTestBuild && account.userId && teamId) {
+      const { workspaceTrial } = await import('./local-runtime/index.ts')
+
+      await workspaceTrial?.erase(account.userId, teamId, sessionId)
+    }
+  },
   'agent:sendMessageFeedback': (
     _e: unknown,
     args: {

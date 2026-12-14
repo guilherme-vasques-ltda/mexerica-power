@@ -15,6 +15,7 @@ import { connectAiLinksQuery, useConnectAiCard } from '../connect-ai/state'
 import { otherEngine } from './choice'
 import { EngineRecovery } from './EngineRecovery'
 import { useEngineOffer } from './useEngineOffer'
+import { WorkspaceAccess } from './WorkspaceAccess'
 
 import type { EngineSwitch } from './contract'
 
@@ -110,6 +111,27 @@ export function EngineChoice({
       ? otherEngine(active, instances, offer.data, Boolean(linked), model)
       : undefined
   const current = active.local.engine
+  const workspace =
+    owned &&
+    embedded &&
+    offer.data?.workspaceVersion &&
+    !active.local.shared &&
+    !active.local.box &&
+    !current?.vps &&
+    current?.origin === 'embedded' &&
+    active.local.online &&
+    active.local.signedIn &&
+    agentTier(active, here) === 'local' &&
+    offer.data.profiles.some((profile) => profile.runtimeId === runtimeId && profile.ready) ? (
+      <WorkspaceAccess
+        key={JSON.stringify([teamId, bot, runtimeId])}
+        teamId={teamId}
+        sessionId={bot}
+        runtimeId={runtimeId}
+        version={offer.data.workspaceVersion}
+        disabled={disabled || change.isPending}
+      />
+    ) : null
   const version = (v?: string) => (v ? t('Version {version}', { version: v }) : null)
 
   if (!next) {
@@ -124,6 +146,7 @@ export function EngineChoice({
     return (
       <div className="px-3 pb-2 text-xs text-secondary">
         {name} {version(current?.version)}
+        {workspace}
         {embedded && (!active.local.signedIn || !active.local.online || offer.isError) && (
           <p>{t('Engine unavailable')}</p>
         )}
@@ -199,6 +222,7 @@ export function EngineChoice({
         })}
       </div>
       {change.isError && <p role="status">{t('Your bot keeps its current engine.')}</p>}
+      {workspace}
       <AppAlertDialog
         open={valid && available && !disabled}
         title={t('Switch this bot to {engine}?', { engine: target })}

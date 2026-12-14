@@ -8,6 +8,7 @@ import { messageQueueChannels } from './message-queue'
 import { reactionChannels } from './reactions'
 import { taskPlanChannels } from './task-plan'
 import { visionChannels } from './vision'
+import { workspaceChannels } from './workspace-choice'
 
 /** The agent IPC channels Mexerica adds, spread into the app's (main.ts). */
 export const mexericaAgentChannels = {
@@ -18,6 +19,7 @@ export const mexericaAgentChannels = {
   ...reactionChannels,
   ...connectAiChannels,
   ...engineChannels,
+  ...workspaceChannels,
   ...deviceAppsChannels,
   ...deviceAppsLocalChannels(),
 }

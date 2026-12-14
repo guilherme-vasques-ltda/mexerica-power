@@ -32,6 +32,8 @@ import { EngineHost } from '../mexerica/engine/host.ts'
 import { engineDirectory } from '../mexerica/engine/location.ts'
 import { linuxEngineIssue } from '../mexerica/engine/platform.ts'
 import { engineManaged } from '../mexerica/engine/managed.ts'
+import { workspaceTestBuild } from '../mexerica/engine/workspace-test-build.ts'
+import { createWorkspaceTrial } from '../mexerica/engine/workspace-trial.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 import { probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -214,6 +216,12 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       status: () => engineAnnouncement(status(), engineCatalog),
       onChange,
       ...macScreen.deps(status, () => controller.state().userId, instances),
+      ...(workspaceTestBuild && {
+        connectCua: undefined,
+        connectVnc: undefined,
+        connectExec: undefined,
+        connectTerminal: undefined,
+      }),
     })
 
     return tunnel
@@ -234,6 +242,11 @@ function engineIdentity() {
 const engineKeys = engineKeyStore(providerKeys)
 const engineFile = engineDir && reserveEngine(engineDir)
 
+export const workspaceTrial =
+  workspaceTestBuild && app.isPackaged && engineDir
+    ? createWorkspaceTrial(app.getPath('userData'), process.resourcesPath, engineIdentity)
+    : undefined
+
 export const engineIssue = app.isPackaged && engineFile ? linuxEngineIssue() : undefined
 export const embeddedEngine =
   !engineFile || engineIssue
@@ -247,6 +260,7 @@ export const embeddedEngine =
         ),
         managed: engineManaged(() => authSession.context()),
         identity: engineIdentity,
+        workspace: workspaceTrial?.resolve,
       })
 export const engineCatalog =
   app.isPackaged && secureStorageEnabled() && embeddedEngine && engineFile
@@ -263,6 +277,7 @@ export const engineCatalog =
 const transport = embeddedEngine && engineCatalog ? engineTransport(embeddedEngine) : undefined
 
 function closeEngine() {
+  workspaceTrial?.reset()
   engineCatalog?.reset()
   transport?.close()
   embeddedEngine?.close()

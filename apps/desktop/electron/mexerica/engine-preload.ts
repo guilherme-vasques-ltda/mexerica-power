@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 export const enginePreload = {
+  engineWorkspace: (input: unknown) => ipcRenderer.invoke('agent:engineWorkspace', input),
   mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
   mexericaConnectAiLink: (link: unknown) => ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
   mexericaConnectAiUnlink: (instanceId: string) =>
