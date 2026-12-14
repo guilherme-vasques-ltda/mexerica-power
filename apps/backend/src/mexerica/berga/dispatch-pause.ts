@@ -56,9 +56,18 @@ export async function readBergaPause(scope: BergaScope, requestId: string) {
   return snapshot(await owned(scope, requestId))
 }
 
-export async function towerPauseRequests(scope: BergaScope, recent: BergaRequestView[]) {
+export async function towerPauseRequests(
+  scope: BergaScope,
+  recent: BergaRequestView[],
+  canPause: boolean,
+) {
   const open = await bergaRequests()
-    .find({ userId: scope.userId, teamId: scope.teamId, status: 'running' })
+    .find({
+      userId: scope.userId,
+      teamId: scope.teamId,
+      status: 'running',
+      ...(canPause ? {} : { pausedAt: { $exists: true } }),
+    })
     .sort({ createdAt: -1 })
     .limit(LIMITS.openRequests + LIMITS.parkedRequests)
     .toArray()
