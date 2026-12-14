@@ -33,6 +33,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-d1d866cd553e724c5238e4b8
+    resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
+  - id: openwiki-source-1c9233d554996b85bde65244
+    resource: repo://apps/backend/src/mexerica/projects/area.ts
   - id: openwiki-source-624c311e36855e5585313bf0
     resource: repo://apps/backend/src/mexerica/projects/notes.ts
   - id: openwiki-source-a9d1a31702358896edf071aa
@@ -57,6 +61,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
   - id: openwiki-source-086732d767a7b3fc028ccecc
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
     resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
   - id: openwiki-source-081bd5f9350235cf2ac0039d
@@ -192,6 +198,15 @@ For shared notes and decisions, open Projects in Desktop. The server
 checks current visibility on read and edit rights on write. A conflicting edit
 must be reconciled, not silently overwritten. Project notes are distinct from
 personal memory and from the agent's general memory proposals.
+
+### Personal project groups
+
+On supported servers, Desktop's Projects page groups tasks and linked Capy
+conversations by project. Each person controls their own groups and ordering.
+The **Loose** section holds ungrouped work. Removing a group keeps the tasks.
+Starting a task from a group files it there; if that group no longer exists,
+the task remains in Loose. Each person can have up to 50 groups and 2,000
+placements per project. Within a group, pending questions appear first.
 
 ### Private project notes
 

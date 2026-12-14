@@ -38,16 +38,16 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:318251a70e5bf869bb07b8f5d68acba413e920551f22fb3f936493dc0528bf99",
-      "gitHead": "1a02067723445fc90cdd7823c79a65b71cbbb8e8"
+      "pageVersion": "sha256:91e8615a0ecfee2c8b26a44ac05b12a91fdfdd55a2ededa9b010d482895e1cad",
+      "gitHead": "9a91e0ffb517b91d37ae4d90353c182267e4d2d6"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:16f9230b18faf712cb7417021964eb1d729741a95d1114ae04f5d35188c9ed9b",
-      "gitHead": "ad2fec198ee47409672bcce3709486af664ef65b"
+      "pageVersion": "sha256:44915ac9c3397a8b391544bb81aa0fcc14b81b08707c2fd0d8e096cac2725a11",
+      "gitHead": "9a91e0ffb517b91d37ae4d90353c182267e4d2d6"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
@@ -98,12 +98,12 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:bfba2a685c5f334c5573132bad4cc10296f9c9003ea48274332f6c2b2062fda1",
-      "gitHead": "f6066df26ed697266729276498476ec1c189e0ba"
+      "pageVersion": "sha256:e9cead608935eda111a61bfd20afe59e788717c60cc0f2bdca6dc24c21251425",
+      "gitHead": "9a91e0ffb517b91d37ae4d90353c182267e4d2d6"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:aaf10da5656f6500a9a1431156dc895c01d8bae09f4b5fc42886e35268722d98",
-      "gitHead": "5c2b82e90394d03e7c01a7b4c0f111e33faa2ea6"
+      "pageVersion": "sha256:3ced7ca3022ca165f38129ed65050d350d8bedb787f4c3e3bbc98c2a988dc6d4",
+      "gitHead": "9a91e0ffb517b91d37ae4d90353c182267e4d2d6"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:e5109ed20a3c87115264f4641ae2f6553ac37fe253d1112ea6b0060539dc42a8",

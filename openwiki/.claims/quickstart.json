@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aaf10da5656f6500a9a1431156dc895c01d8bae09f4b5fc42886e35268722d98",
+  "pageVersion": "sha256:3ced7ca3022ca165f38129ed65050d350d8bedb787f4c3e3bbc98c2a988dc6d4",
   "claims": [
     {
       "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
@@ -56,7 +56,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PluginsPage.tsx",
-          "version": "repo-file-v1:sha256:fdbd9d4861bdb3de1c685f21f2cfc23c6d21c5a13076dda61943edf5d46b924b"
+          "version": "repo-file-v1:sha256:7810ba84d68e1c8803cfc05270f783f3efa0be8c520aeaeebeca89bb9987c7aa"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -71,6 +71,16 @@
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts",
           "version": "repo-file-v1:sha256:ff89efa2f1fec8c480208de7b3267468ad5e2b9d0bdc9f7573d3b94f481bed49"
+        }
+      ]
+    },
+    {
+      "id": "claim_9bd3925f897bc1520ec4b0259f9f0cf2",
+      "statement": "The Desktop project area organizes tasks and Capy conversations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.tsx",
+          "version": "repo-file-v1:sha256:6b47f7e27544df18abee755440de2b3a07ecc50588cab355463bd63398d4fc1a"
         }
       ]
     }
