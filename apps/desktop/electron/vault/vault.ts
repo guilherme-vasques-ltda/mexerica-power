@@ -236,7 +236,7 @@ export async function approve(deviceId: string, confirmed: string): Promise<void
   await call('POST', `/vault/devices/${encodeURIComponent(deviceId)}/approve`, undefined, {
     retry: false,
   })
-  await trustPrint(printOf(target.publicKey))
+  await trustPrint(printOf(target.publicKey), deviceId)
 }
 
 /** Items are not re-keyed: a removed device that kept a copy of a key can still open that copy. */

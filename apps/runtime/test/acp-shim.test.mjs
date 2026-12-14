@@ -351,8 +351,9 @@ test('OpenCode denies shell commands and asks before edits and web fetches, with
 
       for (const tool of ['bash', 'shell'])
         assert.equal(permission[tool], 'deny', `${tool} with hidden skills '${hidden}'`)
-      for (const tool of ['edit', 'webfetch'])
+      for (const tool of ['edit', 'webfetch', 'nuphos-tools_*', 'nuphos-credentials_*'])
         assert.equal(permission[tool], 'ask', `${tool} with hidden skills '${hidden}'`)
+      assert.equal(permission['nuphos-tools_memory_get'], 'allow')
     }
   })
 })

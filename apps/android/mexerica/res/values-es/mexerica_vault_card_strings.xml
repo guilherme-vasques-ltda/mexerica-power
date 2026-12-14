@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">Guardado en la Bóveda.</string>
     <string name="mexerica_vault_card_dismissed">Descartada. Sigue sin una respuesta.</string>
     <string name="mexerica_vault_card_closed">Esta solicitud está cerrada. Vuelve a pedir el secreto en el chat.</string>
+    <string name="mexerica_vault_card_confirm_first">Para guardarlo, abre la Bóveda de este teléfono y confirma %1$s allí. Luego inténtalo de nuevo.</string>
 </resources>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
@@ -69,7 +70,7 @@ function ChoiceText({ choice }: { choice: Choice }) {
 const COLUMNS = ['grid-cols-1', 'grid-cols-2', 'grid-cols-3'] as const
 
 const CARD =
-  'relative flex flex-col items-start gap-2 rounded-xl border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-2'
+  'relative flex flex-col items-start gap-2 rounded-xl border px-3 py-3 text-left outline-none transition-colors focus-visible:ring-1'
 
 /**
  * The sizes a new Box can have, side by side, each with its capacity drawn. A size the plan's
