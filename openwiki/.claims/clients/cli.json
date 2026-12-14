@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:251a90aa5ba37f542f2764316160e20c071b01d78fd94be9587f8752e48dab9f",
+  "pageVersion": "sha256:a20133340cd21b693f32ced60e4f3e7e9641787bbc47be8dfe3aad374026cb82",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -86,7 +86,7 @@
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:cf3c7abdcdc8c57180ed79d6e014f37d0b1311b24f8ccd73409ac8375dabf5e3"
+          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
         }
       ]
     },
@@ -105,6 +105,24 @@
         {
           "resource": "repo://apps/cli/src/mexerica/vps_tests.rs",
           "version": "repo-file-v1:sha256:b66fc4f853339d0d3bbdb0a086ec05a787924b0239575c7df2e3ebff48e520be"
+        }
+      ]
+    },
+    {
+      "id": "claim_6dc874baec2734ccbaf5377670082040",
+      "statement": "The CLI supports local confirmation of an enrolled device and derives its own fingerprint from local key material.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
+          "version": "repo-file-v1:sha256:cc602f5134055bec64465282d80d747698c76cc2ffd70e291999f929a3b4ba17"
+        },
+        {
+          "resource": "repo://apps/cli/src/vault.rs",
+          "version": "repo-file-v1:sha256:8f2cc0cd1d47fc5c517e359f22bee0d734e8c08eb76b1be85b536a351ccf2d25"
+        },
+        {
+          "resource": "repo://apps/cli/src/main.rs",
+          "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
         }
       ]
     }

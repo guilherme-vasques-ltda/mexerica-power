@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -7,6 +8,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
+import { ConfirmVaultDevice } from '../../mexerica/ConfirmVaultDevice'
 
 import type { VaultDevice } from '../../types/vault'
 
@@ -55,6 +57,7 @@ export function VaultDevices({
               </div>
               <p className="mt-0.5 font-mono text-[12px] text-tertiary">{device.fingerprint}</p>
             </div>
+            <ConfirmVaultDevice userId={userId} device={device} mine={mine} />
             {canApprove && device.state === 'pending' && (
               <Button
                 type="button"

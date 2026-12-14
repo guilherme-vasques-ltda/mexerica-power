@@ -183,3 +183,27 @@ export function afterGoodbye(
 
   clock.after(GOODBYE_POLL_MS, poll)
 }
+
+/** A turn a call started that takes this long is told as still running, then again at each repeat. */
+export const WORKING_FIRST_MS = 20_000
+export const WORKING_REPEAT_MS = 60_000
+
+/** Calls `tell` while a turn runs, on the call's clock; the returned stop ends it. */
+export function whileWorking(
+  clock: { after: (ms: number, run: () => void) => () => void },
+  tell: () => void,
+) {
+  let cancel = () => {}
+  const wait = (ms: number) => {
+    cancel = clock.after(ms, () => {
+      tell()
+      wait(WORKING_REPEAT_MS)
+    })
+  }
+
+  wait(WORKING_FIRST_MS)
+
+  return () => {
+    cancel()
+  }
+}

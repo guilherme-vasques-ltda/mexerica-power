@@ -56,9 +56,9 @@ test('every language has the shared line, the list titles and the not-released r
   const keys = [
     'If this calendar is shared, whoever has access sees what the Bot creates.',
     'If this list is shared, whoever has access sees what the Bot creates.',
-    'Calendars where Bots can write',
-    'Reminder lists where Bots can write',
-    'Notes folders where Bots can write',
+    'Calendars for all your Bots',
+    'Reminder lists for all your Bots',
+    'Notes folders for all your Bots',
     'This calendar is not released to Bots',
     'This list is not released to Bots',
     'This Notes folder is not released to Bots',

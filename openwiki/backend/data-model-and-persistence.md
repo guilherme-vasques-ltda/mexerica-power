@@ -61,10 +61,16 @@ sources:
     resource: repo://apps/backend/src/models/indexes.ts
   - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
     resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
+  - id: openwiki-source-430b64bffadde9227a0d74f2
+    resource: repo://apps/cli/src/mexerica/vault_trust.rs
   - id: openwiki-source-767204525cd87a371da6e428
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.ts
+  - id: openwiki-source-a31046ae94231a18c59e31c6
+    resource: repo://apps/desktop/electron/mexerica/vault-trust.ts
+  - id: openwiki-source-4bf2cdfcb69a75cac2001b4c
+    resource: repo://apps/desktop/electron/vault/vault.test.ts
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
   - id: openwiki-source-4f3ce815433bfe825125d570
@@ -196,6 +202,15 @@ items per user, and writes are serialised per user with a 30-second lock in
 `vault_locks`. Desktop holds one key for every vault; a CLI computer can create
 one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
+### Device confirmation
+
+Desktop and the CLI distinguish server enrollment from local trust. Before
+sharing new keys with another enrolled device, compare its fingerprint and
+confirm it on the sending device. Approving a device here also confirms it
+here. A newly listed or re-keyed device waits for confirmation. Removing it
+locally clears its trust. Desktop does not add a recipient just because the
+server lists it during rotation.
+
 ### Typed entries
 
 Typed entries are separate from legacy named items. The server advertises
@@ -215,7 +230,7 @@ routes cannot overwrite entries. Account deletion covers both stores.
 Removing a device drops its wrapped keys and marks the entries it held for
 rotation. Removal is refused if an entry would lose its last device. Desktop's
 `rotateLeft()` re-encrypts marked entries it can open with fresh keys for the
-remaining recipients. It leaves inaccessible entries for another device and
+remaining locally confirmed recipients. It leaves inaccessible entries for another device and
 uses revision checks to avoid overwriting a concurrent rotation.
 
 ### Vault document files
