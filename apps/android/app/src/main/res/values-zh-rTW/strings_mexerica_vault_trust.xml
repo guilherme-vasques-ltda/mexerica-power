@@ -5,5 +5,5 @@
     <string name="vault_confirm_title">確認 %1$s</string>
     <string name="vault_confirm_body">在 %1$s 上開啟保險庫，確認它顯示的代碼與此相同：\n\n%2$s\n\n僅在一致時確認：之後你在這裡儲存的內容也能在那裡開啟。</string>
     <string name="vault_confirm_match">一致</string>
-    <string name="vault_remove_elsewhere">也請在你的其他裝置上移除它：每台裝置只有在那裡移除後才會不再信任它。</string>
+    <string name="vault_remove_elsewhere">你的其他裝置開啟保險庫時將不再信任它。如果它遺失或被竊，也請結束它的工作階段。</string>
 </resources>

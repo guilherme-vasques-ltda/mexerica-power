@@ -24,6 +24,7 @@ const backend = {
   devices: [] as Device[],
   items: new Map<string, Item>(),
   calls: [] as string[],
+  failDevices: false,
   /** What other vaults share with this computer, as `/vault/computers/...` answers. */
   shared: new Map<string, { deviceId: string; item: Item }>(),
 }
@@ -44,7 +45,11 @@ function route(method: string, url: string, body: Record<string, unknown>) {
   }
   if (action === 'computer') return {}
 
-  if (kind === 'devices' && method === 'GET') return { devices: backend.devices }
+  if (kind === 'devices' && method === 'GET') {
+    if (backend.failDevices) throw fail(503)
+
+    return { devices: backend.devices }
+  }
   if (kind === 'devices' && method === 'POST' && !id) {
     const device: Device = {
       id: randomUUID(),
@@ -91,10 +96,23 @@ function route(method: string, url: string, body: Record<string, unknown>) {
 }
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vault-test-'))
+/** The signed-in person; `switchAfter` changes it after that many more reads (an account switch). */
+const session = {
+  userId: 'u1',
+  switchAfter: -1,
+  next() {
+    if (this.switchAfter === 0) this.userId = 'u2'
+    if (this.switchAfter >= 0) this.switchAfter--
+
+    return this.userId
+  },
+}
 const keychain = { failSet: false, entries: new Map<string, string>(), secure: false }
 
 mock.module('../account-request.ts', {
-  namedExports: { signedIn: async () => ({ api: 'http://backend', userId: 'u1', token: 't' }) },
+  namedExports: {
+    signedIn: async () => ({ api: 'http://backend', userId: session.next(), token: 't' }),
+  },
 })
 mock.module('../atlas/client.ts', {
   namedExports: {
@@ -128,6 +146,7 @@ const trust = await import('../mexerica/vault-trust.ts')
 const { confirmDevice, confirmedDeviceIds } = await import('../mexerica/vault-trust-channels.ts')
 
 beforeEach(() => {
+  Object.assign(session, { userId: 'u1', switchAfter: -1 })
   backend.devices = []
   backend.items.clear()
   backend.calls = []
@@ -138,7 +157,7 @@ beforeEach(() => {
 })
 
 /** The person compared this device's code here (MEP-658). */
-const confirmHere = (device: Device) => trust.trustPrint(trust.printOf(device.publicKey))
+const confirmHere = (device: Device) => trust.trustPrint(trust.printOf(device.publicKey), device.id)
 
 /** A device that is not this app: a CLI, say, with its own key. */
 function otherDevice(state: Device['state']) {
@@ -365,4 +384,77 @@ test('a removal drops the key compared here, even when the list shows another on
   backend.devices.push(phone.device)
   await vault.setItem('token', 'secret', [mine, phone.device.id], null)
   assert.deepEqual(holders('token'), [mine])
+})
+
+test('the same key under another id is not trusted: it waits for a new comparison', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  // A device that left adds its old key again, under a new id, and is enrolled.
+  const again: Device = { ...phone.device, id: randomUUID() }
+
+  backend.devices.push(again)
+  await vault.setItem('token', 'secret', [mine, again.id], null)
+  assert.deepEqual(holders('token'), [mine])
+  assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
+})
+
+test('a compared device removed on another device is forgotten here when the Vault opens', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const offline = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  await confirmHere(offline.device)
+  await vault.setItem('kept', 'secret', [mine], null)
+  // Removed on another device: the list no longer has it. The offline one is still listed.
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  assert.deepEqual(await confirmedDeviceIds(), [mine, offline.device.id])
+  // Listed again with the same id and key: it is not trusted until compared again.
+  backend.devices.push(phone.device)
+  await vault.setItem('token', 'secret', [mine, phone.device.id, offline.device.id], null)
+  assert.deepEqual(holders('token'), [mine, offline.device.id])
+  // No item was touched by forgetting.
+  assert.deepEqual(holders('kept'), [mine])
+})
+
+test('a failed, partial or other-account list forgets nothing', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  const all = [...backend.devices]
+  const without = all.filter((d) => d.id !== phone.device.id)
+
+  // A failed request: nothing is read, nothing forgotten.
+  backend.failDevices = true
+  await assert.rejects(confirmedDeviceIds(), /503/)
+  backend.failDevices = false
+  // A list that is not this vault's: this device is missing from it.
+  backend.devices = [phone.device].filter((d) => d.id !== phone.device.id)
+  assert.deepEqual(await confirmedDeviceIds(), [])
+  // The account changes while the list is read.
+  backend.devices = without
+  session.switchAfter = 1
+  await confirmedDeviceIds()
+  Object.assign(session, { userId: 'u1', switchAfter: -1 })
+  backend.devices = all
+  assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
+})
+
+test('a list that is not well formed forgets nothing', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  const { forgetAbsent } = trust
+
+  // A device without a key in it: the answer is not what a vault list is.
+  await forgetAbsent(
+    [...backend.devices.filter((d) => d.id !== phone.device.id), { id: 'x' } as Device],
+    'u1',
+    mine,
+  )
+  assert.deepEqual(await confirmedDeviceIds(), [mine, phone.device.id])
 })

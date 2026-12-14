@@ -5,5 +5,5 @@
     <string name="vault_confirm_title">确认 %1$s</string>
     <string name="vault_confirm_body">在 %1$s 上打开保险库，确认它显示的代码与此相同：\n\n%2$s\n\n仅在一致时确认：之后你在这里保存的内容也能在那里打开。</string>
     <string name="vault_confirm_match">一致</string>
-    <string name="vault_remove_elsewhere">也请在你的其他设备上移除它：每台设备只有在那里移除后才会不再信任它。</string>
+    <string name="vault_remove_elsewhere">你的其他设备打开保险库时将不再信任它。如果它丢失或被盗，也请结束它的会话。</string>
 </resources>

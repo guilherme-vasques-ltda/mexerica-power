@@ -33,6 +33,8 @@ data class VoiceCapabilities(
         val maxCallSeconds: Int,
         val silenceChoices: List<Int>,
         val geminiTerms: Int?,
+        /** The version of the choice to let a Gemini call reach the Bot; null on servers before it. */
+        val geminiBot: Int? = null,
     ) {
         companion object {
             const val PROTOCOL = 1
@@ -50,7 +52,8 @@ data class VoiceCapabilities(
                 if (providers.isEmpty()) return null
                 val silences = (relay["silenceChoices"] as? JsonArray).orEmpty()
                     .mapNotNull { (it as? JsonPrimitive)?.takeUnless(JsonElement::isStringOrBool)?.intOrNull?.takeIf { s -> s > 0 } }
-                return Relay(providers, maxCall, silences.distinct().sorted(), relay.number("geminiTerms")?.takeIf { it > 0 })
+                return Relay(providers, maxCall, silences.distinct().sorted(), relay.number("geminiTerms")?.takeIf { it > 0 },
+                    relay.number("geminiBot")?.takeIf { it > 0 })
             }
         }
     }

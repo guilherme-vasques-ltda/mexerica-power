@@ -1,9 +1,18 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 
+import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stopTask } from './dispatch-deps'
-import { checkProgress, dependenciesOf, setStep, startStep } from './dispatch-step'
-import { bergaRequests, isLive, isSatisfied, isTerminal, LIMITS } from './dispatch-store'
+import { parkPaused } from './dispatch-slots'
+import { checkProgress, dependenciesOf, startStep } from './dispatch-step'
+import {
+  activeDispatch,
+  bergaRequests,
+  isLive,
+  isSatisfied,
+  isTerminal,
+  LIMITS,
+} from './dispatch-store'
 
 import type { BergaRequestDoc, StoredStep } from './dispatch-store'
 
@@ -44,12 +53,13 @@ async function moveStep(doc: BergaRequestDoc, step: StoredStep) {
 async function settle(doc: BergaRequestDoc) {
   if (doc.steps.every((step) => isTerminal(step.status))) {
     await bergaRequests().updateOne(
-      { _id: doc._id, status: 'running' },
+      { _id: doc._id, status: 'running', pausedAt: { $exists: false } },
       { $set: { status: finalStatus(doc.steps, false), updatedAt: new Date() } },
     )
 
     return true
   }
+  if (doc.expiringAt) return false
   if (Date.now() <= doc.deadlineAt.getTime()) return false
   // A question can sit in the owner's Inbox overnight. Give the answer a fresh execution
   // window. Only check the native request store once the running budget would expire.
@@ -66,15 +76,29 @@ async function settle(doc: BergaRequestDoc) {
 
   if (pending) {
     await bergaRequests().updateOne(
-      { _id: doc._id, status: 'running', deadlineAt: doc.deadlineAt },
+      { ...activeDispatch(doc), deadlineAt: doc.deadlineAt },
       { $set: { deadlineAt: new Date(Date.now() + LIMITS.deadlineMs), updatedAt: new Date() } },
     )
 
     return true
   }
-  await expire(doc)
+  await claimExpiry(doc)
 
   return true
+}
+
+async function claimExpiry(doc: BergaRequestDoc) {
+  const claimed = await bergaRequests().findOneAndUpdate(
+    {
+      ...activeDispatch(doc),
+      deadlineAt: doc.deadlineAt,
+      expiringAt: doc.expiringAt ?? { $exists: false },
+    },
+    { $set: { expiringAt: new Date() } },
+    { returnDocument: 'after' },
+  )
+
+  if (claimed) await expire(claimed)
 }
 
 /**
@@ -87,7 +111,13 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
 
     if (!doc) return
     if (doc.status !== 'running') return deliverResult(doc, opts)
+    if (doc.pausedAt) return parkPaused(doc)
     if (await settle(doc)) continue
+    if (doc.expiringAt) {
+      if (Date.now() - doc.expiringAt.getTime() < LIMITS.startLeaseMs) return
+      await claimExpiry(doc)
+      continue
+    }
     let changed = false
 
     for (const step of doc.steps) changed = (await moveStep(doc, step)) || changed

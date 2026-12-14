@@ -43,6 +43,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
+  - id: openwiki-source-0e2c552a227e0a98b2b63a5d
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.test.ts
+  - id: openwiki-source-93652b96abe287424761e3ed
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
@@ -79,10 +83,6 @@ sources:
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
-  - id: openwiki-source-93652b96abe287424761e3ed
-    resource: repo://apps/backend/src/routes/mcp/bot-scope.ts
-  - id: openwiki-source-0e2c552a227e0a98b2b63a5d
-    resource: repo://apps/backend/src/routes/mcp/bot-scope.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -207,7 +207,9 @@ request (POST, GET, DELETE) from a runtime to the upstream server:
 This optional path is disabled by default. The production catalog of reviewed
 read profiles is empty, so no operation is currently authorized through it.
 Discovery alone does not add a profile. A read needs an exact local contract
-match and valid arguments before confirmation. Desktop, Android and iOS
+match and valid arguments before confirmation. The granted and reviewed
+scopes must match as sets: order does not matter, but duplicate entries
+on either side are rejected. Desktop, Android and iOS
 share test cases for device identity, read scopes and expiration; these
 checks do not enable the feature. The app-only proof of possession binds a
 single confirmed response to the account, session, local key and approved

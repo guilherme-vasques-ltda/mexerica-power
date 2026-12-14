@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { databaseConnectionCreateSchema } from '@/lib/api/database-connections'
@@ -67,6 +68,49 @@ describe('database connection parsing', () => {
       tls: { enabled: true, mode: 'verify-full' },
     })
     expect(JSON.stringify(parsed.endpoint)).not.toContain('topsecret')
+  })
+
+  test('rejects client-side file SSL parameters in PostgreSQL URIs', () => {
+    for (const param of [
+      'sslrootcert=/etc/ssl/ca.pem',
+      'sslrootcert=system',
+      'sslcert=client.crt',
+      'sslkey=client.key',
+    ]) {
+      const name = param.split('=')[0]!
+
+      for (const uri of [
+        `postgresql://reader:secret@db.example.test/app?${param}`,
+        `postgres://reader:secret@db.example.test/app?sslmode=require&${param}`,
+        `postgresql://reader:secret@db.example.test/app?${name}=`,
+      ]) {
+        expect(() => parseDatabaseConnection('postgresql', uri)).toThrow(`must not set ${name}`)
+      }
+    }
+    expect(
+      parseDatabaseConnection(
+        'postgresql',
+        'postgresql://reader:secret@db.example.test/app?sslmode=verify-full&sslcompression=0',
+      ).tls,
+    ).toEqual({ enabled: true, mode: 'verify-full' })
+  })
+
+  test('rejects PostgreSQL URIs with a fragment', () => {
+    for (const uri of [
+      'postgresql://reader:secret@db.example.test#?sslmode=require&application_name=x',
+      'postgres://reader:secret@db.example.test:6432#?sslmode=require',
+      'postgresql://reader:secret@db.example.test/app#section',
+      'postgresql://reader:secret@db.example.test/app?sslmode=require#',
+      'postgresql://reader:secret@db.example.test#',
+    ]) {
+      expect(() => parseDatabaseConnection('postgresql', uri)).toThrow(
+        'PostgreSQL connection URI must not contain #',
+      )
+    }
+    expect(
+      parseDatabaseConnection('postgresql', 'postgresql://reader:p%23ss@db.example.test/app')
+        .databaseName,
+    ).toBe('app')
   })
 
   test('rejects MySQL during phase one while retaining the engine abstraction', () => {

@@ -30,6 +30,7 @@ import {
   listBergaRequests,
   stopBerga,
 } from './dispatch'
+import { pauseBerga, resumePausedBerga, towerPauseRequests } from './dispatch-pause'
 import { registerBergaOpenWork } from './history'
 import { bindBerga } from './hooks'
 import { openBerga } from './identity'
@@ -101,6 +102,7 @@ export function registerBerga() {
 }
 
 export function createBergaRoutes(options?: {
+  requestPause?: boolean
   autopilot?: Partial<AutopilotDeps>
   autopilotDeliver?: Partial<DeliverDeps>
   autopilotRules?: Partial<AutopilotRulesDeps>
@@ -111,6 +113,8 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
+  const pauseEnabled = options?.requestPause === true
+  const pauseCapability = pauseEnabled ? { requestPause: 1 } : {}
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -129,6 +133,7 @@ export function createBergaRoutes(options?: {
   app.get('/capabilities', (c) =>
     c.json({
       berga: 1,
+      ...pauseCapability,
       autopilot: 1,
       autopilotAssisted: 1,
       autopilotSchedule: 1,
@@ -149,8 +154,41 @@ export function createBergaRoutes(options?: {
       listAutonomy(owner),
     ])
 
-    return c.json({ ...work, requests, bots, proposals, autonomy, asOf: new Date().toISOString() })
+    return c.json({
+      ...work,
+      ...pauseCapability,
+      requests: pauseEnabled ? await towerPauseRequests(owner, requests) : requests,
+      bots,
+      proposals,
+      autonomy,
+      asOf: new Date().toISOString(),
+    })
   })
+  const revision = zv(
+    'json',
+    z
+      .object({ expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER) })
+      .strict(),
+  )
+
+  for (const action of ['pause', 'resume'] as const) {
+    app.post(
+      `/requests/:id/${action}`,
+      async (c, next) => {
+        if (!pauseEnabled) return c.notFound()
+        await next()
+      },
+      resource,
+      revision,
+      async (c) => {
+        const change = action === 'pause' ? pauseBerga : resumePausedBerga
+
+        return c.json(
+          await change(scope(c), c.req.valid('param').id, c.req.valid('json').expectedRevision),
+        )
+      },
+    )
+  }
   app.get('/attention', async (c) => c.json({ items: await listBergaAttention(scope(c)) }))
   app.post('/requests/:id/stop', resource, zv('json', z.object({}).strict()), async (c) =>
     c.json(await stopBerga(scope(c), c.req.valid('param').id)),

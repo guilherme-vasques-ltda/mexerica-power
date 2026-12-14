@@ -116,7 +116,7 @@ enum VaultEntriesTests {
         ]
         // Each phone has confirmed the other (MEP-658): the person compared their codes.
         let trust = VaultTrust(userId: "u1", defaults: UserDefaults(suiteName: "vault-entries-\(UUID().uuidString)")!)
-        devices.forEach { trust.trust(VaultTrust.print(of: $0.publicKey)) }
+        devices.forEach { trust.trust(VaultTrust.print(of: $0.publicKey), deviceId: $0.id) }
         func make(_ me: String, _ key: Curve25519.KeyAgreement.PrivateKey, _ id: String = "123e4567-e89b-42d3-a456-426614174000") -> EntryClient {
             let meta = VaultDeviceKey.Meta(deviceId: me, publicKey: key.publicKey.rawRepresentation)
             var c = EntryClient(api: server, userId: "u1", deviceId: me, privateKey: { key }, devices: { devices },

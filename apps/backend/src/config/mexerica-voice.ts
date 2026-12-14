@@ -18,6 +18,11 @@ export type MexericaVoiceSettings = {
   maxCalls: number
   /** Live calls one person may have open at once. */
   maxCallsPerPerson: number
+  /**
+   * Lets a Gemini call reach the Bot for a person who allowed it. Off until it is proven with the
+   * real provider: while off the choice is neither offered nor taken, and a Gemini call only talks.
+   */
+  geminiBot?: boolean
 }
 
 export function mexericaVoiceConfig(): MexericaVoiceSettings {
@@ -38,5 +43,6 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     }),
     maxCalls: boundedInt('MEXERICA_VOICE_MAX_CALLS', 20, { min: 0, max: 1000 }),
     maxCallsPerPerson: boundedInt('MEXERICA_VOICE_MAX_CALLS_PER_PERSON', 1, { min: 1, max: 10 }),
+    geminiBot: enabled && bool('MEXERICA_VOICE_GEMINI_BOT', false),
   }
 }

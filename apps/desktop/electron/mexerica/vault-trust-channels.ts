@@ -1,9 +1,17 @@
 // "Confirm this device" (MEP-658): after the person compares the code on both screens, this app
 // trusts that device's key and gives it what it missed while it was not confirmed here.
+import { signedIn } from '../account-request.ts'
 import { allItems, devices, fail, loadDevice, shareItem } from '../vault/vault.ts'
 
 import { createEntryClient } from './vault-entries/client.ts'
-import { printOf, takeWaiting, trustPrint, trustedPrints } from './vault-trust.ts'
+import {
+  forgetAbsent,
+  pairOf,
+  printOf,
+  takeWaiting,
+  trustPrint,
+  trustedPairs,
+} from './vault-trust.ts'
 
 type Deps = {
   devices: typeof devices
@@ -66,13 +74,21 @@ async function handEntry(d: Deps, id: string, to: string) {
     )
 }
 
-/** The listed devices new keys go to: this one and the ones confirmed here. */
+/**
+ * The listed devices new keys go to: this one and the ones confirmed here. Read when the Vault
+ * opens; a compared device the list no longer has is forgotten then (`forgetAbsent`), only when
+ * the list was read whole for the same signed-in person on the same server.
+ */
 export async function confirmedDeviceIds(): Promise<string[]> {
-  const [listed, own, trusted] = await Promise.all([devices(), loadDevice(), trustedPrints()])
+  const before = await signedIn()
+  const [listed, own] = await Promise.all([devices(), loadDevice()])
+  const after = await signedIn()
+  const same = before.userId && before.userId === after.userId && before.api === after.api
 
-  return listed
-    .filter((d) => d.id === own?.deviceId || trusted.has(printOf(d.publicKey)))
-    .map((d) => d.id)
+  if (same && own) await forgetAbsent(listed, before.userId as string, own.deviceId)
+  const trusted = await trustedPairs()
+
+  return listed.filter((d) => d.id === own?.deviceId || trusted.has(pairOf(d))).map((d) => d.id)
 }
 
 export const vaultTrustChannels = {
