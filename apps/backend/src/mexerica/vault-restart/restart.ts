@@ -19,6 +19,8 @@ import { proofs } from '@/mexerica/vault-approval/proof'
 
 import { eraseVaultFiles } from '../vault-entries/files'
 
+import { restartMail } from './copy'
+
 import {
   GENERATION_COLLECTIONS,
   accountKey,
@@ -58,7 +60,7 @@ export type RestartInput = {
 /** For tests: runs inside the transaction, after the retirement and before the enrollment. */
 export type RestartHooks = { beforeEnroll?: (session: ClientSession) => Promise<void> }
 
-type Tied = { _id: string; sessionId?: string }
+type Tied = { _id: string; sessionId?: string; state?: string }
 
 export async function restartVault(
   userId: string,
@@ -72,7 +74,7 @@ export async function restartVault(
 
   if (!_id) throw new AppError(404, 'not_found', 'Not found')
   const deviceId = randomUUID()
-  let done = { generation: 0, retired: [] as Tied[] }
+  let done = { generation: 0, retired: [] as Tied[], hadVault: false }
 
   await exclusive(userId, () =>
     withTransaction(async (session) => {
@@ -113,7 +115,7 @@ export async function restartVault(
       const archived = { userId: owner, vaultOwner: userId, vaultGeneration: generation }
       const retired = await db()
         .collection<Tied>('vault_devices')
-        .find({ userId }, { session, projection: { _id: 1, sessionId: 1 } })
+        .find({ userId }, { session, projection: { _id: 1, sessionId: 1, state: 1 } })
         .toArray()
 
       await db()
@@ -123,8 +125,13 @@ export async function restartVault(
           [{ $set: { ...archived, retiredFrom: '$state', state: 'retired', retiredAt: now } }],
           { session },
         )
+      // A device that only waited for approval never held anything: it is no Vault to lose.
+      let kept = retired.filter((one) => one.state === 'enrolled').length
+
       for (const name of GENERATION_COLLECTIONS.slice(1))
-        await db().collection(name).updateMany({ userId }, { $set: archived }, { session })
+        kept += (
+          await db().collection(name).updateMany({ userId }, { $set: archived }, { session })
+        ).modifiedCount
       await proofs().deleteMany({ userId }, { session })
       await hooks.beforeEnroll?.(session)
       await db()
@@ -155,7 +162,7 @@ export async function restartVault(
         },
         { session },
       )
-      done = { generation: next, retired }
+      done = { generation: next, retired, hadVault: kept > 0 }
     }),
   )
   const ended = await endSessions(userId, sessionId, done.retired, input.endOtherSessions !== false)
@@ -168,7 +175,7 @@ export async function restartVault(
     retired_devices: done.retired.length,
     sessions_ended: ended,
   })
-  await notifyRestart(userId, input.name)
+  await notifyRestart(userId, input.name, done.hadVault)
 
   return { generation: done.generation, device, sessionsEnded: ended }
 }
@@ -189,25 +196,31 @@ async function endSessions(userId: string, keep: string, retired: Tied[], everyO
   return ended
 }
 
-/** Best effort, as the other security mails: a failed mail never undoes the restart. No IP. */
-async function notifyRestart(userId: string, deviceName: string) {
+/**
+ * Best effort, as the other security mails: a failed mail never undoes the restart. No IP. In the
+ * account's language; an account that had nothing before reads that its Vault was set up.
+ */
+async function notifyRestart(userId: string, deviceName: string, hadVault: boolean) {
   const _id = accountKey(userId)
   const person =
     _id &&
     (await db()
-      .collection<{ _id: typeof _id; email: string }>('users')
-      .findOne({ _id }, { projection: { email: 1 } }))
+      .collection<{ _id: typeof _id; email: string; language?: string }>('users')
+      .findOne({ _id }, { projection: { email: 1, language: 1 } }))
 
   if (!person || !mail.available()) return
-  const when = new Date().toUTCString()
-  const line = `Your ${BRAND_NAME} Vault was started again on ${when}, from the device "${deviceName}". It is a new, empty Vault: the items from before stay sealed and do not come back, and your other devices are no longer in it.`
-  const notYou = `Not you? Change your password now, then go to Settings → Account → Signed-in devices and end the sessions you don't recognise.`
+  const copy = restartMail(person.language, {
+    brand: BRAND_NAME,
+    when: new Date().toUTCString(),
+    device: deviceName,
+    hadVault,
+  })
 
   try {
     await mail.send(person.email, {
-      subject: `Your ${BRAND_NAME} Vault was started again`,
-      text: `${line}\n\n${notYou}`,
-      html: `<p>${escapeHtml(line)}</p><p style="color:#55555e">${escapeHtml(notYou)}</p>`,
+      subject: copy.subject,
+      text: `${copy.line}\n\n${copy.notYou}`,
+      html: `<p>${escapeHtml(copy.line)}</p><p style="color:#55555e">${escapeHtml(copy.notYou)}</p>`,
     })
   } catch (error) {
     logEvent('warn', 'vault.restart.notify_failed', {

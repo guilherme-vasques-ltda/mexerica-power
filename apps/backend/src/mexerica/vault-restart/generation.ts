@@ -5,7 +5,7 @@
 // written to or wrapped for again, and nothing here deletes it.
 import { ObjectId } from 'mongodb'
 
-import { bool } from '@/config/env'
+import { bool, optional } from '@/config/env'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
@@ -145,4 +145,22 @@ export async function setupVaultGenerationIndexes(): Promise<void> {
         ),
     ),
   )
+}
+
+/**
+ * Whether an account with no Vault trace may still have had a Vault before the trace existed: one
+ * created before `MEXERICA_VAULT_HISTORY_SINCE` (the day the marks began), or any account when that
+ * date is not set. Such an account sets up its first device only with a fresh confirmation (the
+ * restart's own flow), never on trust; one created after it is new.
+ */
+export async function beforeHistory(userId: string) {
+  const since = Date.parse(optional('MEXERICA_VAULT_HISTORY_SINCE') ?? '')
+  const _id = accountKey(userId)
+
+  if (!_id || Number.isNaN(since)) return true
+  const account = await db()
+    .collection<{ _id: ObjectId; createdAt?: Date }>('users')
+    .findOne({ _id }, { projection: { createdAt: 1 } })
+
+  return !account?.createdAt || account.createdAt.getTime() < since
 }

@@ -10,7 +10,12 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { userSessions } from '@/lib/identity/sessions'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
-import { everRestarted, markVaultUsed, vaultEverUsed } from '@/mexerica/vault-restart/generation'
+import {
+  beforeHistory,
+  everRestarted,
+  markVaultUsed,
+  vaultEverUsed,
+} from '@/mexerica/vault-restart/generation'
 
 import type { ClientSession, Collection } from 'mongodb'
 
@@ -201,7 +206,7 @@ export async function afterRemoval(userId: string, caller: Caller) {
 export async function firstAllowed(userId: string) {
   if (await everRestarted(userId)) return false
   if (!approvalEnabled()) return true
-  if (await vaultEverUsed(userId)) return false
+  if ((await vaultEverUsed(userId)) || (await beforeHistory(userId))) return false
   const [item, entry] = await Promise.all([
     db()
       .collection('vault_items')

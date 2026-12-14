@@ -11,9 +11,9 @@ import { socialAuthAttempts } from '@/lib/identity/social-store'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
 import { clientIp } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
-import { browserLanguage } from '@/mexerica/browser-brand'
 import { browserPage } from '@/mexerica/browser-page'
 
+import { confirmedPage } from './copy'
 import { restartEnabled } from './generation'
 import { mailChallengeCode } from './email-code'
 import { answerChallenge, startChallenge } from './identity'
@@ -118,9 +118,6 @@ export function vaultRestartRoutes() {
     )
 }
 
-const page = (heading: string, line: string) =>
-  browserPage({ lang: browserLanguage, title: heading, heading, body: `<p>${line}</p>` })
-
 /**
  * Opens the provider for the challenge's one-time link: it must sign the person in again now
  * (prompt=login where the provider takes it, and max_age=0), and its answer comes back to the
@@ -180,10 +177,14 @@ export async function finishVaultRestartSocial(
   if (!('vaultRestart' in attempt) || typeof attempt.vaultRestart !== 'string') return null
   await acceptProvider(attempt.vaultRestart, provider, claims)
 
+  const copy = confirmedPage(c.req.header('accept-language'))
+
   return c.html(
-    page(
-      'Identidade confirmada',
-      'Volte ao app para terminar de recomeçar o Cofre. Você pode fechar esta janela.',
-    ),
+    browserPage({
+      lang: copy.language,
+      title: copy.title,
+      heading: copy.title,
+      body: `<p>${copy.line}</p>`,
+    }),
   )
 }

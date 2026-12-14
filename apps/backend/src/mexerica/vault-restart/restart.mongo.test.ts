@@ -28,6 +28,9 @@ import { archivedOwner, retiredSession } from './generation'
 import { CHALLENGES_PER_HOUR, MAX_FAILURES, restarts } from './challenge'
 import { mailChallengeCode } from './email-code'
 import { answerChallenge, startChallenge } from './identity'
+import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
+
+import { RESTART_COPY_LANGUAGES, confirmedPage, restartMail } from './copy'
 import { restartMailer, restartVault, useRestartMailer } from './restart'
 import { acceptProvider, takeBrowserToken } from './social-proof'
 
@@ -64,6 +67,8 @@ afterAll(async () => {
 beforeEach(() => {
   process.env.MEXERICA_VAULT_RESTART = 'true'
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  // The marks began long ago: an account made by a test is new unless the test says otherwise.
+  process.env.MEXERICA_VAULT_HISTORY_SINCE = '2000-01-01T00:00:00Z'
   mailOn = true
   mails.length = 0
 })
@@ -796,4 +801,49 @@ test.skipIf(!on)('an account with data, or with any device row, is not new', asy
       createdAt: new Date(),
     })
   expect((await addVaultDevice(older.userId, 'New', key())).state).toBe('pending')
+})
+
+test.skipIf(!on)(
+  'an account from before the marks, with no trace, sets up its first device only with a fresh confirmation',
+  async () => {
+    process.env.MEXERICA_VAULT_HISTORY_SINCE = '2026-06-01T00:00:00Z'
+    const older = await person({ createdAt: new Date('2026-01-01T00:00:00Z'), language: 'pt-BR' })
+    const newer = await person({ createdAt: new Date('2026-07-01T00:00:00Z') })
+
+    expect((await addVaultDevice(newer.userId, 'Phone', key())).state).toBe('enrolled')
+    // No trust by absence: the device waits, and nothing claims the account lost anything.
+    expect((await addVaultDevice(older.userId, 'Phone', key())).state).toBe('pending')
+    // Without the date, any account with no trace counts as older.
+    delete process.env.MEXERICA_VAULT_HISTORY_SINCE
+    const undated = await person()
+
+    expect((await addVaultDevice(undated.userId, 'Phone', key())).state).toBe('pending')
+    // The fresh confirmation of the restart's own flow sets it up, and the mail says so plainly.
+    const session = await sessionOf(older.userId)
+    const done = await restartVault(older.userId, session.id, {
+      receipt: await receiptFor(older.userId, session.id),
+      name: 'Phone',
+      publicKey: key(),
+    })
+
+    expect(done.generation).toBe(1)
+    expect(done.device?.state).toBe('enrolled')
+    const mail = mails.find((m) => m.to === older.email)
+
+    expect(mail?.subject).toContain('foi criado')
+    expect(mail?.text).not.toContain('não voltam')
+  },
+)
+
+test('every shipped language has the restart copy, and the browser page follows the browser', () => {
+  expect(RESTART_COPY_LANGUAGES.sort((a, b) => a.localeCompare(b))).toEqual(
+    [...SUPPORTED_LANGUAGES].sort((a, b) => a.localeCompare(b)),
+  )
+  expect(confirmedPage('ja-JP,ja;q=0.9').language).toBe('ja')
+  expect(confirmedPage('xx').language).toBe('en')
+  const lost = restartMail('fr-FR', { brand: 'B', when: 'w', device: 'd', hadVault: true })
+  const first = restartMail('fr-FR', { brand: 'B', when: 'w', device: 'd', hadVault: false })
+
+  expect(lost.line).toContain('ne reviennent pas')
+  expect(first.line).not.toContain('ne reviennent pas')
 })
