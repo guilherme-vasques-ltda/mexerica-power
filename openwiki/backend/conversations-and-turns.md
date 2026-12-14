@@ -219,6 +219,9 @@ For an explicit request, a specialist can update an authorized team document;
 Berga coordinates the handoff. Chat-only engines can suggest a text preview
 but cannot promise document edits. Ask before moving private content to a
 team document. Map writes require a base revision to protect concurrent edits.
+Operations and conditional snapshots compete against the same revision.
+An older client can read a map but cannot overwrite it without that revision.
+See [Desktop negotiation](../desktop/agent-chat-ui.md#maps-and-screens).
 
 ## Runs and streaming
 

@@ -51,6 +51,8 @@ sources:
     resource: repo://deploy/helm/README.md
   - id: openwiki-source-502f218d23390c966904f648
     resource: repo://deploy/mexerica/README.md
+  - id: openwiki-source-555b712697d7337c79673626
+    resource: repo://deploy/mexerica/backup/README.md
   - id: openwiki-source-b91cc9a9e395ed2f7bee2b8d
     resource: repo://deploy/mexerica/backup/backup.sh
   - id: openwiki-source-36804fffab892e468fd6ab51
@@ -244,6 +246,12 @@ It skips unfinished `.partial` files. Allow space for a full copy on each run:
 the files are already encrypted and compress poorly. This volume copy does
 not cover a separately configured object bucket. The disposable restore test
 checks file contents, ownership and permissions for both Bot and Vault files.
+
+Restore preview checks each volume archive in an isolated container without
+mounting the destination or stopping the stack. The required image must
+already be available locally. Before clearing any volume, restore checks the
+archive checksums again. An empty file inventory is valid: empty directories,
+ownership and permissions are restored too.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
