@@ -1643,6 +1643,11 @@ pauses itself after five failed runs in a row:
 - apps/backend/src/lib/agent/trigger-service/update.ts
 - apps/backend/src/routes/agent-triggers/shared.ts
 
+Modified inherited path so an interrupted turn tells Berga whether its run
+ended unexpectedly:
+
+- apps/backend/src/routes/agent/chat-preview-finish.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
