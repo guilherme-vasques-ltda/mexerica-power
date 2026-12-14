@@ -1,0 +1,20 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Mexerica's own team pages: Plugins, the Projects area (`/projects/<project>/<group>`) and Berga.
+import { BERGA_TOWER_PAGE } from '../../mexerica/berga/page.ts'
+
+import { emptyNavigation } from './parseShared.ts'
+
+import type { Scope } from '../../types'
+import type { NavigationSnapshot } from './types.ts'
+
+export function mexericaNavigation(teamScope: Scope, rest: string[]): NavigationSnapshot {
+  if (rest[0] === 'berga') return emptyNavigation(teamScope, BERGA_TOWER_PAGE)
+  if (rest[0] === 'projects')
+    return emptyNavigation(
+      teamScope,
+      'team.projects',
+      rest[1] ? { filter: rest.slice(1, 3).join('/') } : {},
+    )
+
+  return emptyNavigation(teamScope, 'team.plugins')
+}

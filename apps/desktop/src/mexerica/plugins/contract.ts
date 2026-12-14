@@ -29,6 +29,7 @@ export type Destination = {
   grants: Record<string, Grant> // botId -> access, omit = no access
   actions: ('followUp' | 'stop')[]
   overview?: string[] // botIds that may read everything running in the project
+  mexericaProjectId?: string // the Mexerica project its work shows in (Projects area)
 }
 export type StepInput = {
   destination: string // destination.id or 'local'
@@ -67,9 +68,30 @@ export type PluginOp =
   | { kind: 'connect'; name: string; target: Target; token: string; grants: Record<string, Grant> }
   | { kind: 'access'; id: string; grants: Record<string, Grant> }
   | { kind: 'overview'; id: string; bots: string[] }
+  | { kind: 'linkProject'; id: string; projectId: string | null } // the Mexerica project it shows in
+  | { kind: 'projectOverview'; id: string } // the person's own read of the whole project
+  | { kind: 'projectThread'; id: string; thread: string }
   | { kind: 'disconnect'; id: string }
   | { kind: 'revise'; id: string; revision: string; steps: StepInput[] }
   | { kind: 'confirm' | 'cancel'; id: string; revision: string }
   | { kind: 'refresh'; id: string }
   | { kind: 'followUp'; id: string; index: number; prompt: string; result: boolean }
   | { kind: 'stop'; id: string; index: number }
+/** One conversation of a service's project, as the person's own read returns it. */
+export type ExternalThread = {
+  id: string
+  title: string
+  status: 'working' | 'waiting' | 'idle' | 'failed'
+  needsYou: boolean
+  lastActivityAt: string | null
+  captain?: string
+  owner?: string
+  issue?: string
+}
+export type ExternalOverview = { threads: ExternalThread[]; archived: number; more: boolean }
+export type ExternalThreadDetail = ExternalThread & {
+  lastReply: { text: string; at: string } | null
+  activity: string[]
+  pullRequests: string[]
+  incomplete?: 'long_thread'
+}

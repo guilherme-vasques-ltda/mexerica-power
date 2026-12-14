@@ -219,6 +219,24 @@ test('the project view needs a server that announces it and a service that has i
   )
 })
 
+test('the person’s own reads and the project link cross IPC with checked ids only', () => {
+  assert.deepEqual(pluginRequest('team', { kind: 'projectOverview', id: 'dest' }).body, {
+    kind: 'projectOverview',
+    id: 'dest',
+  })
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'projectThread', id: 'dest', thread: 'thread_1' }).body,
+    { kind: 'projectThread', id: 'dest', thread: 'thread_1' },
+  )
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'linkProject', id: 'dest', projectId: null }).body,
+    { kind: 'linkProject', id: 'dest', projectId: null },
+  )
+  assert.throws(() =>
+    pluginRequest('team', { kind: 'projectThread', id: 'dest', thread: '../x' } as PluginOp),
+  )
+})
+
 test('links outside GitHub in a card are pointed out', () => {
   assert.deepEqual(
     foreignLinks(
