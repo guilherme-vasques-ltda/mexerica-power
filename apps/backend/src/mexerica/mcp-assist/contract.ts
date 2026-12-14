@@ -18,7 +18,8 @@ export const grantSchema = z.strictObject({
   scopes: z
     .array(z.string().regex(/^(?:[\w.-]+:)*read$/u))
     .min(1)
-    .max(100),
+    .max(100)
+    .refine((scopes) => new Set(scopes).size === scopes.length),
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/u),
 })
 export type Grant = z.infer<typeof grantSchema>
