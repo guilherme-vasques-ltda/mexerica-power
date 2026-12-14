@@ -5,11 +5,13 @@ import path from 'node:path'
 
 import { brandText } from '../../../src/mexerica/brand.ts'
 import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
+import { cuaCallPolicy } from '../../mexerica/cua-policy.ts'
 
 import { CUA_PLUGIN_CACHE } from './agent-home.ts'
 import { CuaHost, codexHome, failed } from './cua-host.ts'
 import { LocalExecStream } from './exec-stream.ts'
 
+import type { CuaCallPolicy } from '../../mexerica/cua-policy.ts'
 import type { CuaCall, CuaElicitation, CuaToolResult, ServerConfig } from './cua-host.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 
@@ -129,6 +131,7 @@ export class LocalCuaStream implements SocketLike {
     /** The bundled Cua Driver, which runs `tool`. */
     driver: () => ServerConfig | null
     host: (key: string, session: string, config: ServerConfig) => CuaHost
+    policy: CuaCallPolicy // Mexerica's computer-side guard (MEP-712), never absent
   }
 
   constructor(deps: Partial<LocalCuaStream['deps']> = {}) {
@@ -143,6 +146,7 @@ export class LocalCuaStream implements SocketLike {
         return host
       },
       ...deps,
+      policy: deps.policy ?? cuaCallPolicy(),
     }
     queueMicrotask(() => {
       if (this.readyState !== 0) return
@@ -202,6 +206,9 @@ export class LocalCuaStream implements SocketLike {
 
     if (!this.deps.gate?.(kind, chat))
       return failed('Computer access is off on this computer, so nothing ran.')
+    const verdict = await this.deps.policy(call)
+
+    if (!verdict.allow) return failed(verdict.reason)
     const veto = setInterval(() => {
       if (!this.deps.gate?.(kind, chat)) this.abort.abort()
     }, 250)

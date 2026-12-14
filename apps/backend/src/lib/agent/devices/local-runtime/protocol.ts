@@ -152,6 +152,8 @@ export const localRuntimeStatusSchema = z.object({
   localMetrics: z.boolean().optional(),
   localTerminal: z.boolean().optional(),
   localCua: z.boolean().optional(),
+  /** Mexerica (MEP-712): this computer enforces Computer Use's allowed apps and blocked apps itself. */
+  localCuaGuard: z.boolean().optional(),
   /** This computer's Desktop drives its workspace browser tabs for `local_browser`. */
   localBrowser: z.boolean().optional(),
   /** This computer's Desktop streams a dock browser tab to its owner's phone. */

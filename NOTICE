@@ -1656,6 +1656,50 @@ MCP tools and their development-only approval card:
 - apps/desktop/src/lib/query/keys.ts
 - docs/mcp.md
 
+Modified inherited paths for the Computer Use guard (observe and control
+modes, apps that are never reached, allowed apps):
+
+- apps/backend/.env.example
+- apps/backend/src/config.ts
+- apps/backend/src/lib/agent/devices/local-runtime/protocol.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.test.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.ts
+- apps/desktop/electron/main/local-runtime/tunnel-client.ts
+
+Modified inherited paths so Bots only draft automations, and an automation
+pauses itself after five failed runs in a row:
+
+- apps/backend/src/lib/agent/trigger-access.ts
+- apps/backend/src/lib/agent/trigger-db-types.ts
+- apps/backend/src/lib/agent/trigger-dropped-fire.test.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.ts
+- apps/backend/src/lib/agent/trigger-failed-runs.test.ts
+- apps/backend/src/lib/agent/trigger-scheduler.ts
+- apps/backend/src/lib/agent/trigger-service/create.ts
+- apps/backend/src/lib/agent/trigger-service/test-fire.ts
+- apps/backend/src/lib/agent/trigger-service/update.ts
+- apps/backend/src/routes/agent-triggers/shared.ts
+
+Modified inherited path so an interrupted turn tells Berga whether its run
+ended unexpectedly:
+
+- apps/backend/src/routes/agent/chat-preview-finish.ts
+
+Modified inherited paths so a turn without the owner cannot write memory, and
+a Bot never replaces a memory the owner wrote or approved:
+
+- apps/backend/src/lib/agent/db/conversations-runtime.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/memory-native/tools-save.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context-resolve.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-audience.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-guard.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

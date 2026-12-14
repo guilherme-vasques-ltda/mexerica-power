@@ -6,13 +6,17 @@
 // prompt asking before it touches an app becomes an approval card that parks
 // the turn like any other decision, so a cloud runtime gets the same consent as
 // a local Codex turn.
-import { createDeviceToolHandler } from './device-tool'
+import { defaultCuaPolicy, guardedCuaHandler } from '@/mexerica/computer-use/cua-guard-tool'
+import { CUA_POLICY_NOTE } from '@/mexerica/cua-policy-note'
+
+import { defaultDeviceToolDeps } from './device-tool'
 import { approvedFirst } from './local-cua-approval'
 
 import type { PreviewToolContext, PreviewToolModule } from '../preview-tool-context'
 import type { DeviceTool, DeviceToolDeps } from './device-tool'
+import type { CuaPolicyDeps } from '@/mexerica/computer-use/cua-guard-tool'
 
-export type LocalCuaDeps = DeviceToolDeps
+export type LocalCuaDeps = DeviceToolDeps & { cuaPolicy?: CuaPolicyDeps }
 
 type Args = {
   tool?: string
@@ -86,7 +90,8 @@ const definition = {
     'It needs the same access to the device as local_exec. ' +
     'On a Mac, macOS asks the user once to grant Nuphos Screen Recording and Accessibility; an approval the user denies returns an error. ' +
     'A Nuphos too old to bundle the Cua Driver answers a `tool` call as if no code was given (usually that Computer Use is not installed) or cannot serve it at all; then ask the user to update Nuphos. ' +
-    'Prefer local_exec, a CLI, or an API when one can do the job, and your own native Computer Use tool when you have one; use this only for work that needs the GUI.',
+    'Prefer local_exec, a CLI, or an API when one can do the job, and your own native Computer Use tool when you have one; use this only for work that needs the GUI. ' +
+    CUA_POLICY_NOTE,
   inputSchema: {
     type: 'object',
     properties: {
@@ -117,7 +122,12 @@ const definition = {
 }
 
 export function createLocalCuaHandler(ctx: PreviewToolContext, deps?: LocalCuaDeps) {
-  return createDeviceToolHandler(ctx, cuaTool, deps)
+  return guardedCuaHandler(
+    ctx,
+    cuaTool,
+    deps ?? defaultDeviceToolDeps,
+    deps?.cuaPolicy ?? defaultCuaPolicy,
+  )
 }
 
 export const localCuaToolModule: PreviewToolModule = approvedFirst(
