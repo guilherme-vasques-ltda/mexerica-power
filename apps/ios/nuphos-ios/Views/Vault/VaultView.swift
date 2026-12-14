@@ -81,7 +81,7 @@ struct VaultView: View {
             Text("Open the Vault on \(device.name) and check that it shows this same code:\n\n\(store.fingerprint(of: device))\n\nConfirm only if they match: from then on, what you save here can be opened there too.")
         }
         .confirmationDialog("Remove this device?", isPresented: shown($removing), titleVisibility: .visible, presenting: removing) { device in
-            Button("Remove", role: .destructive) { run { try await store.remove(device) } }
+            Button("Remove", role: .destructive) { run { actionError = try await store.remove(device) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("It can no longer read items that are shared with it from now on.") + Text(verbatim: "\n\n")

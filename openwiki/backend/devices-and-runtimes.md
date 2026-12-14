@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-41f70fa63055b8ed317d0176
     resource: repo://apps/backend/src/config/box.ts
+  - id: openwiki-source-61690a067af4a3dd2a6337e1
+    resource: repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts
   - id: openwiki-source-90d849f1be807eb90cac466f
     resource: repo://apps/backend/src/lib/agent/devices/box-wake.ts
   - id: openwiki-source-87bc0dc90d5f07b0aa3b5163
@@ -27,20 +29,24 @@ sources:
     resource: repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts
   - id: openwiki-source-71928bfbcf8cb7f231f7e161
     resource: repo://apps/backend/src/lib/agent/devices/store.ts
+  - id: openwiki-source-1f511c706447f73366cfa5c2
+    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
+  - id: openwiki-source-c86f75e240ac6947e31e92d7
+    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
   - id: openwiki-source-d73489c75bd5e527874f682e
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-ecdeef3f6eef0d731f6aec37
     resource: repo://apps/backend/src/mexerica/box-team-account.ts
   - id: openwiki-source-eea50d04dd18b81565f63a03
     resource: repo://apps/backend/src/mexerica/engine/report.ts
+  - id: openwiki-source-73cadf7a07cc5e1d04d2a119
+    resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
-  - id: openwiki-source-61690a067af4a3dd2a6337e1
-    resource: repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts
-  - id: openwiki-source-c86f75e240ac6947e31e92d7
-    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
-  - id: openwiki-source-1f511c706447f73366cfa5c2
-    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
+  - id: openwiki-source-cf79eca242e2e1eb3c33868f
+    resource: repo://apps/desktop/src/mexerica/computers/Computers.test.tsx
+  - id: openwiki-source-744eec9fa8e971c6337936e0
+    resource: repo://apps/desktop/src/mexerica/vault-readers.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -151,6 +157,10 @@ like any other computer of theirs. Details:
   immediately with `402` instead of queueing forever.
 - Updates restart the host on the newest CLI (`box-updating.ts`,
   `box-update-sweep.ts`); free/idle Boxes are swept (`box-free-sweep.ts`).
+- Before removing a Box or its team, the server checks that Vault items
+  retain a [personal reader](data-model-and-persistence.md#linking-a-computer).
+  A blocked deletion does not identify the affected member. The Vault owner
+  must verify a personal copy before the person retries and confirms again.
 - Deleting a Box deletes the machine and its disks; a failed kill is logged with
   the machine to clean up by hand.
 

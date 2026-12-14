@@ -72,7 +72,7 @@ export function PlayMode({ page, startId, onClose }: Props) {
     if (prev) {
       setHistory((h) => h.slice(0, -1))
       setCurrentId(prev)
-    } else if (index > 0) setCurrentId(order[index - 1]!)
+    } else if (index > 0) setCurrentId(order[index - 1])
   }
   const next = () => {
     const target = outgoing[0]?.target ?? order[index + 1]
@@ -103,24 +103,36 @@ export function PlayMode({ page, startId, onClose }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-screen flex flex-col bg-[#101013] text-white"
+      className="fixed inset-0 z-screen flex flex-col bg-main text-main"
       role="dialog"
       aria-label={t('Play')}
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-white/10 px-3">
-        <span className="truncate text-[13px] font-medium">{current.title}</span>
-        <span className="text-[12px] text-white/50">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-main px-3">
+        <span className="truncate text-[13px] font-medium">
+          {t('Simulation')} · {current.title}
+        </span>
+        <span className="text-[12px] text-secondary">
           {String(index + 1)} / {String(order.length)}
         </span>
         <span className="flex-1" />
-        <span className="hidden items-center gap-1 text-[11px] text-white/50 sm:inline-flex">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setHistory([])
+            setCurrentId(startId)
+          }}
+        >
+          {t('Restart')}
+        </Button>
+        <span className="hidden items-center gap-1 text-[11px] text-secondary sm:inline-flex">
           {PLAY_HINT.map((part, i) => (i % 2 ? <Kbd key={part} combo={part} /> : part))}
         </span>
         <Button
           variant="ghost"
           size="icon-sm"
           aria-label={t('Close')}
-          className="text-white hover:bg-white/10 hover:text-white"
+          className="text-main hover:bg-state-hover"
           onClick={onClose}
         >
           <X className="h-4 w-4" />
@@ -144,6 +156,7 @@ export function PlayMode({ page, startId, onClose }: Props) {
             }}
           >
             <ArtifactFrame
+              simulation
               key={current.id}
               html={current.html}
               title={current.title}
@@ -160,15 +173,15 @@ export function PlayMode({ page, startId, onClose }: Props) {
           </div>
         </div>
       </div>
-      <div className="flex h-14 shrink-0 items-center justify-center gap-2 border-t border-white/10 px-3">
+      <div className="flex h-14 shrink-0 items-center justify-center gap-2 border-t border-main px-3">
         <Button
           variant="ghost"
           size="sm"
-          className="text-white hover:bg-white/10 hover:text-white"
+          className="text-main hover:bg-state-hover"
           disabled={history.length === 0 && index <= 0}
           onClick={back}
         >
-          <ArrowLeft className="h-4 w-4" /> Back
+          <ArrowLeft className="h-4 w-4" /> {t('Back')}
         </Button>
         {outgoing.length > 0 ? (
           outgoing.map((link) => {
@@ -176,7 +189,7 @@ export function PlayMode({ page, startId, onClose }: Props) {
 
             return (
               <Button key={link.id} variant="primary" size="sm" onClick={() => go(link.target)}>
-                {link.label || `Go to ${target?.title ?? 'screen'}`}
+                {link.label || target?.title || t('Next')}
                 <ArrowRight className="h-4 w-4" />
               </Button>
             )
@@ -185,11 +198,11 @@ export function PlayMode({ page, startId, onClose }: Props) {
           <Button
             variant="ghost"
             size="sm"
-            className="text-white hover:bg-white/10 hover:text-white"
+            className="text-main hover:bg-state-hover"
             disabled={index < 0 || index >= order.length - 1}
             onClick={next}
           >
-            Next <ArrowRight className="h-4 w-4" />
+            {t('Next')} <ArrowRight className="h-4 w-4" />
           </Button>
         )}
       </div>

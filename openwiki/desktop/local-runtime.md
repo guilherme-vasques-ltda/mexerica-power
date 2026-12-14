@@ -31,6 +31,12 @@ sources:
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-37e8e78ceda4765e41f343ab
+    resource: repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx
+  - id: openwiki-source-e80d3a0991ed10049e3fed6a
+    resource: repo://apps/desktop/src/mexerica/connect-ai/ManagedWithoutEngine.test.tsx
+  - id: openwiki-source-1c74c3784fe89e4ee779cbf1
+    resource: repo://apps/desktop/src/mexerica/connect-ai/managedReadiness.ts
   - id: openwiki-source-98c7bba24485f13345d6e20a
     resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
   - id: openwiki-source-4f346cbd743b8841c50465ef
@@ -97,6 +103,15 @@ See the [packaging guide](../../docs/mexerica/engine-desktop.md) for macOS,
 Windows and Linux on x64 and ARM64. x64 requires AVX2; Linux requires
 glibc 2.36 or later, not musl. The private Linux host uses Node instead of
 Electron and has [separate requirements](../clients/cli.md#private-linux-engine-host).
+
+### Mexerica AI without the embedded engine
+
+When the engine is disabled, Mexerica AI uses the computer's OpenCode
+installation. **Connect your AI** waits for the local check. If OpenCode is
+missing, the card explains why it is not ready and offers to install the
+third-party `opencode-ai` package. Installation requires a click. A signed-out
+installation is not treated as missing. Returning without a usable connection
+shows an explanation instead of reopening setup automatically.
 
 ## Running it
 

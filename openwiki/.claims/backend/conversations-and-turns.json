@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
+  "pageVersion": "sha256:b4cdc3136faf2b92c51cb03d16182cc62d17597839404720481d09756a3fc054",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -62,7 +62,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
+          "version": "repo-file-v1:sha256:cc4a719ea986bb2ae74ee3fd4f00d7fdca789f721b9f8fc5f6fe3660889af991"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:e3ef7362037dca184950ca96056abd9e7daa3b62e9886a2ae0239852348e38f1"
+          "version": "repo-file-v1:sha256:54dd5bee6c2521d1855d365e0b4171d252ef4871a1d06c3b2456e6fa84f4b67c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -273,6 +273,78 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
           "version": "repo-file-v1:sha256:960ec042c9053d12609699ed680f76b35eaf16a6cc29934cf1b380f9aeae20f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_aae4ff12ca491a2e4ed0615f93756554",
+      "statement": "Visual selections stay with the queued turn; suggestions do not create documents and team edits require permission and an explicit request.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/visual-work.ts",
+          "version": "repo-file-v1:sha256:9be1abbcef0d1fc4fbd9967b9ad30cb7effa53312fd0900924d70f6ac9be59cf"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/session-queue-turn.test.ts",
+          "version": "repo-file-v1:sha256:510e8d2b3745d18a11da7817801e5e1cb5438c4683f2e7ee40d97c0972f98f62"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
+          "version": "repo-file-v1:sha256:e28e4348b8bb8a352841d6cf1e02c4b3b07a9d106fc11b75b22a588aac293056"
+        }
+      ]
+    },
+    {
+      "id": "claim_116867173e2d46ad1086a8a3ae86cd6c",
+      "statement": "Map writes require a base revision and check team access before competing writes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/diagram-ops.test.ts",
+          "version": "repo-file-v1:sha256:3ce7da8104b8ad2f41dd9ed29cc094be512186733b6ccbae8f4151ff5a2f420e"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
+        }
+      ]
+    },
+    {
+      "id": "claim_6db733dc7012770987f68ff7639f6745",
+      "statement": "The backend marks spoken requests and does not apply Full Access to voice-origin work, including queued, resumed and delegated turns. The saved preference is unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
+          "version": "repo-file-v1:sha256:cffacc9a7ae0f52fa5052ccce152a0f50138cf6dd380de7bc72f7e6443644bb7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
+          "version": "repo-file-v1:sha256:e2528e665e57c9aceab27e32b67a4b335193019a51a7b97cff7f29c32bcef011"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts",
+          "version": "repo-file-v1:sha256:b348909f85b5c5a71649f85c98d6b2d0c2d562a8505e3a5d84e96e8adcec3ae2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
+        }
+      ]
+    },
+    {
+      "id": "claim_5662c71a2c23c71b0afb309fda26c7c1",
+      "statement": "A report retains the voice restriction recorded with the Task's result when delivered later to its parent, even after an intervening typed message.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-reports.ts#L124-L137",
+          "version": "repo-lines-v1:sha256:30cf64b2be643965ce27dc832a3ccf8c4d7a4d450ae5f2976f4f0a6e16b31733:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OTljOWQ5M2U3MDU3NTJhYWQwMWY3N2JmYzc3NWQ0MzUwZTQ0MzhiOTg4ZTE3NWE2OWU2NDY3NjFiN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjODg2OWIxOTM0OWFiNDAzYmZhOGY2ZTkwODMwZjE0YTU0ODk0NTkzNDFjMzkzMDFhNzAxZjY2YjRhYjlmZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ODY1MTllNWFjNDdmYjc4ZjE5NTI3MGYwZWQyNDcwZjk5NDkyNmU4YjYzMWRlMDY2Y2Y2NzA1MTBjM2Q5M2YifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-report-delivery.ts#L46-L66",
+          "version": "repo-lines-v1:sha256:b1a828e3cc5994e9e8b8eb72bf50fc891f38f319c40e1d0b011d9cd58704aec7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDE3NDA5ZmIzOTYxM2E3OWU1ODYyZjA0NTI2NjY1MTkwNzEzNzVmMWUzNGU0NWQ2MWM0ODBhNDY5NzExYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZjY1YzMzMjdlNmMyYzdlZTBkMjQ5ZmI4MDhmOWMxZGRhNGY3ZWFiYjM5ZjhlMGQ5Y2YwODM5MDk5YTZlYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2ZjNmNzY3YzM0NjhlODA3NjViMGYyNGNmYWFmNTNjZTk4MmFiOTk4ZmRjMzI1NmQyYzEzNDllNmQxZTk0MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzOWM3M2NiNmRkZDczOWNlMDNjNjJiMjkyMDk4YmIwYWJhNWVmN2EwMDE5ODY5NDc4OGI0ZDQzNmIxMmVhMTkifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
         }
       ]
     }

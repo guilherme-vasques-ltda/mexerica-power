@@ -1,4 +1,3 @@
-import { getActiveDiagramId } from '../../../architecture/activeDiagram'
 import { t } from '../../../i18n/index.ts'
 import { trackError } from '../../../lib/analytics'
 import { CLIENT_SIDE_LOCAL_TOOLS } from '../../../lib/clientToolPhase'
@@ -163,7 +162,6 @@ export function runDecideAuthorization(
           locale: getAgentLocale(),
           url: urlRef.current,
           kubeContext: kubeContextRef.current ?? undefined,
-          diagramId: getActiveDiagramId() ?? undefined,
           credentialAccess,
           continueAfterInterruption: true,
           // Lets the backend treat this as an authorization resume: skip

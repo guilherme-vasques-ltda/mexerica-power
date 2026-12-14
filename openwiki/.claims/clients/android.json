@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5b1038d4d725e3bb65565060ee61f22dba35c6eb4d7a3f41e9bd0dac91051f9d",
+  "pageVersion": "sha256:5489c5f8c99dbdd5eb260220e7e7ee9198ff8e24e2191288bd53e8f745c7cf66",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -257,6 +257,20 @@
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
           "version": "repo-file-v1:sha256:918ebb03897554b1710d6d37575c18b5fd344be6b743816061f798d12714d0b2"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f83fb6a0fef787ff50661ba9b1aba70",
+      "statement": "Android supports the optional approval proof and retries once on a qualifying refusal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprover.kt",
+          "version": "repo-file-v1:sha256:bc672d9b9a2b190555c8717455ffc81574649e8d533fd42db832d578489c190d"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt",
+          "version": "repo-file-v1:sha256:1834b16424b3ea3eba015be44bfc3f7a8d4369c1cabc8bb022d6256bdc653266"
         }
       ]
     }

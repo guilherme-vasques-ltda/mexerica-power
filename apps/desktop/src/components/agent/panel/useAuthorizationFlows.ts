@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from 'react'
 
-import { getActiveDiagramId } from '../../../architecture/activeDiagram'
 import { trackError } from '../../../lib/analytics'
 
 import { runDecideAuthorization } from './authorizationDecide'
@@ -116,7 +115,6 @@ export function useAuthorizationFlows(acc: Acc) {
           locale: getAgentLocale(),
           url: urlRef.current,
           kubeContext: kubeContextRef.current ?? undefined,
-          diagramId: getActiveDiagramId() ?? undefined,
           credentialAccess,
           continueAfterInterruption: true,
           // Clean HITL pause, not an interruption — reframes the backend's

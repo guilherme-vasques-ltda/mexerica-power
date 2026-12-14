@@ -53,6 +53,7 @@ mock.module('../../hooks/useThisComputer', () => ({
 }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({
   useLocalRuntimeState: () => ({
+    agents: { opencode: {} },
     instanceProviders: {
       [link.instanceId]: {
         baseUrl: address,

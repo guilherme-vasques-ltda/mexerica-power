@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
+import { call } from '../atlas/client'
 import { openExternal } from '../main/open-external'
 
 import { connectCatalogInWindow } from './catalog-in-window'
@@ -10,6 +11,7 @@ import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /**
@@ -22,7 +24,13 @@ export const chatConnectChannels = {
   ...teamConnectionChannels,
   'atlas:startTeamConnection': (_e: unknown, teamId: string, toolkit: string, reconnect?: string) =>
     startCatalogConnection(teamId, toolkit, reconnect, undefined, 'team').then(openExternal),
-  'atlas:connectCatalogInWindow': (e: IpcMainInvokeEvent, teamId: string, toolkit: string) =>
+  'atlas:connectCatalogInWindow': (
+    e: IpcMainInvokeEvent,
+    teamId: string,
+    toolkit: string,
+    reconnect?: string,
+    space?: 'team',
+  ) =>
     connectCatalogInWindow(
       teamId,
       toolkit,
@@ -32,6 +40,8 @@ export const chatConnectChannels = {
         return openConnectWindow(BrowserWindow.fromWebContents(e.sender), url, isReturn)
       },
       openExternal,
+      reconnect,
+      space === 'team' ? space : undefined,
     ),
   'atlas:startCatalogKeyConnection': (
     _e: unknown,
@@ -41,4 +51,14 @@ export const chatConnectChannels = {
   ) => startCatalogConnection(teamId, toolkit, again, 'key').then(openExternal),
   'atlas:chatConnectAnswer': (_e: unknown, teamId: string, answer: ChatConnectAnswer) =>
     answerChatConnect(teamId, answer),
+  'mexerica:probeConnector': (_e: unknown, args: ConnectorProbe) => {
+    const collection = args.provider === 'mcp' ? 'mcp-servers' : 'composio-connections'
+
+    return call(
+      'POST',
+      `/teams/${encodeURIComponent(args.teamId)}/${collection}/${encodeURIComponent(args.id)}/probe`,
+      { sessionId: args.sessionId },
+      { retry: false, timeoutMs: 7500, noRedirect: true },
+    )
+  },
 }
