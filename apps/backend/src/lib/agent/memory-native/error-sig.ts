@@ -10,8 +10,9 @@ const PREFIX_NOISE: RegExp[] = [
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gu,
 ]
 const WORD_NOISE: RegExp[] = [
-  // Hashes: six or more hex characters with at least one digit, so words such as
-  // "facade" stay.
+  // Hashes: six or more hex characters with at least one digit. A run of hex
+  // letters alone (abcdef, decade, facade) is kept as a word: real hashes almost
+  // always hold a digit, and dropping such runs would erase ordinary words.
   /\b(?=[0-9a-f]*\d)[0-9a-f]{6,}\b/gu,
   /\d+/gu,
   /[^\p{L}\s]+/gu,
