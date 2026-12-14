@@ -26,7 +26,8 @@ import {
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
-import { taskReports } from '@/lib/agent/task-reports'
+import { reportTask, taskReportKey, taskReports } from '@/lib/agent/task-reports'
+import * as threadQueue from '@/lib/agent/thread-queue'
 import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as runStore from '@/lib/agent/run-store'
 import { startAgentRunOwnership } from '@/lib/agent/run-store'
@@ -904,6 +905,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         member.mockRestore()
         await taskReports().deleteMany({ sessionId: task })
         await agentConversations().deleteOne({ sessionId: task })
+      }
+    }, 30_000)
+
+    test('a report keeps the mark its Task had when it was recorded: the owner typing in the Task before it is delivered does not free it', async () => {
+      runtime()
+      const member = spyOn(identity, 'getTeamMembership').mockResolvedValue({
+        role: 'MEMBER',
+      } as never)
+      // The report waits to be delivered: nothing takes it from the queue but this test.
+      const queue = spyOn(threadQueue, 'enqueueTaskReport').mockResolvedValue(undefined as never)
+      const tasks: string[] = []
+      const done = { reportId: 'done-1', status: 'done' as const, summary: 'finished' }
+      const recorded = async (mark?: object) => {
+        const task = new ObjectId().toHexString()
+
+        tasks.push(task)
+        await newTask(task)
+        if (mark) await agentConversations().updateOne({ sessionId: task }, { $set: mark })
+        await reportTask(OWNER, TEAM, task, done)
+
+        return { task, id: taskReportKey(OWNER, TEAM, task, done.reportId) }
+      }
+
+      try {
+        for (const mark of [{ voiceTurn: { proven: false } }, { voiceBorn: true }]) {
+          const { task, id } = await recorded(mark)
+
+          expect(voiceOriginOf(await taskReports().findOne({ _id: id }))).toEqual(MARK)
+          // Its owner types in the Task before the report is delivered: the Task is free again.
+          await typeIn(task)
+          expect(await getSessionBypass(task, OWNER)).toBe(true)
+          expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+          // A retry of the same report changes nothing of what was first recorded.
+          await reportTask(OWNER, TEAM, task, done)
+          expect(voiceOriginOf(await taskReports().findOne({ _id: id }))).toEqual(MARK)
+          await deliverTaskReport(id)
+          expect(during.at(-1)?.here).toBe(false)
+          expect(during.at(-1)?.inputs).toContain(`task-report-${id}`)
+          const stored = await agentMessages().findOne({
+            sessionId: BOT,
+            messageId: `task-report-${id}`,
+          })
+
+          expect(voiceOriginOf(stored?.metadata)).toEqual(MARK)
+          expect(await held(BOT)).toBe(1)
+          await agentConversations().updateOne(
+            { sessionId: BOT },
+            { $unset: { voiceTurn: '', voiceBorn: '' } },
+          )
+        }
+        // A Task nobody started from a call: nothing is recorded with its report, and it runs as before.
+        // (No reply was stored here in between, so the reports above would still count as inputs.)
+        await agentMessages().deleteMany({ sessionId: BOT })
+        const plain = await recorded()
+
+        expect(voiceOriginOf(await taskReports().findOne({ _id: plain.id }))).toBeUndefined()
+        await typeIn(plain.task)
+        await deliverTaskReport(plain.id)
+        expect(during.at(-1)?.here).toBe(true)
+        expect(during.at(-1)?.inputs).toContain(`task-report-${plain.id}`)
+        expect(await held(BOT)).toBe(0)
+        // A mark that cannot be read when the report is made: no report is recorded without it.
+        const unread = new ObjectId().toHexString()
+
+        tasks.push(unread)
+        await newTask(unread)
+        const restore = markUnreadable()
+
+        try {
+          await expect(reportTask(OWNER, TEAM, unread, done)).rejects.toThrow(
+            'database unavailable',
+          )
+        } finally {
+          restore()
+        }
+        expect(await taskReports().countDocuments({ sessionId: unread })).toBe(0)
+      } finally {
+        member.mockRestore()
+        queue.mockRestore()
+        await taskReports().deleteMany({ sessionId: { $in: tasks } })
+        await agentConversations().deleteMany({ sessionId: { $in: tasks } })
       }
     }, 30_000)
 

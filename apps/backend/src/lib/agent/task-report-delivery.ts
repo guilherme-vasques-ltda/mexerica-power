@@ -2,6 +2,7 @@
 import { getTeamMembership } from '@/lib/identity'
 import { berga } from '@/mexerica/berga/hooks'
 import { executeHeldTurn } from '@/mexerica/voice/relay/held-delivery'
+import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { getConversationBySessionId } from './db'
 import { taskReports } from './task-reports'
@@ -72,6 +73,7 @@ export async function deliverTaskReport(id: string) {
       source: 'agent.thread',
       sourceSessionId: child.sessionId,
       sentAt: report.createdAt.toISOString(),
+      ...keptVoiceMark(report),
     },
   )
   await taskReports().updateOne({ _id: id }, { $set: { deliveredAt: new Date() } })
