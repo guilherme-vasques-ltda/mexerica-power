@@ -4,16 +4,24 @@ import Observation
 
 /// Where this iPhone keeps its Vault key, as starting the Vault again sees it.
 protocol RestartKeys {
-    /// Drops this iPhone's earlier Vault key and the devices it trusted.
+    /// Drops the devices this iPhone trusted; `keep` already replaced the earlier key.
     func forgetOld()
-    /// Keeps `key` for `deviceId` where this iPhone keeps its Vault key.
+    /// Keeps `key` for `deviceId` where this iPhone keeps its Vault key, in place of the earlier one.
     func keep(deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws
+    /// Holds the new key apart from the Vault key until the server confirms it; the Vault key stays as it is.
+    func hold(_ key: Curve25519.KeyAgreement.PrivateKey) throws
+    /// The public half of the held key, base64, or nil when none is held.
+    func held() -> String?
+    /// The held key, after unlocking; nil when the person did not unlock or it cannot be read.
+    func heldKey() async -> Curve25519.KeyAgreement.PrivateKey?
+    func dropHeld()
 }
 
 /// Starting the Vault again from this iPhone (MEP-731), as Desktop and the CLI do: the person accepts what it
 /// means, proves who they are with a fresh challenge, and this iPhone makes a new X25519 key, sends only its
-/// public half, and keeps the private half where the Vault key lives. The earlier key and trust are dropped
-/// only after the server answered 201; a failure before that leaves this iPhone as it was.
+/// public half, and keeps the private half where the Vault key lives. The new key is held apart before it is
+/// sent; the earlier key and trust are replaced only after the server answered 201. A refusal drops the held
+/// key; an answer that never came keeps it, and `reconcile` finds it later in the server's devices.
 @MainActor
 @Observable
 final class VaultRestartFlow {
@@ -95,20 +103,21 @@ final class VaultRestartFlow {
         stage = .proving(challengeId: id, steps: steps, browserUrl: url, emailSent: true)
     }
 
-    /// Makes the new key and sends its public half; this iPhone keeps it only once the server said 201.
+    /// Makes the new key, holds it apart and sends its public half; it becomes the Vault key only once the server said 201.
     func finish() async throws {
         guard case .ready(let receipt) = stage else { return }
         let key = Curve25519.KeyAgreement.PrivateKey()
         let restarted: VaultRestart.Restarted
         do {
+            try keys.hold(key)
             restarted = try await routes.restart(
                 receipt: receipt, name: deviceName, publicKey: key.publicKey.rawRepresentation.base64EncodedString(), endOtherSessions: endOtherSessions
             )
         } catch {
+            if Self.refused(error) { keys.dropHeld() }
             if case NuphosAPI.Failure.http(_, _, let code?) = error, Self.startOver.contains(code) { stage = .method }
             throw error
         }
-        keys.forgetOld()
         pendingKey = key
         stage = .keeping(generation: restarted.generation, sessionsEnded: restarted.sessionsEnded, deviceId: restarted.device.id)
         try keep()
@@ -117,9 +126,36 @@ final class VaultRestartFlow {
     /// Keeps the new key; called again if keeping it failed the first time.
     func keep() throws {
         guard case .keeping(let generation, let sessionsEnded, let deviceId) = stage, let key = pendingKey else { return }
-        try keys.keep(deviceId: deviceId, key: key)
+        try Self.promote(keys, deviceId: deviceId, key: key)
         pendingKey = nil
         stage = .done(generation: generation, sessionsEnded: sessionsEnded)
+    }
+
+    /// A held key whose answer never came, found in the server's devices by its exact public key.
+    func reconcile() async throws -> Bool { try await Self.reconcile(routes: routes, keys: keys) }
+
+    /// The server answered and refused: the key it was sent is not in the Vault.
+    static func refused(_ error: Error) -> Bool {
+        guard let failure = error as? NuphosAPI.Failure else { return false }
+        if case .invalidResponse = failure { return false }
+        return true
+    }
+
+    private static func promote(_ keys: RestartKeys, deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws {
+        try keys.keep(deviceId: deviceId, key: key)
+        keys.dropHeld()
+        keys.forgetOld()
+    }
+
+    /// With a held key and a server that announces starting again, the device enrolled with exactly that public key
+    /// becomes this iPhone's; never by name or order. Without one, the held key stays until a new start replaces it.
+    static func reconcile(routes: VaultRestartRoutes, keys: RestartKeys) async throws -> Bool {
+        guard let publicKey = keys.held(), await routes.announced() else { return false }
+        let devices = try await routes.devices()
+        guard let device = devices.first(where: { $0.state == "enrolled" && $0.publicKey == publicKey }),
+              let key = await keys.heldKey(), key.publicKey.rawRepresentation.base64EncodedString() == publicKey else { return false }
+        try promote(keys, deviceId: device.id, key: key)
+        return true
     }
 
     private func settled(_ id: String, _ steps: [String], _ url: String?, emailSent: Bool) -> Stage {
@@ -135,16 +171,35 @@ final class VaultRestartFlow {
 }
 
 /// This iPhone's Vault key in the Keychain (`VaultDeviceKey`) and the devices it trusted (`VaultTrust`).
+/// The key held while starting again is kept the same way, under its own account, so holding it leaves the
+/// Vault key as it is.
 struct PhoneRestartKeys: RestartKeys {
     let userId: String
     let trust: VaultTrust
 
+    private var heldAccount: String { "\(userId)-restart" }
+
     func forgetOld() {
-        VaultDeviceKey.delete(for: userId)
         trust.forgetAll()
     }
 
+    /// Saving replaces the earlier Vault key.
     func keep(deviceId: String, key: Curve25519.KeyAgreement.PrivateKey) throws {
         try VaultDeviceKey.save(key, deviceId: deviceId, for: userId)
     }
+
+    func hold(_ key: Curve25519.KeyAgreement.PrivateKey) throws {
+        try VaultDeviceKey.save(key, deviceId: "restart", for: heldAccount)
+    }
+
+    func held() -> String? { VaultDeviceKey.meta(for: heldAccount)?.publicKey.base64EncodedString() }
+
+    func heldKey() async -> Curve25519.KeyAgreement.PrivateKey? {
+        let account = heldAccount
+        return try? await Task.detached {
+            try VaultDeviceKey.load(for: account, reason: String(localized: "Unlock your Vault to confirm this device."))
+        }.value
+    }
+
+    func dropHeld() { VaultDeviceKey.delete(for: heldAccount) }
 }

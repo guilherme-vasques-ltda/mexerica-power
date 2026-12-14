@@ -19,6 +19,7 @@ import ai.nuphos.android.mexerica.vaultrestart.VaultRestartEntry
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartFlow
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartNotice
 import ai.nuphos.android.mexerica.vaultrestart.VaultRestartPage
+import ai.nuphos.android.mexerica.vaultrestart.reconcileOnOpen
 import ai.nuphos.android.mexerica.vaultrestart.restartOffered
 import ai.nuphos.android.mexerica.vaulttrust.ConfirmVaultDevice
 import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
@@ -108,6 +109,9 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
     val restartRoutes = remember(token) { VaultRestartApi(token) }
     var restartAnnounced by remember(token) { mutableStateOf(false) }
     var restarting by remember(token) { mutableStateOf<VaultRestartFlow?>(null) }
+    val restartKeys = remember(user.id) {
+        PhoneRestartKeys(keys, trust, VaultKeys(context, PhoneRestartKeys.heldId(user.id))) { VaultKeys.authenticate(context, resources.getString(R.string.vault_unlock)) }
+    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -149,7 +153,10 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
         } catch (e: Exception) { failed = true }
     }
     LaunchedEffect(token) { refresh() }
-    LaunchedEffect(token) { VaultRestartNotice.onOpen(restartRoutes).let { restartAnnounced = it.announced; it.notice?.let { text -> notice = text } } }
+    LaunchedEffect(token) {
+        VaultRestartNotice.onOpen(restartRoutes).let { restartAnnounced = it.announced; it.notice?.let { text -> notice = text } }
+        if (restartAnnounced && reconcileOnOpen(restartRoutes, restartKeys)) { me = keys.device(); notice = null; refresh() }
+    }
 
     /** The private key, asking for the biometric or device credential when it has lapsed. */
     suspend fun privateKey(): ByteArray? {
@@ -237,7 +244,7 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             entries = { deviceIds -> entryClient?.let { VaultEntriesSection(it, deviceIds, enabled = !busy) } },
             restartEntry = { mine ->
                 if (restartOffered(restartAnnounced, mine)) VaultRestartEntry(enabled = !busy) {
-                    restarting = VaultRestartFlow(restartRoutes, PhoneRestartKeys(keys, trust), Build.MODEL.take(60) + " (Android)")
+                    restarting = VaultRestartFlow(restartRoutes, restartKeys, Build.MODEL.take(60) + " (Android)")
                 }
             },
             // Mexerica: "Confirm this device" (MEP-658).

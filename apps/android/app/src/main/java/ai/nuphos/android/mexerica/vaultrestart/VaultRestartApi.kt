@@ -3,6 +3,7 @@ package ai.nuphos.android.mexerica.vaultrestart
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.data.VaultDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -33,6 +34,8 @@ data class RestartNotice(val generation: Int, val restartedAt: String? = null, v
 
 @Serializable private data class Capabilities(val vaultRestart: Int? = null)
 
+@Serializable private data class Devices(val devices: List<VaultDevice>)
+
 /** The routes for starting the Vault again (MEP-731); [VaultRestartApi] wires the real ones, tests fake them. */
 interface VaultRestartRoutes {
     /** True only when the server announces `vaultRestart: 1`; any other answer, or none, is false. */
@@ -42,6 +45,8 @@ interface VaultRestartRoutes {
     suspend fun sendEmailCode(challengeId: String)
     suspend fun restart(receipt: String, name: String, publicKey: String, endOtherSessions: Boolean): Restarted
     suspend fun notice(): RestartNotice
+    /** `GET /vault/devices`: where a start whose answer was lost is found again. */
+    suspend fun devices(): List<VaultDevice>
 }
 
 /** `apps/backend/src/mexerica/vault-restart/routes.ts`, and the announcement in `/mexerica-vault/capabilities`. */
@@ -76,6 +81,8 @@ class VaultRestartApi internal constructor(private val token: String, private va
         }.toString()))
 
     override suspend fun notice() = decode<RestartNotice>(call("GET", "vault/restart/notice", null))
+
+    override suspend fun devices() = decode<Devices>(call("GET", "vault/devices", null)).devices
 
     private inline fun <reified T> decode(text: String): T =
         try { Http.json.decodeFromString<T>(text) } catch (_: Exception) { throw NuphosApi.Failure.InvalidResponse }
