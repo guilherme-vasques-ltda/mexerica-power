@@ -1,8 +1,8 @@
 // "Take to my notebook": a person copies one channel post into the private
 // notebook of one of their own Bots. The server reads the post itself, so the
 // person can only take what they can read, and nothing is posted or announced
-// in the channel. The copy stays notebook text, which Bots read as untrusted
-// evidence, never as the owner's instructions.
+// in the channel. The entry keeps where the post came from and is marked as
+// quoted: Bots read it as someone else's words, never as the owner's instructions.
 import { z } from 'zod'
 
 import { agentMessages } from '@/lib/agent/db/shared'
@@ -63,5 +63,6 @@ export async function takeHome(identity: Identity, input: z.infer<typeof takeHom
       return bot?.scope === 'bot' ? bot : undefined
     },
     { kind: 'note', text: quotedPost(channel.title, author, text) },
+    { sessionId: input.sourceChannelId, messageId: input.messageId },
   )
 }

@@ -197,6 +197,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('take a channel post home', () =>
       expect.objectContaining({
         kind: 'note',
         origin: 'human',
+        quoted: true,
         text: '[Produto · Bruna Lima] Lançamento confirmado para sexta.',
       }),
     ])
@@ -208,6 +209,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('take a channel post home', () =>
     expect(after?.lastActiveAt).toEqual(before?.lastActiveAt)
     expect(after?.messageCount).toBe(before?.messageCount)
     expect(await entries().countDocuments({ teamId })).toBe(1)
+    expect(await entries().findOne({ teamId })).toMatchObject({
+      origin: 'human',
+      quote: { sessionId: room, messageId: 'm-ok' },
+    })
   })
 
   test('taking the same post twice is refused as a duplicate', async () => {
