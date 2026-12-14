@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:964101d38040036cd0e1d23b5e5ab5dac62969ed9c1f8c352d47e0f7eb747674",
+  "pageVersion": "sha256:7ac5925aa430a2aa215b5c19f9b514194a4260cc2f28b62810a7ed9933b8bc03",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -97,6 +97,34 @@
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt",
           "version": "repo-file-v1:sha256:cb335caad6d29804ec6be2ae0d402c69a788ae8627f1414ff6230426c6d37d01"
+        }
+      ]
+    },
+    {
+      "id": "claim_a4c2a01c652abb53b83b235e92c10fb9",
+      "statement": "Android validates and encrypts typed Vault entries, preserves revisions and requires document capability for file support.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt",
+          "version": "repo-file-v1:sha256:6af5217452bffeb81f2d89b14c1439a8b26694edb6cf6ae3567c88025a8a9d97"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntryClientTest.kt",
+          "version": "repo-file-v1:sha256:37697fed6ed903755b000b308039452285e88cfd120d4f11c69cc63ac021d6e6"
+        }
+      ]
+    },
+    {
+      "id": "claim_e5dd9938773bd91d22fd104fde76d17c",
+      "statement": "Android uses shared Desktop schema and encryption vectors.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt",
+          "version": "repo-file-v1:sha256:99e4321ae8d5f3aed159f862664ee8860929b12c8584fc8e96e7c999bd315083"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt",
+          "version": "repo-file-v1:sha256:283876e4b04060475b95793794df56b2ad47c6281aa656d4bdd8ae316eaf7e8a"
         }
       ]
     }

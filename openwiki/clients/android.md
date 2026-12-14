@@ -15,8 +15,16 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-7501f606bbb733e44f625786
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-f43e79a001dab38794178a57
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntryClientTest.kt
+  - id: openwiki-source-658d6735dbcae9bf817f4f59
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
+  - id: openwiki-source-078b75803655a9214e3ccbf6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
@@ -107,6 +115,15 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
   credential-free, size-limited downloads.
+
+## Typed Vault entries
+
+The Android Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
+on compatible servers. The phone validates entries before upload and encrypts
+the summary and body locally. Android and Desktop share format and encryption
+test vectors. Entries this device cannot open are marked unavailable. Edits
+and deletes use the revision the phone read; pending devices receive no key.
+Document attachments require the server's separate document capability.
 
 ## Translations
 
