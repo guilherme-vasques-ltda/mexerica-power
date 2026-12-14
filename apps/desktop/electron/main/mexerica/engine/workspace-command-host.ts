@@ -33,7 +33,10 @@ export type CommandHost = {
   appRoot: string
   authority: () => Authority | null
   recheck: (signal: AbortSignal) => Promise<void>
-  approve: (card: CommandCard, signal: AbortSignal) => Promise<{ hash: string; owner: string } | null>
+  approve: (
+    card: CommandCard,
+    signal: AbortSignal,
+  ) => Promise<{ hash: string; owner: string } | null>
   markExternal: () => void
   report: (event: CommandReport) => void
   safeOutput: (text: string) => string | null
@@ -147,7 +150,13 @@ export function workspaceCommands(host: CommandHost) {
 
         try {
           host.report({ ...card, state: 'running', cancel: () => cancel.abort() })
-          const result = await runWorkspaceCommand({ root, command, timeoutMs, signal: live, expected: folder })
+          const result = await runWorkspaceCommand({
+            root,
+            command,
+            timeoutMs,
+            signal: live,
+            expected: folder,
+          })
 
           await check(live)
           host.markExternal()
