@@ -1,9 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { collectQuotes, verifiedQuotes } from '../memory-control/evidence'
-import { preferences } from '../memory-control/settings'
+import { allows, preferences } from '../memory-control/settings'
 
 import { completeViaMexericaAi } from './autopilot-gateway'
 import {
+  CLOSED_RULE_TTL_MS,
   MAX_ENABLED_AUTOPILOT_RULES,
   ruleErrors,
   toAutopilotRuleView,
@@ -25,14 +26,12 @@ import { normalizeAutopilotScope } from './autopilot-settings-policy'
 import type {
   AutopilotRuleDecision,
   AutopilotRuleDoc,
-  AutopilotRuleEvidenceDoc,
   AutopilotRuleView,
 } from './autopilot-rules-policy'
 import type { EnableRuleVerifier, UpsertSuggestedInput } from './autopilot-rules-store'
 import type { Scope } from './proposal-store'
 import type { Pointer, Quote } from '../memory-control/evidence'
 import type { Owner, Preferences } from '../memory-control/settings'
-import type { ClientSession } from 'mongodb'
 
 export const SUGGEST_COOLDOWN_MS = 30_000
 const MAX_COOLDOWN_ENTRIES = 2_000
@@ -74,12 +73,7 @@ export type AutopilotRulesDeps = {
   now: () => Date
   readMemoryPreferences: (owner: Owner) => Promise<Preferences>
   collectQuotes: (owner: Owner, prefs: Preferences, sources: string[]) => Promise<Quote[]>
-  verifiedQuotes: (
-    owner: Owner,
-    prefs: Preferences,
-    refs: Pointer[],
-    session?: ClientSession,
-  ) => Promise<Quote[] | undefined>
+  verifiedQuotes: typeof verifiedQuotes
   completeViaGateway: (
     scope: Scope,
     systemPrompt: string,
@@ -129,27 +123,24 @@ function claimSuggestCooldown(scope: Scope, nowMs: number, cooldownMs: number): 
   suggestCooldownUntil.set(key, nowMs + cooldownMs)
 }
 
-async function liveEvidenceForDoc(
+async function liveQuotes(
   owner: Scope,
-  doc: AutopilotRuleDoc,
   prefs: Preferences,
-  deps: AutopilotRulesDeps,
-): Promise<AutopilotRuleEvidenceDoc[]> {
-  const pointers = toEvidencePointers(doc.evidence)
+  pointers: Pointer[],
+  verify: typeof verifiedQuotes,
+  allowPartial: boolean,
+): Promise<Quote[]> {
+  if (!pointers.length) return []
+  const all = await verify(owner, prefs, pointers)
 
-  if (!pointers) return []
-  // Ignore pause when rendering saved rules so deleted/shared/excluded sources are still stripped.
-  const activePrefs: Preferences = { ...prefs, paused: false }
-  const all = await deps.verifiedQuotes(owner, activePrefs, pointers)
-
-  if (all?.length === pointers.length) return all.map(toRuleEvidenceDoc)
-  if (pointers.length <= 1) return []
-  const kept: AutopilotRuleEvidenceDoc[] = []
+  if (all?.length === pointers.length) return all
+  if (!allowPartial || pointers.length <= 1) return []
+  const kept: Quote[] = []
 
   for (const pointer of pointers) {
-    const one = await deps.verifiedQuotes(owner, activePrefs, [pointer])
+    const one = await verify(owner, prefs, [pointer])
 
-    if (one?.[0]) kept.push(toRuleEvidenceDoc(one[0]))
+    if (one?.[0]) kept.push(one[0])
   }
 
   return kept
@@ -161,13 +152,17 @@ async function buildListView(
   prefs: Preferences,
   deps: AutopilotRulesDeps,
 ): Promise<AutopilotRulesListView> {
+  // Saved rules remain reviewable while paused, subject to all source exclusions.
+  const active = { ...prefs, paused: false }
   const hydrated = await Promise.all(
     docs.map(async (doc) => {
-      const liveEvidence = await liveEvidenceForDoc(owner, doc, prefs, deps)
+      const pointers = toEvidencePointers(doc.evidence) ?? []
+      const partial = doc.status === 'enabled'
+      const quotes = await liveQuotes(owner, active, pointers, deps.verifiedQuotes, partial)
 
-      if (doc.status === 'suggested' && !liveEvidence.length) return null
+      if (!partial && !quotes.length) return null
 
-      return toAutopilotRuleView({ ...doc, evidence: liveEvidence })
+      return toAutopilotRuleView({ ...doc, evidence: quotes.map(toRuleEvidenceDoc) })
     }),
   )
 
@@ -201,16 +196,23 @@ export async function suggestAutopilotRules(
 
   if (prefs.paused) throw ruleErrors.memoryPaused()
   const collected = await deps.collectQuotes(owner, prefs, [])
-  const recentQuotes = collected.slice(-MAX_MINED_QUOTES)
+  // A message must age out of mining before its rejection can expire from storage.
+  const cutoff = deps.now().getTime() - CLOSED_RULE_TTL_MS
+  const refs = collected
+    .filter((q) => q.at.getTime() > cutoff)
+    .slice(-MAX_MINED_QUOTES)
+    .map((q) => q.pointer)
+  const live = await liveQuotes(owner, prefs, refs, deps.verifiedQuotes, true)
+  const current = await deps.readMemoryPreferences(owner)
+
+  if (current.paused) throw ruleErrors.memoryPaused()
+  const recentQuotes = live.filter((q) => allows(current, q.sessionId))
 
   if (!recentQuotes.length) {
-    return { suggested: 0, ...(await buildListView(owner, await store.list(owner), prefs, deps)) }
+    return { suggested: 0, ...(await buildListView(owner, await store.list(owner), current, deps)) }
   }
   claimSuggestCooldown(owner, deps.now().getTime(), deps.suggestCooldownMs ?? SUGGEST_COOLDOWN_MS)
-  const candidates = await mineRuleCandidates(owner, recentQuotes, locale, {
-    completeViaGateway: deps.completeViaGateway,
-    ...(deps.timeoutMs !== undefined ? { timeoutMs: deps.timeoutMs } : {}),
-  })
+  const candidates = await mineRuleCandidates(owner, recentQuotes, locale, deps)
   let suggested = 0
   const now = deps.now()
 
@@ -243,6 +245,8 @@ export async function suggestAutopilotRules(
     store.list(owner),
     deps.readMemoryPreferences(owner),
   ])
+
+  if (finalPrefs.paused) throw ruleErrors.memoryPaused()
 
   return { suggested, ...(await buildListView(owner, docs, finalPrefs, deps)) }
 }

@@ -5,6 +5,7 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { verifiedQuotes } from '../memory-control/evidence'
 import { allows, lockedPreferences } from '../memory-control/settings'
 
 import {
@@ -12,10 +13,11 @@ import {
   autopilotRuleId,
   CLOSED_RULE_TTL_MS,
   MAX_ENABLED_AUTOPILOT_RULES,
-  MAX_RULE_EVIDENCE,
   MAX_SUGGESTED_AUTOPILOT_RULES,
   ruleErrors,
   SUGGESTED_RULE_TTL_MS,
+  toEvidencePointers,
+  toRuleEvidenceDoc,
   validateRuleDraft,
 } from './autopilot-rules-policy'
 import { normalizeAutopilotScope } from './autopilot-settings-policy'
@@ -131,19 +133,41 @@ async function lockScopePreferences(
 async function upsertSuggestedInTx(
   owner: Scope,
   validated: PromptAutopilotRule,
-  evidence: AutopilotRuleEvidenceDoc[],
+  input: AutopilotRuleEvidenceDoc[],
   now: Date,
   session: ClientSession,
 ): Promise<'created' | 'refreshed' | 'unchanged'> {
   const id = autopilotRuleId(owner, validated.kind, validated.title, validated.instruction)
-  const evidenceKey = autopilotRuleEvidenceKey(evidence)
-  const msgIds = evidence.map((entry) => entry.messageObjectId)
   const col = autopilotRulesCollection()
   const purgeAt = new Date(now.getTime() + SUGGESTED_RULE_TTL_MS)
 
-  await lockScopePreferences(owner, evidence, session)
+  const pointers = toEvidencePointers(input)
+
+  if (!pointers) return 'unchanged'
+  const prefs = await lockScopePreferences(owner, input, session)
+  const live = await verifiedQuotes(owner, prefs, pointers, session)
+
+  if (!live || live.some((q) => q.at.getTime() <= now.getTime() - CLOSED_RULE_TTL_MS))
+    return 'unchanged'
+  const evidence = live.map(toRuleEvidenceDoc)
+  const evidenceKey = autopilotRuleEvidenceKey(evidence)
+  const msgIds = evidence.map((entry) => entry.messageObjectId)
   const existing = await col.findOne({ _id: id, ...owner }, { session, ...MAX_MS })
 
+  const closed = ['dismissed', 'revoked'] as const
+  const prior = await col.findOne(
+    {
+      ...owner,
+      _id: { $ne: id },
+      $or: [
+        { kind: validated.kind, evidenceKey },
+        { status: { $in: [...closed] }, 'evidence.messageObjectId': { $in: msgIds } },
+      ],
+    },
+    { session, projection: { _id: 1 }, ...MAX_MS },
+  )
+
+  if (prior) return 'unchanged'
   if (existing) {
     if (existing.status !== 'suggested') return 'unchanged'
     await col.updateOne(
@@ -154,20 +178,6 @@ async function upsertSuggestedInTx(
 
     return 'refreshed'
   }
-  const closed = ['dismissed', 'revoked'] as const
-  const prior = await col.findOne(
-    {
-      ...owner,
-      kind: validated.kind,
-      $or: [
-        { evidenceKey, status: { $in: ['suggested', 'enabled', ...closed] } },
-        { status: { $in: [...closed] }, 'evidence.messageObjectId': { $in: msgIds } },
-      ],
-    },
-    { session, projection: { _id: 1 }, ...MAX_MS },
-  )
-
-  if (prior) return 'unchanged'
   const open = await col.countDocuments({ ...owner, status: 'suggested' }, { session, ...MAX_MS })
 
   if (open >= MAX_SUGGESTED_AUTOPILOT_RULES) return 'unchanged'
@@ -189,8 +199,7 @@ export async function upsertSuggestedAutopilotRule(
 ): Promise<'created' | 'refreshed' | 'unchanged'> {
   const validated = validateRuleDraft(input)
 
-  if (!validated || !input.evidence.length || input.evidence.length > MAX_RULE_EVIDENCE)
-    return 'unchanged'
+  if (!validated) return 'unchanged'
   const owner = normalizeAutopilotScope(scope)
 
   try {

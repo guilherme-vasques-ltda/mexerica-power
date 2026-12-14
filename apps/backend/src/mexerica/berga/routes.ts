@@ -73,7 +73,7 @@ const cursor = z
 const page = z.object({ cursor: cursor.optional() }).strict()
 const ruleAnswer = z
   .object({
-    revision: z.number().int().positive(),
+    revision: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
     decision: z.enum(['enable', 'dismiss', 'revoke']),
   })
   .strict()

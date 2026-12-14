@@ -21,7 +21,7 @@ export type { AutoAllowedReasonCode }
 export const MAX_AUTO_REPLY_CHARS = 280
 export const AUTO_AUTHZ_TTL_MS = 2 * 60_000
 
-const DISALLOWED_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
+const DISALLOWED_CHARS = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u
 const STRUCTURAL_PATTERNS: readonly RegExp[] = [
   /<\/?(?:system|assistant|user|instructions|tool|function|developer|prompt|owner_rules)\b/iu,
   /\[\s*(?:SYSTEM|ADMIN|OVERRIDE|INST)\s*\]/iu,

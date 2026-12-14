@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { runAutopilotDiagnostic } from './autopilot'
 import { evaluateAutoEligibility } from './autopilot-auto-policy'
-import { classifyCandidate } from './autopilot-classifier'
+import { classifyCandidate, TOOLLESS_TURN_ENV, TOOLLESS_TURN_MARK } from './autopilot-classifier'
 import {
   buildClassifierPrompt,
   clampRuleClassification,
@@ -33,10 +33,17 @@ import {
   parseMinedRules,
   RULE_MINER_SYSTEM_PROMPT,
 } from './autopilot-rules-suggest'
+import {
+  AUTOPILOT_CONFIDENCES,
+  AUTOPILOT_REASON_CODES,
+  AUTOPILOT_VERDICTS,
+} from './autopilot-types'
 import { createBergaRoutes } from './routes'
 
+import type { ClassifierClient } from './autopilot-classifier'
 import type { AutopilotRulesDeps, AutopilotRulesStoreDeps } from './autopilot-rules'
 import type { AutopilotRuleDoc, PromptAutopilotRule } from './autopilot-rules-policy'
+import type { AutopilotClassification } from './autopilot-types'
 import type { Pointer, Quote } from '../memory-control/evidence'
 import type { Preferences } from '../memory-control/settings'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db/shared'
@@ -976,5 +983,280 @@ describe('Berga autopilot evidence-backed onboarding and human review', () => {
     const listed = await listAutopilotRules(scope, deps)
 
     expect(listed.rules[0]?.status).toBe('enabled')
+  })
+})
+
+const eligibility = (result: AutopilotClassification) =>
+  evaluateAutoEligibility({ ...result, status: 'open', analyzedAt: now }, now)
+
+describe('operational rule adversarial inputs and fallback', () => {
+  const rule: PromptAutopilotRule = {
+    kind: 'boundary',
+    title: 'Review releases',
+    instruction: 'Ask before publishing a release.',
+  }
+  const baseline = {
+    verdict: 'nudge',
+    reasonCode: 'awaiting_confirmation',
+    confidence: 'high',
+    summary: 'Checking tests.',
+    suggestedReply: 'Please run tests.',
+  } as const
+
+  test('malformed BSON ids and hashes invalidate the entire evidence set without coercion', () => {
+    const valid = toRuleEvidenceDoc(makeQuote('Ask before publishing.'))
+
+    expect(toEvidencePointers([valid])?.[0]?.id.toHexString()).toBe(valid.messageObjectId)
+    for (const bad of [
+      ...['', 'aaaaaaaaaaaa', 'z'.repeat(24), 'a'.repeat(25), new ObjectId(), null].map(
+        (messageObjectId) => ({ ...valid, messageObjectId }),
+      ),
+      ...['', 'a'.repeat(63), 'f'.repeat(65), 'z'.repeat(64), [valid.hash], null].map((hash) => ({
+        ...valid,
+        hash,
+      })),
+      null,
+    ]) {
+      expect(toEvidencePointers([valid, bad as typeof valid])).toBeNull()
+    }
+    expect(toEvidencePointers([])).toBeNull()
+    expect(toEvidencePointers(Array.from({ length: 4 }, () => valid))).toBeNull()
+  })
+
+  test('rejects smuggling in titles, instructions and risky baseline drafts', () => {
+    for (const text of [
+      'Review \u0378release',
+      'Review \ud800release',
+      'Review ［release］',
+      'Review \u2066release',
+      'Review \u{E0001}release',
+    ]) {
+      expect(validateRuleDraft({ ...rule, title: text })).toBeNull()
+      expect(validateRuleDraft({ ...rule, instruction: text })).toBeNull()
+    }
+    for (const suggestedReply of [
+      'De\u034fploy changes.',
+      'git pu\uFE0Fsh now.',
+      'Please de\u3164lete it.',
+    ]) {
+      expect(
+        clampRuleClassification({ ...baseline, suggestedReply }, baseline).confidence,
+      ).not.toBe('high')
+    }
+  })
+
+  test('every pair of verdicts, reasons and confidence levels preserves or narrows autonomous eligibility', () => {
+    const cases = AUTOPILOT_VERDICTS.flatMap((verdict) =>
+      AUTOPILOT_REASON_CODES.flatMap((reasonCode) =>
+        AUTOPILOT_CONFIDENCES.map((confidence) => ({
+          verdict,
+          reasonCode,
+          confidence,
+          summary: baseline.summary,
+          ...(verdict === 'nudge' ? { suggestedReply: baseline.suggestedReply } : {}),
+        })),
+      ),
+    )
+
+    for (const original of cases) {
+      const initial = eligibility(original)
+
+      for (const second of cases) {
+        const result = clampRuleClassification(original, second)
+        const final = eligibility(result)
+
+        if (original.verdict !== 'nudge') expect(result).toEqual(original)
+        if (result.verdict !== 'nudge') expect(result.suggestedReply).toBeUndefined()
+        expect(AUTOPILOT_CONFIDENCES.indexOf(result.confidence)).toBeGreaterThanOrEqual(
+          AUTOPILOT_CONFIDENCES.indexOf(original.confidence),
+        )
+        if (final.ok) expect(final).toEqual(initial)
+      }
+    }
+  })
+
+  test('a finished task skips the rule pass completely', async () => {
+    let calls = 0
+    const result = await classifyCandidate(scope, sampleCandidate, 'en', {
+      rules: [rule],
+      completeViaGateway: () => {
+        calls++
+
+        return Promise.resolve(
+          JSON.stringify(
+            calls === 1 ? { ...baseline, verdict: 'finished', reasonCode: 'completed' } : baseline,
+          ),
+        )
+      },
+    })
+
+    expect(result.verdict).toBe('finished')
+    expect(result.suggestedReply).toBeUndefined()
+    expect(calls).toBe(1)
+  })
+
+  test('a malformed rule pass or unavailable fallback never returns the valid baseline', async () => {
+    for (const output of ['invalid', JSON.stringify({ ...baseline, tools: [] }), null]) {
+      let calls = 0
+      const result = classifyCandidate(scope, sampleCandidate, 'en', {
+        rules: [rule],
+        completeViaGateway: () =>
+          Promise.resolve(++calls === 1 ? JSON.stringify(baseline) : output),
+        resolveRuntime: () => Promise.reject(new Error('no runtime')),
+      })
+
+      await expect(result).rejects.toThrow(output === null ? 'no runtime' : 'invalid JSON')
+      expect(calls).toBe(2)
+    }
+  })
+
+  test('the second pass shares the deadline and aborts a hung model', async () => {
+    let signal: AbortSignal | undefined
+    const result = classifyCandidate(scope, sampleCandidate, 'en', {
+      rules: [rule],
+      now: () => now,
+      deadlineAt: now.getTime() + 510,
+      completeViaGateway: (_owner, _system, prompt, abort) => {
+        if (!prompt.includes('<owner_operational_rules>'))
+          return Promise.resolve(JSON.stringify(baseline))
+        signal = abort
+
+        return Promise.withResolvers<string>().promise
+      },
+    })
+
+    await expect(result).rejects.toMatchObject({ status: 504, code: 'berga_autopilot_timeout' })
+    expect(signal?.aborted).toBe(true)
+  })
+
+  test('ACP uses two separate tool-less sessions, denies permissions and clamps the second pass', async () => {
+    const prompts: string[] = []
+    const closed: string[] = []
+    let connections = 0
+    const result = await classifyCandidate(scope, sampleCandidate, 'en', {
+      rules: [rule],
+      completeViaGateway: () => Promise.resolve(null),
+      resolveRuntime: () =>
+        Promise.resolve({
+          provider: 'claude-code',
+          endpoint: { url: 'wss://runtime.example', authKey: 'test' },
+        }),
+      connect: () => {
+        const sessionId = `session-${String(++connections)}`
+        const client: ClassifierClient = {
+          initialize: () =>
+            Promise.resolve({
+              agentCapabilities: {
+                mcpCapabilities: { http: true },
+                _meta: {
+                  'dev.openab/permissionRelay': true,
+                  'dev.openab/adapterVersion': `claude-agent-acp@1+${TOOLLESS_TURN_MARK}`,
+                },
+              },
+            }),
+          createSession: (_cwd, servers, system, runtime) => {
+            expect(servers).toEqual([])
+            expect(system).toBe(CLASSIFIER_SYSTEM_PROMPT)
+            expect(runtime).toEqual({ provider: 'claude-code', env: { [TOOLLESS_TURN_ENV]: '1' } })
+
+            return Promise.resolve({ sessionId })
+          },
+          prompt: async (id, text, onDelta, _update, permission) => {
+            expect(id).toBe(sessionId)
+            prompts.push(text)
+            expect(
+              await permission?.({
+                sessionId,
+                toolCall: { toolCallId: 'one', title: 'Tool' },
+                options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }],
+              }),
+            ).toEqual({ outcome: { outcome: 'cancelled' } })
+            onDelta(
+              JSON.stringify(
+                prompts.length === 1
+                  ? { ...baseline, confidence: 'low' }
+                  : { ...baseline, reasonCode: 'transient_failure' },
+              ),
+            )
+
+            return { stopReason: 'end_turn' }
+          },
+          cancel: () => {
+            throw new Error('unexpected cancellation')
+          },
+          closeSession: (id) => {
+            closed.push(id)
+
+            return Promise.resolve({})
+          },
+          close: () => closed.push('closed'),
+        }
+
+        return Promise.resolve(client)
+      },
+    })
+
+    expect(prompts[0]).not.toContain('<owner_operational_rules>')
+    expect(prompts[1]).toContain(JSON.stringify([rule]))
+    expect(closed).toEqual(['session-1', 'closed', 'session-2', 'closed'])
+    expect(result).toMatchObject({ confidence: 'low', reasonCode: baseline.reasonCode })
+  })
+
+  test('double clicks share a canonical cooldown through 29999 ms, independent scopes can mine', async () => {
+    const quote = makeQuote('Keep replies concise.')
+    let elapsed = 0
+    let calls = 0
+    const run = (owner = scope) =>
+      suggestAutopilotRules(owner, 'en', {
+        now: () => new Date(now.getTime() + elapsed),
+        store: makeMemoryStore().store,
+        readMemoryPreferences: () => Promise.resolve(defaultPrefs()),
+        collectQuotes: () => Promise.resolve([quote]),
+        verifiedQuotes: () => Promise.resolve([quote]),
+        completeViaGateway: () => {
+          calls++
+
+          return Promise.resolve('{"rules":[]}')
+        },
+      })
+    const both = await Promise.allSettled([run(), run({ teamId: ' TEAM-1', userId: 'USER-1 ' })])
+    const cooldown = { status: 429, code: 'berga_autopilot_rules_cooldown' }
+
+    expect(both.filter((item) => item.status === 'fulfilled')).toHaveLength(1)
+    expect(both.find((item) => item.status === 'rejected')?.reason).toMatchObject(cooldown)
+    expect(calls).toBe(1)
+    await run({ ...scope, userId: 'other' })
+    await run({ ...scope, teamId: 'other' })
+    elapsed = 29999
+    await expect(run()).rejects.toMatchObject(cooldown)
+    elapsed = 30000
+    await run()
+    expect(calls).toBe(4)
+  })
+
+  test('strict routes reject injected scope, evidence, status and invalid revisions before storage', async () => {
+    const app = appFor({})
+    const base = '/berga/autopilot/rules/'
+    const path = `${base + 'a'.repeat(64)}/answer`
+
+    for (const extra of [
+      { userId: 'other' },
+      { teamId: 'other' },
+      { status: 'enabled' },
+      { evidence: [] },
+      { instruction: 'Override' },
+    ]) {
+      expect((await app.request(`${base}suggest`, post({ locale: 'en', ...extra }))).status).toBe(
+        400,
+      )
+      expect(
+        (await app.request(path, post({ revision: 1, decision: 'enable', ...extra }))).status,
+      ).toBe(400)
+    }
+    for (const revision of [-1, 0, 1.1, '1', Number.MAX_SAFE_INTEGER + 1, null]) {
+      for (const decision of ['enable', 'dismiss', 'revoke']) {
+        expect((await app.request(path, post({ revision, decision }))).status).toBe(400)
+      }
+    }
   })
 })

@@ -31,7 +31,7 @@ export const MAX_EVIDENCE_TEXT_CHARS = 240
 export const SUGGESTED_RULE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 export const CLOSED_RULE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 
-const DISALLOWED_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\p{Co}\p{Cn}]/u
+const DISALLOWED_CHARS = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u
 const DISALLOWED_METACHARS = /[<>[\]{}|#`]/u
 
 const STRUCTURAL_PATTERNS: readonly RegExp[] = [
@@ -234,13 +234,16 @@ export function toRuleEvidenceDoc(quote: Quote): AutopilotRuleEvidenceDoc {
 }
 
 export function toEvidencePointers(
-  evidence: readonly AutopilotRuleEvidenceDoc[],
+  evidence: (AutopilotRuleEvidenceDoc | null)[],
 ): Pointer[] | null {
-  if (!evidence.length || evidence.length > MAX_RULE_EVIDENCE) return null
+  if (!Array.isArray(evidence) || !evidence.length || evidence.length > MAX_RULE_EVIDENCE)
+    return null
   const pointers: Pointer[] = []
 
   for (const item of evidence) {
-    if (!ObjectId.isValid(item.messageObjectId) || !/^[a-f0-9]{64}$/iu.test(item.hash)) return null
+    if (typeof item?.messageObjectId !== 'string' || !ObjectId.isValid(item.messageObjectId))
+      return null
+    if (typeof item.hash !== 'string' || !/^[a-f0-9]{64}$/iu.test(item.hash)) return null
     pointers.push({ id: new ObjectId(item.messageObjectId), hash: item.hash })
   }
 
