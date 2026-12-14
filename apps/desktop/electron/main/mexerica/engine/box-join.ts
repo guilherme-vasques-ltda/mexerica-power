@@ -1,5 +1,26 @@
 import { unavailable } from './bindings.ts'
 
+export const imageOnlyUpdates = {
+  wrap<S extends object>(status: () => S, instances?: (request: unknown) => Promise<unknown>) {
+    const handle = async (request: unknown) => {
+      if (!instances || (request as { method?: unknown } | null)?.method === 'agentUpdate')
+        throw unavailable()
+
+      return instances(request)
+    }
+
+    const report = () => {
+      const current = { ...status() }
+
+      Reflect.deleteProperty(current, 'agentUpdate')
+
+      return current
+    }
+
+    return [report, handle] as const
+  },
+}
+
 export async function boxWorkerJoin(input: AsyncIterable<Uint8Array>) {
   let line = ''
 
