@@ -19,9 +19,16 @@ const here = createElement(Check, { className: 'size-3.5', strokeWidth: 2.4 })
  * "Move to" in a Bot's menu: each Session, "No session" and a new Session with the Bot in it. It
  * does what dragging the row does, without dragging. Nothing when Sessions are off, and for a row
  * that is no Bot of its own (a Task a Bot opened). It reads what the Bots list already holds, so
- * a menu opened on a row has what that list shows.
+ * a menu opened on a row has what that list shows. A pinned Bot is out of the list, so
+ * picking a Session or "No session" for it unpins it first, as dragging it there does.
  */
-export function moveToItems(teamId: string, userId: string, item: Item): ContextMenuItem[] {
+export function moveToItems(
+  teamId: string,
+  userId: string,
+  item: Item,
+  favoriteMatch?: (item: Item) => unknown,
+  toggleFavorite?: (item: Item) => void,
+): ContextMenuItem[] {
   const announced = queryClient.getQueryData<boolean>(homeKeys.capabilities(teamId, userId))
   const read = queryClient.getQueryData<BotSectionsSnapshot>(homeKeys.sections(teamId, userId))
   const sessionId = rowSessionId(item)
@@ -37,6 +44,9 @@ export function moveToItems(teamId: string, userId: string, item: Item): Context
     return []
   const { sections } = read
   const edit = sectionsSync(teamId, userId).edit
+  const beforeMove = () => {
+    if (favoriteMatch?.(item)) toggleFavorite?.(item)
+  }
   const current = sectionOf(sessionId, sections)?.id ?? null
 
   return [
@@ -45,13 +55,19 @@ export function moveToItems(teamId: string, userId: string, item: Item): Context
       key: `move-to:${section.id}`,
       label: section.name,
       hint: current === section.id ? here : undefined,
-      onSelect: () => void edit({ kind: 'move', sessionId, sectionId: section.id }),
+      onSelect: () => {
+        beforeMove()
+        void edit({ kind: 'move', sessionId, sectionId: section.id })
+      },
     })),
     {
       key: 'move-to:none',
       label: t('No session'),
       hint: current === null ? here : undefined,
-      onSelect: () => void edit({ kind: 'move', sessionId, sectionId: null }),
+      onSelect: () => {
+        beforeMove()
+        void edit({ kind: 'move', sessionId, sectionId: null })
+      },
     },
     ...(sections.length < MAX_SECTIONS
       ? [

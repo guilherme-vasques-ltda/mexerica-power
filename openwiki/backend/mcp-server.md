@@ -19,12 +19,18 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/team-servers.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
-  - id: openwiki-source-901e7aceec6f8736d86de9d4
-    resource: repo://docs/mcp.md
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
     resource: repo://apps/backend/src/routes/oauth/token.ts
+  - id: openwiki-source-0125c12997adc8df7b86bc75
+    resource: repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx
+  - id: openwiki-source-e31c4783cf19b9f14adc2a19
+    resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
+  - id: openwiki-source-823b4a5886fc9adcca6e373f
+    resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
+  - id: openwiki-source-901e7aceec6f8736d86de9d4
+    resource: repo://docs/mcp.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -86,6 +92,12 @@ replacement semantics. Unavailable ids are filtered by the same resolver as
 applies to the next run.
 
 ## Team MCP servers
+
+Before saving, Desktop checks the name and reserved namespaces, rejects
+URLs with embedded credentials, query strings or fragments, and accepts
+up to ten optional headers. Header names must be unique regardless of case.
+An existing saved value can be retained without typing it again. The server
+still decides whether a private destination is allowed.
 
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
 `routes/team-mcp-servers.ts`, collection `team_mcp_servers`):

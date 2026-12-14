@@ -572,13 +572,33 @@ enum MexericaChatConnect {
         var url = ""
         var headers: [McpHeader] = []
 
+        private var rows: [McpHeader] {
+            headers.filter { !$0.name.isEmpty || !$0.value.isEmpty }
+        }
+
+        var validationMessage: String? {
+            let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard name.range(of: "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$", options: .regularExpression) != nil else {
+                return String(localized: "Name: start with A-Z, a-z or 0-9. Use only these characters, - or _ (up to 64). Example: my-mcp.")
+            }
+            if name.lowercased().range(of: "^nuphos-(credentials|tools)(_|$)", options: .regularExpression) != nil {
+                return String(localized: "This name is reserved. Choose another name.")
+            }
+            guard isMcpURL(url.trimmingCharacters(in: .whitespacesAndNewlines)) else {
+                return String(localized: "Use the HTTPS MCP endpoint, not the login page. Remove credentials, query parameters and fragments.")
+            }
+            guard rows.count <= maxHeaders,
+                  rows.allSatisfy({ isHeaderName($0.name) && isHeaderValue($0.value) }),
+                  Set(rows.map { $0.name.lowercased() }).count == rows.count else {
+                return String(localized: "Check the headers. Use unique, allowed names and fill in new values or remove incomplete rows.")
+            }
+            return nil
+        }
+
         var input: McpServerInput? {
+            guard validationMessage == nil else { return nil }
             let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
             let url = url.trimmingCharacters(in: .whitespacesAndNewlines)
-            let rows = headers.filter { !$0.name.isEmpty || !$0.value.isEmpty }
-            guard !name.isEmpty, name.count <= 64, isMcpURL(url), rows.count <= maxHeaders,
-                  rows.allSatisfy({ isHeaderName($0.name) && isHeaderValue($0.value) }),
-                  Set(rows.map { $0.name.lowercased() }).count == rows.count else { return nil }
             return McpServerInput(name: name, url: url, headers: rows.map { .init(name: $0.name, value: $0.value) })
         }
 
@@ -596,7 +616,7 @@ enum MexericaChatConnect {
     /// An https address with a host and nothing a token could hide in (a user, a query, a fragment).
     /// The server checks the rest, such as private addresses.
     static func isMcpURL(_ text: String) -> Bool {
-        guard text.count <= 2048, let parts = URLComponents(string: text), parts.scheme?.lowercased() == "https",
+        guard text.utf16.count <= 2048, let parts = URLComponents(string: text), parts.scheme?.lowercased() == "https",
               let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil,
               parts.query == nil, parts.fragment == nil else { return false }
         return true
@@ -611,7 +631,7 @@ enum MexericaChatConnect {
     }
 
     static func isHeaderValue(_ value: String) -> Bool {
-        (1...4096).contains(value.count) && !value.unicodeScalars.contains { $0 == "\r" || $0 == "\n" || $0 == "\0" }
+        (1...4096).contains(value.utf16.count) && !value.unicodeScalars.contains { $0 == "\r" || $0 == "\n" || $0 == "\0" }
     }
 
     /// The team's servers, read only by an administrator: anyone else makes no call.
