@@ -59,7 +59,23 @@ mock.module('../projects/queries', () => ({
   useProjectsAreaEnabled: () => enabled,
   useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
 }))
+let chatOffered = true
+
+mock.module('../plugins/queries', () => ({
+  usePlugins: () => ({
+    data: {
+      destinations: [{ id: 'conn', target: { provider: 'capy' }, mexericaProjectId: P }],
+      features: chatOffered ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
+    },
+  }),
+}))
+mock.module('./CaptainChat', () => ({
+  CaptainChat: (props: { connectionId: string; draft: string }) =>
+    createElement('aside', { 'data-chat': props.connectionId }, `chat:${props.draft}`),
+}))
 mock.module('./useAreaData', () => ({
+  linkedConnections: (list: { mexericaProjectId?: string }[], id?: string) =>
+    list.filter((d) => d.mexericaProjectId === id),
   areaKeys: { area: () => ['area'], external: () => ['external'] },
   useNativeTasks: () =>
     new Map([[P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]]]),
@@ -243,5 +259,25 @@ test('deleting a group says the tasks stay', async () => {
     assert.match(dom.document.body.textContent ?? '', /The tasks stay; they go back to Loose/)
   } finally {
     await view.close()
+  }
+})
+
+test('a project offers its captain’s side chat only when the server has it', async () => {
+  const view = await render(P)
+
+  try {
+    await act(() => button(view.container, 'Talk to the captain').click())
+    assert.equal(view.container.querySelector('[data-chat]')?.getAttribute('data-chat'), 'conn')
+  } finally {
+    await view.close()
+  }
+  chatOffered = false
+  const older = await render(P)
+
+  try {
+    assert.doesNotMatch(older.container.textContent ?? '', /Talk to the captain/)
+  } finally {
+    chatOffered = true
+    await older.close()
   }
 })

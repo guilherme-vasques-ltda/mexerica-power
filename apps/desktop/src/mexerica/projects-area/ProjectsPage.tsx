@@ -6,18 +6,24 @@ import { t } from '../../i18n'
 import { placeTask } from '../projects/client'
 import { useProjectsAreaEnabled, useServerProjects } from '../projects/queries'
 
+import { usePlugins } from '../plugins/queries'
+
+import { CaptainChat } from './CaptainChat'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
 import { groupTasks } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectListView } from './ProjectListView'
-import { useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
+import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
 import { useAreaView } from './view-state'
 import '../plugins/plugins.css'
 import './projects-area.css'
 
 import type { AreaTask } from './model'
+
+/** A task's title as a short, editable quote in the draft. */
+const quoted = (title: string) => (title.length > 120 ? `${title.slice(0, 119)}…` : title)
 
 type Props = {
   teamId: string
@@ -59,6 +65,13 @@ function ProjectsArea({
   const [now, setNow] = useState(() => Date.now())
   const [view, setView] = useAreaView()
   const [opened, setOpened] = useState<AreaTask | null>(null)
+  const [chat, setChat] = useState<{ draft: string } | null>(null)
+  const plugins = usePlugins(teamId).data
+  // The side chat needs a server that offers it and a Capy project linked to this one.
+  const talkTo =
+    project && plugins?.features?.includes('captainChat')
+      ? linkedConnections(plugins.destinations, project.id)[0]
+      : undefined
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000)
@@ -91,9 +104,25 @@ function ProjectsArea({
           threadId={opened.threadId}
           title={opened.title}
           onClose={close}
+          {...(talkTo && {
+            onTalk: () => {
+              setChat({ draft: t('About “{title}”: ', { title: quoted(opened.title) }) })
+              close()
+            },
+          })}
         />
       )
     )
+
+  const sideChat = chat && talkTo && (
+    <CaptainChat
+      key={talkTo.id}
+      teamId={teamId}
+      connectionId={talkTo.id}
+      draft={chat.draft}
+      onClose={() => setChat(null)}
+    />
+  )
 
   if (!project)
     return (
@@ -126,8 +155,20 @@ function ProjectsArea({
           onMove={move}
           onChanged={refetch}
           onNavigate={onFilterChange}
+          actions={
+            talkTo && (
+              <button
+                type="button"
+                className="plugin-button"
+                onClick={() => setChat({ draft: '' })}
+              >
+                {t('Talk to the captain')}
+              </button>
+            )
+          }
         />
         {detail}
+        {sideChat}
       </>
     )
 
@@ -148,6 +189,7 @@ function ProjectsArea({
         onOpenAgentChat={onOpenAgentChat}
       />
       {detail}
+      {sideChat}
     </>
   )
 }

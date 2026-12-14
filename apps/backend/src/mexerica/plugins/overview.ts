@@ -16,16 +16,26 @@ const LIMITS = {
   list: { count: 6, window: MINUTE },
   thread: { count: 20, window: 10 * MINUTE },
   file: { count: 30, window: MINUTE },
+  captains: { count: 6, window: MINUTE },
+  // The side chat counts requests to the service, not calls (MEP-625).
+  chat: { count: 60, window: MINUTE },
+  send: { count: 20, window: MINUTE },
+  stop: { count: 12, window: MINUTE },
 }
 // Filing is the person's own move in the app, never a Bot turn.
-const TURN_LIMITS = { list: 3, thread: 6, file: 0 }
+const TURN_LIMITS = { list: 3, thread: 6, file: 0, captains: 0, chat: 0, send: 0, stop: 0 }
 const TURN_MAX = 2000
 
 // Per replica: a cost guard, never the authorization.
 const windows = new Map<string, number[]>()
 const turns = new Map<string, Record<keyof typeof LIMITS, number>>()
 
-function take(scope: Scope, connection: string, kind: keyof typeof LIMITS, turnKey?: string) {
+export function take(
+  scope: Scope,
+  connection: string,
+  kind: keyof typeof LIMITS,
+  turnKey?: string,
+) {
   const now = Date.now()
   const key = JSON.stringify([scope.userId, connection, kind])
   const recent = (windows.get(key) ?? []).filter((at) => now - at < LIMITS[kind].window)
@@ -35,7 +45,15 @@ function take(scope: Scope, connection: string, kind: keyof typeof LIMITS, turnK
     throw tooMany()
   }
   if (turnKey) {
-    const used = turns.get(turnKey) ?? { list: 0, thread: 0, file: 0 }
+    const used = turns.get(turnKey) ?? {
+      list: 0,
+      thread: 0,
+      file: 0,
+      captains: 0,
+      chat: 0,
+      send: 0,
+      stop: 0,
+    }
 
     if (used[kind] >= TURN_LIMITS[kind]) throw tooMany()
     used[kind]++
@@ -62,7 +80,7 @@ async function readable(deps: Services, scope: Scope, id: string, bot?: Audience
   return { connection, adapter }
 }
 
-async function call<T>(work: () => Promise<T>): Promise<T> {
+export async function call<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } catch (error) {

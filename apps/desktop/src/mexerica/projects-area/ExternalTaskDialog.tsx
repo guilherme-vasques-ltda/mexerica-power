@@ -19,12 +19,15 @@ export function ExternalTaskDialog({
   threadId,
   title,
   onClose,
+  onTalk,
 }: {
   teamId: string
   connectionId: string
   threadId: string
   title: string
   onClose: () => void
+  /** Opens the side chat with the captain, the task quoted in an editable draft. */
+  onTalk?: () => void
 }) {
   const userId = useCurrentUser()?.id ?? ''
   const read = useQuery(
@@ -96,6 +99,11 @@ export function ExternalTaskDialog({
               </section>
             )}
             <CapyTaskActions teamId={teamId} connectionId={connectionId} threadId={threadId} />
+            {onTalk && (
+              <button type="button" className="plugin-button" onClick={onTalk}>
+                {t('Talk to the captain about this')}
+              </button>
+            )}
           </>
         )}
       </div>

@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
@@ -26,6 +27,7 @@ export function GroupListView({
   onMove,
   onChanged,
   onNavigate,
+  actions,
 }: {
   teamId: string
   project: ServerProject
@@ -37,6 +39,8 @@ export function GroupListView({
   onMove: (task: AreaTask, to: string | null) => void
   onChanged: () => Promise<unknown>
   onNavigate: (filter: string) => void
+  /** More project actions beside New group, such as talking to its captain. */
+  actions?: ReactNode
 }) {
   const [adding, setAdding] = useState(false)
   const [by, setBy] = useState<BoardBy>('state')
@@ -47,6 +51,7 @@ export function GroupListView({
       <Crumbs project={project} onNavigate={onNavigate} />
       <header className="projects-head">
         <h1>{project.name}</h1>
+        {actions}
         <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
           <Plus aria-hidden className="size-4" />
           {t('New group')}

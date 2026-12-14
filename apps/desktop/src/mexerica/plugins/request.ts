@@ -111,8 +111,31 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
     case 'projectThread':
       body = { kind: op.kind, id: id(op.id), thread: id(op.thread) }
       break
+    case 'captainMessages':
+      if (op.before !== undefined && op.after !== undefined) throw new Error('Invalid page')
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        captain: id(op.captain),
+        ...(op.before === undefined ? {} : { before: id(op.before) }),
+        ...(op.after === undefined ? {} : { after: id(op.after) }),
+      }
+      break
+    case 'captainSend':
+      body = {
+        kind: op.kind,
+        id: id(op.id),
+        captain: id(op.captain),
+        text: text(op.text, 4000),
+        clientKey: id(op.clientKey),
+      }
+      break
+    case 'captainStop':
+      body = { kind: op.kind, id: id(op.id), captain: id(op.captain) }
+      break
     case 'disconnect':
     case 'refresh':
+    case 'captains':
     case 'projectOverview':
       body = { kind: op.kind, id: id(op.id) }
       break

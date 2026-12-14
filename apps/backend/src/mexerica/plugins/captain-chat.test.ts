@@ -1,0 +1,175 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createRestAdapters } from './rest'
+
+import type { Target } from './adapter'
+import type { RestTransport } from './rest'
+
+const token = 'test-secret-never-a-real-key'
+const target: Target = { provider: 'capy', project: 'project_1' }
+const C = 'captain_1'
+const captain = (extra: Record<string, unknown> = {}) => ({
+  id: C,
+  projectId: 'project_1',
+  name: 'Mexerica Powers',
+  status: 'waiting',
+  archived: false,
+  needsYou: true,
+  avatar: { kind: 'emoji', value: '🍊', background: 'orange' },
+  ask: { key: 'k', kind: 'conversation', text: 'Can I merge?', causeKey: null },
+  ...extra,
+})
+const message = (id: string, source: string, text: string, authorName?: string) => ({
+  id,
+  source,
+  text,
+  createdAt: '2026-12-14T03:00:00.000Z',
+  ...(authorName ? { authorName } : {}),
+})
+const cursor = (n: number) => `0000000000000${String(n).padStart(3, '0')}`
+
+function harness(...responses: unknown[]) {
+  const calls: { url: string; method: string; body?: unknown }[] = []
+  const transport: RestTransport = (url, init) => {
+    calls.push({
+      url: url.replace('https://api.capy.ai/api/v1', ''),
+      method: init.method ?? 'GET',
+      ...(init.body ? { body: JSON.parse(init.body as string) as unknown } : {}),
+    })
+    const response = responses.shift()
+
+    if (response === undefined) return Promise.reject(new Error('Unexpected mocked request'))
+
+    return Promise.resolve(response instanceof Response ? response : Response.json(response))
+  }
+
+  return { ...createRestAdapters(transport).capy, calls }
+}
+
+describe('Capy captain chat', () => {
+  test('lists only live captains of the project, with the question that waits in text', async () => {
+    const h = harness({
+      items: [
+        captain(),
+        captain({ id: 'captain_2', projectId: 'project_other' }),
+        captain({ id: 'captain_3', archived: true }),
+        captain({ id: 'captain_4', ask: { kind: 'credits', text: 'Buy credits' }, needsYou: true }),
+        { id: 'broken' },
+      ],
+    })
+    const list = await h.captains!(target, token)
+
+    expect(list).toEqual([
+      {
+        id: C,
+        name: 'Mexerica Powers',
+        face: '🍊',
+        status: 'waiting',
+        needsYou: true,
+        ask: 'Can I merge?',
+      },
+      { id: 'captain_4', name: 'Mexerica Powers', face: '🍊', status: 'waiting', needsYou: true },
+    ])
+  })
+
+  test('a page that starts at the newest is shown as it is, with the cursor for older ones', async () => {
+    const h = harness(captain(), {
+      items: [
+        message('m1', 'user', 'Status?', 'Guilherme'),
+        message('m2', 'tool', 'read file'),
+        message('m3', 'assistant', `All good ${token}`),
+      ],
+      cursor: null,
+      beforeCursor: cursor(1),
+    })
+    const page = await h.captainMessages!(target, token, C)
+
+    expect(page.older).toBe(cursor(1))
+    expect(page.newer).toBeNull()
+    expect(page.partial).toBeUndefined()
+    expect(page.messages.map((m) => [m.from, m.author, m.text.includes(token)])).toEqual([
+      ['person', 'Guilherme', false],
+      ['captain', undefined, false],
+    ])
+    expect(h.calls.map((c) => c.url)).toEqual([
+      `/captains/${C}`,
+      `/threads/${C}/messages?limit=100`,
+    ])
+  })
+
+  test('a page that starts at the oldest walks to the newest, within a bound, and says so', async () => {
+    const pages = Array.from({ length: 12 }, (_, i) => ({
+      items: [message(`m${String(i)}`, 'assistant', `page ${String(i)}`)],
+      cursor: cursor(i + 1),
+      beforeCursor: i === 0 ? null : cursor(i),
+    }))
+    const h = harness(captain(), ...pages)
+    const page = await h.captainMessages!(target, token, C)
+
+    expect(page.partial).toBe(true)
+    expect(page.messages.map((m) => m.text)).toEqual(['page 10'])
+    expect(h.calls).toHaveLength(12)
+    const short = harness(
+      captain(),
+      { items: [message('a', 'assistant', 'first')], cursor: cursor(1), beforeCursor: null },
+      { items: [message('b', 'assistant', 'last')], cursor: null, beforeCursor: cursor(1) },
+    )
+    const done = await short.captainMessages!(target, token, C)
+
+    expect(done.partial).toBeUndefined()
+    expect(done.messages.map((m) => m.text)).toEqual(['last'])
+    expect(done.newer).toBe(cursor(1))
+    expect(short.calls.at(-1)?.url).toBe(`/threads/${C}/messages?limit=100&after=${cursor(1)}`)
+  })
+
+  test('older and newer pages follow the cursors given', async () => {
+    const h = harness(
+      captain(),
+      { items: [], cursor: cursor(5), beforeCursor: cursor(2) },
+      captain(),
+      { items: [], cursor: null, beforeCursor: null },
+    )
+
+    expect((await h.captainMessages!(target, token, C, { before: cursor(3) })).older).toBe(
+      cursor(2),
+    )
+    expect((await h.captainMessages!(target, token, C, { after: cursor(4) })).newer).toBe(cursor(4))
+    expect(h.calls.map((c) => c.url)).toEqual([
+      `/captains/${C}`,
+      `/threads/${C}/messages?limit=100&before=${cursor(3)}`,
+      `/captains/${C}`,
+      `/threads/${C}/messages?limit=100&after=${cursor(4)}`,
+    ])
+  })
+
+  test('a captain of another project, archived, or an invented id is never read nor written', async () => {
+    for (const other of [captain({ projectId: 'project_other' }), captain({ archived: true })]) {
+      const h = harness(other)
+
+      await expect(h.captainMessages!(target, token, C)).rejects.toThrow()
+      await expect(h.captainSend!(target, token, C, 'hi', 'k'.repeat(16))).rejects.toThrow()
+      expect(h.calls.every((c) => c.url === `/captains/${C}`)).toBe(true)
+    }
+    const h = harness()
+
+    await expect(h.captainStop!(target, token, '../threads')).rejects.toThrow()
+    expect(h.calls).toHaveLength(0)
+  })
+
+  test('sending steers with the person’s key for that message; stopping interrupts', async () => {
+    const h = harness(captain(), { id: 'msg', deduped: true }, captain(), { id: 'x' })
+
+    expect(await h.captainSend!(target, token, C, 'Go ahead', 'key-0123456789abcdef')).toEqual({
+      deduped: true,
+    })
+    await h.captainStop!(target, token, C)
+    expect(h.calls.filter((c) => c.method === 'POST')).toEqual([
+      {
+        url: `/threads/${C}/message`,
+        method: 'POST',
+        body: { text: 'Go ahead', clientKey: 'key-0123456789abcdef', delivery: 'steer' },
+      },
+      { url: `/threads/${C}/interrupt`, method: 'POST' },
+    ])
+  })
+})

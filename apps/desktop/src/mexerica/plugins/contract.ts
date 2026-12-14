@@ -77,6 +77,11 @@ export type PluginOp =
   | { kind: 'refresh'; id: string }
   | { kind: 'followUp'; id: string; index: number; prompt: string; result: boolean }
   | { kind: 'stop'; id: string; index: number }
+  // The person's side chat with a captain of a linked Capy project (Projects area).
+  | { kind: 'captains'; id: string }
+  | { kind: 'captainMessages'; id: string; captain: string; before?: string; after?: string }
+  | { kind: 'captainSend'; id: string; captain: string; text: string; clientKey: string }
+  | { kind: 'captainStop'; id: string; captain: string }
 /** One conversation of a service's project, as the person's own read returns it. */
 export type ExternalThread = {
   id: string

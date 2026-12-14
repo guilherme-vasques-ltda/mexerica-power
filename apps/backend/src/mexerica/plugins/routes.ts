@@ -6,6 +6,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { forgetConnectionPlacements } from '../projects/area'
 
+import { captainChat, isChatOp } from './captain-chat'
 import { invalid, operation } from './contract'
 import { advance, startWorker } from './dispatch'
 import { services } from './runtime'
@@ -29,7 +30,7 @@ export async function perform(deps: Services, scope: Scope, input: unknown) {
   const op: Operation = parsed.data
 
   if (op.kind === 'list') return snapshot(deps, scope, op.sessionId)
-  if (op.kind === 'projectOverview' || op.kind === 'projectThread') throw invalid()
+  if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
   else if (op.kind === 'linkProject') await linkProject(deps, scope, op.id, op.projectId)
@@ -48,6 +49,8 @@ export async function respond(deps: Services, scope: Scope, input: unknown) {
     return projectOverview(deps, scope, parsed.data.id)
   if (parsed.success && parsed.data.kind === 'projectThread')
     return projectThread(deps, scope, parsed.data.id, parsed.data.thread)
+  // The side chat with a captain (MEP-625): only here, from the person's own session.
+  if (parsed.success && isChatOp(parsed.data)) return captainChat(deps, scope, parsed.data)
 
   return perform(deps, scope, input)
 }
