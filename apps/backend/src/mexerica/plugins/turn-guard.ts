@@ -10,6 +10,7 @@ import {
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { toolError } from '@/lib/mcp/protocol'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { externalReadRevision } from '@/mexerica/mcp-discovery/external-read'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
@@ -60,6 +61,8 @@ export const AFTER_READ: Record<string, (args: Record<string, unknown>, chat?: s
   }
 const REFUSAL =
   'Not available in a turn that read data through Mexerica Plugins: only reading and replying to the owner in the private chat are allowed. Tell the owner, in their language, to ask again in a new message if they want this done.'
+const EXTERNAL_REFUSAL =
+  'This turn read external data. It can only read or reply privately to its owner. Ask the owner to start a new message for other actions.'
 
 /**
  * In a turn that read another service's data (a project or a result), the Bot only reads and
@@ -73,7 +76,7 @@ export function guardProjectReads(
   const { turnKey } = ctx
 
   // No plugin can run without its key, so no turn read anything.
-  if (!turnKey || !config.byos.linear.encryptionKey) return modules
+  if (!turnKey || (!config.byos.linear.encryptionKey && !config.localStack)) return modules
   const scope: Scope = { teamId: ctx.teamId, userId: ctx.userId }
 
   return modules.map((module) => ({
@@ -85,14 +88,30 @@ export function guardProjectReads(
         Object.entries(handlers).map(([name, handler]): [string, ToolHandler] => [
           name,
           async (args) => {
-            if (await store.readInTurn(scope, turnKey)) {
+            const external =
+              config.localStack &&
+              Boolean(
+                await externalReadRevision(
+                  {
+                    ...scope,
+                    actorId: ctx.conversationOwnerUserId ?? ctx.userId,
+                    sessionId: ctx.sessionId,
+                  },
+                  turnKey,
+                ).catch(() => 'unavailable'),
+              )
+
+            if (
+              external ||
+              (config.byos.linear.encryptionKey && (await store.readInTurn(scope, turnKey)))
+            ) {
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'
                   ? await ownerBotChat(ctx.sessionId, ctx.userId).catch(() => undefined)
                   : undefined
 
-              if (!allowed?.(args, chat)) return toolError(REFUSAL)
+              if (!allowed?.(args, chat)) return toolError(external ? EXTERNAL_REFUSAL : REFUSAL)
             }
 
             return handler(args)
@@ -153,9 +172,26 @@ export async function permissionAfterPluginRead(
   deps: { turnRead?: (conversationId: string) => Promise<boolean>; bridge?: PermissionDeps } = {},
 ) {
   const turnRead = deps.turnRead ?? pluginTurnRead
+  const externalCall = !mexericaToolCall(input.request.toolCall, input.knownTool)
+  const external =
+    externalCall &&
+    config.localStack &&
+    (await getConversationBySessionId(input.conversationId)
+      .then((conversation) =>
+        conversation?.teamId
+          ? externalReadRevision(
+              {
+                teamId: conversation.teamId,
+                actorId: conversation.userId,
+                sessionId: input.conversationId,
+              },
+              conversation.claudeCodePreviewContext?.activeTurnKey,
+            )
+          : '',
+      )
+      .catch(() => 'unavailable'))
   const read =
-    !mexericaToolCall(input.request.toolCall, input.knownTool) &&
-    (await turnRead(input.conversationId).catch(() => true))
+    external || (externalCall && (await turnRead(input.conversationId).catch(() => true)))
 
   const bridge = deps.bridge ?? bridgeDeps
 
@@ -168,7 +204,7 @@ export async function permissionAfterPluginRead(
       emit: (frame) =>
         input.emit(
           frame.type === 'authorization-decision' && frame.decision === 'require_auth'
-            ? { ...frame, reason: 'after_plugin_read' }
+            ? { ...frame, reason: external ? 'after_external_read' : 'after_plugin_read' }
             : frame,
         ),
     },

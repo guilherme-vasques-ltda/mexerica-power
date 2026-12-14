@@ -20,6 +20,7 @@ import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { MCP_DISCOVERY_DATA } from './mcp-discovery-data'
 import { MEMORY_DATA } from './memory-data'
 import {
   eraseDepartureMarks,
@@ -76,6 +77,7 @@ export const identityGone = async (userId: string) =>
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...CODING_PLUGIN_DATA,
+  ...MCP_DISCOVERY_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CatalogCard, catalogDecision } from '../mexerica/mcp-catalog-contract.ts'
+import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
-import type { AgentProvider } from '../types/runtime.ts'
 
 export type AgentStartArgs = {
   decisionReplyTo?: string
@@ -34,6 +35,11 @@ export type AgentStartArgs = {
 }
 
 export type AgentDecisionApi = {
+  agentCatalogApproval(
+    sessionId: string,
+    teamId: string,
+    decision?: ReturnType<typeof catalogDecision>,
+  ): Promise<CatalogCard | undefined>
   agentResolveDecision(
     sessionId: string,
     toolCallId: string,

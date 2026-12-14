@@ -1631,6 +1631,31 @@ Modified paths for starting the Vault again after losing every device in it:
 - apps/backend/src/routes/auth-social.ts
 - apps/backend/src/routes/vault.ts
 
+Inherited files modified for budgeted, scoped discovery of remote conversational
+MCP tools and their development-only approval card:
+
+- apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+- apps/backend/src/lib/mcp/declaration-budget.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/remote-declaration.ts
+- apps/backend/src/lib/mcp/session-servers.ts
+- apps/backend/src/lib/mcp/session-servers.test.ts
+- apps/backend/src/routes/agent-sessions.ts
+- apps/backend/src/routes/agent/chat-post-run.ts
+- apps/backend/src/routes/agent/chat-preview-access.ts
+- apps/backend/src/routes/agent/chat-preview-run.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat-attempt.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload-parts/api-agent.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/AuthorizationActions.tsx
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/lib/query/keys.ts
+- docs/mcp.md
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

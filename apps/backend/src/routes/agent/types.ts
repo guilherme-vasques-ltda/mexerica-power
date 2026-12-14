@@ -94,6 +94,7 @@ export type InternalChatCtx = {
   // in the user's text loses to the explicit instructions around it.
   chatSurface?: string
   signedIn?: boolean
+  catalogSignInId?: string
 }
 
 export type AgentRunSubscriber = {

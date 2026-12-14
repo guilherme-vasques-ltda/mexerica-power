@@ -3,6 +3,7 @@ import { BrowserWindow, dialog } from 'electron'
 
 import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
+import { catalogApproval } from '../mexerica/mcp-catalog'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
 
@@ -13,6 +14,8 @@ export const agentChannels = {
     agent.resolveDecision(...args),
   'agent:decideToolApproval': (_e: unknown, ...args: Parameters<typeof agent.decideToolApproval>) =>
     agent.decideToolApproval(...args),
+  'agent:catalogApproval': (_e: unknown, ...args: Parameters<typeof catalogApproval>) =>
+    catalogApproval(...args),
   'agent:snoozeDecision': (_e: unknown, ...args: Parameters<typeof agent.snoozeDecision>) =>
     agent.snoozeDecision(...args),
   'agent:getSessionConfig': (_e: unknown, sessionId: string, teamId: string) =>
