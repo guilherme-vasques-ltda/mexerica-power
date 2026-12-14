@@ -168,6 +168,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
         createTeamMcpProxyHandler({
           fetch: async () => {
             calls++
+
             return new Response(null, { status: 401 })
           },
         }),
