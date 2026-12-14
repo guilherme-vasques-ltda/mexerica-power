@@ -102,7 +102,7 @@ export function registerBerga() {
 }
 
 export function createBergaRoutes(options?: {
-  requestPause?: boolean
+  requestPause?: boolean | 'resume-only'
   autopilot?: Partial<AutopilotDeps>
   autopilotDeliver?: Partial<DeliverDeps>
   autopilotRules?: Partial<AutopilotRulesDeps>
@@ -113,8 +113,9 @@ export function createBergaRoutes(options?: {
 }) {
   registerBerga()
   const app = new Hono<Env>()
-  const pauseEnabled = options?.requestPause === true
-  const pauseCapability = pauseEnabled ? { requestPause: 1 } : {}
+  const canPause = options?.requestPause === true
+  const canResume = canPause || options?.requestPause === 'resume-only'
+  const pauseCapability = canResume ? { requestPause: 1 } : {}
 
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'private, no-store')
@@ -157,7 +158,7 @@ export function createBergaRoutes(options?: {
     return c.json({
       ...work,
       ...pauseCapability,
-      requests: pauseEnabled ? await towerPauseRequests(owner, requests) : requests,
+      requests: canResume ? await towerPauseRequests(owner, requests, canPause) : requests,
       bots,
       proposals,
       autonomy,
@@ -175,7 +176,7 @@ export function createBergaRoutes(options?: {
     app.post(
       `/requests/:id/${action}`,
       async (c, next) => {
-        if (!pauseEnabled) return c.notFound()
+        if (action === 'pause' ? !canPause : !canResume) return c.notFound()
         await next()
       },
       resource,
