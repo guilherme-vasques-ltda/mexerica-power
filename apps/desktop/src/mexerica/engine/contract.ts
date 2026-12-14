@@ -42,6 +42,9 @@ export type EngineSwitch = {
 }
 
 export type EngineApi = {
+  onEngineHistoryChanged(refresh: () => void): () => void
+  engineHistory(team: string, chat: string): Promise<CommandRecord[] | null>
+  engineStop(team: string, chat: string, id: string): Promise<boolean>
   engineWorkspace(input: WorkspaceChoice): Promise<boolean>
   engineDefault(
     team: string,
@@ -52,6 +55,15 @@ export type EngineApi = {
   engineConnect(team: string, setup: EngineSetup): Promise<LocalEngine['profiles'][number]>
   engineRemove(instance: string): Promise<void>
   engineChange(input: EngineSwitch): Promise<{ runtimeId: string }>
+}
+
+export type CommandRecord = {
+  id: string
+  root: string
+  command: string
+  time: number
+  state: 'running' | 'completed' | 'stopped'
+  exitCode?: number
 }
 
 export type WorkspaceChoice = {

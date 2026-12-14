@@ -10,6 +10,7 @@ import {
   openSync,
   readdirSync,
   readSync,
+  realpathSync,
   renameSync,
   unlinkSync,
   writeFileSync,
@@ -25,11 +26,25 @@ const readFlags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLO
 const writeFlags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW
 const retention = 7 * 24 * 60 * 60 * 1000
 const maxBytes = 200 * 1024
-const recordName = /^[0-9a-f]{64}-[0-9a-f]{64}(?:\.tmp)?$/u
+const recordName = /^[0-9a-f]{64}-(?:history-)?[0-9a-f]{64}(?:\.tmp)?$/u
 const erased = new Set<string>()
 const digest = (...parts: string[]) =>
   createHash('sha256').update(JSON.stringify(parts)).digest('hex')
-const fdPath = (fd: number) => `/proc/self/fd/${String(fd)}`
+const macDirectories = new Map<number, string>()
+
+function fdPath(fd: number) {
+  if (process.platform !== 'darwin') return `/proc/self/fd/${String(fd)}`
+  const absolute = macDirectories.get(fd)
+
+  if (!absolute || realpathSync(absolute) !== absolute) throw unavailable()
+  const listed = lstatSync(absolute, { bigint: true })
+  const pinned = fstatSync(fd, { bigint: true })
+
+  if (!listed.isDirectory() || listed.dev !== pinned.dev || listed.ino !== pinned.ino)
+    throw unavailable()
+
+  return absolute
+}
 const unavailable = () => new Error('Workspace undo storage unavailable.')
 const code = (error: unknown) => (error as NodeJS.ErrnoException).code
 
@@ -57,14 +72,19 @@ function privateRecord(stat: Stats) {
 
 function withDirectory<T>(appRoot: string, create: boolean, run: (fd: number) => T): T | null {
   let parent = openSync('/', directoryFlags)
+  let parentName = '/'
 
   try {
     for (const part of appRoot.slice(1).split('/')) {
+      if (process.platform === 'darwin') macDirectories.set(parent, parentName)
       const next = openSync(path.join(fdPath(parent), part), directoryFlags)
 
+      macDirectories.delete(parent)
       closeSync(parent)
       parent = next
+      parentName = path.join(parentName, part)
     }
+    if (process.platform === 'darwin') macDirectories.set(parent, parentName)
     const rootStat = fstatSync(parent)
 
     if (rootStat.uid !== process.getuid?.() || (rootStat.mode & 0o022) !== 0) throw unavailable()
@@ -88,15 +108,19 @@ function withDirectory<T>(appRoot: string, create: boolean, run: (fd: number) =>
       throw error
     }
     try {
+      if (process.platform === 'darwin')
+        macDirectories.set(fd, path.join(parentName, directoryName))
       const stat = fstatSync(fd)
 
       if (stat.uid !== process.getuid() || (stat.mode & 0o7777) !== 0o700) throw unavailable()
 
       return run(fd)
     } finally {
+      macDirectories.delete(fd)
       closeSync(fd)
     }
   } finally {
+    macDirectories.delete(parent)
     closeSync(parent)
   }
 }
@@ -132,21 +156,21 @@ function readRecord(file: string, expected: Stats) {
   }
 }
 
-export function workspaceUndoStore(
-  appRoot: string,
-  owner: string,
-  team: string,
-  chat: string,
-): KeyStore & { eraseConversation(): Promise<void>; prune(): Promise<void> } {
+export function workspaceUndoStore(appRoot: string, owner: string, team: string, chat: string) {
   const root = path.resolve(appRoot)
   const prefix = `${digest(owner, team, chat)}-`
   const conversation = path.join(root, prefix)
-  const fileFor = (fd: number, account: string) => path.join(fdPath(fd), prefix + digest(account))
+  const historyPrefix = `${prefix}history-`
+  const fileFor = (fd: number, account: string) =>
+    path.join(
+      fdPath(fd),
+      (account.startsWith('history:') ? historyPrefix : prefix) + digest(account),
+    )
   const local = <T>(run: () => T) =>
     new Promise<T>((resolve, reject) => {
       try {
         if (
-          process.platform !== 'linux' ||
+          !['linux', 'darwin'].includes(process.platform) ||
           !path.isAbsolute(appRoot) ||
           root === '/' ||
           !owner ||
@@ -181,6 +205,32 @@ export function workspaceUndoStore(
   }
 
   return {
+    history: () =>
+      local(() => {
+        if (erased.has(conversation)) return []
+
+        return (
+          withDirectory(root, false, (fd) => {
+            const records: string[] = []
+
+            for (const name of readdirSync(fdPath(fd))) {
+              if (
+                !name.startsWith(historyPrefix) ||
+                name.endsWith('.tmp') ||
+                !recordName.test(name)
+              )
+                continue
+              const file = path.join(fdPath(fd), name)
+              const stat = statRecord(file)
+
+              if (stat && Date.now() - stat.mtimeMs < retention)
+                records.push(readRecord(file, stat))
+            }
+
+            return records
+          }) ?? []
+        )
+      }),
     get: (account) =>
       local(() => {
         if (erased.has(conversation)) return null
@@ -228,10 +278,9 @@ export function workspaceUndoStore(
         withDirectory(root, false, (fd) => {
           const file = fileFor(fd, account)
 
-          if (statRecord(file)) {
-            unlinkSync(file)
-            fsyncSync(fd)
-          }
+          if (!statRecord(file)) return
+          unlinkSync(file)
+          fsyncSync(fd)
         })
       }),
     eraseConversation: () =>
@@ -241,9 +290,11 @@ export function workspaceUndoStore(
       }),
     prune: () =>
       local(() => {
-        const cutoff = Date.now() - retention
-
-        withDirectory(root, false, (fd) => clean(fd, { before: cutoff }))
+        withDirectory(root, false, (fd) => clean(fd, { before: Date.now() - retention }))
       }),
+  } satisfies KeyStore & {
+    history(): Promise<string[]>
+    eraseConversation(): Promise<void>
+    prune(): Promise<void>
   }
 }

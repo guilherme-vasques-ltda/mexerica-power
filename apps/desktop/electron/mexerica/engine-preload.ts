@@ -1,6 +1,19 @@
 import { ipcRenderer } from 'electron'
 
 export const enginePreload = {
+  onEngineHistoryChanged: (refresh: () => void) => {
+    const listener = () => refresh()
+
+    ipcRenderer.on('agent:engineHistoryChanged', listener)
+
+    return () => {
+      ipcRenderer.removeListener('agent:engineHistoryChanged', listener)
+    }
+  },
+  engineHistory: (team: string, chat: string) =>
+    ipcRenderer.invoke('agent:engineHistory', team, chat),
+  engineStop: (team: string, chat: string, id: string) =>
+    ipcRenderer.invoke('agent:engineStop', team, chat, id),
   engineWorkspace: (input: unknown) => ipcRenderer.invoke('agent:engineWorkspace', input),
   mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
   mexericaConnectAiLink: (link: unknown) => ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
