@@ -2,6 +2,7 @@ import { AppError } from '@/lib/errors'
 
 import { liveOrigin } from './dispatch-deliver'
 import { advance } from './dispatch-run'
+import { parkPaused, reserveResume } from './dispatch-slots'
 import { activeDispatch, bergaRequests, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, BergaScope } from './dispatch-store'
@@ -73,6 +74,8 @@ export async function pauseBerga(scope: BergaScope, requestId: string, expectedR
     { returnDocument: 'after' },
   )
 
+  if (paused) await parkPaused(paused)
+
   return snapshot(paused ?? (await owned(scope, requestId)), true)
 }
 
@@ -85,26 +88,13 @@ export async function resumePausedBerga(
 
   if (doc.status !== 'running' || !doc.pausedAt || doc.pauseRevision !== expectedRevision)
     return snapshot(doc)
-  const now = new Date()
-  const remaining = doc.deadlineAt.getTime() - doc.pausedAt.getTime()
-  const result = await bergaRequests().updateOne(
-    {
-      _id: doc._id,
-      teamId: doc.teamId,
-      userId: doc.userId,
-      status: 'running',
-      pausedAt: doc.pausedAt,
-      pauseRevision: expectedRevision,
-      expiringAt: { $exists: false },
-    },
-    {
-      $set: { resumedAt: now, updatedAt: now, deadlineAt: new Date(now.getTime() + remaining) },
-      $unset: { pausedAt: '' },
-      $inc: { pauseRevision: 1 },
-    },
-  )
+  const result = await reserveResume(doc, doc.pausedAt, expectedRevision)
 
-  if (result.modifiedCount) await advance(doc._id)
+  if (result === true) await advance(doc._id)
+  const current = await readBergaPause(scope, requestId)
 
-  return readBergaPause(scope, requestId)
+  if (result === 'full' && current.revision === expectedRevision && current.state === 'paused')
+    return { ...current, state: 'no_slot' as const }
+
+  return current
 }

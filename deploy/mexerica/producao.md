@@ -272,6 +272,13 @@ e confira em `mexerica_berga_requests` se há documentos com `status: 'running'`
 explicitamente no produto e confira outra vez. Não limpe a marca diretamente no banco.
 Sem capacidade dos dois lados, não ofereça a ação nem use cancelamento como substituto.
 
+Antes do primeiro pedido pausado sem vaga, confirme também o índice único parcial
+`(teamId, userId, parkedSlot)` para pedidos `running` com `parkedSlot` presente.
+Uma versão anterior pode interpretar pedidos sem `slot` como ativos e exceder o
+limite. A volta exige zero pedidos `running` com `parkedSlot` presente ou com
+`pausedAt` presente, inclusive em equipes sem atividade recente. Não exclua pedidos
+nem force uma retomada para liberar a troca.
+
 Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
 
 Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power/deploy/compose && . ~/troca/receita` (passo 2 de [No dia](#no-dia)).

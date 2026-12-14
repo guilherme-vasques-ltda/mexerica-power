@@ -144,6 +144,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
       $or: [
