@@ -8,6 +8,7 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { readExternalThread } from '../plugins/client'
 
+import { CapyTaskActions } from './CapyTaskActions'
 import { externalState } from './model'
 import { StateWord } from './parts'
 
@@ -94,9 +95,7 @@ export function ExternalTaskDialog({
                 </ul>
               </section>
             )}
-            <p className="text-xs text-tertiary">
-              {t('Read from the linked Capy project. To act on it, open it in Capy.')}
-            </p>
+            <CapyTaskActions teamId={teamId} connectionId={connectionId} threadId={threadId} />
           </>
         )}
       </div>

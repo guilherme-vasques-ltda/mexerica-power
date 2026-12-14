@@ -14,8 +14,8 @@ import { awaitsToolApproval } from '../../lib/subAgentState'
 import { AGENT_PROVIDER } from '../../types/runtime'
 import { readExternalOverview } from '../plugins/client'
 import { usePlugins } from '../plugins/queries'
-import { conversationProjectId } from '../projects/sidebar'
 import { loadArea } from '../projects/client'
+import { conversationProjectId } from '../projects/sidebar'
 
 import { externalTask, nativeState } from './model'
 
@@ -70,6 +70,7 @@ export function nativeTask(
     ...(runtime && { runtime }),
     lastActivityAt: conversation.lastActiveAt ?? null,
     source: 'native',
+    ...(conversation.isOwner && { own: true }),
     sessionId: conversation.sessionId,
   }
 }

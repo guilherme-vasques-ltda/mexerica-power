@@ -10,6 +10,7 @@ import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
 import { groupTasks } from './model'
+import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectListView } from './ProjectListView'
 import { useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
 import { useAreaView } from './view-state'
@@ -70,20 +71,29 @@ function ProjectsArea({
     ...(external.byProject.get(id) ?? []),
   ]
 
-  // A task here opens its conversation; a Capy one opens a read-only panel.
-  const act = (task: AreaTask) => {
-    if (task.source === 'native' && task.sessionId) onOpenConversation(task.sessionId)
-    else setOpened(task)
-  }
-  const detail = opened?.connectionId && opened.threadId && (
-    <ExternalTaskDialog
-      teamId={teamId}
-      connectionId={opened.connectionId}
-      threadId={opened.threadId}
-      title={opened.title}
-      onClose={() => setOpened(null)}
-    />
-  )
+  // The first click only opens the task: its details and actions, in this page.
+  const act = setOpened
+  const close = () => setOpened(null)
+  const detail =
+    opened?.source === 'native' && opened.sessionId ? (
+      <NativeTaskDialog
+        teamId={teamId}
+        task={opened}
+        onOpenConversation={onOpenConversation}
+        onClose={close}
+      />
+    ) : (
+      opened?.connectionId &&
+      opened.threadId && (
+        <ExternalTaskDialog
+          teamId={teamId}
+          connectionId={opened.connectionId}
+          threadId={opened.threadId}
+          title={opened.title}
+          onClose={close}
+        />
+      )
+    )
 
   if (!project)
     return (

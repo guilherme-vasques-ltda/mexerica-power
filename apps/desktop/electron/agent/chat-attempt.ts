@@ -93,6 +93,7 @@ export async function postChatAttempt(
         initialSessionConfig: args.initialSessionConfig,
         workspace: args.workspace,
         mexericaProjectId: args.mexericaProjectId,
+        mexericaProjectGroupId: args.mexericaProjectGroupId,
         // Resolved by the server when this turn is admitted; a resume admits nothing.
         decisionReplyTo: shouldResume ? undefined : args.decisionReplyTo,
         // A busy session queues the message on the server (202); a refusal

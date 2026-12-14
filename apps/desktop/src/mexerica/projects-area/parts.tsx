@@ -3,8 +3,8 @@ import { ChevronRight, GripVertical } from 'lucide-react'
 
 import { ChatIcon } from '../../components/channels/channelParts'
 import { AppSelect } from '../../components/ui/select'
-import { ProviderMark } from '../plugins/ProviderMark'
 import { t } from '../../i18n'
+import { ProviderMark } from '../plugins/ProviderMark'
 
 import { countText, tasksText } from './labels'
 import { actionLabel, countStates, sinceLabel, stateLabel } from './model'

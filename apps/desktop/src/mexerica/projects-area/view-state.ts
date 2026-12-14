@@ -37,3 +37,9 @@ export function boardStates(tasks: AreaTask[]): TaskState[] {
       tasks.some((task) => task.state === state),
   )
 }
+
+const HINT_KEY = 'mexerica.projects.dragHint'
+
+/** The board says how to drag until the person has moved a task once. */
+export const dragHintSeen = () => localStorage.getItem(HINT_KEY) === 'seen'
+export const markDragHintSeen = () => localStorage.setItem(HINT_KEY, 'seen')

@@ -192,8 +192,15 @@ test('a group: the question first with Reply, one action per task, move and ask'
     )
     assert.match(rows[0]?.textContent ?? '', /Waiting for you.*Reply/)
     assert.match(rows[1]?.textContent ?? '', /View result/)
+    // The first click only opens the task; its one action is there.
     await act(() => button(view.container, 'Reply').click())
+    assert.deepEqual(view.opened, [])
+    const dialog = dom.document.querySelector('[role="dialog"]')!
+
+    assert.match(dialog.textContent ?? '', /Task task:b.*Waiting for you/)
+    await act(() => button(dialog as never, 'Reply').click())
     assert.deepEqual(view.opened, [['open', 'b']])
+    assert.equal(dom.document.querySelector('[role="dialog"]'), null)
     const move = rows[1]!.querySelector('select')!
 
     move.value = 'loose'

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { startNextTaskIn } from '../../lib/taskProjects'
+import { BergaFace } from '../berga/Welcome'
 import { localProjectFolder, renameGroup } from '../projects/client'
 
 import { Crumbs, DeleteGroupDialog, NameDialog } from './dialogs'
@@ -102,6 +103,7 @@ export function GroupView({
           send()
         }}
       >
+        <BergaFace />
         <input
           className="focus-visible:outline-none"
           aria-label={t('What do you want to do?')}

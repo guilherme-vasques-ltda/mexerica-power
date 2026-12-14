@@ -82,6 +82,7 @@ export const tasksOnly = tasks.map(([id, title, state, provider, ago], index) =>
   agentRuntime: provider,
   lastActiveAt: minutesAgo(ago),
   mexericaProjectId: projectOf[id] ?? MEXERICA,
+  isOwner: true,
   ...(state === 'waiting'
     ? {
         inputRequests: [

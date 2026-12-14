@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Columns3, LayoutGrid, Rows3 } from 'lucide-react'
+import { Columns3, GripVertical, LayoutGrid, Rows3 } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
@@ -8,10 +9,9 @@ import { t } from '../../i18n'
 import { countText } from './labels'
 import { actionLabel, sinceLabel, stateLabel } from './model'
 import { StateWord, WhoCell } from './parts'
-import { boardStates } from './view-state'
+import { boardStates, dragHintSeen, markDragHintSeen } from './view-state'
 
 import type { AreaGroupView, AreaTask } from './model'
-
 import type { AreaView, BoardBy } from './view-state'
 
 /** Which way the person looks at the tasks; the list opens first. */
@@ -79,7 +79,10 @@ export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
       draggable={draggable}
       onDragStart={(event) => event.dataTransfer.setData('text/x-mexerica-task', task.ref)}
     >
-      <strong>{task.title || t('Untitled task')}</strong>
+      <strong>
+        {draggable && <GripVertical aria-hidden className="projects-grip size-3.5" />}
+        {task.title || t('Untitled task')}
+      </strong>
       <span className="projects-taskcard-meta">
         <StateWord state={task.state} />
         <span className="text-tertiary">{sinceLabel(task.lastActivityAt, now)}</span>
@@ -108,6 +111,25 @@ export function TaskCard({ task, now, onAct, move, draggable }: CardProps) {
         </button>
       </span>
     </article>
+  )
+}
+
+const COLUMN = 8
+
+/** A column's cards, the first few and "See N more" for the rest. */
+function ColumnCards({ tasks, card }: { tasks: AreaTask[]; card: (task: AreaTask) => ReactNode }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? tasks : tasks.slice(0, COLUMN)
+
+  return (
+    <>
+      {shown.map(card)}
+      {tasks.length > shown.length && (
+        <button type="button" className="projects-act" onClick={() => setAll(true)}>
+          {t('See {count} more', { count: tasks.length - shown.length })}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -153,9 +175,10 @@ export function StateBoard({
               <StateWord state={state} />
               <span className="text-tertiary">{column.length}</span>
             </h3>
-            {column.map((task) => (
-              <TaskCard key={task.ref} task={task} now={now} onAct={onAct} />
-            ))}
+            <ColumnCards
+              tasks={column}
+              card={(task) => <TaskCard key={task.ref} task={task} now={now} onAct={onAct} />}
+            />
           </section>
         )
       })}
@@ -176,56 +199,69 @@ export function GroupBoard({
   onMove: (task: AreaTask, to: string | null) => void
 }) {
   const [over, setOver] = useState<string | null>(null)
+  const [hint, setHint] = useState(() => !dragHintSeen())
   const all = views.flatMap((view) => view.tasks)
 
   return (
-    <div className="projects-board">
-      {views.map((view) => {
-        const key = view.id ?? 'loose'
+    <>
+      {hint && <p className="projects-hint">{t('Drag a task to change its group.')}</p>}
+      <div className="projects-board">
+        {views.map((view) => {
+          const key = view.id ?? 'loose'
 
-        return (
-          <section
-            key={key}
-            className="projects-column"
-            aria-label={view.name}
-            data-over={over === key || undefined}
-            onDragOver={(event) => {
-              event.preventDefault()
-              setOver(key)
-            }}
-            onDragLeave={() => setOver(null)}
-            onDrop={(event) => {
-              event.preventDefault()
-              setOver(null)
-              const task = all.find(
-                (item) => item.ref === event.dataTransfer.getData('text/x-mexerica-task'),
-              )
+          return (
+            <section
+              key={key}
+              className="projects-column"
+              aria-label={view.name}
+              data-over={over === key || undefined}
+              onDragOver={(event) => {
+                event.preventDefault()
+                setOver(key)
+              }}
+              onDragLeave={() => setOver(null)}
+              onDrop={(event) => {
+                event.preventDefault()
+                setOver(null)
+                const task = all.find(
+                  (item) => item.ref === event.dataTransfer.getData('text/x-mexerica-task'),
+                )
 
-              if (task && !view.tasks.includes(task)) onMove(task, view.id)
-            }}
-          >
-            <h3>
-              <strong>{view.name}</strong>
-              <span className="text-tertiary">{view.tasks.length}</span>
-            </h3>
-            {view.tasks.some((task) => task.state === 'waiting') && (
-              <p className="projects-column-counts">
-                {countText('waiting', view.tasks.filter((task) => task.state === 'waiting').length)}
-              </p>
-            )}
-            {view.tasks.map((task) => (
-              <TaskCard
-                key={task.ref}
-                task={task}
-                now={now}
-                onAct={onAct}
-                draggable
-                move={{ groups: views, current: view.id, onMove }}
+                if (!task || view.tasks.includes(task)) return
+                onMove(task, view.id)
+                setHint(false)
+                markDragHintSeen()
+              }}
+            >
+              <h3>
+                <strong>{view.name}</strong>
+                <span className="text-tertiary">{view.tasks.length}</span>
+              </h3>
+              {view.tasks.some((task) => task.state === 'waiting') && (
+                <p className="projects-column-counts">
+                  {countText(
+                    'waiting',
+                    view.tasks.filter((task) => task.state === 'waiting').length,
+                  )}
+                </p>
+              )}
+              <ColumnCards
+                tasks={view.tasks}
+                card={(task) => (
+                  <TaskCard
+                    key={task.ref}
+                    task={task}
+                    now={now}
+                    onAct={onAct}
+                    draggable
+                    move={{ groups: views, current: view.id, onMove }}
+                  />
+                )}
               />
-            ))}
-          </section>
-        )
-      })}
-    </div>
+            </section>
+          )
+        })}
+      </div>
+    </>
   )
 }
