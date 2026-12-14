@@ -10,8 +10,8 @@
       "gitHead": "b6256c06ea790740139d93035e183ea5cca17dfc"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "pageVersion": "sha256:2c505b805e1355603949f998a6e8f29303c8a8231caa653279b0bdf95332f6c6",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
+      "gitHead": "1a02067723445fc90cdd7823c79a65b71cbbb8e8"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
@@ -38,8 +38,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:649daa764c6e44a122d15099b77aaa58079f5232bbc1e5ce950958d960988c2a",
-      "gitHead": "5c2b82e90394d03e7c01a7b4c0f111e33faa2ea6"
+      "pageVersion": "sha256:318251a70e5bf869bb07b8f5d68acba413e920551f22fb3f936493dc0528bf99",
+      "gitHead": "1a02067723445fc90cdd7823c79a65b71cbbb8e8"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
