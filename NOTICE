@@ -1533,6 +1533,8 @@ Modified paths for keeping the private notes keyring out of generic vault comman
 
 Modified paths for typed Vault entries:
 
+- apps/android/app/src/main/java/ai/nuphos/android/data/VaultApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
 - apps/backend/src/config.ts
 - apps/backend/src/index-app.ts
 - apps/backend/src/lib/identity/cli-token-access.ts
