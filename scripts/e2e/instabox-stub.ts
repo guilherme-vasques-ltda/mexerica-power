@@ -1,8 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
-// instabox as the backend sees it: only the machines a scenario adds, each with its
-// operation log. Nothing here starts, pauses or resumes a machine. An order is accepted and
-// its machine runs, but nothing on it ever answers, so a new Box stays starting.
+// Models scenario machines and their operation logs without running a real machine.
+// An accepted order never answers, so a new Box stays starting.
 import { createServer } from 'node:http'
 
 export type StubOperation = { type: string; state: string; trigger?: string; createdAt: string }

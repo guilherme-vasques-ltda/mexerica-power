@@ -262,30 +262,36 @@ function permissionFailure(granted) {
     [
       'import Foundation',
       source.slice(source.indexOf('func fail('), source.indexOf('let arguments')),
-      'let ownPermissions = false',
       `func CGPreflightScreenCaptureAccess() -> Bool { ${String(granted.includes('screen'))} }`,
       '@discardableResult func CGRequestScreenCaptureAccess() -> Bool { false }',
       'let kAXTrustedCheckOptionPrompt = Unmanaged.passUnretained("AXTrustedCheckOptionPrompt" as CFString)',
       `func AXIsProcessTrustedWithOptions(_ options: CFDictionary?) -> Bool { ${String(granted.includes('input'))} }`,
-      source.slice(source.indexOf('let permissionHolder'), source.indexOf('// MARK: - Socket')),
+      source.slice(
+        source.indexOf('if !CGPreflightScreenCaptureAccess()'),
+        source.indexOf('// MARK: - Socket'),
+      ),
     ].join('\n'),
   )
   execFileSync('xcrun', ['swiftc', '-o', path.join(dir, 'check'), program], { stdio: 'inherit' })
 
-  return spawnSync(path.join(dir, 'check'), { encoding: 'utf8' }).stderr.trim()
+  const run = spawnSync(path.join(dir, 'check'), { encoding: 'utf8' })
+
+  return { status: run.status, message: run.stderr.trim() }
 }
 
 test(
   'the screen host says where on this Mac to allow each permission it lacks',
   { skip: process.platform !== 'darwin' && 'the host is macOS only', timeout: 120_000 },
   () => {
-    assert.equal(
-      permissionFailure([]),
-      'mac-screen-host: Screen Recording is not allowed for Nuphos yet. Allow it on this Mac in System Settings > Privacy & Security > Screen & System Audio Recording.',
-    )
-    assert.equal(
-      permissionFailure(['screen']),
-      'mac-screen-host: Accessibility is not allowed for Nuphos yet. Allow it on this Mac in System Settings > Privacy & Security > Accessibility.',
-    )
+    assert.deepEqual(permissionFailure([]), {
+      status: 20,
+      message:
+        'mac-screen-host: Allow Screen Recording under System Settings > Privacy & Security.',
+    })
+    assert.deepEqual(permissionFailure(['screen']), {
+      status: 21,
+      message: 'mac-screen-host: Allow Accessibility under System Settings > Privacy & Security.',
+    })
+    assert.deepEqual(permissionFailure(['screen', 'input']), { status: 0, message: '' })
   },
 )
