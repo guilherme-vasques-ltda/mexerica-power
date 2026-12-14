@@ -1,11 +1,15 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
+import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
 import { upsertConversationShell } from './conversations'
 import { initialWatcherIds, setConversationWatched } from './watch'
 
 import type * as dbActual from '@/lib/db'
+
+// No conversation here was opened by a turn started from a live call.
+useVoiceOrigin({ bornMark: async () => ({}) })
 
 type Doc = Record<string, unknown>
 type Update = {
