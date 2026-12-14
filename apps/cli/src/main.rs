@@ -368,6 +368,9 @@ async fn main() {
     }
     #[cfg(target_os = "linux")]
     if matches!(args.command, Some(Command::EngineVault)) {
+        if !mexerica::engine::ENABLED {
+            std::process::exit(1);
+        }
         std::process::exit(i32::from(mexerica::vps::exchange().await.is_err()));
     }
     #[cfg(target_os = "linux")]

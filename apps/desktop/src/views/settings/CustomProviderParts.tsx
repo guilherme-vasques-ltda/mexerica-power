@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Check, CircleAlert, WifiOff, X } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { brandText } from '../../mexerica/brand'
 
 import type { CustomProviderAgent, CustomProviderCheck } from '../../api'
 import type { ReactNode } from 'react'
@@ -10,7 +11,7 @@ import type { ReactNode } from 'react'
 const NAMES: Record<CustomProviderAgent, string> = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
-  opencode: 'OpenCode',
+  opencode: brandText('OpenCode'),
   antigravity: 'Antigravity',
 }
 

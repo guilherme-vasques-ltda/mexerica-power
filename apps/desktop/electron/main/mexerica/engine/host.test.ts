@@ -1,3 +1,5 @@
+import './test-enabled.ts'
+
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import {
@@ -13,9 +15,6 @@ import {
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { probeAgentCli } from '../../local-runtime/agent-cli.ts'
-import { deleteAgentCredentials } from '../../local-runtime/agent-credentials.ts'
-import { prepareIsolatedAgentHome } from '../../local-runtime/agent-home.ts'
 import {
   parseInstance,
   readInstances,
@@ -25,6 +24,10 @@ import { LOCAL_AGENT_PROVIDERS } from '../../local-runtime/providers.ts'
 
 import { enginePackage, engineProvider, engineVersion } from './inventory.ts'
 import { config, fixture, setup } from './test-host.ts'
+
+const { probeAgentCli } = await import('../../local-runtime/agent-cli.ts')
+const { deleteAgentCredentials } = await import('../../local-runtime/agent-credentials.ts')
+const { prepareIsolatedAgentHome } = await import('../../local-runtime/agent-home.ts')
 
 test('the previous catalog retains only external instances', (t) => {
   const { root, ref } = setup(t)

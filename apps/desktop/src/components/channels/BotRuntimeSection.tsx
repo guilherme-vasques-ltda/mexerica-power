@@ -3,6 +3,7 @@
 import { t } from '../../i18n'
 import { useConnectAiCard } from '../../mexerica/connect-ai/state'
 import { EngineChoice } from '../../mexerica/engine/EngineChoice'
+import { useEngineEnabled } from '../../mexerica/engine/useEngineEnabled'
 import { RuntimeUsageRows } from '../../views/settings/RuntimeUsageBar'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { ModelSelector } from '../agent/panel/ModelSelector'
@@ -52,7 +53,9 @@ export function BotRuntimeSection({
   const provider = runtime?.value?.provider ?? listed?.agentRuntime
   const card = useConnectAiCard(listed?.runtimeId)
   const runtimeId = runtime?.value?.id ?? listed?.runtimeId
+  const enabled = useEngineEnabled()
 
+  if (!enabled && provider === 'mexerica-engine') return null
   if (owned && !runtime && provider !== 'mexerica-engine') return null
 
   return (
@@ -72,7 +75,8 @@ export function BotRuntimeSection({
           note={card ? listed?.runtimeLabel : threadRuntimeName(provider, listed?.runtimeLabel)}
         />
       )}
-      {runtimeId &&
+      {enabled &&
+        runtimeId &&
         (provider === 'opencode' || provider === 'pi' || provider === 'mexerica-engine') && (
           <EngineChoice
             key={runtimeId}

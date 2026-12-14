@@ -7,20 +7,28 @@ import type { LocalAgentStatus } from '@/lib/agent/devices/local-runtime/protoco
 
 export const ENGINE = 'mexerica-engine'
 export const ISOLATED_BOX_MODE = 'isolated-v1'
-export const engineCapabilities = {
-  mexericaEngine: 1,
-  ...(config.box.isolatedImage ? { mexericaEngineBox: ISOLATED_BOX_MODE } : {}),
-  mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
-}
+const mexericaEnginePlatforms = ['darwin', 'linux', 'win32']
+
+export const engineCapabilities = () =>
+  config.mexericaEngineEnabled
+    ? {
+        mexericaEngine: 1,
+        ...(config.box.isolatedImage ? { mexericaEngineBox: ISOLATED_BOX_MODE } : {}),
+        mexericaEnginePlatforms,
+      }
+    : {}
 export const botEngineCapabilities = () => ({
-  ...engineCapabilities,
-  ...(config.agent.engineResourcesTest && { mexericaEngineResources: 1 }),
-  ...(config.agent.engineWorkspaceTest
+  ...engineCapabilities(),
+  ...(config.mexericaEngineEnabled &&
+    config.agent.engineResourcesTest && { mexericaEngineResources: 1 }),
+  ...(config.mexericaEngineEnabled && config.agent.engineWorkspaceTest
     ? { mexericaEngineWorkspace: config.agent.engineTerminalTest ? 3 : 2 }
     : {}),
 })
 export const enginePlatform = (platform: string | undefined) =>
-  engineCapabilities.mexericaEnginePlatforms.some((name) => name === platform)
+  config.mexericaEngineEnabled &&
+  platform !== undefined &&
+  mexericaEnginePlatforms.includes(platform)
 export const ENGINE_INSTANCE = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u
 const version = /^v?\d+\.\d+\.\d+(?:[-+][\w.+-]+)?$/u
 
@@ -48,6 +56,7 @@ export const engineReport = z
       .refine((rows) => new Set(rows.map((row) => row.instanceId)).size === rows.length),
   })
   .refine((value) => !value.vps || (!value.box && value.profiles.every((p) => !p.sourceInstanceId)))
+  .refine(() => config.mexericaEngineEnabled)
 
 type Report = z.infer<typeof engineReport>
 export type EngineSummary = {
@@ -66,6 +75,7 @@ export function externalVersion(
   report: Pick<LocalAgentStatus, 'engineOrigin' | 'version'>,
 ) {
   if (
+    !config.mexericaEngineEnabled ||
     (provider !== 'opencode' && provider !== 'pi') ||
     report.engineOrigin !== 'external' ||
     !report.version
@@ -80,7 +90,7 @@ export function externalVersion(
 }
 
 export function engineProfiles(report?: Report, platform?: string): RegisteredAgent[] {
-  if (!report) return []
+  if (!config.mexericaEngineEnabled || !report) return []
 
   return report.profiles.map(({ instanceId, label, ready, ...profile }) => ({
     provider: ENGINE,
@@ -99,7 +109,7 @@ export function engineProfiles(report?: Report, platform?: string): RegisteredAg
 export function engineStatus(report?: Report, id?: string): LocalAgentStatus | undefined {
   const profile = report?.profiles.find((entry) => entry.instanceId === id)
 
-  if (!report || !profile) return undefined
+  if (!config.mexericaEngineEnabled || !report || !profile) return undefined
 
   const { model, ready } = profile
 
@@ -125,6 +135,7 @@ export function engineRefusal(
   const profile = report?.profiles.find((item) => item.instanceId === target.instanceId)
 
   if (
+    !config.mexericaEngineEnabled ||
     target.userId !== target.actorId ||
     (target.purpose !== 'control' && target.purpose !== 'transport') ||
     !profile?.ready

@@ -45,6 +45,7 @@ export type EngineApi = {
   onEngineHistoryChanged(refresh: () => void): () => void
   engineHistory(team: string, chat: string): Promise<CommandRecord[] | null>
   engineStop(team: string, chat: string, id: string): Promise<boolean>
+  engineEnabled(): Promise<boolean>
   engineWorkspace(input: WorkspaceChoice): Promise<boolean>
   engineDefault(
     team: string,

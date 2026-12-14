@@ -9,7 +9,6 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type { PluginOp, Snapshot } from './plugins/contract'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -19,7 +18,7 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
-import type { CheckInput, CheckResult } from './connect-ai/checks'
+import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
@@ -37,17 +36,19 @@ import type {
   DeviceDestinations,
   ThisMac,
 } from './device-apps/contract'
+import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
-import type { SealedWindowApi } from './sealed-window-api'
+import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
+import type { SealedWindowApi } from './sealed-window-api'
 import type {
   SkillPack,
   SkillPackPreview,
@@ -74,7 +75,8 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
 
-type MexericaBridge = import('./engine/contract').EngineApi & {
+type AiBridge = EngineApi & ConnectionChecksApi
+type MexericaBridge = AiBridge & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
@@ -250,11 +252,11 @@ type MexericaBridge = import('./engine/contract').EngineApi & {
   /** A read of the server's admin routes, for the management panel. */
   mexericaAdmin(op: AdminOp): Promise<unknown>
   mexericaAiModels(userId: string): Promise<string[]>
+  mexericaAiOffered(): Promise<boolean>
   mexericaConnectComputer(): Promise<LocalRuntimeState>
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
   mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
-  mexericaModelCheck(input: CheckInput): Promise<CheckResult>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

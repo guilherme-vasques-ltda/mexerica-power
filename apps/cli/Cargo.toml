@@ -17,6 +17,9 @@ path = "src/main.rs"
 name = "nuphos"
 path = "src/main.rs"
 
+[features]
+mexerica-engine = []
+
 [dependencies]
 aes-gcm = "0.10"
 anyhow = "1"

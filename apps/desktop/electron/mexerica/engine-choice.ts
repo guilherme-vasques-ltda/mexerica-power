@@ -1,7 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises'
 
-import { BrowserWindow } from 'electron'
-
+import { MEXERICA_ENGINE_ENABLED } from '../../src/mexerica/availability.ts'
 import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
 import { createDeviceAgent, removeDeviceAgent } from '../atlas/boxes.ts'
@@ -19,6 +18,7 @@ import { offeredModel } from '../main/mexerica/ai-gateway-config.ts'
 import { isCompatibleConnection } from '../main/mexerica/compatible-connection.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 
+import { engineWindow } from './app-window.ts'
 import { readLinks, writeLinks } from './connect-ai.ts'
 import { capable, withWorkspaceCapability } from './engine-capabilities.ts'
 import { confirmedVps } from './vps-engine.ts'
@@ -28,15 +28,7 @@ import type { SignedIn } from '../account-request.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 function check(event: IpcMainInvokeEvent) {
-  const frame = event.senderFrame
-
-  if (
-    !frame ||
-    frame !== event.sender.mainFrame ||
-    !BrowserWindow.fromWebContents(event.sender) ||
-    frame.url.split(/[?#]/u)[0] !== 'app://./index.html'
-  )
-    throw unavailable()
+  if (!engineWindow(event)) throw unavailable()
 }
 const id = (value: unknown): value is string =>
   typeof value === 'string' && /^[\w-]{1,200}$/u.test(value)
@@ -147,6 +139,7 @@ async function engineForNewBot(
   source: string,
   model?: string,
 ) {
+  if (!MEXERICA_ENGINE_ENABLED) return null
   check(event)
   if (!id(source) || !id(team)) return null
   const embedded = source.includes('_mexerica-engine_')
@@ -274,14 +267,22 @@ async function change(event: IpcMainInvokeEvent, input: EngineSwitch) {
 }
 
 export const engineChannels = {
+  'agent:engineEnabled': async (event: IpcMainInvokeEvent) => {
+    if (!MEXERICA_ENGINE_ENABLED) return false
+    check(event)
+
+    return agentAccount()
+      .then((account) => capable(account))
+      .catch(() => false)
+  },
   'agent:engineDefault': engineForNewBot,
   'agent:engineOffer': async (event: IpcMainInvokeEvent) => {
-    if (!engineCatalog && !engineIssue) return null
+    if (!MEXERICA_ENGINE_ENABLED || (!engineCatalog && !engineIssue)) return null
     check(event)
-    if (!engineCatalog) return engineIssue ?? null
     const account = await agentAccount()
 
     if (!(await capable(account))) return null
+    if (!engineCatalog) return engineIssue ?? null
     const state = engineCatalog.current() ?? (await engineCatalog.refresh())
 
     stillCurrent(account)
@@ -291,7 +292,8 @@ export const engineChannels = {
   'agent:engineConnect': setup,
   'agent:engineRemove': async (event: IpcMainInvokeEvent, instanceId: string) => {
     check(event)
-    if (!engineCatalog || !id(instanceId)) throw unavailable()
+    if (!engineCatalog || !id(instanceId) || !(await capable(await agentAccount())))
+      throw unavailable()
     await engineCatalog.remove(instanceId)
   },
   'agent:engineChange': change,

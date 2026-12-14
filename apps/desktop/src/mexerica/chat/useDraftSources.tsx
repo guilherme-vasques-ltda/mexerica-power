@@ -6,6 +6,7 @@ import { MenuItem } from '../../components/ui/menu'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 import { useDriveEnabled } from '../drive/useDriveEnabled'
+import { useEngineEnabled } from '../engine/useEngineEnabled'
 import { VisionDialog } from '../vision/VisionDialog'
 
 import { WikiExcerpt } from './WikiExcerpt'
@@ -19,13 +20,14 @@ export function useDraftSources(
   teamId?: string,
 ) {
   const user = useCurrentUser()
-  const wiki = useDriveEnabled() && Boolean(teamId)
+  const enabled = useEngineEnabled()
+  const wiki = useDriveEnabled(enabled) && Boolean(teamId)
   const [dialog, show] = useState<{ kind: 'vision' | 'wiki'; scope: string }>()
   const scope = JSON.stringify([user?.id, teamId, draftKey])
   const close = useCallback(() => show(undefined), [])
 
-  if (dialog && (dialog.scope !== scope || readOnly)) close()
-  if (!user || readOnly || !draftKey) return {}
+  if (dialog && (dialog.scope !== scope || readOnly || !enabled)) close()
+  if (!enabled || !user || readOnly || !draftKey) return { enabled: enabled && !readOnly }
   const vision = typeof window !== 'undefined' && typeof window.api?.visionProviders === 'function'
   const insert = (text: string) => {
     const editor = state.ref.current
@@ -40,6 +42,7 @@ export function useDraftSources(
   const visible = dialog?.scope === scope ? dialog.kind : undefined
 
   return {
+    enabled,
     items: (
       <>
         {vision && (

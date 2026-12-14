@@ -17,7 +17,8 @@ struct RuntimeSetupGuide: View {
                                 LucideIcon("box").foregroundStyle(Theme.body).padding(.top, 2)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Rent a computer from Mexerica").font(.callout.weight(.medium)).foregroundStyle(Theme.heading)
-                                    Text("Mexerica runs it for you, with Claude Code, Codex, OpenCode and more.")
+                                    (RuntimeEngine.enabled ? Text("Mexerica runs it for you, with Claude Code, Codex, OpenCode and more.")
+                                        : Text("Mexerica runs it for you, with Claude Code, Codex, Mexerica Engine and more."))
                                         .font(.footnote).foregroundStyle(Theme.body).multilineTextAlignment(.leading)
                                 }
                                 Spacer(minLength: 0)

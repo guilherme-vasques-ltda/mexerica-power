@@ -19,8 +19,11 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 import { agentSessions } from '@/routes/agent-sessions'
 
+import { useEnabledEngine } from './test-enabled'
 import { engineChat } from './chat'
 import { workspaceOffer, workspacePrompt } from './workspace-offer'
+
+useEnabledEngine()
 
 const userId = '64b000000000000000000001'
 const runtime = `local_${userId}_desktop_mexerica-engine_engine-11111111-1111-1111-1111-111111111111`
