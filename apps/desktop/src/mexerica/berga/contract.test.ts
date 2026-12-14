@@ -21,6 +21,33 @@ import type { BergaOperation } from './contract.ts'
 
 const team = '64b7f0c2a1b2c3d4e5f60718'
 
+test('pause controls require the exact tower version and validated operations', () => {
+  const pause = {
+    id: 'r',
+    revision: 3,
+    state: 'paused',
+    pendingCount: 1,
+    runningCount: 0,
+    waitingCount: 0,
+    startingCount: 0,
+    uncertainCount: 0,
+  }
+  const page = { items: [], requests: [{ id: 'r', status: 'running', pause }] }
+
+  for (const requestPause of [undefined, 0, 2, '1'])
+    assert.equal(parseTower({ ...page, requestPause }).requests[0]?.pause, undefined)
+  assert.deepEqual(parseTower({ ...page, requestPause: 1 }).requests[0]?.pause, pause)
+  for (const kind of ['pause', 'resume'] as const) {
+    assert.deepEqual(bergaRequest(team, { kind, id: 'r', expectedRevision: 3 }), {
+      method: 'POST',
+      path: `/teams/${team}/berga/requests/r/${kind}`,
+      body: { expectedRevision: 3 },
+    })
+    assert.throws(() => bergaRequest(team, { kind, id: '../r', expectedRevision: 3 }))
+    assert.throws(() => bergaRequest(team, { kind, id: 'r', expectedRevision: -1 }))
+  }
+})
+
 test('a failed step names its reason in the app only for a code the app knows', () => {
   const [request] = parseTower({
     items: [],
