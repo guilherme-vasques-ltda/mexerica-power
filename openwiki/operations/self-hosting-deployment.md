@@ -193,6 +193,12 @@ Configure either a directory on a persistent volume or a complete bucket
 configuration. The bucket takes precedence. Without usable storage the server
 does not advertise document support; it never falls back to Bot storage.
 
+For local storage, the first Compose start creates the `vault-files` volume
+even when typed entries are off. The directory initially belongs to root.
+After that first start, follow the [deployment recipe](../../deploy/mexerica/README.md)
+to transfer ownership to `bun` once and verify the backend can write there
+before enabling the Vault.
+
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:
 an option in the environment file only reaches the backend if it is passed

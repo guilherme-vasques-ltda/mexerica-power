@@ -25,14 +25,20 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
+  - id: openwiki-source-4e06675929b53b1e2196c037
+    resource: repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+  - id: openwiki-source-491e51382be6c6d6589ddc27
+    resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
     resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
+  - id: openwiki-source-0a85fa798e38e69d666985d8
+    resource: repo://apps/ios/tests/ArtifactPageTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -111,6 +117,13 @@ token and is on the built-in backend sends a curated set of PostHog events
 Desktop. Builds without a token, Debug builds, signed-out sessions and other
 endpoints capture nothing, and no prompts, message text, attachment data, tokens
 or backend URLs are recorded.
+
+## Live artifacts
+
+`ArtifactPage` applies the visualization policy before rendering HTML and
+adds a mobile viewport only if the page did not supply one. A web or mail
+link opens outside the preview only after a tap. `ToolCard` applies the
+WebRTC restriction to child frames as well. See [Android](android.md#live-artifacts).
 
 ## Typed Vault entries
 

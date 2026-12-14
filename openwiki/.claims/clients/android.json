@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:948733ca152b6a0102828daed73f8cf06b68b41fdb9f4c7ba764c36b54407fe6",
+  "pageVersion": "sha256:1df18ebb17d86bb4919221547b5871571adf1f2226253eb24360604e522c844d",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/build.gradle.kts",
-          "version": "repo-file-v1:sha256:b780af48dedf5c8f18915a4cd0b7b20ff56704237b686c1f8b9957410137667e"
+          "version": "repo-file-v1:sha256:0415e09bd5557dda70a82574832b65825de83f67b473c90638d9d725223d10a3"
         }
       ]
     },
@@ -135,6 +135,24 @@
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt#L188-L210",
           "version": "repo-lines-v1:sha256:13e4670c041b289540e13dddedb1120134eec8e0ddc36ebcd5de7975941e5e0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNzk3MTEwZmUwMmJkMTY2YjYyMTQ3ZDM4MGVlNzMyMWNlNTBmMDhjMzY1ZmEzODg1MWJmZWFjMDNjYmRjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3YmY4NjZmYzA4OWFhMzIwZjA5ZGE2MWRmN2RkZGE0NzA5YzJlNjgxNmVhYzBlMWM3MDM5MzRkNTM3M2Q5YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkOGQ5NzM5YWIxMWVlYWFjNjY4OTc1MjI4MDBmZGU2N2ZjNTRmZmVjNTdiOGNiZWM1MjFkMmUyYTM5ZjlkY2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0860ec030333d0891bb6b98e0d203fea",
+      "statement": "Android artifacts use the visualization policy, require tapped links and restrict child frames on WebViews supporting document-start scripts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt",
+          "version": "repo-file-v1:sha256:9539332f5ef27ae7dc8bd2356a7ac9b38e511a8e97a0e23e308f55b2d8270afa"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt#L255-L262",
+          "version": "repo-lines-v1:sha256:2bde7f3fd124814303d81602476c757de7bf0b3d169f81efc353ae49be609a3c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUyZDZmYzliNmZhMzZjYTZlYTFmZmI4Y2QxNGQwOTNjZjQwY2FmNGQ4ZmVlMzE3NDM5YjBkZGU3ZTFmNzc2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmY3MGZmOWZiYTVlOGZlNzE3M2M4ZmM4YzllYmIyOWQ3MGMzMTI5MmU3Yzk4Yzk4YmE3Y2E3NzljNWVlODdmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODViMzk1NDdkYzBkOTRjNDgxYzQwYWFkYzVkZWE3NzA4NjM5NDllOWMwYjY3YjQ3Mjk2YTY2ZjVhMzhmZmQyZSJ9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt",
+          "version": "repo-file-v1:sha256:6310921e73fe4a5d2753322952cf28841c2d0aa188b798ad572c4f684d27a0d1"
         }
       ]
     }

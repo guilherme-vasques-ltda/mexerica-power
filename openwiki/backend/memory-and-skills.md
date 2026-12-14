@@ -33,6 +33,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
+    resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
+  - id: openwiki-source-2ecca034bbe3fc59d01d3762
+    resource: repo://apps/backend/src/mexerica/projects/area-refs.ts
   - id: openwiki-source-d1d866cd553e724c5238e4b8
     resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-1c9233d554996b85bde65244
@@ -65,12 +69,16 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
     resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
   - id: openwiki-source-081bd5f9350235cf2ac0039d
     resource: repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
+  - id: openwiki-source-59c9d024a7d64cfc798dc3e2
+    resource: repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx
   - id: openwiki-source-ab73246066bbd4ccb1990a80
     resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -209,6 +217,16 @@ The **Loose** section holds ungrouped work. Removing a group keeps the tasks.
 Starting a task from a group files it there; if that group no longer exists,
 the task remains in Loose. Each person can have up to 50 groups and 2,000
 placements per project. Within a group, pending questions appear first.
+
+Desktop offers Projects in New Tab only when the server supports the area.
+It starts in list view and remembers the chosen view. Cards show status,
+who is doing the work and one action. On the board, dragging between group
+columns changes only the grouping. Status columns put waiting work first
+and do not support dragging.
+
+The backend returns only work the person can still file in that project.
+It checks the project of a linked Capy conversation. Losing project access
+or leaving the team clears that person's layout.
 
 ### Private project notes
 

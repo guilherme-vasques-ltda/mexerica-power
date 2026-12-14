@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
   - id: openwiki-source-10ac3211c0b3917d2e94840a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-67080315f82d688eb5312c01
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
+  - id: openwiki-source-2cecf11cb74eaefc9359b843
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-f43e79a001dab38794178a57
@@ -27,6 +31,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
   - id: openwiki-source-078b75803655a9214e3ccbf6
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
+  - id: openwiki-source-006e5c11ef9bd21083d2e980
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
@@ -117,6 +123,14 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
   credential-free, size-limited downloads.
+
+## Live artifacts
+
+`ArtifactDocument` applies the visualization policy before page content.
+Libraries may load only from the approved visualization sources. Only a tap
+on a web or mail link can open it outside the preview. On WebViews supporting
+document-start scripts, `ToolCardView` disables WebRTC in child frames before
+page scripts run. See the [iOS counterpart](ios.md#live-artifacts).
 
 ## Typed Vault entries
 
