@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { signedInApp } from '@/mexerica/engine/workspace-authorization'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
-import { isAgentCaller, isBerga } from '@/mexerica/berga/guard'
+import { isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
 
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -97,7 +97,7 @@ agent.post('/chat', async (c) => {
     conversation: conversationForResume,
     clientView,
     credentialAccess: requestedCredentialAccess?.access,
-    context: queuedChatContext(c, locale, body, kubeContext),
+    context: withSessionProof(c, queuedChatContext(c, locale, body, kubeContext)),
   }
 
   if (existingRun) {

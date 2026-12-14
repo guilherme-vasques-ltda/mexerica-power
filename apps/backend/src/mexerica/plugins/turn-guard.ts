@@ -10,6 +10,7 @@ import {
 import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import { toolError } from '@/lib/mcp/protocol'
 import { refuseExecution } from '@/mexerica/berga/permission'
+import { ownerTypedSince } from '@/mexerica/owner-typed'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { mongoStore } from './store'
@@ -119,18 +120,9 @@ export async function pluginTurnRead(conversationId: string, store: Reads = mong
   const at = await store.sessionReadAt(scope, conversationId)
 
   if (!at) return false
-  const owner = await agentMessages().findOne(
-    {
-      sessionId: conversationId,
-      role: 'user',
-      createdAt: { $gt: at },
-      'metadata.sender.type': 'user',
-      'metadata.sender.id': doc.userId,
-    },
-    { projection: { _id: 1 } },
-  )
 
-  return !owner
+  // Only a request the owner typed in an app lifts it, never a message stored as theirs (owner-typed.ts).
+  return !(await ownerTypedSince(conversationId, at))
 }
 
 /** A call to the Mexerica tools: the allowlist above already decides it inside the turn. */

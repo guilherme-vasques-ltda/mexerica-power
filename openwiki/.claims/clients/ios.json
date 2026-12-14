@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:283729b7bafdbd4ae7ff26babb979fd4bcb8aeccce28d7f1f3ea63f2205e7fd5",
+  "pageVersion": "sha256:f93ce5f027bbf35fdb398b4dfd442e4fad4268b06acadfe9b09a1d725620616e",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -110,7 +110,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift",
-          "version": "repo-file-v1:sha256:2249fd0a8af332972c4d3a7f53cf1917915209d30b03432d29e110e8027b34fc"
+          "version": "repo-file-v1:sha256:57455a4162b3ccb901b42a9de43e2d1d02776c3d8541bb8d2c85efc7d899e85a"
         }
       ]
     },
@@ -174,15 +174,15 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
-          "version": "repo-file-v1:sha256:9ae6dd4c4f7348e7ce965d40d8d6304397ba0267ae693e88bd2464faaa800eae"
+          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
         },
         {
           "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
-          "version": "repo-file-v1:sha256:d3f156205c00a8a3b255c89262fb2b7bbf72229eababffdf228a23d270b3fbb1"
+          "version": "repo-file-v1:sha256:e27a335f01cd100285bb35cb5facd904766d5b920a157ac1a0a3b4ee5475929a"
         },
         {
           "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
-          "version": "repo-file-v1:sha256:4fa395edeb5af309b3a8802cb67806757dc0a2a36e085f090506d4975dc2c822"
+          "version": "repo-file-v1:sha256:186a6234c14440890c03baf33fdbc7c000e9729b47d0a5d42bdfbb0cc4a06da0"
         }
       ]
     },
@@ -214,11 +214,11 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",
-          "version": "repo-file-v1:sha256:18cc7a1277be4d450bae4170a4293cbefc4630fe7b55a24faf5b7bda9d89c693"
+          "version": "repo-file-v1:sha256:31d4959700d401ddb883d9818fabb0148ba436984b2d2c4d141ac96149b3ac53"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
+          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
         }
       ]
     },
@@ -233,6 +233,38 @@
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
           "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
+        }
+      ]
+    },
+    {
+      "id": "claim_9fc8ccc3d2f964f86d7b525e0f12aeb3",
+      "statement": "The Box software sheet displays separate runtime and agent update rows with per-target progress and errors.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift",
+          "version": "repo-file-v1:sha256:fe96774582945581e6046b1143401c172ba2475bcd7a14429aabf67036d469a2"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift",
+          "version": "repo-file-v1:sha256:561ffd52b8db333badffd8a6fd77293ba0ed5c6f54229cff77f32e8b6e214e82"
+        }
+      ]
+    },
+    {
+      "id": "claim_15d41d0eec142ff693befd49382060dd",
+      "statement": "On iPhone, paused work remains accessible separately from the decision count. Confirmed resume does not automatically retry if capacity is unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/tests/MexericaBergaTests.swift",
+          "version": "repo-file-v1:sha256:e27a335f01cd100285bb35cb5facd904766d5b920a157ac1a0a3b4ee5475929a"
+        },
+        {
+          "resource": "repo://apps/ios/UITests/BergaRowUITests.swift",
+          "version": "repo-file-v1:sha256:186a6234c14440890c03baf33fdbc7c000e9729b47d0a5d42bdfbb0cc4a06da0"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift",
+          "version": "repo-file-v1:sha256:ea40d003a242c6b076ca03f6640075cf3ef1cad93082e4cdb4f4c71df73c8519"
         }
       ]
     }

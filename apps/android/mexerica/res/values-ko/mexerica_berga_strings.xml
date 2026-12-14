@@ -28,4 +28,27 @@
     <plurals name="mexerica_berga_waiting">
         <item quantity="other">결정을 기다리는 요청 %1$d건</item>
     </plurals>
+    <string name="mexerica_berga_orders">요청</string>
+    <string name="mexerica_berga_delegated">위임한 요청</string>
+    <string name="mexerica_berga_permissions">다음 단계는 각 Bot의 현재 권한을 사용합니다. 재개해도 어떠한 작업도 승인되지 않습니다.</string>
+    <string name="mexerica_berga_final">취소는 되돌릴 수 없습니다. 완료된 작업은 유지됩니다.</string>
+    <string name="mexerica_berga_progress">진행 중</string>
+    <string name="mexerica_berga_pausing">일시 정지 중</string>
+    <string name="mexerica_berga_paused">일시 중지됨</string>
+    <string name="mexerica_berga_steps">단계</string>
+    <string name="mexerica_berga_pending">대기 중</string>
+    <string name="mexerica_berga_starting">시작 중</string>
+    <string name="mexerica_berga_running">실행 중</string>
+    <string name="mexerica_berga_waiting_step">대기 중</string>
+    <string name="mexerica_berga_uncertain">상태 확인 필요</string>
+    <string name="mexerica_berga_hold">다음 단계는 보류됩니다. 이미 전달된 단계는 계속 진행될 수 있습니다.</string>
+    <string name="mexerica_berga_saved">진행 상황을 저장했습니다.</string>
+    <string name="mexerica_berga_result">결과를 받으려면 재개하세요.</string>
+    <string name="mexerica_berga_sent">모든 단계가 이미 전달되었습니다.</string>
+    <string name="mexerica_berga_pause">다음 단계 일시 정지</string>
+    <string name="mexerica_berga_resume">요청 재개</string>
+    <string name="mexerica_berga_stop">요청 취소</string>
+    <string name="mexerica_berga_back">뒤로</string>
+    <string name="mexerica_berga_update_failed">요청을 업데이트하지 못했습니다</string>
+    <string name="mexerica_berga_full">빈자리가 없습니다. 요청은 일시 정지 상태입니다. 나중에 다시 시도하세요.</string>
 </resources>

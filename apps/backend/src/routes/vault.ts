@@ -28,6 +28,8 @@ import {
   ENGINE_VAULT_ITEM,
   vaultDevice,
 } from '@/mexerica/engine/box-vault-access'
+import { afterRemoval, tieAddedDevice } from '@/mexerica/vault-approval/approval'
+import { vaultApprovalRoutes } from '@/mexerica/vault-approval/routes'
 import { requireAuth } from '@/middleware/auth'
 import { liveDevice } from '@/routes/agent/router'
 
@@ -154,7 +156,11 @@ vaultRoutes.post(
   async (c) => {
     const { name, publicKey } = c.req.valid('json')
 
-    return c.json({ device: await addVaultDevice(c.get('userId'), name, publicKey) }, 201)
+    const device = await addVaultDevice(c.get('userId'), name, publicKey)
+
+    await tieAddedDevice(c.get('userId'), device.id, c.get('sessionId'))
+
+    return c.json({ device }, 201)
   },
 )
 
@@ -162,7 +168,9 @@ vaultRoutes.post(
   '/devices/:id/approve',
   // Approval wraps nothing; an older client's `keys` are dropped unread.
   async (c) => {
-    const device = await approveVaultDevice(c.get('userId'), c.req.param('id'))
+    const device = await approveVaultDevice(c.get('userId'), c.req.param('id'), {
+      sessionId: c.get('sessionId'),
+    })
 
     return c.json({ device })
   },
@@ -204,10 +212,15 @@ export function ownComputerRoutes(
 vaultRoutes.route('/', ownComputerRoutes())
 
 vaultRoutes.delete('/devices/:id', async (c) => {
-  await removeVaultDevice(c.get('userId'), c.req.param('id'))
+  const caller = { sessionId: c.get('sessionId') }
 
-  return c.body(null, 204)
+  await removeVaultDevice(c.get('userId'), c.req.param('id'), caller)
+  const { sessionEnded } = await afterRemoval(c.get('userId'), caller)
+
+  return sessionEnded === undefined ? c.body(null, 204) : c.json({ sessionEnded })
 })
+
+vaultRoutes.route('/', vaultApprovalRoutes())
 
 vaultRoutes.get('/items', async (c) => c.json({ items: await listVaultItems(c.get('userId')) }))
 

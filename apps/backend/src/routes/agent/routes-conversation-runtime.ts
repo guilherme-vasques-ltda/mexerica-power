@@ -13,6 +13,7 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
@@ -98,6 +99,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   // A waiting message is reserved for the steer, so the queue cannot also start it.
   const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
   const claimed = reserved?.message ?? null
+
+  // Mexerica: only text proven to come from the owner's signed-in app keeps the stamp (owner-typed.ts).
+  if (!keepsOwnerRequest(c, claimed)) await insertedUnsigned(sessionId)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
   const sent = await steerConversationRuntime(
     conversation,
