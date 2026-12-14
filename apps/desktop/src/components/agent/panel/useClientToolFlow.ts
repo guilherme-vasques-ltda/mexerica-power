@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
 
-import { getActiveDiagramId } from '../../../architecture/activeDiagram'
 import { t } from '../../../i18n/index.ts'
 import { buildAgentStopNotification } from '../../../lib/agentStopNotification'
 import { toast } from '../../ui/toast'
@@ -90,7 +89,6 @@ export function useClientToolFlow(acc: Acc) {
           locale: getAgentLocale(),
           url: urlRef.current,
           kubeContext: kubeContextRef.current ?? undefined,
-          diagramId: getActiveDiagramId() ?? undefined,
           credentialAccess: payload.credentialAccess,
           resumeReason: 'client-tool',
         })

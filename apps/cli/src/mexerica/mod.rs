@@ -6,6 +6,7 @@ pub mod lang;
 pub mod private;
 pub mod projects;
 pub mod transcription;
+pub mod vault_approval;
 pub mod vault_trust;
 
 pub(crate) fn hex(bytes: &[u8]) -> String {

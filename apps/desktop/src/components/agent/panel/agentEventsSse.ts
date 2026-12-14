@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { handleTurnGuardFrame } from '../../../mexerica/turn-guards/turnGuards'
+
 import {
   appendMemoryProvenancePart,
   removeMemoryIngestPart,
@@ -49,6 +52,7 @@ export function handleSseControlFrame(
   const { setTabs, turnCompleteRef, turnPausedRef, enqueueTextDelta, queueTranscriptSync } = ctx
 
   if (handleRuntimeStateFrame(ctx, streamId, sse)) return true
+  if (handleTurnGuardFrame(streamId, sse)) return true
   if (
     sse.type === 'atlas-transcript-tail' &&
     Array.isArray(sse.messages) &&

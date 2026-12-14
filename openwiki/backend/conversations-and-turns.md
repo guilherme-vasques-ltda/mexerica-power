@@ -25,8 +25,12 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+  - id: openwiki-source-f5d3802b59beff600742c6b2
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
   - id: openwiki-source-ae7832303c0729b15549c1c2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
+  - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
+    resource: repo://apps/backend/src/lib/diagram-ops.test.ts
   - id: openwiki-source-89a4936dcf0e7150bc358d13
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts
   - id: openwiki-source-d2860384f9680e062464ae47
@@ -45,6 +49,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/owner-typed.test.ts
   - id: openwiki-source-946b414b8587974a89a10665
     resource: repo://apps/backend/src/mexerica/owner-typed.ts
+  - id: openwiki-source-43cf441ea9f589da72bc88b5
+    resource: repo://apps/backend/src/mexerica/visual-work.ts
   - id: openwiki-source-52b1d646b0f1e0f74c41a0db
     resource: repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts
   - id: openwiki-source-f258d9b59103ea1f1bc8dba0
@@ -75,6 +81,10 @@ sources:
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
     resource: repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts
+  - id: openwiki-source-5bbab352a7f3a61043742dcb
+    resource: repo://apps/backend/src/routes/agent/session-queue-turn.test.ts
+  - id: openwiki-source-838650e62104cee8d5d4401d
+    resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
@@ -135,8 +145,10 @@ team-wide `reply`. A Bot is its owner's alone: nobody else is invited to it.
 
 Message authorship is distinct from a verified owner request. Only the
 conversation owner's own typed send from a signed-in app qualifies. A voice,
-MCP or CLI message cannot substitute for it. Joining queued work removes
-that status. A queued message can steer a running turn only with server-side
+MCP or CLI message cannot substitute for it. The verified typed request
+runs without absorbing waiting messages. They run separately afterward,
+once and in queue order, without inheriting the owner's authorization.
+A queued message can steer a running turn only with server-side
 proof of an authenticated app send. A later standalone typed request can
 establish owner intent again.
 
@@ -184,8 +196,17 @@ helper used by chat bridges: transcript messages never overtake queued ones, and
 if the turn ended between a failed claim and the enqueue, it reclaims the
 session and carries the queued messages into a new turn.
 
-Queued messages are delivered to a running turn as a **steer** where the runtime
-supports it, or start the next turn when the current one releases.
+Eligible app messages may **steer** a running turn where supported.
+A waiting voice request stays queued until the typed turn releases.
+
+### Visual context
+
+The server validates the structured selection and keeps it with the message
+through queueing. A suggestion in chat does not create a document or task.
+For an explicit request, a specialist can update an authorized team document;
+Berga coordinates the handoff. Chat-only engines can suggest a text preview
+but cannot promise document edits. Ask before moving private content to a
+team document. Map writes require a base revision to protect concurrent edits.
 
 ## Runs and streaming
 

@@ -349,7 +349,11 @@ export async function preparePreviewTurn(
     turnContext: await withReactionsContext({
       ...args,
       turnContext: brandForModel(
-        await withPageContext(args.turnContext, { ...args, provider: args.endpoint.provider }),
+        await withPageContext(args.turnContext, {
+          ...args,
+          coordinationOnly,
+          provider: args.endpoint.provider,
+        }),
       ),
     }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',

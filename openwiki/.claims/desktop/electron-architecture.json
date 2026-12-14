@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:788a6eeb712efabc513d2b090801e3d9780cb0b4a3cf52252aba9cfdfaab0d15",
+  "pageVersion": "sha256:01b53d302413627a596456732754d3804d1fa19b29e69593c03743c36595f478",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -168,11 +168,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
-          "version": "repo-file-v1:sha256:519f47a07d4189bdd5f4a1fcda1bb7eddeed04b8ea65e3d22a9c4cfeeb1d009d"
+          "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
-          "version": "repo-file-v1:sha256:3aa8782608ada353d6d7a31f32f29386950f6dec69b7539207b10c0fe346242e"
+          "version": "repo-file-v1:sha256:ef6a2af08ba41f71aedee4877d0b746277d8063b4504e2b8355091c08ebb9f53"
         },
         {
           "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
@@ -227,6 +227,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx",
           "version": "repo-file-v1:sha256:7aeb7c8d504e18d48b5a60ce24efaadc42f8bea1c87acb1b8d54c7bd855533c7"
+        }
+      ]
+    },
+    {
+      "id": "claim_c371813a3ba9adeb739a87776a653c5a",
+      "statement": "Desktop handles approval proof in the main process and reports the removal outcome without assuming older servers ended a session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts",
+          "version": "repo-file-v1:sha256:42b536bea52949d69033effc61947bb3e7262c9fa0079ce9120466c9a9d239ca"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/vaultRemoval.test.ts",
+          "version": "repo-file-v1:sha256:76c7117fbd5ce13c90d43c032e4986487a55d2bd602b6ba8356d087cbeaf6c00"
         }
       ]
     }

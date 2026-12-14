@@ -64,6 +64,10 @@ export function initialLabel(target: MentionTarget): string {
       return target.uid
     case 'monitoring-item':
       return target.resourceId
+    case 'map':
+      return t('Architecture')
+    case 'design':
+      return t('Designs')
     case 'plan':
       return t('Plan')
     case 'agent-session':

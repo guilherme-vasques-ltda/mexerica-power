@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 
 import { api } from '../../../api.ts'
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { publishRuntimeStates } from '../../../lib/agentRuntimeStates.ts'
 import { trackError } from '../../../lib/analytics.ts'
 import { shouldResumeRuntimeWakeup, wakeupTranscriptTail } from '../../../lib/runtimeWakeup.ts'
@@ -152,7 +151,6 @@ export function useConversationCatchUp(acc: Acc): void {
               locale: getAgentLocale(),
               url: urlRef.current,
               kubeContext: kubeContextRef.current ?? undefined,
-              diagramId: getActiveDiagramId() ?? undefined,
               resume: true,
               resumeFrom: 0,
               credentialAccess: current.credentialAccess,

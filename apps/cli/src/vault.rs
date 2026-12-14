@@ -18,12 +18,13 @@ use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, Kem, OpModeR, OpModeS, Serializable};
 use rand::rngs::SysRng;
 use rand::TryRng;
+use reqwest::Method;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::cli::Ctx;
 use crate::config;
-use crate::mexerica::vault_trust;
+use crate::mexerica::{vault_approval, vault_trust};
 use crate::render::clean;
 use crate::secret;
 
@@ -294,7 +295,9 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
             bail!("not approved");
         }
     }
-    let approved = ctx.api.vault_approve_device(wanted).await?;
+    let mine = load_device(&ctx.me_id)?;
+    let approved =
+        vault_approval::with_proof(&ctx.api, &ctx.me_id, mine.as_ref(), || ctx.api.vault_approve_device(wanted)).await?;
     vault_trust::trust(&ctx.me_id, &print, wanted)?;
     if ctx.json {
         ctx.print_json(&approved);
@@ -307,14 +310,26 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
 /// `nuphos vault remove-device DEVICE`. Items are not re-keyed: a removed
 /// device that kept a copy of a key can still open that copy.
 pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
-    vault_trust::untrust(&ctx.me_id, wanted, &ctx.api.vault_devices().await?)?;
-    ctx.api.vault_remove_device(wanted).await?;
-    if load_device(&ctx.me_id)?.is_some_and(|d| d.id == wanted) {
+    let listed = ctx.api.vault_devices().await?;
+    let name = listed.iter().find(|d| d["id"].as_str() == Some(wanted)).and_then(|d| d["name"].as_str()).unwrap_or(wanted);
+    vault_trust::untrust(&ctx.me_id, wanted, &listed)?;
+    let mine = load_device(&ctx.me_id)?;
+    let path = format!("/vault/devices/{wanted}");
+    let answer =
+        vault_approval::with_proof(&ctx.api, &ctx.me_id, mine.as_ref(), || ctx.api.call(Method::DELETE, &path, &[], None))
+            .await?;
+    let this_device = mine.is_some_and(|d| d.id == wanted);
+    if this_device {
         forget_device(&ctx.me_id)?;
     }
     if !ctx.json {
-        println!("Removed {} from your vault.", clean(wanted));
-        println!("Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.");
+        match vault_approval::removal_message(&answer, this_device, &clean(name)) {
+            Some(said) => println!("{said}"),
+            None => {
+                println!("Removed {} from your vault.", clean(wanted));
+                println!("Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.");
+            }
+        }
     }
     Ok(())
 }
