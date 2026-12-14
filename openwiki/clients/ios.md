@@ -27,12 +27,16 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
     resource: repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift
+  - id: openwiki-source-9c8ee526195be26e2b171b72
+    resource: repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
   - id: openwiki-source-491e51382be6c6d6589ddc27
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
+  - id: openwiki-source-dde109f2397b3412c9d87a8d
+    resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
@@ -120,10 +124,12 @@ or backend URLs are recorded.
 
 ## Live artifacts
 
-`ArtifactPage` applies the visualization policy before rendering HTML and
+`ArtifactPage` puts the HTML in a sandboxed frame without same-origin access
+or popups. It applies the visualization policy before rendering HTML and
 adds a mobile viewport only if the page did not supply one. A web or mail
 link opens outside the preview only after a tap. `ToolCard` applies the
-WebRTC restriction to child frames as well. See [Android](android.md#live-artifacts).
+WebRTC restriction to child frames as well. Visualization frames also
+reject JavaScript URLs. See [Android](android.md#live-artifacts).
 
 ## Typed Vault entries
 

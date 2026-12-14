@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
+  - id: openwiki-source-117819f3730cc069fa5d6f41
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/VisualizeTest.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
@@ -126,11 +128,15 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Live artifacts
 
-`ArtifactDocument` applies the visualization policy before page content.
+`ArtifactDocument` loads the page in a sandboxed frame inside a WebView shell.
+The frame cannot open popups or share the shell's origin. The visualization
+policy applies before page content.
 Libraries may load only from the approved visualization sources. Only a tap
 on a web or mail link can open it outside the preview. On WebViews supporting
 document-start scripts, `ToolCardView` disables WebRTC in child frames before
-page scripts run. See the [iOS counterpart](ios.md#live-artifacts).
+page scripts run. Without document-start support, scripts stay disabled.
+Visualization frames also reject JavaScript URLs and restrict WebRTC.
+See the [iOS counterpart](ios.md#live-artifacts).
 
 ## Typed Vault entries
 
