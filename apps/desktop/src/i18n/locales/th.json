@@ -6602,6 +6602,7 @@
   "The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.": "บอทดูสิ่งที่อยู่บนหน้าจอนี้และอ่านหน้าต่างได้ ภาพหน้าจออาจพาสิ่งที่อยู่บนหน้าจอกลับไปยังแชท",
   "The bot can run commands in a terminal on this computer. A command can read, change or delete files.": "บอทเรียกใช้คำสั่งในเทอร์มินัลบนคอมพิวเตอร์เครื่องนี้ได้ คำสั่งอาจอ่าน แก้ไข หรือลบไฟล์",
   "The bot could not answer on WhatsApp": "บอทตอบใน WhatsApp ไม่ได้",
+  "The bot repeated this action {count}×": "บอตทำการกระทำนี้ซ้ำ {count} ครั้ง",
   "The bot starts a new session. Your conversation stays here. Only this bot changes.": "บอทจะเริ่มเซสชันใหม่ การสนทนาของคุณจะยังอยู่ที่นี่ การเปลี่ยนแปลงนี้มีผลเฉพาะกับบอทนี้เท่านั้น",
   "The bot stops reading and sending messages on this number.": "บอทจะหยุดอ่านและส่งข้อความบนหมายเลขนี้",
   "The bot's computer is off or not connected.": "คอมพิวเตอร์ของบอทปิดอยู่หรือไม่ได้เชื่อมต่อ",

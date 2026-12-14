@@ -6602,6 +6602,7 @@
   "The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.": "機器人可以查看此畫面上的內容並閱讀視窗。螢幕截圖可以把畫面上的內容帶回聊天。",
   "The bot can run commands in a terminal on this computer. A command can read, change or delete files.": "機器人可以在這台電腦的終端機中執行指令。指令可以讀取、更改或刪除檔案。",
   "The bot could not answer on WhatsApp": "機器人無法在 WhatsApp 上回覆",
+  "The bot repeated this action {count}×": "機器人已重複此操作 {count} 次",
   "The bot starts a new session. Your conversation stays here. Only this bot changes.": "Bot 會啟動新工作階段。你的聊天記錄仍保留在這裡。只有此 Bot 會受影響。",
   "The bot stops reading and sending messages on this number.": "機器人將停止在此號碼上讀取和傳送訊息。",
   "The bot's computer is off or not connected.": "機器人的電腦已關機或未連線。",

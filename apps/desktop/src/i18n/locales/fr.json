@@ -6602,6 +6602,7 @@
   "The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.": "Le bot peut voir ce qui s’affiche sur cet écran et lire les fenêtres. Les captures d’écran peuvent renvoyer ce qui s’y trouve dans le chat.",
   "The bot can run commands in a terminal on this computer. A command can read, change or delete files.": "Le bot peut exécuter des commandes dans un terminal sur cet ordinateur. Une commande peut lire, modifier ou supprimer des fichiers.",
   "The bot could not answer on WhatsApp": "Le bot n’a pas pu répondre sur WhatsApp",
+  "The bot repeated this action {count}×": "Le bot a répété cette action {count}×",
   "The bot starts a new session. Your conversation stays here. Only this bot changes.": "Le bot démarre une nouvelle session. Votre conversation reste ici. Seul ce bot change.",
   "The bot stops reading and sending messages on this number.": "Le bot cesse de lire et d’envoyer des messages sur ce numéro.",
   "The bot's computer is off or not connected.": "L’ordinateur du bot est éteint ou hors connexion.",

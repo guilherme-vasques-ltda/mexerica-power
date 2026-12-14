@@ -1572,6 +1572,13 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Additional inherited files modified to warn when a turn repeats one tool call:
+
+- apps/backend/src/routes/agent/chat-preview-autonomous-runs.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/desktop/src/components/agent/panel/agentEventsSse.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

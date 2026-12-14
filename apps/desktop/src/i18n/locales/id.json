@@ -6602,6 +6602,7 @@
   "The bot can look at what is on this screen and read windows. Screenshots can carry what is on screen back to the chat.": "Bot dapat melihat isi layar ini dan membaca jendela. Tangkapan layar dapat membawa isi layar kembali ke chat.",
   "The bot can run commands in a terminal on this computer. A command can read, change or delete files.": "Bot dapat menjalankan perintah di terminal pada komputer ini. Perintah dapat membaca, mengubah, atau menghapus file.",
   "The bot could not answer on WhatsApp": "Bot tidak bisa menjawab di WhatsApp",
+  "The bot repeated this action {count}×": "Bot mengulangi tindakan ini {count}×",
   "The bot starts a new session. Your conversation stays here. Only this bot changes.": "Bot memulai sesi baru. Percakapan Anda tetap di sini. Hanya Bot ini yang berubah.",
   "The bot stops reading and sending messages on this number.": "Bot berhenti membaca dan mengirim pesan di nomor ini.",
   "The bot's computer is off or not connected.": "Komputer bot mati atau tidak terhubung.",
