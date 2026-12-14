@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -12,18 +13,18 @@ import java.util.Locale
 /**
  * A live Nuphos object a post names (#6602): a to-do, Trigger, Inbox card, or Bot or Task.
  * A post carries one as an `entity-ref` part, shown under it, or links one mid-sentence as
- * `[title](nuphos://<kind>/<id>)`, shown as a chip.
+ * `[title](mexerica://<kind>/<id>)`, shown as a chip.
  */
 data class EntityRef(val kind: Kind, val id: String) {
     enum class Kind { todo, trigger, decision, thread }
 
     /** The link that opens it, as a chip's does. */
-    val url: String get() = "nuphos://${kind.name}/$id"
+    val url: String get() = "mexerica://${kind.name}/$id"
 
     companion object {
         // An ObjectId, UUID or tool call id, as long as resolve takes; any other link stays a link.
         private val ID = Regex("[A-Za-z0-9_-]{1,100}")
-        private val LINK = Regex("""\[([^\]\n]*)\]\(nuphos://(todo|trigger|decision|thread)/([A-Za-z0-9_-]{1,100})\)""")
+        private val LINK = Regex("""\[([^\]\n]*)\]\((?:mexerica|nuphos)://(todo|trigger|decision|thread)/([A-Za-z0-9_-]{1,100})\)""")
 
         private fun kind(raw: String?) = Kind.entries.firstOrNull { it.name == raw }
 
@@ -36,7 +37,11 @@ data class EntityRef(val kind: Kind, val id: String) {
 
         /** The object a chip link names. */
         fun from(url: String): EntityRef? {
-            val rest = url.removePrefix("nuphos://").takeIf { it != url } ?: return null
+            val rest = when {
+                url.startsWith("mexerica://") -> url.removePrefix("mexerica://")
+                url.startsWith("nuphos://") -> url.removePrefix("nuphos://")
+                else -> return null
+            }
             val kind = kind(rest.substringBefore('/', "")) ?: return null
             return rest.substringAfter('/').takeIf { ID.matches(it) }?.let { EntityRef(kind, it) }
         }
@@ -47,7 +52,7 @@ data class EntityRef(val kind: Kind, val id: String) {
         /** Each object [text] links to, with the words of its first link. */
         fun links(text: String): Map<EntityRef, String> {
             val links = LinkedHashMap<EntityRef, String>()
-            if ("nuphos://" in text) for (match in LINK.findAll(text)) {
+            if ("mexerica://" in text || "nuphos://" in text) for (match in LINK.findAll(text)) {
                 val (words, kind, id) = match.destructured
                 links.putIfAbsent(EntityRef(kind(kind)!!, id), words)
             }

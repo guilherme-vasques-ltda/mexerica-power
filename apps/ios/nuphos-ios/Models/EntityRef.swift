@@ -3,7 +3,7 @@ import Foundation
 
 /// A live Nuphos object a post names (#6602): a to-do, Trigger, Inbox card, or Bot or Task.
 /// A post carries one as an `entity-ref` part, shown under it, or links one mid-sentence as
-/// `[title](nuphos://<kind>/<id>)`, shown as a chip.
+/// `[title](mexerica://<kind>/<id>)`, shown as a chip.
 struct EntityRef: Hashable, Sendable {
     enum Kind: String, Decodable, Sendable { case todo, trigger, decision, thread }
 
@@ -21,7 +21,8 @@ struct EntityRef: Hashable, Sendable {
 
     /// The object a chip link names.
     init?(url: URL) {
-        guard url.scheme == "nuphos", let kind = url.host().flatMap(Kind.init(rawValue:)) else { return nil }
+        guard url.scheme == "mexerica" || url.scheme == "nuphos",
+              let kind = url.host().flatMap(Kind.init(rawValue:)) else { return nil }
         let id = String(url.path().dropFirst())
         guard id.wholeMatch(of: Self.id) != nil else { return nil }
         self.init(kind: kind, id: id)
@@ -33,15 +34,15 @@ struct EntityRef: Hashable, Sendable {
     }
 
     /// The link that opens it, as a chip's does.
-    var url: URL { URL(string: "nuphos://\(kind.rawValue)/\(id)")! }
+    var url: URL { URL(string: "mexerica://\(kind.rawValue)/\(id)")! }
 
     // An ObjectId, UUID or tool call id, as long as resolve takes; any other link stays a link.
     private static let id = #/[A-Za-z0-9_-]{1,100}/#
-    private static let link = #/\]\(nuphos://(todo|trigger|decision|thread)/([A-Za-z0-9_-]{1,100})\)/#
+    private static let link = #/\]\((?:mexerica|nuphos)://(todo|trigger|decision|thread)/([A-Za-z0-9_-]{1,100})\)/#
 
     /// The objects `text` links to, each once.
     static func linked(in text: String) -> [EntityRef] {
-        guard text.contains("nuphos://") else { return [] }
+        guard text.contains("mexerica://") || text.contains("nuphos://") else { return [] }
         var seen = Set<EntityRef>()
         return text.matches(of: link).compactMap { match in
             let ref = EntityRef(kind: Kind(rawValue: String(match.1))!, id: String(match.2))

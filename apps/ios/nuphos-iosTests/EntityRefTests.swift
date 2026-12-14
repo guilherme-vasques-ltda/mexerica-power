@@ -26,12 +26,13 @@ enum EntityRefTests {
         }
         let id = "t_-" + String(repeating: "a", count: 97)
         let ref = EntityRef(part: part(["type": "entity-ref", "kind": "todo", "id": id]))
-        #expect(ref?.url.absoluteString == "nuphos://todo/\(id)")
+        #expect(ref?.url.absoluteString == "mexerica://todo/\(id)")
     }
 
     private static func readsChipLinks() {
         #expect(EntityRef(url: URL(string: "nuphos://decision/call_42")!) == EntityRef(kind: .decision, id: "call_42"))
-        #expect(EntityRef(kind: .trigger, id: "abc").url.absoluteString == "nuphos://trigger/abc")
+        #expect(EntityRef(url: URL(string: "mexerica://decision/call_42")!) == EntityRef(kind: .decision, id: "call_42"))
+        #expect(EntityRef(kind: .trigger, id: "abc").url.absoluteString == "mexerica://trigger/abc")
         // Not an object: a sign-in hand-off, another kind, a path, an id resolve refuses.
         for link in ["nuphos://open?url=x", "nuphos://board/b1", "nuphos://todo/a/b", "nuphos://todo/", "https://todo/t1"] {
             #expect(EntityRef(url: URL(string: link)!) == nil, "\(link)")
@@ -39,7 +40,7 @@ enum EntityRefTests {
     }
 
     private static func findsLinkedObjectsOnce() {
-        let text = "Ship [notes](nuphos://todo/t1), ask [Ops](nuphos://thread/s-1) and [notes](nuphos://todo/t1). `[x](nuphos://board/b)`"
+        let text = "Ship [notes](mexerica://todo/t1), ask [Ops](nuphos://thread/s-1) and [notes](nuphos://todo/t1). `[x](nuphos://board/b)`"
         #expect(EntityRef.linked(in: text) == [EntityRef(kind: .todo, id: "t1"), EntityRef(kind: .thread, id: "s-1")])
         #expect(EntityRef.linked(in: "no links").isEmpty)
     }
