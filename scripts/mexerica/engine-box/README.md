@@ -1,5 +1,27 @@
 # Linux Engine Box image
 
+## Maintenance
+
+Replace the image; do not update the host or an agent CLI in place. The
+isolated worker does not advertise or accept individual agent updates and
+the automatic update sweep skips these machines.
+
+1. Prepare and qualify a clean replacement image with the verified runtime
+   and confinement artifacts below. Do not copy the running machine's
+   credential store, registration or Vault keys into the image.
+2. Quiesce work and confirm that another enrolled device can read each
+   retained Vault item and entry. If any would lose its last reader, stop
+   and share it with another device first.
+3. Use the normal Box removal flow. Confirm Vault retirement and provider
+   cleanup before replacing the machine. If removal fails, reconcile the
+   recorded machine and retry cleanup; do not reuse its registration.
+4. Provision from the replacement image with a fresh identity. Repeat
+   isolation verification and enrollment, then have the owner approve the
+   new Vault reader and verify access. A rollback also needs a clean image
+   and new enrollment, never a restored credential snapshot.
+
+## Image preparation
+
 Run the bootstrap only as the provisioner on a clean Linux image. It needs a
 root-owned, already verified `mexerica` CLI, its locally installed Linux runtime
 cache directory for exactly that release (including `.version` and
