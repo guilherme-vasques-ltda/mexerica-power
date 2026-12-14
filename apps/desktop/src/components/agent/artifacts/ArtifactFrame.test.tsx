@@ -81,3 +81,40 @@ test('a load the policy blocked is reported in words the person can act on', asy
   assert.match(errors[0], /does not load anything from the web/)
   await act(() => root.unmount())
 })
+
+test('a link the page hands over opens only while the person is clicking in the frame', async () => {
+  const { dom, frame, root } = await mount({})
+  const page = {}
+  const opened: string[] = []
+  const channel = /var channel="([^"]+)"/.exec(frame()?.getAttribute('srcdoc') ?? '')?.[1]
+  const activation = { isActive: false }
+
+  Object.defineProperty(frame(), 'contentWindow', { configurable: true, value: page })
+  Object.defineProperty(dom.navigator, 'userActivation', { configurable: true, value: activation })
+  dom.open = ((url: string) => {
+    opened.push(url)
+
+    return null
+  }) as typeof dom.open
+  const post = async (message: string) => {
+    await act(() => {
+      const event = new dom.MessageEvent('message', {
+        data: { nuphosArtifact: channel, type: 'open', message },
+      })
+
+      Object.defineProperty(event, 'source', { value: page })
+      dom.dispatchEvent(event)
+    })
+  }
+
+  await post('https://example.com/a')
+  assert.deepEqual(opened, [], 'no click, no window')
+  activation.isActive = true
+  Object.defineProperty(dom.document, 'activeElement', { configurable: true, get: frame })
+  await post('file:///etc/hosts')
+  assert.deepEqual(opened, [], 'only web and mail links')
+  await post('https://example.com/a')
+  await post('https://example.com/b')
+  assert.deepEqual(opened, ['https://example.com/a'], 'one link per click')
+  await act(() => root.unmount())
+})

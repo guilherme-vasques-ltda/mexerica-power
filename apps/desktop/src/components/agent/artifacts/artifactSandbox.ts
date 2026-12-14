@@ -4,13 +4,15 @@ import { SANDBOX_CDNS } from './sandboxCdns.ts'
 // allow-same-origin, so the page gets an opaque origin: no app storage, no
 // cookies, no reach into the window around it. What we add runs first: a
 // policy that lets it load libraries only from a few CDNs and nothing else,
-// links leave for the user's browser instead of replacing the frame, in-page
+// links the user clicks are handed to the app, which opens them in the user's
+// browser (the frame cannot open a window itself), in-page
 // anchors still move the page's hash, and script errors are reported so the
 // agent can be asked to fix them. The main process refuses the frame's own
 // navigations (electron/main/visualize-frame-guard.ts), which the policy alone
 // does not stop.
 
-export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms allow-modals'
+/** No popups or top navigation: a link reaches the browser only through the app, after a click. */
+export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-forms allow-modals'
 /** A card's thumbnail runs the page so it draws, but nothing it does can reach the user. */
 export const ARTIFACT_THUMBNAIL_SANDBOX = 'allow-scripts'
 
@@ -35,7 +37,11 @@ export const ARTIFACT_POLICY = [
   "base-uri 'none'",
 ].join('; ')
 
-const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked'] as const
+/** Longest link a page may hand the app to open. */
+export const ARTIFACT_LINK_MAX = 2048
+const LINK = /^(?:https?:\/\/|mailto:)/i
+
+const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked', 'open'] as const
 
 export type ArtifactFrameMessage = {
   channel: string
@@ -124,6 +130,13 @@ var channel=${JSON.stringify(channel)};
 ['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
 document.addEventListener('securitypolicyviolation',function(event){var url=event.blockedURI;if(!/^[a-z][a-z0-9+.-]*:/i.test(url||''))return;
 try{parent.postMessage({nuphosArtifact:channel,type:'blocked',message:String(url).slice(0,500)},'*')}catch(e){}});
+function open(url){var ua=navigator.userActivation;
+if(typeof url!=='string'||!/^(https?:\\/\\/|mailto:)/i.test(url)||url.length>${String(ARTIFACT_LINK_MAX)}||(ua&&!ua.isActive))return;
+try{parent.postMessage({nuphosArtifact:channel,type:'open',message:url},'*')}catch(e){}}
+window.addEventListener('click',function(event){
+if(event.defaultPrevented)return;var t=event.target;var link=t&&t.closest?t.closest('a[href],area[href]'):null;if(!link)return;
+event.preventDefault();open(link.href)});
+window.open=function(url){try{open(new URL(String(url)).href)}catch(e){}return null};
 })();`
 
   return (
@@ -154,6 +167,11 @@ export function readArtifactFrameMessage(
 /** An SVG artifact as an image URL: an <img> never runs the markup's scripts. */
 export function svgDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
+/** A link the page asked the app to open, or null when it is not one to open. */
+export function readArtifactLink(message: string): string | null {
+  return LINK.test(message) && message.length <= ARTIFACT_LINK_MAX ? message : null
 }
 
 /** A click report from the page, or null when it is not one we can read. */

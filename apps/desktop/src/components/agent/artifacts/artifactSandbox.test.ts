@@ -6,11 +6,13 @@ import { Window } from 'happy-dom'
 import { EXPORT_POLICY } from './artifactExport.ts'
 import {
   ARTIFACT_FRAME_SANDBOX,
+  ARTIFACT_LINK_MAX,
   ARTIFACT_POLICY,
   ARTIFACT_THUMBNAIL_SANDBOX,
   artifactSrcDoc,
   parseArtifactClick,
   readArtifactFrameMessage,
+  readArtifactLink,
   withArtifactHead,
 } from './artifactSandbox.ts'
 import { SANDBOX_CDNS } from './sandboxCdns.ts'
@@ -182,7 +184,7 @@ test('a library from a listed CDN loads; any other origin does not', () => {
 
 test('neither frame may navigate the app window', () => {
   for (const sandbox of [ARTIFACT_FRAME_SANDBOX, ARTIFACT_THUMBNAIL_SANDBOX]) {
-    assert.doesNotMatch(sandbox, /allow-top-navigation|allow-same-origin/)
+    assert.doesNotMatch(sandbox, /allow-top-navigation|allow-same-origin|allow-popups/)
   }
   assert.equal(ARTIFACT_THUMBNAIL_SANDBOX, 'allow-scripts')
 })
@@ -205,4 +207,28 @@ test('a blocked load is read as its own message', () => {
     readArtifactFrameMessage({ nuphosArtifact: 'c', type: 'navigate', message: 'x' }, 'c'),
     null,
   )
+})
+
+test('a page hands the app only web and mail links, and only from a click', () => {
+  const doc = artifactSrcDoc('<a href="https://example.com/">x</a>', 'c')
+
+  assert.ok(doc.includes("type:'open'"))
+  assert.ok(doc.includes('ua.isActive'))
+  assert.ok(doc.includes('event.defaultPrevented'))
+  assert.ok(doc.includes('window.open=function'))
+  assert.equal(
+    readArtifactFrameMessage({ nuphosArtifact: 'c', type: 'open', message: 'https://e.com' }, 'c')
+      ?.type,
+    'open',
+  )
+  assert.equal(readArtifactLink('https://example.com/a?b=c'), 'https://example.com/a?b=c')
+  assert.equal(readArtifactLink('mailto:a@example.com'), 'mailto:a@example.com')
+  for (const bad of [
+    'vbscript:msgbox',
+    'data:text/html,x',
+    'file:///etc/hosts',
+    'nuphos://x',
+    `https://e.com/${'a'.repeat(ARTIFACT_LINK_MAX)}`,
+  ])
+    assert.equal(readArtifactLink(bad), null, bad)
 })

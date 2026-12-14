@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { t } from '../../../i18n'
+import { userIsActingOn } from '../visualize/userIsActingOn'
 
 import { ARTIFACT_FRAME_NAME } from './artifactFrameName'
 import {
@@ -11,9 +12,13 @@ import {
   artifactSrcDoc,
   parseArtifactClick,
   readArtifactFrameMessage,
+  readArtifactLink,
 } from './artifactSandbox'
 
-import type { ArtifactClick } from './artifactSandbox'
+import type { ArtifactClick, ArtifactFrameMessage } from './artifactSandbox'
+
+/** One link per click at most: a page cannot open a burst of tabs behind one activation. */
+const OPEN_GAP_MS = 800
 
 /** An HTML artifact, live, in its sandbox. Pages are drawn on white unless they paint their own ground. */
 export function ArtifactFrame({
@@ -55,6 +60,17 @@ export function ArtifactFrame({
     if (click) onClickTarget?.(click)
   })
 
+  const lastOpen = useRef(0)
+  const open = useStableCallback((message: string) => {
+    const url = readArtifactLink(message)
+    const now = Date.now()
+
+    if (!url || !userIsActingOn(frame.current) || now - lastOpen.current < OPEN_GAP_MS) return
+    lastOpen.current = now
+    // The app opens it, so it goes to the browser like any other link in a reply.
+    window.open(url, '_blank', 'noopener')
+  })
+
   const blocked = useStableCallback((url: string) => {
     onBlocked?.(url)
     report(t('{url} was not loaded: the preview does not load anything from the web.', { url }))
@@ -67,17 +83,21 @@ export function ArtifactFrame({
       if (!own || event.source !== own) return
       const message = readArtifactFrameMessage(event.data, channel)
 
-      if (message?.type === 'escape') escape()
-      else if (message?.type === 'arrow') arrow(message.message)
-      else if (message?.type === 'click') clicked(message.message)
-      else if (message?.type === 'blocked') blocked(message.message)
-      else if (message) report(message.message)
+      if (message) handlers[message.type](message.message)
+    }
+    const handlers: Record<ArtifactFrameMessage['type'], (message: string) => void> = {
+      error: report,
+      escape: () => escape(),
+      arrow,
+      click: clicked,
+      blocked,
+      open,
     }
 
     window.addEventListener('message', receive)
 
     return () => window.removeEventListener('message', receive)
-  }, [channel, report, escape, arrow, clicked, blocked])
+  }, [channel, report, escape, arrow, clicked, blocked, open])
 
   return (
     <iframe
