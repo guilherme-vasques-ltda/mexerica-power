@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2ae0249c47eb300d1d271373b0c693d87e27efa171532662e1e1c0d43c3196b5",
+  "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -303,6 +303,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
           "version": "repo-file-v1:sha256:51214c7aa8c736024be6f7b8c75bc9990750c4bc7b54ef9efa0e9b475492ced8"
+        }
+      ]
+    },
+    {
+      "id": "claim_703735645a92443608b074d38d5aa2f5",
+      "statement": "Desktop computes Berga grouping suggestions locally from the person's own loose task titles, excluding imported work and common words. Acceptance moves only the listed tasks and dismissals are local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/suggest.ts",
+          "version": "repo-file-v1:sha256:55356f798319164633ab1a38c217c0c6f4bfee096fae5cf09f57763fb5713dd3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts",
+          "version": "repo-file-v1:sha256:e92dfce44ab40f97f765aacf298df17bbda9d9ce078f6dd7ff0ae787e8fa9c7f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx",
+          "version": "repo-file-v1:sha256:111d933b7baf66f8b513ad2644b65025bac54ded46919f7658b2ee4e576a4167"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx",
+          "version": "repo-file-v1:sha256:389871b9f5e9c5a847f26c0a74a32bf49ffe122720a953042394c4a500a75e55"
         }
       ]
     }
