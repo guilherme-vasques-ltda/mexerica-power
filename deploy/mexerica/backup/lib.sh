@@ -241,16 +241,23 @@ conferir_tar() {
     falha 4 "$descricao tem caminho absoluto ou com '..'; recusado, nada foi alterado"
 }
 
-# volume_bots JSON: volume e chave dele na receita (separados por tab) montado
-# na pasta dos arquivos dos bots do backend (MEXERICA_BOT_STORAGE_DIR). Vazio se
-# a receita nao tem essa pasta; "?" se a pasta nao e um volume nomeado.
-volume_bots() {
-  jq -r '. as $r | ($r.services.backend.environment.MEXERICA_BOT_STORAGE_DIR // "") as $d
+# volume_da_pasta VARIAVEL JSON: volume e chave dele na receita (separados por
+# tab) montado na pasta que a VARIAVEL do backend aponta. Vazio se a receita nao
+# tem essa pasta; "?" se a pasta nao e um volume nomeado.
+volume_da_pasta() {
+  jq -r --arg var "$1" '. as $r | ($r.services.backend.environment[$var] // "") as $d
     | if $d == "" then "" else
         ([($r.services.backend.volumes // [])[] | select(.target == $d)][0] // null) as $v
         | if $v != null and $v.type == "volume" then "\($r.volumes[$v.source].name // $v.source)\t\($v.source)" else "?" end
-      end' <<<"$1"
+      end' <<<"$2"
 }
+
+# volume_bots JSON: o volume dos arquivos dos bots (MEXERICA_BOT_STORAGE_DIR).
+volume_bots() { volume_da_pasta MEXERICA_BOT_STORAGE_DIR "$1"; }
+
+# volume_cofre JSON: o volume dos arquivos dos Documentos do Cofre
+# (MEXERICA_VAULT_FILES_DIR), ja cifrados no aparelho de cada pessoa.
+volume_cofre() { volume_da_pasta MEXERICA_VAULT_FILES_DIR "$1"; }
 
 # copiar_bots VOLUME IMAGEM PASTA: copia o volume dos arquivos dos bots para
 # PASTA/arquivos.tar.gz, sem os .<nome>.partial (envios ainda no meio; o backend
@@ -260,12 +267,17 @@ volume_bots() {
 # link ou arquivo especial, que a restauracao recusaria: o backup falha no dia
 # dele, nao no dia de restaurar. O tar sai 1 quando um arquivo muda ou some
 # durante a leitura; isso nao e erro aqui.
-copiar_bots() {
-  local volume=$1 imagem=$2 pasta=$3
+copiar_bots() { copiar_volume "$1" "$2" "$3" "a copia dos arquivos dos bots ($1)"; }
+
+# copiar_volume VOLUME IMAGEM PASTA DESCRICAO: como copiar_bots, para qualquer
+# volume de arquivos do backend gravado do mesmo jeito (.<nome>.partial e rename):
+# os dos bots e os dos Documentos do Cofre.
+copiar_volume() {
+  local volume=$1 imagem=$2 pasta=$3 descricao=$4
   docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$volume:/origem:ro" --entrypoint sh "$imagem" -c \
     'tar -C /origem --exclude=".*.partial" --warning=no-file-changed --warning=no-file-removed -cf - .; [ $? -le 1 ]' \
     </dev/null | gzip -1 >"$pasta/arquivos.tar.gz" || return 1
-  conferir_tar "a copia dos arquivos dos bots ($volume)" -zf "$pasta/arquivos.tar.gz"
+  conferir_tar "$descricao" -zf "$pasta/arquivos.tar.gz"
   mkdir "$pasta/conferencia" || return 1
   tar -C "$pasta/conferencia" --no-same-owner -xzf "$pasta/arquivos.tar.gz" || return 1
   (cd "$pasta/conferencia" && find . -type f -print0 | sort -z | xargs -0r sha256sum) >"$pasta/arquivos.sha256" || return 1

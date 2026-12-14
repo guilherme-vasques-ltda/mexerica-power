@@ -21,6 +21,10 @@ sources:
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
+  - id: openwiki-source-56ab63cd81096d9812d770a2
+    resource: repo://apps/backend/src/routes/oauth/authorize.ts
+  - id: openwiki-source-9bfa1143b1889d1dc79d366f
+    resource: repo://apps/backend/src/routes/oauth/token.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -53,6 +57,8 @@ handlers.
   answers `401` with an RFC 9728 `WWW-Authenticate` challenge pointing at
   `/.well-known/oauth-protected-resource`, so native MCP clients can discover the
   authorization server and run the browser sign-in.
+- Connector sign-in follows the account’s two-factor settings. Authorization
+  codes and tokens follow the account’s sign-out and deletion state.
 - A Bot's agent token acts as that Bot and is held to its team; prompts it sends
   are attributed to the Bot. A personal CLI token acts as its person
   (`docs/mcp.md`).

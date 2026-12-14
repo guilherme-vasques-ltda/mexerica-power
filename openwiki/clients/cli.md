@@ -15,6 +15,12 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-ba6ddab36397fdf97d2bd39e
     resource: repo://apps/cli/src/main.rs
+  - id: openwiki-source-26b252ba7274a55180612aea
+    resource: repo://apps/cli/src/mexerica/engine.rs
+  - id: openwiki-source-6476a1c8ab3ab6ed22020223
+    resource: repo://apps/cli/src/mexerica/vps_tests.rs
+  - id: openwiki-source-c1f096ce20d76084096af459
+    resource: repo://docs/mexerica/engine-vps.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -99,6 +105,17 @@ when no store is usable. The API endpoint saved on Desktop's sign-in screen
 - **Screen sharing**: on macOS the bundled `mac-screen-host` serves the screen
   (holding Screen Recording and Accessibility itself); on Linux a shared Xvnc
   desktop or the X11 screen via `x0vncserver` is used when available.
+
+## Private Linux engine host
+
+The optional `mexerica-engine` build feature is off by default. The CLI
+can describe a reported installation, but the Bot editor binds it. For
+a private Linux host, use the same account for joining and running the
+service. It needs Node.js 22 or later, glibc 2.36 or later and an unlocked
+Secret Service, including after restart. A file-backed store is not supported.
+Provision the intended computer separately through the Vault; Desktop
+connection cards are not copied. Follow the [Linux guide](../../docs/mexerica/engine-vps.md)
+for enrollment, rotation and recovery.
 
 ## Vault
 

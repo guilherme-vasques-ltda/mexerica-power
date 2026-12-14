@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
+  "pageVersion": "sha256:e48578ceed3cad91376c9af9a623769f385bdf87c10d5c51e3f0fcde190b673d",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
-          "version": "repo-file-v1:sha256:9c8a0cffaa41b67856fd635630249111fdfaa8862aac338bc40733f8190aa473"
+          "version": "repo-file-v1:sha256:a97af988088eb175a3e533ee75bd666232fa20a5d8bdb7b349b12cafe72c6ca5"
         }
       ]
     },
@@ -86,11 +86,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:68c957990b7962a14f867791f7e865a0a74658035fad3898c5bfd57fcef1b12a"
+          "version": "repo-file-v1:sha256:f2f9f09722c04daec84402c16e35fab963dc7089b8e3ed9d044e07387c02932f"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/local-runtime-catalog.ts",
-          "version": "repo-file-v1:sha256:e1e0d4010e99bf8c35640a26dc1bd936e9a479601842c1df8a94cc02c4030f86"
+          "version": "repo-file-v1:sha256:9a6530e02620827a7eeee45c1186c28a7ba706029224ccc63db13aa9b2927c86"
         }
       ]
     },
@@ -100,7 +100,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts",
-          "version": "repo-file-v1:sha256:5921c282099308eccd3dbac567e42deeef7a446cfe59145eaa6054ca70f35886"
+          "version": "repo-file-v1:sha256:ec2c16af2a9f1f5c5b75c3201386b02c8a4b4956d0f96fc9c6969674ac5762dc"
         }
       ]
     },
@@ -119,6 +119,38 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
           "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd269cc14a29741e7daed997bf849769",
+      "statement": "The engine is a local-only provider bound by the Bot editor, not a team default or image.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
+          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts",
+          "version": "repo-file-v1:sha256:a97af988088eb175a3e533ee75bd666232fa20a5d8bdb7b349b12cafe72c6ca5"
+        }
+      ]
+    },
+    {
+      "id": "claim_656a42fa29f60ee31a618ddd4f8892",
+      "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts",
+          "version": "repo-file-v1:sha256:bf7ebb43e9a9100dfe507a10de4f8259b3d6ca09cfac9362c04366334bd28e99"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
+          "version": "repo-file-v1:sha256:1c7f8995ed06cb698e9f5e84cd3cd343fba21e9b9fffe549b54a82f4f8055b02"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
+          "version": "repo-file-v1:sha256:ffa83dab9f21d85a9dc6e60d82b35326ee2a66e0f04ebd2dc6547cf18913e65e"
         }
       ]
     }
