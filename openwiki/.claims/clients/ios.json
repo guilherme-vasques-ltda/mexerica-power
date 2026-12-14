@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1216e396802d7275aaea790ae12678a7bbbcfbbcaaeb3fcb4b28fd8041c109f3",
+  "pageVersion": "sha256:50f21d99ae7e460f33f3e46a44975d78b79118b44d09f248e4c056690d9de4d6",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -201,6 +201,20 @@
         {
           "resource": "repo://apps/ios/tests/MexericaChatConnectTests.swift",
           "version": "repo-file-v1:sha256:c8bfb0444fce75af7802a9bec5cf88e4532c560118dc34ca7943131e55e719f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_207aff1d447d64150836609c0840991c",
+      "statement": "Before a Gemini live call the iOS app reads a separately versioned choice to let the call reach the Bot, asks only while the version it shows is unanswered, and treats a failed read or another version as calling without asking, never as a yes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift",
+          "version": "repo-file-v1:sha256:687750e344bb36a74b20dc90e4991098da02bdf59ddc7a99cab73f12b009bf68"
+        },
+        {
+          "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
+          "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
         }
       ]
     }
