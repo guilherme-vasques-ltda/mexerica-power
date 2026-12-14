@@ -3,7 +3,11 @@ import test from 'node:test'
 
 import { Window } from 'happy-dom'
 
+import { EXPORT_POLICY } from './artifactExport.ts'
 import {
+  ARTIFACT_FRAME_SANDBOX,
+  ARTIFACT_POLICY,
+  ARTIFACT_THUMBNAIL_SANDBOX,
   artifactSrcDoc,
   parseArtifactClick,
   readArtifactFrameMessage,
@@ -113,4 +117,69 @@ test('an arrow key the page left alone is reported, outside fields only', () => 
   assert.ok(doc.includes("type:'arrow'"))
   assert.ok(doc.includes('event.defaultPrevented'))
   assert.ok(doc.includes('input,textarea,select'))
+})
+
+test('a live page carries the downloaded file’s policy, ahead of everything else', () => {
+  const page =
+    '<!doctype html><html><head><script src="https://cdn.example/x.js"></script></head><body></body></html>'
+  const doc = artifactSrcDoc(page, 'c')
+  const document = new Window().document
+
+  assert.equal(ARTIFACT_POLICY, EXPORT_POLICY)
+  document.write(doc)
+  const first = document.head.firstElementChild
+  const policy = document.head.querySelector('meta[http-equiv="Content-Security-Policy"]')
+
+  assert.equal(first?.getAttribute('http-equiv'), 'x-dns-prefetch-control')
+  assert.equal(policy?.getAttribute('content'), ARTIFACT_POLICY)
+  assert.ok(doc.indexOf(ARTIFACT_POLICY) < bootstrapAt(doc))
+  assert.ok(doc.indexOf(ARTIFACT_POLICY) < doc.indexOf('cdn.example'))
+})
+
+test('the policy keeps a page off the network', () => {
+  const directives = new Map(
+    ARTIFACT_POLICY.split('; ').map((part) => {
+      const [name, ...values] = part.split(' ')
+
+      return [name, values.join(' ')] as const
+    }),
+  )
+
+  assert.equal(directives.get('default-src'), "'none'")
+  assert.equal(directives.get('connect-src'), "'none'")
+  assert.equal(directives.get('img-src'), 'data: blob:')
+  assert.equal(directives.get('media-src'), 'data: blob:')
+  assert.equal(directives.get('font-src'), 'data:')
+  assert.equal(directives.get('frame-src'), "'none'")
+  assert.equal(directives.get('form-action'), "'none'")
+  assert.equal(directives.get('base-uri'), "'none'")
+  assert.doesNotMatch(directives.get('script-src') ?? '', /https?:|\*/)
+  assert.doesNotMatch(directives.get('style-src') ?? '', /https?:|\*/)
+})
+
+test('neither frame may navigate the app window', () => {
+  for (const sandbox of [ARTIFACT_FRAME_SANDBOX, ARTIFACT_THUMBNAIL_SANDBOX]) {
+    assert.doesNotMatch(sandbox, /allow-top-navigation|allow-same-origin/)
+  }
+  assert.equal(ARTIFACT_THUMBNAIL_SANDBOX, 'allow-scripts')
+})
+
+test('WebRTC, which no policy covers, is taken away before the page runs', () => {
+  const doc = artifactSrcDoc('<script>new RTCPeerConnection()</script>', 'c')
+
+  assert.ok(doc.indexOf('RTCPeerConnection') < bootstrapAt(doc))
+})
+
+test('a blocked load is read as its own message', () => {
+  assert.deepEqual(
+    readArtifactFrameMessage(
+      { nuphosArtifact: 'c', type: 'blocked', message: 'https://example.com/x.png' },
+      'c',
+    ),
+    { channel: 'c', type: 'blocked', message: 'https://example.com/x.png' },
+  )
+  assert.equal(
+    readArtifactFrameMessage({ nuphosArtifact: 'c', type: 'navigate', message: 'x' }, 'c'),
+    null,
+  )
 })

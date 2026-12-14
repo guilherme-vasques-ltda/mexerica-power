@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+
+import { test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import { ARTIFACT_FRAME_NAME } from './artifactFrameName'
+import { ARTIFACT_POLICY } from './artifactSandbox'
+
+async function mount(props: Record<string, unknown>) {
+  // The frame's document is not loaded here: only what the app does with it is under test.
+  const dom = new Window({
+    settings: { disableJavaScriptEvaluation: true, disableIframePageLoading: true },
+  })
+  const globals = {
+    window: dom,
+    document: dom.document,
+    navigator: dom.navigator,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  }
+
+  const { createRoot } = await import('react-dom/client')
+  const { ArtifactFrame } = await import('./ArtifactFrame')
+  const host = dom.document.createElement('div')
+
+  dom.document.body.appendChild(host)
+  const root = createRoot(host as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(createElement(ArtifactFrame, { html: '<p>hi</p>', title: 'T', ...props })),
+  )
+  const frame = () => host.querySelector('iframe')
+
+  return { dom, host, root, frame }
+}
+
+test('the frame is named for the navigation guard and carries the policy first', async () => {
+  const { frame, root } = await mount({})
+  const srcdoc = frame()?.getAttribute('srcdoc') ?? ''
+
+  assert.equal(frame()?.getAttribute('name'), ARTIFACT_FRAME_NAME)
+  assert.ok(srcdoc.indexOf(ARTIFACT_POLICY) > 0)
+  assert.ok(srcdoc.indexOf(ARTIFACT_POLICY) < srcdoc.indexOf('<p>hi</p>'))
+  await act(() => root.unmount())
+})
+
+test('a load the policy blocked is reported in words the person can act on', async () => {
+  const errors: string[] = []
+  const blocked: string[] = []
+  const { dom, frame, root } = await mount({
+    onError: (message: string) => errors.push(message),
+    onBlocked: (url: string) => blocked.push(url),
+  })
+  const page = {}
+  const srcdoc = frame()?.getAttribute('srcdoc') ?? ''
+  const channel = /var channel="([^"]+)"/.exec(srcdoc)?.[1]
+
+  Object.defineProperty(frame(), 'contentWindow', { configurable: true, value: page })
+  const post = async (data: unknown, source: unknown) => {
+    await act(() => {
+      const event = new dom.MessageEvent('message', { data })
+
+      Object.defineProperty(event, 'source', { value: source })
+      dom.dispatchEvent(event)
+    })
+  }
+
+  await post({ nuphosArtifact: channel, type: 'blocked', message: 'https://cdn.example/x.js' }, {})
+  assert.deepEqual(blocked, [], 'only the frame itself is heard')
+  await post(
+    { nuphosArtifact: channel, type: 'blocked', message: 'https://cdn.example/x.js' },
+    page,
+  )
+  assert.deepEqual(blocked, ['https://cdn.example/x.js'])
+  assert.equal(errors.length, 1)
+  assert.match(errors[0], /https:\/\/cdn\.example\/x\.js/)
+  assert.match(errors[0], /does not load anything from the web/)
+  await act(() => root.unmount())
+})

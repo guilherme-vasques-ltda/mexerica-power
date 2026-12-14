@@ -2,7 +2,9 @@ import { clsx } from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
+import { t } from '../../../i18n'
 
+import { ARTIFACT_FRAME_NAME } from './artifactFrameName'
 import {
   ARTIFACT_FRAME_SANDBOX,
   ARTIFACT_THUMBNAIL_SANDBOX,
@@ -21,6 +23,7 @@ export function ArtifactFrame({
   onEscape,
   onArrow,
   onClickTarget,
+  onBlocked,
   className,
   sandbox = ARTIFACT_FRAME_SANDBOX,
 }: {
@@ -33,6 +36,8 @@ export function ArtifactFrame({
   onArrow?: (direction: 'left' | 'right') => void
   /** Every click inside the page: what was clicked, so a prototype can follow it. */
   onClickTarget?: (click: ArtifactClick) => void
+  /** The policy kept the page from loading `url` from the web. */
+  onBlocked?: (url: string) => void
   className?: string
   sandbox?: string
 }) {
@@ -50,6 +55,11 @@ export function ArtifactFrame({
     if (click) onClickTarget?.(click)
   })
 
+  const blocked = useStableCallback((url: string) => {
+    onBlocked?.(url)
+    report(t('{url} was not loaded: the preview does not load anything from the web.', { url }))
+  })
+
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       const own: MessageEventSource | null = frame.current?.contentWindow ?? null
@@ -60,17 +70,19 @@ export function ArtifactFrame({
       if (message?.type === 'escape') escape()
       else if (message?.type === 'arrow') arrow(message.message)
       else if (message?.type === 'click') clicked(message.message)
+      else if (message?.type === 'blocked') blocked(message.message)
       else if (message) report(message.message)
     }
 
     window.addEventListener('message', receive)
 
     return () => window.removeEventListener('message', receive)
-  }, [channel, report, escape, arrow, clicked])
+  }, [channel, report, escape, arrow, clicked, blocked])
 
   return (
     <iframe
       ref={frame}
+      name={ARTIFACT_FRAME_NAME}
       title={title}
       srcDoc={srcDoc}
       sandbox={sandbox}
@@ -90,6 +102,7 @@ export function ArtifactThumbnail({ html, title }: { html: string; title: string
   const box = useRef<HTMLSpanElement>(null)
   const [width, setWidth] = useState(0)
   const [seen, setSeen] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const node = box.current
@@ -132,7 +145,17 @@ export function ArtifactThumbnail({ html, title }: { html: string; title: string
             title={title}
             className="h-full w-full"
             sandbox={ARTIFACT_THUMBNAIL_SANDBOX}
+            onBlocked={() =>
+              setNotice(
+                (before) => before ?? t('Parts of this page load from the web and are not shown.'),
+              )
+            }
           />
+        </span>
+      )}
+      {notice && (
+        <span className="absolute inset-x-0 bottom-0 block bg-main px-2 py-1 text-[11px] text-secondary">
+          {notice}
         </span>
       )}
     </span>

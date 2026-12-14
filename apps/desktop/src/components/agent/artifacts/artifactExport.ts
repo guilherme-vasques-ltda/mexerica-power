@@ -9,7 +9,7 @@ import { t } from '../../../i18n/index.ts'
 
 import { artifactFileName, artifactMimeType } from './artifactPayload.ts'
 import { Inliner } from './artifactInliner.ts'
-import { withArtifactHead } from './artifactSandbox.ts'
+import { ARTIFACT_POLICY, withArtifactHead } from './artifactSandbox.ts'
 
 import type { ArtifactVersion } from './artifactPayload.ts'
 
@@ -25,19 +25,7 @@ export type ArtifactExport = {
 }
 
 /** Nothing in the file can reach the network: all it needs is inline. */
-export const EXPORT_POLICY = [
-  "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'unsafe-inline'",
-  'img-src data: blob:',
-  'font-src data:',
-  'media-src data: blob:',
-  'worker-src blob:',
-  "connect-src 'none'",
-  "frame-src 'none'",
-  "form-action 'none'",
-  "base-uri 'none'",
-].join('; ')
+export const EXPORT_POLICY = ARTIFACT_POLICY
 
 const MAX_ASSET_BYTES = 10 * 1024 * 1024
 

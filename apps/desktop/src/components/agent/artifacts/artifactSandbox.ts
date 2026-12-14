@@ -1,17 +1,37 @@
 // The document an HTML artifact runs as. The frame is sandboxed without
 // allow-same-origin, so the page gets an opaque origin: no app storage, no
-// cookies, no reach into the window around it. What we add runs first: links
-// leave for the user's browser instead of replacing the frame, in-page anchors
-// still move the page's hash, and script errors are reported so the agent can be
-// asked to fix them.
+// cookies, no reach into the window around it. What we add runs first: the
+// policy the downloaded file carries, so the page never reaches the network,
+// links leave for the user's browser instead of replacing the frame, in-page
+// anchors still move the page's hash, and script errors are reported so the
+// agent can be asked to fix them. The main process refuses the frame's own
+// navigations (electron/main/visualize-frame-guard.ts), which the policy alone
+// does not stop.
 
 export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms allow-modals'
 /** A card's thumbnail runs the page so it draws, but nothing it does can reach the user. */
 export const ARTIFACT_THUMBNAIL_SANDBOX = 'allow-scripts'
 
+/** Nothing a live or downloaded artifact runs can reach the network: all it needs is inline. */
+export const ARTIFACT_POLICY = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline' 'unsafe-eval'",
+  "style-src 'unsafe-inline'",
+  'img-src data: blob:',
+  'font-src data:',
+  'media-src data: blob:',
+  'worker-src blob:',
+  "connect-src 'none'",
+  "frame-src 'none'",
+  "form-action 'none'",
+  "base-uri 'none'",
+].join('; ')
+
+const MESSAGE_TYPES = ['error', 'escape', 'click', 'arrow', 'blocked'] as const
+
 export type ArtifactFrameMessage = {
   channel: string
-  type: 'error' | 'escape' | 'click' | 'arrow'
+  type: (typeof MESSAGE_TYPES)[number]
   message: string
 }
 
@@ -86,9 +106,28 @@ export function withArtifactHead(html: string, head: string): string {
   return `<!doctype html><html><head>${head}<meta charset="utf-8">${viewport}${RESPONSIVE_DEFAULTS}</head>${html}`
 }
 
-/** The artifact's markup with the bootstrap ahead of everything it loads. */
+/**
+ * The policy, then a script that takes WebRTC away (no policy covers it) and
+ * reports each load the policy blocks, so the page can be fixed to carry it inline.
+ */
+function artifactLockdown(channel: string): string {
+  const script = `(function(){
+var channel=${JSON.stringify(channel)};
+['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel'].forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}});
+document.addEventListener('securitypolicyviolation',function(event){var url=event.blockedURI;if(!/^[a-z][a-z0-9+.-]*:/i.test(url||''))return;
+try{parent.postMessage({nuphosArtifact:channel,type:'blocked',message:String(url).slice(0,500)},'*')}catch(e){}});
+})();`
+
+  return (
+    '<meta http-equiv="x-dns-prefetch-control" content="off">' +
+    `<meta http-equiv="Content-Security-Policy" content="${ARTIFACT_POLICY}">` +
+    `<script>${script}</script>`
+  )
+}
+
+/** The artifact's markup with the policy and the bootstrap ahead of everything it loads. */
 export function artifactSrcDoc(html: string, channel: string): string {
-  return withArtifactHead(html, artifactBootstrap(channel))
+  return withArtifactHead(html, artifactLockdown(channel) + artifactBootstrap(channel))
 }
 
 export function readArtifactFrameMessage(
@@ -99,9 +138,9 @@ export function readArtifactFrameMessage(
   const { nuphosArtifact, type, message } = data as Record<string, unknown>
 
   if (nuphosArtifact !== channel || typeof message !== 'string') return null
-  if (type !== 'error' && type !== 'escape' && type !== 'click' && type !== 'arrow') return null
+  const known = MESSAGE_TYPES.find((name) => name === type)
 
-  return { channel, type, message }
+  return known ? { channel, type: known, message } : null
 }
 
 /** An SVG artifact as an image URL: an <img> never runs the markup's scripts. */
