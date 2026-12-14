@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:88919cd353a0f5c4fe92cea381cee036b414ea9ce22a6777e6a8786287066850",
+  "pageVersion": "sha256:e3167266040b7f243a4e1fab0ef5639b29f0ae86456485b8a2c49acfe04ee988",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -253,6 +253,28 @@
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt",
           "version": "repo-file-v1:sha256:6b3294f6f89d947184b2dc64cd611808fee5757fbb59d7051a667e46e41b6cb2"
+        }
+      ]
+    },
+    {
+      "id": "claim_caf55a621af55ce6265c26c7d6f44491",
+      "statement": "The encrypted backup includes the local Vault document volume and checksums, omitting partial files. The disposable restore test checks contents, ownership and permissions.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/backup/backup.sh#L226-L239",
+          "version": "repo-lines-v1:sha256:e48181451fdf96c769c0b08cb1e3f250aee09bac322a1a461b8cd9863eb2e537:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2YxNjc2NjdmOWVmNTU5ZjkzMDZmYTU1ZjBjODNiN2E1YmJjZTQwYmI2M2IyZWQ2MWY0NDE0NzEwZDE2MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3NjlkMjM3Y2Q0MjBiOWQzOGI5ODFhMGE0ZjY3NzAxOTBhNGE4M2RjYTFmZTU2YzRmNWJhMWUyY2JjMGVmNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVhZjA3YjBkZmRkMDAzODEyOTY5MDFiYjY5OGY2NmQ5ZGZmM2Q0MjhmNTlmMTc2ZTEzNDE5ODczYWE5ODVkMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyNDhjMTM4MjY3ZTM1NTZjYmNlMjhiYTJlODJhZDVmNTg3Yjk2N2YzMDgwZjA3M2NmYzFlNDY4NmYzNTg2NjAifQ"
+        },
+        {
+          "resource": "repo://deploy/mexerica/backup/lib.sh#L258-L260",
+          "version": "repo-lines-v1:sha256:130cd83cac20cff7024f84bbb0e4e4294b769329eed65f7b5caad3262b440393:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY1N2JjODI2NWI3ZDg3NDNiMTk3NzY1YmU4NWYxZWVhMTU1YmU1ODFiNjUzZWE2YTk5ZTA1OWEzMzQxODNhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM5NmZjNDFmMTZiOTRmM2E4MDM0Y2E4Mjg3OGY1ZWIwOTU3MWQ0ZjQxYmI3ZWYwNmM0ZmVhZTE0ZjVmODIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU1YTI4YmE3NGI5MGIzZDE4MWRmMzk2Zjg1YmNkYTZlZjAzMWQ2ZGZkZDNhOWJkZDdkNzdiYTk2YTAyN2VjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjkxMzk5NjJmZGMzYjEyMzI3NjY5MTY1YjkzNjZiZjgwZGVhOWRiMTA3NTNjYzc4ZmJmNzUwMjM4MTZjMWVmNSJ9"
+        },
+        {
+          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L184-L192",
+          "version": "repo-lines-v1:sha256:751ca527646b72f7f4333acbdd6ea21faca4ddbb28267c06a1eeb1bc8c751159:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0ZWYyNzAxOTNhMjRhZDdmOTJiMzBkODU0MTcwZDQyYWRiMzU0MDNiMDBjZjY0Mzg2OGUxOGRmMTQ5OGQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y4ZTk1Mjg3ZTFmMjAzNzZjOWFlNzBmNjdkMzcxMTVmNjQ3NTk1MjdkZWQ0ZTdlZTE4ZTlhYzYyMjJlZGIxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU4ZmU1N2MzYjE1MjNkNGY1NDNmNWU4MzhlYTliNDY5NGE4ZGRkZWQ2ZGZjZTU3M2JkOGFmMTNjMWIxOWUwZiJ9"
+        },
+        {
+          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh",
+          "version": "repo-file-v1:sha256:12eac4934f5a0938289fba85c18587303df200ed13c8e2c42410daead892af95"
         }
       ]
     }
