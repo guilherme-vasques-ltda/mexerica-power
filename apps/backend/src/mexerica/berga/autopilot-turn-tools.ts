@@ -22,7 +22,8 @@ const PACKAGE_MANAGERS = new Set([
   ...['npm', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'uv', 'poetry', 'cargo', 'go', 'gem'],
   ...['brew', 'apt', 'apt-get', 'dnf', 'yum', 'apk', 'composer'],
 ])
-const PACKAGE_VERBS = new Set(['install', 'i', 'add', 'update', 'upgrade', 'get', 'sync'])
+const PACKAGE_VERBS = new Set(['install', 'i', 'ci', 'add', 'update', 'upgrade', 'get', 'sync'])
+const GO_MOD_REMOTE = new Set(['download', 'tidy', 'vendor'])
 const DOCKER_REMOTE = new Set(['pull', 'run'])
 
 /**
@@ -40,12 +41,16 @@ export function commandReadsOutside(command: string): boolean {
 
   return words.some((word, i) => {
     const next = words[i + 1] ?? ''
+    const following = words.slice(i + 1, i + 4)
 
     return (
       NETWORK_PROGRAMS.has(word) ||
-      (word === 'git' && words.slice(i + 1, i + 4).some((arg) => GIT_REMOTE.has(arg))) ||
+      (word === 'git' && following.some((arg) => GIT_REMOTE.has(arg))) ||
       (PACKAGE_MANAGERS.has(word) && PACKAGE_VERBS.has(next)) ||
-      (word === 'docker' && DOCKER_REMOTE.has(next))
+      (word === 'yarn' && (next === '' || next.startsWith('-'))) ||
+      (word === 'go' && next === 'mod' && GO_MOD_REMOTE.has(words[i + 2] ?? '')) ||
+      ((word === 'docker' || word === 'docker-compose') &&
+        following.some((arg) => DOCKER_REMOTE.has(arg)))
     )
   })
 }

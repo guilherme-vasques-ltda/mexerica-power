@@ -341,6 +341,11 @@ describe('shell commands, sub-agents and the whole span since the owner spoke', 
       'wget example.test',
       '/usr/bin/ssh host ls',
       'npx some-tool',
+      'npm ci',
+      'yarn',
+      'yarn --frozen-lockfile',
+      'go mod download',
+      'docker compose pull',
     ])
       expect([command, commandReadsOutside(command)]).toEqual([command, true])
     for (const command of ['bun test', 'git status', 'git diff HEAD', 'npm test', 'ls -la src'])
