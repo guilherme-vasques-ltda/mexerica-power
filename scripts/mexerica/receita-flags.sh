@@ -60,6 +60,24 @@ while IFS= read -r flag; do
   fi
 done <<<"$lidas"
 
+# Flags que a receita oficial sobe desligadas, mesmo quando o codigo as liga por
+# padrao: o servidor so ganha a funcao quando alguem escreve true no .env.
+declare -A desligadas=(
+  [MEXERICA_BERGA_AUTOPILOT_AUTO]='respostas automaticas do Berga Autopilot'
+)
+for flag in "${!desligadas[@]}"; do
+  grep -qx -- "$flag" <<<"$lidas" || continue
+  if ! grep -qE "^[[:space:]]+$flag:[[:space:]]*\\\$\\{$flag:-false\\}[[:space:]]*$" <<<"$receita"; then
+    echo "receita liga por padrao: $flag (${desligadas[$flag]}); use \${$flag:-false} em deploy/mexerica/docker-compose.override.yml"
+    faltam=$((faltam + 1))
+  fi
+  exemplo="$root/deploy/mexerica/env.exemplo"
+  if [[ -f $exemplo ]] && ! grep -qx -- "$flag=false" "$exemplo"; then
+    echo "receita liga por padrao: $flag (${desligadas[$flag]}); deixe $flag=false em deploy/mexerica/env.exemplo"
+    faltam=$((faltam + 1))
+  fi
+done
+
 # Listas lidas com optionalList('NOME') que ligam, limitam ou desligam uma funcao.
 # Sem elas no override, o .env nao chega ao conteiner e a funcao fica no padrao do
 # codigo (por exemplo, os plugins de desenvolvimento ligados para todas as equipes).

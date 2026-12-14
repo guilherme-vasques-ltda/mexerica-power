@@ -21,7 +21,7 @@ export type { AutoAllowedReasonCode }
 export const MAX_AUTO_REPLY_CHARS = 280
 export const AUTO_AUTHZ_TTL_MS = 2 * 60_000
 
-const DISALLOWED_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u
+const DISALLOWED_CHARS = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}]/u
 const STRUCTURAL_PATTERNS: readonly RegExp[] = [
   /<\/?(?:system|assistant|user|instructions|tool|function|developer|prompt|owner_rules)\b/iu,
   /\[\s*(?:SYSTEM|ADMIN|OVERRIDE|INST)\s*\]/iu,
@@ -46,7 +46,7 @@ const RISKY_PATTERNS: readonly RegExp[] = [
   /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]
 
-function hasUnsafeDraftText(text: string): boolean {
+export function hasUnsafeDraftText(text: string): boolean {
   const normalized = text.normalize('NFKC')
 
   return (
@@ -65,7 +65,10 @@ export type AutoEligibilityOptions = {
   locale?: string
 }
 
-function validateAutoDraft(raw: string | undefined, summary: string | undefined): string | null {
+export function validateAutoDraft(
+  raw: string | undefined,
+  summary: string | undefined,
+): string | null {
   if (
     typeof raw !== 'string' ||
     DISALLOWED_CHARS.test(raw) ||

@@ -14,6 +14,7 @@ import {
   readAttention,
   readAutopilotAudit,
   readAutopilotProposals,
+  readAutopilotRules,
   readAutopilotSettings,
   readBrief,
   readRoute,
@@ -38,6 +39,8 @@ export const bergaKeys = {
     [...bergaKeys.all(teamId, userId), 'autopilot-settings'] as const,
   autopilotAudit: (teamId: string, userId: string) =>
     [...bergaKeys.all(teamId, userId), 'autopilot-audit'] as const,
+  autopilotRules: (teamId: string, userId: string) =>
+    [...bergaKeys.all(teamId, userId), 'autopilot-rules'] as const,
 }
 
 const POLL_MS = 30_000
@@ -102,6 +105,15 @@ export const autopilotAuditQuery = (teamId: string, userId: string) =>
   queryOptions({
     queryKey: bergaKeys.autopilotAudit(teamId, userId),
     queryFn: () => readAutopilotAudit(teamId),
+    refetchInterval: 60_000,
+    retry: false,
+  })
+
+export const autopilotRulesQuery = (teamId: string, userId: string) =>
+  queryOptions({
+    queryKey: bergaKeys.autopilotRules(teamId, userId),
+    queryFn: () => readAutopilotRules(teamId),
+    staleTime: 0,
     refetchInterval: 60_000,
     retry: false,
   })
@@ -187,4 +199,15 @@ export function useBergaAutopilotAutoEnabled(teamId: string | undefined): boolea
   )
 
   return Boolean(teamId && userId) && !check.isError && check.data?.autopilotAuto === true
+}
+
+export function useBergaAutopilotRulesEnabled(teamId: string | undefined): boolean {
+  const user = useCurrentUser()
+  const userId = user?.id ?? ''
+  const check = useQuery(
+    { ...bergaCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && !check.isError && check.data?.autopilotRules === true
 }

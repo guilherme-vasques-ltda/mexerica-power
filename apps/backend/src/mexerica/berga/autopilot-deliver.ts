@@ -128,10 +128,11 @@ async function verifyClaimedHistory(input: {
   consentAtMs?: number
   messageId: string
   gate: GateDeps
+  mode: AutopilotDeliveryMode
 }): Promise<HistoryCheck> {
-  const { deps, scope, claim, messageId, gate } = input
+  const { deps, scope, claim, messageId, gate, mode } = input
   const { proposal } = claim
-  const postCheck = await inspectDeliverySafety(scope, proposal, gate)
+  const postCheck = await inspectDeliverySafety(scope, proposal, gate, mode)
 
   if (!postCheck.ok) return postCheck
   const history = await deps.readHistory(scope, proposal.sessionId)
@@ -249,7 +250,7 @@ export async function deliverAutopilotReply(
 
       return await rejectDuplicate(deps, scope, claim, mode, messageId)
     }
-    const preCheck = await inspectDeliverySafety(scope, proposal, gate)
+    const preCheck = await inspectDeliverySafety(scope, proposal, gate, mode)
 
     if (!preCheck.ok) return await refuse(preCheck)
     const acquired = await acquireSessionRun(deps, scope, proposal.sessionId)
@@ -263,6 +264,7 @@ export async function deliverAutopilotReply(
       consentAtMs,
       messageId,
       gate,
+      mode,
     })
 
     if (!verified.ok) {

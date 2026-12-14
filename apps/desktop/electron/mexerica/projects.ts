@@ -1,6 +1,7 @@
 import os from 'node:os'
 import path from 'node:path'
 
+import { areaRequest, isAreaOperation } from '../../src/mexerica/projects/area-contract.ts'
 import { PROJECT_FOLDER, projectRequest } from '../../src/mexerica/projects/contract.ts'
 import { agentAccount, AtlasHttpError, callJson } from '../agent/http.ts'
 import { atlasErrorInfo } from '../atlas/error.ts'
@@ -27,7 +28,11 @@ export async function runProjects(teamId: string, op: ProjectOperation): Promise
     const own = await privateOperation(teamId, op)
 
     if (own) return own
-    const { method, path: route, body } = projectRequest(teamId, op)
+    const {
+      method,
+      path: route,
+      body,
+    } = isAreaOperation(op) ? areaRequest(teamId, op) : projectRequest(teamId, op)
     const account = await agentAccount()
 
     return { ok: true, value: await callJson(method, route, body, 30_000, account) }

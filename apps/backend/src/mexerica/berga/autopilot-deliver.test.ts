@@ -117,6 +117,7 @@ function makeHarness(overrides: Partial<DeliverDeps> = {}) {
       activeRuns: () => Promise.resolve(['idle']),
       queueState: () => Promise.resolve('idle'),
       readRecentMessages: () => Promise.resolve(msgs),
+      readOwnerSpan: () => Promise.resolve(msgs),
       ...gate,
     },
     claimSend: () => Promise.resolve({ proposal: baseProposal(), sendLeaseId: 'lease-1' }),

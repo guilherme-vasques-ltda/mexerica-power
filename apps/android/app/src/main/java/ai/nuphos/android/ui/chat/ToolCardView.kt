@@ -2,6 +2,9 @@ package ai.nuphos.android.ui.chat
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.net.Uri
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -42,10 +45,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ToolCard
 import ai.nuphos.android.ui.components.MarkdownText
+import ai.nuphos.android.ui.components.TapGate
+import ai.nuphos.android.ui.components.isTap
 import ai.nuphos.android.ui.theme.IosColor
 import ai.nuphos.android.ui.theme.IosText
 import ai.nuphos.android.ui.theme.LocalChatCanvas
@@ -210,28 +217,46 @@ private fun ToolCardPanel(card: ToolCard, onClose: () -> Unit) {
 }
 
 /**
- * An artifact's page: its scripts run so it draws, with no file access and no bridge to the
- * app. A link leaves for the browser instead of replacing the page.
+ * An artifact's page: its scripts run so it draws, with no file access, no bridge to the app and no
+ * network beyond [ArtifactDocument]'s policy. Nothing replaces the page; a link the person taps leaves
+ * for the browser.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
 private fun ArtifactPage(html: String) {
     AndroidView(modifier = Modifier.fillMaxSize().testTag("artifact-page"), factory = { context ->
+        val gate = TapGate(android.os.SystemClock::uptimeMillis)
+        // Without a document-start script, a frame the page creates would keep WebRTC: run no script at all.
+        val startScripts = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
         WebView(context).apply {
-            settings.javaScriptEnabled = true
+            settings.javaScriptEnabled = startScripts
             settings.allowFileAccess = false
             settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            val slop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+            var downX = 0f
+            var downY = 0f
+            var downAt = 0L
+            setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { downX = event.x; downY = event.y; downAt = event.eventTime }
+                    MotionEvent.ACTION_UP ->
+                        if (isTap(event.x - downX, event.y - downY, event.eventTime - downAt, slop)) gate.tap()
+                }
+                false
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val url = request.url
-                    if (url.scheme?.lowercase() in setOf("http", "https", "mailto"))
-                        runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    ArtifactDocument.linkToOpen(request.url.toString(), gate.take())?.let { url ->
+                        runCatching { view.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
                     return true
                 }
             }
-            val viewport = if (Regex("<meta[^>]*name\\s*=\\s*[\"']?viewport", RegexOption.IGNORE_CASE).containsMatchIn(html)) ""
-                else "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            loadDataWithBaseURL(null, "<meta charset=\"utf-8\">$viewport$html", "text/html", "utf-8", null)
+            // Frames the page creates get a fresh window; take WebRTC from them before their script runs.
+            if (startScripts) WebViewCompat.addDocumentStartJavaScript(this, ArtifactDocument.NO_WEBRTC, setOf("*"))
+            loadDataWithBaseURL(null, ArtifactDocument.of(html), "text/html", "utf-8", null)
         }
     }, onRelease = { it.destroy() })
 }

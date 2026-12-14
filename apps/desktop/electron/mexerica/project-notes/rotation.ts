@@ -56,9 +56,11 @@ export async function rotateIfReaderLeft(teamId: string, given?: DeviceView | nu
 export async function rotate(teamId: string, ring: Keyring, seen: string): Promise<void> {
   if ((await keyState(teamId)).keyId !== ring.current) return
   const id = newKeyId()
+  // Keys retired before stay retired: every device that saw them still checks for them.
   const next: Keyring = {
     current: id,
     keys: { ...ring.keys, [id]: newNoteKey().toString('base64') },
+    ...(ring.retired ? { retired: ring.retired } : {}),
   }
 
   try {

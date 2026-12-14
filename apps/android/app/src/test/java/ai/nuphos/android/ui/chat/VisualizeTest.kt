@@ -130,4 +130,11 @@ class VisualizeTest {
         clock.t += 900; gate.tap()
         assertTrue(gate.take())
     }
+
+    @Test fun aVisualizationRefusesJavascriptUrlsAndFramesLoseWebRtc() {
+        val doc = Visualize.document("<p>page</p>", false, emptyMap())
+        assertTrue(doc.contains("require-trusted-types-for 'script'"))
+        assertTrue(doc.indexOf("createPolicy('default'") in 0 until doc.indexOf("<p>page</p>"))
+        assertTrue(Visualize.NO_WEBRTC.contains("configurable:false"))
+    }
 }

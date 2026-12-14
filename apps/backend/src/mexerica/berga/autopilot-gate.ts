@@ -8,6 +8,7 @@ import { externalLinks, privateAppTask } from '../internal-audience'
 
 import { buildExcerpt } from './autopilot-excerpt'
 import { inspectActiveRuns, inspectQueueState } from './autopilot-live-state'
+import { liveOwnerSpan } from './autopilot-owner-span'
 import { autopilotProposalId, existingAutopilotIds } from './autopilot-store'
 import { clip } from './history-parts'
 
@@ -48,6 +49,8 @@ export type GateDeps = {
   activeRuns: (rows: { userId: string; sessionId: string }[]) => Promise<LiveState[]>
   queueState: (userId: string, sessionId: string) => Promise<LiveState>
   readRecentMessages: (userId: string, sessionId: string) => Promise<AgentMessage[]>
+  /** Everything since the owner's last message, that message included; null when not found or too long. */
+  readOwnerSpan: (userId: string, sessionId: string) => Promise<AgentMessage[] | null>
   existingIds: (scope: Scope, ids: string[], now: Date) => Promise<Set<string>>
 }
 
@@ -97,6 +100,7 @@ export const defaultGateDeps: GateDeps = {
   activeRuns: (rows) => inspectActiveRuns(rows),
   queueState: (userId, sessionId) => inspectQueueState(userId, sessionId),
   readRecentMessages: liveRecentMessages,
+  readOwnerSpan: liveOwnerSpan,
   existingIds: existingAutopilotIds,
 }
 

@@ -114,3 +114,14 @@ export const projectNotesQuery = (
 export function refreshProjects(teamId: string, userId: string) {
   return queryClient.invalidateQueries({ queryKey: projectKeys.all(teamId, userId) })
 }
+
+/** Whether this server has the Projects area (MEP-620); an older one or the flag off says no. */
+export function useProjectsAreaEnabled(teamId: string | undefined): boolean {
+  const userId = useCurrentUser()?.id ?? ''
+  const check = useQuery(
+    { ...projectCapabilitiesQuery(teamId ?? '', userId), enabled: Boolean(teamId && userId) },
+    queryClient,
+  )
+
+  return Boolean(teamId && userId) && check.data?.area === true
+}

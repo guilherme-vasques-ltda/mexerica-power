@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 
+import { ARTIFACT_FRAME_NAME as RENDERER_ARTIFACT_NAME } from '../../src/components/agent/artifacts/artifactFrameName.ts'
 import { VISUALIZE_FRAME_NAME as RENDERER_NAME } from '../../src/components/agent/visualize/visualizeFrameName.ts'
 
 import {
+  ARTIFACT_FRAME_NAME,
   VISUALIZE_FRAME_NAME,
   VisualizeFrames,
   guardVisualizeFrames,
@@ -22,6 +24,23 @@ const frame = (id: number, name = VISUALIZE_FRAME_NAME, parent = app): GuardedFr
 
 test('the guard and the renderer name the same frame', () => {
   assert.equal(VISUALIZE_FRAME_NAME, RENDERER_NAME)
+  assert.equal(ARTIFACT_FRAME_NAME, RENDERER_ARTIFACT_NAME)
+})
+
+test('an artifact, live or as a thumbnail, never leaves its own document either', () => {
+  const frames = new VisualizeFrames()
+  const artifact = frame(2, ARTIFACT_FRAME_NAME)
+
+  frames.created(artifact)
+  assert.equal(frames.blocks(artifact, 'about:srcdoc'), false)
+  for (const url of [
+    'https://example.com/?d=secret',
+    'http://127.0.0.1:9/form?d=secret',
+    'data:text/html,x',
+  ])
+    assert.equal(frames.blocks(artifact, url), true, url)
+  assert.equal(frames.blocks(frame(3, '', artifact), 'https://example.com/'), true)
+  assert.equal(frames.blocks(frame(2, 'renamed'), 'https://example.com/'), true)
 })
 
 test('a visualization loads its own document, then never leaves it', () => {

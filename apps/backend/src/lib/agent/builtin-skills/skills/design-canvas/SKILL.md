@@ -84,8 +84,10 @@ Link to the design in your answer so the user can open it:
 
 - A frame's `html` is **one complete document** with inline `<style>` and
   `<script>`. It runs in a sandbox with no access to Nuphos, the user's session,
-  cookies or storage; it may load libraries from public https CDNs; links open in
-  the user's browser.
+  cookies or storage, and no network: scripts, stylesheets and fonts may load
+  only from https://cdn.jsdelivr.net, https://unpkg.com or
+  https://cdnjs.cloudflare.com; images, media and data must be inline (data: URLs
+  or inline SVG); links open in the user's browser.
 - Size the frame like the device: phone `390×844`, tablet `834×1194`, desktop
   `1440×900`. Make the page fill the viewport (`html, body { margin: 0; min-height: 100% }`).
 - Write real, finished-looking UI: typography, spacing, states. Each screen is
