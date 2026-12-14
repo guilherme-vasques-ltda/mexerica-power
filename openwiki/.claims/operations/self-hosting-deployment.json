@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eea4db860420bebda777a847176b6830c05f6ae06f116e241023343b06d1e859",
+  "pageVersion": "sha256:615ab5a76bdca619a22f8e063ef0406741b3ad124e4970acd9969fbe1a6945ef",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -269,12 +269,12 @@
           "version": "repo-lines-v1:sha256:130cd83cac20cff7024f84bbb0e4e4294b769329eed65f7b5caad3262b440393:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY1N2JjODI2NWI3ZDg3NDNiMTk3NzY1YmU4NWYxZWVhMTU1YmU1ODFiNjUzZWE2YTk5ZTA1OWEzMzQxODNhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM5NmZjNDFmMTZiOTRmM2E4MDM0Y2E4Mjg3OGY1ZWIwOTU3MWQ0ZjQxYmI3ZWYwNmM0ZmVhZTE0ZjVmODIwOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU1YTI4YmE3NGI5MGIzZDE4MWRmMzk2Zjg1YmNkYTZlZjAzMWQ2ZGZkZDNhOWJkZDdkNzdiYTk2YTAyN2VjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjkxMzk5NjJmZGMzYjEyMzI3NjY5MTY1YjkzNjZiZjgwZGVhOWRiMTA3NTNjYzc4ZmJmNzUwMjM4MTZjMWVmNSJ9"
         },
         {
-          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L184-L192",
-          "version": "repo-lines-v1:sha256:751ca527646b72f7f4333acbdd6ea21faca4ddbb28267c06a1eeb1bc8c751159:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0ZWYyNzAxOTNhMjRhZDdmOTJiMzBkODU0MTcwZDQyYWRiMzU0MDNiMDBjZjY0Mzg2OGUxOGRmMTQ5OGQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y4ZTk1Mjg3ZTFmMjAzNzZjOWFlNzBmNjdkMzcxMTVmNjQ3NTk1MjdkZWQ0ZTdlZTE4ZTlhYzYyMjJlZGIxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzU4ZmU1N2MzYjE1MjNkNGY1NDNmNWU4MzhlYTliNDY5NGE4ZGRkZWQ2ZGZjZTU3M2JkOGFmMTNjMWIxOWUwZiJ9"
+          "resource": "repo://deploy/mexerica/backup/restaurar.sh#L230-L234",
+          "version": "repo-lines-v1:sha256:13e121a437291a811db961531f93ac73f0bf481ea1d760fbd0d4afcfd41f3f4e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg0ZWYyNzAxOTNhMjRhZDdmOTJiMzBkODU0MTcwZDQyYWRiMzU0MDNiMDBjZjY0Mzg2OGUxOGRmMTQ5OGQzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmRkNjMwOGFiYzllOTM0MmI4NGQ0MTkzYzE0ZjY1YzFlMDI1MWYzOWQ2NDI4MDAwZmE4ZTQyNzU5Y2RhNDVjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2Y4ZTk1Mjg3ZTFmMjAzNzZjOWFlNzBmNjdkMzcxMTVmNjQ3NTk1MjdkZWQ0ZTdlZTE4ZTlhYzYyMjJlZGIxOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzFiM2ZmZjJlMGRmOTBkZDdmMGNjMThjZmY1OGZhY2RkM2IzZjQ5NzkyZTFlYjQ3MDBlZjcyZGQwNjc4YWNhYyJ9"
         },
         {
           "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh",
-          "version": "repo-file-v1:sha256:12eac4934f5a0938289fba85c18587303df200ed13c8e2c42410daead892af95"
+          "version": "repo-file-v1:sha256:5f61f580617ceb538656ab2093229fa670117bd11e634cd3102da117c3de1d60"
         }
       ]
     },
@@ -293,6 +293,24 @@
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml#L202-L203",
           "version": "repo-lines-v1:sha256:eddcf2bb0d7d1d0080ca88c2f09542c5a8194edcbf42b9b7174279f64501a216:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWJjNTQ2OTEyOGM2ZGRjYmIyMmIxMTk4MzA1MjJjMDcwNDUyYjdiMTg2MWFjNWIwN2VlZmY2NDg2MzRkNjQ3NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDI5MTU3OTc2MzM0M2U3ZDk3ZDA5ODgxNzNiYzdhMzlhY2EyOGRhY2JhZGI5ZTZmMzI3OGVkNjg1ZmQzNGYyNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzAwNTE3YWJlNTBlOWQ5ZGRmYzdhNTUwMmVlYmFmZDg4MTQ2MjdlNjU4ODExZjczNmZhYmUwZjc3MjU0MDY4MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2IwZGM5MzczZmVhOGUwNmU2NDk0NTQ2OWUzNmM0YjA5YzliOTE4NmNjZjU2MWMyNzgzMmMxN2NhOTljODRiNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bae7d24581cdfdf165d7a9a26bc98628",
+      "statement": "Restore validates volume archives before touching destinations and supports empty file inventories while preserving directory metadata.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/backup/restaurar.sh",
+          "version": "repo-file-v1:sha256:f598c2b2939c492e9d112d169ade9e463ec3430636f3c130e8ba2feef11cc995"
+        },
+        {
+          "resource": "repo://deploy/mexerica/backup/testes/arquivos-dos-bots.test.sh",
+          "version": "repo-file-v1:sha256:5f61f580617ceb538656ab2093229fa670117bd11e634cd3102da117c3de1d60"
+        },
+        {
+          "resource": "repo://deploy/mexerica/backup/README.md#L187-L189",
+          "version": "repo-lines-v1:sha256:a04fb1233c1dd02f467401353213f3b66db6ce91d51e7d32bfd102da864c847f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2I5ZWNkOTlkZDY1YTkyNjgxMzQ0NGY2Yjc3OWI2NGFmYzQzZTAzNzRjYTA0YmJkYmUzODc1YTgyOThkYWFkZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGNjYTNhYjE1Y2Q0OThmMGI1MjhhZTUzZGRjZGU4ZGYwMzIzNjFjNzEyYzMwMDhlYjg4NDRmMTNjNTM0OTYxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjA3ZTI0MDU0OTcxNTAyODNjZmMxNWY2ZGE1NDhhNWIxNzI2YTI1ZWYzMGFjNTE4MTQ2NGEzZWM2ODBmMWU1ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI1Y2U0ZWUwZjY1YjgwZjY0ODcyMzk3ZDFjNGEwMzQ1OTgzMWIzODU0ZmQ2NzRiZWExZTZkM2I5NGVhY2YwOSJ9"
         }
       ]
     }
