@@ -47,6 +47,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
   - id: openwiki-source-6f62176a4e9f01d083fb9d31
     resource: repo://apps/backend/src/mexerica/plugins/project-link.ts
+  - id: openwiki-source-b9a8b2dbe44d1361483e9dc1
+    resource: repo://apps/backend/src/mexerica/plugins/read-cache.test.ts
+  - id: openwiki-source-c74d7d4e8ce2ba1df1f38c0f
+    resource: repo://apps/backend/src/mexerica/plugins/read-cache.ts
   - id: openwiki-source-f981f4a942e25de80c6f64a4
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
@@ -324,6 +328,12 @@ Capy connection, not a Bot grant. Only active Captains belonging to that
 project can be read or contacted. History pages follow the service's cursors;
 the initial search for the newest messages is bounded. Each send carries
 a message-specific key so a retry does not submit the same instruction twice.
+
+The backend reuses the person's project overview, Captain list and first
+chat page for 30 seconds per connection on the same replica. If a refresh
+fails, a result less than five minutes old can be returned with its original
+read time and a stale marker. A failed refresh delays retries for 15 seconds.
+Cursor-based chat pages and Bot overview reads bypass this cache.
 
 ### Keeping plugin Bots private
 
