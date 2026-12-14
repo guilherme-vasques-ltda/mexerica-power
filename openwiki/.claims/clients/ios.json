@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9236968b9aa2270efe2c69d4640bbac9cb74002c7a536f77c1027911a6a9bbce",
+  "pageVersion": "sha256:c34e2acd6b2bf3e443cc443ec9ffe7c9b53ce81654211bb28cc855c3f778052f",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -138,15 +138,33 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift",
-          "version": "repo-file-v1:sha256:dd9f8bd05a55974e139c3c680faef1e2283203e2f648f6eabc9371ba04427844"
+          "version": "repo-file-v1:sha256:fd3b052bbecc01825effdfcfd4e45f16d5751bb6f29a143286d9a222b32f072e"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift",
-          "version": "repo-file-v1:sha256:64dbaec2261980e97f782f8ea35a6a3b950b038a8cbc711f25333e8ae4b9f139"
+          "version": "repo-file-v1:sha256:a5d50aa8211e8239fbcf4588929385671eea35e0ea2cf14d673b6d807c3e7b3e"
         },
         {
           "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
-          "version": "repo-file-v1:sha256:3f5e13d2f3ace71fe07c12f2a6ee802a5afd20e51f05ee3a39332dc0db407ab1"
+          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+        }
+      ]
+    },
+    {
+      "id": "claim_00318521b97d5323d623b8bdcf6fb548",
+      "statement": "iOS renders artifact HTML in a sandboxed frame without popups or same-origin access and restricts navigation in visualizations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/tests/ArtifactPageTests.swift",
+          "version": "repo-file-v1:sha256:1c8b4f81a55cbfaec570f3ee043f49b57b4f5bd177630cab803dc75ab37d97a0"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift",
+          "version": "repo-file-v1:sha256:dfe7a0b1be8261a9753b360b2a81c6dc09b57b303e77840e01e0233b6cfaad11"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift",
+          "version": "repo-file-v1:sha256:b210aab5e1e7fddf87e90ae05fe69d7d56365c2d07b31cfb752c25e3b5a48b80"
         }
       ]
     }
