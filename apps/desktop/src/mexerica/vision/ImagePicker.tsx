@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
-import { prepareVisionImage, VISION_FORMATS, VisionImageError } from './resize'
+import { createVisionPreparer, VISION_FORMATS, VisionImageError } from './resize'
 
 import type { VisionFile } from './types'
 
@@ -31,17 +31,12 @@ export function ImagePicker({
 }) {
   const input = useRef<HTMLInputElement>(null)
   const preview = useRef<HTMLCanvasElement>(null)
-  const latest = useRef(0)
+  const [preparer] = useState(createVisionPreparer)
   const [preparing, setPreparing] = useState(false)
   const Icon = preparing ? LoaderCircle : ImagePlus
   const label = file?.name ?? t('Image')
 
-  useEffect(
-    () => () => {
-      latest.current++
-    },
-    [],
-  )
+  useEffect(() => () => preparer.cancel(), [preparer])
 
   useEffect(() => {
     const canvas = preview.current
@@ -77,22 +72,19 @@ export function ImagePicker({
   }, [file])
 
   function choose(picked: File) {
-    const attempt = ++latest.current
-
     select(undefined)
     setPreparing(true)
-    void prepareVisionImage(picked)
-      .then(
-        (ready) => {
-          if (attempt === latest.current) select(ready)
-        },
-        (error: unknown) => {
-          if (attempt === latest.current) toast.error(refusal(error))
-        },
-      )
-      .finally(() => {
-        if (attempt === latest.current) setPreparing(false)
-      })
+    void preparer.choose(picked).then(
+      (ready) => {
+        if (!ready) return
+        select(ready)
+        setPreparing(false)
+      },
+      (error: unknown) => {
+        toast.error(refusal(error))
+        setPreparing(false)
+      },
+    )
   }
 
   return (

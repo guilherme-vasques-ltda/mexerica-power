@@ -3,9 +3,12 @@ import { afterEach, test } from 'node:test'
 
 import {
   computeScaledDimensions,
+  createVisionPreparer,
   MAX_RAW_PICK_BYTES,
   MAX_VISION_EDGE_PX,
+  MAX_VISION_PIXELS,
   prepareVisionImage,
+  readImageHeader,
   VisionImageError,
 } from './resize.ts'
 import { MAX_VISION_BYTES } from './types.ts'
@@ -21,6 +24,7 @@ const log = {
   draws: [] as unknown[][],
   fills: [] as { style: string; composite: string; rect: number[] }[],
   encodes: [] as { type: string; quality?: number }[],
+  events: [] as string[],
 }
 const encoder: { size: Encode } = { size: () => MB }
 
@@ -49,6 +53,7 @@ class FakeCanvas {
 
   async convertToBlob({ type, quality }: { type: string; quality?: number }) {
     log.encodes.push({ type, quality })
+    log.events.push('encode')
 
     return new Blob([new Uint8Array(encoder.size(type, quality, this.width, this.height))], {
       type,
@@ -65,7 +70,13 @@ Object.assign(globalThis, {
     if (!size) throw new Error('Not an image')
     if (size instanceof Error) throw size
 
-    return { ...size, close: () => log.closed.push(file) }
+    return {
+      ...size,
+      close: () => {
+        log.closed.push(file)
+        log.events.push('close')
+      },
+    }
   },
 })
 
@@ -75,8 +86,78 @@ afterEach(() => {
   encoder.size = () => MB
 })
 
+function u32be(value: number) {
+  return [value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255]
+}
+
+function u16be(value: number) {
+  return [value >>> 8, value & 255]
+}
+
+function u24le(value: number) {
+  return [value & 255, (value >>> 8) & 255, value >>> 16]
+}
+
+function ascii(text: string) {
+  return [...text].map((char) => char.charCodeAt(0))
+}
+
+function riff(chunk: string, payload: number[]) {
+  const size = payload.length
+
+  return [
+    ...ascii('RIFF'),
+    ...u24le(size + 12),
+    0,
+    ...ascii('WEBP'),
+    ...ascii(chunk),
+    ...u24le(size),
+    0,
+    ...payload,
+  ]
+}
+
+function header(type: string, width: number, height: number, variant = '') {
+  if (type === 'image/png')
+    return [
+      ...[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+      ...u32be(13),
+      ...ascii('IHDR'),
+      ...u32be(width),
+      ...u32be(height),
+      ...[8, 6, 0, 0, 0, 0, 0, 0, 0],
+    ]
+  if (type === 'image/jpeg')
+    return [
+      ...[0xff, 0xd8, 0xff, 0xe0, 0, 16, ...ascii('JFIF'), 0, 1, 1, 0, 0, 1, 0, 1, 0, 0],
+      ...[0xff, 0xc0, 0, 17, 8, ...u16be(height), ...u16be(width), 3, 1, 0x22, 0, 2, 0x11, 1],
+      ...[3, 0x11, 1],
+    ]
+  if (variant === 'VP8 ')
+    return riff('VP8 ', [
+      0x10,
+      0,
+      0,
+      0x9d,
+      0x01,
+      0x2a,
+      width & 255,
+      width >>> 8,
+      height & 255,
+      height >>> 8,
+    ])
+  if (variant === 'VP8L') {
+    const bits = (width - 1) | ((height - 1) << 14)
+
+    return riff('VP8L', [0x2f, bits & 255, (bits >>> 8) & 255, (bits >>> 16) & 255, bits >>> 24])
+  }
+
+  return riff('VP8X', [0, 0, 0, 0, ...u24le(width - 1), ...u24le(height - 1)])
+}
+
 function photo(name: string, type: string, bytes: number, width: number, height: number) {
-  const file = new File([new Uint8Array(bytes)], name, { type })
+  const top = header(type, width, height)
+  const file = new File([Uint8Array.from(top), new Uint8Array(bytes - top.length)], name, { type })
 
   decoded.set(file, { width, height })
 
@@ -224,11 +305,134 @@ test('the raw limit itself is still accepted', async () => {
 })
 
 test('a corrupted file is refused as unreadable', async () => {
-  const file = new File([Uint8Array.of(1, 2, 3)], 'broken.png', { type: 'image/png' })
+  const file = photo('broken.png', 'image/png', 4096, 640, 480)
 
   decoded.set(file, new Error('The source image could not be decoded.'))
   assert.equal(await rejection(file), 'unreadable')
   assert.deepEqual(log.closed, [])
+})
+
+test('the real format and dimensions come from the file header', () => {
+  const read = (bytes: number[]) => readImageHeader(Uint8Array.from(bytes))
+
+  assert.deepEqual(read(header('image/png', 12000, 10000)), {
+    type: 'image/png',
+    width: 12000,
+    height: 10000,
+  })
+  assert.deepEqual(read(header('image/jpeg', 8000, 6000)), {
+    type: 'image/jpeg',
+    width: 8000,
+    height: 6000,
+  })
+  for (const variant of ['VP8X', 'VP8 ', 'VP8L'])
+    assert.deepEqual(read(header('image/webp', 4032, 3024, variant)), {
+      type: 'image/webp',
+      width: 4032,
+      height: 3024,
+    })
+  const exif = [0xff, 0xe1, 0xff, 0xff, ...new Array<number>(0xfffd).fill(0)]
+  const jpeg = header('image/jpeg', 16320, 12240)
+
+  assert.deepEqual(read([...jpeg.slice(0, 2), ...exif, ...exif, ...jpeg.slice(2)]), {
+    type: 'image/jpeg',
+    width: 16320,
+    height: 12240,
+  })
+  assert.equal(read([...ascii('GIF89a'), 8, 7, 132, 3, 0, 0, 0]), null)
+  assert.equal(read([...ascii('BM'), 0, 0, 0, 0]), null)
+  assert.equal(read([1, 2, 3]), null)
+  assert.deepEqual(read(header('image/png', 100, 100).slice(0, 20)), {
+    type: 'image/png',
+    width: 0,
+    height: 0,
+  })
+  assert.deepEqual(read([0xff, 0xd8, 0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0]), {
+    type: 'image/jpeg',
+    width: 0,
+    height: 0,
+  })
+})
+
+test('a file whose content is not its declared format is refused before decoding', async () => {
+  const gif = new File(
+    [Uint8Array.from([...ascii('GIF89a'), 8, 7, 132, 3, 0x80, 0, 0])],
+    'green.png',
+    {
+      type: 'image/png',
+    },
+  )
+  const jpeg = new File([Uint8Array.from(header('image/jpeg', 1800, 900))], 'photo.png', {
+    type: 'image/png',
+  })
+
+  decoded.set(gif, { width: 1800, height: 900 })
+  decoded.set(jpeg, { width: 1800, height: 900 })
+  assert.equal(await rejection(gif), 'unsupported')
+  assert.equal(await rejection(jpeg), 'unsupported')
+  assert.deepEqual(log.decodes, [])
+})
+
+test('a header without dimensions is refused before decoding', async () => {
+  const file = new File([Uint8Array.from(header('image/png', 0, 900))], 'zero.png', {
+    type: 'image/png',
+  })
+
+  decoded.set(file, { width: 1, height: 1 })
+  assert.equal(await rejection(file), 'unreadable')
+  assert.deepEqual(log.decodes, [])
+})
+
+test('an image above the pixel budget is refused before decoding', async () => {
+  const side = Math.ceil(Math.sqrt(MAX_VISION_PIXELS)) + 1
+  const file = photo('giant.png', 'image/png', 5 * MB, side, side)
+
+  assert.equal(await rejection(file), 'too-large')
+  assert.deepEqual(log.decodes, [])
+})
+
+test('48 and 200 megapixel camera photos are still accepted', async () => {
+  for (const [width, height] of [
+    [8000, 6000],
+    [16320, 12240],
+  ]) {
+    const file = photo(`${String(width)}.jpg`, 'image/jpeg', 20 * MB, width, height)
+
+    assert.equal((await prepareVisionImage(file))?.type, 'image/jpeg')
+  }
+  assert.deepEqual(log.canvases, [
+    { width: 1568, height: 1176 },
+    { width: 1568, height: 1176 },
+  ])
+})
+
+test('the decoded bitmap is released before encoding starts', async () => {
+  await prepareVisionImage(photo('wide.jpg', 'image/jpeg', 2 * MB, 3840, 2160))
+  assert.deepEqual(log.events, ['close', 'encode'])
+})
+
+test('a choice that went stale during decoding is dropped without drawing', async () => {
+  const file = photo('old.jpg', 'image/jpeg', 12 * MB, 4032, 3024)
+
+  assert.equal(await prepareVisionImage(file, () => log.decodes.length > 0), null)
+  assert.deepEqual(log.canvases, [])
+  assert.deepEqual(log.encodes, [])
+  assert.deepEqual(log.closed, [file])
+})
+
+test('a stale choice is not decoded at all', async () => {
+  const file = photo('older.jpg', 'image/jpeg', 12 * MB, 4032, 3024)
+
+  assert.equal(await prepareVisionImage(file, () => true), null)
+  assert.deepEqual(log.decodes, [])
+})
+
+test('a choice that went stale while encoding stops before the next attempt', async () => {
+  const file = photo('slow.webp', 'image/webp', 12 * MB, 4032, 3024)
+
+  encoder.size = () => 6 * MB
+  assert.equal(await prepareVisionImage(file, () => log.encodes.length > 0), null)
+  assert.equal(log.encodes.length, 1)
 })
 
 test('a failing or format-changing encoder is refused and the bitmap released', async () => {
@@ -252,4 +456,51 @@ test('a failing or format-changing encoder is refused and the bitmap released', 
     FakeCanvas.prototype.convertToBlob = convert
   }
   assert.deepEqual(log.closed, [other])
+})
+
+test('the preparer runs one image at a time and skips superseded choices', async () => {
+  const calls: string[] = []
+  const finish: (() => void)[] = []
+  let running = 0
+  let most = 0
+  const preparer = createVisionPreparer(async (file, stale) => {
+    calls.push(file.name)
+    most = Math.max(most, ++running)
+    await new Promise<void>((resolve) => finish.push(resolve))
+    running--
+
+    return stale() ? null : (file as never)
+  })
+  const [a, b, c] = ['a.jpg', 'b.jpg', 'c.jpg'].map(
+    (name) => new File(['x'], name, { type: 'image/jpeg' }),
+  )
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+  const first = preparer.choose(a)
+
+  await tick()
+  const results = [first, preparer.choose(b), preparer.choose(c)]
+
+  await tick()
+  assert.deepEqual(calls, ['a.jpg'])
+  finish.shift()?.()
+  await tick()
+  assert.deepEqual(calls, ['a.jpg', 'c.jpg'])
+  finish.shift()?.()
+  assert.deepEqual(await Promise.all(results), [null, null, c])
+  assert.equal(most, 1)
+})
+
+test('the preparer reports only the latest failure and can be cancelled', async () => {
+  const preparer = createVisionPreparer(async (file) => {
+    throw new VisionImageError(file.name === 'bad.png' ? 'unreadable' : 'too-large')
+  })
+  const old = preparer.choose(new File(['x'], 'old.png', { type: 'image/png' }))
+  const bad = preparer.choose(new File(['x'], 'bad.png', { type: 'image/png' }))
+
+  assert.equal(await old, null)
+  await assert.rejects(bad, (error: unknown) => (error as VisionImageError).reason === 'unreadable')
+  const late = preparer.choose(new File(['x'], 'late.png', { type: 'image/png' }))
+
+  preparer.cancel()
+  assert.equal(await late, null)
 })

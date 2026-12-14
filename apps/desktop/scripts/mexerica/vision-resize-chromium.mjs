@@ -3,6 +3,7 @@
 // a simulated provider. No network, no paid API, no personal files.
 //   CHROME=/path/to/chromium node scripts/mexerica/vision-resize-chromium.mjs [report.json]
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -72,8 +73,48 @@ async function simulatedProvider() {
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.CHROME ?? '/usr/local/bin/chromium',
-  args: ['--no-sandbox'],
+  args: ['--no-sandbox', '--class=vision-resize-proof'],
 })
+
+function rendererMiB() {
+  const rows = execFileSync('ps', ['-eo', 'pid=,ppid=,rss=,args='])
+    .toString()
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().split(/\s+/u))
+    .map(([pid, ppid, rss, ...args]) => ({ pid, ppid, rss: Number(rss), args: args.join(' ') }))
+  const root = rows.find(
+    (row) => row.args.includes('--class=vision-resize-proof') && !row.args.includes('--type='),
+  )
+  const tree = new Set([root?.pid])
+
+  for (let grew = true; grew;) {
+    grew = false
+    for (const row of rows)
+      if (!tree.has(row.pid) && tree.has(row.ppid)) grew = tree.add(row.pid).size > 0
+  }
+
+  return rows.filter((row) => tree.has(row.pid)).reduce((sum, row) => sum + row.rss, 0) / 1024
+}
+
+async function peak(work) {
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+  const base = rendererMiB()
+  let top = base
+  let running = true
+  const sampler = (async () => {
+    while (running) {
+      top = Math.max(top, rendererMiB())
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+  })()
+  const result = await work()
+
+  running = false
+  await sampler
+
+  return { ...result, peakMiB: Math.round(top - base) }
+}
 const provider = await simulatedProvider()
 const report = { browser: browser.version(), cases: {} }
 
@@ -191,8 +232,8 @@ try {
     }
 
     async function run(file) {
-      const started = performance.now()
       const input = { name: file.name, type: file.type, bytes: file.size, ...(await size(file)) }
+      const started = performance.now()
 
       try {
         const output = await prepareVisionImage(file)
@@ -282,7 +323,33 @@ try {
       { type: 'image/jpeg' },
     )
 
+    const disguised = new File(
+      [
+        Uint8Array.from([
+          ...[0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0x08, 0x07, 0x84, 0x03, 0x80, 0, 0],
+          ...[0, 0xff, 0, 0, 0, 0, 0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0],
+          ...[0x02, 0x02, 0x44, 0x01, 0, 0x3b],
+        ]),
+      ],
+      'green.png',
+      { type: 'image/png' },
+    )
+    const budget = await giant('image/png', 'budget.png')
+
+    const overBudget = await (async () => {
+      const bytes = new Uint8Array(await budget.arrayBuffer())
+      const view = new DataView(bytes.buffer)
+
+      view.setUint32(16, 20000)
+      view.setUint32(20, 20000)
+      view.setUint32(29, crc32(bytes.subarray(12, 29)))
+
+      return new File([bytes], 'budget.png', { type: 'image/png' })
+    })()
+
     const cases = {
+      'disguised-gif': disguised,
+      'over-pixel-budget': overBudget,
       'phone-jpeg': await encoded(4032, 3024, 255, 'image/jpeg', 0.9, 'phone.jpg'),
       'phone-webp': await encoded(4032, 3024, 255, 'image/webp', 0.9, 'phone.webp'),
       'retina-png': await encoded(3000, 2000, 255, 'image/png', undefined, 'retina.png'),
@@ -349,6 +416,153 @@ try {
       clean && provider.bodies.at(-1)?.includes(Buffer.from(clean).toString('base64')),
     )
   }
+  const fixtures = await page.evaluate(async () => {
+    let seed = 329
+    const random = () => (seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32
+
+    async function bytes(canvas, type, quality) {
+      const data = new Uint8Array(
+        await (await canvas.convertToBlob({ type, quality })).arrayBuffer(),
+      )
+      let text = ''
+
+      for (let i = 0; i < data.length; i += 0x8000)
+        text += String.fromCharCode(...data.subarray(i, i + 0x8000))
+
+      return btoa(text)
+    }
+
+    const camera = new OffscreenCanvas(8000, 6000)
+    const lens = camera.getContext('2d')
+    const tile = new OffscreenCanvas(256, 256)
+    const grain = tile.getContext('2d').createImageData(256, 256)
+
+    for (let i = 0; i < grain.data.length; i += 4) {
+      grain.data.fill(random() * 255, i, i + 3)
+      grain.data[i + 3] = 40
+    }
+    tile.getContext('2d').putImageData(grain, 0, 0)
+    const light = lens.createLinearGradient(0, 0, 8000, 6000)
+
+    light.addColorStop(0, '#c84')
+    light.addColorStop(1, '#159')
+    lens.fillStyle = light
+    lens.fillRect(0, 0, 8000, 6000)
+    lens.fillStyle = lens.createPattern(tile, 'repeat')
+    lens.fillRect(0, 0, 8000, 6000)
+    const camera48 = await bytes(camera, 'image/jpeg', 0.9)
+
+    camera.width = 1
+    const sheet = new OffscreenCanvas(12000, 10000)
+    const paper = sheet.getContext('2d')
+    const patch = paper.createImageData(2400, 1600)
+
+    paper.fillStyle = '#fff'
+    paper.fillRect(0, 0, 12000, 10000)
+    for (let i = 0; i < patch.data.length; i += 4) {
+      patch.data[i] = random() * 256
+      patch.data[i + 1] = random() * 256
+      patch.data[i + 2] = random() * 256
+      patch.data[i + 3] = 255
+    }
+    paper.putImageData(patch, 100, 100)
+    const sheet120 = await bytes(sheet, 'image/png')
+
+    sheet.width = 1
+
+    return { 'camera48.jpg': camera48, 'sheet120.png': sheet120 }
+  })
+  const memory = await browser.newPage()
+
+  await memory.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+
+    if (url.origin !== origin) {
+      external.push(url.href)
+
+      return route.abort()
+    }
+    if (url.pathname === '/')
+      return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
+    if (url.pathname.startsWith('/fx/'))
+      return route.fulfill({ body: Buffer.from(fixtures[url.pathname.slice(4)], 'base64') })
+
+    return route.fulfill({ contentType: 'text/javascript', body: module(url.pathname.slice(1)) })
+  })
+  await page.close()
+  await memory.goto(origin + '/')
+  await memory.evaluate(async () => {
+    const decode = globalThis.createImageBitmap
+
+    window.decoding = { now: 0, most: 0, order: [] }
+    globalThis.createImageBitmap = async (file, options) => {
+      window.decoding.order.push(file.name)
+      window.decoding.most = Math.max(window.decoding.most, ++window.decoding.now)
+      try {
+        return await decode(file, options)
+      } finally {
+        window.decoding.now--
+      }
+    }
+    const load = async (name, type) =>
+      new File([await (await fetch('/fx/' + name)).blob()], name, { type })
+
+    window.camera = await load('camera48.jpg', 'image/jpeg')
+    window.sheet = await load('sheet120.png', 'image/png')
+    const vision = await import('/resize.ts')
+    const shape = (file) => file && [file.name, file.type, file.size]
+    const named = (name) => new File([window.sheet], name, { type: 'image/png' })
+
+    window.scenarios = {
+      async camera48() {
+        const file = await vision.prepareVisionImage(window.camera)
+        const bitmap = await createImageBitmap(file)
+        const size = [bitmap.width, bitmap.height]
+
+        bitmap.close()
+
+        return { input: window.camera.size, output: shape(file), size }
+      },
+      async sheet120Single() {
+        return { output: shape(await vision.prepareVisionImage(window.sheet)) }
+      },
+      async sheet120TwoAtOnce() {
+        const both = [
+          vision.prepareVisionImage(window.sheet),
+          vision.prepareVisionImage(window.sheet),
+        ]
+
+        return { output: (await Promise.all(both)).map(shape) }
+      },
+      async sheet120RapidSwitch() {
+        const preparer = vision.createVisionPreparer()
+        const first = preparer.choose(named('first.png'))
+
+        while (!window.decoding.order.length) await new Promise((resolve) => setTimeout(resolve, 1))
+        const rest = [preparer.choose(named('second.png')), preparer.choose(named('third.png'))]
+
+        return { output: (await Promise.all([first, ...rest])).map(shape) }
+      },
+    }
+  })
+  const scenario = (name) =>
+    peak(() =>
+      memory.evaluate(async (wanted) => {
+        window.decoding = { now: 0, most: 0, order: [] }
+        const started = performance.now()
+        const outcome = await window.scenarios[wanted]()
+
+        return {
+          ...outcome,
+          ms: Math.round(performance.now() - started),
+          decoding: window.decoding,
+        }
+      }, name),
+    )
+
+  report.memory = {}
+  for (const name of ['camera48', 'sheet120Single', 'sheet120TwoAtOnce', 'sheet120RapidSwitch'])
+    report.memory[name] = await scenario(name)
   report.external = external
   if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(report, null, 2))
 
@@ -413,10 +627,35 @@ try {
   assert.equal(c['small-jpeg'].output.bytes, c['small-jpeg'].input.bytes)
   assert.equal(c['small-jpeg'].provider.ok, true)
   assert.deepEqual([c['rotated-large'].output.width, c['rotated-large'].output.height], [784, 1568])
-  for (const name of ['random-bytes', 'giant-png-header', 'giant-jpeg-header'])
-    assert.equal(c[name].error, 'unreadable', name)
+  assert.equal(c['random-bytes'].error, 'unsupported')
+  assert.equal(c.truncated.error, 'unreadable')
+  for (const name of ['giant-png-header', 'giant-jpeg-header'])
+    assert.equal(c[name].error, 'too-large', name)
   assert.equal(c['over-25-mb'].error, 'unsupported')
   assert.equal(c.svg.error, 'unsupported')
+  const m = report.memory
+
+  assert.ok(m.camera48.input > 6 * MB, '48 MP input size')
+  assert.deepEqual(m.camera48.size, [1568, 1176], '48 MP photo accepted and reduced')
+  assert.ok(m.camera48.output[2] <= MAX_VISION_BYTES)
+  assert.deepEqual(m.sheet120Single.output.slice(1), ['image/png', m.sheet120Single.output[2]])
+  assert.equal(m.sheet120RapidSwitch.decoding.most, 1, 'one decode at a time')
+  assert.deepEqual(m.sheet120RapidSwitch.decoding.order, ['first.png', 'third.png'])
+  assert.deepEqual(
+    m.sheet120RapidSwitch.output.map((entry) => entry?.[0] ?? null),
+    [null, null, 'third.png'],
+  )
+  assert.ok(
+    m.sheet120RapidSwitch.peakMiB < m.sheet120TwoAtOnce.peakMiB,
+    'the preparer keeps the peak below two parallel decodes',
+  )
+  assert.deepEqual(
+    [c['disguised-gif'].input.width, c['disguised-gif'].input.height],
+    [1800, 900],
+    'Chromium itself decodes the disguised GIF',
+  )
+  assert.equal(c['disguised-gif'].error, 'unsupported')
+  assert.equal(c['over-pixel-budget'].error, 'too-large')
   assert.deepEqual(external, [])
 } finally {
   provider.close()
@@ -433,6 +672,17 @@ for (const [name, entry] of Object.entries(report.cases))
       error: entry.error,
       clean: entry.cleanAccepted && entry.cleanDecoded,
       provider: entry.provider?.ok,
+    }),
+  )
+for (const [name, entry] of Object.entries(report.memory))
+  console.log(
+    name.padEnd(20),
+    JSON.stringify({
+      peakMiB: entry.peakMiB,
+      ms: entry.ms,
+      decodes: entry.decoding.order,
+      most: entry.decoding.most,
+      out: entry.output,
     }),
   )
 console.log('Chromium', report.browser, '- all checks passed')
