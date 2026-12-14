@@ -25,6 +25,12 @@ sources:
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
   - id: openwiki-source-100ef657b6302a1f5111814e
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh
+  - id: openwiki-source-a10f3ec99afbde7dffcd0b70
+    resource: repo://apps/runtime/image/opencode-session.mjs
+  - id: openwiki-source-7c6b8427f7535b1794b3c276
+    resource: repo://apps/runtime/image/acp-shim.mjs
+  - id: openwiki-source-e824a34d7041338b89c22485
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -145,6 +151,10 @@ Two builds in order: the **base** image builds OpenAB from `openab/`, and the
 else on `node:22-trixie-slim`. `BASE_IMAGE` has no default so no registry path is
 baked in. Versioning and tags are covered in
 [Releases](../operations/releases.md#component-notes).
+
+OpenCode follows the conversation’s approval settings for connector and tool
+calls. Where the backend already asks before a computer action, it remains the
+single source of that approval. The local shell restrictions still apply.
 
 ## Connecting a runtime to Mexerica
 
