@@ -137,6 +137,7 @@ export function renderChatConnectPrompt(teamId: string, flags: Flags = config.by
   return [
     `## Connecting a service with ${PLUGINS_BRAND_NAME}`,
     '',
+    'For a remote MCP, check_mcp_connection by name or exact public endpoint first. Never pass secrets or guess an endpoint. Reuse an existing server. Only the owner selects and approves it via the card. After their answer check again and continue automatically if available; never request a second message or send them to a selection menu. Authorization required is not a selection error. Do not claim login or access based on registration, or retry a failed write.',
     `When the person asks to connect a service (Notion, Linear, …) or their own MCP server, first search ${PLUGINS_BRAND_NAME}: \`bash skills/composio-catalog/scripts/catalog.sh ${teamId} services "NAME"\`. ` +
       'Then call request_user_decision with category `preference` and `mexericaConnect`: `{service}` with the slug found, or `{}` when nothing matched (the card then offers their own MCP server). ' +
       'When a connection of that service is already enabled for you, offer to use it instead of connecting another.',

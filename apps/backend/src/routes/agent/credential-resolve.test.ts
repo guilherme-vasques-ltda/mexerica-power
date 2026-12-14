@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
+
+import { credentialAccessForExecution, limitCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import {
   allCredentialAccessFromOptions,
@@ -76,6 +79,33 @@ function credentialOptions(): AgentCredentialOptions {
 }
 
 describe('availableCredentialAccess', () => {
+  test('All credentials preserves only explicitly selected and still authorized MCP servers', () => {
+    const offered = credentialOptions()
+    const id = '66b11a4bd267393baaa22222'
+    const stored = { allCredentials: true, mcpServerIds: [id, '66b11a4bd267393baaa33333'] }
+
+    expect(expandAllCredentialAccess(stored, offered).mcpServerIds).toEqual([id])
+    expect(availableCredentialAccess(stored, offered).mcpServerIds).toEqual([id])
+    expect(expandAllCredentialAccess(stored, { ...offered, mcpServers: [] }).mcpServerIds).toEqual(
+      [],
+    )
+    expect(availableCredentialAccess({ allCredentials: true }, offered).mcpServerIds).toEqual([])
+    const owner = { sessionId: 'bot', userId: 'owner' }
+    const expanded = expandAllCredentialAccess(stored, offered)
+    const effective = credentialAccessForExecution(owner, expanded)
+
+    expect(effective.mcpServerIds).toEqual([id])
+    expect(limitCredentialAccess(effective, {}).mcpServerIds).toEqual([])
+    expect(
+      credentialAccessForExecution(
+        { ...owner, userId: 'other', conversationOwnerUserId: owner.userId },
+        expanded,
+        offered,
+        true,
+      ).mcpServerIds,
+    ).toEqual([])
+  })
+
   test('a deleted connector in the selection is dropped and the rest is kept', () => {
     const access = availableCredentialAccess(
       {
