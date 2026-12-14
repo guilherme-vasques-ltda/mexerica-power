@@ -506,6 +506,19 @@
       "th": "ลงชื่อเข้าใช้บนอุปกรณ์นี้เพื่อทำรายการนี้",
       "zh-Hans": "请在此设备上登录后再操作。",
       "zh-Hant": "請在此裝置上登入後再操作。"
+    },
+    "vault_computer_link": {
+      "match": "any",
+      "en": "Only your own computer can be linked to this device.",
+      "pt-BR": "Só um computador seu pode ser vinculado a este aparelho.",
+      "es": "Solo un ordenador tuyo puede vincularse a este dispositivo.",
+      "fr": "Seul un de vos ordinateurs peut être associé à cet appareil.",
+      "id": "Hanya komputer milik Anda yang dapat ditautkan ke perangkat ini.",
+      "ja": "このデバイスにリンクできるのはご自身のコンピューターだけです。",
+      "ko": "이 기기에는 본인의 컴퓨터만 연결할 수 있습니다.",
+      "th": "เชื่อมโยงอุปกรณ์นี้ได้เฉพาะกับคอมพิวเตอร์ของคุณเองเท่านั้น",
+      "zh-Hans": "只有你自己的电脑可以关联到此设备。",
+      "zh-Hant": "只有你自己的電腦可以連結到此裝置。"
     }
   },
   "forbiddenRoles": {
