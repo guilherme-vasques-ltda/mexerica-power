@@ -23,6 +23,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
+  - id: openwiki-source-8e6c9cd73d23d17143533c2c
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
     resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
   - id: openwiki-source-3b23e0eaaa571234b8e712cb
@@ -55,6 +57,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-3350d0470a129247b686a2a8
+    resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
   - id: openwiki-source-b8e95c100d4d13ef58f16370
     resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
   - id: openwiki-source-6b9c49130acd8879080804e1
@@ -190,6 +194,12 @@ account switch or cancellation invalidates the pending result. A failed
 request does not fall back to another connection.
 
 ## Typed Vault entries
+
+For [device approval](../backend/data-model-and-persistence.md#device-confirmation),
+the main process handles the one-time proof and retries the operation.
+Settings distinguishes removing this computer from ending another device's
+session. Older servers can omit `sessionEnded`; absence is not confirmation
+that a session ended.
 
 Settings → Vault shows typed entries when the server advertises
 [version 2](../backend/data-model-and-persistence.md#typed-entries). Search or

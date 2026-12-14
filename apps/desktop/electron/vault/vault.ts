@@ -85,7 +85,7 @@ async function saveDevice(device: Device): Promise<void> {
   else await writeYaml(file, device)
 }
 
-async function forgetDevice(): Promise<void> {
+export async function forgetDevice(): Promise<void> {
   const { item, file } = await account()
 
   if (secureStorageEnabled()) await keychain.delete(item).catch(() => null)
