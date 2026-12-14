@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">Disimpan ke Vault.</string>
     <string name="mexerica_vault_card_dismissed">Ditutup. Berlanjut tanpa jawaban.</string>
     <string name="mexerica_vault_card_closed">Permintaan ini sudah ditutup. Minta rahasia ini lagi di obrolan.</string>
+    <string name="mexerica_vault_card_confirm_first">Untuk menyimpannya, buka Brankas di ponsel ini dan konfirmasi %1$s di sana, lalu coba lagi.</string>
 </resources>

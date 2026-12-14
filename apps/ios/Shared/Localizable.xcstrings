@@ -21149,6 +21149,64 @@
         }
       }
     },
+    "Confirm %@" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer %@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 확인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira %@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยัน %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認 %@"
+          }
+        }
+      }
+    },
     "Confirm it is you" : {
       "localizations" : {
         "es" : {
@@ -21435,6 +21493,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "改用密碼確認"
+          }
+        }
+      }
+    },
+    "Confirm…" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmar…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmer…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konfirmasi…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확인…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conferir…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยืนยัน…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認…"
           }
         }
       }
@@ -34491,6 +34607,64 @@
         }
       }
     },
+    "Not confirmed on this device" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin confirmar en este dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non confirmé sur cet appareil"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belum dikonfirmasi di perangkat ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで未確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 기기에서 확인되지 않음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não conferido neste aparelho"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังไม่ได้ยืนยันบนอุปกรณ์นี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未在此设备上确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未在此裝置上確認"
+          }
+        }
+      }
+    },
     "Nothing in this project yet." : {
       "localizations" : {
         "es" : {
@@ -34603,6 +34777,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ouvrir la conversation d’origine"
+          }
+        }
+      }
+    },
+    "Open the Vault on %@ and check that it shows this same code:\n\n%@\n\nConfirm only if they match: from then on, what you save here can be opened there too." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre la Bóveda en %1$@ y comprueba que muestra este mismo código:\n\n%2$@\n\nConfirma solo si coinciden: desde entonces, lo que guardes aquí también se podrá abrir allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez le Coffre-fort sur %1$@ et vérifiez qu’il affiche ce même code :\n\n%2$@\n\nConfirmez seulement s’ils correspondent : ensuite, ce que vous enregistrez ici pourra aussi s’ouvrir là-bas."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buka Vault di %1$@ dan pastikan kodenya sama dengan ini:\n\n%2$@\n\nKonfirmasi hanya jika cocok: setelah itu, yang Anda simpan di sini juga bisa dibuka di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ で Vault を開き、同じコードが表示されているか確認してください:\n\n%2$@\n\n一致する場合のみ確認してください。以後、ここで保存したものはそちらでも開けます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@에서 Vault를 열어 같은 코드가 표시되는지 확인하세요:\n\n%2$@\n\n일치할 때만 확인하세요. 이후 여기에서 저장한 항목을 그 기기에서도 열 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o Cofre em %1$@ e veja se ele mostra este mesmo código:\n\n%2$@\n\nConfirme só se forem iguais: daí em diante, o que você guardar aqui também abre lá."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิด Vault บน %1$@ แล้วดูว่าแสดงรหัสเดียวกันนี้หรือไม่:\n\n%2$@\n\nยืนยันเฉพาะเมื่อตรงกัน หลังจากนั้นสิ่งที่คุณบันทึกที่นี่จะเปิดที่นั่นได้ด้วย"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %1$@ 上打开保险库，确认它显示的代码与此相同：\n\n%2$@\n\n仅在一致时确认：之后你在这里保存的内容也能在那里打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %1$@ 上開啟保險庫，確認它顯示的代碼與此相同：\n\n%2$@\n\n僅在一致時確認：之後你在這裡儲存的內容也能在那裡開啟。"
           }
         }
       }
@@ -35183,6 +35415,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Propositions"
+          }
+        }
+      }
+    },
+    "Remove it on your other devices too: each one stops trusting it only when it is removed there." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quítalo también en tus otros dispositivos: cada uno deja de confiar en él solo cuando se quita allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirez-le aussi sur vos autres appareils : chacun ne cesse de lui faire confiance que lorsqu’il y est retiré."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hapus juga di perangkat Anda yang lain: setiap perangkat baru berhenti memercayainya saat dihapus di sana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのデバイスでも削除してください。各デバイスは、そこで削除されたときにだけ信頼しなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다른 기기에서도 제거하세요. 각 기기는 그곳에서 제거해야만 더 이상 신뢰하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remova-o também nos seus outros aparelhos: cada um só deixa de confiar nele quando ele é removido lá."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ลบออกในอุปกรณ์อื่นของคุณด้วย อุปกรณ์แต่ละเครื่องจะเลิกเชื่อถือเมื่อลบออกที่เครื่องนั้นเท่านั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也请在你的其他设备上移除它：每台设备只有在那里移除后才会不再信任它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也請在你的其他裝置上移除它：每台裝置只有在那裡移除後才會不再信任它。"
           }
         }
       }
@@ -36173,6 +36463,64 @@
         }
       }
     },
+    "That device’s key changed since you compared it. Nothing was confirmed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de ese dispositivo cambió desde que la comparaste. No se confirmó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé de cet appareil a changé depuis votre comparaison. Rien n’a été confirmé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci perangkat itu berubah sejak Anda membandingkannya. Tidak ada yang dikonfirmasi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比較した後にそのデバイスの鍵が変わりました。何も確認されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비교한 뒤 그 기기의 키가 바뀌었습니다. 아무것도 확인되지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave desse aparelho mudou desde que você comparou. Nada foi conferido."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กุญแจของอุปกรณ์นั้นเปลี่ยนไปหลังจากที่คุณเปรียบเทียบ ไม่มีการยืนยันใดๆ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自你比对后，该设备的密钥已更改。未确认任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自你比對後，該裝置的金鑰已變更。未確認任何內容。"
+          }
+        }
+      }
+    },
     "The Bot is created with no connections. You choose what it may reach later, in its settings." : {
       "localizations" : {
         "zh-Hant" : {
@@ -36231,6 +36579,64 @@
         }
       }
     },
+    "The server lists this device with a key it does not hold." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El servidor muestra este dispositivo con una clave que no tiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur indique pour cet appareil une clé qu’il ne possède pas."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server mencantumkan perangkat ini dengan kunci yang tidak dimilikinya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーはこのデバイスを、このデバイスが持たない鍵で表示しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 기기를 이 기기에 없는 키로 표시하고 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor mostra este aparelho com uma chave que ele não tem."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซิร์ฟเวอร์แสดงอุปกรณ์นี้ด้วยกุญแจที่อุปกรณ์นี้ไม่มี"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器列出的此设备密钥不是它持有的密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伺服器列出的此裝置金鑰不是它持有的金鑰。"
+          }
+        }
+      }
+    },
     "The Vault key could not be used." : {
       "localizations" : {
         "es" : {
@@ -36285,6 +36691,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法使用保險庫金鑰。"
+          }
+        }
+      }
+    },
+    "They match" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coinciden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ils correspondent"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cocok"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일치합니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São iguais"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรงกัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一致"
           }
         }
       }
@@ -36517,6 +36981,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此請求已關閉。請在對話中重新請求這個密鑰。"
+          }
+        }
+      }
+    },
+    "To save it, open the Vault on this iPhone and confirm %@ there, then try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para guardarlo, abre la Bóveda en este iPhone y confirma %@ allí. Luego inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l’enregistrer, ouvrez le Coffre-fort sur cet iPhone et confirmez %@, puis réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untuk menyimpannya, buka Vault di iPhone ini dan konfirmasi %@ di sana, lalu coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存するには、この iPhone の Vault を開いて %@ を確認してから、もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장하려면 이 iPhone의 Vault를 열어 %@을(를) 확인한 뒤 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para guardar, abra o Cofre deste iPhone e confira %@ lá. Depois tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากต้องการบันทึก ให้เปิด Vault บน iPhone นี้และยืนยัน %@ ที่นั่น แล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要保存，请在此 iPhone 的保险库中确认 %@，然后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要儲存，請在此 iPhone 的保險庫中確認 %@，然後再試一次。"
           }
         }
       }

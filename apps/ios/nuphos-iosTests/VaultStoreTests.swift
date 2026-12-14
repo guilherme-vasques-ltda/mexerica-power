@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import CryptoKit
 import Foundation
 import Testing
@@ -49,7 +50,10 @@ enum VaultStoreTests {
         Backend.devices = #"{"devices":[\#(device("phone", phone, "enrolled")),\#(device("mac", other, "enrolled")),\#(device("box", other, "enrolled", computer: true)),\#(device("new", other, "pending"))]}"#
         // A CI simulator's test host has no Keychain entitlement, so the phone's key is handed in.
         let meta = VaultDeviceKey.Meta(deviceId: "phone", publicKey: phone.publicKey.rawRepresentation)
-        let store = VaultStore(token: "test", userId: userId, loadMeta: { _ in meta })
+        // The person compared the Mac's code on this phone (MEP-658).
+        let trust = VaultTrust(userId: userId, defaults: UserDefaults(suiteName: "vault-store-\(UUID().uuidString)")!)
+        trust.trust(VaultFormat.fingerprint(other.publicKey.rawRepresentation))
+        let store = VaultStore(token: "test", userId: userId, loadMeta: { _ in meta }, trust: trust)
         await store.load()
 
         func sentTo() -> [String] { ((Backend.put?["keys"] as? [[String: String]]) ?? []).compactMap { $0["deviceId"] }.sorted() }
