@@ -30,8 +30,8 @@
       "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:fc88ca537c9239873e34c438445971d36707a11a5ae151dcee88d2ce1cb65358",
-      "gitHead": "cf9d2606c3be730f9ee16b84386362627667f918"
+      "pageVersion": "sha256:7e4e495be059c4ec9170fbf722dcde810a220b83116ea8232ea69cf908a86de9",
+      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
@@ -62,8 +62,8 @@
       "gitHead": "05bcaf3f4a4da53a5482eb933ffc103c8ce5a6bc"
     },
     "/openwiki/clients/cli.md": {
-      "pageVersion": "sha256:9a3194d6cd33746a4bb0b811dfeb44d4453df5023991eddf5cd4cb0350bc7023",
-      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
+      "pageVersion": "sha256:50ea46563941365ce0e3123bb0f89506f3c576012c0a2bb57886dac3e2f4ccc7",
+      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
     },
     "/openwiki/clients/ios.md": {
       "pageVersion": "sha256:f93ce5f027bbf35fdb398b4dfd442e4fad4268b06acadfe9b09a1d725620616e",
@@ -78,8 +78,8 @@
       "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:788a6eeb712efabc513d2b090801e3d9780cb0b4a3cf52252aba9cfdfaab0d15",
-      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
+      "pageVersion": "sha256:01b53d302413627a596456732754d3804d1fa19b29e69593c03743c36595f478",
+      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
@@ -95,7 +95,7 @@
     },
     "/openwiki/operations/releases.md": {
       "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
-      "gitHead": "c1e0c6f23f737678c59b737845a87fa70128295e"
+      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:e44ea756f059b50f3d9fe337e55e3e7ffd43f0b9697dbefe1464e78503942562",

@@ -5,3 +5,6 @@ export type VaultTrustWindowApi = {
   /** Trusts the device whose code the person compared; resolves with how many items it got. */
   vaultConfirmDevice(deviceId: string, fingerprint: string): Promise<number>
 }
+
+/** What removing a Vault device did (MEP-539); `sessionEnded` absent when the server does not say. */
+export type VaultRemoval = { thisDevice: boolean; sessionEnded?: boolean }

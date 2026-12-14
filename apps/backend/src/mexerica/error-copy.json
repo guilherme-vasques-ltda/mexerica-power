@@ -441,6 +441,71 @@
       "th": "มีห้องที่เปิดให้ทั้งทีมซึ่งมี Bot ที่อ่านข้อมูลจาก Mexerica Plugins แล้ว สมาชิกใหม่จึงเข้าร่วมไม่ได้ ก่อนเชิญ ให้จำกัดห้องเหล่านั้นไว้เฉพาะผู้ได้รับเชิญ หรือเอา Bot นั้นออกจากห้อง",
       "zh-Hans": "有对整个团队开放的房间中有一个已读取 Mexerica Plugins 数据的 Bot，新成员因此无法加入。邀请前，请将这些房间限制为仅受邀者可见，或将该 Bot 移出房间。",
       "zh-Hant": "有對整個團隊開放的房間中有一個已讀取 Mexerica Plugins 資料的 Bot，新成員因此無法加入。邀請前，請將這些房間限制為僅受邀者可見，或將該 Bot 移出房間。"
+    },
+    "vault_approver_required": {
+      "match": "any",
+      "en": "Do this from another device already in your Vault.",
+      "pt-BR": "Faça isso em outro aparelho que já está no seu Cofre.",
+      "es": "Hazlo desde otro dispositivo que ya esté en tu Bóveda.",
+      "fr": "Faites-le depuis un autre appareil déjà dans votre Coffre.",
+      "id": "Lakukan dari perangkat lain yang sudah ada di Brankas Anda.",
+      "ja": "保管庫にすでにある別のデバイスで行ってください。",
+      "ko": "보관함에 이미 있는 다른 기기에서 진행하세요.",
+      "th": "ทำจากอุปกรณ์อื่นที่อยู่ในตู้นิรภัยของคุณแล้ว",
+      "zh-Hans": "请在已加入保险库的另一台设备上操作。",
+      "zh-Hant": "請在已加入保險庫的另一台裝置上操作。"
+    },
+    "vault_last_enrolled": {
+      "match": "any",
+      "en": "This is the last device in your Vault, so it stays.",
+      "pt-BR": "Este é o último aparelho do seu Cofre, então ele fica.",
+      "es": "Este es el último dispositivo de tu Bóveda, así que se queda.",
+      "fr": "C’est le dernier appareil de votre Coffre, il reste donc.",
+      "id": "Ini perangkat terakhir di Brankas Anda, jadi tetap dipertahankan.",
+      "ja": "これは保管庫の最後のデバイスなので削除できません。",
+      "ko": "보관함의 마지막 기기라서 제거할 수 없습니다.",
+      "th": "นี่คืออุปกรณ์เครื่องสุดท้ายในตู้นิรภัย จึงลบไม่ได้",
+      "zh-Hans": "这是你保险库中的最后一台设备，因此不能移除。",
+      "zh-Hant": "這是你保險庫中的最後一台裝置，因此無法移除。"
+    },
+    "vault_proof_failed": {
+      "match": "any",
+      "en": "This device could not be confirmed. Try again.",
+      "pt-BR": "Não foi possível confirmar este aparelho. Tente de novo.",
+      "es": "No se pudo confirmar este dispositivo. Inténtalo de nuevo.",
+      "fr": "Impossible de confirmer cet appareil. Réessayez.",
+      "id": "Perangkat ini tidak dapat dikonfirmasi. Coba lagi.",
+      "ja": "このデバイスを確認できませんでした。もう一度お試しください。",
+      "ko": "이 기기를 확인할 수 없습니다. 다시 시도하세요.",
+      "th": "ไม่สามารถยืนยันอุปกรณ์นี้ได้ ลองอีกครั้ง",
+      "zh-Hans": "无法确认此设备，请重试。",
+      "zh-Hant": "無法確認此裝置，請重試。"
+    },
+    "vault_proof_limit": {
+      "match": "any",
+      "en": "Too many attempts. Try again in a few minutes.",
+      "pt-BR": "Tentativas demais. Tente de novo em alguns minutos.",
+      "es": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
+      "fr": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "id": "Terlalu banyak percobaan. Coba lagi dalam beberapa menit.",
+      "ja": "試行回数が多すぎます。数分後にもう一度お試しください。",
+      "ko": "시도 횟수가 너무 많습니다. 몇 분 후 다시 시도하세요.",
+      "th": "ลองหลายครั้งเกินไป ลองใหม่ในอีกไม่กี่นาที",
+      "zh-Hans": "尝试次数过多，请几分钟后再试。",
+      "zh-Hant": "嘗試次數過多，請幾分鐘後再試。"
+    },
+    "vault_session_required": {
+      "match": "any",
+      "en": "Sign in on this device to do this.",
+      "pt-BR": "Entre na conta neste aparelho para fazer isso.",
+      "es": "Inicia sesión en este dispositivo para hacerlo.",
+      "fr": "Connectez-vous sur cet appareil pour le faire.",
+      "id": "Masuk di perangkat ini untuk melakukannya.",
+      "ja": "この操作を行うには、このデバイスでサインインしてください。",
+      "ko": "이 작업을 하려면 이 기기에서 로그인하세요.",
+      "th": "ลงชื่อเข้าใช้บนอุปกรณ์นี้เพื่อทำรายการนี้",
+      "zh-Hans": "请在此设备上登录后再操作。",
+      "zh-Hant": "請在此裝置上登入後再操作。"
     }
   },
   "forbiddenRoles": {
