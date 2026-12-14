@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bfba2a685c5f334c5573132bad4cc10296f9c9003ea48274332f6c2b2062fda1",
+  "pageVersion": "sha256:e9cead608935eda111a61bfd20afe59e788717c60cc0f2bdca6dc24c21251425",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:84ad3f0736a8d98ec1f2cc3f2ad1dfcb1e43445e6a8cacbb738a03b965a8823d"
+          "version": "repo-file-v1:sha256:b5cb9024a8e61bdc7a52b04388a3e08db37d1a04f26ae1b7f014ba9722af722b"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         }
       ]
     },
@@ -118,11 +118,11 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:84ad3f0736a8d98ec1f2cc3f2ad1dfcb1e43445e6a8cacbb738a03b965a8823d"
+          "version": "repo-file-v1:sha256:b5cb9024a8e61bdc7a52b04388a3e08db37d1a04f26ae1b7f014ba9722af722b"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
@@ -190,11 +190,29 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:0672cfae5c6a546c3bd312edb9177ff9a461fd8c2ebdace0d58c8b399f913003"
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
           "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
+        }
+      ]
+    },
+    {
+      "id": "claim_bb6a9f6e404cfd93367b7336b3922407",
+      "statement": "The project area defaults off and unadvertised. Older servers do not expose the Desktop page.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-memory.ts",
+          "version": "repo-file-v1:sha256:6d091f5e51c85d12956621ea6c243c2f96f994ae29f1b936410c4ae8a5a2eed5"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area-routes.ts",
+          "version": "repo-file-v1:sha256:62a7148b842fcd69b0a0973f4558db1a309f83ebbd9e7279a2b324221d4889c3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
+          "version": "repo-file-v1:sha256:1553f109a81f58443d8e86434060cabffd063c07f257b34f50c4b493beb4e742"
         }
       ]
     }
