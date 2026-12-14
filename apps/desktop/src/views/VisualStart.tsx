@@ -58,7 +58,7 @@ export function VisualStart({ map, empty, busy, create, ask }: Props) {
           <input
             aria-label={hint}
             placeholder={hint}
-            className="min-w-0 flex-1 rounded-lg border border-main bg-main px-3 py-2 text-sm text-main placeholder:text-tertiary sm:min-w-64"
+            className="min-w-0 flex-1 rounded-lg border border-main bg-main px-3 py-2 text-sm text-main outline-none placeholder:text-tertiary focus:border-line-focus focus:ring-1 focus:ring-line-focus sm:min-w-64"
             required
             value={request}
             onChange={(e) => setRequest(e.target.value)}
