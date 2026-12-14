@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:73758a4f7d83e03a9ed1009c01ecc9689a3b661e222c3b819f4eda43dd086c1e",
+  "pageVersion": "sha256:2181ac08f24c55f5edeaaf35bef79228abc47b403992d041ad917d867116586c",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -183,6 +183,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
           "version": "repo-file-v1:sha256:697d4d251e7d2bb5384099679f5be317e53ac1548ad9977a87ac757814fb0806"
+        }
+      ]
+    },
+    {
+      "id": "claim_243c47898d5a75b464699307a88fcbe8",
+      "statement": "The initially collapsed Bot sub-tasks section in Tasks opens visible Bot descendants under the originating Bot name, excluding channels and Bots.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx",
+          "version": "repo-file-v1:sha256:7972f98bd84b155430b2f4c1509b7e54dfd351099f55dca1e5fe80099ecfbbfa"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/bot-subtasks.ts",
+          "version": "repo-file-v1:sha256:a995a2ecff81556d168e9aa21ed8a2f79c1dbe7d40988dad4db128c7cecd69e6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/home/BotSubtasks.test.tsx",
+          "version": "repo-file-v1:sha256:e6429a21fa5815027acc7f8062d3d0debe7f53fd6e4188b02b9847fe02e0746a"
         }
       ]
     }
