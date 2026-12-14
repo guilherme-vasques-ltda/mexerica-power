@@ -19,6 +19,7 @@ import {
 } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
+import { entityLink } from './entity-link'
 import { prepareThread } from './thread-delegation'
 
 import type { AgentConversation } from './db'
@@ -76,6 +77,7 @@ function receipt(
   return {
     status,
     threadId: target.sessionId,
+    ...entityLink('thread', target.sessionId),
     messageId,
     // Where this message runs, which the chat shows on its card.
     ...(target.agentRuntime ? { agentRuntime: target.agentRuntime } : {}),

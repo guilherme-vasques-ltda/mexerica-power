@@ -8,6 +8,7 @@ import { getConversationBySessionId } from '@/lib/agent/db'
 import {
   CHANNEL_READ_NOTE,
   CHANNEL_STYLE_NOTE,
+  ENTITY_REF_NOTE,
   EXTERNAL_CHANNEL_NOTE,
   OWNER_DECISION_NOTE,
 } from '@/lib/agent/db/channel-notes'
@@ -172,6 +173,7 @@ async function channelsSection(sessionId: string): Promise<string | null> {
     CHANNEL_STYLE_NOTE,
     CHANNEL_READ_NOTE,
     nuphos.length ? OWNER_DECISION_NOTE : '',
+    nuphos.length ? ENTITY_REF_NOTE : '',
     slack.length ? EXTERNAL_CHANNEL_NOTE : '',
   ]
     .filter(Boolean)

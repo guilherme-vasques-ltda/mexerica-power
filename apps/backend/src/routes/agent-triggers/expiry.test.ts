@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -99,4 +100,14 @@ describe('PATCH persists expiresAt', () => {
     }
     expect(await readBack()).toMatchObject({ expiresAt: OLD_EXPIRY.toISOString() })
   })
+})
+
+test('a Trigger read or changed names itself, so a post can show it live (#6602)', async () => {
+  const named = {
+    ref: { kind: 'trigger', id: triggerId.toHexString() },
+    uri: `mexerica://trigger/${triggerId.toHexString()}`,
+  }
+
+  expect(await (await patch({ name: 'Release gate' })).json()).toMatchObject(named)
+  expect(await readBack()).toMatchObject(named)
 })

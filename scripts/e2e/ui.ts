@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What a person does in the app that most scenarios repeat.
 import { until } from './processes.ts'
 
@@ -11,6 +12,26 @@ export type Scenario = {
   run: (page: Page, stack: Stack, desktop?: Desktop) => Promise<void>
   /** A backend failure this scenario alone is known to cause. */
   expected?: RegExp
+}
+
+// Sizes the page as a smaller window until `restore`. Not `page.setViewportSize`: the app is
+// attached over CDP without a viewport, so Playwright has none to go back to (#6874).
+export async function sizeWindow(page: Page) {
+  const cdp = await page.context().newCDPSession(page)
+
+  return {
+    to: (width: number, height: number) =>
+      cdp.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 0,
+        mobile: false,
+      }),
+    restore: async () => {
+      await cdp.send('Emulation.clearDeviceMetricsOverride')
+      await cdp.detach()
+    },
+  }
 }
 
 /** A post in the open chat's transcript. A sidebar row can preview the same words. */

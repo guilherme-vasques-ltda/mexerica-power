@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Desktop app under test: the real Electron main process and renderer, started the
 // way `bun run dev` starts them so they keep a profile of their own, and driven over the
 // DevTools port the main process opens for ATLAS_DEV_CDP_PORT.
@@ -37,6 +38,8 @@ const BIN = join(DESKTOP_DIR, 'node_modules', '.bin')
  * `close(true)` keeps the failing one as trace.zip (`npx playwright show-trace`). */
 export type Desktop = {
   page: Page
+  /** The DevTools address, for another process to drive the same window (scripts/shots). */
+  cdp: string
   profile: string
   vitePort: number
   traceNextScenario: () => Promise<void>
@@ -115,6 +118,7 @@ export async function startDesktop(
 
   return {
     page: page!,
+    cdp,
     profile,
     vitePort,
     traceNextScenario: async () => {
