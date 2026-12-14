@@ -26,7 +26,14 @@ export async function connectCatalogInWindow(
   reconnect?: string,
   space?: 'team',
 ): Promise<CatalogConnectionResult> {
-  const { state, url } = await beginCatalogConnection(teamId, toolkit, reconnect, undefined, space)
+  const { state, url } = await beginCatalogConnection(
+    teamId,
+    toolkit,
+    reconnect,
+    undefined,
+    space,
+    space === 'team' ? true : undefined,
+  )
   const isReturn = (next: string) =>
     isCatalogConnectionUrl(next) && URL.parse(next)?.searchParams.get('state') === state
   let outcome: ConnectWindowOutcome = null
