@@ -29,9 +29,7 @@ export function CardGrid({
 }) {
   const cardState = (id: CardId) => {
     if (id === 'mexerica')
-      return needsOpenCode
-        ? t('Needs {name}', { name: OPENCODE })
-        : t('Ready with your account')
+      return needsOpenCode ? t('Needs {name}', { name: OPENCODE }) : t('Ready with your account')
     if (connected.includes(id)) return t('Key set')
 
     return t('Needs a key')
