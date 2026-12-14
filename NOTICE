@@ -1648,6 +1648,20 @@ ended unexpectedly:
 
 - apps/backend/src/routes/agent/chat-preview-finish.ts
 
+Modified inherited paths so a turn without the owner cannot write memory, and
+a Bot never replaces a memory the owner wrote or approved:
+
+- apps/backend/src/lib/agent/db/conversations-runtime.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/memory-native/tools-save.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context-resolve.ts
+- apps/backend/src/lib/claude-code-preview/preview-tool-context.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-audience.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/memory-guard.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
