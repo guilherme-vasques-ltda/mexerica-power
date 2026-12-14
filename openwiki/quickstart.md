@@ -11,6 +11,8 @@ sources:
     resource: repo://README.md
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
+  - id: openwiki-source-56a7bc552b4733125090a028
+    resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
   - id: openwiki-source-291d23556f8f34b941c08cb8
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
@@ -91,6 +93,8 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
 
 For approved coding tasks in private Bot chats, see
 [Development plugins](backend/integrations-and-credentials.md#development-plugins).
+For read-only progress across a connected project, see
+[Project progress in Capy](backend/integrations-and-credentials.md#project-progress-in-capy).
 
 Start with [Projects and memory](backend/memory-and-skills.md#projects-and-project-memory),
 [Sessions](backend/bots.md#sessions-and-scheduled-runs), [live cards](desktop/agent-chat-ui.md#live-cards-in-channel-posts),
