@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6954cd087d4705780d88277848314f54fdf04eeb0ed893959c271376ed36324",
+  "pageVersion": "sha256:d3d321289ed8352006cadd972d17893f16e6389714e5aaf901b92acd68c877df",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -361,6 +361,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
           "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0114418c0dc851d20280828267dad7e2",
+      "statement": "Pausing Berga dispatch prevents new claims but permits a prior reservation to finish. Resume checks the revision and access, preserves remaining time and advances only once.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-pause.ts",
+          "version": "repo-file-v1:sha256:e42673ee3941518dbd8a0edc2c1eb6b38467f10ad686f1a1265d55cfd09322a6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-claims.ts",
+          "version": "repo-file-v1:sha256:6836e13e2faff1ec456522764dad9780af12bbe027bf3b6d31260fcb11f0c7ac"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
+          "version": "repo-file-v1:sha256:20c38bed3d92b27ce83f14df92b5ceba9bfaa9a50737bc44d8d42d07af01dd27"
         }
       ]
     }

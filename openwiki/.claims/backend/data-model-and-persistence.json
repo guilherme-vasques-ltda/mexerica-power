@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d91238b303722bdf9e38dbef19ce4b626681d42b14b270f1fb0bc8509c95342f",
+  "pageVersion": "sha256:b5848c23063d8ad560142faad2753288f493574bc2baabf2db3f6e4209b4fe07",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
         }
       ]
     },
@@ -158,11 +158,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:0763c1a934e6fff036d7a0e83233ac7be6da16e11cc628b70af85bfc4a95333a"
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
@@ -176,7 +176,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.mongo.test.ts",
@@ -244,7 +244,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:ebb416d81475944307c8b3103b0ea148dbf10d99d11f45e07b0ca8b7eba46d61"
+          "version": "repo-file-v1:sha256:2a4769ca9f27649cdd2215f1ce65c9bdf84bf0000a4447f969ffc3ebc011e0cd"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -258,11 +258,11 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:416eeebc71e1510abe73f9b302c30d3a2d32782920e60f60caa4037c8eba039f"
+          "version": "repo-file-v1:sha256:a8b12933ab3a378b67bd0f59ae0d08535e49dfa6432cbc8b117443990f84b8f5"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
-          "version": "repo-file-v1:sha256:9bd9b93ed2ce33fa0b52839a6553413a500efdf55090ce7cf6b048e776991c09"
+          "version": "repo-file-v1:sha256:3b9a94c06b24a2eeba98cccd75e965f00324b8956d7693f9dbbeefb8239a1b8a"
         }
       ]
     },
@@ -290,11 +290,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
-          "version": "repo-file-v1:sha256:7fc18f68c81677ac614582dc18bd777e2f1dd4a755f9667b6b902165ed8e19e6"
+          "version": "repo-file-v1:sha256:58d2dfe7a00fbdbba0458c69444e2c3d6b1babbba5fc86db70805a1025cfa32e"
         },
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:97954b0485c029869c241835f160c8145513dd0f316b0382ccb9f44fa3f6b3f3"
+          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
@@ -302,7 +302,7 @@
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:cc602f5134055bec64465282d80d747698c76cc2ffd70e291999f929a3b4ba17"
+          "version": "repo-file-v1:sha256:1442c68e59ecfe50b0ef0ddce419cc34c1d4fce1f085aa4a48efa0ae871393f0"
         }
       ]
     },
@@ -312,7 +312,51 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
-          "version": "repo-file-v1:sha256:d3a1141dedc4d24070cbbbfa2f02fe981c6fede8d2fa2f5818a6968cf185d2c8"
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
+        }
+      ]
+    },
+    {
+      "id": "claim_041a23e28acdb018fbe3f5199608f931",
+      "statement": "Vault device removal checks remaining readers and commits the device, wrapped key and assisted grant changes in one transaction, rolling back on failure.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts",
+          "version": "repo-file-v1:sha256:d4fa93477f00ccc3e9db078e31cf6fdc2e476faad7fe3b10852decee3beb51fa"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
+          "version": "repo-file-v1:sha256:2574899b9297ee4760e980c5d6fa4199dc7cc983dfd17481bd9317d452d82b88"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/grants.ts",
+          "version": "repo-file-v1:sha256:f5ffde4108c1485cf4b9bbf204713e9efbaf5201e57f2b59a0352a71c76a0e28"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-entries/removal.mongo.test.ts",
+          "version": "repo-file-v1:sha256:93f56c11b4d269d923a66ff899d3b1dd0b8220f7b72c8026a2f7f0d81eeda374"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ea978ba185f50f70b42b973a06a1461",
+      "statement": "Removing a device drops all its locally confirmed keys, not just the currently listed one. Other devices maintain their own trust decisions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
+          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
+          "version": "repo-file-v1:sha256:1442c68e59ecfe50b0ef0ddce419cc34c1d4fce1f085aa4a48efa0ae871393f0"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
+          "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
+          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
         }
       ]
     }
