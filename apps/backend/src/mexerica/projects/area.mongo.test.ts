@@ -325,6 +325,23 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect(await placements()).toEqual([])
   })
 
+  test('the area answers only with refs the person may still file there', async () => {
+    const { call } = harness()
+    const base = `/${open._id}/area`
+    const a = await json(await call('POST', `${base}/groups`, { name: 'Kept' }))
+    const task = await conversation({ mexericaProjectId: open._id })
+    const ref = `task:${task}`
+
+    expect((await call('PUT', `${base}/placements`, { ref, groupId: a.id })).status).toBe(204)
+    expect((await json(await call('GET', base))).placements).toEqual([{ ref, groupId: a.id }])
+    // The task left the project: its old placement is not handed back.
+    await agentConversations().updateOne(
+      { sessionId: task },
+      { $set: { mexericaProjectId: randomUUID() } },
+    )
+    expect((await json(await call('GET', base))).placements).toEqual([])
+  })
+
   test('only refs of this person, team and project are filed', async () => {
     const { call } = harness()
     const base = `/${open._id}/area`

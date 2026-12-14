@@ -106,12 +106,45 @@ export async function readArea(owner: AreaOwner) {
     .limit(AREA_LIMITS.placements * 2)
     .toArray()
 
+  const filed = placements.filter((placement) => ids.has(placement.groupId))
+  const live = await stillFiled(
+    owner,
+    filed.map((placement) => placement.ref),
+  )
+
   return {
     groups: groups.map(serializeGroup),
-    placements: placements
-      .filter((placement) => ids.has(placement.groupId))
+    placements: filed
+      .filter((placement) => live.has(placement.ref))
       .map(({ ref: at, groupId }) => ({ ref: at, groupId })),
   }
+}
+
+/** The refs the person may still file here: a task they read in this project, or a linked Capy. */
+async function stillFiled(owner: AreaOwner, refs: string[]): Promise<Set<string>> {
+  const sessions = refs.flatMap((at) => TASK_REF.exec(at)?.[1] ?? [])
+  const readable = sessions.length
+    ? await agentConversations()
+        .find(
+          readableConversationScope(
+            { sessionId: { $in: sessions }, mexericaProjectId: owner.projectId },
+            owner.userId,
+            owner.teamId,
+          ),
+          { projection: { sessionId: 1 } },
+        )
+        .toArray()
+    : []
+  const tasks = new Set(readable.map((row) => `task:${row.sessionId}`))
+  const linked = refs.some((at) => CAPY_REF.test(at))
+    ? new Set(
+        (await pluginStore.connections(owner))
+          .filter((c) => c.target.provider === 'capy' && c.mexericaProjectId === owner.projectId)
+          .map((c) => c.id),
+      )
+    : new Set<string>()
+
+  return new Set(refs.filter((at) => tasks.has(at) || linked.has(CAPY_REF.exec(at)?.[1] ?? '')))
 }
 
 export async function createGroup(owner: AreaOwner, name: string) {
