@@ -61,16 +61,23 @@ export function engineChat(
     !config.mexericaEngineEnabled ||
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
-    ctx.turnKey !== grant.turn ||
-    ctx.bergaRole
+    ctx.turnKey !== grant.turn
   )
     return { surface, tools: {} }
-  if (
-    grant.workspace?.version === 4 &&
-    call === 'engine_resource' &&
-    signal &&
-    validWorkspace(ctx, grant)
-  )
+  if (grant.workspace && grant.workspace.version <= 3) {
+    if (
+      call !== 'engine_authorize' ||
+      !config.agent.engineWorkspaceTest ||
+      ctx.bergaRole !== 'specialist' ||
+      !ctx.ownerRequestId ||
+      ctx.slackThread ||
+      grant.channels.length !== 0 ||
+      !grant.workspaceStamp
+    )
+      return { surface, tools: {} }
+  } else if (ctx.bergaRole) return { surface, tools: {} }
+  if (grant.workspace && !validWorkspace(ctx, grant)) return { surface, tools: {} }
+  if (grant.workspace?.version === 4 && call === 'engine_resource' && signal)
     return {
       surface,
       tools: {
@@ -81,8 +88,7 @@ export function engineChat(
         },
       },
     }
-  if (grant.workspace !== undefined && (call !== 'engine_authorize' || !validWorkspace(ctx, grant)))
-    return { surface, tools: {} }
+  if (grant.workspace && call !== 'engine_authorize') return { surface, tools: {} }
 
   if (call === 'engine_authorize')
     return { surface, tools: { engine_authorize: checkTurn(ctx, grant) } }
