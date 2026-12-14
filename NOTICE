@@ -1572,6 +1572,13 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Additional inherited files modified to take a channel post into a private Bot
+notebook:
+
+- apps/desktop/src/components/channels/ChannelMessages.tsx
+- apps/desktop/src/components/channels/postMenu.test.tsx
+- apps/desktop/src/components/channels/postMenu.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

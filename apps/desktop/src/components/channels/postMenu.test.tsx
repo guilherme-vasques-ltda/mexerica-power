@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { afterEach, test } from 'bun:test'
@@ -60,4 +61,65 @@ test('Copy appears only when there is something to copy, and Reply only when it 
   assert.deepEqual(keys(postMenuItems({ selection: '', text: '', reply }, ignore)), ['reply'])
   assert.deepEqual(keys(postMenuItems({ selection: '', text: 'whole', reply })), ['copy'])
   assert.deepEqual(keys(postMenuItems({ selection: '', text: '', copyImage: ignore })), ['copy'])
+})
+
+test('one eligible Bot: a single Take to my notebook item saves straight into it', () => {
+  const taken: string[] = []
+  const bot = { sessionId: 'b1', title: 'Berga' }
+  const items = postMenuItems(
+    {
+      selection: '',
+      text: 'whole',
+      reply,
+      takeHome: { bots: [bot], onTake: (picked) => taken.push(picked.sessionId) },
+    },
+    ignore,
+  )
+
+  assert.deepEqual(keys(items), ['copy', 'sep', 'reply', 'sep-take-home', 'take-home'])
+  const take = items.at(-1)
+
+  assert.ok(take && 'onSelect' in take)
+  assert.equal(take.label, 'Take to my notebook')
+  void take.onSelect()
+  assert.deepEqual(taken, ['b1'])
+})
+
+test('several eligible Bots: a heading, then one explicit item per Bot', () => {
+  const taken: string[] = []
+  const items = postMenuItems({
+    selection: '',
+    text: 'whole',
+    takeHome: {
+      bots: [
+        { sessionId: 'b1', title: 'Berga' },
+        { sessionId: 'b2', title: 'Pesquisa' },
+      ],
+      onTake: (picked) => taken.push(picked.sessionId),
+    },
+  })
+
+  assert.deepEqual(keys(items), [
+    'copy',
+    'sep-take-home',
+    'take-home',
+    'take-home:b1',
+    'take-home:b2',
+  ])
+  assert.ok(items[2] && 'header' in items[2])
+  const second = items[4]
+
+  assert.ok(second && 'onSelect' in second)
+  assert.equal(second.label, 'Pesquisa')
+  void second.onSelect()
+  assert.deepEqual(taken, ['b2'])
+})
+
+test('no eligible Bot or no support on the server: the menu stays as it was', () => {
+  const none = { bots: [], onTake: ignore }
+
+  assert.deepEqual(
+    keys(postMenuItems({ selection: '', text: 'whole', reply, takeHome: none }, ignore)),
+    ['copy', 'sep', 'reply'],
+  )
 })
