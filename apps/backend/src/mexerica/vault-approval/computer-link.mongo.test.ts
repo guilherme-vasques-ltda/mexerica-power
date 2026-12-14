@@ -161,13 +161,38 @@ test.skipIf(!on)('Desktop linked first: the CLI on that computer reuses its key'
   )
 })
 
-test.skipIf(!on)('with the switch off, the link behaves as before', async () => {
-  process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
-  const v = await vault()
+test.skipIf(!on)(
+  'with the switch off, no reader is lost and no Box reads with a personal key',
+  async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    const v = await vault()
+    const own = await computer(v.userId)
+    const cli = await addVaultDevice(v.userId, 'CLI', key(), { userId: v.userId, deviceId: own })
 
-  await linkVaultDevice(v.userId, v.phone.id, v.boxId)
-  expect(await doc(v.phone.id)).toMatchObject({ desktop: true })
-  await expect(linkVaultDevice(v.userId, randomUUID(), v.own)).rejects.toMatchObject({
-    code: 'not_found',
-  })
-})
+    await expect(linkVaultDevice(v.userId, v.phone.id, v.boxId)).rejects.toMatchObject(refused)
+    await expect(linkVaultDevice(v.userId, v.box.id, v.own)).rejects.toMatchObject(refused)
+    await expect(linkVaultDevice(v.userId, v.phone.id, own)).rejects.toMatchObject({
+      code: 'vault_computer_has_key',
+    })
+    expect(await doc(v.box.id)).toMatchObject({ computer: { userId: v.userId, deviceId: v.boxId } })
+    expect(await doc(cli.id)).toMatchObject({ computer: { userId: v.userId, deviceId: own } })
+    expect((await doc(v.phone.id))?.computer).toBeUndefined()
+  },
+)
+
+test.skipIf(!on)(
+  'with the switch off, the link behaves as before for the person’s own computers',
+  async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    const v = await vault()
+    const joined = await computer(v.userId, { credentialHash: randomUUID() })
+
+    await linkVaultDevice(v.userId, v.phone.id, randomUUID())
+    await linkVaultDevice(v.userId, v.phone.id, joined)
+    await linkVaultDevice(v.userId, v.phone.id, v.own)
+    expect(await doc(v.phone.id)).toMatchObject({ desktop: true })
+    await expect(linkVaultDevice(v.userId, randomUUID(), v.own)).rejects.toMatchObject({
+      code: 'not_found',
+    })
+  },
+)
