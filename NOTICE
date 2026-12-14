@@ -1618,6 +1618,17 @@ Modified paths for starting the Vault again after losing every device in it:
 - apps/backend/src/routes/auth-social.ts
 - apps/backend/src/routes/vault.ts
 
+Modified inherited paths for the Computer Use guard (observe and control
+modes, apps that are never reached, allowed apps):
+
+- apps/backend/.env.example
+- apps/backend/src/config.ts
+- apps/backend/src/lib/agent/devices/local-runtime/protocol.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.test.ts
+- apps/desktop/electron/main/local-runtime/cua-stream.ts
+- apps/desktop/electron/main/local-runtime/tunnel-client.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
