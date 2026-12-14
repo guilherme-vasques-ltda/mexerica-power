@@ -1579,6 +1579,14 @@ Modified paths for locking new Vault keys only for devices confirmed on this pho
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - apps/ios/nuphos-iosTests/VaultStoreTests.swift
 
+Modified paths for approving and removing Vault devices with a device proof:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/nuphos-ios/Services/ConnectorsAPI.swift
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Services/Vault/VaultStore.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
 Additional inherited files modified to take a channel post into a private Bot
 notebook:
 
