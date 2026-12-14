@@ -172,6 +172,9 @@ private struct ArtifactWebView: UIViewRepresentable {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // Frames the page creates get a fresh window; take WebRTC from them before their script runs.
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: ArtifactPage.noWebRTC, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator

@@ -26,6 +26,9 @@ struct ArtifactPageTests {
         check(policy < theirs, "the policy comes before anything the page writes")
         check(doc.range(of: "RTCPeerConnection")!.lowerBound < theirs, "WebRTC is gone before the page runs")
         check(doc.contains(Visualize.csp), "the same policy as the inline visualization")
+        check(doc.range(of: "createPolicy('default'")!.lowerBound < theirs, "the Trusted Types default policy comes first")
+        check(doc.contains("return /^Location/.test(String(sink))?null:s"), "a javascript: URL is refused")
+        check(ArtifactPage.noWebRTC.contains("RTCPeerConnection"), "the per-frame script takes WebRTC away")
 
         let d = directives(doc)
         let cdns = ["https://cdn.jsdelivr.net", "https://unpkg.com", "https://cdnjs.cloudflare.com"]
@@ -38,6 +41,7 @@ struct ArtifactPageTests {
         check(d["media-src"] == ["data:", "blob:"], "no remote media")
         check(d["frame-src"] == ["'none'"], "no frames")
         check(d["form-action"] == ["'none'"], "no form posts")
+        check(d["require-trusted-types-for"] == ["'script'"], "Trusted Types are required")
 
         check(ArtifactPage.document("<p>x</p>").contains("width=device-width,initial-scale=1"), "a viewport when the page has none")
         check(!ArtifactPage.document("<meta name=\"viewport\" content=\"width=600\">").contains("initial-scale=1"), "the page's own viewport wins")

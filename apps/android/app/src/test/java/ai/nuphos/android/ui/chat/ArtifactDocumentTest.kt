@@ -30,6 +30,16 @@ class ArtifactDocumentTest {
         assertEquals(listOf("'none'"), d["frame-src"])
         assertEquals(listOf("'none'"), d["form-action"])
         assertTrue(ArtifactDocument.of("").contains(Visualize.CSP))
+        assertEquals(listOf("'script'"), d["require-trusted-types-for"])
+    }
+
+    @Test fun pageScriptKeepsWorkingButAJavascriptUrlDoesNot() {
+        val doc = ArtifactDocument.of("<p>x</p>")
+        val policy = doc.indexOf("createPolicy('default'")
+        assertTrue(policy in 0 until doc.indexOf("<p>x</p>"))
+        assertTrue(doc.contains("createHTML:function(s){return s}"))
+        assertTrue(doc.contains("createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}"))
+        assertTrue(ArtifactDocument.NO_WEBRTC.contains("RTCPeerConnection"))
     }
 
     @Test fun aViewportOnlyWhenThePageBroughtNone() {

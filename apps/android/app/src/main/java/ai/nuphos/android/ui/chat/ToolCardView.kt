@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import ai.nuphos.android.R
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ToolCard
@@ -250,6 +252,9 @@ private fun ArtifactPage(html: String) {
                     return true
                 }
             }
+            // Frames the page creates get a fresh window; take WebRTC from them before their script runs.
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT))
+                WebViewCompat.addDocumentStartJavaScript(this, ArtifactDocument.NO_WEBRTC, setOf("*"))
             loadDataWithBaseURL(null, ArtifactDocument.of(html), "text/html", "utf-8", null)
         }
     }, onRelease = { it.destroy() })

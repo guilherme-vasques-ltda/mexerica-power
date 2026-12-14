@@ -9,16 +9,26 @@ import ai.nuphos.android.ui.components.Visualize
  */
 internal object ArtifactDocument {
     private val VIEWPORT = Regex("<meta[^>]*name\\s*=\\s*[\"']?viewport", RegexOption.IGNORE_CASE)
-    private const val NO_WEBRTC =
+    /** Runs first in the page and, through the web view, in every frame the page creates. */
+    const val NO_WEBRTC =
         "(function(){['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel']" +
-            ".forEach(function(k){try{delete window[k];window[k]=undefined}catch(e){}})})();"
+            ".forEach(function(k){try{delete window[k];Object.defineProperty(window,k,{value:undefined})}catch(e){}})})();"
+
+    /**
+     * Under `require-trusted-types-for 'script'`: the page's own script works as before, but a
+     * `javascript:` URL, which would run in a new frame before anything else, is refused.
+     */
+    private const val TRUSTED_TYPES_DEFAULT =
+        "try{trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s}," +
+            "createScript:function(s,type,sink){return /^Location/.test(String(sink))?null:s}})}catch(e){}"
+    private val CSP = Visualize.CSP + "; require-trusted-types-for 'script'"
 
     fun of(html: String): String {
         val viewport = if (VIEWPORT.containsMatchIn(html)) "" else "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         return "<!doctype html><html><head>" +
             "<meta http-equiv=\"x-dns-prefetch-control\" content=\"off\">" +
-            "<meta http-equiv=\"Content-Security-Policy\" content=\"${Visualize.CSP}\">" +
-            "<meta charset=\"utf-8\">$viewport<script>$NO_WEBRTC</script></head>" +
+            "<meta http-equiv=\"Content-Security-Policy\" content=\"$CSP\">" +
+            "<meta charset=\"utf-8\">$viewport<script>$TRUSTED_TYPES_DEFAULT$NO_WEBRTC</script></head>" +
             html
     }
 
