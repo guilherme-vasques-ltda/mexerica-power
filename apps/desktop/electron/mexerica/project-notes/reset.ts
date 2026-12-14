@@ -20,7 +20,7 @@ export async function startOver(teamId: string): Promise<void> {
 
   await writeKeyring(teamId, ring, seen, view, true)
   await view.local.startTeamOver(teamId, { [id]: keyCheck(key) })
-  await keepKeyring(teamId, { ...ring, readers: view.wrapTo.map((d) => d.id) }, true)
+  await keepKeyring(teamId, { ...ring, readers: view.wrapTo.map((d) => d.id) }, 'replace')
   await call(
     'PUT',
     `${notesBase(teamId)}/notes/key`,

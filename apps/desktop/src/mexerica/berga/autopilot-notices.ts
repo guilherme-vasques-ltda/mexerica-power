@@ -4,7 +4,13 @@ import { t } from '../../i18n'
 import { BergaError } from './client'
 import { shortTime } from './labels'
 
-import type { AutopilotAuditOutcome, AutopilotDiagnoseResult, AutopilotSettings } from './contract'
+import type {
+  AutopilotAuditOutcome,
+  AutopilotDiagnoseResult,
+  AutopilotRule,
+  AutopilotRuleDecision,
+  AutopilotSettings,
+} from './contract'
 
 export type AutopilotNotice = { kind: 'info' | 'success' | 'error'; text: string }
 
@@ -213,4 +219,47 @@ const AUDIT_OUTCOME_LABELS: Record<AutopilotAuditOutcome, () => string> = {
 
 export function auditOutcomeLabel(outcome: AutopilotAuditOutcome): string {
   return AUDIT_OUTCOME_LABELS[outcome]()
+}
+
+export function ruleKindLabel(kind: AutopilotRule['kind']): string {
+  if (kind === 'skip_pattern') return t('Skip pattern')
+  if (kind === 'nudge_preference') return t('Reply style')
+
+  return t('Boundary')
+}
+
+export function ruleErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof BergaError) {
+    if (error.code === 'conflict') return t('This rule changed elsewhere')
+    if (error.code === 'berga_autopilot_rules_limit') {
+      return t('You have reached the maximum number of active operational rules.')
+    }
+    if (error.code === 'berga_autopilot_memory_paused') {
+      return t('Memory learning is paused. Resume it before suggesting or enabling rules.')
+    }
+    if (error.code === 'berga_autopilot_rule_evidence_stale') {
+      return t(
+        'The evidence for this rule is no longer eligible. Refresh suggestions and try again.',
+      )
+    }
+    if (error.code === 'berga_autopilot_rules_cooldown') {
+      return t('Wait a moment before learning new operational rules again.')
+    }
+  }
+
+  return fallback
+}
+
+export function ruleSuggestMessage(suggested: number): string {
+  if (suggested <= 0) return t('No new operational rules found in recent private tasks.')
+  if (suggested === 1) return t('1 new operational rule ready for review.')
+
+  return t('{count} new operational rules ready for review.', { count: String(suggested) })
+}
+
+export function ruleDecisionMessage(decision: AutopilotRuleDecision): string {
+  if (decision === 'enable') return t('Operational rule enabled.')
+  if (decision === 'dismiss') return t('Operational rule dismissed.')
+
+  return t('Operational rule revoked.')
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.vault
 
 import ai.nuphos.android.R
@@ -6,6 +7,10 @@ import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.data.VaultDevice
 import ai.nuphos.android.data.VaultItemSummary
 import ai.nuphos.android.data.VaultKey
+import ai.nuphos.android.mexerica.vaultentries.EntryApi
+import ai.nuphos.android.mexerica.vaultentries.EntryClient
+import ai.nuphos.android.mexerica.vaultentries.VaultEntriesSection
+import ai.nuphos.android.mexerica.vaultentries.vaultEntriesToday
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.profile.PushedPage
 import ai.nuphos.android.vault.VaultCrypto
@@ -185,6 +190,14 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             },
             onAdd = { draft = Draft("", "", null) },
             onDelete = { ask = Ask.Delete(it) },
+            // Mexerica: typed Vault entries (MEP-561), once this phone is in the vault.
+            entries = { deviceIds ->
+                val mine = me ?: return@VaultContent
+                val client = remember(token, mine.deviceId) {
+                    EntryClient(EntryApi(token), user.id, mine.deviceId, { privateKey() }, { api.devices() }, ::vaultEntriesToday)
+                }
+                VaultEntriesSection(client, deviceIds, enabled = !busy)
+            },
         )
     }
 
@@ -299,6 +312,7 @@ private fun VaultContent(
     onEdit: (String) -> Unit,
     onAdd: () -> Unit,
     onDelete: (String) -> Unit,
+    entries: @Composable (deviceIds: List<String>) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
@@ -332,6 +346,7 @@ private fun VaultContent(
                 }
                 when {
                     mine?.enrolled == true -> {
+                        entries(snapshot.devices.map { it.id })
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.vault_items), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             TextButton(onClick = onAdd, enabled = !busy) { Text(stringResource(R.string.vault_add)) }

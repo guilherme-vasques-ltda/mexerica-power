@@ -38,6 +38,8 @@ const REFUSED = {
     'Your private notes key is on another of your devices. Open the notes there and add this device.',
   changed: 'Your private notes keyring changed in a way this computer cannot trust.',
   unverified: 'Compare your private notes key code with another of your devices first.',
+  restarted:
+    'Your private notes started over on another of your devices. Compare its key code here first.',
 } as const
 
 /** The keyring this device trusts, made here when there is none yet; null to read again. */

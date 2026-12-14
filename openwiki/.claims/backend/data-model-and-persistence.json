@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ddab04389a98d65a8cd95523521b0d7da72ca932deec7fae0575a9e0ce395a78",
+  "pageVersion": "sha256:d85f8c859758b62da83b3adba8c66e346a4d21ab7e2c0e08120b73047bb8127c",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -235,6 +235,34 @@
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
           "version": "repo-file-v1:sha256:4f1c008cf93c1c021ceda1def57254c3f6ba9a1f02b04c7a5d61a180752256a7"
+        }
+      ]
+    },
+    {
+      "id": "claim_e87085a468c20af86b2aa2d4667eba2b",
+      "statement": "Android Vault displays typed entries alongside the legacy interface.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
+          "version": "repo-file-v1:sha256:ebb416d81475944307c8b3103b0ea148dbf10d99d11f45e07b0ca8b7eba46d61"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
+          "version": "repo-file-v1:sha256:3d0c8362e2eaad8734c6696313a30c1390da36805a0ed680a72f2a940264e3ab"
+        }
+      ]
+    },
+    {
+      "id": "claim_0e914f6986212c1d60c004555afa9039",
+      "statement": "The iOS Vault also presents typed entries on supported servers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
+          "version": "repo-file-v1:sha256:416eeebc71e1510abe73f9b302c30d3a2d32782920e60f60caa4037c8eba039f"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
+          "version": "repo-file-v1:sha256:9bd9b93ed2ce33fa0b52839a6553413a500efdf55090ce7cf6b048e776991c09"
         }
       ]
     }

@@ -751,6 +751,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
         },
         listOpen: () => Promise.resolve([]),
         markStale: () => Promise.resolve(),
+        listRules: () => Promise.resolve([]),
       },
       classify: (_s, candidate) => {
         classified.push(candidate.sessionId)
@@ -884,6 +885,7 @@ describe('BERGA autopilot gate, Redis fail-closed, authorship and live revalidat
       autopilotAssisted: 1,
       autopilotSchedule: 1,
       autopilotAuto: 1,
+      autopilotRules: 1,
     })
     expect((await app.request('/berga/autopilot/diagnose', post({ extra: true }))).status).toBe(400)
     expect((await app.request('/berga/autopilot/proposals/bad-id/dismiss', post({}))).status).toBe(

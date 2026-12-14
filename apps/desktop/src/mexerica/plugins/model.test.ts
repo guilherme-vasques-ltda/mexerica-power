@@ -97,6 +97,36 @@ test('IPC creates only scoped POST paths and strips unrecognized fields', () => 
     { kind: 'list' },
   )
 })
+test('IPC carries the captain chat as text, one page direction and the send key only', () => {
+  assert.deepEqual(
+    pluginRequest('team', {
+      kind: 'captainSend',
+      id: 'conn',
+      captain: 'captain_1',
+      text: 'Go on',
+      clientKey: 'key-0123456789abcdef',
+      files: ['/etc/passwd'],
+    } as unknown as PluginOp).body,
+    {
+      kind: 'captainSend',
+      id: 'conn',
+      captain: 'captain_1',
+      text: 'Go on',
+      clientKey: 'key-0123456789abcdef',
+    },
+  )
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'captainMessages', id: 'conn', captain: 'c', before: 'x1' }).body,
+    { kind: 'captainMessages', id: 'conn', captain: 'c', before: 'x1' },
+  )
+  for (const bad of [
+    { kind: 'captainMessages', id: 'conn', captain: 'c', before: 'a', after: 'b' },
+    { kind: 'captainSend', id: 'conn', captain: '../x', text: 'hi', clientKey: 'k' },
+    { kind: 'captainSend', id: 'conn', captain: 'c', text: 'x'.repeat(4001), clientKey: 'k' },
+    { kind: 'captainStop', id: 'conn', captain: 'c/../d' },
+  ])
+    assert.throws(() => pluginRequest('team', bad as unknown as PluginOp))
+})
 test('T3 pasted tokens never cross to the server; OAuth owns the token', () => {
   assert.equal(
     pluginRequest('team', {
@@ -216,6 +246,24 @@ test('the project view needs a server that announces it and a service that has i
   })
   assert.throws(() =>
     pluginRequest('team', { kind: 'overview', id: 'dest', bots: ['bad id!'] } as PluginOp),
+  )
+})
+
+test('the person’s own reads and the project link cross IPC with checked ids only', () => {
+  assert.deepEqual(pluginRequest('team', { kind: 'projectOverview', id: 'dest' }).body, {
+    kind: 'projectOverview',
+    id: 'dest',
+  })
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'projectThread', id: 'dest', thread: 'thread_1' }).body,
+    { kind: 'projectThread', id: 'dest', thread: 'thread_1' },
+  )
+  assert.deepEqual(
+    pluginRequest('team', { kind: 'linkProject', id: 'dest', projectId: null }).body,
+    { kind: 'linkProject', id: 'dest', projectId: null },
+  )
+  assert.throws(() =>
+    pluginRequest('team', { kind: 'projectThread', id: 'dest', thread: '../x' } as PluginOp),
   )
 })
 
