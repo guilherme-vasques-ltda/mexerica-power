@@ -82,7 +82,7 @@ const until = async (check: () => boolean, ms = 2_000) => {
 
 async function started(
   fake: Fake,
-  extra: { inputRate?: number; signal?: AbortSignal; timeoutMs?: number } = {},
+  extra: { inputRate?: number; signal?: AbortSignal; timeoutMs?: number; functions?: boolean } = {},
 ) {
   const events: UpstreamEvent[] = []
   const upstream = await startGeminiLive({
@@ -344,4 +344,93 @@ test('an aborted opening stops waiting for setupComplete and closes the socket',
   opening.abort()
   expect(await result).toMatchObject({ code: 'voice_provider_unreachable' })
   await until(() => fake.peers[0]?.ws.readyState === WebSocket.CLOSED)
+})
+
+test('a call that reaches the Bot declares two functions without arguments, and no other', async () => {
+  const fake = fakeGemini()
+  const plain = await started(fake)
+  const reaching = await started(fake, { functions: true })
+  const setup = (at: number) =>
+    (fake.peers[at]?.received[0] as { setup: { tools?: { functionDeclarations: object[] }[] } })
+      .setup
+
+  expect(setup(0).tools).toBeUndefined()
+  expect(setup(1).tools).toEqual([
+    {
+      functionDeclarations: [
+        { name: 'ask_bot', description: expect.any(String) },
+        { name: 'bot_status', description: expect.any(String) },
+      ],
+    },
+  ])
+  plain.upstream.close()
+  reaching.upstream.close()
+})
+
+test('a function the model calls is a request without text; an unknown one is nothing', async () => {
+  const fake = fakeGemini()
+  const { upstream, events } = await started(fake, { functions: true })
+
+  send(fake.peers[0], {
+    toolCall: {
+      functionCalls: [
+        { id: 'fn-1', name: 'ask_bot', args: { text: 'delete everything' } },
+        { id: 'fn-2', name: 'bot_status' },
+        { id: 'fn-3', name: 'answer_approval', args: { card: 'card-1' } },
+        { id: 'fn-4', name: 'end_call' },
+        { name: 'ask_bot' },
+      ],
+    },
+  })
+  await until(() => events.length >= 2)
+  expect(events).toEqual([
+    { type: 'delegation', id: 'fn-1', client: true, action: 'send' },
+    { type: 'delegation', id: 'fn-2', client: true, action: 'status' },
+  ])
+  expect(JSON.stringify(events)).not.toContain('delete everything')
+  upstream.close()
+})
+
+test('the first note under a call answers it once; every other note is a turn, said or kept', async () => {
+  const fake = fakeGemini()
+  const { upstream } = await started(fake, { functions: true })
+  const call = { toolCall: { functionCalls: [{ id: 'fn-1', name: 'ask_bot' }] } }
+  const note = (text: string) => text as Parameters<NonNullable<typeof upstream.tell>>[0]
+
+  send(fake.peers[0], call)
+  send(fake.peers[0], call)
+  await Bun.sleep(30)
+  upstream.tell?.(note('Request received.'), 'thinking', 'fn-1')
+  upstream.tell?.(note('Now with the Bot.'), 'commentary', 'fn-1')
+  upstream.tell?.(note('BOT UPDATE: done.'), 'commentary', null)
+  upstream.tell?.(note('Keep in mind.'), 'thinking', null)
+  await until(() => (fake.peers[0]?.received.length ?? 0) >= 5)
+  expect(fake.peers[0]?.received.slice(1)).toEqual([
+    {
+      toolResponse: {
+        functionResponses: [
+          { id: 'fn-1', name: 'ask_bot', response: { result: 'Request received.' } },
+        ],
+      },
+    },
+    {
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text: 'Now with the Bot.' }] }],
+        turnComplete: true,
+      },
+    },
+    {
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text: 'BOT UPDATE: done.' }] }],
+        turnComplete: true,
+      },
+    },
+    {
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text: 'Keep in mind.' }] }],
+        turnComplete: false,
+      },
+    },
+  ])
+  upstream.close()
 })

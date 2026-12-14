@@ -116,7 +116,7 @@ async fn authorized(api: &Api, request: &Request, access: &Access) -> Result<()>
 
 fn response(found: &Value, device: vault::Device, access: Option<&Access>) -> Result<Value> {
     let ciphertext = found["item"]["ciphertext"].as_str().context("missing ciphertext")?;
-    let revision = format!("{:x}", Sha256::digest(ciphertext.as_bytes()));
+    let revision = super::hex(&Sha256::digest(ciphertext.as_bytes()));
     if let Some(turn) = access {
         ensure!(turn.revision == revision, "changed connection");
     }

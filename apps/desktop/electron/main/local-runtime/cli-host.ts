@@ -28,6 +28,7 @@ import { startVps } from '../mexerica/engine/vps.ts'
 import { LOCAL_AGENT_PROVIDERS, probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
 import { prepareAgentHome } from './agent-home.ts'
+import { npmAgentUpdate } from './agent-update-request.ts'
 import { withE2eStagedUpdate } from './app-update-request.ts'
 import { localFileConnectors } from './attachment-stream.ts'
 import { cliAutoUpdate } from './cli-auto-update.ts'
@@ -125,7 +126,6 @@ delete process.env.NUPHOS_SESSION_TOKEN
 const currentToken = cliSession(launchToken, apiUrl)
 
 setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with the session.
-
 // e2e stands a fake Mac screen host in here (scripts/e2e/fake-mac-screen-host.mjs), on any computer.
 const e2eMacScreenHost = process.env.NUPHOS_E2E_MAC_SCREEN_HOST
 // A Linux computer with Xvnc, XFCE and open-computer-use gives its sessions one desktop (see desktop-session.mjs).
@@ -200,7 +200,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   probeModels: bundledModelProbe(bundle),
   createTunnel: withE2eStagedUpdate(stop, (runtime, runtimeStatus, onChange, runtimeInstances) => {
     const storage = botStorageHost(runtimeStatus)
-    const [autoStatus, autoInstances] = autoUpdate.wrap(storage.status, runtimeInstances)
+    const [agentStatus, agentInstances] = agentUpdates.wrap(storage.status, runtimeInstances)
+    const [autoStatus, autoInstances] = autoUpdate.wrap(agentStatus, agentInstances)
     const guarded = memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances)
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
@@ -266,7 +267,6 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
 }
 // The operator's own model provider, from this process's environment (host-provider.ts).
 const controller = new LocalRuntimeController(withHostProvider(process.env, deps))
-
 const sendStatus = () => tunnel?.sendStatus()
 
 // A desktop appearing or going changes the status; the pool directory says when.
@@ -278,8 +278,14 @@ const macScreen = enableMacScreen(
   e2eMacScreenHost ? 'darwin' : process.platform,
 )
 const macScreenHost = cliMacScreenHost(bundleRoot, () => owner)
-// Keeps this computer's Nuphos current when idle, as the Desktop does (cli-auto-update.ts).
+// Keeps this computer's Nuphos current when idle (cli-auto-update.ts) and an agent CLI on request.
 const autoUpdate = cliAutoUpdate(apiUrl, sendStatus, isolatedWorker ? {} : process.env)
+const agentUpdates = npmAgentUpdate(
+  !isolatedWorker && deps.ownsMachine,
+  deps.userEnv,
+  controller,
+  sendStatus,
+)
 const memoryGuard = hostMemoryProtection(() => dataDir, sendStatus, {
   ownsMachine: ownsMachine(deviceCredential),
   log,

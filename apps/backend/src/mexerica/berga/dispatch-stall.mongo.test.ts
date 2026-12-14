@@ -3,7 +3,6 @@
 // TEST_REDIS_URL, or the local one that CI and docker compose start.
 import { Queue, Worker } from 'bullmq'
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import Redis from 'ioredis'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -151,15 +150,7 @@ const dispatch = (turnKey: string) =>
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real queue', () => {
   let queue: Queue
   const workers: Worker[] = []
-  const clients: Redis[] = []
-
-  const client = () => {
-    const connection = new Redis(redisUrl, { maxRetriesPerRequest: null })
-
-    clients.push(connection)
-
-    return connection
-  }
+  const connection = { url: redisUrl, maxRetriesPerRequest: null }
   // The two jobs the server's scheduler worker runs for BERGA, on two replicas at once.
   const work = () =>
     new Worker(
@@ -171,7 +162,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
           await recoverBergaDispatch()
         }
       },
-      { connection: client(), prefix, concurrency: 3 },
+      { connection, prefix, concurrency: 3 },
     )
 
   /** Waits until the queue holds no job that is waiting, running or delayed. */
@@ -202,7 +193,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     registerBerga()
     await connectDb()
     await setupBergaDispatch()
-    queue = new Queue('berga-stall', { connection: client(), prefix })
+    queue = new Queue('berga-stall', { connection, prefix })
     taskQueue = queue
     workers.push(work(), work())
     await Promise.all(workers.map((worker) => worker.waitUntilReady()))
@@ -212,7 +203,6 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA stalled step, on a real qu
     await Promise.all(workers.map((worker) => worker.close()))
     await queue.obliterate({ force: true })
     await queue.close()
-    for (const connection of clients) connection.disconnect()
     for (const name of ['agent_conversations', 'agent_task_reports'])
       await db().collection(name).deleteMany({ userId: USER })
     await bergaRequests().deleteMany({ userId: USER })

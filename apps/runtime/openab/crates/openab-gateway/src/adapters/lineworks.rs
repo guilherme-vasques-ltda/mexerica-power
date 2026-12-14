@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! LINE WORKS bot adapter.
 //!
 //! Webhook-only platform: LINE WORKS POSTs one event object per request to the
@@ -463,7 +464,7 @@ struct LineWorksContent {
 /// Verify `X-WORKS-Signature`: Base64(HMAC-SHA256(raw body, Bot Secret)).
 fn verify_signature(bot_secret: &str, body: &[u8], signature: &str) -> bool {
     use base64::Engine;
-    use hmac::{Hmac, Mac};
+    use hmac::{Hmac, KeyInit, Mac};
     use sha2::Sha256;
     use subtle::ConstantTimeEq;
 
@@ -1150,7 +1151,7 @@ mod tests {
 
     fn sign(secret: &str, body: &[u8]) -> String {
         use base64::Engine;
-        use hmac::{Hmac, Mac};
+        use hmac::{Hmac, KeyInit, Mac};
         use sha2::Sha256;
         let mut mac = Hmac::<Sha256>::new_from_slice(secret.as_bytes()).unwrap();
         mac.update(body);
@@ -1308,6 +1309,15 @@ mod tests {
         assert!(!verify_signature("wrong_secret", body, &good));
         // Signature over different body must not verify.
         assert!(!verify_signature("secret_x", b"other body", &good));
+    }
+
+    /// Base64(HMAC-SHA256(body, secret)), computed outside this crate.
+    #[test]
+    fn signature_matches_a_known_hmac() {
+        let body = br#"{"destination":"U1","events":[]}"#;
+        let expected = "fmce9N04fdSfNsj+lpuWVCS6LeXmVTPRkI+AviUeBL8=";
+        assert_eq!(sign("line-channel-secret", body), expected);
+        assert!(verify_signature("line-channel-secret", body, expected));
     }
 
     // --- Event mapping ---

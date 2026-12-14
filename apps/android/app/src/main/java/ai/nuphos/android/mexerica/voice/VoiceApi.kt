@@ -157,6 +157,20 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         GeminiTermsState.parse(send("PUT", "relay/gemini-terms", buildJsonObject { put("version", version) }.toString(), expect = 200))
             ?: throw IOException("unexpected terms answer")
 
+    /** Whether this person lets Gemini calls reach their Bot; throws on a server without the choice. */
+    suspend fun geminiBot(): GeminiBotChoice =
+        GeminiBotChoice.parse(send("GET", "relay/gemini-bot", expect = 200)) ?: throw IOException("unexpected Gemini Bot answer")
+
+    /**
+     * Keeps a plain yes or no for the version whose text this app shows; another version is never
+     * sent. One that changed on the server answers `voice_gemini_bot_changed`.
+     */
+    suspend fun chooseGeminiBot(version: Int, allowed: Boolean): GeminiBotChoice {
+        if (!GeminiBot.known(version)) throw Refused("voice_relay_upgrade")
+        val body = buildJsonObject { put("version", version); put("allowed", allowed) }.toString()
+        return GeminiBotChoice.parse(send("PUT", "relay/gemini-bot", body, expect = 200)) ?: throw IOException("unexpected Gemini Bot answer")
+    }
+
     /** The person's live models and the voices a call may use, read with their own key. */
     suspend fun liveOptions(provider: String): LiveCallOptions =
         LiveCallOptions.parse(send("GET", "realtime/${liveProvider(provider)}/options")) ?: throw IOException("unexpected live options answer")
