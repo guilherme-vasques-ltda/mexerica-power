@@ -5,6 +5,7 @@ import { withTransaction } from '@/lib/db'
 
 import type { PendingAnswer } from './chat-connect-publisher'
 import type { WaitingAnswer } from '@/lib/agent/waiting-answers'
+import type { ClientSession } from 'mongodb'
 
 /**
  * Closes a Mexerica Plugins card and, for a team MCP server, adds it to the selection of each Bot
@@ -21,6 +22,7 @@ export async function concludeChatConnect(args: {
   userId: string
   teamId: string
   pending: (selected: string[]) => PendingAnswer
+  bindDevice?: (session: ClientSession) => Promise<void>
 }): Promise<string[] | null> {
   let selected: string[] | null = null
   const now = new Date()
@@ -58,6 +60,10 @@ export async function concludeChatConnect(args: {
       )
 
       if (updated) done.push(botId)
+    }
+    if (args.bindDevice) {
+      if (done.length !== 1 || done[0] !== args.sessionId) throw new Error('MCP selection changed')
+      await args.bindDevice(session)
     }
     const entry: WaitingAnswer = {
       requestId: args.requestId,

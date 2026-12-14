@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/ios/UITests/BergaRowUITests.swift
   - id: openwiki-source-39b423f24079baab8de5f501
     resource: repo://apps/ios/nuphos-ios/Mexerica/Berga/MexericaBergaViews.swift
+  - id: openwiki-source-99935eee399715137349f749
+    resource: repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnect.swift
+  - id: openwiki-source-659f077b0a0a447325067eb2
+    resource: repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnectCard.swift
   - id: openwiki-source-7738677d2179426bbb6a3d01
     resource: repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift
   - id: openwiki-source-58093c6e880ba79d16780652
@@ -49,6 +53,8 @@ sources:
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
   - id: openwiki-source-2d950ae9dde3d0e9225a3704
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
+  - id: openwiki-source-35f617ba1a543535833438af
+    resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -127,6 +133,13 @@ token and is on the built-in backend sends a curated set of PostHog events
 Desktop. Builds without a token, Debug builds, signed-out sessions and other
 endpoints capture nothing, and no prompts, message text, attachment data, tokens
 or backend URLs are recorded.
+
+## MCP connection card
+
+The connection card checks the server name, reserved namespaces, endpoint
+and optional headers before saving. Empty rows are ignored; duplicate header
+names and incomplete rows block submission. The card shows a localized
+explanation. See [team server rules](../backend/mcp-server.md#team-mcp-servers).
 
 ## Berga in the Bots list
 
