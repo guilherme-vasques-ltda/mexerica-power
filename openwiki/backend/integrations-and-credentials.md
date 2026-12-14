@@ -29,6 +29,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/audience.mongo.test.ts
   - id: openwiki-source-8dc5efd6c7640c72302422cc
     resource: repo://apps/backend/src/mexerica/plugins/audience.ts
+  - id: openwiki-source-9e7321828b82f25b63beb844
+    resource: repo://apps/backend/src/mexerica/plugins/captain-chat.test.ts
+  - id: openwiki-source-ab740c04d2addf67a1b83d6f
+    resource: repo://apps/backend/src/mexerica/plugins/captain-chat.ts
   - id: openwiki-source-6dffe470236a2f767544cb6e
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-56a7bc552b4733125090a028
@@ -43,6 +47,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
   - id: openwiki-source-6f62176a4e9f01d083fb9d31
     resource: repo://apps/backend/src/mexerica/plugins/project-link.ts
+  - id: openwiki-source-f981f4a942e25de80c6f64a4
+    resource: repo://apps/backend/src/mexerica/plugins/rest-capy-captains.ts
   - id: openwiki-source-64d39b7663559559d3449feb
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-overview.ts
   - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
@@ -310,6 +316,14 @@ context and highlight links outside GitHub. Read markers for the turn and its
 conversations expire after seven days. Until the owner writes again, a later
 runtime-initiated turn in a marked conversation also requires
 [confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
+
+### Captain conversations
+
+The Projects area must be enabled. Side chat uses the person's own linked
+Capy connection, not a Bot grant. Only active Captains belonging to that
+project can be read or contacted. History pages follow the service's cursors;
+the initial search for the newest messages is bounded. Each send carries
+a message-specific key so a retry does not submit the same instruction twice.
 
 ### Keeping plugin Bots private
 
