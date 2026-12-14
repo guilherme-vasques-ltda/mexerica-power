@@ -130,7 +130,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
-          "version": "repo-file-v1:sha256:c42ceb13759a5ce7b46df93e6db89ee2076bd7f1edcf77634db52d97c85459f6"
+          "version": "repo-file-v1:sha256:1b2aa223cfccfb9cd0af7335836496fcc4554892ef1188e1cbbc5315c20ae5bf"
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
