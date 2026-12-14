@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
+import { overviewQueues } from './agent-queues'
 import { berga } from './hooks'
 
 import type {
@@ -156,6 +157,7 @@ async function overview({ scope }: Input) {
 
   return {
     bots,
+    queues: await overviewQueues(scope, bots),
     requests: requests.slice(0, 12),
     recent: page.items.slice(0, 16).map(({ sessionId, title, status, botName, updatedAt }) => ({
       sessionId,

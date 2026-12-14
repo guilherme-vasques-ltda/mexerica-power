@@ -33,6 +33,7 @@ export async function clearConversationPreviewTurn(
         'claudeCodePreviewContext.activeTurnKey': '',
         'claudeCodePreviewContext.activeTurnOrigin': '',
         'claudeCodePreviewContext.engineWorkspaceNonce': '',
+        'claudeCodePreviewContext.activeTurnHuman': '',
         'claudeCodePreviewContext.notebookSource': '',
         'claudeCodePreviewContext.pluginWake': '',
         'claudeCodePreviewContext.activeScheduledTriggerId': '',
