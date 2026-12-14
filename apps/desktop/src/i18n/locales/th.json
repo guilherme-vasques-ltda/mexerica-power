@@ -5858,6 +5858,7 @@
   "Selected credential does not have permission": "ข้อมูลรับรองที่เลือกไม่มีสิทธิ์",
   "Selected for the next reply.": "เลือกไว้สำหรับการตอบกลับครั้งถัดไป",
   "Selected repositories": "รีโพสิทอรีที่เลือก",
+  "Selection saved. Access to the MCP server has not been verified yet.": "บันทึกตัวเลือกแล้ว ยังไม่ได้ตรวจสอบการเข้าถึงเซิร์ฟเวอร์ MCP",
   "Selection, revision and API metadata": "การเลือก รีวิชัน และเมทาดาทา API",
   "Selector": "Selector",
   "Self-hosted": "โฮสต์เอง",
