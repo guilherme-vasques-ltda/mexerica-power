@@ -22,19 +22,29 @@ fn trust_file(user: &str) -> Result<std::path::PathBuf> {
     config::checked_path(&config::session_path().with_file_name(format!("vault-trust-{user}.json")))
 }
 
-/// Fingerprints the person compared on this device.
-pub(crate) fn trusted(user: &str) -> Result<HashSet<String>> {
-    let Ok(text) = std::fs::read_to_string(trust_file(user)?) else { return Ok(HashSet::new()) };
-    let saved: Value = serde_json::from_str(&text).unwrap_or_default();
-    Ok(saved["trusted"].as_array().into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect())
+/// What this device keeps: the fingerprints compared here, and per device the ones compared for it.
+fn load(user: &str) -> Result<Value> {
+    let Ok(text) = std::fs::read_to_string(trust_file(user)?) else { return Ok(json!({})) };
+    Ok(serde_json::from_str(&text).unwrap_or_else(|_| json!({})))
 }
 
-pub(crate) fn trust(user: &str, print: &str) -> Result<()> {
-    let mut prints: Vec<String> = trusted(user)?.into_iter().collect();
-    if !prints.iter().any(|p| p == print) {
-        prints.push(print.to_string());
-    }
-    save(user, prints)
+fn strings(value: &Value) -> Vec<String> {
+    value.as_array().into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect()
+}
+
+/// Fingerprints the person compared on this device.
+pub(crate) fn trusted(user: &str) -> Result<HashSet<String>> {
+    Ok(strings(&load(user)?["trusted"]).into_iter().collect())
+}
+
+pub(crate) fn trust(user: &str, print: &str, device_id: &str) -> Result<()> {
+    let mut saved = load(user)?;
+    let mut prints = strings(&saved["trusted"]);
+    prints.push(print.to_string());
+    let mut compared = strings(&saved["bound"][device_id]);
+    compared.push(print.to_string());
+    saved["bound"][device_id] = json!(compared);
+    save(user, saved, prints)
 }
 
 /// The fingerprint `vault devices` shows: this device's from the key it holds, never from the list
@@ -51,16 +61,24 @@ pub(crate) fn shown_print(device: &Value, own: Option<&Device>) -> Result<String
 /// Removing a device here takes back the trust in its key: listed again later, it is not trusted
 /// until compared again. A device that is offline stays listed and keeps its trust.
 pub(crate) fn untrust(user: &str, wanted: &str, devices: &[Value]) -> Result<()> {
-    let Some(device) = devices.iter().find(|d| d["id"].as_str() == Some(wanted)) else { return Ok(()) };
-    let Ok(public) = public_key_of(device) else { return Ok(()) };
-    let print = fingerprint(&public.to_bytes());
-    let prints: Vec<String> = trusted(user)?.into_iter().filter(|p| *p != print).collect();
-    save(user, prints)
+    let mut saved = load(user)?;
+    let mut gone: HashSet<String> = strings(&saved["bound"][wanted]).into_iter().collect();
+    if let Some(public) = devices.iter().find(|d| d["id"].as_str() == Some(wanted)).and_then(|d| public_key_of(d).ok())
+    {
+        gone.insert(fingerprint(&public.to_bytes()));
+    }
+    if let Some(bound) = saved["bound"].as_object_mut() {
+        bound.remove(wanted);
+    }
+    let prints = strings(&saved["trusted"]).into_iter().filter(|p| !gone.contains(p)).collect();
+    save(user, saved, prints)
 }
 
-fn save(user: &str, mut prints: Vec<String>) -> Result<()> {
+fn save(user: &str, mut saved: Value, mut prints: Vec<String>) -> Result<()> {
     prints.sort();
-    config::write_private(&trust_file(user)?, json!({ "trusted": prints }).to_string().as_bytes())
+    prints.dedup();
+    saved["trusted"] = json!(prints);
+    config::write_private(&trust_file(user)?, saved.to_string().as_bytes())
 }
 
 /// Splits `listed` into the devices a new key may be wrapped for and the ones left out. A list
@@ -113,7 +131,7 @@ pub async fn confirm(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
             bail!("not confirmed");
         }
     }
-    trust(&ctx.me_id, &print)?;
+    trust(&ctx.me_id, &print, wanted)?;
     if !ctx.json {
         println!("Confirmed {}. Items you save here from now on go to it too.", clean(wanted));
     }
@@ -185,13 +203,24 @@ mod tests {
         let (offline, _) = listed("tablet");
         let own = Device { id: "laptop".into(), key };
         let print = |d: &Value| fingerprint(&public_key_of(d).unwrap().to_bytes());
-        trust(&user, &print(&phone)).unwrap();
-        trust(&user, &print(&offline)).unwrap();
+        trust(&user, &print(&phone), "phone").unwrap();
+        trust(&user, &print(&offline), "tablet").unwrap();
         untrust(&user, "phone", &[laptop.clone(), phone.clone(), offline.clone()]).unwrap();
         // Listed again, same key: not trusted until compared again. The tablet was never removed.
         let (to, left) = split(vec![&laptop, &phone, &offline], &own, &trusted(&user).unwrap()).unwrap();
         let ids = |v: &Vec<&Value>| v.iter().map(|d| d["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
         assert_eq!((ids(&to), ids(&left)), (vec!["laptop".to_string(), "tablet".into()], vec!["phone".to_string()]));
+        let _ = std::fs::remove_file(trust_file(&user).unwrap());
+    }
+
+    #[test]
+    fn a_removal_drops_the_key_compared_here_even_when_the_list_shows_another() {
+        let user = format!("trust-bound-test-{}", std::process::id());
+        let (phone, _) = listed("phone");
+        let (swapped, _) = listed("phone");
+        trust(&user, &fingerprint(&public_key_of(&phone).unwrap().to_bytes()), "phone").unwrap();
+        untrust(&user, "phone", &[swapped]).unwrap();
+        assert!(trusted(&user).unwrap().is_empty());
         let _ = std::fs::remove_file(trust_file(&user).unwrap());
     }
 

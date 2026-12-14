@@ -5234,6 +5234,7 @@
   "Remove icon": "アイコンを削除",
   "Remove image": "画像を削除",
   "Remove image {name}": "画像 {name} を削除",
+  "Remove it on your other devices too: each one stops trusting it only when it is removed there.": "ほかのデバイスでも削除してください。各デバイスは、そこで削除されたときにだけ信頼しなくなります。",
   "Remove key": "キーを削除",
   "Remove label filter": "ラベルフィルターを削除",
   "Remove last step": "Remove last step",

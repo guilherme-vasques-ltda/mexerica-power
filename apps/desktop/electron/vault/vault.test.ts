@@ -352,3 +352,17 @@ test('removing a device here drops its trust: listed again, it waits for a new c
   // The laptop, offline or not, is still listed and still trusted: only a removal drops trust.
   assert.deepEqual(await confirmedDeviceIds(), [mine, laptop.device.id])
 })
+
+test('a removal drops the key compared here, even when the list shows another one then', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('pending')
+  const real = phone.device.publicKey
+
+  await vault.approve(phone.device.id, fingerprint(Buffer.from(real, 'base64')))
+  phone.device.publicKey = generateDeviceKey().publicKey.toString('base64')
+  await vault.removeDevice(phone.device.id)
+  phone.device.publicKey = real
+  backend.devices.push(phone.device)
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  assert.deepEqual(holders('token'), [mine])
+})
