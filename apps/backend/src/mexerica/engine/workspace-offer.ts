@@ -30,6 +30,7 @@ export function workspaceOffer(scope: Scope, version: 1 | 2 = 1) {
   )
     throw new Error('Invalid workspace scope')
   const tools = ['read', 'ls', 'find', 'grep']
+
   if (version === 2) tools.push('edit', 'write')
   const input = JSON.stringify([version, userId, teamId, sessionId, turn, runtime, folder, tools])
 
