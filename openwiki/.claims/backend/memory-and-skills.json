@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1417ad90322d54932f7e7284fe8716c5ec6ace7d7ee19ac30e58fb7f47a6e04f",
+  "pageVersion": "sha256:2ae0249c47eb300d1d271373b0c693d87e27efa171532662e1e1c0d43c3196b5",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -238,7 +238,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
-          "version": "repo-file-v1:sha256:1553f109a81f58443d8e86434060cabffd063c07f257b34f50c4b493beb4e742"
+          "version": "repo-file-v1:sha256:e1a0c2fd637ac2be16276b57b926a49a6c3ca4b2a38df487cde97f23871c492b"
         }
       ]
     },
@@ -280,7 +280,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
-          "version": "repo-file-v1:sha256:65dc6b3899de9d8a66d612046a6db9bb71d415b2f55e5356b6c14ecad41b3b23"
+          "version": "repo-file-v1:sha256:d858a21ae9c5a72ba8ce788c824f2c38dc0b4a1937b55bb85ad8d49213fc5df9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",

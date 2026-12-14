@@ -223,6 +223,8 @@ It starts in list view and remembers the chosen view. Cards show status,
 who is doing the work and one action. On the board, dragging between group
 columns changes only the grouping. Status columns put waiting work first
 and do not support dragging.
+See [Project task actions](../desktop/agent-chat-ui.md#project-task-actions)
+for instructions, stopping work and following up on linked tasks.
 
 The backend returns only work the person can still file in that project.
 It checks the project of a linked Capy conversation. Losing project access
