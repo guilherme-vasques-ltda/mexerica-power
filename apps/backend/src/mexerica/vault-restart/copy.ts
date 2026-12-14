@@ -1,11 +1,9 @@
 // What starting the Vault again says, in every language the apps ship (MEP-539): the mail to the
 // account and the page the browser shows after a provider confirms who it is. A first Vault set up
 // with a confirmation (an account with nothing before) never speaks of items that do not come back.
-import {
-  languageFromAcceptLanguage,
-  normalizeLanguage,
-  type SupportedLanguage,
-} from '@/mexerica/error-copy'
+import { languageFromAcceptLanguage, normalizeLanguage } from '@/mexerica/error-copy'
+
+import type { SupportedLanguage } from '@/mexerica/error-copy'
 
 type Copy = {
   restartedSubject: string

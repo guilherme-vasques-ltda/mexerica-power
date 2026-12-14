@@ -836,8 +836,8 @@ test.skipIf(!on)(
 )
 
 test('every shipped language has the restart copy, and the browser page follows the browser', () => {
-  expect(RESTART_COPY_LANGUAGES.sort((a, b) => a.localeCompare(b))).toEqual(
-    [...SUPPORTED_LANGUAGES].sort((a, b) => a.localeCompare(b)),
+  expect(RESTART_COPY_LANGUAGES.toSorted((a, b) => a.localeCompare(b))).toEqual(
+    SUPPORTED_LANGUAGES.toSorted((a, b) => a.localeCompare(b)),
   )
   expect(confirmedPage('ja-JP,ja;q=0.9').language).toBe('ja')
   expect(confirmedPage('xx').language).toBe('en')
