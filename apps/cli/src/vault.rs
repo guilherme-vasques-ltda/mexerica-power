@@ -23,6 +23,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::Ctx;
 use crate::config;
+use crate::mexerica::vault_trust;
 use crate::render::clean;
 use crate::secret;
 
@@ -291,6 +292,7 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
         }
     }
     let approved = ctx.api.vault_approve_device(wanted).await?;
+    vault_trust::trust(&ctx.me_id, &print)?;
     if ctx.json {
         ctx.print_json(&approved);
     } else {
@@ -345,9 +347,17 @@ pub async fn set(ctx: &Ctx, name: &str) -> Result<()> {
     let devices = ctx.api.vault_devices().await?;
     let listed = ctx.api.vault_items().await?;
     let existing = listed.iter().find(|i| i["name"].as_str() == Some(name));
+    let trusted = vault_trust::trusted(&ctx.me_id)?;
+    let (to, left) = vault_trust::split(recipients(&devices, existing, &device.id), &device, &trusted)?;
     let mut keys = Vec::new();
-    for d in recipients(&devices, existing, &device.id) {
+    for d in to {
         keys.push(json!({ "deviceId": d["id"], "wrapped": wrap(&item_key, name, &public_key_of(d)?)? }));
+    }
+    for d in left {
+        eprintln!(
+            "Not saved for {0}: check its fingerprint with `mexerica vault confirm {0}`, then save again.",
+            clean(d["id"].as_str().unwrap_or_default())
+        );
     }
     let ciphertext = seal(&item_key, name, &value)?;
     let seen = existing.and_then(|i| i["updatedAt"].as_str());

@@ -14,6 +14,7 @@ import { credentialServices } from '../../../../brand/credential-services.ts'
 import { signedIn } from '../account-request.ts'
 import { forgetKeptKeyrings } from '../mexerica/project-notes/key-cache.ts'
 import { keptByApp } from '../mexerica/project-notes/reserved.ts'
+import { keysFor, printOf, trustPrint } from '../mexerica/vault-trust.ts'
 import { call } from '../atlas/client.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { keychainFor, secureStorageEnabled } from '../auth/token-store.ts'
@@ -135,13 +136,12 @@ export function itemKey(name: string, found: Item, mine: { deviceId: string; pri
   return unwrap(wrapped.wrapped, name, mine.privateKey)
 }
 
-/** Wraps `key` for each of `deviceIds` that is enrolled, reusing the wraps `kept` has. */
+/** Wraps `key` for each of `deviceIds` that is enrolled, reusing the wraps `kept` has (MEP-658). */
 async function wrapFor(name: string, key: () => Buffer, deviceIds: string[], kept: Item['keys']) {
   const fresh = (d: RemoteDevice) => wrap(key(), name, Buffer.from(d.publicKey, 'base64'))
+  const own = await loadDevice()
 
-  return (await devices())
-    .filter((d) => d.state === 'enrolled' && deviceIds.includes(d.id))
-    .map((d) => kept.find((k) => k.deviceId === d.id) ?? { deviceId: d.id, wrapped: fresh(d) })
+  return keysFor(await devices(), { deviceIds, kept, own, fresh, ref: `item:${name}` })
 }
 
 export async function status(): Promise<VaultStatus> {
@@ -237,6 +237,7 @@ export async function approve(deviceId: string, confirmed: string): Promise<void
   await call('POST', `/vault/devices/${encodeURIComponent(deviceId)}/approve`, undefined, {
     retry: false,
   })
+  await trustPrint(printOf(target.publicKey))
 }
 
 /** Items are not re-keyed: a removed device that kept a copy of a key can still open that copy. */
