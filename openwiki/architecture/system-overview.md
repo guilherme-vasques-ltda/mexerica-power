@@ -324,8 +324,11 @@ requests for active capacity and returns `no_slot` if none is available.
 
 Before enabling pause, verify compatibility across API replicas, queue
 consumers and recovery workers, including the unique parking index.
-Before rollback, block new pauses while keeping status and owner resume
-available. Wait for pending writes and verify that no paused requests remain
+Before rollback, set `requestPause` to `resume-only` on all API replicas.
+This maintenance mode still advertises version 1 but exposes controls only
+for paused or pausing requests. New pauses return 404 even from an outdated
+screen. Owners can resume explicitly; changing modes never resumes work.
+Wait for pending writes and verify that no paused requests remain
 immediately before the switch. Do not force a resume or cancellation to
 clear the queue. See the [deployment guide](../../deploy/mexerica/producao.md).
 

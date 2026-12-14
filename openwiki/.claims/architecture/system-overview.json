@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:558bb64bef324e917c4c286ef83392dfb7f4cb8286dd6a4b5df8d1f708023d9a",
+  "pageVersion": "sha256:c974de49e6a5c53d0348f926d535843ab9e8f49ed23a3217f9c7750f5d7a5251",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -370,7 +370,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-pause.ts",
-          "version": "repo-file-v1:sha256:21b907f4ed132ad3f0860f767ebd64f6ba5b0b6c1ad71b8a7b4c08b82c7c5073"
+          "version": "repo-file-v1:sha256:39783d27d410af6040029bd76fc267cb5e14faa01691c642bace630850d15835"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-claims.ts",
@@ -406,11 +406,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
-          "version": "repo-file-v1:sha256:84974a052858753216b2a4cb412635f9fa244ebff9a810207f47113a728a7f88"
+          "version": "repo-file-v1:sha256:502cb7f7e7eeefa31c1326a46fa520faf64f105d637de24e58c4112940cb8739"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
-          "version": "repo-file-v1:sha256:21e2f0b728e0cfcf73b20309fa48fefaa4a6e676fd5dc607526c993ffcf49472"
+          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
@@ -427,8 +427,26 @@
       "statement": "Rollout requires compatible workers and the parking index. Before rollback, block new pauses and keep owner resume available until no paused requests remain.",
       "evidence": [
         {
-          "resource": "repo://deploy/mexerica/producao.md#L267-L293",
-          "version": "repo-lines-v1:sha256:f7582240f7a78d603328aeaf14385beaac05088a389d7476da7570eaa032da7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
+          "resource": "repo://deploy/mexerica/producao.md#L267-L309",
+          "version": "repo-lines-v1:sha256:69b426484df441486a935fc60aff3c1a634fecdc73dee5a638bbe2016eeac304:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1d1a78d173d6d2f5b327c220efef968f",
+      "statement": "Berga maintenance mode retains version 1 and owner resume for paused work, rejects new pauses and does not resume automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
+          "version": "repo-file-v1:sha256:502cb7f7e7eeefa31c1326a46fa520faf64f105d637de24e58c4112940cb8739"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:9891cc3a20c52cbd7be1b6e5bf34a646c63890fa330bfafe0b7cb608bc3aa550"
+        },
+        {
+          "resource": "repo://deploy/mexerica/producao.md#L274-L293",
+          "version": "repo-lines-v1:sha256:e73d09b78a0fb5cf14f2e4e9b5d897ee6475c6cd7888e582275cf18f649516d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZjRkNWI4YzA1YzYyNzgzMDQ1M2UyNTRiYTcxZDEzN2U3Zjk1ZWZjZDlmMDljMjZlYmJjOWFmNmRlNjgyYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MjYwODY5ZTdhOGUyYTc3MGEwM2IyZjVjYTYyMDg5OWZlNWI5ZTA0ZDMwMzhkNzJiY2E0ZDhlY2M0YzU3YmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhkMjk5OWVkZjMzOGMzOTkwNDgwMGQzZWJkODcxYmFiODMwZWUzMjg4MTdiYjI5Mzk0OTRiMjQxNDkwZjcyMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ODkxNWZiMjAxODNlOTE2ZDM2Njk0MWUyYzE1NTM4OGQ2NWVlMGYxMDg1NWZjMjI2YTJiM2NiNmYzMjg1ZGQifQ"
         }
       ]
     }
