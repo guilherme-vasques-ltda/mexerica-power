@@ -10,6 +10,7 @@ import {
 } from '../vault-entries/seal.ts'
 
 import { discovery, exchange, publicRequest, requireValue, validate } from './provider.ts'
+import { verifyListing } from './verify.ts'
 
 import type { Provider, Request } from './provider.ts'
 
@@ -26,10 +27,11 @@ export type Binding = {
   issuer: string
   scopes: string[]
 }
-export type DeviceGrant = Binding & { id: string }
+export type DeviceGrant = Binding & { id: string; fingerprint: string }
 export type Challenge = DeviceGrant & { executionId: string; nonce: string; deadline: number }
 export type SealedGrant = { revision: number; wrapped: string; body: string }
 type Secret = {
+  fingerprint: string
   owner: string
   clientId: string
   refresh: string
@@ -93,7 +95,7 @@ function read(grant: DeviceGrant, stored: SealedGrant, privateKey: Buffer) {
     try {
       const secret = JSON.parse(plain.toString('utf8')) as Secret
 
-      requireValue(secret.owner === identity(grant))
+      requireValue(secret.owner === identity(grant) && secret.fingerprint === grant.fingerprint)
 
       return secret
     } finally {
@@ -121,7 +123,7 @@ export function createDeviceLogin(deps: Dependencies) {
     binding: Binding,
     signal = new AbortController().signal,
   ): Promise<DeviceGrant> {
-    const grant = { ...structuredClone(binding), id: randomUUID() }
+    const grant = { ...structuredClone(binding), id: randomUUID(), fingerprint: '' }
     const lock = identity(grant)
 
     if (locks.has(lock)) throw new Error('MCP authorization already in progress')
@@ -152,7 +154,19 @@ export function createDeviceLogin(deps: Dependencies) {
       const { access, refresh, expiresAt } = validate(response, grant.scopes, issued)
 
       await current()
-      const secret = { owner: lock, clientId, provider, refresh, previous: [] }
+      grant.fingerprint = await verifyListing(send, grant.resource, access, async () => {
+        await current()
+        requireValue(expiresAt > Date.now())
+      })
+      await current()
+      const secret = {
+        owner: lock,
+        clientId,
+        provider,
+        refresh,
+        previous: [],
+        fingerprint: grant.fingerprint,
+      }
 
       requireValue(await deps.swap(undefined, seal(grant, secret, privateKey, 1), grant))
       active.set(grant.id, { access, expiresAt })

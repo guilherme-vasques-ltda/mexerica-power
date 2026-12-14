@@ -67,8 +67,20 @@ function fixture() {
       redirect.searchParams.set('code', 'fixture-code')
       assert.equal((await fetch(redirect)).status, 200)
     },
-    request: async (url) => {
+    request: async (url, body, _empty, auth) => {
       calls.push(url)
+      if (url === resource && body && !(body instanceof URLSearchParams)) {
+        const authorized = auth?.access === tokens.access_token
+
+        assert.ok(authorized)
+        if (body.method === 'initialize')
+          return { jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26' } }
+        if (body.method === 'notifications/initialized') return {}
+        if (body.method === 'tools/list')
+          return { jsonrpc: '2.0', id: 2, result: { tools: [{ name: 'list' }] } }
+        throw new Error('unexpected operation')
+      }
+      assert.equal(Boolean(auth), false)
       if (url === `${origin}/.well-known/oauth-protected-resource`)
         return {
           resource,
@@ -143,6 +155,7 @@ test('the device discovers the canonical resource, binds an ephemeral callback a
   )
   for (const change of [
     { serverId: 'other' },
+    { fingerprint: 'changed' },
     { resource: `${origin}/other` },
     { botId: 'other' },
     { sessionId: 'other' },

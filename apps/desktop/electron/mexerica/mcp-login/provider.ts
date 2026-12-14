@@ -11,6 +11,7 @@ export type Request = (
   url: string,
   body?: URLSearchParams | Record<string, unknown>,
   empty?: boolean,
+  mcp?: { resource: string; access: string; session?: string },
 ) => Promise<Record<string, unknown>>
 
 export function requireValue(condition: unknown): asserts condition {
@@ -53,9 +54,11 @@ export function publicAddress(address: string) {
   )
 }
 
-export const publicRequest: Request = async (raw, body, empty) => {
+export const publicRequest: Request = async (raw, body, empty, mcp) => {
   requireValue(MCP_DEVICE_LOGIN)
   const url = endpoint(raw)
+
+  if (mcp) requireValue(url.href === mcp.resource && body && !(body instanceof URLSearchParams))
   const signal = AbortSignal.timeout(8000)
   const addresses = await Promise.race([
     resolve4(url.hostname),
@@ -81,7 +84,12 @@ export const publicRequest: Request = async (raw, body, empty) => {
         method: body ? 'POST' : 'GET',
         headers: {
           Host: url.host,
-          Accept: 'application/json',
+          Accept: mcp ? 'application/json, text/event-stream' : 'application/json',
+          ...(mcp && {
+            Authorization: `Bearer ${mcp.access}`,
+            'MCP-Protocol-Version': '2025-03-26',
+          }),
+          ...(mcp?.session && { 'MCP-Session-Id': mcp.session }),
           ...(body && {
             'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json',
             'Content-Length': Buffer.byteLength(data),
@@ -89,11 +97,30 @@ export const publicRequest: Request = async (raw, body, empty) => {
         },
       },
       (response) => {
-        if (response.statusCode !== 200 && response.statusCode !== 201) {
+        if (
+          response.statusCode !== 200 &&
+          response.statusCode !== 201 &&
+          !(empty && response.statusCode === 202)
+        ) {
           response.destroy()
           fail()
 
           return
+        }
+        const session = response.headers['mcp-session-id']
+
+        if (mcp && session !== undefined) {
+          if (
+            typeof session !== 'string' ||
+            !/^[\x21-\x7e]{1,512}$/u.test(session) ||
+            (mcp.session && mcp.session !== session)
+          ) {
+            response.destroy()
+            fail()
+
+            return
+          }
+          mcp.session = session
         }
         let size = 0
         const chunks: Buffer[] = []
