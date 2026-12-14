@@ -20,10 +20,14 @@ function reattachDelays(): number[] {
 const TUNNEL_TIMER_BOUNDS = { min: 500, max: 60_000 }
 
 export function agentConfig() {
+  const environment = optional('NODE_ENV')
   // Set by deploy/compose, `bun run dev` and the e2e stack. Never applies to production backends.
-  const localStack = optional('NODE_ENV') !== 'production' && bool('MEXERICA_LOCAL_STACK', false)
+  const localStack = environment !== 'production' && bool('MEXERICA_LOCAL_STACK', false)
 
   return {
+    engineWorkspaceTest:
+      (environment === 'development' || environment === 'test') &&
+      bool('MEXERICA_ENGINE_WORKSPACE_TEST', false),
     // Track B SPI: memory backend id — must name a registered provider (boot
     // assertion in memory-slots/index.ts fails the deploy on a typo, never a
     // turn). External-residency ids are rejected as the global default (A1:

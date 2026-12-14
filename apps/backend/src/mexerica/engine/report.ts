@@ -12,6 +12,10 @@ export const engineCapabilities = {
   ...(config.box.isolatedImage ? { mexericaEngineBox: ISOLATED_BOX_MODE } : {}),
   mexericaEnginePlatforms: ['darwin', 'linux', 'win32'],
 }
+export const botEngineCapabilities = () => ({
+  ...engineCapabilities,
+  ...(config.agent.engineWorkspaceTest ? { mexericaEngineWorkspace: 2 as const } : {}),
+})
 export const enginePlatform = (platform: string | undefined) =>
   engineCapabilities.mexericaEnginePlatforms.some((name) => name === platform)
 export const ENGINE_INSTANCE = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u

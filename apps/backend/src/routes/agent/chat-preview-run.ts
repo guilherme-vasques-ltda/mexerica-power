@@ -42,6 +42,8 @@ export type PreviewChatTurnArgs = {
   humanTurn?: boolean
   /** An authenticated sign-in initiated this send. CLI or agent tokens do not qualify. */
   signedIn?: boolean
+  /** An app send whose response is not mirrored to an external thread. */
+  privateAppTurn?: boolean
   /** The open question this turn's message answers. */
   decisionReplyTo?: string
   messages: UIMessage[]

@@ -4,6 +4,8 @@ import { owner } from '@/lib/claude-code-preview/preview-tools/channel-members'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { ENGINE } from './report'
+import { workspaceAvailable, workspaceBot, workspaceStamp } from './workspace-authorization'
+import { validWorkspace } from './workspace-offer'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ToolHandler } from '@/lib/mcp/protocol'
@@ -30,6 +32,18 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
     const ref = parseLocalRuntimeId(grant.runtime)
 
     if (ref?.provider !== ENGINE || ref.userId !== userId) return denied()
+    const binding = {
+      userId,
+      sessionId: ctx.sessionId,
+      teamId: ctx.teamId,
+      runtimeId: grant.runtime,
+    }
+
+    if (
+      offer &&
+      (!grant.workspaceStamp || !validWorkspace(ctx, grant) || !(await workspaceAvailable(binding)))
+    )
+      return denied()
     const bot = await owner(ctx).catch(() => null)
 
     if (
@@ -41,6 +55,24 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
       bot.claudeCodePreviewContext?.activeTurnKey !== grant.turn
     )
       return denied()
+
+    if (offer) {
+      const saved = bot.mexericaEngineWorkspace
+      const active = bot.claudeCodePreviewContext
+
+      if (
+        !workspaceBot(bot, binding) ||
+        active.activeTurnOrigin !== 'user' ||
+        active.activeScheduledTriggerId ||
+        !active.ownerRequestId ||
+        !active.engineWorkspaceNonce ||
+        saved?.runtimeId !== grant.runtime ||
+        saved.folder !== offer.folder ||
+        saved.version !== offer.version ||
+        workspaceStamp(saved.revision, active.engineWorkspaceNonce) !== grant.workspaceStamp
+      )
+        return denied()
+    }
 
     return toolResult(
       offer ? { authorized: true, hash: offer.hash, action: args.action } : { authorized: true },

@@ -126,7 +126,7 @@ export function launchAcceptedChatTurn(args: {
       : Promise.resolve(null)
 
     let slackDelivery: Awaited<typeof slackDeliveryPromise> = null
-    let discordSink: Awaited<ReturnType<typeof mirrorAppTurnToDiscord>> = null
+    let discordSink: Awaited<ReturnType<typeof mirrorAppTurnToDiscord>> | false = null
     let pumpError: unknown
 
     try {
@@ -181,7 +181,8 @@ export function launchAcceptedChatTurn(args: {
         ...(body.continueAfterInterruption
           ? {}
           : { message: messages.findLast((message) => message.role === 'user') }),
-      }).catch(() => null)
+      }).catch(() => false as const)
+
       if (discordSink) attachFrameSink(run, discordSink.frameSink)
       await isNewConversationPromise
       const kept = await initialPick
@@ -215,6 +216,7 @@ export function launchAcceptedChatTurn(args: {
         // The signed-in member posting from the app.
         humanTurn: true,
         signedIn: chatCtx.signedIn,
+        privateAppTurn: discordSink === null && !args.slack,
         messages,
         firstMessage: args.firstMessage,
         locale: args.locale,
@@ -287,7 +289,7 @@ export function launchAcceptedChatTurn(args: {
       // card/transcript tail would 409 the desktop's machine-speed
       // continuations (client-tool re-POSTs, stall auto-resume).
       args.releaseClaim?.()
-      await discordSink?.finish().catch(() => {})
+      if (discordSink) await discordSink.finish().catch(() => {})
       if (slackDelivery) {
         await slackDelivery
           .finalize({ stopped: run.abortController.signal.aborted, error: pumpError })

@@ -97,6 +97,7 @@ export async function switchEngine(request: Request, deps = store) {
           runtimeFallback: '',
           modelFallback: '',
           instructionsDigest: '',
+          mexericaEngineWorkspace: '',
         },
       },
       { actorId: userId, via: 'runtime_move', client: 'desktop' },

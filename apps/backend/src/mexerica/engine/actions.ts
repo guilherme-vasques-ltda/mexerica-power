@@ -11,6 +11,7 @@ export type ChatGrant = {
   runtime: string
   channels: string[]
   workspace?: WorkspaceOffer
+  workspaceStamp?: string
 }
 const id = z.string().uuid()
 const read = z.object({ channelId: id }).strict()

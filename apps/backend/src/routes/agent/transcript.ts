@@ -271,6 +271,7 @@ export function serializeConversationDoc(
     mexericaTaskPlan: _mexericaTaskPlan,
     previousRuntimeUrls: _previousRuntimeUrls,
     mexericaPreviousEngine: _mexericaPreviousEngine,
+    mexericaEngineWorkspace: _mexericaEngineWorkspace,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
     timelineEvents: _timelineEvents,
     // Sent per viewer as `watching` (conversation-view.ts).
@@ -292,9 +293,8 @@ export function serializeConversationDoc(
 
   if (waiting.length > 0) rest.waitingAnswers = waiting
 
-  if (rest.tokenUsage && typeof rest.tokenUsage === 'object') {
+  if (rest.tokenUsage && typeof rest.tokenUsage === 'object')
     rest.tokenUsage = withCostUsd(rest.tokenUsage as AgentTokenUsageSummary)
-  }
 
   return rest
 }
