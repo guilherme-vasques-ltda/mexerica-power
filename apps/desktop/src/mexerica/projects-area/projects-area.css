@@ -495,3 +495,17 @@
   font-size: 13px;
   color: rgb(var(--color-text-tertiary));
 }
+.projects-suggestion {
+  display: flex;
+  gap: 12px;
+  border: 1px solid rgb(var(--color-border));
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+.projects-suggestion ul {
+  margin: 6px 0 10px;
+  list-style: disc;
+  padding-left: 18px;
+  color: rgb(var(--color-text-secondary));
+}
