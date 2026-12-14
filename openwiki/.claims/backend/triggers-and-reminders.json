@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts",
-          "version": "repo-file-v1:sha256:7141dcd84c17e47dc74baf71166bbafe2a93706dce32cfbdc0fc1669731a9d82"
+          "version": "repo-file-v1:sha256:c13fa49194caab95b40b5297d8a115555a92c96efed019ad904723e0161e43e2"
         }
       ]
     },

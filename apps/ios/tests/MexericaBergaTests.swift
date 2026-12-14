@@ -1,0 +1,127 @@
+import Foundation
+
+// MEP-657: Berga on the iPhone's Bots list, by the routes and the count Desktop's row uses.
+@main
+struct MexericaBergaTests {
+    static func check(_ ok: Bool, _ what: String) {
+        if !ok { print("FAIL: \(what)"); exit(1) }
+        print("ok: \(what)")
+    }
+
+    static let tower = Data("""
+    {"items":[
+      {"sessionId":"t1","title":"Contrato","status":"attention","owned":true},
+      {"sessionId":"t2","title":"Agenda","status":"working","owned":true},
+      {"sessionId":"step1","title":"Passo","status":"attention","owned":true},
+      {"title":"sem id","status":"attention"}],
+     "requests":[
+      {"id":"r1","title":"Reunião","status":"attention","originSessionId":"b1",
+       "steps":[{"sessionId":"step0","status":"done"},{"sessionId":"step1","status":"attention"}]},
+      {"id":"r2","title":"Relatório","status":"working","originSessionId":"b1","steps":[]},
+      {"id":"r3","title":"Sem etapa","status":"attention","originSessionId":"b1","steps":[]}],
+     "proposals":[
+      {"id":"p1","name":"Agenda","role":"Marca reuniões","kind":"handoff","originSessionId":"b1"},
+      {"id":"p2","name":"Financeiro","role":"Confere notas","kind":"bot"},
+      {"id":"bad/id","name":"X"},
+      {"name":"sem id"}],
+     "bots":[],"nextCursor":null}
+    """.utf8)
+
+    static func main() async {
+        capabilities()
+        count()
+        await store()
+        print("MexericaBergaTests passed")
+    }
+
+    static func capabilities() {
+        check(BergaContract.supported(Data(#"{"berga":1,"autopilot":1}"#.utf8)), "a server announcing version 1 shows Berga")
+        check(!BergaContract.supported(Data(#"{"berga":2}"#.utf8)), "a version this app does not read hides it")
+        check(!BergaContract.supported(Data(#"{"berga":true}"#.utf8)), "a flag that is not a version hides it")
+        check(!BergaContract.supported(Data("{}".utf8)), "an older server announces nothing")
+        check(!BergaContract.supported(nil), "a failed read hides it")
+        check(BergaContract.validId("p1") && BergaContract.validId("a.b:c-d_e") && !BergaContract.validId("../x") && !BergaContract.validId(""),
+              "an id is the route's own pattern")
+    }
+
+    static func count() {
+        let waiting = try! BergaContract.waiting(tower)
+        check(waiting.proposals.map(\.id) == ["p1", "p2"], "proposals without a valid id are dropped")
+        check(waiting.proposals[0].handoff && !waiting.proposals[1].handoff, "a handoff is told from a new specialist")
+        check(waiting.attention.map(\.id) == ["task:t1", "request:r1", "request:r3"], "a request's step is counted with its request")
+        check(waiting.count == 5, "the count is Desktop's: proposals, plus work and requests that need the person")
+        check(waiting.attention.map(\.sessionId) == ["t1", "step1", "b1"], "a request opens the step that asks, else where it began")
+        check((try? BergaContract.waiting(Data(#"{"proposals":[]}"#.utf8))) == nil, "a tower without items is refused")
+        check(BergaContract.sessionId(Data(#"{"sessionId":"s1"}"#.utf8)) == "s1", "the chat's session is read")
+    }
+
+    final class Fake: BergaSource, @unchecked Sendable {
+        var supports = true
+        var waitingNow = BergaWaiting.none
+        var chat: Result<String, BergaSourceError> = .success("berga-chat")
+        var refuse = false
+        var answers: [(String, Bool)] = []
+        var reads = 0
+
+        func supported() async -> Bool { supports }
+        func waiting() async throws -> BergaWaiting { reads += 1; return waitingNow }
+        func openChat(locale: String) async throws -> String { try chat.get() }
+        func answer(_ proposalId: String, accept: Bool) async throws {
+            if refuse { throw BergaSourceError.unavailable }
+            answers.append((proposalId, accept))
+            waitingNow.proposals.removeAll { $0.id == proposalId }
+        }
+    }
+
+    @MainActor
+    static func store() async {
+        let all = try! BergaContract.waiting(tower)
+
+        let old = Fake()
+        old.supports = false
+        let hidden = MexericaBergaStore()
+        hidden.use(old, scope: "a")
+        await hidden.refresh()
+        check(!hidden.enabled && old.reads == 0, "an older server hides Berga and is asked nothing else")
+
+        let fake = Fake()
+        fake.waitingNow = all
+        let berga = MexericaBergaStore()
+        berga.use(fake, scope: "a")
+        await berga.refresh()
+        check(berga.enabled && berga.waiting.count == 5, "the row shows what waits")
+
+        await berga.answer(all.proposals[0], accept: true)
+        check(fake.answers.map(\.0) == ["p1"] && fake.answers[0].1, "approving a handoff answers the server")
+        check(berga.notice == .handoffApproved && berga.waiting.count == 4, "and says so, with one less waiting")
+        await berga.answer(all.proposals[1], accept: false)
+        check(fake.answers.count == 2 && !fake.answers[1].1 && berga.notice == .handoffApproved, "declining answers false and adds no notice")
+
+        fake.refuse = true
+        fake.waitingNow = all
+        await berga.refresh()
+        await berga.answer(all.proposals[1], accept: true)
+        if case .answer = berga.failure {} else { check(false, "a refused answer says so") }
+        check(berga.waiting.count == 5, "a refused answer keeps the proposal")
+
+        fake.chat = .failure(.needsComputer)
+        let none = await berga.open(locale: "pt-BR")
+        check(none == nil && berga.needsComputer && berga.failure == .needsComputer && !berga.opening, "without a computer it says so and opens nothing")
+        fake.chat = .success("berga-chat")
+        let opened = await berga.open(locale: "pt-BR")
+        check(opened == "berga-chat" && !berga.needsComputer, "opening returns the person's conversation")
+
+        let other = Fake()
+        berga.use(other, scope: "b")
+        check(!berga.enabled && berga.waiting.count == 0 && berga.failure == nil, "another team starts over")
+
+        let last = Fake()
+        last.waitingNow = BergaWaiting(proposals: [all.proposals[1]])
+        let closing = MexericaBergaStore()
+        closing.use(last, scope: "c")
+        await closing.refresh()
+        closing.requestsOpen = true
+        await closing.answer(all.proposals[1], accept: false)
+        check(!closing.requestsOpen, "the list closes when nothing waits")
+    }
+}

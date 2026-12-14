@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Collection, ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
@@ -141,7 +142,8 @@ export const fileTransferItems = (): Collection<FileTransferItem> =>
 // Shared operational counters, independent of subscription or payment state.
 export type FileTransferAdmission = {
   _id: string
-  count: number
+  /** Unused. Only written as 0 so pods that still gate on it keep admitting during a rolling deploy. */
+  count?: number
   bytes: number
   expiresAt: Date
 }

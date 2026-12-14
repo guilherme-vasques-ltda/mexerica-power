@@ -96,6 +96,8 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
     }
     val rows = store.listedBots
     val sections = ai.nuphos.android.mexerica.home.rememberBotSections()
+    val berga = ai.nuphos.android.mexerica.berga.rememberBerga(ai.nuphos.android.mexerica.home.LocalMexericaHome.current, active)
+    val openSession: (String) -> Unit = { nav.navigate("conversation/${android.net.Uri.encode(it)}") { launchSingleTop = true } }
     var pinRetry by remember(team, store.workspaceRevision) { mutableStateOf<Pair<AgentConversation, Boolean>?>(null) }
     fun pin(row: AgentConversation, pinned: Boolean) {
         pinRetry = row to pinned
@@ -193,7 +195,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                     }
                 }
                 // As iOS's: an empty workspace says what a Bot is, and the top bar's "+" makes the first one.
-                rows.isEmpty() && store.pins.isEmpty() -> RefreshableChatsState {
+                rows.isEmpty() && store.pins.isEmpty() && !berga.enabled -> RefreshableChatsState {
                     PageEmptyState(
                         icon = R.drawable.home_tab_bots,
                         title = stringResource(R.string.chats_empty_title),
@@ -209,6 +211,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                         .dismissRowActionsOnOutsidePress(swipes),
                     state = listState,
                 ) {
+                    ai.nuphos.android.mexerica.berga.bergaItem(this, berga, openSession)
                     if (store.pins.isNotEmpty()) item(key = "pinned-bots-shelf") {
                         PinShelf(
                             store.pins,
@@ -247,6 +250,7 @@ internal fun ChatsPage(nav: NavHostController, selectedSessionId: String? = null
                 }
             }
         }
+        ai.nuphos.android.mexerica.berga.BergaOverlays(berga, openSession) { scope.launch { notices.showSnackbar(it) } }
         SnackbarHost(notices, Modifier.align(Alignment.BottomCenter))
     }
 }
