@@ -3,7 +3,7 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 
 import { agentDevices } from '@/lib/agent/devices/store'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import { addVaultDevice, approveVaultDevice, linkVaultDevice } from '@/lib/vault'
 import { desktopKey } from '@/lib/vault-computer'
@@ -196,3 +196,21 @@ test.skipIf(!on)(
     })
   },
 )
+
+for (const v2 of ['true', 'false'])
+  test.skipIf(!on)(
+    `a retired Box takes no link once its row is gone (approval ${v2})`,
+    async () => {
+      process.env.MEXERICA_VAULT_APPROVAL_V2 = v2
+      const v = await vault()
+
+      await agentDevices().deleteOne({ userId: v.userId, deviceId: v.boxId })
+      await db()
+        .collection('agent_devices_forgotten')
+        .insertOne({ userId: v.userId, deviceId: v.boxId, vaultRetired: true } as never)
+      await expect(linkVaultDevice(v.userId, v.phone.id, v.boxId)).rejects.toMatchObject({
+        code: 'vault_devices_changed',
+      })
+      expect((await doc(v.phone.id))?.computer).toBeUndefined()
+    },
+  )

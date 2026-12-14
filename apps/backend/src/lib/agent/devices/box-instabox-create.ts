@@ -11,6 +11,7 @@ import { Sandbox } from '@insforge/instabox-sdk'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { requireTeamAccount } from '@/mexerica/box-team-account'
+import { protectBox } from '@/mexerica/vault-readers'
 
 import { boxConnection, findInstaboxAccount } from './box-instabox-account'
 import {
@@ -99,7 +100,7 @@ export async function createBox(
 
   const connection = await boxConnection(account, CREATE_TIMEOUT_MS)
   const created = await startBox(account, { vcpus: size.vcpus }, () =>
-    insertBoxAgentDevice(userId, registration, shared),
+    insertBoxAgentDevice(userId, registration, shared, true),
   )
   let accept = () => {}
   const accepted = new Promise<void>((resolve) => {
@@ -249,6 +250,7 @@ async function discard(
   error: unknown,
 ): Promise<void> {
   logError('agent.box.provision_failed', error, { user_id: userId, device_id: deviceId })
+  await protectBox(userId, deviceId)
   // A create that timed out on our side may still have produced a machine: it is
   // found by the device id in its metadata.
   await boxConnection(box, QUICK_TIMEOUT_MS)

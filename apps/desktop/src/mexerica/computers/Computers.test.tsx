@@ -36,9 +36,31 @@ const changed = mock()
 const select = mock()
 const settleList = () => dom.document.dispatchEvent(new dom.Event('visibilitychange'))
 const unsubscribe = mock()
+const errorToast = mock()
+const successToast = mock()
+const closeTeam = mock(async () => {})
+const blocked = new Error(
+  '__ATLAS_API_ERROR__{"code":"vault_box_in_use","message":"private fixture"}',
+)
+
+mock.module('../../components/ui/toast', () => ({
+  toast: { error: errorToast, apiError: mock(), success: successToast, info: mock() },
+}))
+mock.module('../../components/ui/alert-dialog', () => ({
+  AppAlertDialog: ({
+    open,
+    onConfirm,
+    confirmLabel,
+  }: {
+    open: boolean
+    onConfirm: () => Promise<void>
+    confirmLabel: string
+  }) => (open ? <button onClick={onConfirm}>{confirmLabel}</button> : null),
+}))
 
 Object.assign(dom, {
   api: {
+    atlasDeleteTeam: closeTeam,
     boxListDevices: devices,
     boxPause: pause,
     boxResume: resume,
@@ -133,6 +155,7 @@ mock.module('../../views/settings/ComputerSettingsDialog', () => ({
 }))
 
 const { BoxRow } = await import('../../views/settings/BoxRow')
+const { DangerZone } = await import('../../views/settings/DangerZone')
 const { BoxSection } = await import('../../views/settings/BoxSection')
 const { WorkspaceTabContext } = await import('../../hooks/useWorkspaceTab')
 const { createRoot } = await import('react-dom/client')
@@ -353,6 +376,52 @@ test('local management menu still opens sharing, settings, desktop, vault, updat
     await click(view, 'Remove computer')
     assert.deepEqual(remove.mock.lastCall, ['studio', 'team'])
   })
+})
+
+test('a blocked removal stays visible, does not identify a member, and retry asks again', async () => {
+  const gone = mock()
+  const verifyRetry = async () => {
+    const [title, description, { action }] = errorToast.mock.lastCall!
+
+    assert.equal(title, 'Nothing was deleted')
+    assert.doesNotMatch(description, /private fixture/)
+    assert.equal(action.label, 'Retry')
+    await act(() => action.onClick())
+  }
+  const box: AgentDevice = {
+    ...studio,
+    deviceId: 'blocked',
+    platform: 'linux',
+    box: { provider: 'instabox', state: 'running' },
+  }
+
+  deleteBox.mockRejectedValueOnce(blocked)
+  await withView(row(box), async (view) => {
+    const before = deleteBox.mock.calls.length
+
+    await click(view, 'Delete', true)
+    await click(view, 'Delete computer')
+    await verifyRetry()
+    assert.equal(deleteBox.mock.calls.length, before + 1)
+    await click(view, 'Delete computer')
+    assert.equal(deleteBox.mock.calls.length, before + 2)
+  })
+  closeTeam.mockRejectedValueOnce(blocked)
+  await withView(
+    <DangerZone team={{ id: 'team', name: 'Team', isOwner: true } as never} onTeamRemoved={gone} />,
+    async (view) => {
+      const successes = successToast.mock.calls.length
+
+      await click(view, 'Delete')
+      await click(view, 'Delete team')
+      assert.equal(gone.mock.calls.length, 0)
+      assert.equal(successToast.mock.calls.length, successes)
+      await verifyRetry()
+      assert.equal(closeTeam.mock.calls.length, 1)
+      await click(view, 'Delete team')
+      assert.deepEqual(gone.mock.lastCall, ['team'])
+    },
+  )
 })
 
 test('Box actions keep their state and permission gates; shared computers have no management controls', async () => {
