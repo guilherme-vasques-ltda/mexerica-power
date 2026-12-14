@@ -49,6 +49,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+  - id: openwiki-source-50ace6a01501ac1af8305e96
+    resource: repo://apps/desktop/electron/mexerica/project-notes/current-key.ts
   - id: openwiki-source-0fdddf8d5dd61c85173fcec3
     resource: repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts
   - id: openwiki-source-04c381c57e5671910d68dccb
@@ -228,6 +230,16 @@ no notes depend on it. A write rejected for an outdated key is encrypted again
 and retried once. If every copy is lost, **Start over** requires confirmation:
 it creates a new key and deletes the person's old private notes for that team.
 It does not recover their contents.
+
+When another device starts over, Desktop asks the person to compare codes
+instead of writing the old keyring back. After confirmation it keeps previous
+keys locally only to open surviving old notes. Later rotations preserve the
+checks for retired keys without retaining those obsolete keys.
+
+Deleting unreadable notes by key cannot target the current key. The server
+commits the deletion and its record together, keeping the last 20 records
+with the time, key identifier and count, never the note text. A request that
+deletes nothing creates no record.
 
 ## Berga operational rules
 
