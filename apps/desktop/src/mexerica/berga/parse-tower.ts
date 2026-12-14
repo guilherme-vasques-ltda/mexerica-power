@@ -44,12 +44,50 @@ export function parseTowerItem(raw: Raw): TowerItem | null {
   ])
 }
 
-function parseRequest(raw: Raw): BergaRequest | null {
+function parsePause(value: unknown, id: string): BergaRequest['pause'] {
+  if (!isRaw(value) || value.id !== id) return
+  const {
+    revision,
+    state,
+    pendingCount,
+    startingCount,
+    runningCount,
+    waitingCount,
+    uncertainCount,
+  } = value
+
+  if (state !== 'running' && state !== 'pausing' && state !== 'paused') return
+
+  if (
+    !count(revision) ||
+    !count(pendingCount) ||
+    !count(startingCount) ||
+    !count(runningCount) ||
+    !count(waitingCount) ||
+    !count(uncertainCount)
+  )
+    return
+
+  return {
+    id,
+    revision,
+    state,
+    pendingCount,
+    startingCount,
+    runningCount,
+    waitingCount,
+    uncertainCount,
+  }
+}
+
+function parseRequest(raw: Raw, enabled: boolean): BergaRequest | null {
   const requestId = text(raw.id)
 
   if (!requestId) return null
+  const pause = enabled && raw.status === 'running' ? parsePause(raw.pause, requestId) : undefined
 
   return {
+    ...(pause ? { pause } : {}),
     id: requestId,
     title: text(raw.title) ?? '',
     status: text(raw.status) ?? '',
@@ -202,7 +240,9 @@ export function parseTower(value: unknown): TowerPage {
     ...(autonomy && { autonomy }),
     items: list(value.items).map(parseTowerItem).filter(present),
     nextCursor: text(value.nextCursor) ?? null,
-    requests: list(value.requests).map(parseRequest).filter(present),
+    requests: list(value.requests)
+      .map((raw) => parseRequest(raw, value.requestPause === 1))
+      .filter(present),
     bots: list(value.bots).map(parseBot).filter(present),
     proposals: list(value.proposals).map(parseProposal).filter(present),
     asOf: text(value.asOf) ?? '',

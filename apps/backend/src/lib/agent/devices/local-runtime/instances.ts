@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 import { AppError } from '@/lib/errors'
 
@@ -80,6 +81,7 @@ export function requestInstances(
       | 'reset'
       | 'desktop'
       | 'update'
+      | 'agentUpdate'
       | 'autoInstall'
       | 'computerAccess'
       | 'memoryProtection'
@@ -189,7 +191,6 @@ export async function resetLocalAgentInstance(
   agent: RemovableAgent,
   options: Options = {},
 ): Promise<void> {
-  // Stopping a starting agent first waits for it, as removal does.
   await requestInstances(target, { method: 'reset', ...agent }, { timeoutMs: 45_000, ...options })
 }
 

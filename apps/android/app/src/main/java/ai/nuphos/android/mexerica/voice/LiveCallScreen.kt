@@ -133,9 +133,8 @@ fun LiveCallHost(session: ChatSession) {
     // A new sign-in, account or attempt is a new call: the old one closes with its screen.
     key(token, userId, attempt) {
         val call = remember { LiveCall(api, { frame -> LiveCallAudio(context, frame) }) }
-        LaunchedEffect(call) {
-            ReadAloud.stop()
-            LiveCallChoice.refusal(provider, offer)?.let { call.refuse(it); return@LaunchedEffect }
+        var askBot by remember { mutableStateOf(false) }
+        val start = {
             call.start(RelayCallRequest(
                 sessionId = session.sessionId, teamId = session.teamId, provider = provider, language = language,
                 model = LiveCallChoice.saved(context, userId, LiveCallChoice.modelKey(provider)),
@@ -143,9 +142,16 @@ fun LiveCallHost(session: ChatSession) {
                 silenceSeconds = LiveCallChoice.silence(LiveCallChoice.saved(context, userId, LiveCallChoice.silenceKey()), offer),
             ))
         }
+        LaunchedEffect(call) {
+            ReadAloud.stop()
+            LiveCallChoice.refusal(provider, offer)?.let { call.refuse(it); return@LaunchedEffect }
+            // A Gemini call asks once, after Google's terms, whether it may reach the Bot; then it starts.
+            if (provider == LiveCallOptions.GOOGLE && GeminiBot.beforeCall(api, offer) == GeminiBot.Step.Ask) askBot = true else start()
+        }
         val close = { call.hangUp(); LiveCallRequest.sessionId = null }
         if (call.problem == LiveCallProblem.GeminiTerms) GeminiTermsDialog(api, onAccepted = { attempt++ }, onDismiss = close)
         else LiveCallScreen(session, call, close)
+        if (askBot) GeminiBotDialog(api) { askBot = false; start() }
     }
 }
 

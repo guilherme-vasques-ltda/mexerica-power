@@ -1,7 +1,8 @@
-// The vault devices this app checked itself (MEP-658). A new item key is wrapped only for this
-// device and the ones whose fingerprint the person compared here, at approval or with "Confirm
-// this device"; never for a key the server lists and nobody here compared. A device left out
-// waits: what it missed reaches it once the person confirms it.
+// The vault devices this app checked itself (MEP-658, MEP-697). A new item key is wrapped only for
+// this device and the devices whose id and fingerprint the person compared here, at approval or
+// with "Confirm this device"; never for a key the server lists and nobody here compared, nor for a
+// compared key under another id. A device left out waits: what it missed reaches it once the
+// person confirms it. A compared device that leaves the vault is forgotten here.
 import path from 'node:path'
 
 import { signedIn } from '../account-request.ts'
@@ -24,6 +25,9 @@ export type TrustRecord = {
 
 export const printOf = (publicKey: string) => fingerprint(Buffer.from(publicKey, 'base64'))
 
+/** A device as compared here: its id with the fingerprint shown. */
+export const pairOf = (device: Listed) => `${device.id}\t${printOf(device.publicKey)}`
+
 /**
  * Splits `listed` into the devices a new key may be wrapped for and the ones left out. The server
  * listing this device with a key it does not hold is refused: wrapping for it would lose the item.
@@ -33,6 +37,7 @@ export function splitByTrust<D extends Listed>(
   own: Own,
   trusted: ReadonlySet<string>,
 ) {
+  // `trusted` holds pairs (`pairOf`): the same key under another id is not trusted.
   const mine = fingerprint(publicKeyFromPrivate(own.privateKey))
   const to: D[] = []
   const left: D[] = []
@@ -45,15 +50,15 @@ export function splitByTrust<D extends Listed>(
         'The server lists this device with a key it does not hold.',
         'vault_desktop',
       )
-    if (device.id === own.deviceId || trusted.has(print)) to.push(device)
+    if (device.id === own.deviceId || trusted.has(pairOf(device))) to.push(device)
     else left.push(device)
   }
 
   return { to, left }
 }
 
-async function file() {
-  const { userId } = await signedIn()
+async function file(forUser?: string) {
+  const userId = forUser ?? (await signedIn()).userId
 
   if (!userId) throw buildAtlasError('Sign in again to use the vault.', 'vault_desktop')
 
@@ -63,9 +68,12 @@ async function file() {
 let saving: Promise<unknown> = Promise.resolve()
 
 /** One change at a time, on what the file holds now. */
-function update<T>(change: (now: TrustRecord) => { next: TrustRecord; out: T }): Promise<T> {
+function update<T>(
+  change: (now: TrustRecord) => { next: TrustRecord; out: T },
+  forUser?: string,
+): Promise<T> {
   const done = saving.then(async () => {
-    const at = await file()
+    const at = await file(forUser)
     const { next, out } = change((await readYaml<TrustRecord>(at)) ?? {})
 
     await writeYaml(at, next)
@@ -78,15 +86,18 @@ function update<T>(change: (now: TrustRecord) => { next: TrustRecord; out: T }):
   return done
 }
 
-export async function trustedPrints(): Promise<Set<string>> {
-  return new Set(((await readYaml<TrustRecord>(await file())) ?? {}).trusted ?? [])
+/** The pairs (`pairOf`) compared here. */
+export async function trustedPairs(): Promise<Set<string>> {
+  const { bound = {} } = (await readYaml<TrustRecord>(await file())) ?? {}
+
+  return new Set(Object.entries(bound).flatMap(([id, prints]) => prints.map((p) => `${id}\t${p}`)))
 }
 
-export const trustPrint = (print: string, deviceId?: string) =>
+export const trustPrint = (print: string, deviceId: string) =>
   update((now) => {
     const bound = { ...now.bound }
 
-    if (deviceId) bound[deviceId] = [...new Set([...(bound[deviceId] ?? []), print])]
+    bound[deviceId] = [...new Set([...(bound[deviceId] ?? []), print])]
 
     return {
       next: { ...now, trusted: [...new Set([...(now.trusted ?? []), print])], bound },
@@ -113,7 +124,7 @@ const addWaiting = (deviceIds: string[], ref: string) =>
 
 /** The devices in `listed` a new key for `ref` may be wrapped for; the rest wait for it. */
 export async function confirmedFor<D extends Listed>(listed: D[], own: Own, ref: string) {
-  const { to, left } = splitByTrust(listed, own, await trustedPrints())
+  const { to, left } = splitByTrust(listed, own, await trustedPairs())
 
   if (left.length)
     await addWaiting(
@@ -165,8 +176,7 @@ export async function keysFor<D extends Listed & { state: string }>(
 
 /**
  * Removing a device here takes back the trust in the keys compared for it and what it was waiting
- * for, whatever key the list shows then: listed again later, it is not trusted until compared again. A device that is offline stays listed and
- * keeps its trust; only a removal made on this device drops it.
+ * for, whatever key the list shows then: listed again later, it is not trusted until compared again.
  */
 export async function untrust(deviceId: string, listed: Listed[]) {
   const device = listed.find((d) => d.id === deviceId)
@@ -179,4 +189,47 @@ export async function untrust(deviceId: string, listed: Listed[]) {
 
     return { next: { ...now, trusted, waiting, bound }, out: undefined }
   })
+}
+
+/**
+ * Forgets the compared devices a current, complete list of `userId`'s vault no longer has, and what
+ * they were waiting for: removed on another device, they are not trusted if they come back. Only
+ * this app's record changes; no item or entry is touched, and nothing is sent. A list that is not
+ * well formed, or not this vault's (this device missing from it, or not enrolled), proves nothing
+ * and changes nothing; a failed request never gets here. A device that is
+ * offline is still listed, so it keeps its trust.
+ */
+export async function forgetAbsent(
+  listed: (Listed & { state: string })[],
+  userId: string,
+  ownId: string,
+) {
+  const valid =
+    Array.isArray(listed) &&
+    listed.every(
+      (d) =>
+        typeof d?.id === 'string' && typeof d.publicKey === 'string' && typeof d.state === 'string',
+    )
+
+  if (!valid || !listed.some((d) => d.id === ownId && d.state === 'enrolled')) return []
+  const present = new Set(listed.map((d) => d.id))
+
+  return update((now) => {
+    const gone = Object.keys(now.bound ?? {}).filter((id) => id !== ownId && !present.has(id))
+
+    if (!gone.length) return { next: now, out: gone }
+    const bound = { ...now.bound }
+    const waiting = { ...now.waiting }
+    const prints = new Set<string>()
+
+    for (const id of gone) {
+      for (const p of bound[id] ?? []) prints.add(p)
+      delete bound[id]
+      delete waiting[id]
+    }
+    const kept = new Set(Object.values(bound).flat())
+    const trusted = (now.trusted ?? []).filter((p) => !prints.has(p) || kept.has(p))
+
+    return { next: { ...now, trusted, waiting, bound }, out: gone }
+  }, userId)
 }

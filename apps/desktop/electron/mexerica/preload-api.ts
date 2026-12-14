@@ -193,6 +193,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaGeminiTerms: () => ipcRenderer.invoke('mexerica:geminiTerms'),
     mexericaAcceptGeminiTerms: (version: number) =>
       ipcRenderer.invoke('mexerica:acceptGeminiTerms', version),
+    mexericaGeminiBot: () => ipcRenderer.invoke('mexerica:geminiBot'),
+    mexericaChooseGeminiBot: (version: number, allowed: boolean) =>
+      ipcRenderer.invoke('mexerica:chooseGeminiBot', version, allowed),
     onMexericaStopReading: (cb: () => void) => {
       const handler = () => cb()
 

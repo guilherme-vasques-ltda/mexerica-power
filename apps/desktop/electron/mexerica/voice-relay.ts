@@ -1,5 +1,7 @@
 import {
+  GEMINI_BOT_VERSION,
   GEMINI_TERMS_VERSION,
+  parseGeminiBot,
   parseGeminiTerms,
   parseOpenedCall,
   parseRelayText,
@@ -271,5 +273,15 @@ export const relayChannels = {
     }
 
     return parseGeminiTerms(await voiceRequest('PUT', `${RELAY}/gemini-terms`, { version }))
+  },
+  'mexerica:geminiBot': async () =>
+    parseGeminiBot(await voiceRequest('GET', `${RELAY}/gemini-bot`)),
+  'mexerica:chooseGeminiBot': async (_e: unknown, version: unknown, allowed: unknown) => {
+    // Only the choice whose text this app shows is answered from here, with a plain yes or no.
+    if (version !== GEMINI_BOT_VERSION || typeof allowed !== 'boolean') {
+      throw buildAtlasError('Update the app to call your Bot', 'voice_relay_upgrade')
+    }
+
+    return parseGeminiBot(await voiceRequest('PUT', `${RELAY}/gemini-bot`, { version, allowed }))
   },
 }

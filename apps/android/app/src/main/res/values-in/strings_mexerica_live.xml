@@ -69,4 +69,15 @@
     <string name="mexerica_live_gemini_needed">Terima ketentuan Google untuk menelepon dengan Gemini.</string>
     <string name="mexerica_live_gemini_read">Baca ketentuan Google</string>
     <string name="mexerica_live_gemini_changed">Ketentuan ini berubah. Baca lagi sebelum menerima.</string>
+    <string name="mexerica_live_bot_title">Izinkan Bot Anda ikut dalam panggilan Gemini?</string>
+    <string name="mexerica_live_bot_text">Jika Anda mengizinkan, permintaan Anda dalam panggilan Gemini diteruskan ke Bot Anda, dan jawabannya dikirim ke Google untuk diucapkan. Jawaban itu dapat mengutip percakapan, file, hasil alat, dan data orang lain yang ada di dalamnya. Apa pun yang ditangkap mikrofon, termasuk suara orang lain di sekitar, dapat dianggap sebagai permintaan Anda kepada Bot. Pada tingkat gratis, Google dapat menggunakan konten ini untuk meningkatkan produknya, termasuk dengan peninjauan oleh manusia. Pada tingkat berbayar, tidak. Jika Anda tidak mengizinkan, panggilan Gemini hanya bercakap-cakap, seperti sekarang.</string>
+    <string name="mexerica_live_bot_change">Anda dapat mengubahnya di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_live_bot_allow_call">Izinkan dan panggil</string>
+    <string name="mexerica_live_bot_not_now">Nanti saja</string>
+    <string name="mexerica_live_bot_card_title">Bot Anda dalam panggilan Gemini</string>
+    <string name="mexerica_live_bot_allowed">Anda mengizinkannya.</string>
+    <string name="mexerica_live_bot_not_allowed">Tidak diizinkan: panggilan Gemini hanya bercakap-cakap.</string>
+    <string name="mexerica_live_bot_allow">Izinkan</string>
+    <string name="mexerica_live_bot_stop">Berhenti mengizinkan</string>
+    <string name="mexerica_live_bot_save_failed">Tidak dapat menyimpan pilihan Anda</string>
 </resources>

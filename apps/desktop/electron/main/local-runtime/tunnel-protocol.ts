@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalAgentProvider } from './agent-cli.ts'
+import type { AgentUpdateStatus } from './agent-update-request.ts'
 import type { AppUpdateStatus } from './app-update-request.ts'
 import type { LocalModelCatalog } from './model-probe.ts'
 
@@ -97,6 +98,8 @@ export type LocalRuntimeTunnelStatus = {
   app?: AppUpdateStatus
   /** Whether this computer installs updates by itself when idle; the card sets it with `method: 'autoInstall'`. */
   autoInstall?: boolean
+  /** Present where one agent CLI updates with `method: 'agentUpdate'`: the one updating, or why the last failed. */
+  agentUpdate?: AgentUpdateStatus
   /** Whether this computer reclaims memory under pressure; `method: 'memoryProtection'` sets it. */
   memoryProtection?: { enabled: boolean; stopDocker: boolean }
   desktops?: { sessionId: string; display: number }[]

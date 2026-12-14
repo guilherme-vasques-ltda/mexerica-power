@@ -47,6 +47,16 @@ export type BergaStep = {
 }
 
 export type BergaRequest = {
+  pause?: {
+    id: string
+    revision: number
+    state: 'running' | 'pausing' | 'paused'
+    pendingCount: number
+    startingCount: number
+    runningCount: number
+    waitingCount: number
+    uncertainCount: number
+  }
   id: string
   title: string
   status: string
@@ -232,6 +242,8 @@ export type BergaOperation =
   | { kind: 'tower'; cursor?: string }
   | { kind: 'attention' }
   | { kind: 'stop'; id: string }
+  | { kind: 'pause'; id: string; expectedRevision: number }
+  | { kind: 'resume'; id: string; expectedRevision: number }
   | { kind: 'answer'; id: string; accept: boolean }
   | { kind: 'autonomy'; id: string; revision: number; decision: AutonomyDecision }
   | { kind: 'brief' }

@@ -27,6 +27,9 @@ export const SAID = {
   unclear: fixedText(
     "The request did not go to the Bot: the server could not tell it was the person's own words, finished. Ask them to say it again.",
   ),
+  typeIt: fixedText(
+    'The request did not go to the Bot again. Do not ask the person to repeat it: tell them to type it in the app.',
+  ),
   allowed: fixedText('The card was allowed once.'),
   denied: fixedText('The card was refused.'),
   stays: fixedText('The call goes on: the server did not take that as a goodbye from the person.'),

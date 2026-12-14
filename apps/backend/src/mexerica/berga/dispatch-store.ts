@@ -67,6 +67,7 @@ export type BergaRequestDoc = {
   originSessionId: string
   originChannelId?: string
   slot?: number
+  parkedSlot?: number
   turnKey: string
   stepsHash: string
   locale: string
@@ -76,6 +77,10 @@ export type BergaRequestDoc = {
   createdAt: Date
   updatedAt: Date
   deadlineAt: Date
+  pausedAt?: Date
+  resumedAt?: Date
+  pauseRevision?: number
+  expiringAt?: Date
   stopRequestedAt?: Date
   delivery?: {
     claimedAt?: Date
@@ -88,9 +93,18 @@ export type BergaRequestDoc = {
 
 export const bergaRequests = () => db().collection<BergaRequestDoc>('mexerica_berga_requests')
 
+export const activeDispatch = (doc: BergaRequestDoc) => ({
+  _id: doc._id,
+  status: 'running' as const,
+  pausedAt: { $exists: false },
+  expiringAt: { $exists: false },
+  pauseRevision: doc.pauseRevision ?? { $exists: false },
+})
+
 export const LIMITS = {
   steps: 6,
   openRequests: 5,
+  parkedRequests: 5,
   title: 120,
   prompt: 6000,
   turnKey: 200,
@@ -130,6 +144,11 @@ export async function setupBergaDispatch(): Promise<void> {
       key: { teamId: 1, userId: 1, slot: 1 },
       unique: true,
       partialFilterExpression: { status: 'running', slot: { $exists: true } },
+    },
+    {
+      key: { teamId: 1, userId: 1, parkedSlot: 1 },
+      unique: true,
+      partialFilterExpression: { status: 'running', parkedSlot: { $exists: true } },
     },
   ])
 }

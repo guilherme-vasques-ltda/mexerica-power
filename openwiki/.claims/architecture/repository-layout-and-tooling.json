@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:cf8d1d0dcde16f1f01a433a7ca968e22099ea77a39d3963ad2f28d66911f0f9c"
+          "version": "repo-file-v1:sha256:897c9bee03888dcea2ae5212e1353a974311762f48d83d4e7749d9d2a58cdbf2"
         }
       ]
     },
