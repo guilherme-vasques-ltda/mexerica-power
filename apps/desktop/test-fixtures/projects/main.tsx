@@ -28,6 +28,39 @@ const api = {
   },
   mexericaPlugins: (_team: string, op: { kind: string }) => {
     if (op.kind === 'projectOverview') return Promise.resolve(capyOverview)
+    if (op.kind === 'captains')
+      return Promise.resolve({
+        captains: [
+          {
+            id: 'captain_demo',
+            name: 'Mexerica Powers',
+            face: '🍊',
+            status: 'working',
+            needsYou: true,
+            ask: 'Posso abrir o PR da tela inicial?',
+          },
+        ],
+      })
+    if (op.kind === 'captainMessages')
+      return Promise.resolve({
+        messages: [
+          {
+            id: 'm1',
+            from: 'person',
+            author: 'Guilherme',
+            text: 'Como está a tela inicial?',
+            at: null,
+          },
+          {
+            id: 'm2',
+            from: 'captain',
+            text: 'Os testes passaram. Falta só a sua confirmação para abrir o PR.',
+            at: null,
+          },
+        ],
+        older: null,
+        newer: null,
+      })
     if (op.kind === 'projectThread')
       return Promise.resolve({
         destination: CAPY,
@@ -56,7 +89,7 @@ const api = {
       ],
       plans: [],
       providers: ['capy'],
-      features: ['overview', 'projectLink'],
+      features: ['overview', 'projectLink', 'captainChat'],
       overviewProviders: ['capy'],
     })
   },

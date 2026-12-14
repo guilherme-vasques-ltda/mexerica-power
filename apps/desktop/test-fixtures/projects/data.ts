@@ -51,6 +51,8 @@ const tasks: Fixture[] = [
   ['carrinho', 'Revisar o carrinho', 'working', 'codex', 1],
   ['fotos', 'Atualizar as fotos', 'working', 'claude-code', 12],
   ['rodape', 'Arrumar o rodapé', 'done', 'codex', 300],
+  ['avisos-email', 'Avisos por e-mail', 'done', 'codex', 40],
+  ['avisos-celular', 'Avisos no celular', 'working', 'claude-code', 9],
 ]
 const projectOf: Record<string, string> = {
   textos: LIBERDADE,

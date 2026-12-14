@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { createGroup } from '../projects/client'
 
+import { BergaSuggestion } from './BergaSuggestion'
 import { Crumbs, NameDialog } from './dialogs'
 import { GroupRow } from './parts'
 import { BoardBySwitch, GroupBoard, StateBoard, ViewSwitch } from './views'
@@ -57,6 +58,7 @@ export function GroupListView({
           {t('New group')}
         </Button>
       </header>
+      <BergaSuggestion teamId={teamId} projectId={project.id} views={views} onChanged={onChanged} />
       <div className="projects-toolbar">
         <ViewSwitch view={view} onChange={onView} />
         {view === 'board' && <BoardBySwitch by={by} onChange={setBy} />}
