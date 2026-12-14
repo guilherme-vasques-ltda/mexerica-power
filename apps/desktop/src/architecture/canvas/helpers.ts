@@ -31,7 +31,7 @@ export function subtitleFromUrl(url?: string): string | undefined {
 // The app's primary action color for selection/active accents, so the canvas
 // matches the rest of the UI.
 export const PRIMARY = 'rgb(var(--color-action-primary))'
-export const COLOR_SWATCHES = ['', '#6300FF', '#1D9E75', '#7F77DD', '#D85A30', '#BA7517']
+export const COLOR_SWATCHES = ['', '#B4530A', '#3A7023', '#7F77DD', '#D85A30', '#BA7517']
 
 export function genId(): string {
   return crypto.randomUUID().replaceAll('-', '').slice(0, 8)

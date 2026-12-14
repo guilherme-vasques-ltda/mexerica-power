@@ -4,10 +4,6 @@ import { AlertTriangle, Download, Play } from 'lucide-react'
 import { useState } from 'react'
 
 import { ArtifactFrame } from '../../components/agent/artifacts/ArtifactFrame'
-import {
-  ARTIFACT_FRAME_SANDBOX,
-  ARTIFACT_THUMBNAIL_SANDBOX,
-} from '../../components/agent/artifacts/artifactSandbox'
 import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { Tooltip } from '../../components/ui/tooltip'
@@ -114,7 +110,7 @@ export function FrameNode({ data, selected }: NodeProps) {
             selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100',
           )}
         >
-          <Tooltip content="Download this screen as HTML">
+          <Tooltip content={t('Download HTML')}>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -151,15 +147,13 @@ export function FrameNode({ data, selected }: NodeProps) {
         style={{ pointerEvents: interactive ? 'auto' : 'none' }}
       >
         {live && (
-          // A page only gets popups, forms and dialogs once the user steps into
-          // it; until then it can draw and run, nothing more. The key reloads it
-          // on the way in, which is what a sandbox change needs anyway.
+          // Editing and playback share the same simulation restrictions.
           <ArtifactFrame
+            simulation
             key={interactive ? 'live' : 'view'}
             html={frame.html}
             title={frame.title}
             className="h-full w-full"
-            sandbox={interactive ? ARTIFACT_FRAME_SANDBOX : ARTIFACT_THUMBNAIL_SANDBOX}
             onError={(message) => setReported({ html: frame.html, message })}
             onEscape={() => canvas.setInteractive(null)}
           />

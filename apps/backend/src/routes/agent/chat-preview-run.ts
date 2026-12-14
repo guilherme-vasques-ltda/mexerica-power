@@ -55,6 +55,7 @@ export type PreviewChatTurnArgs = {
   secretCardEnabled?: boolean
   /** Set when the client is resuming a turn rather than sending a new message. */
   resume?: { reason?: NonNullable<AgentChatBody['resumeReason']> }
+  canvasContext?: string
   diagramId?: string
   currentUrl?: string | null
   slackThread?: { teamId: string; channelId: string; threadTs: string }

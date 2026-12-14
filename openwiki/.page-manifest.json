@@ -30,12 +30,12 @@
       "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:7e4e495be059c4ec9170fbf722dcde810a220b83116ea8232ea69cf908a86de9",
-      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
+      "pageVersion": "sha256:ddba0559b20ea2fb186df19f7312d75239faedab79ec158f35b34ec4d809b383",
+      "gitHead": "b2338bba3a4f37e2f05b6c18acf377d07627fc8f"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
-      "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
-      "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
+      "pageVersion": "sha256:f21d6b80e5afdb3a368ccda108a222fee38c456782ff6d9d5ea6c0f6df2b3848",
+      "gitHead": "b2338bba3a4f37e2f05b6c18acf377d07627fc8f"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "pageVersion": "sha256:4fd20e07797b91f650d8bc8871a4a56e8c4810c1f4379aefd506e3571f2e8b69",
@@ -46,8 +46,8 @@
       "gitHead": "a6c76a038e5d174527df05411ffbe2bfe190ff9e"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
-      "gitHead": "748da2ac191d727f723d45a25197567c73cbf586"
+      "pageVersion": "sha256:74e9cf90afbd283f755039b862c09ba04fa2e302511f78898ab78e8354f89920",
+      "gitHead": "3badebaf6860523985a11635aef6934dea117fd6"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
@@ -86,8 +86,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/desktop/local-runtime.md": {
-      "pageVersion": "sha256:9c99d4fadde2b80af8df061aea9e09ab53fd2f22dc2e856539ad2091f76f7bb3",
-      "gitHead": "c17bef4841c7e45bd2a36110589f4ea005f4e6d5"
+      "pageVersion": "sha256:4c42d6c231ec7b5ebfe81543539cb582bdb18e6565f8c75349987c759dd8898c",
+      "gitHead": "78dedccf2a8f6a64dd6e9ba4bc9cfdc2b6113691"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:b045e3a7eb2bbff3ecc42c7ea603d04a4e252c6be12a9cc92c8eb481da2ebdf1",

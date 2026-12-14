@@ -287,9 +287,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
     // Unshared, it reads it no more.
     await put(user, 'token', 'c2', keysFor(laptop.id))
     expect(await fails(getVaultItemForComputer(user, box, 'token'))).toMatchObject({ status: 404 })
-    // Every device is treated the same: the computer alone may hold an item,
-    // and then the laptop may go while the computer stays.
-    await put(user, 'token', 'c3', [{ deviceId: added.id, wrapped: 'w-box' }])
+    await expect(put(user, 'token', 'c3', keysFor(added.id))).rejects.toMatchObject({
+      status: 409,
+      code: 'vault_personal_reader_required',
+    })
+    expect(await getVaultItem(user, 'token')).toMatchObject({
+      ciphertext: 'c2',
+      keys: keysFor(laptop.id),
+    })
+    await put(user, 'token', 'c3', keysFor(laptop.id, added.id))
+    await expect(removeVaultDevice(user, laptop.id)).rejects.toMatchObject({
+      status: 409,
+      code: 'vault_personal_reader_required',
+    })
+    await db()
+      .collection('vault_items')
+      .updateOne({ userId: user, name: 'token' }, { $set: { keys: keysFor(added.id) } })
     expect(await fails(removeVaultDevice(user, added.id))).toMatchObject({
       status: 409,
       code: 'vault_last_device',

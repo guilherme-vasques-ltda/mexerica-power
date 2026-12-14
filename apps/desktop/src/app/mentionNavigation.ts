@@ -269,6 +269,14 @@ export function navigationFromMentionTarget(target: MentionTarget): NavigationSn
           prState: 'open',
         },
       })
+    case 'map':
+    case 'design': {
+      const section = target.type === 'map' ? 'architecture' : 'designs'
+
+      return navigationFromAppPath(
+        `/teams/${pathSegment(target.teamId)}/${section}/${pathSegment(target.id)}`,
+      )
+    }
     case 'plan':
       return base(teamScope, 'team.plans', { filter: target.planId })
     case 'agent-session':

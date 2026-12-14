@@ -5,11 +5,16 @@
 // least one device, so it can always be shared again or rotated.
 import { randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
-
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { exclusive } from '@/lib/vault-lock'
+import {
+  checkComputerLink,
+  requirePersonalReader,
+  requireRemainingReader,
+} from '@/mexerica/vault-readers'
 import * as approval from '@/mexerica/vault-approval/approval'
+import { assertLinkable } from '@/mexerica/vault-approval/computer-link'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
@@ -17,8 +22,7 @@ import type { ClientSession, Collection } from 'mongodb'
 
 export const MAX_DEVICES = 50
 export const MAX_ITEMS = 1000
-/** Longer than any write here takes; a crashed holder frees the vault after it. */
-const LOCK_MS = 30_000
+export { exclusive }
 
 export type VaultDeviceState = 'pending' | 'enrolled'
 
@@ -58,33 +62,6 @@ type VaultItemDoc = {
 
 export const devices = (): Collection<VaultDeviceDoc> => db().collection('vault_devices')
 export const items = (): Collection<VaultItemDoc> => db().collection('vault_items')
-const locks = (): Collection<{ _id: string; token: string; until: Date }> =>
-  db().collection('vault_locks')
-
-/** One write of a user's vault at a time: each checks the devices or items it writes against. */
-export async function exclusive<T>(userId: string, body: () => Promise<T>): Promise<T> {
-  const token = randomUUID()
-  const now = new Date()
-
-  try {
-    // Matches only an expired lock; a held one makes the upsert collide on _id.
-    await locks().updateOne(
-      { _id: userId, until: { $lt: now } },
-      { $set: { token, until: new Date(now.getTime() + LOCK_MS) } },
-      { upsert: true },
-    )
-  } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) {
-      throw new AppError(409, 'vault_busy', 'Another change to this vault is in progress; retry')
-    }
-    throw error
-  }
-  try {
-    return await body()
-  } finally {
-    await locks().deleteOne({ _id: userId, token })
-  }
-}
 
 export async function setupVaultIndexes(): Promise<void> {
   await Promise.all([
@@ -146,6 +123,7 @@ export function addVaultDevice(
   computer?: Computer,
 ) {
   return exclusive(userId, async () => {
+    if (computer) await checkComputerLink(computer)
     const linked = computer && (await devices().findOne({ userId, computer }))
 
     if (linked?.publicKey === publicKey) return deviceView(linked)
@@ -182,8 +160,7 @@ export function linkVaultDevice(userId: string, id: string, deviceId: string) {
   const computer: Computer = { userId, deviceId }
 
   return exclusive(userId, async () => {
-    if (!(await devices().findOne({ _id: id, userId })))
-      throw new AppError(404, 'not_found', 'Device not found')
+    await assertLinkable(userId, id, deviceId)
     await devices().updateMany(
       { userId, computer, _id: { $ne: id } },
       { $unset: { computer: '', desktop: '' } },
@@ -219,11 +196,22 @@ export function removeVaultDevice(userId: string, deviceId: string, caller?: app
       const removed = await approval.removeChecked(userId, deviceId, caller, session)
 
       if (!removed.deletedCount) throw new AppError(404, 'not_found', 'Device not found')
-      const others = (await enrolled(userId, session)).map((doc) => doc._id)
+      const remaining = await enrolled(userId, session)
+      const others = remaining.map((doc) => doc._id)
 
-      if (await items().findOne({ userId, 'keys.deviceId': { $nin: others } }, { session }))
-        throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
-      await entries.refuseLastReader(userId, others, session)
+      if (
+        await items().findOne(
+          { userId, 'keys.deviceId': { $in: [deviceId], $nin: others } },
+          { session },
+        )
+      )
+        throw new AppError(
+          409,
+          'vault_last_device',
+          'Keep a readable copy on another personal device before removing this device.',
+        )
+      await entries.refuseLastReader(userId, deviceId, others, session)
+      await requireRemainingReader(userId, [deviceId], remaining, session)
       await items().updateMany({ userId }, { $pull: { keys: { deviceId } } }, { session })
       await entries.dropEntryKeys(userId, deviceId, session)
     }),
@@ -262,11 +250,13 @@ export function putVaultItem(
 ) {
   return exclusive(userId, async () => {
     const ids = keys.map((key) => key.deviceId)
-    const enrolledIds = (await enrolled(userId)).map((doc) => doc._id)
+    const readers = await enrolled(userId)
+    const enrolledIds = readers.map((doc) => doc._id)
 
     if (!distinctWithin(ids, enrolledIds)) {
       throw new AppError(409, 'vault_devices_changed', 'Wrap for enrolled devices, once each')
     }
+    await requirePersonalReader(keys, readers)
     const current = await items().findOne({ userId, name }, { projection: { updatedAt: 1 } })
 
     if ((current?.updatedAt.toISOString() ?? null) !== seen) {
