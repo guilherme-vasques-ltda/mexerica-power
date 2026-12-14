@@ -1,27 +1,35 @@
 // Desktop links one of the person's own Vault devices to the computer it runs on (MEP-539). With
-// MEXERICA_VAULT_APPROVAL_V2 on, that link must never turn a computer that reads on the person's
-// behalf into a device that approves, nor take the key such a computer holds: the computer named
-// is one the person registered as their own, never a Box or one added with a join token.
+// MEXERICA_VAULT_APPROVAL_V2 on, the link never takes the key a computer reads with, never lets a
+// Box read with a personal key, and names only a computer the person registered as their own,
+// never one added with a join token: so it never makes a device that approves out of one that
+// reads on their behalf. Nothing is ever swapped for the person.
 import { agentDevices } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 
 import { approvalEnabled, devices } from './approval'
+
+/** A key a computer reads with: linked to that computer, and not by Desktop. */
+export const readsFor = (computer?: { userId: string; deviceId: string }) => ({
+  ...(computer ? { computer } : { computer: { $exists: true } }),
+  desktop: { $ne: true as const },
+})
 
 const refused = () =>
   new AppError(409, 'vault_computer_link', 'Only your own computer can be linked to this device')
 
 /** Throws unless `id` is a device of `userId` that may be linked to their computer `deviceId`. */
 export async function assertLinkable(userId: string, id: string, deviceId: string) {
-  const target = await devices().findOne({ _id: id, userId })
+  const computer = { userId, deviceId }
 
-  if (!target) throw new AppError(404, 'not_found', 'Device not found')
+  if (!(await devices().findOne({ _id: id, userId })))
+    throw new AppError(404, 'not_found', 'Device not found')
   if (!approvalEnabled()) return
-  if (target.computer && !target.desktop) throw refused()
-  const computer = await agentDevices().findOne({ userId, deviceId })
+  if (await devices().findOne({ _id: id, userId, ...readsFor() })) throw refused()
+  const registered = await agentDevices().findOne(computer)
 
-  if (!computer || computer.box || computer.credentialHash) throw refused()
+  if (!registered || registered.box || registered.credentialHash) throw refused()
   // Its own key, added through the CLI on it: it stays the reader it is, never replaced here.
-  if (await devices().findOne({ userId, computer: { userId, deviceId }, desktop: { $ne: true } }))
+  if (await devices().findOne({ userId, ...readsFor(computer) }))
     throw new AppError(
       409,
       'vault_computer_has_key',

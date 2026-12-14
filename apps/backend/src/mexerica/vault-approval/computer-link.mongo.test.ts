@@ -23,6 +23,7 @@ beforeAll(async () => {
   if (on) await connectDb()
 })
 afterAll(async () => {
+  delete process.env.MEXERICA_VAULT_APPROVAL_V2
   if (on) await closeDb()
 })
 beforeEach(() => {
