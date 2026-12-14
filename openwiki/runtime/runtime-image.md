@@ -19,6 +19,12 @@ sources:
     resource: repo://apps/runtime/image/session-home.mjs
   - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
+  - id: openwiki-source-8137a22433c7d53f68ce0557
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
+  - id: openwiki-source-c72247bbaea673b3dd5dc93a
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/connect.sh
+  - id: openwiki-source-100ef657b6302a1f5111814e
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/disconnect.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -128,6 +134,9 @@ The OpenCode shell policy sets a minimum MCP request timeout of 180 seconds,
 preserving longer settings so an [approval card](../backend/conversations-and-turns.md#auto-mode)
 can finish before the tool request expires. This does not extend the approval
 window or authorize an unanswered command.
+
+The built-in private network SSH skill uses a short per-session socket path,
+so a long session home path does not prevent the local daemon from starting.
 
 ## Building
 

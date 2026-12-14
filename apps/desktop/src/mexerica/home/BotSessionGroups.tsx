@@ -123,6 +123,7 @@ export function BotSessionGroups({
   sections,
   listProps,
   sessions,
+  pinned,
 }: {
   teamId: string
   /** What the Bots page shows: the Bots under no title, next to any titled section. */
@@ -132,6 +133,8 @@ export function BotSessionGroups({
     sections: BotSection[]
     edit: (change: BotSectionsEdit) => Promise<void>
   }
+  /** Pinned Bots leave the list; one dropped on a Session is unpinned and placed there. */
+  pinned?: { items: Item[]; unpin: (item: Item) => void }
 }) {
   const [looseCollapsed, setLooseCollapsed] = useState(false)
   const bots: Item[] = sections.flatMap((section) =>
@@ -143,8 +146,12 @@ export function BotSessionGroups({
   const listed = new Set(bots.flatMap((item) => rowSessionId(item) ?? []))
   const hasSessions = sessions.sections.length > 0
   const drop = (sessionId: string, sectionId: string | null) => {
-    // Only a Bot this list already has can be placed; any other id is ignored.
-    if (roots.has(sessionId)) void sessions.edit({ kind: 'move', sessionId, sectionId })
+    const fixed = pinned?.items.find((item) => rowSessionId(item) === sessionId)
+
+    // Only a Bot this list already has, or a pinned one, can be placed; any other id is ignored.
+    if (!roots.has(sessionId) && !fixed) return
+    if (fixed) pinned?.unpin(fixed)
+    void sessions.edit({ kind: 'move', sessionId, sectionId })
   }
   const list = (items: Item[]) => <SidebarSectionList {...listProps} sections={[{ items }]} />
 

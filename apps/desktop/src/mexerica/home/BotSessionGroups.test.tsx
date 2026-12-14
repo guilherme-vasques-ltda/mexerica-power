@@ -202,3 +202,50 @@ test('a Session’s menu offers rename, open or close, and delete', async () => 
   assert.deepEqual(items, ['Rename', 'Close', 'Delete Session'])
   await view.unmount()
 })
+
+test('a pinned Bot dropped on a Session is unpinned and moved there, on No session too', async () => {
+  sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: [] }]
+  const unpinned: string[] = []
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(BotSessionGroups, {
+        teamId: 't1',
+        sections: [{ items: [bot('b', 'Beto')] }],
+        listProps,
+        pinned: { items: [bot('a', 'Ana')], unpin: (item: Item) => unpinned.push(item.key) },
+        sessions: {
+          sections,
+          edit: (change: BotSectionsEdit) => {
+            edits.push(change)
+
+            return Promise.resolve()
+          },
+        },
+      }),
+    ),
+  )
+  const [loja, none] = [...container.querySelectorAll('[data-session-drop]')]
+  const drop = (target: Element, sessionId: string) =>
+    act(async () => {
+      target.dispatchEvent(
+        dragEvent('drop', {
+          [SESSION_DRAG_TYPE]: JSON.stringify({ sessionId, teamId: 't1' }),
+        }),
+      )
+    })
+
+  await drop(loja, 'a')
+  await drop(none, 'a')
+  await drop(loja, 'never-listed')
+  assert.deepEqual(unpinned, ['agent-session:a', 'agent-session:a'])
+  assert.deepEqual(edits, [
+    { kind: 'move', sessionId: 'a', sectionId: 's1' },
+    { kind: 'move', sessionId: 'a', sectionId: null },
+  ])
+  await act(() => root.unmount())
+})
