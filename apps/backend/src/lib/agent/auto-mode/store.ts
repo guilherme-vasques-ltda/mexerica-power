@@ -12,6 +12,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBergaSession, refuseBerga } from '@/mexerica/berga/marker'
 import { mayInheritFullAccess } from '@/mexerica/berga/permission-mode'
+import { bornOfVoice, voiceMarked } from '@/mexerica/voice/relay/origin'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -74,6 +75,8 @@ export async function initializeSessionBypass(
   userId: string,
   enabled: boolean,
 ): Promise<void> {
+  // Mexerica: a conversation a voice turn opens keeps that for good (voice/relay/origin.ts).
+  await bornOfVoice(conversationId)
   if ((await modeSource(conversationId)) !== conversationId) return
   const bypass =
     enabled &&
@@ -132,6 +135,8 @@ export async function getSessionBypass(conversationId: string, userId: string): 
 
   // A switch stored before BERGA was protected never turns it on.
   if (!doc?.bypass || (await isBergaSession(source))) return false
+  // Mexerica: nothing started by words said in a live call runs unasked (voice/relay/origin.ts).
+  if (await voiceMarked(conversationId, source)) return false
   if (source === conversationId) return true
 
   return mayInheritFullAccess(conversationId, userId, source)

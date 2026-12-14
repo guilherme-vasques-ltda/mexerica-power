@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { DISPATCH_TOOL } from './preview-tools/antigravity-dispatcher'
 
 export type PreviewTextMetadata = {
@@ -44,6 +45,8 @@ export type PreviewAgentUpdate =
   // a non-schema `turn_usage` session update carrying ACP `PromptResponse.usage`
   // and the agent's `_meta.quota`; the recorder reads them, so both stay `unknown` here.
   | { kind: 'turn-usage'; usage: unknown; quota?: unknown; stopReason?: string }
+  // Mexerica: a tool is running with no output for a while (`since` is when it went quiet).
+  | { kind: 'turn-quiet'; quiet: boolean; since: number }
 
 // ACP ToolCallContent: [{ type: 'content', content: { type: 'text', text } }, …]
 export function extractToolContentText(content: unknown): string {

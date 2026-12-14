@@ -6,6 +6,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
 import { startConversationTurn } from './conversation-turn'
 import { systemSender } from './message-metadata'
@@ -44,6 +45,8 @@ const runs: Parameters<TurnRunner['runAgentForTrigger']>[0][] = []
 let released = 0
 let finishReasons: (string | undefined)[] = []
 
+// No conversation here is marked as started from a live call: a delivery passes as it is.
+useVoiceOrigin({ passVoiceMark: async (delivery) => ({ ...delivery, voice: {} }) })
 useIdentity({
   getTeamMembership: async () => ({ role: 'MEMBER' }),
   signNuphosToken: () => 'test-token',

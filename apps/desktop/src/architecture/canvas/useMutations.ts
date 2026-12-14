@@ -1,6 +1,8 @@
 import { applyEdgeChanges, applyNodeChanges } from '@xyflow/react'
 import { useCallback, useRef } from 'react'
 
+import { t } from '../../i18n'
+
 import { genId, scatter } from './helpers'
 
 import type { Diagram, DiagramView } from '../schema'
@@ -78,30 +80,34 @@ export function useMutations({
       record()
       patchView((v) => ({
         ...v,
-        edges: [...v.edges, { id: genId(), source: conn.source!, target: conn.target! }],
+        edges: [...v.edges, { id: genId(), source: conn.source, target: conn.target }],
       }))
     },
     [record, patchView],
   )
 
-  const addNode = useCallback(() => {
-    record()
-    const id = genId()
+  const addNode = useCallback(
+    (group = false) => {
+      record()
+      const id = genId()
 
-    setDiagram((d) => ({
-      ...d,
-      nodes: [
-        ...d.nodes,
-        {
-          id,
-          label: 'New node',
-          kind: 'abstract',
-          position: { x: 80 + scatter(160), y: 80 + scatter(120) },
-        },
-      ],
-    }))
-    setSelectedNodeId(id)
-  }, [record, setDiagram, setSelectedNodeId])
+      setDiagram((d) => ({
+        ...d,
+        nodes: [
+          ...d.nodes,
+          {
+            id,
+            label: group ? t('Group') : t('New step'),
+            ...(group ? { size: { width: 480, height: 300 } } : {}),
+            kind: 'abstract',
+            position: { x: 80 + scatter(160), y: 80 + scatter(120) },
+          },
+        ],
+      }))
+      setSelectedNodeId(id)
+    },
+    [record, setDiagram, setSelectedNodeId],
+  )
 
   const addView = useCallback(() => {
     record()
@@ -109,7 +115,7 @@ export function useMutations({
 
     setDiagram((d) => ({
       ...d,
-      views: [...d.views, { id, name: `View ${String(d.views.length + 1)}`, edges: [] }],
+      views: [...d.views, { id, name: t('View {n}', { n: d.views.length + 1 }), edges: [] }],
     }))
     setViewId(id)
   }, [record, setDiagram, setViewId])

@@ -127,5 +127,6 @@ export type MentionTarget =
       kind: string
       resourceId: string
     }
+  | { type: 'map' | 'design'; teamId: string; id: string }
   | { type: 'plan'; teamId: string; planId: string }
   | { type: 'agent-session'; teamId: string; sessionId: string }

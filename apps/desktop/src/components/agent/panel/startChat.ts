@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
+import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
 import {
@@ -85,6 +85,7 @@ export function runStartChatWith(
     // Refused: no conversation was opened, so the draft stays with the caller.
     return false
   }
+  const canvasContext = canvasAtSend(teamId)
   const id = uid()
   const sessionId = uid()
   const mexericaProjectId = nextTaskProjectId(teamId)
@@ -162,7 +163,7 @@ export function runStartChatWith(
         locale: getAgentLocale(),
         url: urlRef.current,
         kubeContext: kubeContextRef.current ?? undefined,
-        diagramId: getActiveDiagramId() ?? undefined,
+        canvasContext,
         credentialAccess: credentialAccessForRequest,
         // Only here: this call is what creates the conversation, and the
         // backend initializes it once on the first turn. Later turns must not
