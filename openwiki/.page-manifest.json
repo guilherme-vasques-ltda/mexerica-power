@@ -7,7 +7,7 @@
     },
     "/openwiki/architecture/system-overview.md": {
       "pageVersion": "sha256:c974de49e6a5c53d0348f926d535843ab9e8f49ed23a3217f9c7750f5d7a5251",
-      "gitHead": "3f81ca7d049e3f67dbf19ce1e959333dc84d235f"
+      "gitHead": "da9157da406d51f7fc617aefd65f8ebfb5632b04"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:dc5889f0db32c6b8ecdbc09b15cfb09434d33835d781c9232036b6760b75c986",
@@ -26,8 +26,8 @@
       "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
-      "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
+      "pageVersion": "sha256:81f7cde46295eab1eca349934ddc3d7946d90bc561898f16ae9c2be60ea24103",
+      "gitHead": "da9157da406d51f7fc617aefd65f8ebfb5632b04"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "pageVersion": "sha256:d4288e5113884de2aa5d249b111510a26b08c6b5f653888f01ee6cfe4eb44ba6",
@@ -39,7 +39,7 @@
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "pageVersion": "sha256:4fd20e07797b91f650d8bc8871a4a56e8c4810c1f4379aefd506e3571f2e8b69",
-      "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
+      "gitHead": "da9157da406d51f7fc617aefd65f8ebfb5632b04"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
@@ -71,7 +71,7 @@
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "pageVersion": "sha256:b4f63e9a3c324b59c5b2c6ba72b1107d4b816091f9d64a3a5749472c0d1c0d8f",
-      "gitHead": "14f925a930cba2aab44583f0d1e09bbea5c729c4"
+      "gitHead": "da9157da406d51f7fc617aefd65f8ebfb5632b04"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
@@ -79,7 +79,7 @@
     },
     "/openwiki/desktop/electron-architecture.md": {
       "pageVersion": "sha256:4aef11f8a449ae912f162669b5315d9a6e634f3a8f0ee220c832c297eae061b9",
-      "gitHead": "14f925a930cba2aab44583f0d1e09bbea5c729c4"
+      "gitHead": "da9157da406d51f7fc617aefd65f8ebfb5632b04"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",

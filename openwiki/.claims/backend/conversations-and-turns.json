@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
+  "pageVersion": "sha256:81f7cde46295eab1eca349934ddc3d7946d90bc561898f16ae9c2be60ea24103",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L262-L271",
           "version": "repo-lines-v1:sha256:887ea36116b3a356912cbc400e54b8f0cd1fcb2854557aeebc60af195e3a54cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjI4NzkwNzMyYjc0NGVmMzY5NjIwZTBmZjYyODhlNzg5YTI5NWJlNWFkZTcyYjAzM2NkNTkwNzgyZjhiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGQxNmJhNTljMDZkNTYwYzFiMDZhNWQ0NGMzOGVjNGI4M2VmNWUzNTM4YmMxZDI3M2FmZGFhNmRlNGIxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NGI4ZjYyMTliZTM1Y2ZlZjUzMzc1OTI3NWU5NTYxNDQ3Nzc2NWFhYzliNzY5NDhmOTA4MWQzYmZhYWU5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOWRlZDYxODA4NmQxZTIyOTEzYWUwZWE4MzQ3NmVkZDE5Y2IyNGI0NDJmOThmYzU3ZGYyODdkYThkNmQ3MDYifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:40375529f12895cfaaa512ccbdb9488ef12f171261829005301ace5b13bd4af4"
+          "version": "repo-file-v1:sha256:19930e268e7f1a64ceb487b59d51c10f6848b929067c271d6bd5d50797f01b18"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L105-L125",
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L109-L129",
           "version": "repo-lines-v1:sha256:66446fa3f9fddd01d3f716f6380f57898948cbc994aaacd2c51749dfdbf334fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
+          "version": "repo-file-v1:sha256:14d269aa387434a7c1eb09f3c2c728dd8b14ba77c60b2fd7c4f0b2e20a23ba29"
         }
       ]
     },
@@ -275,10 +275,32 @@
           "version": "repo-file-v1:sha256:960ec042c9053d12609699ed680f76b35eaf16a6cc29934cf1b380f9aeae20f7"
         }
       ]
+    },
+    {
+      "id": "claim_bc786270038e4f32a3383582f11d4d50",
+      "statement": "A staged, unadvertised receipt path is separate from ordinary chat admission. A durable receipt binds an authenticated actor and conversation to an immutable intent; repeats can return that receipt before entering turn or permission logic. The transaction holds the ordinary message and one pending delivery. A worker may claim the delivery only once, and uncertainty after a launch attempt does not authorize a second launch. Old clients keep the existing chat path. This does not expose a new active offline delivery capability or promise atomicity of work done by external services.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts",
+          "version": "repo-file-v1:sha256:c3ae67e0edb99ded02057571bb305ba0e445723006410695732b17dabe9dae8b"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts",
+          "version": "repo-file-v1:sha256:ef660e750e2f54e319f178180d1948126e5254be4520a7bdfd4e865c9f93cfea"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/delivery.ts",
+          "version": "repo-file-v1:sha256:3771b6c76eee0411c03de622261d17e49ec01928748cce78153721139ed69818"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-receipts/transcript.ts",
+          "version": "repo-file-v1:sha256:cd55937a6c7a0ddcd226135c9cb12351662eda20659375774741229539c40e1a"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-14T22:02:57.762Z"
   }
 }

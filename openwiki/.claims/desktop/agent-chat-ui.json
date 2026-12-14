@@ -222,7 +222,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
-          "version": "repo-file-v1:sha256:41864fe1aa1a9f29c9e1a791986ba958829ca4449f75439f3eadebff84ce9b69"
+          "version": "repo-file-v1:sha256:7063e52f59f6c3332d009cdeb57de74ef13c78b78f52b74aec8f16d6381792aa"
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
@@ -237,6 +237,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T21:14:27.594Z"
+    "at": "2026-12-14T22:02:57.787Z"
   }
 }
