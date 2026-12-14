@@ -1,6 +1,6 @@
-import { t } from '../i18n'
+import { t } from '../i18n/index.ts'
 
-import type { VaultRemoval } from './vault-trust-contract'
+import type { VaultRemoval } from './vault-trust-contract.ts'
 
 /**
  * What to say once a Vault device was removed (MEP-539): which session ended, honestly. Nothing
