@@ -21,7 +21,7 @@ enum VaultTrustTests {
         // Only this phone until the person confirms another device here; the rest wait.
         let listed = [device("phone", phone), device("laptop", laptop), device("extra", stranger)]
         #expect(try trust.confirmed(listed, me: me, ref: "item:token").map(\.id) == ["phone"])
-        trust.trust(VaultTrust.print(of: listed[1].publicKey))
+        trust.trust(VaultTrust.print(of: listed[1].publicKey), deviceId: "laptop")
         #expect(try trust.confirmed(listed, me: me, ref: "item:token").map(\.id) == ["phone", "laptop"])
         #expect(trust.takeWaiting("extra") == ["item:token"])
         #expect(trust.takeWaiting("extra").isEmpty)
@@ -61,7 +61,7 @@ enum VaultTrustTests {
         #expect(trust.isConfirmed(target, me: me))
         // Removing a device here drops its trust; an offline one stays listed and trusted.
         let tablet = device("tablet", Curve25519.KeyAgreement.PrivateKey())
-        trust.trust(VaultTrust.print(of: tablet.publicKey))
+        trust.trust(VaultTrust.print(of: tablet.publicKey), deviceId: "tablet")
         trust.untrust(target)
         #expect(try trust.confirmed([device("phone", phone), target, tablet], me: me, ref: "item:y").map(\.id) == ["phone", "tablet"])
         #expect(trust.takeWaiting("other") == ["item:y"])
@@ -71,6 +71,31 @@ enum VaultTrustTests {
         trust.trust(VaultTrust.print(of: laptopDevice.publicKey), deviceId: "laptop")
         trust.untrust(device("laptop", Curve25519.KeyAgreement.PrivateKey()))
         #expect(try trust.confirmed([device("phone", phone), laptopDevice], me: me, ref: "item:z").map(\.id) == ["phone"])
+        // The same key under another id is not trusted (MEP-697).
+        let fresh = VaultTrust(userId: "u2", defaults: UserDefaults(suiteName: "vault-trust-\(UUID().uuidString)")!)
+        let laptop2 = device("laptop", Curve25519.KeyAgreement.PrivateKey())
+        fresh.trust(VaultTrust.print(of: laptop2.publicKey), deviceId: "laptop")
+        let again = VaultAPI.Device(id: "laptop-again", name: "l", publicKey: laptop2.publicKey, state: .enrolled, computer: false)
+        #expect(try fresh.confirmed([device("phone", phone), again], me: me, ref: "item:a").map(\.id) == ["phone"])
+
+        // Gone from a complete list: forgotten. A list without this iPhone changes nothing; offline stays listed.
+        let tablet2 = device("tablet", Curve25519.KeyAgreement.PrivateKey())
+        fresh.trust(VaultTrust.print(of: tablet2.publicKey), deviceId: "tablet")
+        fresh.forgetAbsent([tablet2], me: me)
+        #expect(fresh.isConfirmed(laptop2, me: me))
+        fresh.forgetAbsent([device("phone", phone), tablet2], me: me)
+        #expect(!fresh.isConfirmed(laptop2, me: me))
+        #expect(fresh.isConfirmed(tablet2, me: me))
+        // Handing over an item that does not exist is harmless (N9).
+        let ghost = device("ghost", Curve25519.KeyAgreement.PrivateKey())
+        _ = try fresh.confirmed([ghost], me: me, ref: "item:never-saved")
+        let missing = VaultTrust.Routes(
+            devices: { [device("phone", phone), ghost] },
+            item: { _ in throw NuphosAPI.Failure.http(404, message: nil, serverCode: nil) },
+            put: { _, _, _, _ in Issue.record("nothing is stored") }
+        )
+        #expect(try await fresh.confirm(ghost, shown: VaultTrust.print(of: ghost.publicKey), me: me, routes: missing, entries: nil) { phone } == 0)
+        #expect(fresh.isConfirmed(ghost, me: me))
         print("Vault trust passed")
     }
 }

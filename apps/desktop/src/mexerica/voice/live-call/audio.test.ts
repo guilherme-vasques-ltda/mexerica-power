@@ -3,7 +3,7 @@ import { test } from 'node:test'
 
 import { RELAY_FRAME_BYTES } from '../relay-contract.ts'
 
-import { WORKLET } from './audio.ts'
+import { CALL_MICROPHONE, WORKLET } from './audio.ts'
 
 test('the microphone keeps sending complete frames after transferring each buffer', async () => {
   const frames: ArrayBuffer[] = []
@@ -33,4 +33,9 @@ test('the microphone keeps sending complete frames after transferring each buffe
     frames.map((frame) => new Int16Array(frame)[0]),
     [16383, -16384, 0],
   )
+})
+
+test("a call's microphone has echo cancellation on, so the Bot's voice is not heard as a request", () => {
+  assert.equal(CALL_MICROPHONE.echoCancellation, true)
+  assert.equal(CALL_MICROPHONE.channelCount, 1)
 })

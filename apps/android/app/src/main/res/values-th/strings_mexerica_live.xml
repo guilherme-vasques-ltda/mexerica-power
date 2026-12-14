@@ -69,4 +69,15 @@
     <string name="mexerica_live_gemini_needed">ยอมรับข้อกำหนดของ Google เพื่อโทรด้วย Gemini</string>
     <string name="mexerica_live_gemini_read">อ่านข้อกำหนดของ Google</string>
     <string name="mexerica_live_gemini_changed">ข้อกำหนดเหล่านี้เปลี่ยนไป อ่านอีกครั้งก่อนยอมรับ</string>
+    <string name="mexerica_live_bot_title">ให้ Bot ของคุณร่วมการโทรด้วย Gemini หรือไม่</string>
+    <string name="mexerica_live_bot_text">หากคุณอนุญาต สิ่งที่คุณขอในการโทรด้วย Gemini จะถูกส่งไปยัง Bot ของคุณ และคำตอบของ Bot จะถูกส่งไปยัง Google เพื่อพูดออกมา คำตอบอาจอ้างถึงบทสนทนา ไฟล์ ผลลัพธ์ของเครื่องมือ และข้อมูลของผู้อื่นที่อยู่ในนั้น ทุกเสียงที่ไมโครโฟนรับได้ รวมถึงเสียงของคนอื่นที่อยู่ใกล้ อาจถูกถือเป็นคำขอของคุณถึง Bot ในระดับฟรี Google อาจใช้เนื้อหานี้เพื่อปรับปรุงผลิตภัณฑ์ รวมถึงการตรวจสอบโดยมนุษย์ ในระดับชำระเงินจะไม่ใช้ หากคุณไม่อนุญาต การโทรด้วย Gemini จะสนทนาเท่านั้นเหมือนในปัจจุบัน</string>
+    <string name="mexerica_live_bot_change">คุณเปลี่ยนได้ที่ การตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_live_bot_allow_call">อนุญาตและโทร</string>
+    <string name="mexerica_live_bot_not_now">ไว้ทีหลัง</string>
+    <string name="mexerica_live_bot_card_title">Bot ของคุณในการโทรด้วย Gemini</string>
+    <string name="mexerica_live_bot_allowed">คุณอนุญาตแล้ว</string>
+    <string name="mexerica_live_bot_not_allowed">ไม่อนุญาต: การโทรด้วย Gemini สนทนาเท่านั้น</string>
+    <string name="mexerica_live_bot_allow">อนุญาต</string>
+    <string name="mexerica_live_bot_stop">เลิกอนุญาต</string>
+    <string name="mexerica_live_bot_save_failed">ไม่สามารถบันทึกตัวเลือกของคุณได้</string>
 </resources>

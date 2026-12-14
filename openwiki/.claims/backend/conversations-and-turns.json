@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a1c34330f74ea14d2fd455d830a4755e12d6bb7de2417a86cf543d8177d02bd9",
+  "pageVersion": "sha256:2a01984217da9d5ccd2f585fd4bd17757cf05baa2c3cb5b053025b32875016cd",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -154,7 +154,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:7ebe63251f6cc63890e660d46a7c66c022f50e8edc04e66262b924f05652e2ad"
+          "version": "repo-file-v1:sha256:6d097c424851c8680c5c574cdb7215db43710fce65bada99082692c6a44aab17"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
@@ -162,15 +162,15 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
-          "version": "repo-file-v1:sha256:d7838c7b95264446350383eabaa54154c58c98ca3e4f28ac1e6e0ff0e538cce8"
+          "version": "repo-file-v1:sha256:c0bcf57ca3f26cd1888a368d6c3e2aad3a15cb16ac1548d7ac0e416114961932"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
-          "version": "repo-file-v1:sha256:0ccc55cbb11b8f3fe0075594565bc153a0d0f7f088cf88eb1e9dc41af31c64bb"
+          "version": "repo-file-v1:sha256:6ed278d6b86b84eb3f03d8fd38d020446c24051915f235f800100731d73e2419"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:d712aebef49b2b6e5961519d56754b55c7e823fa0e1afd2ef6f09dbdae47ffab"
+          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -201,6 +201,56 @@
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
           "version": "repo-file-v1:sha256:f1b097f6cc915c8d5ec245dc7c6cb5eac362376271e89f7f1afcc6125c552b23"
+        }
+      ]
+    },
+    {
+      "id": "claim_a497ca9d768c533792587eb22a15d2c9",
+      "statement": "Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L130-L187",
+          "version": "repo-lines-v1:sha256:5fa9718e969d44911deabaadf1764b42aa17b0b52eb3756ac62d6cd5a3ba95c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmZTAwZDk1YzMyMjFiODQ1MTdiYWI2NTBmNWViNDdmZjcwOTEwYWIwYWU3ZmM5MWFlYWUxYjU2YzMyZjdlYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwYjZkYTFjM2QwN2IwYTE0ODIzNjlmMmE2M2QxYTFlYTIwZDRhNzUwNjIxNjJlNmQ4MzBhZmRjYTJiMmUzNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyY2RmNDNkZjdhZTViNzFhYzUyZmQwODE5NmVmMzA3ODlmMDkxYjVhMTdhZjNhM2M5OTI0YjE4NTJhY2EwMzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjZTA1NDUyNGRmNDQ0ZThlMWE3NDJhODRkNzE5NWRmYmVkZDY0Y2Q3YTUxNGI5YjJkZTQ4ZWNiMDc0MWFhNjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_46543b0ec838ca7989ddb168f545ccd7",
+      "statement": "Behind a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts",
+          "version": "repo-file-v1:sha256:030d755c55da2511d01ccee5969675208e06490fa1c7558e305d9c91ca17f380"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts",
+          "version": "repo-file-v1:sha256:26ff78dbe6e53ff36c5004a79657f397928dc7f852481f078fd8087ed9a24729"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
+          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
+          "version": "repo-file-v1:sha256:83b1fc80352a6f67ea595028910080dc044a4f6f510345436dfd1c6d46667074"
+        }
+      ]
+    },
+    {
+      "id": "claim_34dbe5cd9ef2353fffc957691894967c",
+      "statement": "Words without a time that arrive just after the Bot's voice stopped are not sent, as a possible late echo, and a bare yes or no while a card waits never becomes a message to the Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/turns.ts",
+          "version": "repo-file-v1:sha256:9a246224df16e041d6647aff287971b83d2978d9ed84b7efe6be0347b5aee88c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
+          "version": "repo-file-v1:sha256:01e95c8558f01a8fff6e385a87e536ac52c71105d8a9df4d00c3543ac8aab9fe"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
+          "version": "repo-file-v1:sha256:f38b8fd86665245961dff2526d3837e153f180fa1341268205422641840697a0"
         }
       ]
     }

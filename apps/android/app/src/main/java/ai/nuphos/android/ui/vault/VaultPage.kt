@@ -126,6 +126,8 @@ fun VaultPage(onDismiss: () -> Unit, newApi: (String) -> VaultApi = { VaultApi(i
             val devices = api.devices()
             // A device removed elsewhere has nothing left to protect: drop its key.
             if (me != null && devices.none { it.id == me?.deviceId }) { keys.forget(); me = null }
+            // Mexerica: a compared device the whole list no longer has is forgotten here (MEP-697).
+            me?.let { trust.forgetAbsent(devices, it) }
             snapshot = Snapshot(devices, if (devices.any { it.id == me?.deviceId && it.enrolled }) api.items() else emptyList())
             failed = false
         } catch (e: CancellationException) { throw e

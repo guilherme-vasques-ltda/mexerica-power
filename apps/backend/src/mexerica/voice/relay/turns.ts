@@ -25,6 +25,11 @@ export const SETTLE_MS = 600
 export const SETTLE_MAX_MS = 2_000
 /** No new operator audio for this long means the operator stopped talking. */
 export const SPEECH_GAP_MS = 800
+/**
+ * Words without a time that arrive this soon after the operator stopped may be its own voice,
+ * transcribed late: they count as said over it.
+ */
+export const ECHO_MARGIN_MS = 2_500
 /** PCM16 mono at 24 kHz: bytes of microphone audio per ms. */
 const BYTES_PER_MS = (RELAY_RATE * 2) / 1_000
 /** The audio sent in the last minute or so is enough to place a word. */
@@ -126,7 +131,8 @@ export class TurnLedger {
     }
     this.timed &&= timed
     this.pieces.push(text)
-    if (this.operatorTalking(now) || (timed && this.overTalk(from, to))) this.overlapped = true
+    if (this.operatorTalking(now) || (timed ? this.overTalk(from, to) : this.justTalked(now)))
+      this.overlapped = true
     if (this.announcing && this.announcing.spoke) this.forget()
     this.cancelSettle?.()
     const proven = this.timed
@@ -232,6 +238,13 @@ export class TurnLedger {
   /** Whether the operator is talking now, until the app played its last audio. */
   talking() {
     return this.operatorTalking(this.clock.now())
+  }
+
+  /** Whether the operator's voice ended, at the app or on its way there, within the echo margin. */
+  private justTalked(now: number) {
+    const ended = this.talks.at(-1)?.to ?? -Infinity
+
+    return now - Math.max(this.operatorAudioAt, ended === Infinity ? now : ended) < ECHO_MARGIN_MS
   }
 
   private operatorTalking(now: number) {

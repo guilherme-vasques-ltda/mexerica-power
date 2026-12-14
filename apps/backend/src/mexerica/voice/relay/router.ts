@@ -28,6 +28,8 @@ export type RouterAsk = {
   said: Redacted[]
   /** The card announced to the person, by the id voice knows it by. */
   card: string | null
+  /** The action the voice model itself named when it handed the request over (Gemini). */
+  action?: 'send' | 'status'
 }
 
 export type Router = (ask: RouterAsk, signal?: AbortSignal) => Promise<Proposal | null>
@@ -72,6 +74,21 @@ const INSTRUCTIONS = [
   'Bot is working, answer_approval only for a clear yes or no to the announced card, end_call only',
   'for a clear goodbye. Call nothing for a greeting, thanks or small talk.',
 ].join(' ')
+
+/**
+ * The router of a Gemini call: no second model. The function the voice model called names the
+ * action, and a request's text is the person's own words as the server heard them, never anything
+ * the voice model wrote. It proposes no approval and no end of call.
+ */
+export const voiceRouter: Router = (ask) => {
+  const said = ask.said.at(-1)?.trim()
+
+  if (ask.action === 'status') return Promise.resolve({ name: 'bot_status' })
+
+  return Promise.resolve(
+    ask.action === 'send' && said ? { name: 'send_to_bot', text: said.slice(0, SEND_MAX) } : null,
+  )
+}
 
 /** The request body, built only from the person's words and the card id. */
 export function routerRequest(ask: RouterAsk) {

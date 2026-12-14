@@ -43,20 +43,39 @@ class PrefsTrustStore(context: Context, userId: String) : TrustStore {
 }
 
 /**
- * The Vault devices this phone checked itself (MEP-658), as Desktop's `electron/mexerica/vault-trust.ts`.
- * A new item key is wrapped only for this phone and the devices whose fingerprint the person compared
- * here, at approval or with "Confirm"; a device the server lists that nobody compared here is left out,
- * and gets what it missed once it is confirmed.
+ * The Vault devices this phone checked itself (MEP-658, MEP-697), as Desktop's `electron/mexerica/vault-trust.ts`.
+ * A new item key is wrapped only for this phone and the devices whose id and fingerprint the person compared
+ * here, at approval or with "Confirm"; a device the server lists that nobody compared here, or a compared key
+ * under another id, is left out, and gets what it missed once it is confirmed. A compared device that leaves
+ * the vault is forgotten here.
  */
 class VaultTrust(private val store: TrustStore) {
     class WrongOwnKey : Exception("The server lists this device with a key it does not hold.")
 
     fun isConfirmed(device: VaultDevice, me: VaultDeviceId) =
-        device.id == me.deviceId || printOf(device.publicKey) in store.trusted
+        device.id == me.deviceId || "${device.id}\t${printOf(device.publicKey)}" in store.bound
 
-    fun trust(print: String, deviceId: String? = null) {
+    fun trust(print: String, deviceId: String) {
         store.trusted = store.trusted + print
-        if (deviceId != null) store.bound = store.bound + "$deviceId\t$print"
+        store.bound = store.bound + "$deviceId\t$print"
+    }
+
+    /**
+     * Forgets the compared devices a complete list of this vault ([listed], read whole) no longer has, and what
+     * they waited for: removed on another device, they are not trusted if they come back. Only this phone's
+     * record changes, never an item or entry. A list without this phone enrolled is not this vault's and
+     * changes nothing; an offline device is still listed, so it keeps its trust.
+     */
+    fun forgetAbsent(listed: List<VaultDevice>, me: VaultDeviceId) {
+        if (listed.none { it.id == me.deviceId && it.enrolled }) return
+        val present = listed.map { it.id }.toSet()
+        val (gone, kept) = store.bound.partition { it.substringBefore('\t').let { id -> id != me.deviceId && id !in present } }
+        if (gone.isEmpty()) return
+        val goneIds = gone.map { it.substringBefore('\t') }.toSet()
+        val keptPrints = kept.map { it.substringAfter('\t') }.toSet()
+        store.trusted = store.trusted.filter { it in keptPrints || gone.none { g -> g.substringAfter('\t') == it } }.toSet()
+        store.bound = kept.toSet()
+        store.waiting = store.waiting.filterNot { it.substringBefore('\t') in goneIds }.toSet()
     }
 
     /**
@@ -68,6 +87,12 @@ class VaultTrust(private val store: TrustStore) {
         store.trusted = store.trusted - printOf(device.publicKey) - compared.map { it.substringAfter('\t') }.toSet()
         store.bound = rest.toSet()
         store.waiting = store.waiting.filterNot { it.startsWith("${device.id}\t") }.toSet()
+    }
+
+    /** The devices in [listed] a new key may go to, without queueing anything for the rest. */
+    fun confirmedOnly(listed: List<VaultDevice>, me: VaultDeviceId): List<VaultDevice> {
+        if (listed.any { it.id == me.deviceId && it.publicKey != me.publicKey }) throw WrongOwnKey()
+        return listed.filter { isConfirmed(it, me) }
     }
 
     /** The devices in [listed] a new key for [ref] (`item:NAME` or `entry:ID`) may go to; the rest wait for it. */

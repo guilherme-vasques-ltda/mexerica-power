@@ -69,4 +69,15 @@
     <string name="mexerica_live_gemini_needed">Gemini로 전화하려면 Google 약관에 동의하세요.</string>
     <string name="mexerica_live_gemini_read">Google 약관 읽기</string>
     <string name="mexerica_live_gemini_changed">약관이 바뀌었습니다. 동의하기 전에 다시 읽어 주세요.</string>
+    <string name="mexerica_live_bot_title">Bot이 Gemini 통화에 참여하도록 허용할까요?</string>
+    <string name="mexerica_live_bot_text">허용하면 Gemini 통화에서 요청한 내용이 Bot에 전달되고, Bot의 답변은 음성으로 말하기 위해 Google로 전송됩니다. 답변에는 대화, 파일, 도구 결과와 그 안에 있는 다른 사람의 데이터가 인용될 수 있습니다. 주변의 다른 목소리를 포함해 마이크에 잡힌 모든 소리가 Bot에 대한 사용자의 요청으로 처리될 수 있습니다. 무료 등급에서는 Google이 이 콘텐츠를 제품 개선에 사용할 수 있으며 사람이 검토할 수도 있습니다. 유료 등급에서는 그렇지 않습니다. 허용하지 않으면 Gemini 통화는 지금처럼 대화만 합니다.</string>
+    <string name="mexerica_live_bot_change">설정 &gt; 음성에서 변경할 수 있습니다.</string>
+    <string name="mexerica_live_bot_allow_call">허용하고 통화</string>
+    <string name="mexerica_live_bot_not_now">나중에</string>
+    <string name="mexerica_live_bot_card_title">Gemini 통화에서의 Bot</string>
+    <string name="mexerica_live_bot_allowed">허용했습니다.</string>
+    <string name="mexerica_live_bot_not_allowed">허용 안 함: Gemini 통화는 대화만 합니다.</string>
+    <string name="mexerica_live_bot_allow">허용</string>
+    <string name="mexerica_live_bot_stop">허용 중지</string>
+    <string name="mexerica_live_bot_save_failed">선택을 저장하지 못했습니다</string>
 </resources>
