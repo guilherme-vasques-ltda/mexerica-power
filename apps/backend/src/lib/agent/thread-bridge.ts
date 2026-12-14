@@ -224,9 +224,7 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
   }
 }
 
-// An idle target starts its turn in this process. A busy one queues the message,
-// which runs once that turn releases the session. Returns which happened; a
-// message that then does not run is reported to its sender by runTurn.
+// Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
   const { source, target: delivered } = await authorizeThreadDelivery(data)
   // A thread's turn acts as its owner.

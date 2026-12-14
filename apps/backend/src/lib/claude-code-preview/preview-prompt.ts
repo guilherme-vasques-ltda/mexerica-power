@@ -209,8 +209,7 @@ async function credentialAndPermissionWallSections(
   }
 }
 
-// The notes are written for Claude Code. Grok Build reads `.claude/skills` as well;
-// Codex, Antigravity, OpenCode and DeepSeek Harness read the `.agents/skills` link to it.
+// Use each provider’s skill path when rewriting the Claude Code notes.
 function forProvider(provider: OpenAbProvider = 'claude-code', text: string | null) {
   return text === null || provider === 'claude-code'
     ? text

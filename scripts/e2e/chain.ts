@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // Each file under chains/ is one ordered list run as a serial block on one stack and one Desktop
 // app (#5893). A scenario picks up where the one before it left the app, so one that needs
 // something made earlier stays after its maker in the same chain.
