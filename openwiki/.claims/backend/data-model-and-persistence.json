@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d85f8c859758b62da83b3adba8c66e346a4d21ab7e2c0e08120b73047bb8127c",
+  "pageVersion": "sha256:9aa197e52d0aa5752b430567a15f084f2fb083f19b36b623418186482fff26b8",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -263,6 +263,24 @@
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
           "version": "repo-file-v1:sha256:9bd9b93ed2ce33fa0b52839a6553413a500efdf55090ce7cf6b048e776991c09"
+        }
+      ]
+    },
+    {
+      "id": "claim_37718a30930d915ab14f0a8fb8cac966",
+      "statement": "File transfer admission limits each team to 5 GiB per UTC hour, not a transfer count. Failed deliveries release bytes once.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/file-transfer/admission.ts",
+          "version": "repo-file-v1:sha256:b30fa72d7c473cf078d5f1dcc4d5960032ce3008f3a8685a240cb0c27fc626c6"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/file-transfer/admission.test.ts",
+          "version": "repo-file-v1:sha256:0f51196ec28f8fd48be62f8c146747352608d6e0445582398f52a23f36b02ec8"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/file-transfer/release.test.ts",
+          "version": "repo-file-v1:sha256:262c3924fd255dabd5a536dee4c50ea1838f5de78565735e01467196dd5ab839"
         }
       ]
     }
