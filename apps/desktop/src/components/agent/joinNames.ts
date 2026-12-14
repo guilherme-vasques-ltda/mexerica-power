@@ -1,4 +1,5 @@
-import { t } from '../../i18n'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { t } from '../../i18n/index.ts'
 
 /** "Ann", "Ann and Bo", "Ann, Bo, and 2 others". */
 export function joinNames(names: string[]) {

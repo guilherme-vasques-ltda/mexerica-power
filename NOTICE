@@ -1556,6 +1556,16 @@ Modified paths for locking new Vault keys only for devices confirmed on this dev
 - apps/desktop/electron/vault/vault.ts
 - apps/desktop/src/views/settings/VaultDevices.tsx
 
+Modified paths for locking new Vault keys only for devices confirmed on this phone, and for opening the Vault from the account page:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/Vault/VaultStore.swift
+- apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+- apps/ios/nuphos-iosTests/VaultStoreTests.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

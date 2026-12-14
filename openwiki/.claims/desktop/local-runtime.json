@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.swift",
-          "version": "repo-file-v1:sha256:dea4e6289e8a369a8277d66e2f22a76dc8e7a53906c1e438e73b6e3fbfc20e2a"
+          "version": "repo-file-v1:sha256:8e6da36d75cb14da870a0fe1b64272729e4a05728cf8b95987786ad33c21631d"
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:20585fdebf677f05b7053b29800389c1c7e57758323128a71a307100daabe6ff"
+          "version": "repo-file-v1:sha256:35785b69620b75c491acf43728bb466538f2aa518d349dd39e7898c391c90f9b"
         }
       ]
     },
