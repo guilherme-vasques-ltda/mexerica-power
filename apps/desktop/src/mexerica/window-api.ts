@@ -201,6 +201,11 @@ type MexericaBridge = AiBridge & {
   onMexericaLiveCallEvent(cb: (callKey: string, event: RelayEvent) => void): () => void
   mexericaGeminiTerms(): Promise<{ version: number; accepted: boolean }>
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
+  mexericaGeminiBot(): Promise<{ version: number; decided: boolean; allowed: boolean }>
+  mexericaChooseGeminiBot(
+    version: number,
+    allowed: boolean,
+  ): Promise<{ version: number; decided: boolean; allowed: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>

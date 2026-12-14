@@ -37,6 +37,8 @@ export type RelayOffer = {
   silenceChoices: number[]
   /** The version of Google's terms a Gemini call needs accepted. */
   geminiTerms?: number
+  /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
+  geminiBot?: number
 }
 
 const count = (value: unknown): value is number =>
@@ -71,6 +73,7 @@ export function parseRelayOffer(value: unknown): RelayOffer | undefined {
     maxCallSeconds: relay.maxCallSeconds,
     silenceChoices,
     ...(geminiTerms === undefined ? {} : { geminiTerms }),
+    ...(positive(relay.geminiBot) ? { geminiBot: relay.geminiBot } : {}),
   }
 }
 
@@ -82,6 +85,29 @@ export function geminiTermsStep(terms: { version: number; accepted: boolean }) {
   if (terms.version !== GEMINI_TERMS_VERSION) return 'upgrade'
 
   return terms.accepted ? 'call' : 'ask'
+}
+
+/** The version of the choice to let a Gemini call reach the Bot whose text this app shows. */
+export const GEMINI_BOT_VERSION = 1
+
+/** Whether Gemini calls may reach the person's Bot, as the server keeps it. */
+export type GeminiBotChoice = { version: number; decided: boolean; allowed: boolean }
+
+/**
+ * What a Gemini call does with that choice: ask first while the person never answered the text
+ * this app shows, else call. A choice this app cannot show is never asked: the call only talks.
+ */
+export function geminiBotStep(choice: GeminiBotChoice): 'ask' | 'call' {
+  return choice.version === GEMINI_BOT_VERSION && !choice.decided ? 'ask' : 'call'
+}
+
+export function parseGeminiBot(value: unknown): GeminiBotChoice {
+  const choice = value as { version?: unknown; decided?: unknown; allowed?: unknown } | null
+
+  if (!positive(choice?.version)) throw new Error('Unexpected Gemini Bot answer')
+  const decided = choice.decided === true
+
+  return { version: choice.version, decided, allowed: decided && choice.allowed === true }
 }
 
 /** What the window asks the main process to open. */
