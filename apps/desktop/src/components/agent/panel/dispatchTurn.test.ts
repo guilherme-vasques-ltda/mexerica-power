@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { before, mock, test } from 'node:test'
@@ -40,10 +41,19 @@ before(async () => {
   })
   mock.module('./attachments.ts', {
     namedExports: {
-      makeAttachmentTurn: (text: string) => ({
-        messageId: text,
+      makeAttachmentTurn: (
+        text: string,
+        _paths: string[],
+        _team: string,
+        options?: { draftMessageId?: string },
+      ) => ({
+        messageId: options?.draftMessageId ?? text,
         optimisticPart: () => null,
-        buildUserMsg: (): Message => ({ id: text, role: 'user', parts: [{ type: 'text', text }] }),
+        buildUserMsg: (): Message => ({
+          id: options?.draftMessageId ?? text,
+          role: 'user',
+          parts: [{ type: 'text', text }],
+        }),
         runUpload: () => Promise.resolve(null),
       }),
     },
@@ -179,6 +189,24 @@ test('a saved chat sends without an import', async () => {
     ['start'],
   )
   assert.equal((calls[0][1] as StartArgs).decisionReplyTo, undefined)
+})
+
+test('a local outbox sends the original message id without creating its own delivery receipt', async () => {
+  calls.length = 0
+  const state = context({ unsaved: false, agentRuntime: 'codex' })
+
+  state.ctx.outbox = { id: 'offline-id', scope: 'scope-fixture', sessionId: 'fork' }
+  await runDispatchTurn(state.ctx, 'tab', 'Saved offline', [])
+  await settle()
+
+  assert.equal(state.synced.length, 0)
+  const request = calls[0]?.[1] as StartArgs
+
+  assert.equal(request.messages.at(-1)?.id, 'offline-id')
+  assert.equal(request.streamId, 'offline-id')
+  assert.equal(request.noFreshReplay, true)
+  assert.equal(request.attachmentScope, 'scope-fixture')
+  assert.equal(request.decisionReplyTo, undefined)
 })
 
 test('an explicit answer carries the question id to the agent turn', async () => {

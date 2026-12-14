@@ -2,10 +2,12 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 
+import { t } from '../../../i18n'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
+import { Button } from '../../ui/button'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
@@ -39,6 +41,8 @@ export function Composer({
   variant = 'compact',
   newChat = false,
   onSend,
+  onSendWhenOnline,
+  localOffline,
   onStop,
   canStop,
   runtimeState,
@@ -70,6 +74,8 @@ export function Composer({
   variant?: 'compact' | 'hero'
   newChat?: boolean // a new chat fixes an unusable agent by picking another
   onSend: ComposerSend
+  onSendWhenOnline?: (text: string) => Promise<boolean>
+  localOffline?: boolean
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
   canStop?: boolean
@@ -127,7 +133,8 @@ export function Composer({
     newChat || (!runtimeControl?.statusOnly && shouldSwitchAgent(runtimeControl))
       ? () => setAgentMenuOpen(true)
       : undefined
-  const sendBlocked = Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving
+  const sendBlocked =
+    Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving || localOffline
   const state = useComposerState({
     hero,
     readOnly,
@@ -157,6 +164,7 @@ export function Composer({
     readOnly,
     streaming,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
+    onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -177,6 +185,16 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
+        {localOffline && onSendWhenOnline && !isEmpty && !filePaths.length && !readOnly && (
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mb-2"
+            onClick={() => actions.submitOffline()}
+          >
+            {t('Send when online')}
+          </Button>
+        )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}
           inFlow={Boolean(queued)}

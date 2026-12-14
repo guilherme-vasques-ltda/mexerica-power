@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { attachmentScope } from '../mexerica/draft-scope'
+
 import { postChatAttempt } from './chat-attempt'
 import { handleChatHttpFailure } from './chat-http-failure'
 import { resolveStreamOutcome } from './chat-outcome'
@@ -114,13 +117,14 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       return
     }
-    if (!account) {
+    if (!account || (args.attachmentScope && attachmentScope(account) !== args.attachmentScope)) {
       emit({ type: 'error', error: 'Not signed in' })
 
       return
     }
     // The turn runs as this account; a sign-out or another account ends it.
     account.signal.addEventListener('abort', () => ac.abort(), { once: true, signal: ac.signal })
+    let attempted = false
 
     while (!state.completedSuccessfully && !state.aborted) {
       logLocalTool('posting chat', {
@@ -140,10 +144,12 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       try {
         const shouldResume =
-          !state.forceFreshStart &&
-          (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)
+          (args.noFreshReplay === true && attempted) ||
+          (!state.forceFreshStart &&
+            (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0))
 
         state.forceFreshStart = false
+        attempted = true
         const res = await postChatAttempt(ctx, args, account, attemptAc, shouldResume)
 
         if (!res) return
@@ -156,6 +162,11 @@ export async function startChat(args: StartChatArgs): Promise<void> {
         // eslint-disable-next-line require-atomic-updates -- one writer per turn; ChatStreamState is deliberately shared across awaits
         if (res.ok) state.continuationAccepted = true
         if (!res.ok) {
+          if (args.noFreshReplay) {
+            emit({ type: 'error', error: 'Delivery could not be confirmed.' })
+
+            return
+          }
           if ((await handleChatHttpFailure(ctx, res, shouldResume)) === 'stop') return
           continue
         }

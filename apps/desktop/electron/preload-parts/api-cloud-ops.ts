@@ -202,6 +202,8 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('atlas:unbindSentry', teamId, bindingId),
   agentStart: (args: {
     decisionReplyTo?: string
+    attachmentScope?: string
+    noFreshReplay?: boolean
     agentRuntime?: AgentProvider
     runtimeId?: string
     streamId: string

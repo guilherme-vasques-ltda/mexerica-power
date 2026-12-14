@@ -23,6 +23,8 @@ import type {
 } from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
+import type { AttachmentUpload } from '../../src/mexerica/files/attachment-upload'
+import type { OutboxCommand, OutboxLocation } from '../../src/mexerica/files/offline-outbox'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
 import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
@@ -32,6 +34,20 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     ...memoryPreloadApi,
+    mexericaAttachmentScope: (userId: string) =>
+      ipcRenderer.invoke('mexerica:attachmentScope', userId),
+    mexericaOfflineOutbox: (location: OutboxLocation, command: OutboxCommand, scope: string) =>
+      ipcRenderer.invoke('mexerica:offlineOutbox', location, command, scope),
+    mexericaUploadAttachment: (request: AttachmentUpload) =>
+      ipcRenderer.invoke('mexerica:uploadAttachment', request),
+    mexericaCancelAttachment: (id: string) => ipcRenderer.invoke('mexerica:cancelAttachment', id),
+    onMexericaAttachmentProgress: (cb: (payload: unknown) => void) => {
+      const listener = (_: unknown, payload: unknown) => cb(payload)
+
+      ipcRenderer.on('mexerica:attachmentProgress', listener)
+
+      return () => ipcRenderer.removeListener('mexerica:attachmentProgress', listener)
+    },
     atlasGmailAccounts: (teamId: string, botId?: string) =>
       ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
     atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>

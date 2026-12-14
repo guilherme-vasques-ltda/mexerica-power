@@ -7,6 +7,8 @@ import { projectMemoryChannels } from '../project-memory/service'
 import { bergaChannels } from './berga'
 import { botStorageChannels } from './bot-storage'
 import { chatConnectChannels } from './chat-connect-channels'
+import { attachmentUploadChannels } from './attachment-upload'
+import { offlineOutboxChannels } from './offline-outbox-channels'
 import * as catalog from './composio-connections'
 import { readConnectionNames, renameConnection } from './connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from './connection-policies'
@@ -66,6 +68,8 @@ export const mexericaAppChannels = {
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   ...chatConnectChannels,
+  ...attachmentUploadChannels,
+  ...offlineOutboxChannels,
   'atlas:googleLinkStatus': () => googleLinkStatus(),
   'atlas:connectGoogle': () => connectGoogle(),
   'atlas:disconnectGoogle': () => disconnectGoogle(),

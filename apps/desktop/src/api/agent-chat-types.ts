@@ -4,6 +4,8 @@ import type { SessionConfigPick } from './session-config-types.ts'
 import type { AgentProvider } from '../types/runtime.ts'
 
 export type AgentStartArgs = {
+  attachmentScope?: string
+  noFreshReplay?: boolean
   decisionReplyTo?: string
   streamId: string
   sessionId: string

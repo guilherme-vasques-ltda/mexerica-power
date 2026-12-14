@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
@@ -32,6 +32,7 @@ export function useComposerActions(
     sendBlocked = false,
     streaming,
     onSend,
+    onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -41,6 +42,7 @@ export function useComposerActions(
     sendBlocked?: boolean
     streaming: boolean
     onSend: ComposerSend
+    onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
     dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
@@ -49,6 +51,7 @@ export function useComposerActions(
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
+  const queuing = useRef(false)
 
   function clearDraft() {
     state.clearEditor()
@@ -105,6 +108,28 @@ export function useComposerActions(
     // the text, its attachments and its folder chips stay for another try.
     if (!onSend(v, state.filePaths, undefined, { mode })) return
     clearDraft()
+  }
+
+  function submitOffline(anyway = false) {
+    if (
+      !onSendWhenOnline ||
+      readOnly ||
+      queuing.current ||
+      state.composingRef.current ||
+      state.filePaths.length
+    )
+      return
+    const text = state.readText().trim()
+
+    if (!text || (!anyway && secretGuard.hold(text, () => submitOffline(true)))) return
+    queuing.current = true
+    void onSendWhenOnline(text)
+      .then((saved) => {
+        if (saved && state.readText().trim() === text) clearDraft()
+      })
+      .finally(() => {
+        queuing.current = false
+      })
   }
 
   async function selectFile() {
@@ -276,6 +301,7 @@ export function useComposerActions(
 
   return {
     submit,
+    submitOffline,
     secretDialog: secretGuard.dialog,
     selectAttachment,
     selectFolderAttachment,

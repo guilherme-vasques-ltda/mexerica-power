@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
@@ -5,6 +6,7 @@ import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
+import { runAttachmentDraft } from './attachmentDraft.ts'
 import { supersedePendingApprovals, finalizeIncompleteTools } from './clientTools.ts'
 import {
   failQueued,
@@ -15,6 +17,7 @@ import {
 import { INTERRUPTED_TOOL_MESSAGE, newAgentStreamId } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
+import { fileNameFromPath } from './textUtils.ts'
 
 import type { PanelCtx } from './ctx'
 import type { Message } from './model'
@@ -28,7 +31,8 @@ const forkImports = new Map<string, Promise<void>>()
 export const forkImport = (tabId: string) => forkImports.get(tabId)
 
 /** `decisionReplyTo`: the question a card's answer names. */
-export type DispatchTurnCtx = { decisionReplyTo?: string } & Pick<
+export type OutboxDelivery = { id: string; scope: string; sessionId: string }
+export type DispatchTurnCtx = { decisionReplyTo?: string; outbox?: OutboxDelivery } & Pick<
   PanelCtx,
   | 'currentUser'
   | 'credentialAccessRef'
@@ -78,20 +82,39 @@ export async function runDispatchTurn(
 
   if (!tab) return
   if (tab.readOnly) return
+  if (
+    ctx.outbox &&
+    (ctx.outbox.sessionId !== tab.sessionId ||
+      tab.unsaved ||
+      tab.foreign ||
+      tab.slackThread ||
+      tab.streaming ||
+      !tab.agentRuntime ||
+      filePaths.length ||
+      turnKind ||
+      ctx.decisionReplyTo)
+  )
+    return
   stoppedRunIdsRef.current.delete(tab.sessionId)
 
   const { messageId, optimisticPart, buildUserMsg, runUpload } = makeAttachmentTurn(
     text,
     filePaths,
     teamId!,
-    { turnKind, currentUser, mentions },
+    { turnKind, currentUser, mentions, draftMessageId: ctx.outbox?.id },
   )
   const baseMessages =
     tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
 
-  let uploadPart: TransferUploadPart | null = null
+  let uploadPart: TransferUploadPart | TransferUploadPart[] | null = null
+  let attachmentScope: string | undefined
+  const individual =
+    currentUser?.id &&
+    typeof window.api.mexericaUploadAttachment === 'function' &&
+    filePaths.length <= 20 &&
+    new Set(filePaths.map((path) => fileNameFromPath(path).toLowerCase())).size === filePaths.length
 
   if (filePaths.length > 0) {
     // Mark the tab busy so a second send queues instead of racing the upload.
@@ -99,11 +122,56 @@ export async function runDispatchTurn(
     // Surface the message + loading card before the (potentially slow) upload.
     setTabs((prev) =>
       prev.map((t) =>
-        t.id === tabId ? { ...t, messages: [...baseMessages, buildUserMsg(optimisticPart())] } : t,
+        t.id === tabId
+          ? {
+              ...t,
+              messages: [
+                ...baseMessages,
+                buildUserMsg({
+                  ...optimisticPart(),
+                  ...(individual ? { draftId: messageId } : {}),
+                }),
+              ],
+            }
+          : t,
       ),
     )
     try {
-      uploadPart = await runUpload()
+      if (individual && currentUser?.id && teamId) {
+        const result = await runAttachmentDraft({
+          id: messageId,
+          teamId,
+          userId: currentUser.id,
+          sessionId: tab.unsaved ? undefined : tab.sessionId,
+          paths: filePaths,
+          changed: (part) =>
+            setTabs((prev) =>
+              prev.map((t) =>
+                t.id === tabId
+                  ? {
+                      ...t,
+                      messages: t.messages.map((m) =>
+                        m.id === messageId ? buildUserMsg(part) : m,
+                      ),
+                    }
+                  : t,
+              ),
+            ),
+        })
+
+        uploadPart = result.parts
+        attachmentScope = result.scope
+        if (!result.parts.length && !trimmed) {
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.id === tabId ? { ...t, messages: t.messages.filter((m) => m.id !== messageId) } : t,
+            ),
+          )
+          uploadingTabsRef.current.delete(tabId)
+
+          return
+        }
+      } else uploadPart = await runUpload()
     } catch (err) {
       uploadingTabsRef.current.delete(tabId)
       // Patch the card to error against the latest tab state, then persist so
@@ -128,7 +196,8 @@ export async function runDispatchTurn(
 
       setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, messages: patchedMessages } : t)))
       if (current) syncTranscriptNow({ ...current, messages: patchedMessages })
-      toast.apiError(t('Upload failed'), err)
+      if (individual) toast.error(t('Upload failed'))
+      else toast.apiError(t('Upload failed'), err)
 
       return
     }
@@ -142,10 +211,10 @@ export async function runDispatchTurn(
     turn_index: tab.messages.length,
   })
   const userMsg = buildUserMsg(uploadPart)
-  const streamId = newAgentStreamId()
+  const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
+  if (!ctx.outbox) rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
   // Patch the optimistic message by id against the latest tab state (it was
   // already rendered for uploads); append for the no-attachment case.
   const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
@@ -174,6 +243,10 @@ export async function runDispatchTurn(
         kubeContext: kubeContextRef.current ?? undefined,
         diagramId: getActiveDiagramId() ?? undefined,
         credentialAccess,
+        ...((attachmentScope ?? ctx.outbox?.scope)
+          ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
+          : {}),
+        ...(ctx.outbox ? { noFreshReplay: true } : {}),
       }),
     )
 
@@ -229,7 +302,7 @@ export async function runDispatchTurn(
         : t,
     ),
   )
-  if (!forkHistory) {
+  if (!forkHistory && !ctx.outbox) {
     syncTranscriptNow({
       ...tab,
       messages: nextMessages,
