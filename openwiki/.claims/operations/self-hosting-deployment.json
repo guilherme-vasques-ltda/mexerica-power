@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e9cead608935eda111a61bfd20afe59e788717c60cc0f2bdca6dc24c21251425",
+  "pageVersion": "sha256:3e0ee1d7a1621586de3fa68f4f033c25f1079c4e263a891f50a39276ab212dd8",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -86,7 +86,7 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/README.md",
-          "version": "repo-file-v1:sha256:599a440f34ec1081ff1a288a678702621d95c84d8f7759df498aa5e9f1a46624"
+          "version": "repo-file-v1:sha256:41d1170c942f998d431b27e47e4fb66f3bab4691e7a3de8be62ae418274d4a38"
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
@@ -213,6 +213,20 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
           "version": "repo-file-v1:sha256:1553f109a81f58443d8e86434060cabffd063c07f257b34f50c4b493beb4e742"
+        }
+      ]
+    },
+    {
+      "id": "claim_ead1c572c003134d16a52e48863cccce",
+      "statement": "The Compose recipe creates the Vault file volume on the first start. Local storage needs a one-time ownership change and a write check before use.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/README.md",
+          "version": "repo-file-v1:sha256:41d1170c942f998d431b27e47e4fb66f3bab4691e7a3de8be62ae418274d4a38"
+        },
+        {
+          "resource": "repo://deploy/mexerica/docker-compose.override.yml",
+          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
         }
       ]
     }
