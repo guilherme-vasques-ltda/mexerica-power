@@ -32,6 +32,7 @@ export async function resolvePreviewToolContext(args: {
     ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
     ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
+    ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),
     ...(context?.localTools === true ? { localTools: true } : {}),
     ...(context?.secretCard === true ? { secretCard: true } : {}),
     locale: conversation?.metadata?.locale ?? 'en',
