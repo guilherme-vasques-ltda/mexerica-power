@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:1f5fdfde95aa13902ead73101fde2d0ea5c27cf7cbdb9f11d913d42d7449d2d6"
+          "version": "repo-file-v1:sha256:cc4a719ea986bb2ae74ee3fd4f00d7fdca789f721b9f8fc5f6fe3660889af991"
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/registry.ts",
-          "version": "repo-file-v1:sha256:06a2cd49ae75149cfcfafa0b1a196d4046471f00e39d7e2ff71c3a639a041d43"
+          "version": "repo-file-v1:sha256:f4e9e5beda56b75cbef28d3612842a87fb66071786a16bfef88f309dd479aeb8"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/gestao/app.ts",
@@ -453,6 +453,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T23:13:43.515Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }

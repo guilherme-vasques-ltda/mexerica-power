@@ -5,12 +5,14 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T23:13:42.098Z
+    at: 2026-12-01T18:49:58.420Z
 sources:
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
+  - id: openwiki-source-838650e62104cee8d5d4401d
+    resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
@@ -25,6 +27,10 @@ sources:
     resource: repo://apps/desktop/src/activeCanvas.test.ts
   - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
     resource: repo://apps/desktop/src/app/workspace/linkNavigation.test.ts
+  - id: openwiki-source-07dbd6791b121d85f4520908
+    resource: repo://apps/desktop/src/architecture/mapProtocol.test.ts
+  - id: openwiki-source-ea755fc47240f79905146660
+    resource: repo://apps/desktop/src/architecture/mapProtocol.ts
   - id: openwiki-source-7a3f92f5c32d058e04b54d5d
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
@@ -73,18 +79,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
   - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
     resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
-  - id: openwiki-source-7b287d1be44b132aa42c4b1d
-    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
-  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
-    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
-  - id: openwiki-source-48ef052efdd9ed0de5b61772
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
-  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
-    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
-  - id: openwiki-source-de5aa7c01a99e6d09156d218
-    resource: repo://apps/desktop/electron/agent/chat.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -201,19 +195,15 @@ link open the same team document. Select a step or screen before sending a
 request: Desktop captures the selection from the active tab before upload,
 so switching tabs does not change a [queued request](../backend/conversations-and-turns.md#visual-context).
 
+Desktop prefers `mapOps` and uses a full snapshot only when the server
+explicitly advertises `conditionalPut`. Both require the loaded `updatedAt`
+revision. Without either capability the map is read-only. If a server rolls
+back and its revision endpoint disappears, Desktop falls back to reading the
+map, never to an unconditional write.
+
 Screen simulations handle clicks locally. They do not open browser tabs,
 submit real orders or activate services. These restrictions apply to
 simulations, not to every [live artifact](electron-architecture.md#live-artifacts).
-
-### Desktop uploads and offline messages
-
-In an existing conversation, a per-file upload streams progress and shows a distinct
-confirmation phase. Cancelling or retrying one file does not transfer an already
-confirmed, unexpired sibling again. The local offline queue is separate from the
-server queue, stores text drafts with operating-system encryption, and scopes them
-to the hub, signed-in account, team and conversation on the device. Delivery starts
-with the saved message id. If the receipt is uncertain, the app checks server
-history and the server queue instead of sending a fresh copy.
 
 ## Live cards in channel posts
 

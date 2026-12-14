@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7e8ee32f170e5ad7810bcfffcac493a41380a2bf515944a74c274583c2948b45",
+  "pageVersion": "sha256:b4cdc3136faf2b92c51cb03d16182cc62d17597839404720481d09756a3fc054",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
       "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L262-L271",
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
           "version": "repo-lines-v1:sha256:887ea36116b3a356912cbc400e54b8f0cd1fcb2854557aeebc60af195e3a54cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjI4NzkwNzMyYjc0NGVmMzY5NjIwZTBmZjYyODhlNzg5YTI5NWJlNWFkZTcyYjAzM2NkNTkwNzgyZjhiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGQxNmJhNTljMDZkNTYwYzFiMDZhNWQ0NGMzOGVjNGI4M2VmNWUzNTM4YmMxZDI3M2FmZGFhNmRlNGIxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NGI4ZjYyMTliZTM1Y2ZlZjUzMzc1OTI3NWU5NTYxNDQ3Nzc2NWFhYzliNzY5NDhmOTA4MWQzYmZhYWU5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOWRlZDYxODA4NmQxZTIyOTEzYWUwZWE4MzQ3NmVkZDE5Y2IyNGI0NDJmOThmYzU3ZGYyODdkYThkNmQ3MDYifQ"
         }
       ]
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:19930e268e7f1a64ceb487b59d51c10f6848b929067c271d6bd5d50797f01b18"
+          "version": "repo-file-v1:sha256:40375529f12895cfaaa512ccbdb9488ef12f171261829005301ace5b13bd4af4"
         }
       ]
     },
@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L107-L125",
-          "version": "repo-lines-v1:sha256:00a492dc5c8ee32fa250e4e52ebd0386c27eab19d8c41513c997aacfb0bed84b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L105-L125",
+          "version": "repo-lines-v1:sha256:66446fa3f9fddd01d3f716f6380f57898948cbc994aaacd2c51749dfdbf334fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:1f5fdfde95aa13902ead73101fde2d0ea5c27cf7cbdb9f11d913d42d7449d2d6"
+          "version": "repo-file-v1:sha256:cc4a719ea986bb2ae74ee3fd4f00d7fdca789f721b9f8fc5f6fe3660889af991"
         }
       ]
     },
@@ -304,7 +304,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
-          "version": "repo-file-v1:sha256:e3fac4d3333bc9ea69b164935d7e31c9fac82b7e2eb063864b574e91e0a95be2"
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
         }
       ]
     },
@@ -347,40 +347,10 @@
           "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
         }
       ]
-    },
-    {
-      "id": "claim_a4ab43987e694f008a67249411a6f77a",
-      "statement": "A staged, unadvertised receipt path is separate from ordinary chat admission. A durable receipt binds an authenticated actor and conversation to an immutable intent; repeats can return that receipt before entering turn or permission logic. The transaction holds the ordinary message and one pending delivery. A worker may claim the delivery only once, and uncertainty after a launch attempt does not authorize a second launch. Old clients keep the existing chat path. This does not expose a new active offline delivery capability or promise atomicity of work done by external services. The transfer laboratory is an unmounted route factory that requires a simulated adapter. It reserves and verifies tickets against the existing group and part without production registration or a public capability announcement.",
-      "evidence": [
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts",
-          "version": "repo-file-v1:sha256:c3ae67e0edb99ded02057571bb305ba0e445723006410695732b17dabe9dae8b"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts",
-          "version": "repo-file-v1:sha256:ef660e750e2f54e319f178180d1948126e5254be4520a7bdfd4e865c9f93cfea"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/delivery.ts",
-          "version": "repo-file-v1:sha256:3771b6c76eee0411c03de622261d17e49ec01928748cce78153721139ed69818"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/transcript.ts",
-          "version": "repo-file-v1:sha256:cd55937a6c7a0ddcd226135c9cb12351662eda20659375774741229539c40e1a"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts",
-          "version": "repo-file-v1:sha256:d7e3f268eb08841ac50effafd25bff18f76d30dec804fe76ad87217609447784"
-        },
-        {
-          "resource": "repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts",
-          "version": "repo-file-v1:sha256:72f109c88a3b708f4670d0cae4fc7c476e12555784a0faf2eedaeb96bd89c904"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T23:13:43.533Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }
