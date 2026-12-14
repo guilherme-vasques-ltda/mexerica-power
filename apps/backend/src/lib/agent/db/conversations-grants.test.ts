@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
+import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
 
 import { upsertConversationShell } from './conversations'
+
+// No conversation here was opened by a turn started from a live call.
+useVoiceOrigin({ bornMark: async () => ({}) })
 
 let inserted: Record<string, unknown> | undefined
 
