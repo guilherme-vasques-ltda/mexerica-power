@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-ecdeef3f6eef0d731f6aec37
     resource: repo://apps/backend/src/mexerica/box-team-account.ts
+  - id: openwiki-source-eea50d04dd18b81565f63a03
+    resource: repo://apps/backend/src/mexerica/engine/report.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -52,6 +54,11 @@ A team also has a default agent provider for new conversations
 (`lib/identity/agent-runtime.ts`), `claude-code` unless changed.
 
 ## Devices
+
+An [embedded engine](../desktop/local-runtime.md#embedded-engine) report
+identifies a particular installation on the owner's computer. Unlike
+ordinary local references, its address requires an engine instance ID.
+The server validates reports against the enabled capability and platform.
 
 An `AgentDevice` (`lib/agent/devices/store.ts`) is one computer: owner
 `userId`, `deviceId`, label, platform and model, `allowLocalExec` (whether

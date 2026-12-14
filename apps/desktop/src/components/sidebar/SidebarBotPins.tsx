@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -6,7 +7,7 @@ import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
 import { t } from '../../i18n'
 
 import { BOT_PIN_DRAG_TYPE } from './bot-pin-drag'
-import { bubbled, bubbleSpan, LANE, previewPinOrder } from './bot-pin-order'
+import { bubbled, bubbleSpan, LANE, PIN_FACE, PIN_LABEL, previewPinOrder } from './bot-pin-order'
 import { BotPinFace } from './BotPinFace'
 import { PinBubble } from './PinBubble'
 import { setRowDragImage } from './rowDragImage'
@@ -82,8 +83,8 @@ export function SidebarBotPins({
   const displayPins = previewPinOrder(pins, draggedBot, preview)
   const columns = Math.max(1, Math.min(displayPins.length, availableColumns))
   const rows = Math.max(1, Math.ceil(displayPins.length / columns))
-  const faceSize = Math.min(66, cellWidth - 10)
-  const cellHeight = Math.max(cellWidth, faceSize + 60) + LANE - 8
+  const faceSize = Math.min(PIN_FACE, cellWidth - 10)
+  const cellHeight = LANE + faceSize + PIN_LABEL
   const faces = displayPins.map((pin): PinFace =>
     bubbled(pin) ? 'bubble' : pin.trailing ? 'mark' : undefined,
   )
@@ -184,7 +185,7 @@ export function SidebarBotPins({
                 }}
                 style={{ height: cellHeight, paddingTop: LANE }}
                 className={clsx(
-                  'flex w-full flex-col items-center justify-start gap-2 rounded-xl pb-2 hover:bg-state-hover focus-visible:outline focus-visible:outline-line-focus',
+                  'flex w-full flex-col items-center justify-start gap-0.5 rounded-xl pb-1 hover:bg-state-hover focus-visible:outline focus-visible:outline-line-focus',
                   bot.active && 'bg-state-selected',
                 )}
               >
@@ -199,7 +200,7 @@ export function SidebarBotPins({
                     cellWidth={cellWidth}
                   />
                 )}
-                <span className="line-clamp-2 w-full shrink-0 break-words px-1 text-center text-[12px] leading-4 text-secondary">
+                <span className="line-clamp-1 w-full shrink-0 break-words px-1 text-center text-[11px] leading-[14px] text-secondary">
                   {bot.label}
                 </span>
               </button>

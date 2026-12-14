@@ -341,3 +341,13 @@ test('an attachment-only message shows a paperclip in its own column', async () 
     },
   )
 })
+
+test('a pinned Bot stays compact: a short cell with a one-line name', async () => {
+  await withDom(pins(bot), (container) => {
+    const button = container.querySelector<HTMLElement>('[data-bot-pin-key]')
+
+    assert.ok(button)
+    assert.ok(Number.parseInt(button.style.height, 10) <= 70)
+    assert.ok(button.querySelector('span.line-clamp-1'))
+  })
+})

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ensaio de ponta a ponta do backup.sh e do restaurar.sh com os arquivos dos
-# bots (MEXERICA_BOT_STORAGE), numa pilha falsa e descartavel: mongo de verdade,
+# bots (MEXERICA_BOT_STORAGE) e dos Documentos do Cofre (MEXERICA_VAULT_FILES_DIR),
+# numa pilha falsa e descartavel: mongo de verdade,
 # rustfs e backend trocados por conteineres parados, e um RustFS local no papel
 # do bucket de destino. Nada sai desta maquina e nada da pilha real e tocado.
 # Precisa de docker (ou podman com docker compose), age, jq e curl.
@@ -25,7 +26,7 @@ falhas=0
 
 limpar() {
   (cd "$T/pilha" 2>/dev/null && docker compose --env-file .env down -v --remove-orphans >/dev/null 2>&1) || true
-  docker volume rm -f "${ID}_bot-storage" >/dev/null 2>&1 || true
+  docker volume rm -f "${ID}_bot-storage" "${ID}_vault-files" >/dev/null 2>&1 || true
   docker rm -f "$DESTINO" >/dev/null 2>&1 || true
   chmod -R u+rwX "$T" 2>/dev/null || true
   rm -rf "$T"
@@ -80,6 +81,7 @@ services:
     command: ['sleep', '1d']
     environment:
       MEXERICA_BOT_STORAGE_DIR: /data/bot-storage
+      MEXERICA_VAULT_FILES_DIR: /data/vault-files
       MEXERICA_FILE_TRANSFER_S3_BUCKET: nuphos-file-transfers
       MEXERICA_FILE_TRANSFER_S3_ENDPOINT: http://rustfs:9000
       MEXERICA_FILE_TRANSFER_S3_ACCESS_KEY_ID: \${S3_ACCESS_KEY}
@@ -88,10 +90,12 @@ services:
       MEXERICA_SKILLS_S3_ENDPOINT: http://rustfs:9000
       MEXERICA_SKILLS_S3_ACCESS_KEY_ID: \${S3_ACCESS_KEY}
       MEXERICA_SKILLS_S3_SECRET_ACCESS_KEY: \${S3_SECRET_KEY}
-    volumes: [bot-storage:/data/bot-storage]
+    volumes: [bot-storage:/data/bot-storage, vault-files:/data/vault-files]
 volumes:
   bot-storage:
     name: ${ID}_bot-storage
+  vault-files:
+    name: ${ID}_vault-files
 YML
 printf 'S3_ACCESS_KEY=pilha%s\nS3_SECRET_KEY=pilha-segredo-%s\nARQUIVOS_S3_BALDE_TRANSF=nome-do-bucket\n' "$ID" "$RANDOM$RANDOM" >"$T/pilha/.env"
 chmod 600 "$T/pilha/.env"
@@ -149,12 +153,25 @@ somas_bots() {
     'cd /d && find . -type f ! -name ".*.partial" | sort | xargs sha256sum; stat -c "%u:%g %a %n" mexerica/v1/time/bot/espaco/pasta/um'
 }
 ANTES=$(somas_bots)
+# Os arquivos do Cofre ja vem cifrados do aparelho: para o backup sao bytes quaisquer.
+docker run --rm -v "${ID}_vault-files:/d" "$IMAGEM_PARADA" sh -c '
+  mkdir -p /d/mexerica/v1/vault/files/aaaa/ /d/mexerica/v1/vault/files/bbbb
+  head -c 200000 /dev/urandom >/d/mexerica/v1/vault/files/aaaa/sealed
+  head -c 1000 /dev/urandom >/d/mexerica/v1/vault/files/bbbb/sealed
+  printf meio >/d/mexerica/v1/vault/files/bbbb/.sealed.partial
+  chown -R 1000:1000 /d && chmod 700 /d/mexerica && chmod 600 /d/mexerica/v1/vault/files/aaaa/sealed'
+somas_cofre() {
+  docker run --rm -v "${ID}_vault-files:/d:ro" "$IMAGEM_PARADA" sh -c \
+    'cd /d && find . -type f ! -name ".*.partial" | sort | xargs sha256sum; stat -c "%u:%g %a %n" . mexerica mexerica/v1/vault/files/aaaa/sealed'
+}
+ANTES_COFRE=$(somas_cofre)
 
 # 1. Backup: envia e para no codigo 9 (chave ainda nao confirmada).
 codigo=0
 rodar "$AQUI/backup.sh" >"$T/backup.log" 2>&1 || codigo=$?
-if [ "$codigo" = 9 ] && grep -q 'arquivos dos bots: 2 arquivos' "$T/backup.log"; then
-  ok "backup inclui os 2 arquivos prontos dos bots e deixa de fora o .partial"
+if [ "$codigo" = 9 ] && grep -q 'arquivos dos bots: 2 arquivos' "$T/backup.log" &&
+  grep -q 'arquivos do Cofre: 2 arquivos' "$T/backup.log"; then
+  ok "backup inclui os 2 arquivos prontos dos bots e os 2 do Cofre, e deixa de fora os .partial"
 else
   erro "backup (codigo $codigo)"
   sed 's/^/       /' "$T/backup.log"
@@ -164,14 +181,17 @@ SOMA=$(sed -n 's/.*sha256 \([0-9a-f]\{64\}\),.*/\1/p' "$T/backup.log" | tail -n1
 # 2. Perde tudo, como numa maquina limpa: pilha, volumes, .env e override.
 dc down -v >/dev/null 2>&1
 rm -f "$T/pilha/.env" "$T/pilha/docker-compose.override.yml"
-docker volume rm -f "${ID}_bot-storage" >/dev/null 2>&1 || true
-if docker volume inspect "${ID}_bot-storage" >/dev/null 2>&1; then erro "o volume dos bots nao foi apagado"; else ok "volumes apagados antes da restauracao"; fi
+docker volume rm -f "${ID}_bot-storage" "${ID}_vault-files" >/dev/null 2>&1 || true
+if docker volume inspect "${ID}_bot-storage" >/dev/null 2>&1 || docker volume inspect "${ID}_vault-files" >/dev/null 2>&1; then
+  erro "os volumes dos bots e do Cofre nao foram apagados"
+else ok "volumes apagados antes da restauracao"; fi
 
 # 3. Restauracao do zero, em modo ensaio.
 codigo=0
 echo APAGAR | rodar "$AQUI/restaurar.sh" --chave "$T/chave.txt" --ultimo --sha256 "${SOMA:-0}" --ensaio >"$T/restaurar.log" 2>&1 || codigo=$?
-if [ "$codigo" = 0 ] && grep -q 'arquivos dos bots gravados e conferidos: 2' "$T/restaurar.log"; then
-  ok "restauracao grava e confere os arquivos dos bots"
+if [ "$codigo" = 0 ] && grep -q 'arquivos dos bots gravados e conferidos: 2' "$T/restaurar.log" &&
+  grep -q 'arquivos do Cofre gravados e conferidos: 2' "$T/restaurar.log"; then
+  ok "restauracao grava e confere os arquivos dos bots e do Cofre"
 else
   erro "restauracao (codigo $codigo)"
   sed 's/^/       /' "$T/restaurar.log"
@@ -183,7 +203,19 @@ else
   erro "arquivos dos bots diferentes depois da restauracao"
   diff <(echo "$ANTES") <(echo "$DEPOIS") | sed 's/^/       /' || true
 fi
-if docker run --rm -v "${ID}_bot-storage:/d:ro" "$IMAGEM_PARADA" sh -c 'find /d -name "*.partial" | grep -q .'; then
+DEPOIS_COFRE=$(somas_cofre 2>/dev/null || true)
+if [ -n "$DEPOIS_COFRE" ] && [ "$ANTES_COFRE" = "$DEPOIS_COFRE" ]; then
+  ok "arquivos do Cofre voltam com o mesmo sha256, dono (1000:1000) e permissao, a pasta de cima inclusive"
+else
+  erro "arquivos do Cofre diferentes depois da restauracao"
+  diff <(echo "$ANTES_COFRE") <(echo "$DEPOIS_COFRE") | sed 's/^/       /' || true
+fi
+if [ "$(docker volume inspect -f '{{index .Labels "com.docker.compose.volume"}}' "${ID}_vault-files" 2>/dev/null)" = vault-files ]; then
+  ok "o volume do Cofre nasce com a chave do compose"
+else
+  erro "rotulo do volume do Cofre"
+fi
+if docker run --rm -v "${ID}_bot-storage:/d:ro" -v "${ID}_vault-files:/c:ro" "$IMAGEM_PARADA" sh -c 'find /d /c -name "*.partial" | grep -q .'; then
   erro "o .partial voltou na restauracao"
 else
   ok "o envio pela metade (.partial) nao volta"

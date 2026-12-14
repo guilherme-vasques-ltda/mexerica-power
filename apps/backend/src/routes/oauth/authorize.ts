@@ -4,6 +4,9 @@ import { getCookie } from 'hono/cookie'
 
 import { authenticateUserFromCookies } from '@/lib/cookie-auth'
 import { requestEmailOtp, verifyEmailOtp } from '@/lib/email-otp'
+import { AppError } from '@/lib/errors'
+import { isMfaEnabled } from '@/lib/identity/mfa'
+import { createMfaChallenge, verifyMfaChallenge } from '@/lib/identity/mfa-challenge'
 import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-source'
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { getClient, issueAuthCode } from '@/lib/oauth/store'
@@ -11,9 +14,15 @@ import { signConsentToken, verifyConsentToken } from '@/lib/oauth/tokens'
 import { browserCopy } from '@/mexerica/browser-brand'
 import { DISPOSABLE_EMAIL_CODE, isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 import { redirectBackWithError, validateAuthorize } from '@/routes/oauth/authorize-validate'
-import { consentPage, invalidConsentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
+import {
+  consentPage,
+  invalidConsentPage,
+  mfaPage,
+  oneClickConsentPage,
+} from '@/routes/oauth/consent-pages'
 import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders } from '@/routes/oauth/shared'
 
+import type { NuphosUser } from '@/lib/identity/types'
 import type { Hono } from 'hono'
 
 export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
@@ -144,14 +153,32 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         )
       }
       userId = cookieUser.id
+    } else if (get('mfa_token')) {
+      // The second step of an email sign-in, as POST /auth/mfa/verify is for the app.
+      const mfaToken = get('mfa_token')
+
+      try {
+        userId = (await verifyMfaChallenge(mfaToken, get('mfa_code'))).userId
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err
+        const client = await getClient(validation.params.clientId)
+
+        return c.html(
+          mfaPage(validation.params, {
+            clientName: client?.clientName ?? null,
+            mfaToken,
+            error: browserCopy.oauth.mfaError(err.code),
+          }),
+          400,
+        )
+      }
     } else {
       const email = get('email')
       const code = get('code')
+      let user: NuphosUser
 
       try {
-        const user = await verifyEmailOtp(email, code)
-
-        userId = user.id
+        user = await verifyEmailOtp(email, code)
         // A first-time email gets its account here.
         await recordSignupSource(user, 'oauth', getCookie(c, FIRST_TOUCH_COOKIE))
       } catch {
@@ -165,6 +192,19 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
           400,
         )
       }
+      // As in startSession: with two-factor authentication on, the email code
+      // earns only a challenge, and the grant waits for the second factor.
+      if (await isMfaEnabled(user.id)) {
+        const client = await getClient(validation.params.clientId)
+
+        return c.html(
+          mfaPage(validation.params, {
+            clientName: client?.clientName ?? null,
+            mfaToken: await createMfaChallenge(user.id),
+          }),
+        )
+      }
+      userId = user.id
     }
 
     const authCode = await issueAuthCode({

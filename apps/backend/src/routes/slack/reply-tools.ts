@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   addSlackReaction,
   fetchSlackChannelHistory,
   removeSlackReaction,
   searchSlackAssistantContext,
 } from '@/lib/slack/api'
-import { placeSlackHistoryFiles } from '@/routes/slack/attachments'
+import { listSlackHistoryFiles, placeSlackHistoryFiles } from '@/routes/slack/history-files'
 import { normalizeEmojiName } from '@/routes/slack/shared'
 
 import type { InboundFile } from '@/lib/agent/inbound-files'
@@ -140,7 +141,13 @@ export function createSlackReplyToolContext(args: {
           channel: args.channel,
         })
 
-        if (!files || !args.placeFiles) return { ok: true, channel: args.channel, ...page }
+        if (!files || !args.placeFiles)
+          return {
+            ok: true,
+            channel: args.channel,
+            ...page,
+            ...listSlackHistoryFiles(page.messages),
+          }
 
         return {
           ok: true,
