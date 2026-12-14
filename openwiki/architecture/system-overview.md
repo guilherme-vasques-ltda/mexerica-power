@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts
   - id: openwiki-source-c48168728306e4d92e81adac
     resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-4431a3ac70ed2717949015f4
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-owner-span.ts
   - id: openwiki-source-546f1a0c5a4f69c6485ca451
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts
   - id: openwiki-source-a647869fd7b99a922a06aa05
@@ -311,8 +313,13 @@ temporary failure. The server sends a fixed localized template, never generated
 reply text. Decisions and ineligible tasks stay for human review.
 
 Before sending automatically, the server also checks the question being
-answered. A risky question, an attachment or outside content in the turn
-prevents an automatic reply. Refusals are recorded in Activity. This check
+answered and the full history since the owner's last message, including that
+message. An earlier automated reply does not reset this window. If the history
+is incomplete or exceeds 200 messages, Berga does not reply automatically.
+A risky question, an attachment or external content also prevents automatic
+delivery. Examples include network downloads, dependency installs, sub-agent
+work and output from an unverified background process.
+Refusals are recorded in Activity. This check
 does not replace the person's decision in assisted mode. The
 [deployment recipe](../operations/self-hosting-deployment.md#mexerica-deployment-settings)
 leaves automatic replies off by default.

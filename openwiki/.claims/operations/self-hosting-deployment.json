@@ -194,7 +194,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
-          "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
+          "version": "repo-file-v1:sha256:90ced1702beff736dc9e6a901f31de5ce425eff254705b9f9b25a5c9ab858896"
         }
       ]
     }

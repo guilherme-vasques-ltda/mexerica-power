@@ -6,8 +6,8 @@
       "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:3088e3a2ef8b679349867936e0b5b2d86da3ca9cc1c6cebaefede1a2f51b1fdd",
-      "gitHead": "ad2fec198ee47409672bcce3709486af664ef65b"
+      "pageVersion": "sha256:4b087e21bd4e512361a3fb89c25487f191e189e08481acaa8b0591ef0bc813be",
+      "gitHead": "f6066df26ed697266729276498476ec1c189e0ba"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
@@ -99,7 +99,7 @@
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:bfba2a685c5f334c5573132bad4cc10296f9c9003ea48274332f6c2b2062fda1",
-      "gitHead": "c0ec9ba083d44d1ed427a9e3cbaefa762eb24640"
+      "gitHead": "f6066df26ed697266729276498476ec1c189e0ba"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:aaf10da5656f6500a9a1431156dc895c01d8bae09f4b5fc42886e35268722d98",

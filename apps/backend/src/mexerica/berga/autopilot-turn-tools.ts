@@ -3,11 +3,68 @@ import { fileNames, rawToolName, record } from './history-parts'
 
 import type { AgentMessage } from '@/lib/agent/db/shared'
 
-/** Runtime tools that stay in the task's workspace: project files, commands and tests, planning. */
+/**
+ * Runtime tools that stay in the task's workspace: project files, commands and tests, planning.
+ * `Bash` and `BashOutput` count only when their command reaches no network (`bashReadsOutside`).
+ * `Task` and `Agent` are not here: a sub-agent's own calls are not in the parent's parts.
+ */
 export const WORKSPACE_TOOLS: ReadonlySet<string> = new Set([
   ...['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookRead', 'NotebookEdit', 'Glob', 'Grep', 'LS'],
-  ...['Bash', 'BashOutput', 'KillShell', 'KillBash', 'TodoWrite', 'Task', 'Agent', 'ExitPlanMode'],
+  ...['Bash', 'BashOutput', 'KillShell', 'KillBash', 'TodoWrite', 'ExitPlanMode'],
 ])
+
+const NETWORK_PROGRAMS = new Set([
+  ...['curl', 'wget', 'nc', 'ncat', 'netcat', 'ssh', 'scp', 'sftp', 'rsync', 'ftp', 'telnet'],
+  ...['gh', 'npx', 'pnpx', 'bunx', 'uvx'],
+])
+const GIT_REMOTE = new Set(['clone', 'fetch', 'pull', 'ls-remote', 'submodule'])
+const PACKAGE_MANAGERS = new Set([
+  ...['npm', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'uv', 'poetry', 'cargo', 'go', 'gem'],
+  ...['brew', 'apt', 'apt-get', 'dnf', 'yum', 'apk', 'composer'],
+])
+const PACKAGE_VERBS = new Set([
+  'install',
+  'i',
+  'ci',
+  'add',
+  'update',
+  'upgrade',
+  'get',
+  'sync',
+  'dlx',
+  'x',
+])
+const GO_MOD_REMOTE = new Set(['download', 'tidy', 'vendor'])
+const DOCKER_REMOTE = new Set(['pull', 'run'])
+
+/**
+ * Whether a shell command reaches the network: a network program, git talking to a remote, a
+ * package install, docker pull/run or a URL. A heuristic for the honest agent that fetched
+ * something; content already in the workspace stays trusted.
+ */
+export function commandReadsOutside(command: string): boolean {
+  if (/https?:\/\//iu.test(command)) return true
+  const words = command
+    .toLowerCase()
+    .split(/[\s;&|()`$<>"']+/u)
+    .filter(Boolean)
+    .map((word) => word.slice(word.lastIndexOf('/') + 1))
+
+  return words.some((word, i) => {
+    const next = words[i + 1] ?? ''
+    const following = words.slice(i + 1, i + 4)
+
+    return (
+      NETWORK_PROGRAMS.has(word) ||
+      (word === 'git' && following.some((arg) => GIT_REMOTE.has(arg))) ||
+      (PACKAGE_MANAGERS.has(word) && PACKAGE_VERBS.has(next)) ||
+      (word === 'yarn' && (next === '' || next.startsWith('-'))) ||
+      (word === 'go' && next === 'mod' && GO_MOD_REMOTE.has(words[i + 2] ?? '')) ||
+      ((word === 'docker' || word === 'docker-compose') &&
+        following.some((arg) => DOCKER_REMOTE.has(arg)))
+    )
+  })
+}
 
 /** Mexerica tools that touch only the task itself: its plan, a chart, its report and its title. */
 export const TASK_ONLY_TOOLS: ReadonlySet<string> = new Set([
@@ -77,20 +134,43 @@ export function readsOutside(toolName: string): boolean {
   return !WORKSPACE_TOOLS.has(toolName) && !TASK_ONLY_TOOLS.has(toolName)
 }
 
-/**
- * What the agent's last turn took in from outside, from the parts the transcript stored: a file
- * the person attached, or a call that reads outside. Null when the turn stayed in the workspace.
- */
-export function turnOutsideRead(messages: AgentMessage[]): 'attachment' | 'outside_tool' | null {
-  const start = messages.findLastIndex((message) => message.role !== 'assistant')
+const textOf = (value: unknown): string =>
+  typeof value === 'string' ? value : JSON.stringify(value ?? '')
 
-  for (const message of messages.slice(Math.max(start, 0))) {
+/** The id a background `Bash` reports, so a later `BashOutput` can be traced to its command. */
+function backgroundId(output: unknown): string | null {
+  const text = textOf(output)
+  const at = text.indexOf('ID: ')
+
+  return at < 0 ? null : (text.slice(at + 4).split(/\s/u)[0] ?? null)
+}
+
+/**
+ * What the agent took in from outside in the span given (everything since the owner's last
+ * message), from the parts the transcript stored: a file the person attached, a call that reads
+ * outside, a `Bash` that reaches the network, or the `BashOutput` of a process not started here
+ * by a workspace-only command. Null when the span stayed in the workspace.
+ */
+export function outsideReadSince(span: AgentMessage[]): 'attachment' | 'outside_tool' | null {
+  const localShells = new Set<string>()
+
+  for (const message of span) {
     for (const part of message.parts ?? []) {
       if (fileNames(part).length) return 'attachment'
       const value = record(part)
       const name = value ? rawToolName(value) : null
 
-      if (name && readsOutside(name)) return 'outside_tool'
+      if (!value || !name) continue
+      const input = record(value.input)
+
+      if (name === 'Bash') {
+        if (commandReadsOutside(textOf(input?.command))) return 'outside_tool'
+        const id = backgroundId(value.output)
+
+        if (id) localShells.add(id)
+      } else if (name === 'BashOutput') {
+        if (!localShells.has(textOf(input?.bash_id ?? input?.shell_id))) return 'outside_tool'
+      } else if (readsOutside(name)) return 'outside_tool'
     }
   }
 
