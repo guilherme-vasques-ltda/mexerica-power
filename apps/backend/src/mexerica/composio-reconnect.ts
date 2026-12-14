@@ -5,23 +5,33 @@ import { AppError } from '@/lib/errors'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
 import { normalizeId } from './composio-departure-marks'
 
-/** A team connection stopped when its authorizer left, the only kind a team reconnection takes. */
-export const stoppedTeamRow = (teamId: string, id: ObjectId, toolkit: string) => ({
+const teamRowScope = (teamId: string, id: ObjectId, toolkit: string) => ({
   _id: id,
   teamId: normalizeId(teamId),
   space: 'team' as const,
   toolkit,
-  orphanedAt: { $exists: true },
   // A moved Figma row follows its binding, reconnected on the older screen (MEP-99).
   migratedFrom: { $exists: false },
 })
 
+const stoppedOrExpired = {
+  $or: [{ orphanedAt: { $exists: true } }, { status: 'needs_reconnect' as const }],
+}
+
+export const stoppedTeamRow = (teamId: string, id: ObjectId, toolkit: string, revision?: Date) => ({
+  ...teamRowScope(teamId, id, toolkit),
+  ...(revision ? { updatedAt: revision, ...stoppedOrExpired } : { orphanedAt: { $exists: true } }),
+})
+
 const teamConnection = (teamId: string, id: string, toolkit: string) =>
   ObjectId.isValid(id)
-    ? composioConnections().findOne(stoppedTeamRow(teamId, new ObjectId(id), toolkit))
+    ? composioConnections().findOne({
+        ...teamRowScope(teamId, new ObjectId(id), toolkit),
+        ...stoppedOrExpired,
+      })
     : null
 
-export async function reconnectComposioId(args: {
+export async function reconnectComposioTarget(args: {
   teamId: string
   userId: string
   toolkit: string
@@ -38,5 +48,8 @@ export async function reconnectComposioId(args: {
     throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
   }
 
-  return connection._id
+  return {
+    reconnectOf: connection._id,
+    ...(args.space === 'team' ? { reconnectRevision: connection.updatedAt } : {}),
+  }
 }

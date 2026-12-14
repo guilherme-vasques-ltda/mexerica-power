@@ -1600,6 +1600,19 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for displaying and retesting connector failures in the chat:
+
+- apps/backend/src/lib/composio.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/lib/mcp/remote-declaration.ts
+- apps/backend/src/routes/route-access.json
+- apps/backend/src/routes/team-mcp-servers.ts
+- apps/desktop/src/components/agent/panel/ToolPartView.tsx
+- apps/desktop/src/components/agent/panel/connectCardContext.ts
+- apps/desktop/src/components/agent/panel/conversationMessageList.tsx
+- apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
+
 Modified paths for proving a Vault device and saying which session a removal ended:
 
 - apps/desktop/electron/main/channels-vault.ts
