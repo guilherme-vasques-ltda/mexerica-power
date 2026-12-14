@@ -5,7 +5,7 @@ description: How Mexerica Desktop is built — Vite builds the React renderer an
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-14T23:13:43.072Z
 sources:
   - id: openwiki-source-0b9e87afc071b4c108653e48
     resource: repo://apps/desktop/electron/analytics.ts
@@ -69,6 +69,10 @@ sources:
     resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
+  - id: openwiki-source-4c075fd245188de1aeedc883
+    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
+  - id: openwiki-source-83f837cd4d5c72d87bca21e9
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -124,6 +128,11 @@ flowchart LR
 - **Renderer** (`src/`): React views and components; it never touches Node or
   the network directly for backend data. Its conventions (Base UI, toasts,
   TanStack Query, i18n) are covered in [agent chat UI](agent-chat-ui.md).
+  The attachment and offline-draft bridge is also restricted to the app main frame.
+  File progress events carry no presigned destination. Local draft commands are bound
+  to the signed-in hub and account, and refuse persistence when operating-system
+  encryption is unavailable.
+
 - **Browser preload** (`electron/browser-preload.ts`): a separate preload for
   the built-in browser's web contents.
 
