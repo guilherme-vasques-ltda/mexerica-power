@@ -7622,6 +7622,122 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許"
+          }
+        }
+      }
+    },
+    "Allow and call" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir y llamar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser et appeler"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan dan panggil"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可して発信"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하고 통화"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir e ligar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตและโทร"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许并通话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許並通話"
+          }
+        }
+      }
+    },
     "Allow Photos access in Settings." : {
       "localizations" : {
         "es" : {
@@ -27251,6 +27367,64 @@
         }
       }
     },
+    "Could not save your choice" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar tu elección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’enregistrer votre choix"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak dapat menyimpan pilihan Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択を保存できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택을 저장하지 못했습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar sua escolha"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถบันทึกตัวเลือกของคุณได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存您的选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存您的選擇"
+          }
+        }
+      }
+    },
     "Could not share this connection." : {
       "localizations" : {
         "es" : {
@@ -33631,6 +33805,64 @@
         }
       }
     },
+    "If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people's data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si lo permites, lo que pidas en una llamada con Gemini va a tu Bot, y sus respuestas se envían a Google para ser habladas. Pueden citar la conversación, archivos, resultados de herramientas y datos de otras personas que haya en ellos. Todo lo que capte el micrófono, incluidas otras voces cercanas, puede tomarse como una petición tuya al Bot. En el nivel gratuito, Google puede usar este contenido para mejorar sus productos, incluso con revisión humana. En el nivel de pago, no. Si no lo permites, la llamada con Gemini solo conversa, como hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si vous l’autorisez, ce que vous demandez pendant un appel Gemini est transmis à votre Bot, et ses réponses sont envoyées à Google pour être prononcées. Elles peuvent citer la conversation, des fichiers, des résultats d’outils et les données d’autres personnes qui s’y trouvent. Tout ce que le micro capte, y compris d’autres voix à proximité, peut être pris pour une demande de votre part au Bot. Avec l’offre gratuite, Google peut utiliser ce contenu pour améliorer ses produits, y compris avec une relecture humaine. Avec l’offre payante, non. Si vous ne l’autorisez pas, un appel Gemini se limite à discuter, comme aujourd’hui."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jika Anda mengizinkan, permintaan Anda dalam panggilan Gemini diteruskan ke Bot Anda, dan jawabannya dikirim ke Google untuk diucapkan. Jawaban itu dapat mengutip percakapan, file, hasil alat, dan data orang lain yang ada di dalamnya. Apa pun yang ditangkap mikrofon, termasuk suara orang lain di sekitar, dapat dianggap sebagai permintaan Anda kepada Bot. Pada tingkat gratis, Google dapat menggunakan konten ini untuk meningkatkan produknya, termasuk dengan peninjauan oleh manusia. Pada tingkat berbayar, tidak. Jika Anda tidak mengizinkan, panggilan Gemini hanya bercakap-cakap, seperti sekarang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可すると、Gemini通話で頼んだ内容があなたのBotに送られ、Botの回答は読み上げのためにGoogleへ送信されます。回答には会話、ファイル、ツールの結果、そこに含まれる他の人のデータが含まれることがあります。マイクが拾った音は、近くにいる他の人の声も含め、あなたからBotへの依頼として扱われることがあります。無料枠では、Googleがこの内容を製品の改善に利用することがあり、人による確認が行われる場合もあります。有料枠では利用されません。許可しない場合、Gemini通話はこれまでどおり会話だけを行います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용하면 Gemini 통화에서 요청한 내용이 Bot에 전달되고, Bot의 답변은 음성으로 말하기 위해 Google로 전송됩니다. 답변에는 대화, 파일, 도구 결과와 그 안에 있는 다른 사람의 데이터가 인용될 수 있습니다. 주변의 다른 목소리를 포함해 마이크에 잡힌 모든 소리가 Bot에 대한 사용자의 요청으로 처리될 수 있습니다. 무료 등급에서는 Google이 이 콘텐츠를 제품 개선에 사용할 수 있으며 사람이 검토할 수도 있습니다. 유료 등급에서는 그렇지 않습니다. 허용하지 않으면 Gemini 통화는 지금처럼 대화만 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se você permitir, o que você pedir numa ligação pelo Gemini vai para o seu Bot, e as respostas dele são enviadas à Google para serem faladas. Elas podem citar a conversa, arquivos, resultados de ferramentas e dados de outras pessoas que estejam neles. Tudo o que o microfone captar, inclusive outras vozes por perto, pode ser entendido como um pedido seu ao Bot. No nível gratuito, a Google pode usar esse conteúdo para melhorar seus produtos, inclusive com revisão humana. No nível pago, não. Se você não permitir, a ligação pelo Gemini só conversa, como hoje."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หากคุณอนุญาต สิ่งที่คุณขอในการโทรด้วย Gemini จะถูกส่งไปยัง Bot ของคุณ และคำตอบของ Bot จะถูกส่งไปยัง Google เพื่อพูดออกมา คำตอบอาจอ้างถึงบทสนทนา ไฟล์ ผลลัพธ์ของเครื่องมือ และข้อมูลของผู้อื่นที่อยู่ในนั้น ทุกเสียงที่ไมโครโฟนรับได้ รวมถึงเสียงของคนอื่นที่อยู่ใกล้ อาจถูกถือเป็นคำขอของคุณถึง Bot ในระดับฟรี Google อาจใช้เนื้อหานี้เพื่อปรับปรุงผลิตภัณฑ์ รวมถึงการตรวจสอบโดยมนุษย์ ในระดับชำระเงินจะไม่ใช้ หากคุณไม่อนุญาต การโทรด้วย Gemini จะสนทนาเท่านั้นเหมือนในปัจจุบัน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您允许，您在 Gemini 通话中提出的请求会转给您的 Bot，Bot 的回答会发送给 Google 以便朗读。回答可能引用对话、文件、工具结果以及其中包含的他人数据。麦克风收到的任何声音，包括附近其他人的声音，都可能被当作您对 Bot 的请求。在免费层级，Google 可能使用这些内容改进其产品，包括人工审核。在付费层级则不会。如果您不允许，Gemini 通话只进行交谈，和现在一样。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果您允許，您在 Gemini 通話中提出的請求會轉給您的 Bot，Bot 的回答會傳送給 Google 以便朗讀。回答可能引用對話、檔案、工具結果以及其中包含的他人資料。麥克風收到的任何聲音，包括附近其他人的聲音，都可能被當作您對 Bot 的請求。在免費層級，Google 可能使用這些內容改進其產品，包括人工審查。在付費層級則不會。如果您不允許，Gemini 通話只進行交談，和現在一樣。"
+          }
+        }
+      }
+    },
     "It can no longer read items that are shared with it from now on." : {
       "localizations" : {
         "es" : {
@@ -33801,6 +34033,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其任務和 Bot 會保留，不屬於任何專案。GitHub 上的儲存庫不受影響。"
+          }
+        }
+      }
+    },
+    "Let your Bot join Gemini calls?" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Dejar que tu Bot participe en las llamadas con Gemini?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laisser votre Bot participer aux appels Gemini ?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan Bot Anda ikut dalam panggilan Gemini?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BotをGemini通話に参加させますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot이 Gemini 통화에 참여하도록 허용할까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixar o seu Bot participar das ligações pelo Gemini?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ให้ Bot ของคุณร่วมการโทรด้วย Gemini หรือไม่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让您的 Bot 参与 Gemini 通话吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讓您的 Bot 參與 Gemini 通話嗎？"
           }
         }
       }
@@ -34729,6 +35019,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有儲存庫"
+          }
+        }
+      }
+    },
+    "Not allowed: Gemini calls only talk." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No permitido: las llamadas con Gemini solo conversan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non autorisé : les appels Gemini se limitent à discuter."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak diizinkan: panggilan Gemini hanya bercakap-cakap."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未許可：Gemini通話は会話のみです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 안 함: Gemini 통화는 대화만 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não permitido: as ligações pelo Gemini só conversam."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่อนุญาต: การโทรด้วย Gemini สนทนาเท่านั้น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允许：Gemini 通话只进行交谈。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未允許：Gemini 通話只進行交談。"
           }
         }
       }
@@ -36353,6 +36701,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享給 %@"
+          }
+        }
+      }
+    },
+    "Stop allowing" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejar de permitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus autoriser"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti mengizinkan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可を取り消す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용 중지"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixar de permitir"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลิกอนุญาต"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止允許"
           }
         }
       }
@@ -103839,6 +104245,64 @@
         }
       }
     },
+    "You allowed this." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo permitiste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous l’avez autorisé."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda mengizinkannya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可済みです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você permitiu."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณอนุญาตแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您已允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您已允許。"
+          }
+        }
+      }
+    },
     "You already confirmed. The deletion stopped before it finished." : {
       "localizations" : {
         "es" : {
@@ -104067,6 +104531,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以隨時改它的臉和名字。"
+          }
+        }
+      }
+    },
+    "You can change this in Settings > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cambiarlo en Ajustes > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez changer cela dans Réglages > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anda dapat mengubahnya di Pengaturan > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定 > 音声で変更できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 > 음성에서 변경할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você pode mudar isso em Ajustes > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คุณเปลี่ยนได้ที่ การตั้งค่า > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以在“设置 > 语音”中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "您可以在「設定 > 語音」中變更。"
           }
         }
       }
@@ -105227,6 +105749,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你與 Acme 的會議從下午 2 點改到 3 點"
+          }
+        }
+      }
+    },
+    "Your Bot in Gemini calls" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu Bot en las llamadas con Gemini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Bot dans les appels Gemini"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot Anda dalam panggilan Gemini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini通話でのBot"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 통화에서의 Bot"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu Bot nas ligações pelo Gemini"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot ของคุณในการโทรด้วย Gemini"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 通话中的 Bot"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemini 通話中的 Bot"
           }
         }
       }

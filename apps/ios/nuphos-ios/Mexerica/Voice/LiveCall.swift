@@ -18,10 +18,14 @@ final class LiveCall: Identifiable {
     private(set) var muted = false
     /// Google's terms must be accepted before this Gemini call can open; the screen asks.
     private(set) var needsTerms = false
+    /// The person has yet to say whether this Gemini call may reach their Bot; the screen asks once.
+    private(set) var asksBot = false
 
     private let token: String
     private let userID: String?
     private let silenceSeconds: Int?
+    /// Whether the choice to let the Bot join is read before the call opens, until it is read or answered.
+    private var readsBot: Bool
     private let audio = LiveCallAudio()
     private var socket: URLSessionWebSocketTask?
     private var urlSession: URLSession?
@@ -29,7 +33,8 @@ final class LiveCall: Identifiable {
     private var owedScheduled = false
     private let clock = ContinuousClock.now
 
-    init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?) {
+    init(chat: ChatSession, token: String, provider: String, userID: String?, silenceSeconds: Int?, readsBot: Bool = false) {
+        self.readsBot = readsBot
         self.chat = chat
         self.token = token
         self.provider = provider
@@ -88,6 +93,20 @@ final class LiveCall: Identifiable {
         }]
     }
 
+    /// Keeps the person's yes or no, then opens the call. A yes that could not be kept ends the call with the
+    /// reason; a no that could not be kept still calls, and the call only talks.
+    func answerBot(_ allowed: Bool) {
+        asksBot = false
+        tasks = [Task {
+            do {
+                _ = try await LiveCallAPI.chooseGeminiBot(allowed: allowed, token: token)
+            } catch {
+                if allowed { return apply(state.fail(String(localized: "Could not save your choice"))) }
+            }
+            await open()
+        }]
+    }
+
     func hangUp() { apply(state.hangUp()) }
 
     private func open() async {
@@ -101,6 +120,16 @@ final class LiveCall: Identifiable {
             if LiveCallModel.needsGeminiTerms(provider: provider), try await !LiveCallAPI.geminiTerms(token: token).accepted {
                 needsTerms = true
                 return
+            }
+            // After the terms, once: a choice that cannot be read never holds the call back and never counts as a yes.
+            if readsBot {
+                let choice = try? await LiveCallAPI.geminiBot(token: token)
+                guard !state.ended, !Task.isCancelled else { return }
+                readsBot = false
+                if LiveCallModel.asksGeminiBot(choice) {
+                    asksBot = true
+                    return
+                }
             }
             do {
                 callId = try await openCall(model: saved.model, voice: saved.voice)

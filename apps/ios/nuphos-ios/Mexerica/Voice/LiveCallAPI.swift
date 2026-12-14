@@ -56,6 +56,20 @@ enum LiveCallAPI {
                               body: try JSONSerialization.data(withJSONObject: ["version": version]))
     }
 
+    static func geminiBot(token: String) async throws -> GeminiBotChoice {
+        let data = try await checked("GET", "mexerica-voice/relay/gemini-bot", token: token)
+        guard let choice = LiveCallModel.geminiBot(data) else { throw NuphosAPI.Failure.invalidResponse }
+        return choice
+    }
+
+    /// Keeps the person's yes or no for the choice this app shows; another version answers 409 `voice_gemini_bot_changed`.
+    static func chooseGeminiBot(allowed: Bool, token: String) async throws -> GeminiBotChoice {
+        let data = try await checked("PUT", "mexerica-voice/relay/gemini-bot", token: token,
+                                     body: try JSONSerialization.data(withJSONObject: LiveCallModel.geminiBotBody(allowed: allowed)))
+        guard let choice = LiveCallModel.geminiBot(data) else { throw NuphosAPI.Failure.invalidResponse }
+        return choice
+    }
+
     /// The app's language as a tag the server reads, such as `pt-BR`.
     static var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
 
