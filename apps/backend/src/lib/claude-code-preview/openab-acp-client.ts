@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { redactSignedTokens } from './mcp-token'
 import { connectOpenAbAcpSocket } from './openab-acp-connect.ts'
 import { OpenAbConnectionLostError, cancelSession, settlePendingCall } from './openab-acp-errors.ts'
@@ -14,6 +16,7 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
+import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
 import type { OpenAbAcpConnection } from './openab-acp-connect.ts'
 import type {
@@ -134,6 +137,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
   ): Promise<JsonRpcResult> {
     this.cancelledSessions.delete(sessionId)
     const meta = promptMeta(Boolean(onAccepted), context)
+    const watchdog = promptWatchdog(onAgentUpdate)
 
     return this.call(
       'session/prompt',
@@ -145,11 +149,12 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
         onPermissionRequest,
         onAccepted,
         ...(onAccepted ? { accepted: false } : {}),
+        watchdog,
       },
       this.promptTimeoutMs,
       false,
       ...this.promptWindows,
-    )
+    ).finally(watchdog.dispose)
   }
   cancel(sessionId: string, requireDelivery = false): void {
     if (this.sessionUpdateHandlers.has(sessionId)) this.cancelledSessions.add(sessionId)
@@ -176,6 +181,8 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
 
     return new Promise<JsonRpcResult>((resolve, reject) => {
       const onTimeout = () => {
+        // A person deciding or a tool still running is not a stuck turn.
+        if (holdsTurn(this.pending.get(id))) return
         const owned = this.pending.get(id)?.accepted !== false
 
         this.pending.delete(id)
