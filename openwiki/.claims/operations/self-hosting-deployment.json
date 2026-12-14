@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area-routes.ts",
-          "version": "repo-file-v1:sha256:62a7148b842fcd69b0a0973f4558db1a309f83ebbd9e7279a2b324221d4889c3"
+          "version": "repo-file-v1:sha256:7a0ef2fa2d8901933d1f2f507a98cdb990d7881634c9de0334aa7958ab09f7e2"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
