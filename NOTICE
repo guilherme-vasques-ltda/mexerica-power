@@ -1549,6 +1549,13 @@ Modified paths for typed Vault entries:
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - package.json
 
+Modified paths for locking new Vault keys only for devices confirmed on this device:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultDevices.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
