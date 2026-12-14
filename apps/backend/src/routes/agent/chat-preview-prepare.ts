@@ -21,7 +21,6 @@ import {
   renderAttributedMessage,
 } from '@/lib/agent/message-metadata'
 import { renderInjectedUserMessages } from '@/lib/agent/pending-messages'
-import { takeTurnQueue } from '@/lib/agent/pending-queue'
 import { nuphosToolsVersion } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
 import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-preview/preview-prompt'
@@ -34,7 +33,7 @@ import { withoutQuestionIds } from '@/mexerica/berga/prompt'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
-import { settleOwnerRequest } from '@/mexerica/owner-typed'
+import { settleOwnerRequest, turnQueue } from '@/mexerica/owner-typed'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -286,7 +285,7 @@ export async function preparePreviewTurn(
         return undefined
       }),
       previewCompactionSummary(sessionId, userId),
-      takeTurnQueue(userId, sessionId, actorUserId, args.channelTurn).then(reply(requestId, args)),
+      turnQueue(args, actorUserId).then(reply(requestId, args)),
       nuphosToolsVersion({
         userId: actorUserId,
         conversationOwnerUserId: userId,
