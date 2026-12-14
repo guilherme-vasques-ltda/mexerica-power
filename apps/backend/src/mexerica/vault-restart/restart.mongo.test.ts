@@ -1,4 +1,5 @@
 import { generateKeyPairSync, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
@@ -32,6 +33,9 @@ import { mailChallengeCode } from './email-code'
 import { answerChallenge, startChallenge } from './identity'
 import { SUPPORTED_LANGUAGES } from '@/mexerica/error-copy'
 
+import ERROR_COPY from '@/mexerica/error-copy.json'
+
+import CONTRACT from './client-contract.json'
 import { RESTART_COPY_LANGUAGES, confirmedPage, restartMail } from './copy'
 import { restartMailer, restartVault, useRestartMailer } from './restart'
 import { acceptProvider, takeBrowserToken } from './social-proof'
@@ -153,6 +157,20 @@ const restart = (userId: string, sessionId: string, receipt: string, endOtherSes
     publicKey: key(),
     endOtherSessions,
   })
+
+/** The keys of an answer and the kind of each value, nested: what an app's parser relies on. */
+const shape = (value: unknown): unknown =>
+  value === null
+    ? 'null'
+    : Array.isArray(value)
+      ? 'array'
+      : typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value as object)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, v]) => [k, shape(v)]),
+          )
+        : typeof value
 
 const liveSessions = async (userId: string) =>
   (await db().collection('user_sessions').find({ userId }).toArray()).map((s) => s._id.toString())
@@ -724,10 +742,58 @@ test.skipIf(!on)('over HTTP: challenge, answer, restart, notice', async () => {
   })
 
   expect(done).toMatchObject({ status: 201, body: { generation: 1 } })
-  expect(await call(t, 'GET', '/vault/restart/notice')).toMatchObject({
-    status: 200,
-    body: { generation: 1, retiredHere: false },
+  const notice = await call(t, 'GET', '/vault/restart/notice')
+
+  expect(notice).toMatchObject({ status: 200, body: { generation: 1, retiredHere: false } })
+  // Every app reads the shapes in client-contract.json: the real answers keep to them.
+  expect(shape(started.body)).toEqual(shape(CONTRACT.examples.challengePassword))
+  expect(shape(answered.body)).toEqual(shape(CONTRACT.examples.answerDone))
+  expect(shape(done.body)).toEqual(shape(CONTRACT.examples.restart))
+  expect(shape(notice.body)).toEqual(shape(CONTRACT.examples.notice))
+  // A retired device's sign-in ends with the restart; one whose ending failed is told instead.
+  const left = await sessionOf(v.userId)
+
+  await db()
+    .collection('vault_devices')
+    .updateOne({ _id: v.laptop.id as never }, { $set: { sessionId: left.id } })
+  const retired = await call(left.token, 'GET', '/vault/restart/notice')
+
+  expect(shape(retired.body)).toEqual(shape(CONTRACT.examples.noticeRetired))
+  expect(retired.body.retiredHere).toBe(true)
+  const write = await call(left.token, 'POST', '/vault/devices', {
+    name: 'Old',
+    publicKey: key(),
   })
+
+  expect(CONTRACT.errors).toContain((write.body.error as { code: string }).code)
+  const other = await person({ googleID: 'fictional-sub' })
+  const otherToken = (await sessionOf(other.userId)).token
+  const social = await call(otherToken, 'POST', '/vault/restart/challenge', { method: 'google' })
+
+  expect(shape(social.body)).toEqual(shape(CONTRACT.examples.challengeSocial))
+  expect(shape((await call(otherToken, 'GET', '/vault/restart/notice')).body)).toEqual(
+    shape(CONTRACT.examples.noticeNever),
+  )
+})
+
+test('the contract names every code the restart answers with, each in every language', () => {
+  const thrown = new Set<string>()
+
+  for (const file of [
+    'challenge.ts',
+    'identity.ts',
+    'email-code.ts',
+    'restart.ts',
+    'social-proof.ts',
+    'generation.ts',
+  ])
+    for (const [, code] of readFileSync(new URL(file, import.meta.url), 'utf8').matchAll(
+      /'(vault_restart_[a-z_]+|vault_restarted)'/g,
+    ))
+      thrown.add(code)
+  for (const code of thrown) expect(CONTRACT.errors).toContain(code)
+  for (const code of CONTRACT.errors) expect(Object.keys(ERROR_COPY.codes)).toContain(code)
+  expect(CONTRACT.methods).toEqual(['password', 'google', 'apple', 'oidc'])
 })
 
 const used = async (userId: string) =>
