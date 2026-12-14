@@ -5,16 +5,7 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution.ts'
 
 /** Why a message got no answer, as far as the error says. */
 export type FailureReason =
-  | 'tools'
-  | 'offline'
-  | 'auth'
-  | 'usage'
-  | 'timeout'
-  | 'opencode_config'
-  | 'no_model'
-  | 'no_agent'
-  | 'agent_failed'
-  | 'unknown'
+  'tools' | 'offline' | 'auth' | 'usage' | 'timeout' | 'opencode_config' | 'no_model' | 'unknown'
 
 /** What the server already knows about a failed turn (the stored failure line). */
 type Hint = { cause?: string; reason?: string }
@@ -36,8 +27,6 @@ const PATTERNS: [FailureReason, RegExp][] = [
   ],
   ['timeout', /timed? ?out|timeout|did not respond in time|didn['’]t start answering/i],
   ['offline', /offline|unreachable|connection lost|not connected/i],
-  ['no_agent', /agent not found/i],
-  ['agent_failed', /failed before it could answer/i],
 ]
 
 const CAUSES: Record<string, FailureReason> = {
@@ -74,14 +63,6 @@ export function failureText(reason: FailureReason): string {
     case 'no_model':
       return t(
         'No model is chosen. Connect an AI or choose a model for this Bot, then send the message again.',
-      )
-    case 'no_agent':
-      return t(
-        'The agent chosen was not found where the task runs. Choose another agent and try again.',
-      )
-    case 'agent_failed':
-      return t(
-        'The agent stopped with an error before answering. Try again or choose another agent.',
       )
     case 'unknown':
       return t('The message could not be answered. Try again.')
