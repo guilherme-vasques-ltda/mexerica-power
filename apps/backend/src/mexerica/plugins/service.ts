@@ -23,6 +23,7 @@ import type { Adapter, Provider } from './adapter'
 import type { BotAudience } from './audience'
 import type {
   Audience,
+  ChangeOp,
   Connection,
   Operation,
   RecordPlan,
@@ -77,7 +78,7 @@ export async function snapshot(
     destinations,
     plans: plans.filter((p) => !audience || p.sessionId === audience.sessionId).map(publicPlan),
     providers: botId ? [...new Set(destinations.map((d) => d.target.provider))] : providers,
-    features: config.projectsArea ? ['overview', 'projectLink'] : ['overview'],
+    features: config.projectsArea ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
     overviewProviders: providers.filter((p) => viewsProjects(deps.adapters[p])),
   }
 }
@@ -259,14 +260,7 @@ async function updateDraft(
   )
 }
 
-export async function change(
-  deps: Services,
-  scope: Scope,
-  op: Exclude<
-    Operation,
-    { kind: 'list' | 'refresh' | 'overview' | 'projectOverview' | 'projectThread' | 'linkProject' }
-  >,
-) {
+export async function change(deps: Services, scope: Scope, op: ChangeOp) {
   if (op.kind === 'connect') return connect(deps, scope, op)
   if (op.kind === 'reauthorize') {
     const c = (await allowed(deps, scope)).find((item) => item.id === op.id)
