@@ -8,12 +8,14 @@ import type { AutopilotRule, AutopilotRuleDecision } from './contract'
 
 function RuleCard({
   rule,
+  ruleLabel,
   busy,
   memoryPaused,
   onDecision,
   onOpenSession,
 }: {
   rule: AutopilotRule
+  ruleLabel: string
   busy: boolean
   memoryPaused: boolean
   onDecision: (rule: AutopilotRule, decision: AutopilotRuleDecision) => void
@@ -45,8 +47,8 @@ function RuleCard({
                 variant="ghost"
                 aria-label={
                   rule.evidence.length > 1
-                    ? `${t('Open task')}: ${rule.title} (${String(index + 1)})`
-                    : `${t('Open task')}: ${rule.title}`
+                    ? `${t('Open task')}: ${ruleLabel} (${String(index + 1)})`
+                    : `${t('Open task')}: ${ruleLabel}`
                 }
                 onClick={() => onOpenSession(quote.sessionId)}
               >
@@ -117,10 +119,11 @@ export function AutopilotRuleSection({
         {countText && <span className="tabular-nums text-secondary">{countText}</span>}
       </div>
       <ul className="flex flex-col gap-1.5">
-        {rules.map((rule) => (
+        {rules.map((rule, index) => (
           <RuleCard
             key={rule.id}
             rule={rule}
+            ruleLabel={`${title} ${String(index + 1)}, ${rule.title}`}
             busy={busy}
             memoryPaused={memoryPaused}
             onDecision={onDecision}

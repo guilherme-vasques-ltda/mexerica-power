@@ -230,6 +230,7 @@ export function ruleKindLabel(kind: AutopilotRule['kind']): string {
 
 export function ruleErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof BergaError) {
+    if (error.code === 'conflict') return t('This rule changed elsewhere')
     if (error.code === 'berga_autopilot_rules_limit') {
       return t('You have reached the maximum number of active operational rules.')
     }

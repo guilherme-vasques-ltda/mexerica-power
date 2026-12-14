@@ -4,7 +4,7 @@ import { beforeEach, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { AutopilotSettings, BergaOperation, BergaResponse } from './contract'
+import type { AutopilotRule, AutopilotSettings, BergaOperation, BergaResponse } from './contract'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -1247,29 +1247,27 @@ test('singular consent and paused or disabled copy stay consistent with the empt
   assert.match(consent ?? '', /1 reply per day/)
 })
 
+const suggestedRule: AutopilotRule = {
+  id: 'cd'.repeat(32),
+  kind: 'boundary' as const,
+  status: 'suggested' as const,
+  title: 'Ask before sensitive actions',
+  instruction: 'Prefer needs_user when a task involves billing or deploys.',
+  evidence: [
+    {
+      sessionId: 'sess-evidence-1',
+      at: '2026-12-13T12:00:00Z',
+      text: 'Always ask me before touching billing.',
+    },
+  ],
+  revision: 1,
+  createdAt: '2026-12-13T12:00:00Z',
+  updatedAt: '2026-12-13T12:00:00Z',
+}
+
 test('operational rules panel learns from private tasks, links evidence, enables, revokes, and respects memory pause', async () => {
-  const ruleId = 'cd'.repeat(32)
-  const suggestedRule = {
-    id: ruleId,
-    kind: 'boundary' as const,
-    status: 'suggested' as const,
-    title: 'Ask before sensitive actions',
-    instruction: 'Prefer needs_user when a task involves billing or deploys.',
-    evidence: [
-      {
-        sessionId: 'sess-evidence-1',
-        at: '2026-12-13T12:00:00Z',
-        text: 'Always ask me before touching billing.',
-      },
-    ],
-    revision: 1,
-    createdAt: '2026-12-13T12:00:00Z',
-    updatedAt: '2026-12-13T12:00:00Z',
-  }
-  let rulesState: (typeof suggestedRule & {
-    status: 'suggested' | 'enabled' | 'revoked'
-    revision: number
-  })[] = []
+  const ruleId = suggestedRule.id
+  let rulesState: AutopilotRule[] = []
   let memoryPaused = false
   const ruleDecisions: unknown[] = []
 
@@ -1350,5 +1348,194 @@ test('operational rules panel learns from private tasks, links evidence, enables
   await settle()
   assert.match(view.text(), /Memory learning is paused/)
   assert.equal(view.button('Learn from my tasks')?.disabled, true)
+  await act(() => view.root.unmount())
+})
+
+test('a server with diagnostics but no rules capability never receives a rules request', async () => {
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, autopilot: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  assert.ok(view.button('Check now'))
+  assert.equal(view.button('Rules'), undefined)
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: bergaKeys.autopilotRules('team1', 'u1') }),
+  )
+  assert.ok(!calls.some((op) => op.kind === 'autopilotRules'))
+  await act(() => view.root.unmount())
+})
+
+async function renderRules(
+  initial: AutopilotRule[],
+  options: { memoryPaused?: boolean; error?: string } = {},
+) {
+  let rules = initial
+
+  answer = (op) => {
+    if (op.kind === 'capabilities')
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotRules: 1 } }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotRules')
+      return {
+        ok: true,
+        value: { rules, maxEnabled: 12, memoryPaused: options.memoryPaused ?? false },
+      }
+    if (op.kind === 'autopilotAnswerRule' || op.kind === 'autopilotSuggestRules') {
+      if (options.error) {
+        rules = []
+
+        return {
+          ok: false,
+          status: op.kind === 'autopilotSuggestRules' ? 429 : 409,
+          code: options.error,
+          message: 'Internal details',
+        }
+      }
+      if (op.kind === 'autopilotAnswerRule') {
+        const item = rules.find((rule) => rule.id === op.id)
+
+        assert.ok(item)
+
+        rules = rules.filter((rule) => rule.id !== op.id)
+
+        return {
+          ok: true,
+          value: {
+            ok: true,
+            rule: {
+              ...item,
+              evidence: [],
+              revision: op.revision + 1,
+              status: op.decision === 'dismiss' ? 'dismissed' : 'revoked',
+            },
+          },
+        }
+      }
+    }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Rules')
+  await settle()
+
+  return view
+}
+
+for (const [error, notice] of [
+  [
+    'berga_autopilot_rules_limit',
+    'You have reached the maximum number of active operational rules.',
+  ],
+  [
+    'berga_autopilot_memory_paused',
+    'Memory learning is paused. Resume it before suggesting or enabling rules.',
+  ],
+  [
+    'berga_autopilot_rule_evidence_stale',
+    'The evidence for this rule is no longer eligible. Refresh suggestions and try again.',
+  ],
+  ['berga_autopilot_rules_cooldown', 'Wait a moment before learning new operational rules again.'],
+  ['conflict', 'This rule changed elsewhere'],
+] as const) {
+  test(`rules announce ${error} and refresh without retrying the mutation`, async () => {
+    const view = await renderRules([suggestedRule], { error })
+
+    try {
+      assert.ok(view.button('Enable'))
+      await view.click(
+        error === 'berga_autopilot_rules_cooldown' ? 'Learn from my tasks' : 'Enable',
+      )
+      await settle()
+      assert.equal(calls.filter((op) => op.kind === 'autopilotRules').length, 2)
+      assert.equal(
+        calls.filter(
+          (op) => op.kind === 'autopilotAnswerRule' || op.kind === 'autopilotSuggestRules',
+        ).length,
+        1,
+      )
+      assert.equal(view.button('Enable'), undefined)
+      assert.ok(view.text().includes(notice), view.text())
+      assert.doesNotMatch(view.text(), /Internal details/)
+    } finally {
+      await act(() => view.root.unmount())
+    }
+  })
+}
+
+test('an active rule without source quotes stays revocable while paused', async () => {
+  const view = await renderRules(
+    [{ ...suggestedRule, status: 'enabled', revision: 6, evidence: [] }],
+    { memoryPaused: true },
+  )
+
+  assert.match(view.text(), /1 of 12 active/)
+  assert.equal(view.button('Open task'), undefined)
+  assert.equal(view.button('Enable'), undefined)
+  assert.equal(view.button('Revoke')?.disabled, false)
+  await view.click('Revoke')
+  await settle()
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'autopilotAnswerRule'),
+    [{ kind: 'autopilotAnswerRule', id: suggestedRule.id, revision: 6, decision: 'revoke' }],
+  )
+  assert.match(view.text(), /Operational rule revoked\./)
+  assert.equal(view.button('Revoke'), undefined)
+  await act(() => view.root.unmount())
+})
+
+test('dismiss removes the suggestion, confirms the decision and never enables it', async () => {
+  const view = await renderRules([suggestedRule])
+
+  await view.click('Dismiss')
+  await settle()
+  assert.deepEqual(
+    calls.filter((op) => op.kind === 'autopilotAnswerRule'),
+    [{ kind: 'autopilotAnswerRule', id: suggestedRule.id, revision: 1, decision: 'dismiss' }],
+  )
+  assert.equal(view.button('Enable'), undefined)
+  assert.doesNotMatch(
+    view.text(),
+    /Ask before sensitive actions|Always ask me before touching billing/,
+  )
+  assert.match(view.text(), /Operational rule dismissed\./)
+  assert.match(view.text(), /No operational rules yet/)
+  await act(() => view.root.unmount())
+})
+
+test('Open task buttons distinguish multiple quotes even across rules with identical titles', async () => {
+  const makeEvidence = (ids: string[]) =>
+    ids.map((sessionId) => ({ ...suggestedRule.evidence[0], sessionId }))
+  const view = await renderRules([
+    { ...suggestedRule, evidence: makeEvidence(['one', 'two']) },
+    {
+      ...suggestedRule,
+      id: 'ab'.repeat(32),
+      instruction: 'Reserve releases for the owner.',
+      evidence: makeEvidence(['three', 'four']),
+    },
+    {
+      ...suggestedRule,
+      id: 'ef'.repeat(32),
+      status: 'enabled',
+      evidence: makeEvidence(['five', 'six']),
+    },
+  ])
+  const labels = [...view.container.querySelectorAll('button')]
+    .filter((node) => node.textContent?.trim() === 'Open task')
+    .map((node) => node.getAttribute('aria-label') ?? '')
+
+  assert.equal(labels.length, 6)
+  assert.equal(new Set(labels).size, 6)
+  for (const label of labels) {
+    assert.ok(label.includes(suggestedRule.title))
+    await view.click(label)
+  }
+  assert.deepEqual(view.opened, ['one', 'two', 'three', 'four', 'five', 'six'])
   await act(() => view.root.unmount())
 })

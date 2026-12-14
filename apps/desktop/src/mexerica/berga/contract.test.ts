@@ -784,3 +784,79 @@ test('operational rule requests and parsers enforce strict ids, revisions, decis
   assert.throws(() => parseAutopilotRules({ rules: 'nope' }))
   assert.throws(() => parseAutopilotRuleAnswer({ ok: false, rule }))
 })
+
+test('rule IPC strips untrusted fields and refuses unsafe revisions on every decision', () => {
+  const id = 'de'.repeat(32)
+
+  for (const decision of ['dismiss', 'revoke', 'enable'] as const) {
+    const op = {
+      kind: 'autopilotAnswerRule' as const,
+      id,
+      decision,
+      revision: 7,
+      teamId: 'other',
+      userId: 'other',
+      evidence: ['private'],
+      status: 'enabled',
+    }
+
+    assert.deepEqual(bergaRequest(team, op), {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/rules/${id}/answer`,
+      body: { decision, revision: 7 },
+    })
+    for (const revision of [-1, 0, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '1', null]) {
+      assert.throws(() => bergaRequest(team, { ...op, revision } as BergaOperation))
+    }
+  }
+})
+
+test('rule parsing keeps redacted active and closed receipts and omits private evidence pointers', () => {
+  const at = '2026-12-13T12:00:00Z'
+  const rule = {
+    id: 'ab'.repeat(32),
+    title: 'Check billing',
+    instruction: 'Hold billing tasks for review.',
+    kind: 'boundary',
+    status: 'suggested',
+    revision: 3,
+    createdAt: at,
+    updatedAt: at,
+    evidence: [],
+  }
+  const quote = { sessionId: 'session', text: 'Always ask before billing.', at }
+  const extra = { ...quote, hash: 'private hash', messageObjectId: 'private id' }
+  const result = parseAutopilotRulesSuggest({
+    suggested: -2,
+    maxEnabled: -8,
+    memoryPaused: 'false',
+    rules: [
+      { ...rule, evidence: [extra], teamId: 'private', userId: 'private', evidenceKey: 'private' },
+      rule,
+      { ...rule, status: 'enabled', id: 'bc'.repeat(32) },
+      { ...rule, evidence: [null, {}, 'no', { ...quote, text: '  ' }] },
+      ...[0, -2, 1.5, Number.MAX_SAFE_INTEGER + 1].map((revision) => ({
+        ...rule,
+        revision,
+        evidence: [extra],
+      })),
+      { ...rule, status: 'unknown', evidence: [extra] },
+    ],
+  })
+
+  assert.deepEqual(result, {
+    suggested: 0,
+    maxEnabled: 12,
+    memoryPaused: false,
+    rules: [
+      { ...rule, evidence: [quote] },
+      { ...rule, status: 'enabled', id: 'bc'.repeat(32) },
+    ],
+  })
+  for (const status of ['dismissed', 'revoked', 'enabled']) {
+    const receipt = { ok: true, rule: { ...rule, status } }
+
+    assert.deepEqual(parseAutopilotRuleAnswer(receipt), receipt)
+  }
+  assert.throws(() => parseAutopilotRuleAnswer({ ok: true, rule }))
+})
