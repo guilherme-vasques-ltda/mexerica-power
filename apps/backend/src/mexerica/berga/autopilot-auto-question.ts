@@ -3,6 +3,7 @@ import { AppError } from '@/lib/errors'
 import { redactSecretsSync } from '@/lib/secrets/scan'
 
 import { hasUnsafeDraftText } from './autopilot-auto-policy'
+import { turnOutsideRead } from './autopilot-turn-tools'
 import { messageText } from './history-parts'
 
 import type { SafetyRefusal } from './autopilot-deliver-safety'
@@ -24,7 +25,10 @@ export function autoQuestionRefusal(text: string): string | null {
   return null
 }
 
-/** In `auto` mode, refuses when the task's last agent message fails those filters. */
+/**
+ * In `auto` mode, refuses when the task's last agent message fails those filters, or when its last
+ * turn took in outside content (an attachment, the web, an MCP server, an unknown tool).
+ */
 export function autoQuestionGuard(
   messages: AgentMessage[],
   mode: AutopilotDeliveryMode,
@@ -36,7 +40,7 @@ export function autoQuestionGuard(
       ? messageText({ id: last.messageId, role: last.role, parts: last.parts } as UIMessage)
       : ''
 
-  if (!autoQuestionRefusal(question)) return
+  if (!autoQuestionRefusal(question) && !turnOutsideRead(messages)) return
 
   return {
     ok: false,

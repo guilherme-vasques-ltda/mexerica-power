@@ -1,8 +1,16 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
+import { EXTRA_MODULES, previewAiSdkToolSets } from '@/lib/claude-code-preview/preview-tools'
+
 import { fixedAutoReply, issueAutoAuthorization } from './autopilot-auto-policy'
 import { autoQuestionRefusal } from './autopilot-auto-question'
+import {
+  OUTSIDE_TOOLS,
+  readsOutside,
+  TASK_ONLY_TOOLS,
+  WORKSPACE_TOOLS,
+} from './autopilot-turn-tools'
 import { deliverAutopilotReply } from './autopilot-deliver'
 import { autopilotProposalId } from './autopilot-store'
 
@@ -10,6 +18,7 @@ import type { RecordAutopilotAuditInput } from './autopilot-audit'
 import type { DeliverDeps } from './autopilot-deliver'
 import type { AutopilotProposalDoc } from './autopilot-store'
 import type { AgentConversation, AgentMessage } from '@/lib/agent/db'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 const scope = { teamId: 'team-1', userId: 'user-1' }
 const consentAt = new Date('2026-12-13T13:00:00Z')
@@ -48,14 +57,23 @@ const owner = {
   createdAt: new Date(daytime.getTime() - 300_000),
 } as unknown as AgentMessage
 
-const agent = (text: string) =>
+const agent = (text: string, tools: string[] = []) =>
   ({
     sessionId: 'sess-1',
     userId: scope.userId,
     messageId: 'a-1',
     index: 1,
     role: 'assistant',
-    parts: [{ type: 'text', text }],
+    parts: [
+      ...tools.map((name, i) => ({
+        type: `tool-${name}`,
+        toolCallId: `call-${String(i)}`,
+        state: 'output-available',
+        input: {},
+        output: 'ok',
+      })),
+      { type: 'text', text },
+    ],
     createdAt: new Date(daytime.getTime() - 240_000),
   }) as unknown as AgentMessage
 
@@ -70,10 +88,10 @@ const conversation = {
   lastActiveAt: new Date(daytime.getTime() - 240_000),
 } as unknown as AgentConversation
 
-function harness(question: string) {
+function harness(question: string, tools: string[] = [], input: AgentMessage = owner) {
   const audits: RecordAutopilotAuditInput[] = []
   const state = { launched: 0 }
-  const messages = [owner, agent(question)]
+  const messages = [input, agent(question, tools)]
   const deps: Partial<DeliverDeps> = {
     now: () => daytime,
     claimSend: () => Promise.resolve({ proposal, sendLeaseId: 'lease-1' }),
@@ -182,5 +200,99 @@ describe('the agent question an autonomous reply would answer', () => {
 
     expect(sent.mode).toBe('assisted')
     expect(state.launched).toBe(1)
+  })
+})
+
+describe('what the last turn took in from outside', () => {
+  const clean = 'Tests pass. Should I continue with the next step?'
+  const send = (h: ReturnType<typeof harness>) =>
+    deliverAutopilotReply(
+      scope,
+      proposal._id,
+      { mode: 'auto', reply, authorization: grant() },
+      h.deps,
+    )
+  const outside: [string, string[]][] = [
+    ['a web read', ['WebFetch']],
+    ['a web search', ['WebSearch']],
+    ["the person's own MCP server", ['mcp__github__get_issue']],
+    ['a Mexerica read of team data', ['mcp__nuphos-tools__channel_read']],
+    ['a coding plugin', ['mcp__nuphos-tools__plugin_project_overview']],
+    ['a browser', ['mcp__nuphos-tools__local_browser']],
+    ['a tool nobody classified', ['Read', 'Frobnicate']],
+  ]
+
+  for (const [label, tools] of outside) {
+    test(`${label} rules out an automatic reply, and the refusal is audited`, async () => {
+      const h = harness(clean, tools)
+
+      await expect(send(h)).rejects.toMatchObject({
+        status: 403,
+        code: 'berga_autopilot_auto_unauthorized',
+      })
+      expect(h.state.launched).toBe(0)
+      expect(h.audits.at(-1)).toMatchObject({ mode: 'auto', outcome: 'refused_policy' })
+    })
+  }
+
+  test('a file the person attached rules out an automatic reply', async () => {
+    const withFile = {
+      ...owner,
+      parts: [
+        { type: 'text', text: 'Run the tests' },
+        { type: 'file', filename: 'notes.txt', mediaType: 'text/plain', url: 'blob:x' },
+      ],
+    } as unknown as AgentMessage
+    const h = harness(clean, ['Read'], withFile)
+
+    await expect(send(h)).rejects.toMatchObject({ code: 'berga_autopilot_auto_unauthorized' })
+    expect(h.state.launched).toBe(0)
+  })
+
+  test('a turn that only read, edited and tested in the workspace still gets the reply', async () => {
+    const h = harness(clean, [
+      'Read',
+      'Edit',
+      'Bash',
+      'Grep',
+      'TodoWrite',
+      'mcp__nuphos-tools__todos',
+    ])
+
+    expect((await send(h)).mode).toBe('auto')
+    expect(h.state.launched).toBe(1)
+  })
+})
+
+describe('every Mexerica tool is classified', () => {
+  test('a registered tool missing from both lists fails here: decide whether it reads outside', async () => {
+    const ctx = {
+      userId: 'u',
+      teamId: 't',
+      sessionId: 's',
+      apiOrigin: 'https://backend.test',
+      locale: 'en',
+    } as unknown as PreviewToolContext
+    const names = new Set<string>()
+
+    for (const factory of EXTRA_MODULES) {
+      const module = await factory(ctx).catch(() => null)
+
+      for (const definition of module?.definitions ?? [])
+        names.add((definition as { name: string }).name)
+    }
+    for (const tools of Object.values(await previewAiSdkToolSets(ctx)))
+      for (const name of Object.keys(tools)) names.add(name)
+
+    expect(names.size).toBeGreaterThan(20)
+    expect(
+      [...names].filter((name) => !TASK_ONLY_TOOLS.has(name) && !OUTSIDE_TOOLS.has(name)),
+    ).toEqual([])
+    expect([...TASK_ONLY_TOOLS].filter((name) => OUTSIDE_TOOLS.has(name))).toEqual([])
+    for (const name of OUTSIDE_TOOLS) expect(readsOutside(name)).toBe(true)
+    for (const name of [...WORKSPACE_TOOLS, ...TASK_ONLY_TOOLS])
+      expect(readsOutside(name)).toBe(false)
+    expect(readsOutside('mcp__other-server__todos')).toBe(true)
+    expect(readsOutside('mcp.nuphos-tools.todos')).toBe(false)
   })
 })
