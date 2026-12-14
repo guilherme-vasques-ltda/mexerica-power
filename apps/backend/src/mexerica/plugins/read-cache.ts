@@ -21,7 +21,7 @@ const generations = new Map<string, number>()
 const used = { total: 0, byUser: new Map<string, number>() }
 let swept = 0
 const prefix = (scope: Scope, connection: string) =>
-  `${JSON.stringify([scope.userId, connection]).slice(0, -1)  },`
+  `${JSON.stringify([scope.userId, connection]).slice(0, -1)},`
 
 export type Read<T> = T & { readAt: string; stale?: true }
 
@@ -71,7 +71,7 @@ export async function cachedRead<T extends object>(
   read: () => Promise<T>,
 ): Promise<Read<T>> {
   const start = prefix(scope, connection)
-  const key = `${start + JSON.stringify(what)  }]`
+  const key = `${start + JSON.stringify(what)}]`
   const now = Date.now()
 
   sweep(now)
