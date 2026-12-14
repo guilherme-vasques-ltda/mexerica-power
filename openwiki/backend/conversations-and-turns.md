@@ -59,6 +59,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
   - id: openwiki-source-5244a61e60e54b1ff479b6a3
     resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
+  - id: openwiki-source-ea89fdd3ad264a91b78c63aa
+    resource: repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts
   - id: openwiki-source-418af34ec702262504d89057
     resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
   - id: openwiki-source-5630e924b1c8c2bcd654374f
@@ -77,6 +79,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
   - id: openwiki-source-b02e261721d64654fb1453c9
     resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
+  - id: openwiki-source-a0cffdf022801212a14c3c3f
+    resource: repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts
+  - id: openwiki-source-36a2975e215b916e14ea8361
+    resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
+  - id: openwiki-source-a03f5011296e00e09f3609c3
+    resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-0afb4a13a5b102a92aea9a63
@@ -281,8 +289,15 @@ holds no chat history and no tool. Whatever the person asks or requests is
 delegated to the server, which sends it to the Bot as the person's own chat
 message in that conversation (`relay/chat.ts`), through the same turn admission
 as any other message. The Bot therefore answers with the conversation, its
-memory, its tools and the conversation's mode and approvals, and the message and
-its answer stay in the chat for the text to go on.
+memory and tools. The message and answer stay in the chat for the text to go on.
+
+The server marks requests originating in a call. A voice turn does not use
+Full Access, even when the conversation has it enabled. Actions requiring
+approval still ask in the app. The saved setting is not changed. The rule
+follows queued, resumed and delegated work, including Bots and Tasks the
+turn opens. Ending the call or receiving a scheduled wake-up does not clear
+it. Only a verified typed request from the owner in that conversation can
+lift an existing hold; it cannot authorize a pending voice delivery.
 
 In a Berga call, the person can ask about team activity, requests and recent
 work. Forwarding a request, stopping work or proposing a Bot requires a
