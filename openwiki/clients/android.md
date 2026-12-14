@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
   - id: openwiki-source-7501f606bbb733e44f625786
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
+  - id: openwiki-source-10ac3211c0b3917d2e94840a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-f43e79a001dab38794178a57
@@ -124,6 +126,9 @@ the summary and body locally. Android and Desktop share format and encryption
 test vectors. Entries this device cannot open are marked unavailable. Edits
 and deletes use the revision the phone read; pending devices receive no key.
 Document attachments require the server's separate document capability.
+Before opening the system file picker, Android asks for confirmation because
+the saved copy is readable outside the Vault, including on a cloud drive.
+Cancelling the warning leaves the picker closed.
 
 ## Translations
 
