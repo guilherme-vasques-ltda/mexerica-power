@@ -45,6 +45,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts
   - id: openwiki-source-18d80687d8039a672ed72f3f
     resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
+  - id: openwiki-source-d63fa0e4e3c5f2b3a2fb4c6e
+    resource: repo://apps/backend/src/mexerica/vault-approval/proof.ts
   - id: openwiki-source-4d2b0cc2899b01d92f2ca4c4
     resource: repo://apps/backend/src/mexerica/vault-entries/files.mongo.test.ts
   - id: openwiki-source-e82c9673f2e8389788df14cc
@@ -71,8 +73,12 @@ sources:
     resource: repo://apps/backend/src/models/indexes.ts
   - id: openwiki-source-3dc72ad1b5613ff2fabf6e32
     resource: repo://apps/backend/src/routes/desktop-crash-reports.test.ts
+  - id: openwiki-source-160a462999028916587f64b0
+    resource: repo://apps/cli/src/mexerica/vault_approval.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
+  - id: openwiki-source-8daf9b927e135f7c046db150
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.test.ts
   - id: openwiki-source-767204525cd87a371da6e428
     resource: repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts
   - id: openwiki-source-e95bcfa39dc9a155502cc6ef
@@ -215,6 +221,12 @@ items per user, and writes are serialised per user with a 30-second lock in
 one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
+
+Desktop and the CLI first attempt the normal approval or removal. Only a
+`vault_approver_required` response and an advertised `vaultApproval: 2`
+trigger a proof from the enrolled device. The proof binds the response to
+the challenge ID rather than a session identifier unknown to the client.
+The client retries the operation once. Other errors do not trigger proof.
 
 With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
 enabled, approval requires another enrolled personal device. A Box or other

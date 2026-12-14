@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fc88ca537c9239873e34c438445971d36707a11a5ae151dcee88d2ce1cb65358",
+  "pageVersion": "sha256:7e4e495be059c4ec9170fbf722dcde810a220b83116ea8232ea69cf908a86de9",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -370,11 +370,29 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
-          "version": "repo-file-v1:sha256:6597da498968e24fff8ce62be48f768ed201fe05167ec70430937b01c081332e"
+          "version": "repo-file-v1:sha256:06a38b7d162d36677bcbe968b95cd114ed6e821c2046e5d217c03f2d2578b82d"
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
           "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
+        }
+      ]
+    },
+    {
+      "id": "claim_e71ca45536ab036a6c9e88e72323b626",
+      "statement": "Desktop and CLI answer a challenge only on the specific approval error with version 2 advertised. They bind the proof to its challenge ID and retry once.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/proof.ts",
+          "version": "repo-file-v1:sha256:eb5f0520f97c805abb8d6a9dee2732a17168f6a2b6665e887367543db2181816"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.test.ts",
+          "version": "repo-file-v1:sha256:9c469f80ec68a41bb19a29934cd0edbd9db29bfec0a0a8538d9921ba84fa273e"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
+          "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
         }
       ]
     }
