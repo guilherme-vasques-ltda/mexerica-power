@@ -45,10 +45,16 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
     resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
+  - id: openwiki-source-3a6765cd804a1480d15f4133
+    resource: repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
+  - id: openwiki-source-23428d2cdd0224980dacb4fb
+    resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
     resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
+  - id: openwiki-source-36597486147fc55737e4e59a
+    resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-0a85fa798e38e69d666985d8
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
   - id: openwiki-source-2d950ae9dde3d0e9225a3704
@@ -159,6 +165,11 @@ WebRTC restriction to child frames as well. Visualization frames also
 reject JavaScript URLs. See [Android](android.md#live-artifacts).
 
 ## Typed Vault entries
+
+The account page opens the Vault. New keys, including those for secrets
+saved through a chat card, go only to devices confirmed on this iPhone.
+Removing a device clears local trust; repeat the removal on other devices
+that confirmed it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The iPhone Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
 using the shared Desktop format. `EntryAPI` uses an ephemeral session to

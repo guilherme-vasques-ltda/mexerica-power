@@ -4,6 +4,9 @@ import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.VaultItemSummary
 import ai.nuphos.android.mexerica.privateroom.VaultDeviceRow
+import ai.nuphos.android.mexerica.vaulttrust.TrustStore
+import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
+import ai.nuphos.android.vault.VaultDeviceId
 import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.model.InputRequest
 import ai.nuphos.android.session.BotQuestion
@@ -119,5 +122,37 @@ class VaultSecretModelTest {
         assertEquals(listOf("a"), keys.map { it.deviceId })
         assertFalse(ciphertext.contains("sk-test-value"))
         assertEquals("sk-test-value", VaultCrypto.openWith("KEY", ciphertext, keys[0].wrapped, computer.privateKey).decodeToString())
+    }
+
+    private class MemoryStore : TrustStore {
+        override var trusted: Set<String> = emptySet()
+        override var waiting: Set<String> = emptySet()
+        override var bound: Set<String> = emptySet()
+    }
+
+    @Test fun theCardSealsOnlyForAComputerConfirmedOnThisPhone() {
+        val phone = VaultCrypto.generateDeviceKey()
+        val box = VaultCrypto.generateDeviceKey()
+        val me = VaultDeviceId("phone", VaultCrypto.b64(phone.publicKey))
+        val computer = VaultDeviceRow("box", "Mac", VaultCrypto.b64(box.publicKey), "enrolled", "dev1", "u1")
+        val target = VaultSecretModel.target(listOf(computer), emptyList(), "TOKEN", "local_u1_dev1")!!
+        val trust = VaultTrust(MemoryStore())
+
+        // Not confirmed here, or this phone not in the Vault: nothing is sealed, and the computer waits for it.
+        assertNull(VaultSecretModel.confirmed(target, me, trust, "TOKEN"))
+        assertEquals(listOf("item:TOKEN"), trust.takeWaiting("box"))
+        trust.trust(VaultTrust.printOf(computer.publicKey))
+        assertNull(VaultSecretModel.confirmed(target, null, trust, "TOKEN"))
+
+        // The server swaps the computer's key: the comparison made here no longer matches.
+        val swapped = VaultSecretModel.target(listOf(computer.copy(publicKey = VaultCrypto.b64(VaultCrypto.generateDeviceKey().publicKey))),
+            emptyList(), "TOKEN", "local_u1_dev1")!!
+        assertNull(VaultSecretModel.confirmed(swapped, me, trust, "TOKEN"))
+
+        // The confirmed computer gets it, and only it opens the value.
+        val usable = VaultSecretModel.confirmed(target, me, trust, "TOKEN")!!
+        val (ciphertext, keys) = VaultSecretModel.seal("TOKEN", "sk-fictional", usable)
+        assertEquals(listOf("box"), keys.map { it.deviceId })
+        assertEquals("sk-fictional", VaultCrypto.openWith("TOKEN", ciphertext, keys.single().wrapped, box.privateKey).decodeToString())
     }
 }

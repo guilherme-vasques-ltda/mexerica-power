@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { tmpdir } from 'node:os'
 import { test } from 'node:test'
@@ -46,6 +47,26 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
   )
   assert.equal(config({}, '').permission, undefined)
 })
+// The rules every OpenCode session gets, after the runtime's own.
+const RULES = {
+  bash: 'deny',
+  shell: 'deny',
+  edit: 'ask',
+  webfetch: 'ask',
+  'nuphos-tools_*': 'ask',
+  'nuphos-credentials_*': 'ask',
+  'nuphos-tools_memory_get': 'allow',
+  'nuphos-tools_channel_read': 'allow',
+  'nuphos-tools_channel_post': 'allow',
+  'nuphos-tools_message_react': 'allow',
+  'nuphos-tools_local_exec': 'allow',
+  'nuphos-tools_local_terminal': 'allow',
+  'nuphos-tools_local_upload': 'allow',
+  'nuphos-tools_local_download': 'allow',
+  'nuphos-tools_local_browser': 'allow',
+  'nuphos-tools_local_cua': 'allow',
+  'nuphos-tools_vault_get': 'allow',
+}
 
 // The permission the OpenCode agent starts with, under the runtime's own config content.
 function openCodePermission(hiddenSkills, permission) {
@@ -71,20 +92,21 @@ test("OpenCode keeps the runtime's own rules beside the denials", () => {
     edit: 'ask',
     webfetch: 'ask',
     skill: { '*': 'ask', aws: 'deny' },
-    bash: 'deny',
-    shell: 'deny',
+    ...RULES,
   })
   assert.deepEqual(openCodePermission('', 'allow'), {
     '*': 'allow',
-    edit: 'ask',
-    webfetch: 'ask',
-    bash: 'deny',
-    shell: 'deny',
+    ...RULES,
+  })
+  assert.deepEqual(openCodePermission('aws', { skill: { aws: 'allow', 'k*': 'allow' } }), {
+    skill: { 'k*': 'allow', aws: 'deny' },
+    ...RULES,
   })
 })
 
-// OpenCode's own decision for a call: its config flattened in order, the last matching rule
-// winning (permission/index.ts fromConfig and evaluate), `ask` when none matches.
+// OpenCode's own decision for a call: its config flattened in order after the agent's default
+// `*: allow`, the last matching rule winning (agent.ts defaults, permission/index.ts fromConfig
+// and evaluate).
 function decide(permission, name, tool = 'skill') {
   const match = (text, pattern) =>
     new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(
@@ -145,11 +167,8 @@ test("the OpenCode agent starts with the session's hidden skills denied", () => 
   const env = agentEnv('opencode', { env: { ...hidden } }, runtimeEnv)
 
   assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
-    edit: 'ask',
-    webfetch: 'ask',
+    ...RULES,
     skill: { aws: 'deny', jira: 'deny' },
-    bash: 'deny',
-    shell: 'deny',
   })
   // The list itself stays out of the agent's environment.
   assert.equal(env.NUPHOS_HIDDEN_SKILLS, undefined)
@@ -185,10 +204,48 @@ test('unreadable OpenCode config still gets the runtime approval defaults', () =
     const env = agentEnv('opencode', undefined, { ...runtimeEnv, OPENCODE_CONFIG_CONTENT })
 
     assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT).permission, {
-      edit: 'ask',
-      webfetch: 'ask',
-      bash: 'deny',
-      shell: 'deny',
+      ...RULES,
     })
   }
+})
+
+test('OpenCode asks before Nuphos tool calls, except the ones that need no card here', () => {
+  const configs = [
+    undefined,
+    'allow',
+    { '*': 'allow' },
+    { 'nuphos-tools_*': 'allow', 'nuphos-credentials_*': 'allow' },
+    { 'nuphos-tools_create_box': 'allow', 'nuphos-tools_memory_get': 'ask', '*': 'allow' },
+  ]
+  for (const permission of configs)
+    for (const hiddenSkills of ['', 'aws']) {
+      const after = openCodePermission(hiddenSkills, permission)
+      const label = (tool) => `${JSON.stringify(permission)}: ${tool}`
+      // OpenCode asks about an MCP tool call under the tool's own name, for any input.
+      for (const tool of [
+        'nuphos-tools_create_box',
+        'nuphos-tools_port_forward_start',
+        'nuphos-credentials_get_credential',
+      ])
+        assert.equal(decide(after, '*', tool), 'ask', label(tool))
+      // Claude Code runs these at once, and the backend asks before the computer and Vault ones.
+      for (const tool of [
+        'memory_get',
+        'channel_read',
+        'channel_post',
+        'message_react',
+        'local_exec',
+        'local_terminal',
+        'local_upload',
+        'local_download',
+        'local_browser',
+        'local_cua',
+        'vault_get',
+      ])
+        assert.equal(decide(after, '*', `nuphos-tools_${tool}`), 'allow', label(tool))
+      assert.equal(
+        decide(after, '*', 'github_create_issue'),
+        decide(permission ?? {}, '*', 'github_create_issue'),
+      )
+    }
 })

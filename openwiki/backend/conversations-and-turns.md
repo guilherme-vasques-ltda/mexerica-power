@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
   - id: openwiki-source-ed461e33d0b94c698306362b
     resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
+  - id: openwiki-source-52b1d646b0f1e0f74c41a0db
+    resource: repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts
   - id: openwiki-source-f258d9b59103ea1f1bc8dba0
     resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
   - id: openwiki-source-5630e924b1c8c2bcd654374f
@@ -245,6 +247,11 @@ message in that conversation (`relay/chat.ts`), through the same turn admission
 as any other message. The Bot therefore answers with the conversation, its
 memory, its tools and the conversation's mode and approvals, and the message and
 its answer stay in the chat for the text to go on.
+
+In a Berga call, the person can ask about team activity, requests and recent
+work. Forwarding a request, stopping work or proposing a Bot requires a
+verified owner message typed in the app. A previous typed message does not
+authorize the next voice turn.
 
 The voice provider receives only what the person said and the Bot's answer to a
 message this call sent, found by that run's id and redacted first; the chat

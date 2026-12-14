@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4cc12bc792b6cd0138ce360a0276c77c8b454d5f7f5a7bf2050add03c2975f30",
+  "pageVersion": "sha256:de0fa865dd8223278b1a4c4f8b1750493ed1c882a7bb39c481a8f7280d3cf52c",
   "claims": [
     {
       "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
@@ -141,6 +141,34 @@
         {
           "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
           "version": "repo-file-v1:sha256:f51bc327f78fadbc82e23ff8f5d8e3552fd85c0994a7763f67cf54c910c00b72"
+        }
+      ]
+    },
+    {
+      "id": "claim_14ac9e72199e65e9a45f29742513343c",
+      "statement": "A separate application process tests the single-response MCP proof and cancellation without a live provider.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/app-child.mjs",
+          "version": "repo-file-v1:sha256:b6dcba94540b5454c9a9129277d69c10b97d8c43dd94e3ab8b11739bb67c617e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
+          "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
+        }
+      ]
+    },
+    {
+      "id": "claim_4dcebfc8b147ded7118c4ca13494f410",
+      "statement": "The test-only session consent fixture covers at most twenty distinct reads without extending consent and cancels on context or turn changes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/session-consent.test.ts",
+          "version": "repo-file-v1:sha256:f33fd389c19617dd1537559f0f09814cf33a1cce0dc61d9d9260407db211d83d"
+        },
+        {
+          "resource": "repo://apps/backend/fixtures/mexerica/mcp-login/consent.ts",
+          "version": "repo-file-v1:sha256:654af6ab237e8a5f58f5628e4f65ca4242117a61b3a8bf6cba75106a894712f3"
         }
       ]
     }

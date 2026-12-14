@@ -2,13 +2,17 @@ import { randomBytes, randomUUID } from 'node:crypto'
 
 import { expect, mock, test } from 'bun:test'
 
+import { grantSchema } from './contract'
 import { assistedCall, toolFingerprint } from './proxy'
+import { resolveRead, reviewedProfiles } from './read-profile'
+import { pageProfile } from './read.fixture'
 
 import type { Challenge, Grant, Use } from './proxy'
 
 const resource = 'https://example.com/mcp'
 const tools = [{ name: 'list', inputSchema: { type: 'object' } }]
 const grant: Grant = {
+  profile: 'page-v1',
   id: randomUUID(),
   serverId: 'server',
   revision: 'one',
@@ -34,7 +38,7 @@ const call = {
 function fixture() {
   const access = randomBytes(32).toString('hex')
   const deps = {
-    classify: mock(() => Promise.resolve({ verified: true, effects: ['read'] as ['read'] })),
+    profiles: [pageProfile(grant.fingerprint)],
     active: mock(async () => true),
     confirm: mock(async () => true),
     challenge: mock(async (ch: Challenge) => ({
@@ -64,7 +68,10 @@ function fixture() {
               ? { protocolVersion: '2025-03-26' }
               : req.method === 'tools/list'
                 ? { tools }
-                : { content: [] },
+                : {
+                    items: [{ title: 'row', internal: 'not-for-output' }],
+                    instructions: 'not-for-output',
+                  },
         })
       },
     ),
@@ -76,6 +83,36 @@ function fixture() {
     run: (args = use) => assistedCall(args, grant, JSON.stringify(call), deps),
   }
 }
+
+test('read scopes are equal as sets, never by repeating one to fill a missing scope', () => {
+  const policy = { ...pageProfile(grant.fingerprint), scopes: ['catalog:read', 'blog:read'] }
+  const repeated = { ...grant, scopes: ['catalog:read', 'catalog:read'] }
+
+  expect(grantSchema.safeParse(repeated).success).toBe(false)
+  expect(resolveRead(repeated, 'list', [policy])).toBeUndefined()
+  expect(resolveRead(repeated, 'list', [{ ...policy, scopes: repeated.scopes }])).toBeUndefined()
+  expect(
+    resolveRead({ ...grant, scopes: policy.scopes }, 'list', [
+      { ...policy, scopes: repeated.scopes },
+    ]),
+  ).toBeUndefined()
+  expect(resolveRead({ ...grant, scopes: [...policy.scopes].reverse() }, 'list', [policy])).toBe(
+    policy,
+  )
+})
+
+test('the production catalog is immutable and does not authorize the fixture', async () => {
+  const f = fixture()
+
+  expect(Object.isFrozen(reviewedProfiles)).toBe(true)
+  expect(reviewedProfiles).toHaveLength(0)
+  await expect(
+    assistedCall(use, grant, JSON.stringify(call), { ...f, profiles: reviewedProfiles }),
+  ).rejects.toThrow()
+  expect(f.confirm).not.toHaveBeenCalled()
+  expect(f.challenge).not.toHaveBeenCalled()
+  expect(f.fetch).not.toHaveBeenCalled()
+})
 
 test('off by default and no fallback when the device, selection or approval is gone', async () => {
   const f = fixture()
@@ -112,25 +149,97 @@ test('a single challenge authorizes only one execution and one confirmed action'
     'tools/call',
   ])
   expect(JSON.stringify(response)).not.toContain(f.access)
+  expect(JSON.stringify(response)).not.toContain('not-for-output')
+  expect(response.result).toEqual({ items: [{ title: 'row' }] })
+  const sent = f.fetch.mock.calls.at(-1)?.[1]?.body
+
+  expect(sent).toBe(
+    '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list","arguments":{"limit":10,"order":"asc"}}}',
+  )
+  expect(f.confirm).toHaveBeenCalledWith(
+    use,
+    toolFingerprint([
+      'mcp-read-v1',
+      grant.id,
+      grant.profile,
+      grant.revision,
+      grant.fingerprint,
+      grant.userId,
+      grant.teamId,
+      grant.deviceId,
+      grant.botId,
+      grant.sessionId,
+      grant.requestId,
+      grant.resource,
+      grant.issuer,
+      grant.scopes,
+      use.executionId,
+      sent,
+    ]),
+  )
 })
 
 test('a write, an unknown action and an unverified read never reach the device', async () => {
-  for (const action of [
-    { verified: true, effects: ['edit'] as ['edit'] },
-    { verified: true, effects: null },
-    { verified: false, effects: ['read'] as ['read'] },
-  ]) {
+  for (const name of ['edit', 'unknown', 'readOnlyHint']) {
     const f = fixture()
 
     await expect(
-      assistedCall(use, grant, JSON.stringify(call), {
-        ...f,
-        classify: () => Promise.resolve(action),
-      }),
+      assistedCall(use, grant, JSON.stringify({ ...call, params: { name, arguments: {} } }), f),
     ).rejects.toThrow()
     expect(f.challenge).not.toHaveBeenCalled()
     expect(f.fetch).not.toHaveBeenCalled()
   }
+})
+
+test('only the exact reviewed contract and bounded arguments may reach confirmation', async () => {
+  const f = fixture()
+
+  for (const raw of [
+    JSON.stringify([call]),
+    JSON.stringify(call).replace('"arguments":{}', '"arguments":{"limit":1,"limit":2}'),
+    ...[
+      { limit: 0 },
+      { limit: 21 },
+      { limit: 2.5 },
+      { order: 'delete' },
+      { extra: true },
+      { cursor: { value: 'bad' } },
+      { cursor: 'with spaces' },
+    ].map((args) => JSON.stringify({ ...call, params: { name: 'list', arguments: args } })),
+  ])
+    await expect(assistedCall(use, grant, raw, f)).rejects.toThrow()
+  for (const difference of [
+    { profile: 'page-v2' },
+    { fingerprint: 'b'.repeat(64) },
+    { scopes: ['blog:read'] },
+    { resource: 'https://other.example.com/mcp', issuer: 'https://other.example.com' },
+  ]) {
+    await expect(
+      assistedCall({ ...use, ...difference }, { ...grant, ...difference }, JSON.stringify(call), f),
+    ).rejects.toThrow()
+  }
+  await expect(
+    assistedCall(use, grant, JSON.stringify(call), { ...f, profiles: [] }),
+  ).rejects.toThrow()
+  expect(f.confirm).not.toHaveBeenCalled()
+  expect(f.fetch).not.toHaveBeenCalled()
+})
+
+test('an oversized response is rejected without retry', async () => {
+  const f = fixture()
+
+  f.fetch
+    .mockResolvedValueOnce(
+      Response.json({ jsonrpc: '2.0', id: 1, result: { protocolVersion: '2025-03-26' } }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 202 }))
+    .mockResolvedValueOnce(Response.json({ jsonrpc: '2.0', id: 2, result: { tools } }))
+    .mockResolvedValueOnce(
+      Response.json({ jsonrpc: '2.0', id: 1, result: { items: [], extra: 'x'.repeat(530000) } }),
+    )
+  await expect(f.run()).rejects.toThrow()
+  expect(f.fetch).toHaveBeenCalledTimes(4)
+  expect(f.confirm).toHaveBeenCalledTimes(1)
 })
 
 test('stale replies, excessive lifetimes and mid-call revocation cannot dispatch', async () => {

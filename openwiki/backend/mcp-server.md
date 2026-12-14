@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-360f9471cb49ab237fa38b81
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt
   - id: openwiki-source-f4ac93cf06841c3f2750c93b
     resource: repo://apps/backend/src/lib/agent/decision-answer.test.ts
   - id: openwiki-source-f55cc782ceddd0cce4b86f1c
@@ -29,22 +31,40 @@ sources:
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.test.ts
   - id: openwiki-source-d362ad5092a79ab93cf161ef
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.ts
+  - id: openwiki-source-b3950a4ba04a50eff62cfbfa
+    resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts
+  - id: openwiki-source-29a934de172902e792fcd339
+    resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.ts
   - id: openwiki-source-7bc81fdc06f1afc98cd196cb
     resource: repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts
+  - id: openwiki-source-e308ab59431b1963a9b9469d
+    resource: repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts
   - id: openwiki-source-bb69055e0d3c1cb6739b9e37
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
+  - id: openwiki-source-0e2c552a227e0a98b2b63a5d
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.test.ts
+  - id: openwiki-source-93652b96abe287424761e3ed
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
     resource: repo://apps/backend/src/routes/oauth/authorize.ts
   - id: openwiki-source-9bfa1143b1889d1dc79d366f
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-ae085922dd246f2a0e91c551
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts
+  - id: openwiki-source-1d8be2b234e71a0e3e06edfb
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/binding.test.ts
   - id: openwiki-source-523516b716793aacd2964747
     resource: repo://apps/desktop/electron/mexerica/mcp-login/device.test.ts
   - id: openwiki-source-99de8a40cee966e48b9312bd
     resource: repo://apps/desktop/electron/mexerica/mcp-login/device.ts
+  - id: openwiki-source-bc73001a0334485d4fb3b4fc
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.test.ts
+  - id: openwiki-source-4abb5e9f949c0ad5000b5522
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.ts
   - id: openwiki-source-c39a25e7ff8a2806bd573056
     resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
@@ -59,6 +79,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.test.ts
   - id: openwiki-source-823b4a5886fc9adcca6e373f
     resource: repo://apps/desktop/src/mexerica/mcp-editor-validation.ts
+  - id: openwiki-source-c731df7fd271fc753ec8dc7a
+    resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -121,6 +143,9 @@ replacement semantics. Unavailable ids are filtered by the same resolver as
 `PATCH /agent/conversations/:sessionId/credentials`, and the effective selection
 applies to the next run.
 
+A person sets the credentials a session can use. A task or Bot acting through
+an agent token cannot change that selection through MCP.
+
 ## Team MCP servers
 
 Before saving, Desktop checks the name and reserved namespaces, rejects
@@ -179,7 +204,21 @@ request (POST, GET, DELETE) from a runtime to the upstream server:
 
 ### Device-assisted access
 
-This optional path is disabled by default. Desktop verifies the provider's
+This optional path is disabled by default. The production catalog of reviewed
+read profiles is empty, so no operation is currently authorized through it.
+Discovery alone does not add a profile. A read needs an exact local contract
+match and valid arguments before confirmation. The granted and reviewed
+scopes must match as sets: order does not matter, but duplicate entries
+on either side are rejected. Desktop, Android and iOS
+share test cases for device identity, read scopes and expiration; these
+checks do not enable the feature. The app-only proof of possession binds a
+single confirmed response to the account, session, local key and approved
+request. A runtime session cannot answer on the app's behalf. A replica
+change, lock, sign-out or expiration cancels pending proof. The
+[cross-process test](../testing/testing-strategy.md#backend) does not enable
+production access.
+
+Desktop verifies the provider's
 tool list before storing the rotating authorization locally. A server
 challenge covers one confirmed, verified read in a single execution, not a
 standing permission. Writes and unknown operations are not eligible.
