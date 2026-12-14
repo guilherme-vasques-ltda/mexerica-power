@@ -38,8 +38,7 @@ import type {
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
-import type { AttachmentReference, AttachmentUpload } from './files/attachment-upload'
-import type { OutboxCommand, OutboxLocation, OutboxReply } from './files/offline-outbox'
+import type { DraftWindowApi } from './files/attachment-upload'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
@@ -75,20 +74,11 @@ import type { PairingEvent, WhatsappCapabilities } from './whatsapp/contract'
 export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
-export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
+export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & DraftWindowApi & MexericaBridge
 
 type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
 type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
-  mexericaAttachmentScope(userId: string): Promise<string>
-  mexericaOfflineOutbox(
-    location: OutboxLocation,
-    command: OutboxCommand,
-    scope: string,
-  ): Promise<OutboxReply>
-  mexericaUploadAttachment(request: AttachmentUpload): Promise<AttachmentReference>
-  mexericaCancelAttachment(id: string): Promise<void>
-  onMexericaAttachmentProgress(cb: (payload: unknown) => void): () => void
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>

@@ -2,19 +2,23 @@
 import clsx from 'clsx'
 import { useState } from 'react'
 
-import { t } from '../../../i18n'
 import { runtimeAllows } from '../../../lib/runtimeExecution'
 import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
 import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
-import { Button } from '../../ui/button'
 
 import { AttachmentChips } from './composerAttachments'
-import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
+import {
+  ComposerEditor,
+  editorEvents,
+  ComposerSendControls,
+  ComposerTools,
+} from './composerControls'
 import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
 import { ComposerOverlays } from './ComposerOverlays'
 import { CredentialSelectorButton } from './CredentialSelectorButton'
 import { ModelSelector } from './ModelSelector'
+import { OfflineComposeAction } from './offlineCompose'
 import { runtimeSendRefusal } from './queuedAutoSend'
 import { ReadOnlyConversationNotice } from './ReadOnlyNotice'
 import { runtimeControlSendBlock, shouldSwitchAgent } from './runtimeControlSignOut'
@@ -32,6 +36,7 @@ import type { CredentialSelectorControl } from './credentialSections'
 import type { AgentPromptSeed } from './model'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { ModelSession } from './useSessionConfig'
+import type { OfflineComposer } from './useOfflineSubmit'
 import type { ViewOnlyNotice } from './viewOnlyNotice'
 import type { AgentConversation, AgentSlackThread, LocalAgentSessionInfo } from '../../../api'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution'
@@ -41,8 +46,7 @@ export function Composer({
   variant = 'compact',
   newChat = false,
   onSend,
-  onSendWhenOnline,
-  localOffline,
+  outbox,
   onStop,
   canStop,
   runtimeState,
@@ -74,8 +78,7 @@ export function Composer({
   variant?: 'compact' | 'hero'
   newChat?: boolean // a new chat fixes an unusable agent by picking another
   onSend: ComposerSend
-  onSendWhenOnline?: (text: string) => Promise<boolean>
-  localOffline?: boolean
+  outbox?: OfflineComposer
   onStop: () => void
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
   canStop?: boolean
@@ -134,7 +137,7 @@ export function Composer({
       ? () => setAgentMenuOpen(true)
       : undefined
   const sendBlocked =
-    Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving || localOffline
+    Boolean(runtimeSendBlock ?? agentSendBlock) || modelControl.saving || outbox?.isOffline === true
   const state = useComposerState({
     hero,
     readOnly,
@@ -164,7 +167,7 @@ export function Composer({
     readOnly,
     streaming,
     onSend: mentions.wrapSend(slash.wrapSend(modelControl.wrapSend(send))),
-    onSendWhenOnline,
+    onSendWhenOnline: outbox?.queue,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -177,23 +180,14 @@ export function Composer({
   return (
     <div
       className={clsx(
-        // Its width and side clearance are the ChatColumn's it sits in. Docked, its bottom gap
-        // matches the content card's own (`pb-2` on the main pane) so the two columns end on the
-        // same line. The hero always keeps room for the agent-status banner above the greeting.
+        // The docked bottom gap matches the content card; the hero reserves room for status.
         hero ? 'pt-5' : sidebar ? 'pb-2' : 'pb-3',
       )}
     >
       <div className="relative w-full">
         {queued}
-        {localOffline && onSendWhenOnline && !isEmpty && !filePaths.length && !readOnly && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="mb-2"
-            onClick={() => actions.submitOffline()}
-          >
-            {t('Send when online')}
-          </Button>
+        {outbox?.isOffline && outbox.queue && !isEmpty && !filePaths.length && !readOnly && (
+          <OfflineComposeAction submit={actions.submitOffline} />
         )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}
@@ -246,20 +240,7 @@ export function Composer({
               displayedPlaceholder={state.displayedPlaceholder}
               placeholderRef={state.placeholderRef}
               editorRef={state.ref}
-              onInput={() => {
-                state.syncEmpty()
-                mentions.onInput()
-                slash.onInput()
-              }}
-              onKeyDown={(e) => {
-                if (!slash.onKeyDown(e) && !mentions.onKeyDown(e)) actions.onKeyDown(e)
-              }}
-              onPaste={actions.onPaste}
-              onCompositionStart={state.onCompositionStart}
-              onCompositionEnd={() => {
-                state.onCompositionEnd()
-                slash.onInput()
-              }}
+              {...editorEvents(state, mentions, slash, actions)}
             />
           )}
           <div className="@container flex items-start gap-1 mt-1 min-w-0 @[320px]:gap-2">

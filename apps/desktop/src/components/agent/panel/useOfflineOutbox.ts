@@ -10,7 +10,7 @@ import { toast } from '../../ui/toast'
 import type { PanelViewCtx } from './ctx'
 import type { OutboxCommand, OutboxItem } from '../../../mexerica/files/offline-outbox'
 
-const offline = () => navigator.onLine === false
+const offline = () => !navigator.onLine
 const subscribe = (change: () => void) => {
   window.addEventListener('online', change)
   window.addEventListener('offline', change)

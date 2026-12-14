@@ -92,8 +92,8 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
   const currentUserId = useCurrentUser()?.id
   const offline = useOfflineOutbox(c, currentUserId)
   const localDelivery = {
-    localOffline: offline.isOffline,
-    ...(offline.canQueue ? { onSendWhenOnline: offline.queue } : {}),
+    isOffline: offline.isOffline,
+    queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
   }
   const activeMessages = activeTab?.messages
   const history = useMemo(
@@ -211,7 +211,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
         offline={offline.isOffline}
         busy={offline.busy}
         onTry={(item) => void offline.tryHead(item)}
-        onDiscard={offline.discard}
+        onDiscard={(id) => offline.discard(id)}
       />
       {serverQueue}
     </>
@@ -283,7 +283,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   {shown.messages.length === 0 ? (
                     <DelayedPanelReveal>
                       <Composer
-                        {...localDelivery}
+                        outbox={localDelivery}
                         onSend={(text, filePaths, mentions, { mode } = {}) =>
                           sendInActive(text, filePaths, undefined, undefined, mentions, mode)
                         }
@@ -312,7 +312,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     </DelayedPanelReveal>
                   ) : (
                     <Composer
-                      {...localDelivery}
+                      outbox={localDelivery}
                       onSend={(text, filePaths, mentions, { mode } = {}) =>
                         sendInActive(text, filePaths, undefined, undefined, mentions, mode)
                       }

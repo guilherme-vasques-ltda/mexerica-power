@@ -1,3 +1,5 @@
+import type { OutboxCommand, OutboxLocation, OutboxReply } from './offline-outbox'
+
 export type AttachmentUpload = {
   uploadId: string
   teamId: string
@@ -15,4 +17,16 @@ export type AttachmentReference = {
   archive?: boolean
   archiveEntryCount?: number
   files: { fileName: string; size: number | null; status: string }[]
+}
+
+export type DraftWindowApi = {
+  mexericaAttachmentScope(userId: string): Promise<string>
+  mexericaOfflineOutbox(
+    location: OutboxLocation,
+    command: OutboxCommand,
+    scope: string,
+  ): Promise<OutboxReply>
+  mexericaUploadAttachment(request: AttachmentUpload): Promise<AttachmentReference>
+  mexericaCancelAttachment(id: string): Promise<void>
+  onMexericaAttachmentProgress(cb: (payload: unknown) => void): () => void
 }

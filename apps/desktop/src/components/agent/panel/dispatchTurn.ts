@@ -6,7 +6,7 @@ import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
-import { runAttachmentDraft } from './attachmentDraft.ts'
+import { prepareAttachmentTurn } from './prepareAttachmentTurn.ts'
 import { supersedePendingApprovals, finalizeIncompleteTools } from './clientTools.ts'
 import {
   failQueued,
@@ -17,11 +17,9 @@ import {
 import { INTERRUPTED_TOOL_MESSAGE, newAgentStreamId } from './stall.ts'
 import { getAgentLocale } from './textUtils.ts'
 import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
-import { fileNameFromPath } from './textUtils.ts'
 
 import type { PanelCtx } from './ctx'
 import type { Message } from './model'
-import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
 
 // Each tab's latest fork history import, which a message sent meanwhile waits for.
@@ -65,7 +63,6 @@ export async function runDispatchTurn(
     syncTranscriptNow,
     tabsRef,
     teamId,
-    uploadingTabsRef,
     urlRef,
   } = ctx
 
@@ -97,112 +94,24 @@ export async function runDispatchTurn(
     return
   stoppedRunIdsRef.current.delete(tab.sessionId)
 
-  const { messageId, optimisticPart, buildUserMsg, runUpload } = makeAttachmentTurn(
-    text,
-    filePaths,
-    teamId!,
-    { turnKind, currentUser, mentions, draftMessageId: ctx.outbox?.id },
-  )
+  const draft = makeAttachmentTurn(text, filePaths, teamId!, {
+    turnKind,
+    currentUser,
+    mentions,
+    draftMessageId: ctx.outbox?.id,
+  })
+  const { messageId, buildUserMsg } = draft
   const baseMessages =
     tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
 
-  let uploadPart: TransferUploadPart | TransferUploadPart[] | null = null
-  let attachmentScope: string | undefined
-  const individual =
-    currentUser?.id &&
-    typeof window.api.mexericaUploadAttachment === 'function' &&
-    filePaths.length <= 20 &&
-    new Set(filePaths.map((path) => fileNameFromPath(path).toLowerCase())).size === filePaths.length
+  const prepared = filePaths.length
+    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
+    : null
 
-  if (filePaths.length > 0) {
-    // Mark the tab busy so a second send queues instead of racing the upload.
-    uploadingTabsRef.current.add(tabId)
-    // Surface the message + loading card before the (potentially slow) upload.
-    setTabs((prev) =>
-      prev.map((t) =>
-        t.id === tabId
-          ? {
-              ...t,
-              messages: [
-                ...baseMessages,
-                buildUserMsg({
-                  ...optimisticPart(),
-                  ...(individual ? { draftId: messageId } : {}),
-                }),
-              ],
-            }
-          : t,
-      ),
-    )
-    try {
-      if (individual && currentUser?.id && teamId) {
-        const result = await runAttachmentDraft({
-          id: messageId,
-          teamId,
-          userId: currentUser.id,
-          sessionId: tab.unsaved ? undefined : tab.sessionId,
-          paths: filePaths,
-          changed: (part) =>
-            setTabs((prev) =>
-              prev.map((t) =>
-                t.id === tabId
-                  ? {
-                      ...t,
-                      messages: t.messages.map((m) =>
-                        m.id === messageId ? buildUserMsg(part) : m,
-                      ),
-                    }
-                  : t,
-              ),
-            ),
-        })
-
-        uploadPart = result.parts
-        attachmentScope = result.scope
-        if (!result.parts.length && !trimmed) {
-          setTabs((prev) =>
-            prev.map((t) =>
-              t.id === tabId ? { ...t, messages: t.messages.filter((m) => m.id !== messageId) } : t,
-            ),
-          )
-          uploadingTabsRef.current.delete(tabId)
-
-          return
-        }
-      } else uploadPart = await runUpload()
-    } catch (err) {
-      uploadingTabsRef.current.delete(tabId)
-      // Patch the card to error against the latest tab state, then persist so
-      // a reopened conversation doesn't show a stale uploading card.
-      const current = tabsRef.current.find((t) => t.id === tabId)
-      const patchedMessages = (current?.messages ?? []).map((m) =>
-        m.id === messageId
-          ? {
-              ...m,
-              parts: m.parts.map((p) =>
-                p.type === 'transfer-upload'
-                  ? {
-                      ...p,
-                      status: 'error' as const,
-                      files: p.files.map((f) => ({ ...f, status: 'failed' })),
-                    }
-                  : p,
-              ),
-            }
-          : m,
-      )
-
-      setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, messages: patchedMessages } : t)))
-      if (current) syncTranscriptNow({ ...current, messages: patchedMessages })
-      if (individual) toast.error(t('Upload failed'))
-      else toast.apiError(t('Upload failed'), err)
-
-      return
-    }
-    uploadingTabsRef.current.delete(tabId)
-  }
+  if (filePaths.length && !prepared) return
+  const attachmentScope = prepared?.attachmentScope ?? ctx.outbox?.scope
 
   track('agent_message_sent', {
     message_length: trimmed.length,
@@ -210,7 +119,7 @@ export async function runDispatchTurn(
     has_files: filePaths.length > 0,
     turn_index: tab.messages.length,
   })
-  const userMsg = buildUserMsg(uploadPart)
+  const userMsg = buildUserMsg(prepared?.uploadPart ?? null)
   const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 

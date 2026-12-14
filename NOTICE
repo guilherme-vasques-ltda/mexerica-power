@@ -1229,6 +1229,7 @@ the chat and hands the bot its full instruction in a part the chat never draws
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
 - apps/desktop/src/app/workspace/useWorkspaceScopeActions.tsx
 - apps/desktop/src/components/agent/panel/attachments.ts
+- apps/desktop/src/components/agent/panel/composerControls.tsx
 - apps/desktop/src/components/agent/panel/composerMentionChips.ts
 - apps/desktop/src/components/agent/panel/ctx.ts
 - apps/desktop/src/components/agent/panel/model.ts
@@ -1581,6 +1582,7 @@ Modified paths for Desktop attachment controls and the local outbox:
 - apps/desktop/electron/fileTransfer/upload.ts
 - apps/desktop/electron/fileTransfer/upload-entries.ts
 - apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload.ts
 - apps/desktop/electron/preload-parts/api-cloud-ops.ts
 - apps/desktop/src/api/agent-chat-types.ts
 - apps/desktop/src/components/agent/panel/Composer.tsx

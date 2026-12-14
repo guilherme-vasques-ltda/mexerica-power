@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect } from 'react'
 
 import { api } from '../../../api'
 import { useStableCallback } from '../../../hooks/useStableCallback'
@@ -16,6 +16,7 @@ import {
   saveClipboardAttachments,
 } from './composerSerialize'
 import { useComposerRecall } from './useComposerRecall'
+import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
 
 import type { ComposerSend } from './composerMentionChips'
@@ -51,7 +52,12 @@ export function useComposerActions(
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
-  const queuing = useRef(false)
+  const submitOffline = useOfflineSubmit(
+    state,
+    secretGuard.hold,
+    clearDraft,
+    readOnly ? undefined : onSendWhenOnline,
+  )
 
   function clearDraft() {
     state.clearEditor()
@@ -108,28 +114,6 @@ export function useComposerActions(
     // the text, its attachments and its folder chips stay for another try.
     if (!onSend(v, state.filePaths, undefined, { mode })) return
     clearDraft()
-  }
-
-  function submitOffline(anyway = false) {
-    if (
-      !onSendWhenOnline ||
-      readOnly ||
-      queuing.current ||
-      state.composingRef.current ||
-      state.filePaths.length
-    )
-      return
-    const text = state.readText().trim()
-
-    if (!text || (!anyway && secretGuard.hold(text, () => submitOffline(true)))) return
-    queuing.current = true
-    void onSendWhenOnline(text)
-      .then((saved) => {
-        if (saved && state.readText().trim() === text) clearDraft()
-      })
-      .finally(() => {
-        queuing.current = false
-      })
   }
 
   async function selectFile() {
