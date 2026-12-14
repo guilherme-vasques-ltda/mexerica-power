@@ -17,6 +17,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autonomy.ts
   - id: openwiki-source-515a8735f89a6b364e936ec1
     resource: repo://apps/backend/src/mexerica/berga/autopilot-audit.ts
+  - id: openwiki-source-60ab42cd0a82465c1ca86826
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-policy.ts
+  - id: openwiki-source-446f635f2fd4957faed4cf70
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
+  - id: openwiki-source-a835bb262c469e49d0bb866b
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.ts
   - id: openwiki-source-dc4f418368ae175a48a5e05d
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts
   - id: openwiki-source-c97a3e7cb500db60ff69d7de
@@ -69,6 +75,8 @@ sources:
     resource: repo://apps/desktop/electron/auth/passkey.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
     resource: repo://apps/desktop/src/mexerica/availability.ts
+  - id: openwiki-source-e08f92b301f7df985ec582f1
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotAutoSection.tsx
   - id: openwiki-source-4ce4b108baed29d5b233f8e2
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-1eae681f151e810a4e9817b4
@@ -268,8 +276,8 @@ the Tower. It considers the owner's private tasks idle for more than three
 minutes with no active run, queued work or open question. Shared, delegated
 and Full Access tasks are excluded. The tool-free classifier rechecks privacy
 and live state around diagnosis. It proposes a reply or flags a decision;
-the person can open the task or dismiss the proposal. Nothing is sent
-automatically.
+the person can open the task or dismiss the proposal. A manual check alone
+does not send a message.
 
 With `autopilotAssisted: 1` as well, the person can edit a suggested reply
 and send it from the Tower. Decision-only proposals do not offer this action.
@@ -282,5 +290,15 @@ without extra permissions, and the server records the outcome in its audit log.
 With `autopilotSchedule: 1`, **Stalled tasks → Schedule** offers automatic
 checks every 15, 30, 60 or 120 minutes. Each person opts in separately for
 each team. Focus mode, quiet hours and the daily limit follow the person's
-settings. Scheduled checks only create proposals in the Tower; they never
-send a message. See [Berga](../../docs/mexerica/berga.md).
+settings. By default, scheduled checks only create proposals in the Tower.
+
+With `autopilotAuto: 1`, enabling scheduled checks also makes a separate
+consent option available for limited automatic replies. Only new, high-confidence
+proposals after consent can qualify: a simple continuation or a retry after a
+temporary failure. The server sends a fixed localized template, never generated
+reply text. Decisions and ineligible tasks stay for human review.
+
+Each send requires a short-lived, single-use authorization and respects the
+task cooldown and daily reply limit. Activity records the automated sender;
+its reply is not a new human turn. Turning off scheduled checks revokes
+automatic replies. See [Berga](../../docs/mexerica/berga.md).
