@@ -83,7 +83,7 @@ export async function projectOverview(
   const { token } = await deps.store.credentials(scope, id)
 
   // Marked before the read: a turn that got data never runs unguarded.
-  if (bot) await deps.store.markRead(scope, bot.turnKey)
+  if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
   const overview = await call(() => adapter.overview!(connection.target, token))
 
   return { destination: connection.id, overview }
@@ -103,7 +103,7 @@ export async function projectThread(
   const from = resumePoint(scope, id, thread)
   const { token } = await deps.store.credentials(scope, id)
 
-  if (bot) await deps.store.markRead(scope, bot.turnKey)
+  if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
   const result = await call(() => adapter.thread!(connection.target, token, thread, from))
 
   remember(scope, id, thread, result.from)

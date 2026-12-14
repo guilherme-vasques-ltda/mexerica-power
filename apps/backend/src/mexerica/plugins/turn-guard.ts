@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
-import { getConversationBySessionId } from '@/lib/agent/db'
+import { agentMessages, getConversationBySessionId } from '@/lib/agent/db'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { nuphosToolName, parseToolUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import {
@@ -22,7 +22,7 @@ import type {
 import type { OpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-acp-session'
 import type { ToolHandler } from '@/lib/mcp/protocol'
 
-type Reads = Pick<typeof mongoStore, 'readInTurn'>
+type Reads = Pick<typeof mongoStore, 'readInTurn' | 'sessionReadAt'>
 
 /**
  * The only tools a turn may use after reading another service's data: reads, the confirmation
@@ -67,7 +67,7 @@ const REFUSAL =
 export function guardProjectReads(
   modules: PreviewToolModule[],
   ctx: PreviewToolContext,
-  store: Reads = mongoStore,
+  store: Pick<Reads, 'readInTurn'> = mongoStore,
 ): PreviewToolModule[] {
   const { turnKey } = ctx
 
@@ -102,15 +102,35 @@ export function guardProjectReads(
   }))
 }
 
-/** Whether the conversation's current turn read data through Mexerica Plugins. */
+/**
+ * Whether the conversation read data through Mexerica Plugins in its current turn, or in any turn
+ * since its owner last wrote: a turn the runtime starts on its own (a scheduled wakeup, a
+ * background task coming back) still has what was read.
+ */
 export async function pluginTurnRead(conversationId: string, store: Reads = mongoStore) {
   if (!config.byos.linear.encryptionKey) return false
   const doc = await getConversationBySessionId(conversationId)
-  const turnKey = doc?.claudeCodePreviewContext?.activeTurnKey
 
-  if (!doc || !turnKey) return false
+  if (!doc) return false
+  const scope = { teamId: doc.teamId ?? '', userId: doc.userId }
+  const turnKey = doc.claudeCodePreviewContext?.activeTurnKey
 
-  return store.readInTurn({ teamId: doc.teamId ?? '', userId: doc.userId }, turnKey)
+  if (turnKey && (await store.readInTurn(scope, turnKey))) return true
+  const at = await store.sessionReadAt(scope, conversationId)
+
+  if (!at) return false
+  const owner = await agentMessages().findOne(
+    {
+      sessionId: conversationId,
+      role: 'user',
+      createdAt: { $gt: at },
+      'metadata.sender.type': 'user',
+      'metadata.sender.id': doc.userId,
+    },
+    { projection: { _id: 1 } },
+  )
+
+  return !owner
 }
 
 /** A call to the Mexerica tools: the allowlist above already decides it inside the turn. */
