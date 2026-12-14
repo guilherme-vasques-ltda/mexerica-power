@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { memoryAllowed } from '@/mexerica/memory-control/settings'
+import { guardMemoryChange, memoryTurnOf } from '@/mexerica/memory-control/unattended-guard'
 
 import { lookupBudget } from './lookup-budget'
 
@@ -57,6 +58,8 @@ export function guardedMemoryTools(
   currentAudience: () => Promise<MemoryAudience>,
   flush: () => Promise<void>,
   turnKey?: string,
+  /** Who started this turn; anything but a person's own turn may not write memory (MEP-716). */
+  turn: { origin?: string; human?: boolean } = {},
 ): Record<string, MemoryTool> {
   const audience = async () => {
     if (!ctx.teamId || !(await memoryAllowed(ctx.userId, ctx.teamId, ctx.conversationId)))
@@ -73,6 +76,11 @@ export function guardedMemoryTools(
       {
         ...tool,
         execute: async (input, options) => {
+          if (name === 'save_memory') {
+            const verdict = guardMemoryChange({ turn: memoryTurnOf(turn), action: 'write' })
+
+            if (!verdict.allow) return { ok: false, error: verdict.reason }
+          }
           const before = await audience()
 
           if (!before || (name === 'save_memory' && before === 'team')) return denied()

@@ -16,6 +16,7 @@ import {
   stopTask,
 } from './dispatch-deps'
 import { activeDispatch, bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
+import { crashedStepNext, resumeCrashedStep } from './run-crash'
 
 import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -257,6 +258,16 @@ async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentCon
   return !(await descendantRunning(doc, step))
 }
 
+/** A crashed step: back to running once its Task runs again; until then it waits as failed. */
+async function followCrash(doc: BergaRequestDoc, step: StoredStep) {
+  if (crashedStepNext(step, { active: false, now: new Date(0) }) === 'none') return undefined
+  const { getActiveAgentRunForSession } = await import('@/lib/agent/run-store')
+  const active = Boolean(await getActiveAgentRunForSession(doc.userId, step.sessionId))
+  const next = crashedStepNext(step, { active, now: new Date() })
+
+  return next === 'resume' ? resumeCrashedStep(doc, step) : false
+}
+
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
 export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
   if (doc.pausedAt) return false
@@ -271,6 +282,9 @@ export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
 
   if (report && report.id !== step.reportId)
     return ingestReport(doc, step, { ...report, status: report.status })
+  const crashed = await followCrash(doc, step)
+
+  if (crashed !== undefined) return crashed
   if (step.status !== 'running' || !(await hasStopped(doc, step, task))) return false
   if (!step.retriedAt) return retryStep(doc, step)
 

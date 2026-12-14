@@ -100,6 +100,7 @@ export class RuntimeTunnelClient {
         localDownload: Boolean(this.deps.connectDownload),
         localTerminal: Boolean(this.deps.connectTerminal),
         localCua: Boolean(this.deps.connectCua),
+        localCuaGuard: Boolean(this.deps.connectCua),
         localBrowser: Boolean(this.deps.connectBrowser),
         localBrowserView: Boolean(this.deps.connectBrowserView),
         localAttachments: Boolean(this.deps.connectAttachments),

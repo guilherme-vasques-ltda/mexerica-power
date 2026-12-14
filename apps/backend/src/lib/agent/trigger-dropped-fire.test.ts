@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { AppError } from '@/lib/errors'
@@ -140,11 +141,15 @@ test('a fire whose turn fails for a lasting reason counts toward pausing its Tri
   await enqueuePendingUserMessage('owner', 'target', fire())
 
   await expect(startQueuedTurn('owner', 'target')).rejects.toThrow('too long')
-  expect(writes).toHaveLength(1)
-  expect(writes[0]?.op).toBe('findOneAndUpdate')
-  expect(writes[0]?.filter).toEqual({ _id: expect.anything(), enabled: true })
-  expect(String(writes[0]?.filter._id)).toBe(TRIGGER_ID)
-  expect(writes[0]?.update).toEqual({ $inc: { failedRunCount: 1 } })
+  // Mexerica (MEP-713) also counts every failed fire toward its five-in-a-row pause.
+  expect(writes).toHaveLength(2)
+  expect(writes[0]?.update).toEqual({
+    $set: { consecutiveFailures: 1, failingSince: expect.any(Date) },
+  })
+  expect(writes[1]?.op).toBe('findOneAndUpdate')
+  expect(writes[1]?.filter).toEqual({ _id: expect.anything(), enabled: true })
+  expect(String(writes[1]?.filter._id)).toBe(TRIGGER_ID)
+  expect(writes[1]?.update).toEqual({ $inc: { failedRunCount: 1 } })
 })
 
 test('a fire whose agent is out of usage waits in the queue and writes nothing to its Trigger', async () => {
@@ -181,9 +186,13 @@ test('a fire on a Box its plan will not start fails, and counts toward pausing i
 
   await startQueuedTurn('owner', 'target')
   expect(await hasPendingUserMessages('owner', 'target')).toBe(false)
-  expect(writes.map((w) => String(w.filter._id))).toEqual([TRIGGER_ID, other])
-  for (const { op, update } of writes) {
-    expect(op).toBe('findOneAndUpdate')
-    expect(update).toEqual({ $inc: { failedRunCount: 1 } })
-  }
+  // Mexerica (MEP-713): each fire first counts toward its five-in-a-row pause.
+  expect(writes.map((w) => String(w.filter._id))).toEqual([TRIGGER_ID, other, TRIGGER_ID, other])
+  expect(writes.map((w) => w.update)).toEqual([
+    { $set: { consecutiveFailures: 1, failingSince: expect.any(Date) } },
+    { $set: { consecutiveFailures: 1, failingSince: expect.any(Date) } },
+    { $inc: { failedRunCount: 1 } },
+    { $inc: { failedRunCount: 1 } },
+  ])
+  for (const { op } of writes) expect(op).toBe('findOneAndUpdate')
 })

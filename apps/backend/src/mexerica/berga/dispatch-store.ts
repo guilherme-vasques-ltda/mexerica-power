@@ -25,7 +25,7 @@ export type BergaStepStatus =
   | 'failed'
   | 'stopped'
   | 'skipped'
-export type BergaReasonCode = 'stalled_after_retry'
+export type BergaReasonCode = 'stalled_after_retry' | 'run_crashed'
 export type BergaRequestStatus = 'running' | 'done' | 'failed' | 'stopped'
 export type BergaRoute = {
   runtimeId?: string
@@ -46,6 +46,8 @@ export type StoredStep = Required<Pick<BergaStep, 'botId' | 'title' | 'prompt' |
     reason?: string
     /** Why the step failed when the app should say it in the person's language. */
     reasonCode?: BergaReasonCode
+    /** When its Task's run ended unexpectedly; cleared when the Task runs again. */
+    crashedAt?: Date
     /** When the one automatic retry of a stalled step began. */
     retriedAt?: Date
     route?: BergaRoute
