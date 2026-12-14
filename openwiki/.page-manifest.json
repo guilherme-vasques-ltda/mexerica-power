@@ -30,8 +30,8 @@
       "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:a1e6b9995429e6b6bb4c0e38b11117f3101f18d5985bdfb018422944eed50aca",
-      "gitHead": "46a8b34980652f5d6ce57dc851024135c764eac7"
+      "pageVersion": "sha256:fc88ca537c9239873e34c438445971d36707a11a5ae151dcee88d2ce1cb65358",
+      "gitHead": "cf9d2606c3be730f9ee16b84386362627667f918"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
@@ -99,7 +99,7 @@
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:e44ea756f059b50f3d9fe337e55e3e7ffd43f0b9697dbefe1464e78503942562",
-      "gitHead": "46a8b34980652f5d6ce57dc851024135c764eac7"
+      "gitHead": "cf9d2606c3be730f9ee16b84386362627667f918"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:aa11026442d92cb25a2f43854af659cca56d58cf9d0b615d445407a8aef0d083",
