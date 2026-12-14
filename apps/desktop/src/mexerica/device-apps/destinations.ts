@@ -37,3 +37,10 @@ export function sharedLine(app: DeviceDestinationApp, item: DeviceDestination): 
     ? t('If this calendar is shared, whoever has access sees what the Bot creates.')
     : t('If this list is shared, whoever has access sees what the Bot creates.')
 }
+
+/** The one line for a whole list: set when any calendar or list in it may be shared with others. */
+export function sharedNote(app: DeviceDestinationApp, items: readonly DeviceDestination[]) {
+  const shared = items.find((item) => !item.local)
+
+  return shared ? sharedLine(app, shared) : null
+}

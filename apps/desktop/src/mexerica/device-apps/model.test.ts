@@ -6,13 +6,15 @@ import { loadAllLocalesForTest } from '../../i18n/loadAllLocalesForTest.ts'
 
 import {
   appRow,
+  capabilityText,
   cardItemText,
   cardState,
   cardSummary,
   macApps,
-  operationLabel,
+  nowSummary,
   parseDeviceAppCard,
 } from './model.ts'
+import { operationLabel } from './operations.ts'
 
 import type { DeviceAppGrant, DeviceAppOffer, DeviceAppSystemStatus, ThisMac } from './contract.ts'
 
@@ -56,32 +58,64 @@ test('the system, the grant for this bot and "available now" stay apart', () => 
 
   assert.equal(asked.access, 'none')
   assert.equal(asked.available, false)
-  assert.equal(asked.canAsk, true)
-  assert.equal(asked.needsSettings, false)
-  assert.equal(asked.canRevoke, false)
+  assert.equal(asked.status, 'No access')
+  assert.equal(asked.block?.action, 'ask')
 
   const allowedButBlocked = appRow(calendar, mac('denied'), grant('read'), 'bot-1')
 
   assert.equal(allowedButBlocked.access, 'read')
   assert.equal(allowedButBlocked.available, false)
-  assert.equal(allowedButBlocked.canAsk, false, 'no prompt again after a refusal')
-  assert.equal(allowedButBlocked.needsSettings, true)
-  assert.equal(allowedButBlocked.availableText, 'Allowed for this Bot, but macOS blocks it')
-  assert.equal(allowedButBlocked.canRevoke, true)
+  assert.equal(allowedButBlocked.block?.action, 'settings', 'no prompt again after a refusal')
+  assert.equal(allowedButBlocked.status, 'Allowed for this Bot, but macOS blocks it')
 
   const ready = appRow(calendar, mac('authorized'), grant('readWrite'), 'bot-1')
 
   assert.equal(ready.available, true)
-  assert.equal(ready.availableText, 'Available now')
-  assert.equal(ready.systemText, 'Allowed by macOS')
+  assert.equal(ready.block, null)
+  assert.match(ready.status, /add events/)
+
+  const free = appRow(calendar, mac('authorized'), [], 'bot-1')
+
+  assert.equal(free.status, 'No access', 'macOS allows but the Bot has none: one fact only')
+  assert.equal(free.block, null)
 
   for (const status of ['restricted', 'write_only'] as const) {
     const row = appRow(calendar, mac(status), grant('read'), 'bot-1')
 
     assert.equal(row.available, false, status)
-    assert.equal(row.needsSettings, true, status)
-    assert.equal(row.canAsk, false, status)
+    assert.notEqual(row.block?.action, 'ask', status)
   }
+  assert.equal(appRow(calendar, mac('restricted'), [], 'bot-1').block?.action, null)
+  assert.equal(appRow(calendar, mac('unsupported'), [], 'bot-1').block?.action, null)
+})
+
+test('switching the Bot only changes what is shown, never the grants', () => {
+  const grants = [
+    ...grant('readWrite'),
+    { botId: 'bot-2', deviceId: 'mac-1', app: 'calendar' as const, access: 'read' as const },
+  ]
+  const snapshot = JSON.stringify(grants)
+  const one = appRow(calendar, mac('authorized'), grants, 'bot-1')
+  const two = appRow(calendar, mac('authorized'), grants, 'bot-2')
+  const three = appRow(calendar, mac('authorized'), grants, 'bot-3')
+
+  assert.deepEqual([one.access, two.access, three.access], ['readWrite', 'read', 'none'])
+  assert.equal(JSON.stringify(grants), snapshot)
+})
+
+test('the summary names the Bot and what it can use right now', () => {
+  const rows = (g: ReturnType<typeof grant>) =>
+    [calendar, contacts].map((o) => appRow(o, mac('authorized'), g, 'bot-1'))
+
+  assert.equal(nowSummary('Ana', rows([])), 'Right now Ana cannot use any app on this Mac.')
+  assert.equal(nowSummary('Ana', rows(grant('read'))), 'Right now Ana can use: Calendar.')
+})
+
+test('each capability line says only what the tools really do', () => {
+  assert.match(capabilityText('notes', 'readWrite'), /never changes or deletes/)
+  assert.match(capabilityText('calendar', 'readWrite'), /asks for your approval/)
+  assert.equal(capabilityText('calendar', 'read'), 'Can see your events.')
+  assert.equal(capabilityText('contacts', 'read'), 'Can look up your contacts.')
 })
 
 test('a grant counts only for its own bot and this Mac', () => {
@@ -167,7 +201,11 @@ const SCREEN_KEYS = [
   'Allow in macOS',
   'Open macOS settings',
   'Revoke',
-  'Available now',
+  'Only view|deviceApp',
+  'View and create|deviceApp',
+  'Bot you are setting up',
+  'Choices below apply only to {bot}.',
+  'This choice applies to all your Bots, not only {bot}.',
   'Allowed for this Bot, but macOS blocks it',
   'Approve once',
   'Decline',
