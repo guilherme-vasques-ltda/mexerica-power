@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7e4e495be059c4ec9170fbf722dcde810a220b83116ea8232ea69cf908a86de9",
+  "pageVersion": "sha256:d4288e5113884de2aa5d249b111510a26b08c6b5f653888f01ee6cfe4eb44ba6",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
+          "version": "repo-file-v1:sha256:e9b43da570480477716c0ae3e4a7a84d57adedacf635c323cc9675e6fa7c7efd"
         }
       ]
     },
@@ -162,7 +162,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
+          "version": "repo-file-v1:sha256:e9b43da570480477716c0ae3e4a7a84d57adedacf635c323cc9675e6fa7c7efd"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/team-data/vault-entries-data.ts",
@@ -322,7 +322,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
+          "version": "repo-file-v1:sha256:e9b43da570480477716c0ae3e4a7a84d57adedacf635c323cc9675e6fa7c7efd"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/legacy-link.ts",
@@ -374,7 +374,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",
-          "version": "repo-file-v1:sha256:f9ebb2d4fafdc6ae4031720d74bc648961448587305d13f100f6e2fbb056c476"
+          "version": "repo-file-v1:sha256:e9b43da570480477716c0ae3e4a7a84d57adedacf635c323cc9675e6fa7c7efd"
         }
       ]
     },
@@ -393,6 +393,24 @@
         {
           "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
           "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
+        }
+      ]
+    },
+    {
+      "id": "claim_740cf94363de2d8b8014bf7918ef9049",
+      "statement": "Vault computer links never replace an existing reader or give a Box a personal key. Approval v2 additionally requires a personally registered computer rather than a joined host.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.ts",
+          "version": "repo-file-v1:sha256:ecb5f3063066caeb1b0bc78fde96bf6c8f5cb90055b51c8516389377780897c0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/computer-link.mongo.test.ts",
+          "version": "repo-file-v1:sha256:8c497e0d746a2adb62de799b23f62f9d8f9317366db3a7356238c670f6d1ad3d"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-approval/last-approver.mongo.test.ts",
+          "version": "repo-file-v1:sha256:64ff5aa17b48b3986d262fe728ffd94255b392582d1dce89ab9ae381e5a348f1"
         }
       ]
     }

@@ -73,6 +73,9 @@ export type AgentTeamMemory = {
   // CJK shadow tokens for the collection text index (ADR-0008 track A3);
   // absent when title/signals/cases contain no CJK.
   searchText?: string
+  // Mexerica: error signatures of the problem, root cause and trigger signals
+  // (see error-sig.ts); absent on Playbooks published before them.
+  errorSigs?: string[]
   // Rung 0.5 relevance clock (ADR-0008): bumped on every successful
   // memory_get load, NEVER touching updatedAt (index order and prompt cache
   // must not churn on reads). Distinct from lastVerifiedAt (trust clock).
