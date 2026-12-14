@@ -5855,6 +5855,7 @@
   "Selected credential does not have permission": "選択した認証情報には権限がありません",
   "Selected for the next reply.": "次の返信で使用します。",
   "Selected repositories": "選択したリポジトリ",
+  "Selection saved. Access to the MCP server has not been verified yet.": "選択を保存しました。MCP サーバーへのアクセスはまだ確認されていません。",
   "Selection, revision and API metadata": "セレクター、リビジョン、API メタデータ",
   "Selector": "セレクター",
   "Self-hosted": "セルフホスト",

@@ -5855,6 +5855,7 @@
   "Selected credential does not have permission": "所选凭据没有权限",
   "Selected for the next reply.": "将用于下一次回复。",
   "Selected repositories": "选定的仓库",
+  "Selection saved. Access to the MCP server has not been verified yet.": "已保存选择，尚未验证 MCP 服务器访问权限。",
   "Selection, revision and API metadata": "选择器、修订版本与 API 元数据",
   "Selector": "选择器",
   "Self-hosted": "自托管",

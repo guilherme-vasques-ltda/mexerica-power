@@ -80,9 +80,11 @@ export function chatAnswerText(args: {
       : `${field(connection.service)} with ${PLUGINS_BRAND_NAME} as "${field(connection.name)}" (connection ${id})`
 
   return [
-    `The person connected ${what} in the card.`,
+    `The person ${kind === 'mcp' ? 'selected' : 'connected'} ${what} in the card.`,
     args.forThisBot
-      ? 'It is enabled for you: continue the original request with it.'
+      ? kind === 'mcp'
+        ? 'It is enabled for you locally. Verify access with the available MCP tools before claiming success. A 401 requires provider authorization, not a new selection. Never repeat a failed write or ask for another message.'
+        : 'It is enabled for you: continue the original request with it.'
       : 'It is not enabled for you: tell them, and do not use it.',
     `Bots verified as enabled: ${String(args.bots)}.`,
   ].join(' ')

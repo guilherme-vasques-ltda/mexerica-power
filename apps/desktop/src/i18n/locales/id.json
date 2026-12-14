@@ -5855,6 +5855,7 @@
   "Selected credential does not have permission": "Kredensial yang dipilih tidak memiliki izin",
   "Selected for the next reply.": "Dipilih untuk balasan berikutnya.",
   "Selected repositories": "Repositori terpilih",
+  "Selection saved. Access to the MCP server has not been verified yet.": "Pilihan disimpan. Akses ke server MCP belum diverifikasi.",
   "Selection, revision and API metadata": "Seleksi, revisi, dan metadata API",
   "Selector": "Selector",
   "Self-hosted": "Self-hosted",
