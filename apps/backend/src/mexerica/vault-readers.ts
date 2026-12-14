@@ -62,6 +62,16 @@ export async function requireRemainingReader(
   box = false,
 ) {
   const keep = (await personalReaders(remaining, session)).map((device) => device._id)
+
+  if (await dependsOn(userId, leaving, keep, session)) throw box ? blocked() : needsReader()
+}
+
+async function dependsOn(
+  userId: string,
+  leaving: string[],
+  keep: string[],
+  session?: ClientSession,
+) {
   const query = { userId, 'keys.deviceId': { $in: leaving, $nin: keep } }
 
   for (const name of ['vault_items', 'mexerica_vault_entries']) {
@@ -70,8 +80,43 @@ export async function requireRemainingReader(
         .collection(name)
         .findOne(query, { session, projection: { _id: 1 } })
     )
-      throw box ? blocked() : needsReader()
+      return true
   }
+
+  return false
+}
+
+export async function checkRestartReaders(userId: string, session?: ClientSession) {
+  const enrolled = await readers()
+    .find(
+      { userId, state: 'enrolled' },
+      { session, projection: { _id: 1, computer: 1, desktop: 1 } },
+    )
+    .toArray()
+  const links = enrolled.flatMap(({ computer }) => (computer ? [computer] : []))
+
+  if (!links.length) return
+  const boxes = await db()
+    .collection<Computer>('agent_devices')
+    .find(
+      { $or: links, 'box.provider': 'instabox' },
+      { session, projection: { _id: 0, userId: 1, deviceId: 1 } },
+    )
+    .toArray()
+  const known = new Set(boxes.map(computerId))
+  const affected = enrolled
+    .filter((d) => d.computer && known.has(computerId(d.computer)))
+    .map((d) => d._id)
+
+  if (!affected.length) return
+  const keep = enrolled.filter((d) => !affected.includes(d._id)).map((d) => d._id)
+
+  if (await dependsOn(userId, affected, keep, session))
+    throw new AppError(
+      409,
+      'vault_restart_box_reader',
+      'Your Vault was not restarted. An item can only be opened on a Box. Save a copy on a personal device and verify that you can open it before trying again.',
+    )
 }
 
 export async function checkComputerLink(computer: Computer) {

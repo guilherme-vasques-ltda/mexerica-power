@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { upsertAgentDevice } from '@/lib/agent/devices/store'
+import { insertBoxAgentDevice, upsertAgentDevice } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { base32Decode, totpCode } from '@/lib/identity/mfa-codes'
@@ -13,6 +13,7 @@ import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import {
   addVaultDevice,
   approveVaultDevice,
+  exclusive,
   getVaultItem,
   linkVaultDevice,
   listVaultDevices,
@@ -25,6 +26,7 @@ import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { getVaultEntry, listVaultEntries, putVaultEntry } from '@/mexerica/vault-entries/store'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
 import { vaultRoutes } from '@/routes/vault'
+import { protectBox } from '@/mexerica/vault-readers'
 
 import { archivedOwner, retiredSession } from './generation'
 import { CHALLENGES_PER_HOUR, MAX_FAILURES, restarts } from './challenge'
@@ -157,6 +159,146 @@ const restart = (userId: string, sessionId: string, receipt: string, endOtherSes
 const liveSessions = async (userId: string) =>
   (await db().collection('user_sessions').find({ userId }).toArray()).map((s) => s._id.toString())
 
+async function sharedBox(v: Awaited<ReturnType<typeof vault>>) {
+  const computer = { userId: v.userId, deviceId: randomUUID() }
+
+  await insertBoxAgentDevice(v.userId, {
+    deviceId: computer.deviceId,
+    label: 'Box',
+    platform: 'linux',
+    allowLocalExec: true,
+    box: { provider: 'instabox', teamId: new ObjectId().toHexString() },
+  })
+  const box = await addVaultDevice(v.userId, 'Box', key(), computer)
+
+  await approveVaultDevice(v.userId, box.id, { sessionId: v.laptopSession.id })
+  const remote = { deviceId: box.id, wrapped: B64 }
+  const keys = [{ deviceId: v.laptop.id, wrapped: B64 }, remote]
+
+  await putVaultItem(v.userId, 'note', B64, keys, v.item.updatedAt)
+  await putVaultEntry(v.userId, v.entry.id, { summary: B64, body: B64, keys, revision: 1 })
+
+  return { computer, remote, keys }
+}
+
+for (const collection of ['vault_items', 'mexerica_vault_entries']) {
+  test.skipIf(!on)(
+    `a Box-only ${collection} refuses proof and restart without spending a receipt`,
+    async () => {
+      const v = await vault()
+      const { remote, keys, computer } = await sharedBox(v)
+      const receipt = await receiptFor(v.userId, v.newSession.id)
+      const app = new Hono().route('/vault', vaultRoutes)
+      const post = (path: string, body: object) =>
+        app.request(path, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${v.newSession.token}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(body),
+        })
+
+      app.onError(errorHandler)
+      const userId = v.userId
+      const target = db().collection(collection)
+      const pending = { deviceId: v.phone.id, wrapped: B64 }
+
+      await target.updateOne({ userId }, { $set: { keys: [remote, pending] } })
+      const snapshot = async () =>
+        Promise.all(
+          [
+            'vault_devices',
+            'vault_items',
+            'mexerica_vault_entries',
+            'mexerica_vault_restarts',
+            'mexerica_vault_proofs',
+          ].map((name) => db().collection(name).find({ userId }).sort({ _id: 1 }).toArray()),
+        )
+      const before = await snapshot()
+      const sessions = await liveSessions(userId)
+      const input = { receipt, device: { name: 'Laptop', publicKey: key() } }
+
+      for (const res of [
+        await post('/vault/restart/challenge', { method: 'password' }),
+        await post('/vault/restart', input),
+      ]) {
+        expect(res.status).toBe(409)
+        const body = (await res.json()) as { error: { code: string; message: string } }
+
+        expect(body.error.code).toBe('vault_restart_box_reader')
+        expect(body.error).not.toHaveProperty('details')
+        for (const value of [
+          userId,
+          remote.deviceId,
+          computer.deviceId,
+          v.entry.id,
+          receipt,
+          'note',
+        ])
+          expect(body.error.message.includes(value)).toBeFalse()
+      }
+      expect(await snapshot()).toEqual(before)
+      expect(await liveSessions(userId)).toEqual(sessions)
+      expect(
+        await db()
+          .collection('users')
+          .findOne({ _id: new ObjectId(userId) }),
+      ).not.toHaveProperty('vaultGeneration')
+      expect(mails).toHaveLength(0)
+      await expect(protectBox(userId, computer.deviceId)).rejects.toMatchObject({
+        code: 'vault_box_in_use',
+      })
+      await target.updateOne({ userId }, { $set: { keys } })
+      const done = await post('/vault/restart', input)
+
+      expect(done.status).toBe(201)
+      expect(await done.json()).toMatchObject({ generation: 1 })
+      for (const state of ['true', 'false']) {
+        process.env.MEXERICA_VAULT_RESTART = state
+        await expect(protectBox(userId, computer.deviceId)).rejects.toMatchObject({
+          code: 'vault_box_in_use',
+        })
+        expect(
+          await target.countDocuments({
+            userId: archivedOwner(userId, 0),
+            'keys.deviceId': remote.deviceId,
+          }),
+        ).toBe(1)
+      }
+    },
+  )
+}
+
+test.skipIf(!on)(
+  'the same device name with a new key does not prove access to an older generation',
+  async () => {
+    const v = await vault()
+    const { computer, remote } = await sharedBox(v)
+    const receipt = await receiptFor(v.userId, v.laptopSession.id)
+    const input = { receipt, device: { name: 'Laptop', publicKey: key() } }
+
+    await exclusive(v.userId, async () => {
+      await expect(
+        restartVault(v.userId, v.laptopSession.id, { receipt, ...input.device }),
+      ).rejects.toMatchObject({ code: 'vault_busy' })
+    })
+    const done = await restartVault(v.userId, v.laptopSession.id, { receipt, ...input.device })
+
+    expect(done.device?.publicKey).not.toBe(v.laptop.publicKey)
+    expect(done.device?.id).not.toBe(v.laptop.id)
+    await expect(getVaultItem(v.userId, 'note')).rejects.toMatchObject({ code: 'not_found' })
+    await expect(protectBox(v.userId, computer.deviceId)).rejects.toMatchObject({
+      code: 'vault_box_in_use',
+    })
+    expect(
+      await db()
+        .collection('vault_items')
+        .countDocuments({ vaultOwner: v.userId, 'keys.deviceId': remote.deviceId }),
+    ).toBe(1)
+  },
+)
+
 test.skipIf(!on)(
   'a fresh password proof starts a new, empty Vault; the old one stays, unread and whole',
   async () => {
@@ -200,6 +342,29 @@ test.skipIf(!on)(
     expect(mails[0]!.text).not.toMatch(/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/)
   },
 )
+
+test.skipIf(!on)('only a current dependency on a Box blocks starting again', async () => {
+  const v = await vault()
+  const { computer, remote } = await sharedBox(v)
+  const items = db().collection('vault_items')
+  const userId = v.userId
+
+  await items.updateOne({ userId }, { $set: { keys: [remote] } })
+  process.env.MEXERICA_VAULT_RESTART = 'false'
+  await expect(startChallenge(userId, v.newSession.id, 'password')).rejects.toMatchObject({
+    status: 404,
+  })
+  process.env.MEXERICA_VAULT_RESTART = 'true'
+  await expect(startChallenge(userId, v.newSession.id, 'password')).rejects.toMatchObject({
+    code: 'vault_restart_box_reader',
+  })
+  await db()
+    .collection('agent_devices')
+    .updateOne(computer, { $unset: { box: '' } })
+  const proof = await receiptFor(userId, v.newSession.id)
+
+  expect((await restart(userId, v.newSession.id, proof)).generation).toBe(1)
+})
 
 test.skipIf(!on)('no receipt, a used, expired or other session’s receipt is refused', async () => {
   const v = await vault()
