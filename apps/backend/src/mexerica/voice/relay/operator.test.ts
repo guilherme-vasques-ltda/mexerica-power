@@ -66,6 +66,8 @@ function harness(
     replies: {} as Record<string, string>,
     /** A Bot already busy takes the message into its running turn: no turn of its own. */
     busy: false,
+    /** A busy Bot whose queue is followed: the message waits, and its run is known when over. */
+    queued: false,
     access: true,
     proposal: options.proposal === undefined ? null : options.proposal,
     winner: undefined as string | undefined,
@@ -112,11 +114,11 @@ function harness(
       sent.push(text)
       const id = `msg-${sent.length}`
 
-      return Promise.resolve(
-        state.busy
-          ? { id }
-          : { id, done: new Promise<string | null>((resolve) => turns.push(resolve)) },
-      )
+      const done = new Promise<string | null>((resolve) => turns.push(resolve))
+
+      if (state.queued) return Promise.resolve({ id, done, queued: true as const })
+
+      return Promise.resolve(state.busy ? { id } : { id, done })
     },
     reply: (runId) => {
       replyReads.push(runId)
@@ -794,6 +796,46 @@ describe('the operator and the Bot', () => {
     expect(h.told).toHaveLength(before)
   })
 
+  test('a request queued behind a busy Bot is told as queued, then answered by its own run, once', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.state.queued = true
+    h.state.working = true
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes')
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toContain('waits in its queue')
+    expect(h.operator.busy()).toBe(true)
+    h.state.replies = { 'run-busy': 'ANSWER OF THE BUSY TURN', 'run-queued': 'All 12 tests pass.' }
+    await h.advance(6_000)
+    expect(h.replyReads).toEqual([])
+    await h.turnOver('run-queued')
+    expect(h.replyReads).toEqual(['run-queued'])
+    expect(h.told.at(-1)?.text).toBe(`${UPDATE_PREFIX}All 12 tests pass.`)
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(JSON.stringify(h.told)).not.toContain('BUSY TURN')
+    await h.advance(6_000)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.told.filter((note) => note.text.includes('All 12 tests pass.'))).toHaveLength(1)
+    expect(h.operator.busy()).toBe(false)
+  })
+
+  test('a queued request whose run is not known is followed in the chat: nothing says the Bot finished', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    h.state.queued = true
+    h.state.replies = { 'run-busy': 'ANSWER OF THE BUSY TURN' }
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    await h.say('roda os testes')
+    await h.turnOver(null)
+    expect(h.replyReads).toEqual([])
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toBe('Tell the person to follow this request in the chat.')
+    expect(JSON.stringify(h.told)).not.toContain('without an answer')
+    expect(JSON.stringify(h.told)).not.toContain('BUSY TURN')
+  })
+
   test('a send whose turn started no run reads no answer at all, and says so by a fixed note', async () => {
     const h = await proposed()
 
@@ -803,7 +845,7 @@ describe('the operator and the Bot', () => {
     await h.turnOver(null)
     expect(h.replyReads).toEqual([])
     expect(h.told).toHaveLength(before + 1)
-    expect(h.told.at(-1)?.text).toContain('without an answer to say')
+    expect(h.told.at(-1)?.text).toContain('follow this request in the chat')
     expect(JSON.stringify(h.told)).not.toContain('BY POSITION')
   })
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ab249462baa69a81fd8a15a08757c1fd99d5ddbce5997c9351408f1d4b1a6687",
+  "pageVersion": "sha256:184f421778c0e3a9a8f6fc11e578a942b05d1a03f61b89fb1ce6b93d0c0beb15",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -150,15 +150,15 @@
     },
     {
       "id": "claim_88ee61496b698a08ed35bc272337f35f",
-      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note.",
+      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:f132daa8c8d0f578b5c00be2a5fef2d6992c96c9e45172f3c7a405d81f61841a"
+          "version": "repo-file-v1:sha256:7ebe63251f6cc63890e660d46a7c66c022f50e8edc04e66262b924f05652e2ad"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:f238eac81330a76a4a9cdbef6a900ad59f33c0c1e83c9c2280b083a76c37cace"
+          "version": "repo-file-v1:sha256:e3ef7362037dca184950ca96056abd9e7daa3b62e9886a2ae0239852348e38f1"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -171,6 +171,14 @@
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
           "version": "repo-file-v1:sha256:d712aebef49b2b6e5961519d56754b55c7e823fa0e1afd2ef6f09dbdae47ffab"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
+          "version": "repo-file-v1:sha256:cb025511cdaa1cdd520892e0d029d1d2c2edeb47a1b07d15f7e008b094ec8d83"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b9b1bf69c873034c3407438c4f9d1bf124ba5a9e19e6e4d900e2e3907c8e3098"
         }
       ]
     }
