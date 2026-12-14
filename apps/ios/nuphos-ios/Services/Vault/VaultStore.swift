@@ -28,12 +28,18 @@ final class VaultStore {
     private let token: String
     private let userId: String
     private let loadMeta: (String) -> VaultDeviceKey.Meta?
+    /// Mexerica: the devices this iPhone confirmed; new keys go only to them (MEP-658).
+    let trust: VaultTrust
 
     /// `loadMeta` is where this phone's key is looked up; tests that have no Keychain pass their own.
-    init(token: String, userId: String, loadMeta: @escaping (String) -> VaultDeviceKey.Meta? = VaultDeviceKey.meta(for:)) {
+    init(
+        token: String, userId: String, loadMeta: @escaping (String) -> VaultDeviceKey.Meta? = VaultDeviceKey.meta(for:),
+        trust: VaultTrust? = nil
+    ) {
         self.token = token
         self.userId = userId
         self.loadMeta = loadMeta
+        self.trust = trust ?? VaultTrust(userId: userId)
     }
 
     var thisDevice: VaultAPI.Device? { devices.first { $0.id == mine?.deviceId } }
@@ -92,11 +98,13 @@ final class VaultStore {
             throw Failure(String(localized: "That device’s key changed since you compared it. Nothing was approved."))
         }
         try await VaultAPI.approve(token: token, deviceId: device.id)
+        trust.trust(confirmed, deviceId: device.id)
         await load()
     }
 
     /// Items are not re-keyed: a removed device that kept a copy of a key can still open that copy.
     func remove(_ device: VaultAPI.Device) async throws {
+        trust.untrust(device)
         try await VaultAPI.removeDevice(token: token, deviceId: device.id)
         if device.id == mine?.deviceId {
             VaultDeviceKey.delete(for: userId)
@@ -141,12 +149,24 @@ final class VaultStore {
         guard sharedWith != nil || devices.contains(where: { $0.computer != nil }) else {
             throw Failure(String(localized: "This Mexerica server is too old to share new Vault items from iPhone. Try again after it updates."))
         }
-        let keys = try devices.filter {
+        guard let mine else { throw Failure(String(localized: "Approve this device from a device already in your Vault first.")) }
+        let keys = try trust.confirmed(devices.filter {
             $0.state == .enrolled && (sharedWith?.contains($0.id) ?? ($0.computer != true))
-        }.map {
+        }, me: mine, ref: "item:\(name)").map {
             VaultAPI.Key(deviceId: $0.id, wrapped: try VaultFormat.wrap(itemKey, name: name, to: Data(base64Encoded: $0.publicKey) ?? Data()))
         }
         try await VaultAPI.put(token: token, name: name, ciphertext: VaultFormat.seal(plain, name: name, with: itemKey), keys: keys, seen: seen)
+        await load()
+    }
+
+    /// Mexerica: trusts `device` after the person compared its code here, then hands it what it missed (MEP-658).
+    func confirm(_ device: VaultAPI.Device, entries: EntryClient?) async throws {
+        guard let mine else { throw Failure(String(localized: "Approve this device from a device already in your Vault first.")) }
+        let userId = userId
+        try await trust.confirm(
+            device, shown: fingerprint(of: device), me: mine, routes: .live(token: token), entries: entries,
+            privateKey: { try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to read this item.")) }
+        )
         await load()
     }
 

@@ -46,9 +46,16 @@ class EntryClientTest {
     private val api = FakeApi()
     private fun device(id: String, key: ByteArray, state: String = "enrolled") =
         VaultDevice(id, id, Base64.getEncoder().encodeToString(X25519.publicFromPrivate(key)), state)
-    private val devices = listOf(device("phone", phone), device("laptop", laptop), device("pending", X25519.generatePrivateKey(), "pending"))
+    private var devices = listOf(device("phone", phone), device("laptop", laptop), device("pending", X25519.generatePrivateKey(), "pending"))
+    /** The devices confirmed on this phone (MEP-658); the rest wait, as VaultTrust records it. */
+    private val confirmedHere = mutableSetOf("phone", "laptop")
+    private val waiting = mutableListOf<String>()
     private fun client(me: String, key: ByteArray, id: String = "123e4567-e89b-42d3-a456-426614174000") =
-        EntryClient(api, "u1", me, { key.copyOf() }, { devices }, { "2026-12-13" }, { id })
+        EntryClient(api, "u1", me, { key.copyOf() }, { devices }, { "2026-12-13" }, { id }, confirmed = { listed, ref ->
+            val (to, left) = listed.partition { it.id in confirmedHere }
+            left.forEach { waiting += "${it.id} $ref" }
+            to
+        })
     private val bank = EntrySchema.Entry("site", "Banco X", "Banco X",
         mapOf("site" to "https://banco.example/login", "login" to "maria", "password" to "pw-fictional"))
 
@@ -157,5 +164,22 @@ class EntryClientTest {
         assertEquals("setup.pdf", EntryFiles.withExtension("setup.exe", "application/pdf"))
         assertEquals("foto.JPEG", EntryFiles.withExtension("foto.JPEG", "image/jpeg"))
         assertEquals("file.png", EntryFiles.withExtension(".bashrc", "image/png"))
+    }
+
+    @Test fun `a new key goes only to the devices confirmed on this phone, the rest wait for it`() = runBlocking {
+        confirmedHere.remove("laptop")
+        val saved = client("phone", phone).save(bank, deviceIds = listOf("laptop"))
+        assertEquals(listOf("phone"), api.entries.getValue(saved.first).keys.map { it.deviceId })
+        assertEquals(listOf("laptop entry:${saved.first}"), waiting)
+    }
+
+    @Test fun `sealing again never adds a device the server put in the entry`() = runBlocking {
+        val saved = client("phone", phone).save(bank, deviceIds = listOf("laptop"))
+        devices = devices + device("extra", X25519.generatePrivateKey())
+        val stored = api.entries.getValue(saved.first)
+        api.entries[saved.first] = stored.copy(keys = stored.keys + VaultKey("extra", "x"), rekey = true)
+        assertEquals(1, client("phone", phone).rotateLeft())
+        assertEquals(listOf("phone", "laptop"), api.entries.getValue(saved.first).keys.map { it.deviceId })
+        assertEquals(listOf("extra entry:${saved.first}"), waiting)
     }
 }

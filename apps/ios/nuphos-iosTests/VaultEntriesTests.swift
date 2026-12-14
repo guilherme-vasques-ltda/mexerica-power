@@ -114,8 +114,13 @@ enum VaultEntriesTests {
             VaultAPI.Device(id: "phone", name: "p", publicKey: phone.publicKey.rawRepresentation.base64EncodedString(), state: .enrolled, computer: false),
             VaultAPI.Device(id: "laptop", name: "l", publicKey: laptop.publicKey.rawRepresentation.base64EncodedString(), state: .enrolled, computer: false),
         ]
+        // Each phone has confirmed the other (MEP-658): the person compared their codes.
+        let trust = VaultTrust(userId: "u1", defaults: UserDefaults(suiteName: "vault-entries-\(UUID().uuidString)")!)
+        devices.forEach { trust.trust(VaultTrust.print(of: $0.publicKey)) }
         func make(_ me: String, _ key: Curve25519.KeyAgreement.PrivateKey, _ id: String = "123e4567-e89b-42d3-a456-426614174000") -> EntryClient {
-            var c = EntryClient(api: server, userId: "u1", deviceId: me, privateKey: { key }, devices: { devices })
+            let meta = VaultDeviceKey.Meta(deviceId: me, publicKey: key.publicKey.rawRepresentation)
+            var c = EntryClient(api: server, userId: "u1", deviceId: me, privateKey: { key }, devices: { devices },
+                                confirmed: { listed, ref in try await MainActor.run { try trust.confirmed(listed, me: meta, ref: ref) } })
             c.today = { "2026-12-13" }
             c.newId = { id }
             return c
@@ -143,6 +148,21 @@ enum VaultEntriesTests {
         server.entries[shared.id]!.rekey = true
         #expect(try await make("phone", phone).rotateLeft() == 1)
         #expect(server.entries[shared.id]!.revision == 2)
+        // Sealing again never adds a device the server put in the entry (MEP-658).
+        let planted = try await make("phone", phone, "ffffffff-e89b-42d3-a456-426614174000").save(bank, deviceIds: ["laptop"])
+        let before = server.entries[planted.id]!
+        server.entries[planted.id] = EntryAPI.Stored(id: before.id, revision: before.revision, summary: before.summary, body: before.body,
+                                                     keys: before.keys + [VaultAPI.Key(deviceId: "extra", wrapped: "x")], rekey: true,
+                                                     updatedAt: before.updatedAt)
+        let withExtra = devices + [VaultAPI.Device(id: "extra", name: "e", publicKey: Curve25519.KeyAgreement.PrivateKey().publicKey.rawRepresentation.base64EncodedString(),
+                                                   state: .enrolled, computer: false)]
+        let phoneMeta = VaultDeviceKey.Meta(deviceId: "phone", publicKey: phone.publicKey.rawRepresentation)
+        var sneaky = EntryClient(api: server, userId: "u1", deviceId: "phone", privateKey: { phone }, devices: { withExtra },
+                                 confirmed: { listed, ref in try await MainActor.run { try trust.confirmed(listed, me: phoneMeta, ref: ref) } })
+        sneaky.today = { "2026-12-13" }
+        #expect(try await sneaky.rotateLeft() == 1)
+        #expect(server.entries[planted.id]!.keys.map(\.deviceId) == ["phone", "laptop"])
+        #expect(trust.takeWaiting("extra") == ["entry:\(planted.id)"])
         // A document's file goes up sealed and comes back whole, with the extension of its kind.
         let png = Data([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) + Data("fictional scan".utf8)
         let c = make("phone", phone, "eeeeeeee-e89b-42d3-a456-426614174000")

@@ -12,6 +12,9 @@ export type ReadProfile = Readonly<
 export const reviewedProfiles: readonly ReadProfile[] = Object.freeze([])
 
 export function resolveRead(grant: Grant, name: string, catalog: readonly ReadProfile[]) {
+  const granted = new Set(grant.scopes)
+
+  if (granted.size !== grant.scopes.length) return undefined
   const matches = catalog.filter(
     (profile) =>
       profile.profile === grant.profile &&
@@ -20,7 +23,8 @@ export function resolveRead(grant: Grant, name: string, catalog: readonly ReadPr
       profile.fingerprint === grant.fingerprint &&
       profile.name === name &&
       profile.scopes.length === grant.scopes.length &&
-      grant.scopes.every((scope) => profile.scopes.includes(scope)),
+      new Set(profile.scopes).size === granted.size &&
+      profile.scopes.every((scope) => granted.has(scope)),
   )
 
   return matches.length === 1 ? matches[0] : undefined

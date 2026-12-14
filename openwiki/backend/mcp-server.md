@@ -79,6 +79,10 @@ sources:
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
+  - id: openwiki-source-93652b96abe287424761e3ed
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.ts
+  - id: openwiki-source-0e2c552a227e0a98b2b63a5d
+    resource: repo://apps/backend/src/routes/mcp/bot-scope.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -138,6 +142,9 @@ stored value and `[]` clears it; the older cloud and service id lists use
 replacement semantics. Unavailable ids are filtered by the same resolver as
 `PATCH /agent/conversations/:sessionId/credentials`, and the effective selection
 applies to the next run.
+
+A person sets the credentials a session can use. A task or Bot acting through
+an agent token cannot change that selection through MCP.
 
 ## Team MCP servers
 

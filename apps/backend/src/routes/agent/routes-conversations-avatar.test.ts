@@ -59,10 +59,13 @@ let concurrentAvatar: string | undefined
 let member = true
 let claimWins = true
 let parentSessionId: string | undefined
+// What the token is besides its person: an agent run or a CLI token.
+let signedInAs: Record<string, unknown> = {}
 
 useIdentity({
   authenticateToken: async (token: string) => ({
     user: { id: caller },
+    ...signedInAs,
     ...(token === 'run-token' ? { agentRun: true } : {}),
   }),
   getTeamMembership: async () => (member ? { role: 'MEMBER' } : null),
@@ -164,6 +167,7 @@ beforeEach(() => {
   member = true
   claimWins = true
   parentSessionId = undefined
+  signedInAs = {}
   turns.length = 0
 })
 const pick = (avatar: unknown, team = teamId, background?: unknown) =>
@@ -414,6 +418,27 @@ test('"+" on Bots creates a Bot with a name and its derived face, before any mes
       agentRuntime: 'claude-code',
     },
   ])
+})
+
+test.each([
+  ['an agent run', { agentRun: true }],
+  ['an agent token', { cliToken: { id: 'k1', kind: 'agent', name: 'Deploy' } }],
+])('%s creates a Bot without Full Access, which stays its person’s', async (_who, as) => {
+  signedInAs = as
+  const response = await createBot()
+  const { sessionId } = (await response.json()) as { sessionId: string }
+
+  expect(response.status).toBe(201)
+  expect(bypass.get(`${caller}:${sessionId}`)).toBe(false)
+})
+
+test('a personal token creates a Bot in Full Access, as its person does', async () => {
+  signedInAs = { cliToken: { id: 'k2', kind: 'personal', name: 'Laptop' } }
+  const response = await createBot()
+  const { sessionId } = (await response.json()) as { sessionId: string }
+
+  expect(response.status).toBe(201)
+  expect(bypass.get(`${caller}:${sessionId}`)).toBe(true)
 })
 
 test('"+" on Bots still makes the Bot when its owner\'s options cannot be read', async () => {
