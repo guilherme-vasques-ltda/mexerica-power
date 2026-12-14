@@ -60,9 +60,9 @@ test('a load the policy blocked is reported in words the person can act on', asy
   const channel = /var channel="([^"]+)"/.exec(srcdoc)?.[1]
 
   Object.defineProperty(frame(), 'contentWindow', { configurable: true, value: page })
-  const post = async (data: unknown, source: unknown) => {
+  const post = async (data: unknown, source: unknown, origin = 'null') => {
     await act(() => {
-      const event = new dom.MessageEvent('message', { data })
+      const event = new dom.MessageEvent('message', { data, origin })
 
       Object.defineProperty(event, 'source', { value: source })
       dom.dispatchEvent(event)
@@ -71,6 +71,12 @@ test('a load the policy blocked is reported in words the person can act on', asy
 
   await post({ nuphosArtifact: channel, type: 'blocked', message: 'https://cdn.example/x.js' }, {})
   assert.deepEqual(blocked, [], 'only the frame itself is heard')
+  await post(
+    { nuphosArtifact: channel, type: 'blocked', message: 'https://cdn.example/x.js' },
+    page,
+    'https://example.com',
+  )
+  assert.deepEqual(blocked, [], 'only an opaque frame origin is accepted')
   await post(
     { nuphosArtifact: channel, type: 'blocked', message: 'https://cdn.example/x.js' },
     page,
@@ -100,6 +106,7 @@ test('a link the page hands over opens only while the person is clicking in the 
     await act(() => {
       const event = new dom.MessageEvent('message', {
         data: { nuphosArtifact: channel, type: 'open', message },
+        origin: 'null',
       })
 
       Object.defineProperty(event, 'source', { value: page })
