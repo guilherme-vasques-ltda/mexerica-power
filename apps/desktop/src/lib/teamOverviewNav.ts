@@ -118,8 +118,6 @@ const MAIN_PANE_NAV_ITEMS = [
 
 /** Pages read beside a conversation, launched from the dock's New Tab page. */
 export const TEAM_WORKSPACE_NAV_ITEMS: TeamOverviewNavItem[] = [
-  // Mexerica: the Projects area opens in the main pane, as every management page (MEP-625).
-  { key: 'team.projects', label: t('Projects'), icon: FolderKanban },
   { key: 'team.browser', label: t('Browser'), icon: Globe },
   { key: 'team.files', label: t('Files'), icon: FolderOpen },
   { key: 'team.terminal', label: t('Terminal'), icon: Terminal },
