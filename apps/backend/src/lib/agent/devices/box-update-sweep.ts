@@ -6,7 +6,12 @@
 // Box stays paused.
 
 import { config } from '@/config'
-import { boxAgentBusy, hostAgents, startBoxUpdate } from '@/lib/claude-code-preview/box-update'
+import {
+  boxAgentBusy,
+  canUpdateBox,
+  hostAgents,
+  startBoxUpdate,
+} from '@/lib/claude-code-preview/box-update'
 import {
   newerRuntimeVersion,
   stableRuntimeVersion,
@@ -38,6 +43,7 @@ const ONCE_MS = 7 * 24 * 60 * 60_000
 
 export type UpdateSweepDeps = {
   running: () => Promise<RunningBox[]>
+  canUpdate: (box: RunningBox) => Promise<boolean>
   presence: (userId: string, deviceId: string) => Promise<LocalRuntimePresence | null>
   /** Whether one of the Box's agents is mid-turn. */
   busy: (teamId: string, box: RunningBox, status: LocalRuntimeStatus) => Promise<boolean>
@@ -51,6 +57,7 @@ const tried = new Set<string>()
 
 export const boxUpdateSweepDeps: UpdateSweepDeps = {
   running: runningBoxes,
+  canUpdate: canUpdateBox,
   presence: (userId, deviceId) => runtimePresenceStore().get(userId, deviceId),
   busy: async (teamId, box, status) => {
     for (const id of hostAgents(box, status))
@@ -99,6 +106,7 @@ export async function sweepBoxUpdates(
     const version = status && outdated(status)
 
     if (!version || usedAt === undefined || nowMs - usedAt < IDLE_MS) continue
+    if (!(await deps.canUpdate(box))) continue
     if (await deps.busy(box.teamId, box, status)) continue
     if (!(await deps.claim(box.deviceId, version))) continue
     const fields = { team_id: box.teamId, device_id: box.deviceId, from_version: version }

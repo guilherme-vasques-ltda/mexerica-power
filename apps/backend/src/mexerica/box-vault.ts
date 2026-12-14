@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { retireBoxFromVault } from '@/lib/agent/devices/forgotten-devices'
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { devices, enrolled, exclusive, items } from '@/lib/vault'
 
@@ -12,6 +13,7 @@ export function detachBoxVaultDevice(
   deviceId: string,
   session?: ClientSession,
 ): Promise<void> {
+  if (!session) return withTransaction((tx) => detachBoxVaultDevice(userId, deviceId, tx))
   const computer = { userId, deviceId }
   const link = { 'computer.userId': userId, 'computer.deviceId': deviceId }
 
@@ -47,11 +49,11 @@ export function detachBoxVaultDevice(
 async function removeVaultDevicesLocked(
   userId: string,
   ids: string[],
-  beforeDrop?: () => Promise<void>,
-  session?: ClientSession,
+  beforeDrop: () => Promise<void>,
+  session: ClientSession,
 ) {
   if (ids.length) await refuseLastReader(userId, ids, session)
-  await beforeDrop?.()
+  await beforeDrop()
   for (const deviceId of ids) {
     await items().updateMany(
       { userId, 'keys.deviceId': deviceId },
@@ -63,7 +65,7 @@ async function removeVaultDevicesLocked(
   }
 }
 
-async function refuseLastReader(userId: string, leaving: string[], session?: ClientSession) {
+async function refuseLastReader(userId: string, leaving: string[], session: ClientSession) {
   const others = (await enrolled(userId, session))
     .map((doc) => doc._id)
     .filter((id) => !leaving.includes(id))
