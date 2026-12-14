@@ -27,6 +27,7 @@ export async function forgetDeviceGrant(
     | { userId: string; deviceId: string }
     | { teamId: string; serverId: string }
     | { userId: string; id: string },
+  session?: ClientSession,
 ) {
-  if (ASSISTED_MCP) await grants().deleteMany(filter)
+  if (ASSISTED_MCP) await grants().deleteMany(filter, { session })
 }
