@@ -41,11 +41,16 @@ function snapshot(value: unknown): value is Snapshot | null {
   )
 }
 
-async function verifiedProgram(directory: string) {
-  const file = path.join(directory, mutationPackage.file)
+async function verifiedResource(
+  directory: string,
+  resource: { file: string; sha256: string },
+  maxSize: bigint,
+) {
+  const file = path.join(directory, resource.file)
   const listed = await lstat(file, { bigint: true })
 
-  if (!listed.isFile() || listed.nlink !== 1n || listed.size > 16_384n) throw refused()
+  if (!listed.isFile() || listed.nlink !== 1n || listed.size > maxSize || listed.mode & 0o7222n)
+    throw refused()
   const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
 
   try {
@@ -54,6 +59,7 @@ async function verifiedProgram(directory: string) {
       stat.isFile() &&
       stat.dev === listed.dev &&
       stat.ino === listed.ino &&
+      stat.mode === listed.mode &&
       stat.nlink === 1n &&
       stat.size === listed.size &&
       stat.ctimeNs === listed.ctimeNs
@@ -73,19 +79,21 @@ async function verifiedProgram(directory: string) {
     if (
       BigInt(length) !== entry.size ||
       !matches(await handle.stat({ bigint: true })) ||
-      createHash('sha256').update(program).digest('hex') !== mutationPackage.sha256
+      createHash('sha256').update(program).digest('hex') !== resource.sha256
     )
       throw refused()
 
-    return program
-  } finally {
+    return { program, handle }
+  } catch (error) {
     await handle.close()
+    throw error
   }
 }
 
 async function runWorker(
   program: Buffer,
   fd: number,
+  addonFd: number,
   request: { parent: string; name: string; change: Change | undefined },
   signal: AbortSignal,
 ) {
@@ -96,8 +104,12 @@ async function runWorker(
     process.execPath,
     [
       '--permission',
-      '--allow-fs-read=/proc/self/fd',
-      '--allow-fs-read=/proc/self/fdinfo',
+      '--jitless',
+      '--allow-addons',
+      '--allow-fs-read=/proc/self/fd/4',
+      '--allow-fs-read=/proc/self/fd/5',
+      `--allow-fs-read=/proc/self/fd/4/${name}`,
+      `--allow-fs-read=/proc/self/fd/4/${temporary}`,
       ...(change
         ? [
             `--allow-fs-write=/proc/self/fd/4/${name}`,
@@ -106,6 +118,9 @@ async function runWorker(
         : []),
       '--input-type=module',
       '-',
+      mutationPackage.native.sha256,
+      name,
+      temporary,
     ],
     {
       cwd: '/',
@@ -117,7 +132,7 @@ async function runWorker(
         ELECTRON_RUN_AS_NODE: '1',
       },
       shell: false,
-      stdio: ['pipe', 'ignore', 'ignore', 'ipc', fd],
+      stdio: ['pipe', 'ignore', 'ignore', 'ipc', fd, addonFd],
     },
   )
 
@@ -145,7 +160,7 @@ async function runWorker(
 
         if (!dispatched && message.ready === true) {
           dispatched = true
-          child.send({ ...request, temporary }, (error) => {
+          child.send({ parent: request.parent, change }, (error) => {
             if (error) fail()
           })
 
@@ -173,7 +188,8 @@ async function transaction(
   signal: AbortSignal,
 ): Promise<Snapshot | null> {
   signal.throwIfAborted()
-  if (process.platform !== 'linux' || !path.isAbsolute(directory)) throw refused()
+  if (process.platform !== 'linux' || process.arch !== 'x64' || !path.isAbsolute(directory))
+    throw refused()
   scopeParts(root, true)
   const parts = scopeParts(relative, false)
   const name = parts.pop()
@@ -183,7 +199,10 @@ async function transaction(
   const key = path.join(parent, name)
   const run = (pending.get(key) ?? Promise.resolve()).then(async () => {
     signal.throwIfAborted()
-    const program = await verifiedProgram(directory)
+    const { program, handle } = await verifiedResource(directory, mutationPackage, 16_384n)
+
+    await handle.close()
+    const { handle: addon } = await verifiedResource(directory, mutationPackage.native, 32_768n)
     let pinned: FileHandle | undefined
 
     try {
@@ -196,9 +215,13 @@ async function transaction(
       })
       if (!pinned) throw refused()
 
-      return await runWorker(program, pinned.fd, { parent, name, change }, signal)
+      return await runWorker(program, pinned.fd, addon.fd, { parent, name, change }, signal)
     } finally {
-      await pinned?.close()
+      try {
+        await pinned?.close()
+      } finally {
+        await addon.close()
+      }
     }
   })
 

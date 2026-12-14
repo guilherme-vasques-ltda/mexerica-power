@@ -8,6 +8,7 @@ import {
   readFile,
   readdir,
   realpath,
+  rename,
   rm,
   stat,
   symlink,
@@ -21,10 +22,11 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 import { compareAndSwapWorkspace, workspaceMutation } from './workspace-mutation.ts'
+import { mutationPackage } from './workspace-mutation-package.ts'
 
 import type { TestContext } from 'node:test'
 
-const linux = { skip: process.platform !== 'linux' }
+const linux = { skip: process.platform !== 'linux' || process.arch !== 'x64' }
 const signal = new AbortController().signal
 const state = (text: string, mode = 0o640) => ({ text, mode })
 const packageScript = fileURLToPath(
@@ -39,7 +41,9 @@ async function fixture(t: TestContext) {
   t.after(() => rm(base, { recursive: true, force: true }))
   await mkdir(root)
   await mkdir(directory)
-  await promisify(execFile)(process.execPath, [packageScript, directory], { env: {} })
+  await promisify(execFile)(process.execPath, [packageScript, directory], {
+    env: { ELECTRON_RUN_AS_NODE: '1' },
+  })
 
   return {
     root,
@@ -80,6 +84,30 @@ test(
     await swap(file, edited, original)
     assert.deepEqual(await inspect(file), original)
     assert.deepEqual(await readdir(path.join(root, 'docs')), ['file.txt'])
+  },
+)
+
+test(
+  'refuses a missing, aliased or modified native package without touching the file',
+  linux,
+  async (t) => {
+    const { directory, root, inspect, swap } = await fixture(t)
+    const addon = path.join(directory, mutationPackage.native.file)
+    const moved = path.join(directory, 'original.node')
+    const established = state('original')
+
+    await swap('file', null, established)
+    await rename(addon, moved)
+    await assert.rejects(inspect('file'))
+    await symlink(moved, addon)
+    await assert.rejects(inspect('file'))
+    await rm(addon)
+    await link(moved, addon)
+    await assert.rejects(inspect('file'))
+    await rm(addon)
+    await writeFile(addon, Buffer.alloc((await stat(moved)).size), { mode: 0o444 })
+    await assert.rejects(swap('file', established, null))
+    assert.equal(await readFile(path.join(root, 'file'), 'utf8'), established.text)
   },
 )
 

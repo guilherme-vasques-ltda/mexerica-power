@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { realpathSync } from 'node:fs'
 import { lstat, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
@@ -7,13 +8,15 @@ import { isDeepStrictEqual } from 'node:util'
 import { editPackage } from './edit-inventory.ts'
 import { workspaceEdits } from './workspace-edits.ts'
 import { compareAndSwapWorkspace, workspaceMutation } from './workspace-mutation.ts'
+import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { WorkspaceEditInput } from './workspace-edit-policy.ts'
 import type { EditHost } from './workspace-edits.ts'
 import type { EditCall } from './workspace-tools.ts'
 
 type Authority = Omit<WorkspaceEditInput['scope'], 'requestId'>
-type Settings = Pick<EditHost, 'approve' | 'backup' | 'classify'> & {
+type Settings = Pick<EditHost, 'approve' | 'classify'> & {
+  appRoot: string
   directory: string
   root: string
   authority: () => Authority | null
@@ -79,12 +82,22 @@ function requestOf({ operation, args }: EditCall) {
 }
 
 export function desktopEditor(settings: Settings) {
-  const { directory, root } = settings
+  const { directory, root, appRoot } = settings
 
-  if (process.platform !== 'linux' || !path.isAbsolute(root) || !path.isAbsolute(directory))
+  if (
+    process.platform !== 'linux' ||
+    !path.isAbsolute(directory) ||
+    realpathSync(root) !== root ||
+    realpathSync(appRoot) !== appRoot ||
+    root === appRoot ||
+    root.startsWith(appRoot + path.sep) ||
+    appRoot.startsWith(root + path.sep)
+  )
     throw refused()
   const host = (requestId: string, signal: AbortSignal, call?: EditCall) => {
     const initial = structuredClone(settings.authority())
+    if (!initial) throw refused()
+    const backup = workspaceUndoStore(appRoot, initial.owner, initial.team, initial.chat)
     const current = () => {
       signal.throwIfAborted()
       const scope = settings.authority()
@@ -106,7 +119,7 @@ export function desktopEditor(settings: Settings) {
 
     return workspaceEdits({
       current,
-      backup: settings.backup,
+      backup,
       classify: settings.classify,
       approve: settings.approve,
       read: (file) => workspaceMutation(directory, root, file, signal),

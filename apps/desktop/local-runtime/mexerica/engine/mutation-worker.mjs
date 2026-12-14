@@ -1,20 +1,19 @@
+import { createHash } from 'node:crypto'
 import {
   closeSync,
   constants,
   fstatSync,
-  linkSync,
   lstatSync,
   openSync,
-  readFileSync,
   readlinkSync,
   readSync,
-  renameSync,
-  unlinkSync,
   writeFileSync,
 } from 'node:fs'
 
 const parentFd = 4
 const parentPath = '/proc/self/fd/4'
+const addonFd = 5
+const addonPath = '/proc/self/fd/5'
 const maxBytes = 32 * 1024
 const statOptions = { bigint: true }
 const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
@@ -25,11 +24,11 @@ function refuse() {
 
 class UnknownOutcome extends Error {}
 
-function entry(file) {
-  return lstatSync(file, { ...statOptions, throwIfNoEntry: false })
+function entry(name) {
+  return lstatSync(`${parentPath}/${name}`, { ...statOptions, throwIfNoEntry: false })
 }
 
-function same(expected, actual) {
+function same(expected, actual, renamed = false) {
   return (
     expected === actual ||
     (expected &&
@@ -39,15 +38,9 @@ function same(expected, actual) {
       expected.mode === actual.mode &&
       expected.nlink === actual.nlink &&
       expected.size === actual.size &&
-      expected.ctimeNs === actual.ctimeNs &&
+      (renamed || expected.ctimeNs === actual.ctimeNs) &&
       expected.mtimeNs === actual.mtimeNs)
   )
-}
-
-function mountId(fd) {
-  const info = readFileSync(`/proc/self/fdinfo/${fd}`, 'utf8')
-
-  return /^mnt_id:\s*(\d+)$/m.exec(info)?.[1] ?? refuse()
 }
 
 function readBytes(fd, initial) {
@@ -64,140 +57,230 @@ function readBytes(fd, initial) {
   return bytes.subarray(0, length)
 }
 
-function inspect(file, parentMount) {
-  const before = entry(file)
+function digest(bytes) {
+  return createHash('sha256').update(bytes).digest('hex')
+}
 
-  if (!before) return { snapshot: undefined, value: null }
-  if (!before.isFile() || before.nlink !== 1n || before.size > BigInt(maxBytes)) return refuse()
-  if ((before.mode & 0o7000n) !== 0n) return refuse()
+function loadNative(hash) {
+  const stat = fstatSync(addonFd, statOptions)
 
-  const pinned = openSync(file, 0x200000 | constants.O_NOFOLLOW)
+  if (
+    !stat.isFile() ||
+    stat.nlink !== 1n ||
+    (stat.mode & 0o7222n) !== 0n ||
+    stat.size > 32_768n ||
+    digest(readBytes(addonFd, stat)) !== hash
+  )
+    return refuse()
+
+  const module = { exports: {} }
 
   try {
-    if (!same(before, fstatSync(pinned, statOptions)) || mountId(pinned) !== parentMount)
-      return refuse()
-    const fd = openSync(`/proc/self/fd/${pinned}`, constants.O_RDONLY | constants.O_NONBLOCK)
-
-    try {
-      if (!same(before, fstatSync(fd, statOptions))) return refuse()
-      const text = decoder.decode(readBytes(fd, before))
-
-      if (text.includes('\0')) return refuse()
-      return { snapshot: before, value: { text, mode: Number(before.mode & 0o777n) } }
-    } finally {
-      closeSync(fd)
-    }
+    process.dlopen(module, addonPath)
   } finally {
-    closeSync(pinned)
+    process.permission.drop('addons')
+  }
+  module.exports.seal()
+  if (!same(stat, fstatSync(addonFd, statOptions))) return refuse()
+  closeSync(addonFd)
+  process.permission.drop('fs.read', addonPath)
+  return module.exports
+}
+
+function inspect(name) {
+  const listed = entry(name)
+
+  if (!listed) return undefined
+  if (!listed.isFile() || listed.nlink !== 1n || listed.size > BigInt(maxBytes)) return refuse()
+  if ((listed.mode & 0o7000n) !== 0n) return refuse()
+
+  const fd = native.pin(name, true)
+
+  try {
+    if (!same(listed, fstatSync(fd, statOptions))) return refuse()
+    const bytes = readBytes(fd, listed)
+    const text = decoder.decode(bytes)
+
+    if (text.includes('\0') || !same(listed, entry(name))) return refuse()
+    return {
+      fd,
+      stat: listed,
+      hash: digest(bytes),
+      value: { text, mode: Number(listed.mode & 0o777n) },
+    }
+  } catch (error) {
+    closeSync(fd)
+    throw error
   }
 }
 
-function transact({ parent, name, temporary, change }) {
+function confirmed(name, pinned) {
+  const fd = native.pin(name, false)
+
+  try {
+    const stat = fstatSync(fd, statOptions)
+
+    if (
+      !same(pinned.stat, stat, true) ||
+      !same(stat, fstatSync(pinned.fd, statOptions)) ||
+      digest(readBytes(pinned.fd, stat)) !== pinned.hash ||
+      !same(stat, entry(name))
+    )
+      return refuse()
+    return stat
+  } finally {
+    closeSync(fd)
+  }
+}
+
+function move(from, to, exchange = false) {
+  if (
+    !process.permission.has('fs.write', `${parentPath}/${from}`) ||
+    !process.permission.has('fs.write', `${parentPath}/${to}`)
+  )
+    return refuse()
+  native.move(from, to, exchange)
+}
+
+function discard(name, pinned) {
+  if (!process.permission.has('fs.write', `${parentPath}/${name}`)) return refuse()
+  native.discard(name, pinned.fd, confirmed(name, pinned).ctimeNs)
+}
+
+function transact({ parent, change }) {
   if (!fstatSync(parentFd).isDirectory()) return refuse()
   const verifyParent = () => {
     if (readlinkSync(parentPath) !== parent) return refuse()
   }
-  const file = `${parentPath}/${name}`
-  const stage = `${parentPath}/${temporary}`
 
   verifyParent()
-  const current = inspect(file, mountId(parentFd))
+  const current = inspect(name)
   const verify = () => {
     verifyParent()
-    if (!same(current.snapshot, entry(file))) return refuse()
+    if (!same(current?.stat, entry(name))) return refuse()
+    if (current && !same(current.stat, fstatSync(current.fd, statOptions))) return refuse()
   }
-  const confirm = (stat) => {
-    verifyParent()
-    if (!same(stat, entry(file))) return refuse()
-  }
-
-  if (!change) {
-    verify()
-    return current.value
-  }
-  const { before, after } = change
-
-  if (before?.text !== current.value?.text || before?.mode !== current.value?.mode) return refuse()
-  if (after?.text === before?.text && after?.mode === before?.mode) {
-    verify()
-    return null
-  }
-  if (!after) {
-    verify()
-    unlinkSync(file)
-    try {
-      confirm(undefined)
-    } catch {
-      throw new UnknownOutcome()
-    }
-    return null
-  }
-
-  verify()
-  const approved = Buffer.from(after.text, 'utf8')
-  const fd = openSync(
-    stage,
-    constants.O_RDWR |
-      constants.O_CREAT |
-      constants.O_EXCL |
-      constants.O_NOFOLLOW |
-      constants.O_SYNC,
-    after.mode,
-  )
-  let committed
 
   try {
-    writeFileSync(fd, approved)
-    const staged = fstatSync(fd, statOptions)
+    if (!change) {
+      verify()
+      return current?.value ?? null
+    }
+    const { before, after } = change
 
-    if (
-      staged.nlink !== 1n ||
-      (staged.mode & 0o7777n) !== BigInt(after.mode) ||
-      staged.size !== BigInt(approved.length) ||
-      !readBytes(fd, staged).equals(approved) ||
-      !same(staged, entry(stage))
-    )
+    if (before?.text !== current?.value.text || before?.mode !== current?.value.mode)
       return refuse()
-    verify()
-    if (before) renameSync(stage, file)
-    else linkSync(stage, file)
-    committed = staged
-    return null
-  } finally {
-    try {
+    if (after?.text === before?.text && after?.mode === before?.mode) {
+      verify()
+      return null
+    }
+    if (!after) {
+      verify()
+      move(name, temporary)
       try {
-        const staged = fstatSync(fd, statOptions)
-        if (same(staged, entry(stage))) unlinkSync(stage)
-        if (committed) {
-          const installed = fstatSync(fd, statOptions)
-          if (
-            installed.nlink !== 1n ||
-            installed.mode !== committed.mode ||
-            installed.size !== committed.size ||
-            installed.mtimeNs !== committed.mtimeNs
-          )
-            throw new UnknownOutcome()
-          confirm(installed)
+        verifyParent()
+        if (entry(name)) throw new UnknownOutcome()
+        discard(temporary, current)
+      } catch {
+        try {
+          verifyParent()
+          move(temporary, name)
+        } catch {
+          throw new UnknownOutcome()
         }
+        return refuse()
+      }
+      return null
+    }
+
+    verify()
+    const approved = Buffer.from(after.text, 'utf8')
+    const fd = openSync(
+      `${parentPath}/${temporary}`,
+      constants.O_RDWR |
+        constants.O_CREAT |
+        constants.O_EXCL |
+        constants.O_NOFOLLOW |
+        constants.O_SYNC,
+      after.mode,
+    )
+    let staged
+    let cleanup = true
+
+    try {
+      writeFileSync(fd, approved)
+      staged = { fd, stat: fstatSync(fd, statOptions), hash: digest(approved) }
+      if (
+        staged.stat.nlink !== 1n ||
+        (staged.stat.mode & 0o7777n) !== BigInt(after.mode) ||
+        staged.stat.size !== BigInt(approved.length) ||
+        !readBytes(fd, staged.stat).equals(approved) ||
+        !same(staged.stat, entry(temporary))
+      )
+        return refuse()
+      verify()
+      move(temporary, name, !!current)
+      cleanup = false
+      try {
+        verifyParent()
+        confirmed(name, staged)
+        if (current) discard(temporary, current)
+      } catch {
+        if (!current) throw new UnknownOutcome()
+        try {
+          verifyParent()
+          const displaced = entry(temporary)
+
+          if (!displaced) throw new UnknownOutcome()
+          confirmed(name, staged)
+          move(temporary, name, true)
+          cleanup = true
+          if (!same(displaced, entry(name), true)) throw new UnknownOutcome()
+        } catch {
+          throw new UnknownOutcome()
+        }
+        return refuse()
+      }
+      return null
+    } finally {
+      try {
+        if (cleanup && staged && same(staged.stat, entry(temporary), true))
+          discard(temporary, staged)
+      } catch {
+        throw new UnknownOutcome()
       } finally {
         closeSync(fd)
       }
-    } catch (error) {
-      if (committed) throw new UnknownOutcome()
-      throw error
     }
+  } finally {
+    if (current) closeSync(current.fd)
   }
 }
 
+const [, , nativeHash, name, temporary] = process.argv
+const component = (value) => value && value !== '.' && value !== '..' && !/[/*\u0000]/u.test(value)
+
 if (
   process.platform !== 'linux' ||
+  process.arch !== 'x64' ||
   !process.permission ||
   process.permission.has('fs.read', '/') ||
+  process.permission.has('fs.read', '/proc/self/fd') ||
   process.permission.has('fs.write', '/') ||
   process.permission.has('child') ||
-  !process.send
+  !process.execArgv.includes('--allow-addons') ||
+  !process.execArgv.includes('--jitless') ||
+  !process.send ||
+  !/^[a-f0-9]{64}$/u.test(nativeHash) ||
+  !component(name) ||
+  !component(temporary) ||
+  name === temporary ||
+  !process.permission.has('fs.read', `${parentPath}/${name}`) ||
+  !process.permission.has('fs.read', `${parentPath}/${temporary}`)
 )
   refuse()
+
+const native = loadNative(nativeHash)
 
 process.umask(0)
 process.once('message', (request) => {

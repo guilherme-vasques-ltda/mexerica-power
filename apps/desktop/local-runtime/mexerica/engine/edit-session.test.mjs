@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -45,19 +45,17 @@ test(
       mode: 'automatic',
       turnOrigin: 'owner',
     }
-    const backups = new Map()
+    const appRoot = await mkdtemp(path.join(tmpdir(), 'editor-profile-'))
+
+    t.after(() => rm(appRoot, { recursive: true, force: true }))
     const summaries = []
     let granted = false
     let asked = 0
-    const host = desktopEditor({
+    const settings = {
       directory,
       root,
+      appRoot,
       authority: () => scope,
-      backup: {
-        set: async (key, text) => backups.set(key, text),
-        get: async (key) => backups.get(key) ?? null,
-        delete: async (key) => backups.delete(key),
-      },
       classify: () => 'safe-to-display',
       summarize: (summary) => summaries.push(summary),
       approve: async (card) => {
@@ -68,7 +66,10 @@ test(
 
         return granted ? { user: 'owner', hash: card.hash } : null
       },
-    })
+    }
+
+    assert.throws(() => desktopEditor({ ...settings, appRoot: root }))
+    const host = desktopEditor(settings)
     let live = true
     const auth = t.mock.method(globalThis, 'fetch', async (_url, init) => {
       const { params } = JSON.parse(init.body)
@@ -101,14 +102,15 @@ test(
 
     await assert.rejects(edit.run(input, signal))
     assert.equal(await readFile(file, 'utf8'), 'echo old\n')
-    assert.equal(backups.size, 0)
+    assert.deepEqual(await readdir(appRoot), [])
     granted = true
     assert.equal(await edit.run(input, signal), '{"applied":true}')
     assert.equal(await readFile(file, 'utf8'), 'echo new\n')
     assert.equal(asked, 2)
     assert.equal(summaries.length, 1)
     await assert.rejects(edit.run(input, signal))
-    await host.undo(summaries[0].requestId, signal)
+    assert.equal((await readdir(path.join(appRoot, 'engine-undo-v1'))).length, 1)
+    await desktopEditor(settings).undo(summaries[0].requestId, signal)
     assert.equal(await readFile(file, 'utf8'), 'echo old\n')
     assert.equal((await stat(file)).mode & 0o777, 0o750)
     await write.run({ path: 'note.txt', content: 'text' }, signal)
