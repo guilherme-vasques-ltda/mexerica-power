@@ -23,6 +23,12 @@ sources:
     resource: repo://apps/backend/src/lib/crash-reports.ts
   - id: openwiki-source-1fc4bd76a4498fc72719c86a
     resource: repo://apps/backend/src/lib/db.ts
+  - id: openwiki-source-f7715463229dbc3c77f702f4
+    resource: repo://apps/backend/src/lib/file-transfer/admission.test.ts
+  - id: openwiki-source-83abe722f9520938a16ffcf3
+    resource: repo://apps/backend/src/lib/file-transfer/admission.ts
+  - id: openwiki-source-f8739145e1078e30d61ab32c
+    resource: repo://apps/backend/src/lib/file-transfer/release.test.ts
   - id: openwiki-source-368d7f1f25f67608a1e9d13f
     resource: repo://apps/backend/src/lib/redis.ts
   - id: openwiki-source-123e3de394e6dd2f9bd541b0
@@ -161,6 +167,13 @@ dev and Compose stacks, R2, …). The function already takes a `teamId` so a
 per-team bring-your-own bucket can be added without changing callers. It is
 used for file transfer, attachments and generated artifacts, typically through
 presigned URLs.
+
+### File transfer volume
+
+The server reserves up to 5 GiB per team per fixed UTC hour. The number of
+transfers is not capped separately. Concurrent reservations share the same
+counter. Failed deliveries return their reserved bytes once. On exhaustion
+the response gives the next reset time; wait until then instead of retrying.
 
 ## Secrets at rest
 
