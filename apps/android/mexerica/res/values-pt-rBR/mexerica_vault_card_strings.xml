@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">Salvo no Cofre.</string>
     <string name="mexerica_vault_card_dismissed">Dispensada. Segue sem resposta.</string>
     <string name="mexerica_vault_card_closed">Esta solicitação foi encerrada. Peça o segredo de novo no chat.</string>
+    <string name="mexerica_vault_card_confirm_first">Para guardar, abra o Cofre deste celular e confira %1$s lá. Depois tente de novo.</string>
 </resources>

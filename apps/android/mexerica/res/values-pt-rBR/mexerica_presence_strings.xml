@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_presence_note">%1$s %2$s</string>
+    <string name="chats_presence_why_computer">O computador em que este Bot roda está suspenso ou desconectado.</string>
+    <string name="chats_presence_why_sign_in">A sessão deste Bot foi encerrada no computador em que ele roda.</string>
+    <string name="chats_presence_why_usage">Este Bot atingiu o limite de uso.</string>
+    <string name="chats_presence_why_deleted">O ambiente de execução deste Bot foi excluído.</string>
+    <string name="chats_presence_why_disabled">O ambiente de execução deste Bot foi desligado.</string>
+    <string name="chats_presence_why_owner_left">Quem era responsável por este Bot saiu da equipe.</string>
+    <string name="chats_presence_next_new_owner">Precisa de um novo responsável para voltar a responder.</string>
+    <string name="chats_presence_next_usage_in">Volta a responder em %1$s.</string>
+    <string name="chats_presence_next_usage">Volta a responder quando o limite de uso for renovado.</string>
+    <string name="chats_presence_next_wake">Reative ou reconecte o computador, ou abra o Mexerica novamente após uma atualização. Também dá para mudar este Bot para um Box ou outro ambiente de execução.</string>
+    <string name="chats_presence_next_sign_in">Entre novamente no computador ou mude o ambiente de execução deste Bot.</string>
+    <string name="chats_presence_next_switch">Mude o ambiente de execução deste Bot.</string>
+    <string name="chats_presence_next_ask_owner">Peça a quem é responsável pelo Bot para resolver isso.</string>
+    <string name="chats_presence_next_ask_reconnect">Peça a %1$s para reconectar este Bot.</string>
+    <string name="chats_presence_next_ask_sign_in">Peça a %1$s para entrar novamente com este Bot.</string>
+    <string name="chats_presence_next_ask_switch">Peça a %1$s para mudar o ambiente de execução deste Bot.</string>
+    <string name="agent_duration_minutes">%1$d min</string>
+    <string name="agent_duration_hours">%1$d h %2$d min</string>
+    <string name="agent_duration_days">%1$d d %2$d h</string>
+</resources>

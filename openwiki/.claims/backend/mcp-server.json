@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
+  "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mcp.md",
-          "version": "repo-file-v1:sha256:be3974b2593188901173bbd999970bada50dc43a4f551baacaf758cb67188073"
+          "version": "repo-file-v1:sha256:60ff60b375520a9ce7016864f747a60609e9dbc451ca246acbb4bbf92cbb74ef"
         }
       ]
     },
@@ -174,7 +174,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts",
@@ -228,11 +228,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
-          "version": "repo-file-v1:sha256:58e0ea214db00e7ed082658ff37d76ecf31bf94f336022efe06f11a01069fca2"
+          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
-          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
         }
       ]
     },
@@ -283,6 +283,34 @@
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
           "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e741b87df816561197c66a96fec64f1",
+      "statement": "Granted and reviewed read scopes must match irrespective of order, without duplicates in either list.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
+          "version": "repo-file-v1:sha256:cd632fc7e9a451c7c3ed3fcab54f4e7074a5fbeb229752e557f5bc53823142d3"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
+          "version": "repo-file-v1:sha256:c2d74f1ba4629049544f907ea2a1de48ee6052ba0ad0855c05dfe2a51e1b6c94"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae478b58a390ef9e7858b08a805e64",
+      "statement": "An agent principal cannot change a session’s credential selection through MCP.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.ts",
+          "version": "repo-file-v1:sha256:d60438e9c9ad8280009e1541babb26319097bcaaa4f8201421980453681b1a6a"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp/bot-scope.test.ts",
+          "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
         }
       ]
     }

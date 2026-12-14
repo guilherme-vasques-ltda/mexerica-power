@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:50f21d99ae7e460f33f3e46a44975d78b79118b44d09f248e4c056690d9de4d6",
+  "pageVersion": "sha256:283729b7bafdbd4ae7ff26babb979fd4bcb8aeccce28d7f1f3ea63f2205e7fd5",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -110,7 +110,7 @@
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift",
-          "version": "repo-file-v1:sha256:f7463200eee074167391d09fd07da80ee5df1d07cb23b1bbd59f7e44f12c3e55"
+          "version": "repo-file-v1:sha256:2249fd0a8af332972c4d3a7f53cf1917915209d30b03432d29e110e8027b34fc"
         }
       ]
     },
@@ -201,6 +201,24 @@
         {
           "resource": "repo://apps/ios/tests/MexericaChatConnectTests.swift",
           "version": "repo-file-v1:sha256:c8bfb0444fce75af7802a9bec5cf88e4532c560118dc34ca7943131e55e719f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_920df1bd95d399dcadd6c0d7a7746d45",
+      "statement": "iPhone account settings open the Vault. Local device confirmation also governs new keys shared through a chat card.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift",
+          "version": "repo-file-v1:sha256:6e426ac94747e559b5df138496ecfc2a3ff6d87c4c360c2a9f12e132124f20eb"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift",
+          "version": "repo-file-v1:sha256:18cc7a1277be4d450bae4170a4293cbefc4630fe7b55a24faf5b7bda9d89c693"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
+          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
         }
       ]
     },
