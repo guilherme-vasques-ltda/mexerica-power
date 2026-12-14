@@ -17,6 +17,7 @@ import {
 import { findBerga } from './identity'
 
 import type { DiagnosticCandidate } from './autopilot-gate'
+import type { PromptAutopilotRule } from './autopilot-rules-policy'
 import type { AutopilotClassification } from './autopilot-store'
 import type { Scope } from './proposal-store'
 import type {
@@ -243,7 +244,10 @@ export async function classifyCandidate(
   scope: Scope,
   candidate: DiagnosticCandidate,
   locale: string,
-  overrides: Partial<ClassifierDeps> & { deadlineAt?: number } = {},
+  overrides: Partial<ClassifierDeps> & {
+    deadlineAt?: number
+    rules?: readonly PromptAutopilotRule[]
+  } = {},
 ): Promise<AutopilotClassification> {
   const deps: ClassifierDeps = { ...defaultDeps, ...overrides }
   const nowMs = () => deps.now().getTime()
@@ -254,7 +258,7 @@ export async function classifyCandidate(
   const remaining = () => deadlineAt - nowMs()
 
   if (remaining() < MIN_REMAINING_MS) throw autopilotTimeoutError()
-  const prompt = buildClassifierPrompt(candidate, locale)
+  const prompt = buildClassifierPrompt(candidate, locale, overrides.rules)
   const gatewayResult = await tryGateway(deps, scope, prompt, remaining())
 
   if (gatewayResult) return gatewayResult

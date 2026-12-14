@@ -1246,3 +1246,109 @@ test('singular consent and paused or disabled copy stay consistent with the empt
   }
   assert.match(consent ?? '', /1 reply per day/)
 })
+
+test('operational rules panel learns from private tasks, links evidence, enables, revokes, and respects memory pause', async () => {
+  const ruleId = 'cd'.repeat(32)
+  const suggestedRule = {
+    id: ruleId,
+    kind: 'boundary' as const,
+    status: 'suggested' as const,
+    title: 'Ask before sensitive actions',
+    instruction: 'Prefer needs_user when a task involves billing or deploys.',
+    evidence: [
+      {
+        sessionId: 'sess-evidence-1',
+        at: '2026-12-13T12:00:00Z',
+        text: 'Always ask me before touching billing.',
+      },
+    ],
+    revision: 1,
+    createdAt: '2026-12-13T12:00:00Z',
+    updatedAt: '2026-12-13T12:00:00Z',
+  }
+  let rulesState: (typeof suggestedRule & {
+    status: 'suggested' | 'enabled' | 'revoked'
+    revision: number
+  })[] = []
+  let memoryPaused = false
+  const ruleDecisions: unknown[] = []
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') {
+      return { ok: true, value: { berga: 1, autopilot: 1, autopilotRules: 1 } }
+    }
+    if (op.kind === 'autopilotProposals') return { ok: true, value: { proposals: [] } }
+    if (op.kind === 'autopilotRules') {
+      return {
+        ok: true,
+        value: {
+          rules: rulesState.filter((r) => r.status === 'suggested' || r.status === 'enabled'),
+          maxEnabled: 12,
+          memoryPaused,
+        },
+      }
+    }
+    if (op.kind === 'autopilotSuggestRules') {
+      rulesState = [{ ...suggestedRule }]
+
+      return {
+        ok: true,
+        value: { suggested: 1, rules: rulesState, maxEnabled: 12, memoryPaused },
+      }
+    }
+    if (op.kind === 'autopilotAnswerRule') {
+      ruleDecisions.push(op)
+      if (op.decision === 'enable') {
+        rulesState = [{ ...suggestedRule, status: 'enabled', revision: 2 }]
+      } else if (op.decision === 'revoke') {
+        rulesState = [{ ...suggestedRule, status: 'revoked', revision: 3 }]
+      }
+
+      return { ok: true, value: { ok: true, rule: rulesState[0] } }
+    }
+
+    return serve(op)
+  }
+
+  const view = await render()
+
+  assert.ok(view.button('Rules'))
+  await view.click('Rules')
+  await settle()
+  assert.match(view.text(), /No operational rules yet/)
+
+  // Onboarding scan suggests a rule with a verified evidence quote.
+  await view.click('Learn from my tasks')
+  await settle()
+  assert.match(view.text(), /Ask before sensitive actions/)
+  assert.match(view.text(), /Always ask me before touching billing/)
+
+  // Clicking Open task jumps straight to the source private conversation.
+  await view.click('Open task')
+  assert.deepEqual(view.opened, ['sess-evidence-1'])
+
+  // Human explicitly enables the suggested rule.
+  await view.click('Enable')
+  await settle()
+  assert.match(view.text(), /Active rules/)
+  assert.match(view.text(), /1 of 12 active/)
+
+  // Human revokes it in one click.
+  await view.click('Revoke')
+  await settle()
+  assert.deepEqual(ruleDecisions, [
+    { kind: 'autopilotAnswerRule', id: ruleId, revision: 1, decision: 'enable' },
+    { kind: 'autopilotAnswerRule', id: ruleId, revision: 2, decision: 'revoke' },
+  ])
+  assert.match(view.text(), /No operational rules yet/)
+
+  // When memory learning is paused, learning is disabled with a clear notice.
+  memoryPaused = true
+  await act(() =>
+    queryClient.invalidateQueries({ queryKey: bergaKeys.autopilotRules('team1', 'u1') }),
+  )
+  await settle()
+  assert.match(view.text(), /Memory learning is paused/)
+  assert.equal(view.button('Learn from my tasks')?.disabled, true)
+  await act(() => view.root.unmount())
+})

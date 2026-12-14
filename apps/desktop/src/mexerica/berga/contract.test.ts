@@ -6,6 +6,9 @@ import {
   parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotRuleAnswer,
+  parseAutopilotRules,
+  parseAutopilotRulesSuggest,
   parseAutopilotSend,
   parseAutopilotSettings,
   parseBrief,
@@ -692,4 +695,86 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
     parsedAudit.map((entry) => entry.outcome),
     ['refused_policy', 'refused_cooldown', 'refused_budget'],
   )
+})
+
+test('operational rule requests and parsers enforce strict ids, revisions, decisions, and evidence quotes', () => {
+  const id = 'cd'.repeat(32)
+
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotRules' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/rules`,
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotSuggestRules', locale: 'pt-BR' }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/rules/suggest`,
+    body: { locale: 'pt-BR' },
+  })
+  assert.deepEqual(
+    bergaRequest(team, {
+      kind: 'autopilotAnswerRule',
+      id,
+      revision: 2,
+      decision: 'enable',
+    }),
+    {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/rules/${id}/answer`,
+      body: { revision: 2, decision: 'enable' },
+    },
+  )
+
+  for (const bad of [
+    { kind: 'autopilotAnswerRule', id: '../bad', revision: 1, decision: 'enable' },
+    { kind: 'autopilotAnswerRule', id, revision: 0, decision: 'enable' },
+    { kind: 'autopilotAnswerRule', id, revision: 1, decision: 'auto' },
+  ]) {
+    assert.throws(() => bergaRequest(team, bad as BergaOperation))
+  }
+
+  const rule = {
+    id,
+    kind: 'boundary',
+    status: 'suggested',
+    title: 'Hold billing changes',
+    instruction: 'Mark tasks involving billing as needs_user.',
+    evidence: [
+      {
+        sessionId: 'sess-1',
+        at: '2026-12-13T12:00:00Z',
+        text: 'Always ask me before touching billing.',
+      },
+    ],
+    revision: 1,
+    createdAt: '2026-12-13T12:00:00Z',
+    updatedAt: '2026-12-13T12:00:00Z',
+  }
+  const parsedList = parseAutopilotRules({
+    rules: [rule, { ...rule, id: 'ee'.repeat(32), evidence: [] }],
+    maxEnabled: 12,
+    memoryPaused: true,
+  })
+
+  assert.equal(parsedList.rules.length, 1)
+  assert.equal(parsedList.maxEnabled, 12)
+  assert.equal(parsedList.memoryPaused, true)
+
+  const parsedSuggest = parseAutopilotRulesSuggest({
+    suggested: 1,
+    rules: [rule],
+    maxEnabled: 12,
+    memoryPaused: false,
+  })
+
+  assert.equal(parsedSuggest.suggested, 1)
+  assert.equal(parsedSuggest.rules[0]?.id, id)
+
+  const parsedAnswer = parseAutopilotRuleAnswer({
+    ok: true,
+    rule: { ...rule, status: 'enabled', revision: 2, enabledAt: '2026-12-13T12:01:00Z' },
+  })
+
+  assert.equal(parsedAnswer.rule.status, 'enabled')
+  assert.equal(parsedAnswer.rule.enabledAt, '2026-12-13T12:01:00Z')
+  assert.throws(() => parseAutopilotRules({ rules: 'nope' }))
+  assert.throws(() => parseAutopilotRuleAnswer({ ok: false, rule }))
 })

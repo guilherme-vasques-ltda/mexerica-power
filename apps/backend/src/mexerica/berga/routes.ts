@@ -16,6 +16,7 @@ import {
   sendAutopilotReply,
 } from './autopilot'
 import { MAX_REPLY_CHARS } from './autopilot-deliver-safety'
+import { answerAutopilotRule, listAutopilotRules, suggestAutopilotRules } from './autopilot-rules'
 import {
   normalizeAutopilotScope,
   readAutopilotSettings,
@@ -38,6 +39,7 @@ import { towerPage } from './tower'
 
 import type { AutopilotDeps } from './autopilot'
 import type { DeliverDeps } from './autopilot-deliver'
+import type { AutopilotRulesDeps } from './autopilot-rules'
 import type { AutopilotSettingsView } from './autopilot-settings'
 import type { Scope } from './proposal-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -101,6 +103,7 @@ export function registerBerga() {
 export function createBergaRoutes(options?: {
   autopilot?: Partial<AutopilotDeps>
   autopilotDeliver?: Partial<DeliverDeps>
+  autopilotRules?: Partial<AutopilotRulesDeps>
   autopilotSettings?: {
     read?: (scope: Scope) => Promise<AutopilotSettingsView>
     update?: (scope: Scope, patch: unknown) => Promise<AutopilotSettingsView>
@@ -130,6 +133,7 @@ export function createBergaRoutes(options?: {
       autopilotAssisted: 1,
       autopilotSchedule: 1,
       ...(config.mexericaBergaAutopilot.autonomousEnabled ? { autopilotAuto: 1 } : {}),
+      autopilotRules: 1,
     }),
   )
   app.post('/chat', zv('json', chat), async (c) =>
@@ -202,6 +206,28 @@ export function createBergaRoutes(options?: {
       await (options?.autopilotSettings?.update ?? updateAutopilotSettings)(
         scope(c),
         c.req.valid('json'),
+      ),
+    ),
+  )
+  app.get('/autopilot/rules', async (c) =>
+    c.json(await listAutopilotRules(scope(c), options?.autopilotRules)),
+  )
+  app.post('/autopilot/rules/suggest', zv('json', chat), async (c) =>
+    c.json(
+      await suggestAutopilotRules(
+        scope(c),
+        c.req.valid('json').locale ?? 'en',
+        options?.autopilotRules,
+      ),
+    ),
+  )
+  app.post('/autopilot/rules/:id/answer', autopilotProposal, zv('json', ruleAnswer), async (c) =>
+    c.json(
+      await answerAutopilotRule(
+        scope(c),
+        c.req.valid('param').id,
+        c.req.valid('json'),
+        options?.autopilotRules,
       ),
     ),
   )
