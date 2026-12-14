@@ -199,13 +199,13 @@ private struct ArtifactWebView: UIViewRepresentable {
 
         func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 
-        /// Only the page's own load and its in-page anchors; a tapped link goes to the browser, anything else is dropped.
+        /// Only the page's own load, its anchors and its frames' documents; a tapped link goes to the browser, anything else is dropped.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             guard let url = action.request.url else { return .cancel }
-            if url.scheme == "about", action.targetFrame?.isMainFrame == true,
-               action.navigationType == .other || url.fragment != nil { return .allow }
-            if action.navigationType == .linkActivated,
-               let link = ArtifactPage.linkToOpen(url.absoluteString, tapped: gate.take()) { open(link) }
+            let mainFrame = action.targetFrame?.isMainFrame == true
+            if ArtifactPage.allows(url: url, mainFrame: mainFrame, other: action.navigationType == .other) { return .allow }
+            // A tapped link in the sandboxed page navigates the top window; that is the one way out.
+            if mainFrame, let link = ArtifactPage.linkToOpen(url.absoluteString, tapped: gate.take()) { open(link) }
             return .cancel
         }
 

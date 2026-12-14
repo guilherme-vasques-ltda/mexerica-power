@@ -28,7 +28,9 @@ struct VisualizeBlock<Fallback: View>: View {
     @State private var failed = false
 
     var body: some View {
-        if failed {
+        // Before iOS 26 there are no Trusted Types, and a `javascript:` frame the page writes would run
+        // before the user script that takes WebRTC away: show the code instead.
+        if failed || !Visualize.framesAreHeld {
             fallback()
         } else {
             VisualizeWebView(html: html, dark: colorScheme == .dark, height: $height, failed: $failed,
@@ -56,6 +58,9 @@ private struct VisualizeWebView: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         configuration.allowsInlineMediaPlayback = true
         configuration.userContentController.add(WeakHandler(context.coordinator), name: "nuphos")
+        // Frames the page creates get a fresh window; take WebRTC from them before their script runs.
+        configuration.userContentController.addUserScript(
+            WKUserScript(source: Visualize.noWebRTC, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.isOpaque = false
         view.backgroundColor = .clear
