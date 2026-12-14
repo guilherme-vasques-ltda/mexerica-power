@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -283,6 +284,8 @@ test('the stream forwards approval prompts and returns one result', async () => 
     gate: () => true,
     config: () => fakeServer(),
     host: () => fake,
+    // The relay is under test here; Mexerica's guard has its own tests (cua-policy.test.ts).
+    policy: async () => ({ allow: true }),
   })
   const sent: Record<string, unknown>[] = []
 
@@ -336,6 +339,8 @@ test('without the Codex App a tool call runs on the bundled Cua Driver', async (
     gate: () => true,
     config: () => null,
     driver: () => ({ command: process.execPath, args: [path.join(dir, 'driver.cjs')], env: {} }),
+    // The relay is under test here; Mexerica's guard has its own tests (cua-policy.test.ts).
+    policy: async () => ({ allow: true }),
     host: (_key, session, config) => {
       driver = new CuaHost(session, config, () => {})
 

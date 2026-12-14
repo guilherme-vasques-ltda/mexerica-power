@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError } from '@/lib/observability'
+
+import { assertAgentMayFire } from '@/mexerica/trigger-guard'
 
 import { assertTriggerAccess } from '../trigger-access'
 import { executeTrigger } from '../trigger-executor'
@@ -22,6 +25,7 @@ export async function testFireTrigger(
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'manage')
+  assertAgentMayFire(actor)
 
   // A Composio Trigger's test carries only its event name, as no real id exists to read.
   const payload =
