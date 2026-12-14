@@ -346,6 +346,9 @@ describe('shell commands, sub-agents and the whole span since the owner spoke', 
       'yarn --frozen-lockfile',
       'go mod download',
       'docker compose pull',
+      'yarn dlx create-thing',
+      'pnpm dlx tool',
+      'bun x tool',
     ])
       expect([command, commandReadsOutside(command)]).toEqual([command, true])
     for (const command of ['bun test', 'git status', 'git diff HEAD', 'npm test', 'ls -la src'])

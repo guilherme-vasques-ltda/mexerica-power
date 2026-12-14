@@ -22,7 +22,18 @@ const PACKAGE_MANAGERS = new Set([
   ...['npm', 'pnpm', 'yarn', 'bun', 'pip', 'pip3', 'uv', 'poetry', 'cargo', 'go', 'gem'],
   ...['brew', 'apt', 'apt-get', 'dnf', 'yum', 'apk', 'composer'],
 ])
-const PACKAGE_VERBS = new Set(['install', 'i', 'ci', 'add', 'update', 'upgrade', 'get', 'sync'])
+const PACKAGE_VERBS = new Set([
+  'install',
+  'i',
+  'ci',
+  'add',
+  'update',
+  'upgrade',
+  'get',
+  'sync',
+  'dlx',
+  'x',
+])
 const GO_MOD_REMOTE = new Set(['download', 'tidy', 'vendor'])
 const DOCKER_REMOTE = new Set(['pull', 'run'])
 
