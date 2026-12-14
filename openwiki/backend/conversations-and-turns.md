@@ -135,8 +135,10 @@ team-wide `reply`. A Bot is its owner's alone: nobody else is invited to it.
 
 Message authorship is distinct from a verified owner request. Only the
 conversation owner's own typed send from a signed-in app qualifies. A voice,
-MCP or CLI message cannot substitute for it. Joining queued work removes
-that status. A queued message can steer a running turn only with server-side
+MCP or CLI message cannot substitute for it. The verified typed request
+runs without absorbing waiting messages. They run separately afterward,
+once and in queue order, without inheriting the owner's authorization.
+A queued message can steer a running turn only with server-side
 proof of an authenticated app send. A later standalone typed request can
 establish owner intent again.
 
@@ -184,8 +186,8 @@ helper used by chat bridges: transcript messages never overtake queued ones, and
 if the turn ended between a failed claim and the enqueue, it reclaims the
 session and carries the queued messages into a new turn.
 
-Queued messages are delivered to a running turn as a **steer** where the runtime
-supports it, or start the next turn when the current one releases.
+Eligible app messages may **steer** a running turn where supported.
+A waiting voice request stays queued until the typed turn releases.
 
 ## Runs and streaming
 

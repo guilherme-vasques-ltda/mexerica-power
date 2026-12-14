@@ -26,8 +26,8 @@
       "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "pageVersion": "sha256:dd2177ef27678787853905f3f2995b24377f34487c3924d0ae4a081f1abc1634",
-      "gitHead": "673dc78262b5d6a1c2a5cce1f10e12321a61623c"
+      "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
+      "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "pageVersion": "sha256:a1e6b9995429e6b6bb4c0e38b11117f3101f18d5985bdfb018422944eed50aca",
@@ -39,7 +39,7 @@
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "pageVersion": "sha256:4fd20e07797b91f650d8bc8871a4a56e8c4810c1f4379aefd506e3571f2e8b69",
-      "gitHead": "673dc78262b5d6a1c2a5cce1f10e12321a61623c"
+      "gitHead": "619d30e3798f5e465980b5daa175422b0b08521e"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
