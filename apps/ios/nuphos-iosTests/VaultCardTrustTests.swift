@@ -18,18 +18,26 @@ enum VaultCardTrustTests {
         let target = try #require(MexericaVaultCard.target(name: "TOKEN", devices: [computer], items: [], runtimeId: "local_u1_dev1"))
 
         // Not confirmed here, or this iPhone not in the Vault: nothing is sealed, and the computer waits for it.
-        #expect(try MexericaVaultCardVault.confirmed(target, me: me, trust: trust, name: "TOKEN") == nil)
+        // Reading the card queues nothing (N9); a save does.
+        #expect(try MexericaVaultCardVault.confirmed(target, me: me, trust: trust, name: "TOKEN", queue: false) == nil)
+        #expect(trust.takeWaiting("box").isEmpty)
+        #expect(try MexericaVaultCardVault.confirmed(target, me: me, trust: trust, name: "TOKEN", queue: true) == nil)
         #expect(trust.takeWaiting("box") == ["item:TOKEN"])
-        trust.trust(VaultTrust.print(of: computer.publicKey))
-        #expect(try MexericaVaultCardVault.confirmed(target, me: nil, trust: trust, name: "TOKEN") == nil)
+        trust.trust(VaultTrust.print(of: computer.publicKey), deviceId: "box")
+        #expect(try MexericaVaultCardVault.confirmed(target, me: nil, trust: trust, name: "TOKEN", queue: true) == nil)
 
         // The server swaps the computer's key: the comparison made here no longer matches.
         let swapped = device("box", Curve25519.KeyAgreement.PrivateKey(), computer: .init(userId: "u1", deviceId: "dev1"))
         let swappedTarget = try #require(MexericaVaultCard.target(name: "TOKEN", devices: [swapped], items: [], runtimeId: "local_u1_dev1"))
-        #expect(try MexericaVaultCardVault.confirmed(swappedTarget, me: me, trust: trust, name: "TOKEN") == nil)
+        #expect(try MexericaVaultCardVault.confirmed(swappedTarget, me: me, trust: trust, name: "TOKEN", queue: true) == nil)
+        // The same computer key under another id is not the computer compared here.
+        let again = MexericaVaultCard.Device(id: "box-again", name: "box", publicKey: computer.publicKey, state: "enrolled",
+                                             computerLink: .init(userId: "u1", deviceId: "dev1"))
+        let againTarget = try #require(MexericaVaultCard.target(name: "TOKEN", devices: [again], items: [], runtimeId: "local_u1_dev1"))
+        #expect(try MexericaVaultCardVault.confirmed(againTarget, me: me, trust: trust, name: "TOKEN", queue: true) == nil)
 
         // The confirmed computer gets it.
-        #expect(try MexericaVaultCardVault.confirmed(target, me: me, trust: trust, name: "TOKEN")?.devices.map(\.id) == ["box"])
+        #expect(try MexericaVaultCardVault.confirmed(target, me: me, trust: trust, name: "TOKEN", queue: true)?.devices.map(\.id) == ["box"])
         print("Vault card trust passed")
     }
 }

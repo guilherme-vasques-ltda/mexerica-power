@@ -247,6 +247,9 @@ pub async fn devices(ctx: &Ctx) -> Result<()> {
         return Ok(());
     }
     let local = load_device(&ctx.me_id)?;
+    if let Some(own) = &local {
+        vault_trust::forget_absent(&ctx.me_id, &devices, &own.id)?;
+    }
     let mine = local.as_ref().map(|d| d.id.clone());
     if devices.is_empty() {
         println!("No devices: run `mexerica vault enroll`.");
@@ -312,7 +315,7 @@ pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
     }
     if !ctx.json {
         println!("Removed {} from your vault.", clean(wanted));
-        println!("Remove it on your other devices too: each one stops trusting it only when it is removed there.");
+        println!("Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.");
     }
     Ok(())
 }
@@ -350,6 +353,7 @@ pub async fn set(ctx: &Ctx, name: &str) -> Result<()> {
     let devices = ctx.api.vault_devices().await?;
     let listed = ctx.api.vault_items().await?;
     let existing = listed.iter().find(|i| i["name"].as_str() == Some(name));
+    vault_trust::forget_absent(&ctx.me_id, &devices, &device.id)?;
     let trusted = vault_trust::trusted(&ctx.me_id)?;
     let (to, left) = vault_trust::split(recipients(&devices, existing, &device.id), &device, &trusted)?;
     let mut keys = Vec::new();

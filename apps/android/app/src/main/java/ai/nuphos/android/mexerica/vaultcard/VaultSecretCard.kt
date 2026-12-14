@@ -105,12 +105,12 @@ internal fun VaultSecretCard(part: ChatPart.Tool, reply: String?, session: ChatS
     fun message(e: Exception) = e.message ?: resources.getString(R.string.composer_unknown_error)
     val context = LocalContext.current
     val userId = LocalAuthSession.current.user?.id
-    suspend fun readView(token: String): VaultView.Ready {
+    suspend fun readView(token: String, queue: Boolean = false): VaultView.Ready {
         val raw = VaultSecretModel.target(PrivateRoomApi(token).vaultDevices(), VaultApi(token).items(), name, session.runtimeId)
             ?: return VaultView.Ready(null)
         val me = userId?.let { VaultKeys(context, it).device() }
         val trust = VaultTrust(PrefsTrustStore(context, userId ?: ""))
-        val usable = VaultSecretModel.confirmed(raw, me, trust, name)
+        val usable = VaultSecretModel.confirmed(raw, me, trust, name, queue)
         return VaultView.Ready(usable, if (usable == null) raw.devices.first().name else null)
     }
 
@@ -142,7 +142,7 @@ internal fun VaultSecretCard(part: ChatPart.Tool, reply: String?, session: ChatS
         scope.launch {
             try {
                 // Read again at save time, as Desktop does: the item may have changed since the card opened.
-                val read = readView(token).also { view = it }
+                val read = readView(token, queue = true).also { view = it }
                 val fresh = read.target ?: throw IllegalStateException(
                     read.unconfirmed?.let { resources.getString(R.string.mexerica_vault_card_confirm_first, it) }
                         ?: resources.getString(R.string.mexerica_vault_card_no_target))

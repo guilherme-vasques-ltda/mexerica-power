@@ -5,7 +5,7 @@ import { beforeEach, mock, test } from 'node:test'
 import { generateDeviceKey } from '../../vault/crypto.ts'
 
 import { openPart, sealPart, unwrapEntryKey, wrapEntryKey } from './seal.ts'
-import { printOf, splitByTrust } from '../vault-trust.ts'
+import { pairOf, splitByTrust } from '../vault-trust.ts'
 
 type Key = { deviceId: string; wrapped: string }
 type Stored = {
@@ -122,7 +122,7 @@ const bank = {
 }
 
 beforeEach(() => {
-  trust.prints = new Set([laptop, phone].map((d) => printOf(d.publicKey.toString('base64'))))
+  trust.prints = new Set([laptop, phone].map((d) => pairOf(remote(d))))
   trust.waiting = []
   server.entries.clear()
   server.calls = []
@@ -456,4 +456,18 @@ test('a list that gives this device a key it does not hold is refused', async ()
 
   await assert.rejects(client.save(bank), /key it does not hold/)
   assert.equal(server.entries.size, 0)
+})
+
+test('a compared key listed under another id gets no new entry key', async () => {
+  const client = createEntryClient({
+    ...clientDeps(),
+    devices: async () => [remote(laptop), { ...remote(phone), id: 'phone-again' }],
+  })
+  const saved = await client.save(bank, { deviceIds: ['phone-again'] })
+
+  assert.deepEqual(
+    server.entries.get(saved.id)!.keys.map((key) => key.deviceId),
+    [laptop.id],
+  )
+  assert.deepEqual(trust.waiting, [`phone-again entry:${saved.id}`])
 })
