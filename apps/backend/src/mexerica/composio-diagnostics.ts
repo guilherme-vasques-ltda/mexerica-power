@@ -7,7 +7,25 @@ import { upstreamStatusOf } from './composio-personal-key'
 import { connectorDiagnostic } from './connector-diagnostics'
 
 import type { ComposioConnection, Request } from './composio-connections'
+import type { ConnectionDenial } from './connection-policy'
 import type { ConnectorFailureDiagnostic } from './connector-diagnostics'
+
+const knownPolicyReasons = {
+  not_granted: true,
+  empty_selection: true,
+  unclassified: true,
+  effect_not_allowed: true,
+  unverifiable: true,
+} satisfies Record<ConnectionDenial, true>
+
+function policyReason(error: unknown) {
+  if (!(error instanceof AppError) || error.code !== 'connection_policy_denied') return undefined
+  const reason = (error.details as { reason?: unknown } | undefined)?.reason
+
+  return typeof reason === 'string' && Object.hasOwn(knownPolicyReasons, reason)
+    ? reason
+    : undefined
+}
 
 export const canProbeCatalog = (row: ComposioConnection) =>
   !row.migratedFrom &&
@@ -66,12 +84,17 @@ export function diagnosedCatalogError(
     ),
     ...(http ? { httpStatus: http } : {}),
   }
+  const reason = policyReason(error)
 
   return new AppError(
     error instanceof AppError ? error.status : 502,
     code ?? 'composio_request_failed',
     mapped.userMessage,
-    { ...(http ? { upstreamStatus: http } : {}), connectorDiagnostic: mapped },
+    {
+      ...(http ? { upstreamStatus: http } : {}),
+      ...(reason ? { reason } : {}),
+      connectorDiagnostic: mapped,
+    },
   )
 }
 

@@ -3,7 +3,11 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 
-import { catalogDiagnostic, probeCatalogAccount } from './composio-diagnostics'
+import {
+  catalogDiagnostic,
+  diagnosedCatalogError,
+  probeCatalogAccount,
+} from './composio-diagnostics'
 
 import type { ComposioConnection, Request } from './composio-connections'
 
@@ -59,4 +63,29 @@ test('a shared failure names the app and category without handing out its id or 
     retryable: false,
   })
   expect(diagnostic).not.toHaveProperty('connectionId')
+})
+
+test('keeps the safe policy reason alongside the diagnosis, without copying arbitrary details', () => {
+  for (const reason of ['effect_not_allowed', 'unclassified']) {
+    const raw = new AppError(403, 'connection_policy_denied', 'fixture-private', {
+      reason,
+      payload: 'fixture-private',
+    })
+    const displayed = diagnosedCatalogError(raw, row, 'pt-BR')
+
+    expect(displayed).toMatchObject({
+      status: 403,
+      code: raw.code,
+      details: { reason, connectorDiagnostic: { category: 'policy_refusal', retryable: false } },
+    })
+    expect(JSON.stringify(displayed)).not.toContain('fixture-private')
+  }
+  expect(
+    diagnosedCatalogError(
+      new AppError(403, 'connection_policy_denied', 'fixture-private', {
+        reason: 'fixture-private',
+      }),
+      row,
+    ),
+  ).not.toHaveProperty('details.reason')
 })
