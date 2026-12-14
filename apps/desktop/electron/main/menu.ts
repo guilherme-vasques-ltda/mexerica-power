@@ -1,6 +1,7 @@
 import { app, BrowserWindow, Menu } from 'electron'
 
 import { t } from './i18n.ts'
+import { pilotMenu } from './mexerica/engine/mac-pilot-menu.ts'
 import { createWindow, dispatchAppShortcut } from './windows'
 import { zoom } from './zoom'
 
@@ -39,6 +40,7 @@ export function installApplicationMenu() {
             label: app.name,
             submenu: [
               { role: 'about' as const, label: t('About {app}', { app: app.name }) },
+              ...pilotMenu(),
               {
                 label: t('Check for Updates…'),
                 click: () => dispatchAppShortcut('open-updates'),

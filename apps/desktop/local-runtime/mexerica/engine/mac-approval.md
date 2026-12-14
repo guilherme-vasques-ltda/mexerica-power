@@ -2,7 +2,7 @@
 
 # Confirmação nativa no macOS
 
-O addon não está ligado ao aplicativo. Ele pertence ao processo principal do
+O addon pertence ao processo principal da versão de teste do
 Desktop, não ao renderer, preload ou runtime do agente. A integração deve carregar
 apenas a cópia empacotada do `.node`, sem expor a chamada a IPC, API local, links
 ou entrada do agente. A assinatura do aplicativo e as travas do Electron contra
@@ -32,12 +32,16 @@ O Keychain de proteção de dados armazena a chave privada no Secure Enclave com
 `privateKeyUsage` e `biometryCurrentSet OR devicePasscode`. O addon não usa
 `deviceOwnerAuthentication`, não aceita uma chave de fora, não exporta a privada e
 não usa chave de software. A consulta e a criação usam apenas o grupo de acesso
-`<TeamID>.computer.mexerica.desktop`, obtido da identidade assinada do processo,
-e falham se ele não estiver autorizado. A identidade `computer.mexerica.desktop`
+`<TeamID>.computer.mexerica.desktop.pilot`, obtido da identidade assinada do processo,
+e falham se ele não estiver autorizado. A identidade `computer.mexerica.desktop.pilot`
 precisa de assinatura Apple válida e autorização para esse grupo (por meio do
 identificador do app ou de um perfil e entitlement aprovados, conforme o
 empacotamento). Não compartilhe o grupo com outro executável. Não use assinatura
-ad hoc como prova de integração.
+ad hoc como prova de integração. O app registra só o resumo SHA-256 da chave
+pública nas preferências do piloto. Se uma chave conhecida desaparecer ou
+mudar, a operação falha e o app avisa a pessoa, sem gerar outra em silêncio.
+`remove()` exige a mesma identidade assinada e o mesmo item; somente o menu
+do piloto pode solicitá-la, após confirmação do sistema.
 
 O host deve prender a confirmação ao pedido, à conta e ao prazo, chamar `cancel()`
 ao expirar, trocar de conta ou fechar o cartão e descartar qualquer resultado

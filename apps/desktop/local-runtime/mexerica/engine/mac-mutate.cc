@@ -13,6 +13,8 @@ struct Image {
 };
 
 constexpr size_t limit = 32768;
+constexpr auto refused_code = "WORKSPACE_MUTATION_REFUSED";
+constexpr auto unknown_code = "WORKSPACE_MUTATION_OUTCOME_UNKNOWN";
 
 std::string contents(int fd, const struct stat& before) {
   check(regular(before) && !(before.st_mode & 07000) && before.st_size >= 0 &&
@@ -120,28 +122,45 @@ void save(const Chain& chain, const std::string& name, const std::optional<File>
   chain.verifyParent();
   if (prior) check(matches(parent, name, *prior, false));
 #ifdef MAC_MUTATION_RACE
-  if (name == "race") {
+  if (name == "race" || name == "race-fail-sync.txt" || name == "race-fail-cleanup-sync.txt") {
     move(dir, name, "saved", false);
     move(dir, "replacement", name, false);
   }
+  unsigned syncs = 0;
 #endif
+  const auto sync = [&] {
+#ifdef MAC_MUTATION_RACE
+    ++syncs;
+    check(name != "fail-sync.txt" && name != "race-fail-sync.txt" &&
+          !(syncs == 2 && (name == "fail-cleanup-sync.txt" || name == "race-fail-cleanup-sync.txt")));
+#endif
+    int status;
+    do {
+      status = fsync(dir);
+    } while (status != 0 && errno == EINTR);
+    check(status == 0);
+  };
   if (next) move(dir, temp, name, prior.has_value());
   else move(dir, name, temp, false);
+#ifdef MAC_MUTATION_RACE
+  if (name == "exit-after-dispatch.txt") std::_Exit(1);
+#endif
   try {
     chain.verifyParent();
-    if (staged && !matches(parent, name, *staged, true)) throw Unknown{};
-    if (prior && !matches(parent, temp, *prior, true)) {
-      if (staged) move(dir, temp, name, true);
-      else move(dir, temp, name, false);
-      if (staged && matches(parent, temp, *staged, true))
-        check(unlinkat(dir, temp.c_str(), 0) == 0);
-      throw Refused{};
+    if (staged) check(matches(parent, name, *staged, true));
+    const bool rollback = prior && !matches(parent, temp, *prior, true);
+    if (rollback) move(dir, temp, name, staged.has_value());
+    sync();
+    if (prior && (!rollback || staged)) {
+      if (rollback) check(matches(parent, temp, *staged, true));
+      check(unlinkat(dir, temp.c_str(), 0) == 0);
+      sync();
     }
-    if (prior && unlinkat(dir, temp.c_str(), 0) != 0) throw Unknown{};
+    if (!rollback) return;
   } catch (const Refused&) {
-    if (staged && matches(parent, name, *staged, true)) throw Unknown{};
-    throw;
+    throw Unknown{};
   }
+  throw Refused{};
 }
 
 template <bool apply>
@@ -164,8 +183,8 @@ napi_value invoke(napi_env env, napi_callback_info info) {
       const auto before = argument(env, args[2]), after = argument(env, args[3]);
       check((before || after) && before.has_value() == prior.has_value());
       if (prior) check(before->mode == prior->image.mode && before->text == prior->image.text);
-      save(chain, name, prior, after);
       js(napi_get_undefined(env, &result));
+      save(chain, name, prior, after);
     } else if (prior) {
       napi_value text, mode;
       js(napi_create_object(env, &result));
@@ -176,9 +195,9 @@ napi_value invoke(napi_env env, napi_callback_info info) {
     } else js(napi_get_null(env, &result));
     return result;
   } catch (const Refused&) {
-    napi_throw_error(env, nullptr, "WORKSPACE_MUTATION_REFUSED");
+    napi_throw_error(env, refused_code, refused_code);
   } catch (...) {
-    napi_throw_error(env, nullptr, "WORKSPACE_MUTATION_OUTCOME_UNKNOWN");
+    napi_throw_error(env, unknown_code, unknown_code);
   }
   return nullptr;
 }

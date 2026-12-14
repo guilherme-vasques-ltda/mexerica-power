@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <Security/Security.h>
+#import <CommonCrypto/CommonDigest.h>
 
 #include <atomic>
 #include <memory>
@@ -19,14 +20,17 @@ struct Pending {
   LAContext* context = nil;
   NSData* signature = nil;
   std::atomic_bool cancelled{false};
+  bool changed = false;
 };
 
 NSData* publicKeyBytes;
 NSString* accessGroup;
 Pending* pending;
+NSString* const fingerprint = @"MexericaPilotApprovalFingerprintV1";
+bool changedIdentity = false;
 
 NSData* KeyTag() {
-  return [@"computer.mexerica.desktop.engine.approval.v1" dataUsingEncoding:NSUTF8StringEncoding];
+  return [@"computer.mexerica.desktop.pilot.engine.approval.v1" dataUsingEncoding:NSUTF8StringEncoding];
 }
 
 NSString* SignedAppAccessGroup() {
@@ -34,7 +38,7 @@ NSString* SignedAppAccessGroup() {
   if (SecCodeCopySelf(kSecCSDefaultFlags, &code) != errSecSuccess) return nil;
   SecRequirementRef requirement = nullptr;
   const OSStatus status = SecRequirementCreateWithString(
-      CFSTR("anchor apple generic and identifier \"computer.mexerica.desktop\""),
+      CFSTR("anchor apple generic and identifier \"computer.mexerica.desktop.pilot\""),
       kSecCSDefaultFlags, &requirement);
   const bool valid = status == errSecSuccess &&
                      SecCodeCheckValidity(code, kSecCSDefaultFlags, requirement) == errSecSuccess;
@@ -51,7 +55,7 @@ NSString* SignedAppAccessGroup() {
   if (infoStatus != errSecSuccess) return nil;
   NSString* team = signing[(__bridge id)kSecCodeInfoTeamIdentifier];
   if (![team isKindOfClass:[NSString class]] || team.length == 0) return nil;
-  return [team stringByAppendingString:@".computer.mexerica.desktop"];
+  return [team stringByAppendingString:@".computer.mexerica.desktop.pilot"];
 }
 
 OSStatus FindKey(NSString* group, LAContext* context, SecKeyRef* key) {
@@ -121,8 +125,11 @@ NSData* LoadPublicKey() {
   if (!context) return nil;
   context.interactionNotAllowed = YES;
   SecKeyRef key = nullptr;
+  NSUserDefaults* defaults = NSUserDefaults.standardUserDefaults;
+  NSData* known = [defaults dataForKey:fingerprint];
   OSStatus status = FindKey(group, context, &key);
-  if (status == errSecItemNotFound && CreateKey(group, context)) {
+  if (status == errSecItemNotFound && known) changedIdentity = true;
+  if (status == errSecItemNotFound && !known && CreateKey(group, context)) {
     status = FindKey(group, context, &key);
   }
   NSData* bytes = nil;
@@ -131,7 +138,17 @@ NSData* LoadPublicKey() {
     CFRelease(key);
   }
   [context invalidate];
-  if (bytes) accessGroup = group;
+  if (bytes) {
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(bytes.bytes, static_cast<CC_LONG>(bytes.length), digest);
+    NSData* actual = [NSData dataWithBytes:digest length:sizeof(digest)];
+    if (known && ![known isEqualToData:actual]) {
+      changedIdentity = true;
+      return nil;
+    }
+    if (!known) [defaults setObject:actual forKey:fingerprint];
+    accessGroup = group;
+  }
   return bytes;
 }
 
@@ -148,7 +165,8 @@ napi_value PublicKey(napi_env env, napi_callback_info info) {
   }
   if (!publicKeyBytes) publicKeyBytes = LoadPublicKey();
   if (!publicKeyBytes) {
-    napi_throw_error(env, "ERR_MAC_APPROVAL_UNAVAILABLE", "Mac approval key unavailable");
+    napi_throw_error(env, changedIdentity ? "ERR_MAC_APPROVAL_CHANGED" : "ERR_MAC_APPROVAL_UNAVAILABLE",
+                     "Mac approval key unavailable");
     return nullptr;
   }
   napi_value result;
@@ -178,8 +196,13 @@ void Execute(napi_env, void* data) {
     auto* request = static_cast<Pending*>(data);
     if (request->cancelled) return;
     SecKeyRef key = nullptr;
-    if (FindKey(request->group, request->context, &key) != errSecSuccess) return;
-    if (!request->cancelled && [request->expectedKey isEqualToData:ExportPublicKey(key)]) {
+    const auto status = FindKey(request->group, request->context, &key);
+    if (status != errSecSuccess) {
+      request->changed = status == errSecItemNotFound;
+      return;
+    }
+    request->changed = ![request->expectedKey isEqualToData:ExportPublicKey(key)];
+    if (!request->cancelled && !request->changed) {
       NSData* digest = [NSData dataWithBytes:request->input.digest.data()
                                       length:request->input.digest.size()];
       request->signature = CFBridgingRelease(SecKeyCreateSignature(
@@ -200,6 +223,8 @@ void Complete(napi_env env, napi_status status, void* data) {
     napi_resolve_deferred(env, request->deferred, result);
   } else if (request->cancelled) {
     Reject(env, request->deferred, "ERR_MAC_APPROVAL_CANCELLED", "Mac approval cancelled");
+  } else if (request->changed) {
+    Reject(env, request->deferred, "ERR_MAC_APPROVAL_CHANGED", "Mac approval key changed");
   } else {
     Reject(env, request->deferred, "ERR_MAC_APPROVAL_REFUSED", "Mac approval refused");
   }
@@ -270,6 +295,41 @@ napi_value Cancel(napi_env env, napi_callback_info info) {
   return result;
 }
 
+napi_value Remove(napi_env env, napi_callback_info info) {
+  if (!HasNoArgs(env, info) || pending || !publicKeyBytes || !accessGroup ||
+      ![SignedAppAccessGroup() isEqualToString:accessGroup]) {
+    napi_throw_error(env, "ERR_MAC_APPROVAL_UNAVAILABLE", "Mac approval key unavailable");
+    return nullptr;
+  }
+  LAContext* context = [[LAContext alloc] init];
+  context.interactionNotAllowed = YES;
+  SecKeyRef key = nullptr;
+  bool removed = false;
+  if (context && FindKey(accessGroup, context, &key) == errSecSuccess) {
+    if ([publicKeyBytes isEqualToData:ExportPublicKey(key)]) {
+      NSDictionary* query = @{
+        (__bridge id)kSecClass : (__bridge id)kSecClassKey,
+        (__bridge id)kSecValueRef : (__bridge id)key,
+        (__bridge id)kSecAttrAccessGroup : accessGroup,
+        (__bridge id)kSecAttrApplicationTag : KeyTag(),
+        (__bridge id)kSecUseDataProtectionKeychain : @YES,
+        (__bridge id)kSecUseAuthenticationContext : context,
+      };
+      removed = SecItemDelete((__bridge CFDictionaryRef)query) == errSecSuccess;
+    }
+    CFRelease(key);
+  }
+  [context invalidate];
+  if (removed) {
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:fingerprint];
+    publicKeyBytes = nil;
+    accessGroup = nil;
+  }
+  napi_value result;
+  if (napi_get_boolean(env, removed, &result) != napi_ok) return nullptr;
+  return result;
+}
+
 napi_value Init(napi_env env, napi_value exports) {
   if (!NSThread.isMainThread) {
     napi_throw_error(env, "ERR_MAC_APPROVAL_UNAVAILABLE", "Mac approval needs the main thread");
@@ -279,8 +339,9 @@ napi_value Init(napi_env env, napi_value exports) {
       {"publicKey", nullptr, PublicKey, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"sign", nullptr, Sign, nullptr, nullptr, nullptr, napi_default, nullptr},
       {"cancel", nullptr, Cancel, nullptr, nullptr, nullptr, napi_default, nullptr},
+      {"remove", nullptr, Remove, nullptr, nullptr, nullptr, napi_default, nullptr},
   };
-  if (napi_define_properties(env, exports, 3, methods) != napi_ok) return nullptr;
+  if (napi_define_properties(env, exports, 4, methods) != napi_ok) return nullptr;
   return exports;
 }
 

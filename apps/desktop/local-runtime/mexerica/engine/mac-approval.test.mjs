@@ -87,7 +87,8 @@ test(
   { skip: offMac },
   async () => {
     assert.ok(addon, 'set MAC_APPROVAL_ADDON to the compiled .node and run with standalone Node')
-    const { publicKey, sign, cancel } = require(resolve(addon))
+    const { publicKey, sign, cancel, remove } = require(resolve(addon))
+    assert.throws(() => remove(), { code: 'ERR_MAC_APPROVAL_UNAVAILABLE' })
     for (const args of [...invalid, [goodDigest, '\u00a0 '], [goodDigest, 'a\u2028b']]) {
       const result = sign(...args)
       assert.ok(result instanceof Promise)

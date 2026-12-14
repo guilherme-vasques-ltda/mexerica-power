@@ -11,6 +11,10 @@ const raced = process.argv[3] && load(path.resolve(process.argv[3]))
 const old = { text: 'before\n', mode: 0o640 }
 const next = { text: 'after\n', mode: 0o750 }
 const refused = { message: 'WORKSPACE_MUTATION_REFUSED' }
+const unknown = {
+  code: 'WORKSPACE_MUTATION_OUTCOME_UNKNOWN',
+  message: 'WORKSPACE_MUTATION_OUTCOME_UNKNOWN',
+}
 
 function project(t) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'mac-mutation-')))
@@ -88,4 +92,60 @@ for (const operation of ['edit', 'undo']) {
       },
     )
   }
+}
+
+for (const operation of ['create', 'edit', 'remove', 'rollback-edit', 'rollback-remove']) {
+  test(
+    `reports an uncertain ${operation} when the directory cannot be synced`,
+    { skip: !raced },
+    (t) => {
+      const root = project(t)
+      const rollback = operation.startsWith('rollback-')
+      const name = rollback ? 'race-fail-sync.txt' : 'fail-sync.txt'
+      const before = operation === 'create' ? null : old
+      const after = operation.endsWith('remove') ? null : next
+
+      if (before) native.apply(root, name, null, before)
+      if (rollback) fs.writeFileSync(path.join(root, 'replacement'), 'other')
+      assert.throws(() => raced.apply(root, name, before, after), unknown)
+      const entries = fs.readdirSync(root)
+      const staged = entries.find((entry) => entry.startsWith('.workspace-mutation-'))
+
+      if (rollback || after) {
+        assert.equal(
+          fs.readFileSync(path.join(root, name), 'utf8'),
+          rollback ? 'other' : after.text,
+        )
+      } else assert.ok(!entries.includes(name))
+      const retained = rollback ? after : before
+
+      if (retained) {
+        assert.ok(staged)
+        assert.equal(fs.readFileSync(path.join(root, staged), 'utf8'), retained.text)
+      } else assert.equal(staged, undefined)
+      if (rollback) assert.equal(fs.readFileSync(path.join(root, 'saved'), 'utf8'), old.text)
+    },
+  )
+}
+
+for (const rollback of [false, true]) {
+  test(
+    `reports uncertainty if syncing after ${rollback ? 'rollback ' : ''}unlink fails`,
+    {
+      skip: !raced,
+    },
+    (t) => {
+      const root = project(t)
+      const name = rollback ? 'race-fail-cleanup-sync.txt' : 'fail-cleanup-sync.txt'
+
+      native.apply(root, name, null, old)
+      if (rollback) fs.writeFileSync(path.join(root, 'replacement'), 'other')
+      assert.throws(() => raced.apply(root, name, old, next), unknown)
+      assert.deepEqual(fs.readdirSync(root).sort(), rollback ? [name, 'saved'] : [name])
+      if (rollback) {
+        assert.equal(fs.readFileSync(path.join(root, name), 'utf8'), 'other')
+        assert.deepEqual(native.inspect(root, 'saved'), old)
+      } else assert.deepEqual(native.inspect(root, name), next)
+    },
+  )
 }

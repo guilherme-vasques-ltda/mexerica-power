@@ -36,8 +36,14 @@ process.once('message', ({ root, relative, change }) => {
     } else {
       response = { ok: true, value: addon.exports.inspect(root, relative) }
     }
-  } catch {
-    response = { ok: false }
+  } catch (error) {
+    response = {
+      ok: false,
+      code:
+        error?.code === 'WORKSPACE_MUTATION_REFUSED'
+          ? 'WORKSPACE_MUTATION_REFUSED'
+          : 'WORKSPACE_MUTATION_OUTCOME_UNKNOWN',
+    }
   }
   process.send(response, () => process.disconnect())
 })
