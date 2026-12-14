@@ -4,8 +4,10 @@ import { constants } from 'node:fs'
 import { lstat, open } from 'node:fs/promises'
 import path from 'node:path'
 
+import { macMutation } from './mac-workspace-mutation.ts'
 import { mutationPackage } from './workspace-mutation-package.ts'
 import { scopeParts, withWorkspaceScope } from './workspace-read-scope.ts'
+import { nativePins } from './workspace-test-build.ts'
 
 import type { FileHandle } from 'node:fs/promises'
 
@@ -248,6 +250,9 @@ export function workspaceMutation(
   relative: string,
   signal: AbortSignal,
 ): Promise<Snapshot | null> {
+  if (process.platform === 'darwin' && nativePins)
+    return macMutation(directory, nativePins['mac-mutate.node'], { root, relative }, signal)
+
   return transaction(directory, root, relative, undefined, signal)
 }
 
@@ -260,6 +265,16 @@ export async function compareAndSwapWorkspace(
   signal: AbortSignal,
 ): Promise<void> {
   if (!snapshot(before) || !snapshot(after)) throw refused()
+  if (process.platform === 'darwin' && nativePins) {
+    await macMutation(
+      directory,
+      nativePins['mac-mutate.node'],
+      { root, relative, change: { before, after } },
+      signal,
+    )
+
+    return
+  }
   await transaction(
     directory,
     root,
