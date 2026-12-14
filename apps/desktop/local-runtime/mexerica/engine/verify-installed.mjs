@@ -27,9 +27,11 @@ export async function verifyInstalled({ resources, archives, editor = false }) {
 
   checkDesktopEngine(directory, 'linux')
   await verifiedWorkspace(path.join(directory, 'mexerica-workspace'))
-  const tests = ['search-prepare.test.mjs', 'workspace-session.test.mjs', ...(editor ? ['edit-session.test.mjs'] : [])].map((file) =>
-    fileURLToPath(new URL(file, import.meta.url)),
-  )
+  const tests = [
+    'search-prepare.test.mjs',
+    'workspace-session.test.mjs',
+    ...(editor ? ['edit-session.test.mjs'] : []),
+  ].map((file) => fileURLToPath(new URL(file, import.meta.url)))
   const report = execFileSync(
     '/usr/bin/unshare',
     [
@@ -77,7 +79,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [resources, archives, flag, ...extra] = process.argv.slice(2)
 
   try {
-    if (extra.length || (flag !== undefined && flag !== '--editor')) throw new Error('Invalid gate options')
+    if (extra.length || (flag !== undefined && flag !== '--editor'))
+      throw new Error('Invalid gate options')
     console.log(await verifyInstalled({ resources, archives, editor: flag === '--editor' }))
   } catch {
     console.error('Installed workspace verification failed')

@@ -54,7 +54,7 @@ function version(file: FileVersion | null) {
 }
 
 function difference(before: string, after: string) {
-  const lines = (text: string) => text ? text.split(/(?<=\n)/u) : []
+  const lines = (text: string) => (text ? text.split(/(?<=\n)/u) : [])
   const left = lines(before)
   const right = lines(after)
   let start = 0
@@ -153,10 +153,13 @@ export function workspaceEdits(host: EditHost) {
       if (final.decision !== decision.decision || final.hash !== decision.hash) return refuse()
       const stored = JSON.stringify({ path, before, after: next } satisfies Backup)
 
-      await host.backup.set(key, stored)
-      if ((await host.backup.get(key)) !== stored) return refuse()
+      const pending = 'pending:' + stored
+
+      await host.backup.set(key, pending)
+      if ((await host.backup.get(key)) !== pending) return refuse()
       check(scope)
       await host.apply(path, before, after)
+      await host.backup.set(key, stored)
 
       return { path, added, removed, alerts: decision.alerts, requestId: scope.requestId }
     })
@@ -167,7 +170,7 @@ export function workspaceEdits(host: EditHost) {
       if (scope.actor !== scope.owner || scope.turnOrigin !== 'owner') return refuse()
       const stored = await host.backup.get(key)
 
-      if (!stored || stored === 'consumed') return refuse()
+      if (!stored || stored === 'consumed' || stored.startsWith('pending:')) return refuse()
       const { path, before, after } = JSON.parse(stored) as Backup
 
       if (!isWorkspaceEditPathAllowed(path) || after?.kind !== 'file') return refuse()
@@ -176,6 +179,8 @@ export function workspaceEdits(host: EditHost) {
       const live = await host.read(path)
 
       if (!live || !isDeepStrictEqual(safe(path, live), after)) return refuse()
+      check(scope)
+      await host.backup.set(key, 'pending:' + stored)
       check(scope)
       await host.apply(path, live, before)
       await host.backup.set(key, 'consumed')

@@ -129,3 +129,19 @@ test('undo refuses a new version or another account and never follows a model-pr
   await assert.rejects(changes.undo(scope.requestId))
   assert.equal(files.get(request.path)?.text, 'mine')
 })
+
+test('an interrupted apply cannot authorize undo against a later matching file or repeat the request', async () => {
+  const { host, files, scope } = fixture()
+
+  host.apply = () => Promise.reject(new Error('interrupted'))
+  await assert.rejects(workspaceEdits(host).perform(request))
+  files.set(request.path, { text: 'new\n', mode: 0o640 })
+  let writes = 0
+
+  host.apply = async () => {
+    writes++
+  }
+  await assert.rejects(workspaceEdits(host).undo(scope.requestId))
+  await assert.rejects(workspaceEdits(host).perform(request))
+  assert.equal(writes, 0)
+})

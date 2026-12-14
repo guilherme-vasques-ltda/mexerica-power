@@ -62,7 +62,8 @@ export async function stageEditor(directory, platform, arch) {
 
   await prepareEditor(directory)
   await stageMutation(directory)
-  for (const file of [editPackage.file, editPackage.notices]) await chmod(path.join(directory, file), 0o444)
+  for (const file of [editPackage.file, editPackage.notices])
+    await chmod(path.join(directory, file), 0o444)
 }
 
 export async function packageWorkspace(resources, platform, arch, inputs, editor = false) {
