@@ -24,6 +24,7 @@ const { createRoot } = await import('react-dom/client')
 
 const calls: unknown[][] = []
 let failSends = 0
+let c2Waiting = false
 const captains: ChatCaptain[] = [
   { id: 'c1', name: 'Powers', face: '🍊', status: 'working', needsYou: true, ask: 'Can I merge?' },
   { id: 'c2', name: 'Docs', status: 'idle', needsYou: false },
@@ -58,7 +59,12 @@ mock.module('./captain-chat-client', () => ({
   readCaptainChat: async (_t: string, _c: string, id: string, at: Record<string, string> = {}) => {
     calls.push(['read', id, at])
 
-    return { messages: id === 'c1' ? lines : [], older: null, newer: null, partial: false }
+    return {
+      messages: id === 'c1' ? lines : id === 'c2' && c2Waiting ? [lines[0]!] : [],
+      older: null,
+      newer: null,
+      partial: false,
+    }
   },
   sendToCaptain: async (...args: unknown[]) => {
     calls.push(['send', ...args.slice(2)])
@@ -192,6 +198,28 @@ test('stopping the reply asks first; drafts stay with their captain', async () =
     })
     assert.equal(view.container.querySelector('textarea')?.value, 'For Powers')
   } finally {
+    await view.close()
+  }
+})
+
+test('stop shows while the captain works on the person’s last message, even before its status says so', async () => {
+  calls.length = 0
+  c2Waiting = true
+  const view = await open()
+
+  try {
+    const select = view.container.querySelector('select')!
+
+    select.value = 'c2'
+    await act(async () => {
+      select.dispatchEvent(new dom.Event('change', { bubbles: true }) as never)
+    })
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    assert.ok(view.button('Stop the reply'))
+  } finally {
+    c2Waiting = false
     await view.close()
   }
 })
