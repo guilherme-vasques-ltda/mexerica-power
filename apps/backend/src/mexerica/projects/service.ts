@@ -17,6 +17,8 @@ export type ProjectDeps = {
   /** The ids of the team's current members. */
   memberIds: (teamId: string) => Promise<string[]>
   now: () => Date
+  /** Drops the layouts of people who no longer see a changed project (MEP-625). */
+  keepAreaOfViewers?: (project: ProjectDoc) => Promise<void>
   /** Drops a deleted project's notebook (MEP-501). */
   removeNotes?: (teamId: string, projectId: string) => Promise<void>
 }
@@ -123,6 +125,7 @@ export async function updateProject(
 
   if (!saved)
     throw new AppError(409, 'project_changed', 'The project changed elsewhere; refresh and retry')
+  await deps.keepAreaOfViewers?.(saved)
 
   return saved
 }
