@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // The H.264 the Mac's screen host sends must say it never reorders frames.
 // Without that, a Mac's hardware decoder (the Desktop viewer's, in Chromium)
 // holds every frame back, and noVNC, waiting for each one before it asks for
@@ -138,6 +140,61 @@ test(
     assert.ok(fields.buffering === undefined || fields.buffering >= fields.references)
     // Nothing before the restriction moved: still a 320×200 picture (in 16-pixel macroblocks).
     assert.deepEqual([fields.width, fields.height], [320, 208])
+  },
+)
+
+test(
+  'the screen host survives an encoder released while its frames are in flight (#6876)',
+  { skip: process.platform !== 'darwin' && 'VideoToolbox is macOS only', timeout: 180_000 },
+  () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'mac-screen-host-'))
+    const program = path.join(dir, 'main.swift')
+
+    // Like a viewer leaving, or swapping its encoder for a new size, mid-encode: each frame's
+    // completion holds the owner, so the encoder often goes in its own output callback.
+    writeFileSync(
+      program,
+      [
+        'import CoreMedia',
+        'import CoreVideo',
+        'import Foundation',
+        'import VideoToolbox',
+        'func fail(_ message: String) -> Never { fatalError(message) }',
+        ...source.split('\n').filter((line) => /^func be(16|32)/u.test(line)),
+        encoder,
+        'final class Owner: @unchecked Sendable { var encoder: Encoder? = Encoder(width: 640, height: 400) }',
+        'var image: CVPixelBuffer?',
+        'CVPixelBufferCreate(nil, 640, 400, kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,',
+        '                    [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &image)',
+        'let frame = image!',
+        'let all = DispatchGroup()',
+        'for round in 0..<300 {',
+        '    var owner: Owner? = Owner()',
+        '    for k in 0..<3 {',
+        '        all.enter()',
+        '        owner!.encoder!.encode(frame, at: CMTime(value: Int64(k), timescale: 30), keyframe: k == 0) { [owner] _ in',
+        '            _ = owner',
+        '            all.leave()',
+        '        }',
+        '    }',
+        '    if round % 2 == 1 { owner!.encoder = nil }',
+        '    owner = nil',
+        '}',
+        // Every encode is answered: one left waiting would freeze a viewer's picture.
+        'print(all.wait(timeout: .now() + 60) == .success ? "answered" : "waiting")',
+      ].join('\n'),
+    )
+    execFileSync('xcrun', ['swiftc', '-O', '-o', path.join(dir, 'release'), program], {
+      stdio: 'inherit',
+    })
+    const run = spawnSync(path.join(dir, 'release'), { encoding: 'utf8', timeout: 90_000 })
+
+    assert.equal(
+      run.signal,
+      null,
+      `the encoder crashed or hung (${String(run.signal)}): ${run.stderr}`,
+    )
+    assert.equal(run.stdout.trim(), 'answered')
   },
 )
 
