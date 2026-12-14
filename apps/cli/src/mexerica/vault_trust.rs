@@ -1,6 +1,7 @@
-//! The vault devices this device checked itself (MEP-658). `vault set` wraps a new key only for
-//! this device and the ones whose fingerprint the person compared here, at `vault approve` or
-//! `vault confirm`; a device the server lists that nobody compared here is left out.
+//! The vault devices this device checked itself (MEP-658, MEP-697). `vault set` wraps a new key
+//! only for this device and the ones whose id and fingerprint the person compared here, at `vault
+//! approve` or `vault confirm`; a device the server lists that nobody compared here, or a compared
+//! key under another id, is left out. A compared device that leaves the vault is forgotten here.
 
 use std::collections::HashSet;
 use std::io::{IsTerminal, Write};
@@ -32,9 +33,43 @@ fn strings(value: &Value) -> Vec<String> {
     value.as_array().into_iter().flatten().filter_map(|p| p.as_str().map(String::from)).collect()
 }
 
-/// Fingerprints the person compared on this device.
+/// The devices compared here, as `id\tfingerprint` pairs (`pair`).
 pub(crate) fn trusted(user: &str) -> Result<HashSet<String>> {
-    Ok(strings(&load(user)?["trusted"]).into_iter().collect())
+    let saved = load(user)?;
+    let bound = saved["bound"].as_object().cloned().unwrap_or_default();
+    Ok(bound.iter().flat_map(|(id, prints)| strings(prints).into_iter().map(move |p| format!("{id}\t{p}"))).collect())
+}
+
+fn pair(device: &Value) -> Result<String> {
+    Ok(format!("{}\t{}", device["id"].as_str().unwrap_or_default(), fingerprint(&public_key_of(device)?.to_bytes())))
+}
+
+/// Forgets the compared devices a complete list of this vault no longer has, and what they waited
+/// for: removed on another device, they are not trusted if they come back. A list without this
+/// device enrolled is not this vault's and changes nothing; an offline device is still listed.
+pub(crate) fn forget_absent(user: &str, devices: &[Value], own_id: &str) -> Result<()> {
+    if !devices.iter().any(|d| d["id"].as_str() == Some(own_id) && d["state"] == "enrolled") {
+        return Ok(());
+    }
+    let present: HashSet<&str> = devices.iter().filter_map(|d| d["id"].as_str()).collect();
+    let mut saved = load(user)?;
+    let gone: Vec<String> = saved["bound"]
+        .as_object()
+        .map(|b| b.keys().filter(|id| id.as_str() != own_id && !present.contains(id.as_str())).cloned().collect())
+        .unwrap_or_default();
+    if gone.is_empty() {
+        return Ok(());
+    }
+    let mut dropped = HashSet::new();
+    if let Some(bound) = saved["bound"].as_object_mut() {
+        for id in &gone {
+            dropped.extend(strings(&bound.remove(id).unwrap_or_default()));
+        }
+    }
+    let kept: HashSet<String> =
+        saved["bound"].as_object().map(|b| b.values().flat_map(strings).collect()).unwrap_or_default();
+    let prints = strings(&saved["trusted"]).into_iter().filter(|p| !dropped.contains(p) || kept.contains(p)).collect();
+    save(user, saved, prints)
 }
 
 pub(crate) fn trust(user: &str, print: &str, device_id: &str) -> Result<()> {
@@ -97,7 +132,7 @@ pub(crate) fn split<'a>(
         if is_own && print != mine {
             bail!("Mexerica lists this device with a key it does not hold");
         }
-        if is_own || trusted.contains(&print) {
+        if is_own || trusted.contains(&pair(device)?) {
             to.push(device);
         } else {
             left.push(device);
@@ -144,13 +179,12 @@ mod tests {
     use base64::Engine;
     use hpke::kem::X25519HkdfSha256;
     use hpke::{Kem, Serializable};
-    use rand::rngs::OsRng;
     use serde_json::json;
 
     use super::*;
 
     fn listed(id: &str) -> (Value, <X25519HkdfSha256 as Kem>::PrivateKey) {
-        let (key, public) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+        let (key, public) = X25519HkdfSha256::gen_keypair();
         (json!({ "id": id, "state": "enrolled", "publicKey": B64.encode(public.to_bytes()) }), key)
     }
 
@@ -160,7 +194,7 @@ mod tests {
         let (phone, _) = listed("phone");
         let (extra, _) = listed("extra");
         let own = Device { id: "laptop".into(), key };
-        let print = fingerprint(&public_key_of(&phone).unwrap().to_bytes());
+        let print = pair(&phone).unwrap();
         let ids = |v: &Vec<&Value>| v.iter().map(|d| d["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
 
         let (to, left) = split(vec![&laptop, &phone, &extra], &own, &HashSet::new()).unwrap();
@@ -225,6 +259,38 @@ mod tests {
     }
 
     fn trusted_with(device: &Value) -> HashSet<String> {
-        HashSet::from([fingerprint(&public_key_of(device).unwrap().to_bytes())])
+        HashSet::from([pair(device).unwrap()])
+    }
+
+    #[test]
+    fn a_compared_key_under_another_id_is_not_trusted() {
+        let (laptop, key) = listed("laptop");
+        let (phone, _) = listed("phone");
+        let own = Device { id: "laptop".into(), key };
+        let mut again = phone.clone();
+        again["id"] = json!("phone-again");
+        let (to, left) = split(vec![&laptop, &again], &own, &trusted_with(&phone)).unwrap();
+        assert_eq!((to.len(), left.len()), (1, 1));
+    }
+
+    #[test]
+    fn a_device_gone_from_a_complete_list_is_forgotten_and_an_offline_one_is_not() {
+        let user = format!("trust-absent-test-{}", std::process::id());
+        let (laptop, key) = listed("laptop");
+        let (phone, _) = listed("phone");
+        let (tablet, _) = listed("tablet");
+        let own = Device { id: "laptop".into(), key };
+        let print = |d: &Value| fingerprint(&public_key_of(d).unwrap().to_bytes());
+        trust(&user, &print(&phone), "phone").unwrap();
+        trust(&user, &print(&tablet), "tablet").unwrap();
+        // A list without this device proves nothing.
+        forget_absent(&user, std::slice::from_ref(&tablet), "laptop").unwrap();
+        assert_eq!(trusted(&user).unwrap().len(), 2);
+        // The phone was removed elsewhere; the tablet is offline but still listed.
+        forget_absent(&user, &[laptop.clone(), tablet.clone()], "laptop").unwrap();
+        let (to, left) = split(vec![&laptop, &phone, &tablet], &own, &trusted(&user).unwrap()).unwrap();
+        let ids = |v: &Vec<&Value>| v.iter().map(|d| d["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!((ids(&to), ids(&left)), (vec!["laptop".to_string(), "tablet".into()], vec!["phone".to_string()]));
+        let _ = std::fs::remove_file(trust_file(&user).unwrap());
     }
 }

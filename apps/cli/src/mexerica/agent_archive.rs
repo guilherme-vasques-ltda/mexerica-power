@@ -75,7 +75,7 @@ impl Package<'_> {
         &self, archive: &[u8], checksum: &[u8], signature: &[u8], scratch: Option<&Path>,
     ) -> Result<(tempfile::TempDir, bool)> {
         let expected = runtime_checksum(self.key, self.asset, checksum, signature)?;
-        ensure!(format!("{:x}", Sha256::digest(archive)) == expected, "agent archive checksum mismatch");
+        ensure!(crate::mexerica::hex(&Sha256::digest(archive)) == expected, "agent archive checksum mismatch");
         let parent = scratch.or_else(|| self.dir.parent()).context("missing runtime directory")?;
         fs::create_dir_all(parent)?;
         let temp = tempfile::Builder::new().permissions(fs::Permissions::from_mode(0o700)).tempdir_in(parent)?;
@@ -134,7 +134,15 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
 
 fn digest(path: &Path) -> Result<[u8; 32]> {
     let mut hash = Sha256::new();
-    io::copy(&mut fs::File::open(path)?, &mut hash)?;
+    let mut file = fs::File::open(path)?;
+    let mut buffer = [0u8; 8192];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
     Ok(hash.finalize().into())
 }
 

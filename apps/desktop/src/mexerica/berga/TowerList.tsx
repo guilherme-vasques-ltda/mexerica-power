@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 
-import { anyStatusLabel, shortTime, statusLabel, stepReason } from './labels'
+import { anyStatusLabel, pauseLabel, shortTime, statusLabel, stepReason } from './labels'
 import { StatusIcon } from './StatusIcon'
 import { stepProgress } from './tower-model'
 
@@ -135,12 +135,19 @@ function RequestRow({
           <span className="min-w-0 flex-1 truncate text-primary">
             {request.title || t('Untitled')}
           </span>
+          {pauseLabel(request) && (
+            <span className="shrink-0 rounded-md bg-surface-sunken px-1.5 py-0.5 text-[12px] font-medium text-secondary">
+              {pauseLabel(request)}
+            </span>
+          )}
           <span className="shrink-0 text-[12px] tabular-nums text-secondary">
             {t('{done} of {total} steps', { done, total })}
           </span>
-          <span className="hidden w-24 shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline">
-            {anyStatusLabel(request.status)}
-          </span>
+          {(!pauseLabel(request) || request.status === 'attention') && (
+            <span className="hidden w-24 shrink-0 truncate text-right text-[12px] text-secondary @[40rem]:inline">
+              {anyStatusLabel(request.status)}
+            </span>
+          )}
         </button>
       </div>
       {open && (

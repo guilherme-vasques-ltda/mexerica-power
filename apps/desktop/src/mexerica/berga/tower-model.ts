@@ -165,6 +165,10 @@ function matches(row: TowerRow, filter: TowerFilter, query: string): boolean {
     .some((field) => fold(field).includes(query))
 }
 
+export function requestPaused(request: BergaRequest) {
+  return request.pause?.state === 'paused' && request.status !== 'attention'
+}
+
 export function inTab(status: TowerStatus, tab: TowerTab): boolean {
   return tab === 'all' || TAB_STATUSES[tab].includes(status)
 }
@@ -190,7 +194,9 @@ export function tabCounts(
 
   const statuses = [
     ...rows.map((row) => row.live),
-    ...requests.map((request) => towerStatusOf(request.status)),
+    ...requests
+      .filter((request) => !requestPaused(request))
+      .map((request) => towerStatusOf(request.status)),
   ]
 
   for (const status of statuses)

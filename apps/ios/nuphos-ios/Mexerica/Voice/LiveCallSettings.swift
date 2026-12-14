@@ -24,6 +24,8 @@ struct LiveCallSettingsSection: View {
     /// Whether Google's terms for Gemini calls are accepted; nil until read.
     @State private var geminiAccepted: Bool?
     @State private var showingTerms = false
+    /// Whether Gemini calls may reach the Bot; nil until read, and where the server has no such choice.
+    @State private var geminiBot: GeminiBotChoice?
 
     private var userID: String? { session.user?.id }
 
@@ -47,6 +49,9 @@ struct LiveCallSettingsSection: View {
                 }
                 if current == "google", geminiAccepted == false {
                     Button("Accept Google's terms") { showingTerms = true }
+                }
+                if current == "google" {
+                    GeminiBotRows(choice: $geminiBot)
                 }
                 if let choices = voice.relay?.silenceChoices, !choices.isEmpty {
                     Picker("End the call after silence", selection: Binding(
@@ -105,8 +110,12 @@ struct LiveCallSettingsSection: View {
 
     private func loadTerms(_ provider: String?) async {
         geminiAccepted = nil
+        geminiBot = nil
         guard provider == "google", voice.relay?.geminiTerms != nil, let token = session.token else { return }
         geminiAccepted = (try? await LiveCallAPI.geminiTerms(token: token))?.accepted
+        if voice.relay?.geminiBot == LiveCallModel.geminiBotVersion {
+            geminiBot = try? await LiveCallAPI.geminiBot(token: token)
+        }
     }
 
     private func acceptTerms() {

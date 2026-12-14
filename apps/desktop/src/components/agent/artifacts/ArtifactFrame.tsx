@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -80,7 +81,7 @@ export function ArtifactFrame({
     const receive = (event: MessageEvent) => {
       const own: MessageEventSource | null = frame.current?.contentWindow ?? null
 
-      if (!own || event.source !== own) return
+      if (!own || event.source !== own || event.origin !== 'null') return
       const message = readArtifactFrameMessage(event.data, channel)
 
       if (message) handlers[message.type](message.message)

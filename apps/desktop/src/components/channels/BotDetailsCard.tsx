@@ -14,6 +14,7 @@ import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
 
 import type { AgentFace } from '../../api/agent-types'
+import type { RuntimeControl } from '../agent/panel/RuntimeSelector'
 
 const EditBotDialog = lazy(() =>
   import('../agent/EditBotDialog').then((m) => ({ default: m.EditBotDialog })),
@@ -31,6 +32,7 @@ export function BotDetailsCard({
   canOpenDesktop,
   onEdited,
   onEditTrigger,
+  runtime,
   onClose,
 }: {
   teamId: string
@@ -44,6 +46,8 @@ export function BotDetailsCard({
   onEdited: () => void
   /** Starts this message to the Bot in the chat's composer. */
   onEditTrigger?: (message: string) => void
+  /** The owner's control of the Bot's runtime, changed in Edit Bot. */
+  runtime?: RuntimeControl
   /** Hides the details; the chat's heading opens them again. */
   onClose?: () => void
 }) {
@@ -110,6 +114,7 @@ export function BotDetailsCard({
             teamId={teamId}
             title={title}
             onEditTrigger={onEditTrigger}
+            runtime={runtime}
             onClose={() => {
               setEditing(false)
               onEdited()

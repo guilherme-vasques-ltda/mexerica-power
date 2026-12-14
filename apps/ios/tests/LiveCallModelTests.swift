@@ -80,6 +80,51 @@ enum LiveCallModelTests {
         check(LiveCallModel.geminiTermsText.contains("human review") && LiveCallModel.geminiTermsText.contains("paid tier"),
               "the terms say free-tier speech may be used, with human review, and paid-tier speech is not")
 
+        // The Bot in Gemini calls (MEP-686): a second choice, with its own version, never deduced from the terms.
+        check(offer?.relay?.geminiBot == nil && LiveCallModel.providers(offer: offer, keys: [google]) == ["google"],
+              "a server before the choice still offers Gemini")
+        check(!LiveCallModel.readsGeminiBot(provider: "google", offer: offer?.relay) && !LiveCallModel.readsGeminiBot(provider: "google", offer: nil),
+              "a server before the choice is never asked for it: its Gemini calls open as before")
+        let botOffer = VoiceCapabilities.parse(Data(relayJSON.replacingOccurrences(of: #""geminiTerms":1"#, with: #""geminiTerms":1,"geminiBot":1"#).utf8))
+        check(botOffer?.relay?.geminiBot == 1 && botOffer?.relay?.geminiTerms == 1, "the choice's version is read beside the terms'")
+        check(LiveCallModel.readsGeminiBot(provider: "google", offer: botOffer?.relay), "a Gemini call reads the choice where it is announced")
+        check(!LiveCallModel.readsGeminiBot(provider: "openai", offer: botOffer?.relay), "an OpenAI call never reads it")
+        func bot(_ json: String) -> GeminiBotChoice? { LiveCallModel.geminiBot(Data(json.utf8)) }
+        check(bot(#"{"version":1,"decided":false,"allowed":false}"#) == GeminiBotChoice(version: 1, decided: false, allowed: false), "an open choice is read")
+        check(bot(#"{"version":1,"decided":true,"allowed":true}"#) == GeminiBotChoice(version: 1, decided: true, allowed: true), "a yes is read")
+        check(bot(#"{"version":1,"decided":true,"allowed":false}"#) == GeminiBotChoice(version: 1, decided: true, allowed: false), "a no is read")
+        check(bot(#"{"version":1,"decided":false,"allowed":true}"#)?.allowed == false, "allowed without decided is not a yes")
+        for broken in [#"{"version":1,"decided":true}"#, #"{"version":1,"allowed":true}"#, #"{"version":1,"decided":1,"allowed":1}"#,
+                       #"{"version":1,"decided":"true","allowed":"true"}"#, #"{"version":"1","decided":true,"allowed":true}"#,
+                       #"{"version":true,"decided":true,"allowed":true}"#, #"{"version":0,"decided":true,"allowed":true}"#,
+                       #"{"version":1.5,"decided":true,"allowed":true}"#, #"{"accepted":true,"version":1}"#, "[]", "not json"] {
+            check(bot(broken) == nil, "a choice outside the contract is not read: \(broken)")
+        }
+        // Ask or call: only an unanswered choice in the version this app shows asks.
+        check(LiveCallModel.asksGeminiBot(bot(#"{"version":1,"decided":false,"allowed":false}"#)), "never answered: ask before calling")
+        check(!LiveCallModel.asksGeminiBot(bot(#"{"version":1,"decided":true,"allowed":true}"#)), "allowed before: call")
+        check(!LiveCallModel.asksGeminiBot(bot(#"{"version":1,"decided":true,"allowed":false}"#)), "refused before: call, and never ask again")
+        check(!LiveCallModel.asksGeminiBot(bot(#"{"version":2,"decided":false,"allowed":false}"#)), "a choice this app cannot show is never asked")
+        check(!LiveCallModel.asksGeminiBot(nil), "a read that failed (older server, 404, network) calls without asking")
+        check(!LiveCallModel.asksGeminiBot(bot(#"{"error":{"code":"not_found"}}"#)), "an error answer calls without asking")
+        // Saving: only the version this app shows and a plain yes or no are sent.
+        for allowed in [true, false] {
+            let sent = LiveCallModel.geminiBotBody(allowed: allowed)
+            let wire = String(decoding: (try? JSONSerialization.data(withJSONObject: sent, options: [.sortedKeys])) ?? Data(), as: UTF8.self)
+            check(wire == #"{"allowed":\#(allowed),"version":1}"#, "the saved choice is the known version and a boolean: \(wire)")
+        }
+        check(LiveCallModel.geminiBotVersion == 1, "this app shows version 1 of the choice")
+        check(LiveCallModel.callBody(sessionId: "s1", provider: "google", model: nil, voice: nil, language: "en", silenceSeconds: nil).keys.sorted()
+              == ["language", "provider", "sessionId"], "opening a call sends nothing about the choice: the server checks it")
+        check(LiveCallModel.geminiBotText.contains("goes to your Bot") && LiveCallModel.geminiBotText.contains("human review")
+              && LiveCallModel.geminiBotText.contains("other people's data") && LiveCallModel.geminiBotText.contains("other voices nearby")
+              && LiveCallModel.geminiBotText.contains("only talks"), "the text says what goes where, whose words may count, and what a no keeps")
+        // What the microphone hears may become a request to the Bot, so the call keeps echo cancellation on:
+        // the voice chat mode and the engine's voice processing. Read from the source; audio needs a device.
+        let audioSource = (try? String(contentsOfFile: "nuphos-ios/Mexerica/Voice/LiveCallAudio.swift", encoding: .utf8)) ?? ""
+        check(audioSource.contains("setCategory(.playAndRecord, mode: .voiceChat,") && audioSource.contains("input.setVoiceProcessingEnabled(true)"),
+              "the live call's audio keeps echo cancellation on")
+
         // The relay protocol, app to server.
         check(object(LiveCallAppMessage.mute(true)).count == 2 && object(LiveCallAppMessage.mute(true))["on"] as? Bool == true, "mute")
         check(LiveCallAppMessage.played(seq: 4, ms: 120) == #"{"type":"played","seq":4,"ms":120}"#, "played")

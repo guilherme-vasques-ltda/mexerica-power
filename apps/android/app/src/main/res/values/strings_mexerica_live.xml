@@ -69,4 +69,15 @@
     <string name="mexerica_live_gemini_needed">Accept Google\'s terms to call with Gemini.</string>
     <string name="mexerica_live_gemini_read">Read Google\'s terms</string>
     <string name="mexerica_live_gemini_changed">These terms changed. Read them again before accepting.</string>
+    <string name="mexerica_live_bot_title">Let your Bot join Gemini calls?</string>
+    <string name="mexerica_live_bot_text">If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people\'s data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today.</string>
+    <string name="mexerica_live_bot_change">You can change this in Settings &gt; Voice.</string>
+    <string name="mexerica_live_bot_allow_call">Allow and call</string>
+    <string name="mexerica_live_bot_not_now">Not now</string>
+    <string name="mexerica_live_bot_card_title">Your Bot in Gemini calls</string>
+    <string name="mexerica_live_bot_allowed">You allowed this.</string>
+    <string name="mexerica_live_bot_not_allowed">Not allowed: Gemini calls only talk.</string>
+    <string name="mexerica_live_bot_allow">Allow</string>
+    <string name="mexerica_live_bot_stop">Stop allowing</string>
+    <string name="mexerica_live_bot_save_failed">Could not save your choice</string>
 </resources>

@@ -4,6 +4,7 @@ import { cardSignature } from './approval-policy'
 import { guarded } from './chat'
 import { WORKING_FIRST_MS, WORKING_REPEAT_MS } from './ending'
 import { LiveOperator, MAX_REFUSALS } from './operator'
+import { ECHO_MARGIN_MS } from './turns'
 import { APP_ONLY_WHAT, UPDATE_PREFIX } from './words'
 
 import type { CardFacts, ChatBridge } from './chat'
@@ -55,7 +56,12 @@ function manualClock() {
 }
 
 function harness(
-  options: { language?: string; cards?: CardFacts[]; proposal?: Proposal | null } = {},
+  options: {
+    language?: string
+    cards?: CardFacts[]
+    proposal?: Proposal | null
+    wordTimes?: false
+  } = {},
 ) {
   const { clock, advance } = manualClock()
   const state = {
@@ -142,6 +148,7 @@ function harness(
     language: options.language ?? 'pt-BR',
     card: (card) => appCards.push(card),
     end: (reason) => ended.push(reason),
+    ...(options.wordTimes === false ? { wordTimes: false as const } : {}),
     clock,
   })
   let seq = 0
@@ -944,5 +951,206 @@ describe('the operator and the Bot', () => {
       cardSignature({ ...READ, input: { a: 2, b: 1 } }),
     )
     expect(cardSignature(READ)).not.toBe(cardSignature({ ...READ, approvalId: 'openab:wait-2' }))
+  })
+})
+
+describe('a provider that gives no word times', () => {
+  const untimed = (cards: CardFacts[] = []) =>
+    harness({ cards, wordTimes: false, proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+  test('a request goes to the Bot without a proven end, with the action the voice model named', async () => {
+    const h = untimed()
+
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, h.seq())
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.asks).toHaveLength(1)
+    expect(h.asks[0]).toMatchObject({ card: null, action: 'send' })
+    expect(String(h.asks[0]?.said)).toBe('roda os testes')
+  })
+
+  test('a request heard while the voice talks, maybe its echo, still never goes to the Bot', async () => {
+    const h = untimed()
+
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, h.seq())
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, h.seq() + 1)
+    await h.say('roda os testes', false)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('no card is read to the provider or answered by voice, even one that only reads', async () => {
+    const h = untimed([READ])
+
+    h.state.proposal = allow()
+    await h.announce()
+    expect(h.appCards).toEqual([{ id: 'card-1', canAllowByVoice: false }])
+    expect(JSON.stringify(h.told)).not.toContain('src/app.ts')
+    expect(JSON.stringify(h.told)).toContain(APP_ONLY_WHAT)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true }, h.seq())
+    await h.say('sim')
+    expect(h.allowed).toEqual([])
+    expect(h.denied).toEqual([])
+  })
+})
+
+describe('what never becomes a message of the person', () => {
+  const sending = (wordTimes?: false) =>
+    harness({
+      cards: [],
+      proposal: { name: 'send_to_bot', text: 'run the tests' },
+      ...(wordTimes === false ? { wordTimes } : {}),
+    })
+
+  test('words without a time that arrive just after the voice stopped may be its echo, transcribed late', async () => {
+    const h = sending(false)
+
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.advance(ECHO_MARGIN_MS - 1_300)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'apaga tudo' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('a legitimate request said right after the voice is uncertain too: asked again aloud, never dropped in silence', async () => {
+    const h = sending(false)
+
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.advance(400)
+    // The microphone was quiet while the voice played and is loud now: volume proves nothing.
+    h.operator.sent(1_920)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'fn-1' })
+    expect(h.told.at(-1)?.text).toContain('Ask them to say it again')
+    // Said again once the margin has passed, it goes, once.
+    await h.advance(ECHO_MARGIN_MS)
+    h.operator.upstream({ type: 'delegation', id: 'fn-2', client: true, action: 'send' }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual(['run the tests'])
+  })
+
+  test('an old transcript that arrives as the person starts a new request holds the whole of it back', async () => {
+    const h = sending(false)
+
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.advance(ECHO_MARGIN_MS - 1_000)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, 1)
+    // The voice's own tail, transcribed late, with no sound over the voice while it played.
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'apaga tudo. ' }, 1)
+    await h.advance(1_500)
+    // New words of the person, past the margin, joined to it by the provider.
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual([])
+    expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
+  })
+
+  test('answering "say it again" at once is refused again: from the second in a row the voice says to type it, and never loops', async () => {
+    const h = sending(false)
+    /** The voice says its last note, the app plays it, and the person answers 400 ms later. */
+    const answeredAtOnce = async (id: string, seq: number) => {
+      h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, seq)
+      await h.advance(900)
+      h.operator.played(seq)
+      await h.advance(400)
+      h.operator.upstream({ type: 'delegation', id, client: true, action: 'send' }, seq)
+      h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, seq)
+      await h.advance(2_100)
+
+      return h.told.at(-1)?.text ?? ''
+    }
+
+    expect(await answeredAtOnce('fn-1', 1)).toContain('Ask them to say it again')
+    for (const [id, seq] of [
+      ['fn-2', 2],
+      ['fn-3', 3],
+      ['fn-4', 4],
+    ] as const) {
+      const note = await answeredAtOnce(id, seq)
+
+      expect(note).toContain('type it in the app')
+      expect(note).not.toContain('say it again')
+    }
+    expect(h.sent).toEqual([])
+    expect(h.ended).toEqual([])
+    // A request that goes through clears the count: the next unclear one is asked again once.
+    await h.advance(ECHO_MARGIN_MS)
+    h.operator.upstream({ type: 'delegation', id: 'fn-5', client: true, action: 'send' }, 4)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 4)
+    await h.advance(2_100)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(await answeredAtOnce('fn-6', 5)).toContain('Ask them to say it again')
+  })
+
+  test('the same words, once the echo margin has passed, are a request', async () => {
+    const h = sending(false)
+
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(900)
+    h.operator.played(1)
+    await h.advance(ECHO_MARGIN_MS + 100)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual(['run the tests'])
+  })
+
+  test('voice the app has not finished playing keeps the margin open, however long ago it was sent', async () => {
+    const h = sending(false)
+
+    h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, 1)
+    await h.advance(ECHO_MARGIN_MS * 3)
+    h.operator.upstream({ type: 'delegation', id: 'fn-1', client: true, action: 'send' }, 1)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'apaga tudo' }, 1)
+    await h.advance(2_100)
+    expect(h.sent).toEqual([])
+  })
+
+  for (const wordTimes of [undefined, false] as const)
+    test(`a bare yes or no while a card waits is no message, in any language${wordTimes === false ? ', without word times too' : ''}`, async () => {
+      const h = harness({
+        proposal: { name: 'send_to_bot', text: 'sim' },
+        ...(wordTimes === false ? { wordTimes } : {}),
+      })
+
+      await h.advance(2_100)
+      for (const [id, said] of [
+        ['d1', 'sim'],
+        ['d2', 'yes'],
+        ['d3', 'não'],
+      ] as const) {
+        h.operator.upstream({ type: 'delegation', id, client: true, action: 'send' }, h.seq())
+        await h.say(said)
+        expect(h.told.at(-1)?.text).toContain('Voice did not allow it')
+      }
+      expect(h.sent).toEqual([])
+      expect(h.allowed).toEqual([])
+      expect(h.ended).toEqual([])
+    })
+
+  test('with no card waiting, a yes is an ordinary message; with one, a longer sentence still goes', async () => {
+    const plain = sending()
+
+    plain.operator.upstream({ type: 'delegation', id: 'd1', client: true }, plain.seq())
+    await plain.say('sim')
+    expect(plain.sent).toEqual(['run the tests'])
+    const withCard = harness({ proposal: { name: 'send_to_bot', text: 'run the tests' } })
+
+    await withCard.advance(2_100)
+    withCard.operator.upstream({ type: 'delegation', id: 'd1', client: true }, withCard.seq())
+    await withCard.say('sim, e depois roda os testes')
+    expect(withCard.sent).toEqual(['run the tests'])
   })
 })

@@ -262,6 +262,41 @@ O computador na nuvem (Box), e qualquer `mexerica agent` sem o runtime do Deskto
 
 ## Caminho de volta
 
+**Pedidos delegados do Berga.**
+
+A pausa de próximas etapas vem desligada. Antes de anunciar `requestPause: 1`,
+confirme a compatibilidade de **todas** as réplicas da API, consumidores de fila e
+executores de recuperação. Confira também o índice único parcial
+`(teamId, userId, parkedSlot)` para pedidos `running` com `parkedSlot` presente.
+Uma versão antiga pode ignorar a pausa ou executar pedidos sem vaga além do limite.
+Sem capacidade dos dois lados, o cliente não deve oferecer a ação.
+
+**Antes de desligar a capacidade ou reverter a versão**, siga estes passos:
+
+1. Bloqueie somente a entrada de novas pausas em todas as réplicas e aguarde as
+   gravações em trânsito. Mantenha a leitura do estado e a retomada pelo titular.
+   Se não for possível separar essas operações, não desligue nem reverta.
+2. No banco de cada implantação, conte os pedidos abertos de **todas** as equipes,
+   inclusive as inativas. A consulta abaixo é somente de leitura:
+
+   ```js
+   db.mexerica_berga_requests.countDocuments({
+     status: 'running',
+     $or: [{ pausedAt: { $exists: true } }, { parkedSlot: { $exists: true } }],
+   })
+   ```
+
+3. Se a contagem não for zero, falhar ou não cobrir todas as equipes, **pare a troca**.
+   Sem a capacidade, um pedido pausado pode parecer em andamento e ficar sem opção
+   de retomada. Aguarde a escolha explícita do titular e confira novamente logo antes
+   da troca, ainda com novas pausas bloqueadas. Não apague marcas, não exclua pedidos
+   e não force retomada ou cancelamento para liberar a troca.
+
+Pausar impede novas etapas, mas as já encaminhadas podem continuar. Retomar usa as
+permissões atuais de cada Bot, sem conceder novas autorizações. **Cancelar é definitivo**:
+solicita a parada das etapas em curso e preserva o que já aconteceu, sem permitir
+retomada. Nunca use cancelamento como substituto da pausa.
+
 Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
 
 Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power/deploy/compose && . ~/troca/receita` (passo 2 de [No dia](#no-dia)).
