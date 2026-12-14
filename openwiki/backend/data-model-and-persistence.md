@@ -217,12 +217,15 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 ### Device confirmation
 
 With [Vault approval v2](../operations/self-hosting-deployment.md#feature-settings)
-enabled, approving or removing an enrolled device requires another enrolled
-device belonging to the same person. A pending device can withdraw itself.
+enabled, approval requires another enrolled personal device. A Box or other
+non-Desktop computer can receive shared items but cannot approve devices.
+Removal requires an eligible personal device or the target's own session.
+The last enrolled device and the last eligible approver cannot be removed,
+even when another computer is enrolled.
 Only an account that has never had a Vault gets first-device enrollment.
 A session is linked when it adds a device or proves possession of its key.
-Removing a device commits the end of its linked session in the same
-transaction, leaving other sessions intact. If no session is linked, sign
+Removing a device ends its linked session in the same transaction unless
+that session requested removal. Other sessions stay intact. If no session is linked, sign
 the device out separately.
 
 Removing a Vault device is one database transaction. The backend checks

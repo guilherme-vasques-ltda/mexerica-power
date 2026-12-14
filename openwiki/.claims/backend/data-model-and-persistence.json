@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a1e6b9995429e6b6bb4c0e38b11117f3101f18d5985bdfb018422944eed50aca",
+  "pageVersion": "sha256:fc88ca537c9239873e34c438445971d36707a11a5ae151dcee88d2ce1cb65358",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -362,15 +362,15 @@
     },
     {
       "id": "claim_71f7aff5b228f20ad7bc8a3cbd58f8c7",
-      "statement": "Vault approval v2 requires another enrolled device for approvals and enrolled-device removal. First enrollment is limited to new Vault accounts. A linked session ends atomically with removal.",
+      "statement": "Vault approval v2 requires another enrolled personal device for approval. Self-removal is possible but the final approver must remain. A Box cannot approve. Removal atomically ends a linked session other than the caller's.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:e86063d5ec3b0c6d945e8663937da543a7205677d17a15fb46b2cf8d2251108f"
+          "version": "repo-file-v1:sha256:96504a5b4f02a698f97c8a76bb63f5ca0c2c3f14d9ba63eefc1604db1411f02d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.mongo.test.ts",
-          "version": "repo-file-v1:sha256:00fe5ab39f29a87a79d59a1d3136bfde03e307fa80d2489837ae34c7a5a3d841"
+          "version": "repo-file-v1:sha256:6597da498968e24fff8ce62be48f768ed201fe05167ec70430937b01c081332e"
         },
         {
           "resource": "repo://apps/backend/src/lib/vault.ts",

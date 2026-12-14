@@ -284,7 +284,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-approval/approval.ts",
-          "version": "repo-file-v1:sha256:e86063d5ec3b0c6d945e8663937da543a7205677d17a15fb46b2cf8d2251108f"
+          "version": "repo-file-v1:sha256:96504a5b4f02a698f97c8a76bb63f5ca0c2c3f14d9ba63eefc1604db1411f02d"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/routes.ts#L98-L105",
