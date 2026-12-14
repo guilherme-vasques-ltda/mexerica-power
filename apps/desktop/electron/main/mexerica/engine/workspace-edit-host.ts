@@ -96,6 +96,7 @@ export function desktopEditor(settings: Settings) {
     throw refused()
   const host = (requestId: string, signal: AbortSignal, call?: EditCall) => {
     const initial = structuredClone(settings.authority())
+
     if (!initial) throw refused()
     const backup = workspaceUndoStore(appRoot, initial.owner, initial.team, initial.chat)
     const current = () => {

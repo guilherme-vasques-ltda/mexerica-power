@@ -23,31 +23,7 @@ export function requireComplete({ tests, passed, skipped = 0, failed = 0, cancel
 }
 
 function results(report, minimum) {
-  const count = (name) => Number(new RegExp(`^# ${name} (\\d+)import { execFileSync } from 'node:child_process'
-import { lstat, readFile, realpath } from 'node:fs/promises'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-import { verifiedWorkspace } from '../../../electron/main/mexerica/engine/workspace-worker.ts'
-
-import { editPackage } from '../../../electron/main/mexerica/engine/edit-inventory.ts'
-import { mutationPackage } from '../../../electron/main/mexerica/engine/workspace-mutation-package.ts'
-import { checked } from './archives.mjs'
-import { checkDesktopEngine } from './mac.mjs'
-
-export function requireComplete({ tests, passed, skipped = 0, failed = 0, cancelled = 0 }) {
-  if (
-    !Number.isSafeInteger(tests) ||
-    tests < 8 ||
-    tests !== passed ||
-    skipped !== 0 ||
-    failed !== 0 ||
-    cancelled !== 0
-  )
-    throw new Error('Incomplete installed workspace checks')
-}
-
-, 'mu').exec(report)?.[1])
+  const count = (name) => Number(new RegExp(`^# ${name} (\\d+)$`, 'mu').exec(report)?.[1])
   const result = {
     tests: count('tests'),
     passed: count('pass'),
@@ -63,20 +39,22 @@ export function requireComplete({ tests, passed, skipped = 0, failed = 0, cancel
 
 function raceChecks(binary, workspace) {
   const suite = fileURLToPath(new URL('mutation-worker.test.mjs', import.meta.url))
-  const report = execFileSync('/usr/bin/unshare', [
-    '-Urnm', '--propagation', 'private', binary, '--test', '--test-reporter=tap', suite,
-  ], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: 120000,
-    env: {
-      PATH: '/usr/sbin:/usr/bin:/sbin:/bin',
-      LANG: 'C',
-      ELECTRON_RUN_AS_NODE: '1',
-      MEXERICA_TEST_EDIT_RESOURCES: workspace,
-      MEXERICA_TEST_MUTATION_MOUNTS: '1',
+  const report = execFileSync(
+    '/usr/bin/unshare',
+    ['-Urnm', '--propagation', 'private', binary, '--test', '--test-reporter=tap', suite],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 120000,
+      env: {
+        PATH: '/usr/sbin:/usr/bin:/sbin:/bin',
+        LANG: 'C',
+        ELECTRON_RUN_AS_NODE: '1',
+        MEXERICA_TEST_EDIT_RESOURCES: workspace,
+        MEXERICA_TEST_MUTATION_MOUNTS: '1',
+      },
     },
-  })
+  )
 
   return results(report, 20)
 }
@@ -142,7 +120,11 @@ export async function verifyInstalled({ resources, archives, editor = false }) {
   const installed = results(report, editor ? 10 : 9)
 
   return editor
-    ? { installed, node: raceChecks(process.execPath, workspace), electron: raceChecks(binary, workspace) }
+    ? {
+        installed,
+        node: raceChecks(process.execPath, workspace),
+        electron: raceChecks(binary, workspace),
+      }
     : { installed }
 }
 
