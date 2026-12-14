@@ -14,8 +14,8 @@
       "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
     },
     "/openwiki/backend/auth-and-identity.md": {
-      "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
-      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
+      "pageVersion": "sha256:e34c5808f06a11e32f8e1be8a7379883fd4233daf3bd6d4383da9d4f61a5507d",
+      "gitHead": "53e5eab4795cb8d04a63b7755e6518f3f5590247"
     },
     "/openwiki/backend/bots.md": {
       "pageVersion": "sha256:ffc7b95cec4074bfeb3356476a9237b1d1575eec7051a47cd7c2b8b809154d4c",
@@ -30,8 +30,8 @@
       "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:d85f8c859758b62da83b3adba8c66e346a4d21ab7e2c0e08120b73047bb8127c",
-      "gitHead": "8dba9a7e30ee4798ff88e9a3c2bedf42bee86ffb"
+      "pageVersion": "sha256:9aa197e52d0aa5752b430567a15f084f2fb083f19b36b623418186482fff26b8",
+      "gitHead": "53e5eab4795cb8d04a63b7755e6518f3f5590247"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:707cca5af72483ed478d6bc8052c6a3ee88e104d28135ec6ae1a4e75ca5fabc2",
@@ -58,8 +58,8 @@
       "gitHead": "7917e953861c2008da3b82e57698d73c4792c9dc"
     },
     "/openwiki/clients/android.md": {
-      "pageVersion": "sha256:6a5f893c70407f85bf211161927be34aa62a647045e51ae075608d10a36ad5a0",
-      "gitHead": "674649b02b2d1bb305fe2065e431ee286f639bc3"
+      "pageVersion": "sha256:818c671a2f04ebf6db690ee496cd7955bb8715e36a3df9a265fe77d60e6f3301",
+      "gitHead": "53e5eab4795cb8d04a63b7755e6518f3f5590247"
     },
     "/openwiki/clients/cli.md": {
       "pageVersion": "sha256:251a90aa5ba37f542f2764316160e20c071b01d78fd94be9587f8752e48dab9f",
