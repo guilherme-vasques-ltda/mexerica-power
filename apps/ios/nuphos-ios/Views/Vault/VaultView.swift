@@ -12,8 +12,15 @@ struct VaultView: View {
     @State private var busy = false
     @State private var actionError: String?
 
+    // Mexerica: typed Vault entries (MEP-561).
+    @State private var entries: VaultEntriesModel?
+    private let token: String
+    private let userId: String
+
     init(token: String, userId: String) {
         _store = State(initialValue: VaultStore(token: token, userId: userId))
+        self.token = token
+        self.userId = userId
     }
 
     var body: some View {
@@ -30,6 +37,9 @@ struct VaultView: View {
             case .loaded:
                 thisDeviceSection
                 devicesSection
+                if store.canOpenItems, let entries {
+                    VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
+                }
                 itemsSection
             }
             if let actionError {
@@ -48,6 +58,13 @@ struct VaultView: View {
             }
         }
         .task { await store.load() }
+        // Made once per device key, before the section shows; started again when the devices change.
+        .task(id: store.canOpenItems ? [store.mine?.deviceId ?? ""] + store.devices.map(\.id) : []) {
+            guard store.canOpenItems, let deviceId = store.mine?.deviceId else { return }
+            let model = entries?.client.deviceId == deviceId ? entries! : entriesModel(deviceId)
+            entries = model
+            await model.start(deviceIds: store.devices.map(\.id))
+        }
         .refreshable { await store.load() }
         .sheet(isPresented: $adding) { VaultItemEditor(store: store, name: nil, value: "", seen: nil, sharedWith: nil) }
         .alert(approveTitle, isPresented: shown($approving), presenting: approving) { device in
@@ -67,6 +84,18 @@ struct VaultView: View {
             Button("Cancel", role: .cancel) {}
         }
         .vaultPrivacyCover()
+    }
+
+    /// The entries model for this iPhone's device key.
+    private func entriesModel(_ deviceId: String) -> VaultEntriesModel {
+        let store = store
+        let userId = userId
+        let model = VaultEntriesModel(client: EntryClient(
+            api: EntryAPI(token: token), userId: userId, deviceId: deviceId,
+            privateKey: { try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to read this item.")) },
+            devices: { await MainActor.run { store.devices } }
+        ))
+        return model
     }
 
     private var approveTitle: String {

@@ -164,6 +164,9 @@ export function createWindow(
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
+      // Runs the preload in frames too, so it can take WebRTC from frames a page
+      // creates (preload-parts/subframe-lock.ts); they get no API and no Node.
+      nodeIntegrationInSubFrames: true,
       sandbox: false,
       // Use the native macOS rubber-band effect when a scroll container reaches
       // either edge. Other platforms keep Chromium's default scroll behavior.

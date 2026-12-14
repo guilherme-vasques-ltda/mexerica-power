@@ -1,16 +1,18 @@
-import { Plus, Settings2 } from 'lucide-react'
+import { FolderKanban, LayoutList, Plus, Settings2 } from 'lucide-react'
 import { useCallback } from 'react'
 
 import { RowButton } from '../../components/sidebar/project-actions'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { openInApp } from '../../app/workspace/openInApp'
+import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { startNextTaskIn } from '../../lib/taskProjects'
 
 import { localProjectFolder } from './client'
 import { openProjectDialog, useOpenProjectDialog } from './dialog-store'
 import { ProjectDialog } from './ProjectDialog'
-import { useServerProjects } from './queries'
-import { withServerProjects } from './sidebar'
+import { useProjectsAreaEnabled, useServerProjects } from './queries'
+import { PROJECTS_AREA_ROW, withServerProjects } from './sidebar'
 
 import type { ServerProject } from './contract'
 import type { Item } from '../../components/sidebar/types'
@@ -26,6 +28,7 @@ export function useServerProjectRows(
   toggleGroup: (section: { title: string }) => void,
 ) {
   const projects = useServerProjects(teamId)
+  const area = useProjectsAreaEnabled(teamId)
   const open = useOpenProjectDialog()
 
   const start = useCallback(
@@ -41,13 +44,31 @@ export function useServerProjectRows(
     [teamId, onSelect],
   )
 
+  const showWork = useCallback(
+    (project: ServerProject) =>
+      openInApp(
+        pageLocationForNavigation(
+          emptyNavigation({ kind: 'team', teamId }, 'team.projects', { filter: project.id }),
+        ).href,
+      ),
+    [teamId],
+  )
+
   const wrap = useCallback(
-    (items: Item[]) =>
-      withServerProjects(items, projects, (key, project) => ({
+    (items: Item[]) => {
+      const rows = withServerProjects(items, projects, (key, project) => ({
         onActivate: () => toggleGroup({ title: key }),
         ...(project && {
           actions: (
             <>
+              {area && (
+                <RowButton
+                  label={t('See the work in {name}', { name: project.name })}
+                  onPress={() => showWork(project)}
+                >
+                  <LayoutList className="size-3.5" />
+                </RowButton>
+              )}
               <RowButton
                 label={t('Project settings')}
                 onPress={() => openProjectDialog({ teamId, project })}
@@ -63,8 +84,23 @@ export function useServerProjectRows(
             </>
           ),
         }),
-      })),
-    [projects, teamId, toggleGroup, start],
+      }))
+
+      // Mexerica: every project's work in one place (Projects area, MEP-620).
+      return area && projects.length
+        ? [
+            {
+              key: PROJECTS_AREA_ROW,
+              label: t('Projects'),
+              icon: FolderKanban,
+              enabled: true,
+              onActivate: () => onSelect('team.projects'),
+            },
+            ...rows,
+          ]
+        : rows
+    },
+    [projects, teamId, toggleGroup, start, area, showWork, onSelect],
   )
 
   const modal = open?.teamId === teamId && (

@@ -127,3 +127,45 @@ export type AutopilotSettingsPatch = {
   cooldownMinutes?: AutopilotCooldownMinutes
   locale?: string
 }
+
+export const AUTOPILOT_RULE_KINDS = ['skip_pattern', 'nudge_preference', 'boundary'] as const
+export type AutopilotRuleKind = (typeof AUTOPILOT_RULE_KINDS)[number]
+export const AUTOPILOT_RULE_STATUSES = ['suggested', 'enabled', 'dismissed', 'revoked'] as const
+export type AutopilotRuleStatus = (typeof AUTOPILOT_RULE_STATUSES)[number]
+export const AUTOPILOT_RULE_DECISIONS = ['enable', 'dismiss', 'revoke'] as const
+export type AutopilotRuleDecision = (typeof AUTOPILOT_RULE_DECISIONS)[number]
+
+export type AutopilotRuleEvidence = {
+  sessionId: string
+  at: string
+  text: string
+}
+
+export type AutopilotRule = {
+  id: string
+  kind: AutopilotRuleKind
+  status: AutopilotRuleStatus
+  title: string
+  instruction: string
+  evidence: AutopilotRuleEvidence[]
+  revision: number
+  createdAt: string
+  updatedAt: string
+  enabledAt?: string
+  revokedAt?: string
+}
+
+export type AutopilotRulesList = {
+  rules: AutopilotRule[]
+  maxEnabled: number
+  memoryPaused: boolean
+}
+
+export type AutopilotRulesSuggestResult = AutopilotRulesList & {
+  suggested: number
+}
+
+export type AutopilotRuleAnswerResult = {
+  ok: true
+  rule: AutopilotRule
+}

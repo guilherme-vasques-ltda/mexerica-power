@@ -1,0 +1,96 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useQueries } from '@tanstack/react-query'
+import { ChevronRight, FolderGit2 } from 'lucide-react'
+
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+import { loadArea } from '../projects/client'
+
+import { Crumbs } from './dialogs'
+import { countText } from './labels'
+import { countStates } from './model'
+import { areaKeys } from './useAreaData'
+
+import type { AreaTask } from './model'
+import type { ServerProject } from '../projects/contract'
+
+/** Every project in a line: how many groups, how much is going on, how much waits for the person. */
+export function ProjectListView({
+  teamId,
+  projects,
+  tasksOf,
+  externalFailed,
+  onNavigate,
+}: {
+  teamId: string
+  projects: ServerProject[]
+  tasksOf: (projectId: string) => AreaTask[]
+  externalFailed: boolean
+  onNavigate: (filter: string) => void
+}) {
+  const userId = useCurrentUser()?.id ?? ''
+  const areas = useQueries(
+    {
+      queries: projects.map((item) => ({
+        queryKey: areaKeys.area(teamId, userId, item.id),
+        queryFn: () => loadArea(teamId, item.id),
+        enabled: Boolean(userId),
+        staleTime: 30_000,
+      })),
+    },
+    queryClient,
+  )
+
+  return (
+    <div className="projects-page">
+      <Crumbs onNavigate={onNavigate} />
+      <header className="projects-head">
+        <h1>{t('Projects')}</h1>
+        <span className="text-sm text-tertiary">
+          {projects.length === 1
+            ? t('1 project')
+            : t('{count} projects', { count: projects.length })}
+        </span>
+      </header>
+      {projects.length === 0 && (
+        <p className="projects-empty">{t('No projects yet. Create one in Tasks.')}</p>
+      )}
+      <div className="projects-card">
+        {projects.map((item, index) => {
+          const counts = countStates(tasksOf(item.id))
+          const groups = areas[index]?.data?.groups.length ?? 0
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="projects-row"
+              onClick={() => onNavigate(item.id)}
+            >
+              <span className="projects-icon">
+                <FolderGit2 aria-hidden className="size-5" />
+              </span>
+              <span className="projects-row-main">
+                <strong>{item.name}</strong>
+                <span className="projects-row-meta">
+                  <span>
+                    {groups === 1 ? t('1 group') : t('{count} groups', { count: groups })}
+                  </span>
+                  <span>{countText('working', counts.working)}</span>
+                  <span data-urgent={counts.waiting > 0 || undefined}>
+                    {countText('waiting', counts.waiting)}
+                  </span>
+                </span>
+              </span>
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-tertiary" />
+            </button>
+          )
+        })}
+      </div>
+      {externalFailed && (
+        <p className="projects-note">{t('Could not read the linked Capy project right now.')}</p>
+      )}
+    </div>
+  )
+}

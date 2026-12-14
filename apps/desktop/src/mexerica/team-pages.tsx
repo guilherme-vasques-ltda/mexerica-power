@@ -1,0 +1,28 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { PluginsPage } from './plugins/PluginsPage'
+import { ProjectsPage } from './projects-area/ProjectsPage'
+
+import type { ScopeRenderContext } from '../app/scopeContent/context'
+import type { ReactNode } from 'react'
+
+/** Mexerica's own full pages of a team: Plugins and the Projects area. */
+export function renderMexericaTeamPage(ctx: ScopeRenderContext): ReactNode | undefined {
+  const { scope, active, currentUserId } = ctx
+
+  if (scope.kind !== 'team') return undefined
+  if (active === 'team.plugins')
+    return <PluginsPage key={`${scope.teamId}:${currentUserId}`} teamId={scope.teamId} />
+  if (active === 'team.projects')
+    return (
+      <ProjectsPage
+        key={`${scope.teamId}:${currentUserId}`}
+        teamId={scope.teamId}
+        filter={ctx.filter}
+        onFilterChange={ctx.onFilterChange}
+        onOpenConversation={ctx.onOpenConversation}
+        onOpenAgentChat={ctx.onOpenAgentChat}
+      />
+    )
+
+  return undefined
+}

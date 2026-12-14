@@ -1,0 +1,283 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { AreaTask } from './model'
+
+const dom = new Window()
+
+for (const key of Object.getOwnPropertyNames(dom)) {
+  if (!(key in globalThis))
+    Object.defineProperty(globalThis, key, {
+      configurable: true,
+      writable: true,
+      value: Reflect.get(dom, key),
+    })
+}
+Object.defineProperty(globalThis, 'window', { configurable: true, writable: true, value: dom })
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: dom.navigator })
+dom.localStorage.setItem('nuphos.locale', 'en')
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+const { createRoot } = await import('react-dom/client')
+
+const P = '11111111-1111-1111-1111-111111111111'
+const G = '22222222-2222-2222-2222-222222222222'
+const task = (ref: string, state: AreaTask['state'], extra: Partial<AreaTask> = {}): AreaTask => ({
+  ref,
+  title: `Task ${ref}`,
+  state,
+  who: 'Codex',
+  lastActivityAt: null,
+  source: 'native',
+  sessionId: ref.slice(5),
+  ...extra,
+})
+let enabled = true
+const calls: unknown[][] = []
+
+mock.module('../../components/ui/select', () => ({
+  AppSelect: (props: {
+    ariaLabel: string
+    value: string
+    options: { value: string; label: string }[]
+    onValueChange: (value: string) => void
+  }) =>
+    createElement(
+      'select',
+      {
+        'aria-label': props.ariaLabel,
+        value: props.value,
+        onChange: (event: { target: { value: string } }) => props.onValueChange(event.target.value),
+      },
+      props.options.map((o) => createElement('option', { key: o.value, value: o.value }, o.label)),
+    ),
+}))
+mock.module('../projects/queries', () => ({
+  useProjectsAreaEnabled: () => enabled,
+  useServerProjects: () => [{ id: P, name: 'Mexerica', folder: 'Mexerica/mexerica' }],
+}))
+let chatOffered = true
+
+mock.module('../plugins/queries', () => ({
+  usePlugins: () => ({
+    data: {
+      destinations: [{ id: 'conn', target: { provider: 'capy' }, mexericaProjectId: P }],
+      features: chatOffered ? ['overview', 'projectLink', 'captainChat'] : ['overview'],
+    },
+  }),
+}))
+mock.module('./CaptainChat', () => ({
+  CaptainChat: (props: { connectionId: string; draft: string }) =>
+    createElement('aside', { 'data-chat': props.connectionId }, `chat:${props.draft}`),
+}))
+mock.module('./useAreaData', () => ({
+  linkedConnections: (list: { mexericaProjectId?: string }[], id?: string) =>
+    list.filter((d) => d.mexericaProjectId === id),
+  areaKeys: { area: () => ['area'], external: () => ['external'] },
+  useNativeTasks: () =>
+    new Map([[P, [task('task:a', 'done'), task('task:b', 'waiting'), task('task:c', 'working')]]]),
+  useExternalTasks: () => ({
+    byProject: new Map([
+      [
+        P,
+        [
+          task('capy:33333333-3333-3333-3333-333333333333:thread_1', 'stopped', {
+            source: 'capy',
+            who: 'Capy',
+            sessionId: undefined,
+          }),
+        ],
+      ],
+    ]),
+    failed: false,
+  }),
+  useProjectArea: () => ({
+    area: {
+      groups: [{ id: G, name: 'Front end', order: 1 }],
+      placements: [
+        { ref: 'task:a', groupId: G },
+        { ref: 'task:b', groupId: G },
+      ],
+    },
+    ready: true,
+    error: false,
+    refetch: () => Promise.resolve(),
+  }),
+}))
+mock.module('../projects/client', () => ({
+  loadArea: async () => ({ groups: [{ id: G, name: 'Front end', order: 1 }], placements: [] }),
+  createGroup: async (...args: unknown[]) => calls.push(['createGroup', ...args]),
+  renameGroup: async (...args: unknown[]) => calls.push(['renameGroup', ...args]),
+  deleteGroup: async (...args: unknown[]) => calls.push(['deleteGroup', ...args]),
+  placeTask: async (...args: unknown[]) => calls.push(['placeTask', ...args]),
+  localProjectFolder: async () => '/home/me/Mexerica/mexerica',
+}))
+mock.module('../../lib/taskProjects', () => ({
+  startNextTaskIn: (...args: unknown[]) => calls.push(['startNextTaskIn', ...args]),
+}))
+const { ProjectsPage } = await import('./ProjectsPage')
+
+async function render(filter: string) {
+  const container = dom.document.createElement('div')
+  const opened: unknown[][] = []
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() =>
+    root.render(
+      createElement(ProjectsPage, {
+        teamId: 'team',
+        filter,
+        onFilterChange: (next: string) => opened.push(['filter', next]),
+        onOpenConversation: (id: string) => opened.push(['open', id]),
+        onOpenAgentChat: (prompt: string, options?: { send?: boolean }) =>
+          opened.push(['ask', prompt, options]),
+      }),
+    ),
+  )
+
+  return {
+    container,
+    opened,
+    close: async () => {
+      await act(() => root.unmount())
+      container.remove()
+    },
+  }
+}
+const button = (container: ReturnType<typeof dom.document.createElement>, label: string) =>
+  [...container.querySelectorAll('button')].find((item) => item.textContent?.includes(label))!
+
+test('an older server keeps the page closed', async () => {
+  enabled = false
+  const view = await render('')
+
+  try {
+    assert.match(view.container.textContent ?? '', /not available on this server/)
+  } finally {
+    await view.close()
+    enabled = true
+  }
+})
+
+test('projects show groups, work going on and what waits for the person', async () => {
+  const view = await render('')
+
+  try {
+    const row = button(view.container, 'Mexerica')
+
+    assert.match(row.textContent ?? '', /1 doing/)
+    assert.match(row.textContent ?? '', /1 waiting for you/)
+    await act(() => row.click())
+    assert.deepEqual(view.opened, [['filter', P]])
+  } finally {
+    await view.close()
+  }
+})
+
+test('a project lists its groups and Loose, each with counts', async () => {
+  const view = await render(P)
+
+  try {
+    const text = view.container.textContent ?? ''
+
+    assert.match(text, /Front end2 tasks/)
+    assert.match(text, /Loose2 tasks/)
+    assert.match(text, /1 done/)
+    await act(() => button(view.container, 'Loose').click())
+    assert.deepEqual(view.opened, [['filter', `${P}/loose`]])
+  } finally {
+    await view.close()
+  }
+})
+
+test('a group: the question first with Reply, one action per task, move and ask', async () => {
+  calls.length = 0
+  const view = await render(`${P}/${G}`)
+
+  try {
+    const rows = [...view.container.querySelectorAll('li')]
+
+    assert.deepEqual(
+      rows.map((row) => row.getAttribute('data-state')),
+      ['waiting', 'done'],
+    )
+    assert.match(rows[0]?.textContent ?? '', /Waiting for you.*Reply/)
+    assert.match(rows[1]?.textContent ?? '', /View result/)
+    // The first click only opens the task; its one action is there.
+    await act(() => button(view.container, 'Reply').click())
+    assert.deepEqual(view.opened, [])
+    const dialog = dom.document.querySelector('[role="dialog"]')!
+
+    assert.match(dialog.textContent ?? '', /Task task:b.*Waiting for you/)
+    await act(() => button(dialog as never, 'Reply').click())
+    assert.deepEqual(view.opened, [['open', 'b']])
+    assert.equal(dom.document.querySelector('[role="dialog"]'), null)
+    const move = rows[1]!.querySelector('select')!
+
+    move.value = 'loose'
+    await act(() => move.dispatchEvent(new dom.Event('change', { bubbles: true }) as never))
+    assert.deepEqual(calls.at(-1), ['placeTask', 'team', P, 'task:a', null])
+    const input = view.container.querySelector<HTMLInputElement>(
+      'input[aria-label="What do you want to do?"]',
+    )!
+
+    await act(() => {
+      const setter = Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!
+
+      setter.call(input, 'Fix the menu')
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }) as never)
+    })
+    await act(() => button(view.container, 'Ask').click())
+    await act(() => Promise.resolve())
+    assert.deepEqual(calls.at(-1), [
+      'startNextTaskIn',
+      'team',
+      '/home/me/Mexerica/mexerica',
+      'Mexerica',
+      P,
+      G,
+    ])
+    assert.deepEqual(view.opened.at(-1), ['ask', 'Fix the menu', { send: true }])
+  } finally {
+    await view.close()
+  }
+})
+
+test('deleting a group says the tasks stay', async () => {
+  calls.length = 0
+  const view = await render(`${P}/${G}`)
+
+  try {
+    await act(() =>
+      view.container.querySelector<HTMLButtonElement>('button[aria-label="Delete group"]')!.click(),
+    )
+    assert.match(dom.document.body.textContent ?? '', /The tasks stay; they go back to Loose/)
+  } finally {
+    await view.close()
+  }
+})
+
+test('a project offers its captain’s side chat only when the server has it', async () => {
+  const view = await render(P)
+
+  try {
+    await act(() => button(view.container, 'Talk to the captain').click())
+    assert.equal(view.container.querySelector('[data-chat]')?.getAttribute('data-chat'), 'conn')
+  } finally {
+    await view.close()
+  }
+  chatOffered = false
+  const older = await render(P)
+
+  try {
+    assert.doesNotMatch(older.container.textContent ?? '', /Talk to the captain/)
+  } finally {
+    chatOffered = true
+    await older.close()
+  }
+})

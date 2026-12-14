@@ -3,6 +3,9 @@ import {
   parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotRuleAnswer,
+  parseAutopilotRules,
+  parseAutopilotRulesSuggest,
   parseAutopilotSend,
   parseAutopilotSettings,
   parseBrief,
@@ -13,6 +16,8 @@ import {
 import type {
   AutonomyDecision,
   AutonomyRule,
+  AutopilotRule,
+  AutopilotRuleDecision,
   AutopilotSettingsPatch,
   BergaOperation,
   BriefPreferences,
@@ -47,6 +52,7 @@ export type BergaCapabilities = {
   autopilotAssisted: boolean
   autopilotSchedule: boolean
   autopilotAuto: boolean
+  autopilotRules: boolean
 }
 
 /** BERGA capabilities on this server; an old server answers 404 and hides BERGA cleanly. */
@@ -58,6 +64,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotAssisted?: unknown
       autopilotSchedule?: unknown
       autopilotAuto?: unknown
+      autopilotRules?: unknown
     } | null
     const berga = value?.berga === 1
     const autopilot = berga && value.autopilot === 1
@@ -69,6 +76,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
       autopilotAssisted: autopilot && value.autopilotAssisted === 1,
       autopilotSchedule,
       autopilotAuto: autopilotSchedule && value.autopilotAuto === 1,
+      autopilotRules: autopilot && value.autopilotRules === 1,
     }
   } catch (error) {
     if (error instanceof BergaError && error.status === 404)
@@ -78,6 +86,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
         autopilotAssisted: false,
         autopilotSchedule: false,
         autopilotAuto: false,
+        autopilotRules: false,
       }
     throw error
   }
@@ -216,3 +225,27 @@ export const readAutopilotSettings = async (teamId: string) =>
 
 export const saveAutopilotSettings = async (teamId: string, settings: AutopilotSettingsPatch) =>
   parseAutopilotSettings(await request(teamId, { kind: 'autopilotSetSettings', settings }))
+
+export async function readAutopilotRules(teamId: string) {
+  try {
+    return parseAutopilotRules(await request(teamId, { kind: 'autopilotRules' }))
+  } catch (error) {
+    if (error instanceof BergaError && error.status === 404)
+      return { rules: [], maxEnabled: 12, memoryPaused: false }
+    throw error
+  }
+}
+
+export const suggestAutopilotRules = async (teamId: string, locale?: string) =>
+  parseAutopilotRulesSuggest(
+    await request(teamId, { kind: 'autopilotSuggestRules', ...(locale ? { locale } : {}) }),
+  )
+
+export const answerAutopilotRule = async (
+  teamId: string,
+  { id, revision }: Pick<AutopilotRule, 'id' | 'revision'>,
+  decision: AutopilotRuleDecision,
+) =>
+  parseAutopilotRuleAnswer(
+    await request(teamId, { kind: 'autopilotAnswerRule', id, revision, decision }),
+  )

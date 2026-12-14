@@ -1,9 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { History, Pause, Search, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
@@ -14,21 +12,27 @@ import {
   scheduleSummaryLine,
 } from './autopilot-notices'
 import { AutopilotActivityList } from './AutopilotActivityList'
+import { AutopilotHeader, AutopilotSummaryBar } from './AutopilotHeader'
 import { AutopilotProposalList } from './AutopilotProposalList'
+import { AutopilotRulesPanel } from './AutopilotRulesPanel'
 import { AutopilotScheduleSettings } from './AutopilotScheduleSettings'
 import { runAutopilotDiagnose, saveAutopilotSettings } from './client'
 import {
   autopilotAuditQuery,
   autopilotProposalsQuery,
+  autopilotRulesQuery,
   autopilotSettingsQuery,
   bergaKeys,
   useBergaAutopilotAssistedEnabled,
   useBergaAutopilotAutoEnabled,
   useBergaAutopilotEnabled,
+  useBergaAutopilotRulesEnabled,
   useBergaAutopilotScheduleEnabled,
 } from './queries'
 
 import type { AutopilotNotice } from './autopilot-notices'
+import type { AutopilotDrawer } from './AutopilotHeader'
+import type { AutopilotAuditEntry, AutopilotRulesList, AutopilotSettings } from './contract'
 
 type Props = {
   teamId: string
@@ -36,91 +40,75 @@ type Props = {
   onOpenSession: (sessionId: string) => void
 }
 
-function AutopilotHeader({
-  count,
-  activitySupported,
-  scheduleSupported,
-  showActivity,
-  showSettings,
-  checking,
-  onToggleActivity,
-  onToggleSettings,
-  onDiagnose,
-}: {
-  count: number
-  activitySupported: boolean
-  scheduleSupported: boolean
-  showActivity: boolean
-  showSettings: boolean
-  checking: boolean
-  onToggleActivity: () => void
-  onToggleSettings: () => void
-  onDiagnose: () => void
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-primary">
-        {t('Stalled tasks')}
-        {count > 0 && (
-          <span className="ml-1.5 font-medium tabular-nums text-secondary">{count}</span>
-        )}
-      </h2>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {activitySupported && (
-          <Button
-            size="xs"
-            variant="secondary"
-            aria-expanded={showActivity}
-            onClick={onToggleActivity}
-          >
-            <History aria-hidden className="size-3.5" />
-            {t('Activity')}
-          </Button>
-        )}
-        {scheduleSupported && (
-          <Button
-            size="xs"
-            variant="secondary"
-            aria-expanded={showSettings}
-            onClick={onToggleSettings}
-          >
-            <SlidersHorizontal aria-hidden className="size-3.5" />
-            {t('Schedule')}
-          </Button>
-        )}
-        <Button size="xs" variant="secondary" disabled={checking} onClick={onDiagnose}>
-          <Search aria-hidden className="size-3.5" />
-          {checking ? t('Checking…') : t('Check now')}
-        </Button>
-      </div>
-    </div>
-  )
+type QuerySlice<T> = {
+  data?: T
+  isPending: boolean
+  isError: boolean
+  refetch: () => Promise<unknown>
 }
 
-function AutopilotSummaryBar({
-  summaryLine,
-  showQuickPause,
-  pausing,
-  onPause,
+function AutopilotDrawerBody({
+  drawer,
+  teamId,
+  userId,
+  autoSupported,
+  rules,
+  settings,
+  audit,
+  onStatus,
+  onOpenSession,
 }: {
-  summaryLine: string | null
-  showQuickPause: boolean
-  pausing: boolean
-  onPause: () => void
+  drawer: AutopilotDrawer
+  teamId: string
+  userId: string
+  autoSupported: boolean
+  rules: QuerySlice<AutopilotRulesList>
+  settings: QuerySlice<AutopilotSettings>
+  audit: QuerySlice<AutopilotAuditEntry[]>
+  onStatus: (message: string) => void
+  onOpenSession: (sessionId: string) => void
 }) {
-  if (!summaryLine && !showQuickPause) return null
+  if (drawer === 'rules') {
+    return (
+      <AutopilotRulesPanel
+        teamId={teamId}
+        userId={userId}
+        data={rules.data}
+        isPending={rules.isPending}
+        isError={rules.isError}
+        onRetry={() => void rules.refetch()}
+        onStatus={onStatus}
+        onOpenSession={onOpenSession}
+      />
+    )
+  }
+  if (drawer === 'schedule') {
+    return (
+      <AutopilotScheduleSettings
+        teamId={teamId}
+        userId={userId}
+        settings={settings.data}
+        autoEnabled={autoSupported}
+        isPending={settings.isPending}
+        isError={settings.isError}
+        onRetry={() => void settings.refetch()}
+        onStatus={onStatus}
+      />
+    )
+  }
+  if (drawer === 'activity') {
+    return (
+      <AutopilotActivityList
+        entries={audit.data}
+        isPending={audit.isPending}
+        isError={audit.isError}
+        onRetry={() => void audit.refetch()}
+        onOpenSession={onOpenSession}
+      />
+    )
+  }
 
-  return (
-    <div className="flex items-center justify-between gap-2 text-xs text-secondary">
-      <span className="min-w-0 flex-1">{summaryLine}</span>
-      {showQuickPause && (
-        <Button size="xs" variant="secondary" disabled={pausing} onClick={onPause}>
-          <Pause aria-hidden className="size-3" />
-          {t('Pause')}
-        </Button>
-      )}
-    </div>
-  )
+  return null
 }
 
 function showDiagnoseNotice(notice: AutopilotNotice) {
@@ -143,16 +131,27 @@ function canQuickPause(
   )
 }
 
+function resolveDrawer(
+  drawer: AutopilotDrawer,
+  caps: { rules: boolean; schedule: boolean; activity: boolean },
+): AutopilotDrawer {
+  if (drawer === 'rules' && caps.rules) return 'rules'
+  if (drawer === 'schedule' && caps.schedule) return 'schedule'
+  if (drawer === 'activity' && caps.activity) return 'activity'
+
+  return 'none'
+}
+
 /** Stalled private task diagnostics, assisted sending, opt-in schedule and bounded autonomous nudges. */
 export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   const enabled = useBergaAutopilotEnabled(teamId)
   const assistedEnabled = useBergaAutopilotAssistedEnabled(teamId)
   const scheduleSupported = useBergaAutopilotScheduleEnabled(teamId)
   const autoSupported = useBergaAutopilotAutoEnabled(teamId)
+  const rulesSupported = useBergaAutopilotRulesEnabled(teamId)
   const activitySupported = assistedEnabled || autoSupported
   const [statusMessage, setStatusMessage] = useState('')
-  const [showSettings, setShowSettings] = useState(false)
-  const [showActivity, setShowActivity] = useState(false)
+  const [drawer, setDrawer] = useState<AutopilotDrawer>('none')
   const list = useQuery({ ...autopilotProposalsQuery(teamId, userId), enabled }, queryClient)
   const settings = useQuery(
     { ...autopilotSettingsQuery(teamId, userId), enabled: enabled && scheduleSupported },
@@ -161,7 +160,14 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
   const audit = useQuery(
     {
       ...autopilotAuditQuery(teamId, userId),
-      enabled: enabled && activitySupported && showActivity,
+      enabled: enabled && activitySupported && drawer === 'activity',
+    },
+    queryClient,
+  )
+  const rules = useQuery(
+    {
+      ...autopilotRulesQuery(teamId, userId),
+      enabled: enabled && rulesSupported && drawer === 'rules',
     },
     queryClient,
   )
@@ -216,8 +222,16 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
 
   if (!enabled) return null
   const proposals = list.data ?? []
-  const summaryLine = scheduleSummaryLine(settings.data, scheduleSupported && !showSettings)
+  const summaryLine = scheduleSummaryLine(settings.data, scheduleSupported && drawer !== 'schedule')
   const showQuickPause = canQuickPause(scheduleSupported, autoSupported, settings.data)
+  const toggleDrawer = (target: Exclude<AutopilotDrawer, 'none'>) =>
+    setDrawer((current) => (current === target ? 'none' : target))
+
+  const activeDrawer = resolveDrawer(drawer, {
+    rules: rulesSupported,
+    schedule: scheduleSupported,
+    activity: activitySupported,
+  })
 
   return (
     <section aria-label={t('Stalled tasks')} className="flex flex-col gap-2">
@@ -225,11 +239,10 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         count={proposals.length}
         activitySupported={activitySupported}
         scheduleSupported={scheduleSupported}
-        showActivity={showActivity}
-        showSettings={showSettings}
+        rulesSupported={rulesSupported}
+        drawer={activeDrawer}
         checking={diagnose.isPending}
-        onToggleActivity={() => setShowActivity((open) => !open)}
-        onToggleSettings={() => setShowSettings((open) => !open)}
+        onToggleDrawer={toggleDrawer}
         onDiagnose={() => diagnose.mutate()}
       />
       <AutopilotSummaryBar
@@ -238,27 +251,17 @@ export function AutopilotPanel({ teamId, userId, onOpenSession }: Props) {
         pausing={quickPause.isPending}
         onPause={() => quickPause.mutate()}
       />
-      {scheduleSupported && showSettings && (
-        <AutopilotScheduleSettings
-          teamId={teamId}
-          userId={userId}
-          settings={settings.data}
-          autoEnabled={autoSupported}
-          isPending={settings.isPending}
-          isError={settings.isError}
-          onRetry={() => void settings.refetch()}
-          onStatus={setStatusMessage}
-        />
-      )}
-      {activitySupported && showActivity && (
-        <AutopilotActivityList
-          entries={audit.data}
-          isPending={audit.isPending}
-          isError={audit.isError}
-          onRetry={() => void audit.refetch()}
-          onOpenSession={onOpenSession}
-        />
-      )}
+      <AutopilotDrawerBody
+        drawer={activeDrawer}
+        teamId={teamId}
+        userId={userId}
+        autoSupported={autoSupported}
+        rules={rules}
+        settings={settings}
+        audit={audit}
+        onStatus={setStatusMessage}
+        onOpenSession={onOpenSession}
+      />
       {statusMessage && (
         <p role="status" aria-live="polite" className="sr-only">
           {statusMessage}

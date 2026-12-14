@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
-import { dropSealedOnDeparture } from '@/mexerica/projects/sealed-departure'
+import { dropAreaOnDeparture, dropSealedOnDeparture } from '@/mexerica/projects/sealed-departure'
 
 import type { ClientSession, ObjectId } from 'mongodb'
 
@@ -37,6 +37,7 @@ export async function revokeProjectMembership(
   session: ClientSession,
 ) {
   await dropSealedOnDeparture(teamId, userId, session)
+  await dropAreaOnDeparture(teamId, userId, session)
   const team = teamId.toLowerCase()
   const actor = userId.toLowerCase()
 

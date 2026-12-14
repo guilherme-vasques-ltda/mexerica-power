@@ -46,6 +46,47 @@ export type Adapter = {
     id: string,
     from?: string,
   ): Promise<{ detail: ThreadDetail; from?: string }>
+  // Whether a work item belongs to the target project; reads its header only.
+  owns?(target: Target, token: string, id: string): Promise<boolean>
+  // The person's conversation with a captain of the target project: text only.
+  captains?(target: Target, token: string): Promise<Captain[]>
+  captainMessages?(
+    target: Target,
+    token: string,
+    captain: string,
+    at?: { before?: string; after?: string },
+  ): Promise<ChatPage>
+  captainSend?(
+    target: Target,
+    token: string,
+    captain: string,
+    text: string,
+    clientKey: string,
+  ): Promise<{ deduped: boolean }>
+  captainStop?(target: Target, token: string, captain: string): Promise<void>
+}
+export type Captain = {
+  id: string
+  name: string
+  face?: string
+  status: ProjectThread['status']
+  needsYou: boolean
+  // The question waiting for the person, when it is one they may answer in text.
+  ask?: string
+}
+export type ChatMessage = {
+  id: string
+  from: 'person' | 'captain'
+  author?: string
+  text: string
+  at: string | null
+}
+// `older` and `newer` are the service's opaque cursors; `partial` when the newest was not reached.
+export type ChatPage = {
+  messages: ChatMessage[]
+  older: string | null
+  newer: string | null
+  partial?: true
 }
 export type ProjectThread = {
   id: string

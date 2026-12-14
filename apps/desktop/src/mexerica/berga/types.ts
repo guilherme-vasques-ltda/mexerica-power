@@ -1,6 +1,6 @@
 // BERGA's human routes, mounted by the server at /teams/:teamId/berga. The renderer names an
 // operation; only main turns it into a path (`bergaRequest`), so no free path crosses IPC.
-import type { AutopilotSettingsPatch } from './autopilot-types.ts'
+import type { AutopilotRuleDecision, AutopilotSettingsPatch } from './autopilot-types.ts'
 
 export const TOWER_STATUSES = [
   'attention',
@@ -247,6 +247,9 @@ export type BergaOperation =
   | { kind: 'autopilotAudit' }
   | { kind: 'autopilotSettings' }
   | { kind: 'autopilotSetSettings'; settings: AutopilotSettingsPatch }
+  | { kind: 'autopilotRules' }
+  | { kind: 'autopilotSuggestRules'; locale?: string }
+  | { kind: 'autopilotAnswerRule'; id: string; revision: number; decision: AutopilotRuleDecision }
 
 export type BergaResponse =
   { ok: true; value: unknown } | { ok: false; status: number; code?: string; message: string }

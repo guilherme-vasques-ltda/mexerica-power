@@ -233,6 +233,7 @@ dependencies {
     // Home screen Bot widgets (#5803): RemoteViews from Compose-style code, Jetpack's supported way.
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.browser)
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.credentials)
     // Passkeys on Android 13, which predates the platform Credential Manager.
     implementation(libs.androidx.credentials.play.services.auth)

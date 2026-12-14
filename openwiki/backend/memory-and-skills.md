@@ -25,6 +25,22 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-994b610a30e89afb2b38f368
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts
+  - id: openwiki-source-07bac4f3d5297c5ec43f26c5
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-suggest.ts
+  - id: openwiki-source-bea1fdf280f12ddf3d2ea451
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
+  - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
+    resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
+  - id: openwiki-source-2ecca034bbe3fc59d01d3762
+    resource: repo://apps/backend/src/mexerica/projects/area-refs.ts
+  - id: openwiki-source-d1d866cd553e724c5238e4b8
+    resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
+  - id: openwiki-source-1c9233d554996b85bde65244
+    resource: repo://apps/backend/src/mexerica/projects/area.ts
   - id: openwiki-source-624c311e36855e5585313bf0
     resource: repo://apps/backend/src/mexerica/projects/notes.ts
   - id: openwiki-source-a9d1a31702358896edf071aa
@@ -37,6 +53,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+  - id: openwiki-source-50ace6a01501ac1af8305e96
+    resource: repo://apps/desktop/electron/mexerica/project-notes/current-key.ts
   - id: openwiki-source-0fdddf8d5dd61c85173fcec3
     resource: repo://apps/desktop/electron/mexerica/project-notes/key-cache.ts
   - id: openwiki-source-04c381c57e5671910d68dccb
@@ -47,12 +65,30 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/reset.ts
   - id: openwiki-source-fdb8ea0fa519b4924b0f593b
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
+  - id: openwiki-source-086732d767a7b3fc028ccecc
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
+  - id: openwiki-source-d8de7ff9f7cc961e093e70d7
+    resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-f74194bf41e827ceeeff4c1e
+    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
+  - id: openwiki-source-a859eabb6bc6901b9f1d3d50
+    resource: repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts
+  - id: openwiki-source-27058ecf86679587888b4752
+    resource: repo://apps/desktop/src/mexerica/projects-area/suggest.ts
+  - id: openwiki-source-f37849bd5b7b6145e30ce3f7
+    resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
     resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
   - id: openwiki-source-081bd5f9350235cf2ac0039d
     resource: repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
+  - id: openwiki-source-59c9d024a7d64cfc798dc3e2
+    resource: repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx
+  - id: openwiki-source-ab73246066bbd4ccb1990a80
+    resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -181,6 +217,34 @@ checks current visibility on read and edit rights on write. A conflicting edit
 must be reconciled, not silently overwritten. Project notes are distinct from
 personal memory and from the agent's general memory proposals.
 
+### Personal project groups
+
+On supported servers, Desktop's Projects page groups tasks and linked Capy
+conversations by project. Each person controls their own groups and ordering.
+The **Loose** section holds ungrouped work. Removing a group keeps the tasks.
+Starting a task from a group files it there; if that group no longer exists,
+the task remains in Loose. Each person can have up to 50 groups and 2,000
+placements per project. Within a group, pending questions appear first.
+
+Berga can suggest a group when at least two of the person's own loose
+Mexerica tasks share a meaningful word in their titles. Desktop computes
+the suggestion locally, excluding imported work, existing groups and common
+words. Accepting creates the group and moves only the tasks shown. Dismissing
+it stores the task combination on that computer, keeping the last 100
+dismissals. No titles are sent for analysis.
+
+Desktop offers Projects in New Tab only when the server supports the area.
+It starts in list view and remembers the chosen view. Cards show status,
+who is doing the work and one action. On the board, dragging between group
+columns changes only the grouping. Status columns put waiting work first
+and do not support dragging.
+See [Project task actions](../desktop/agent-chat-ui.md#project-task-actions)
+for instructions, stopping work and following up on linked tasks.
+
+The backend returns only work the person can still file in that project.
+It checks the project of a linked Capy conversation. Losing project access
+or leaving the team clears that person's layout.
+
 ### Private project notes
 
 When supported, **Only me** keeps a note separate from shared project memory.
@@ -201,6 +265,32 @@ no notes depend on it. A write rejected for an outdated key is encrypted again
 and retried once. If every copy is lost, **Start over** requires confirmation:
 it creates a new key and deletes the person's old private notes for that team.
 It does not recover their contents.
+
+When another device starts over, Desktop asks the person to compare codes
+instead of writing the old keyring back. After confirmation it keeps previous
+keys locally only to open surviving old notes. Later rotations preserve the
+checks for retired keys without retaining those obsolete keys.
+
+Deleting unreadable notes by key cannot target the current key. The server
+commits the deletion and its record together, keeping the last 20 records
+with the time, key identifier and count, never the note text. A request that
+deletes nothing creates no record.
+
+## Berga operational rules
+
+In **Stalled tasks → Rules**, choose **Learn from my tasks** to look for
+patterns in your own messages from the last 30 days of private tasks.
+The search respects memory pauses and exclusions and has a 30-second
+cooldown. Review each quotation and open the source task before enabling
+or dismissing the suggestion. Nothing activates automatically.
+
+The server stores rules separately from agent memories and allows up to
+12 active rules per person per team. It rechecks the sources on activation.
+Deleting, sharing or excluding a source hides the affected suggestion;
+active rules remain visible without the affected quotation. Dismissing or
+revoking a rule prevents reuse of the same messages in later suggestions.
+Revocation remains available while learning is paused. See
+[stalled-task diagnosis](../architecture/system-overview.md#berga-stalled-tasks).
 
 ## Related
 
