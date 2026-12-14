@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">Saved to the Vault.</string>
     <string name="mexerica_vault_card_dismissed">Dismissed. It carries on without an answer.</string>
     <string name="mexerica_vault_card_closed">This request is closed. Ask for the secret again in the chat.</string>
+    <string name="mexerica_vault_card_confirm_first">To save it, open the Vault on this phone and confirm %1$s there, then try again.</string>
 </resources>

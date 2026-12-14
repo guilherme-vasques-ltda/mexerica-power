@@ -94,13 +94,53 @@ final class MexericaVaultSecretCardUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Save a secret to the Vault"].exists, "An unmarked card saves to the Vault")
     }
 
+    /// The fixture's devices share one key; this iPhone is "vault-phone", and it confirmed that key (MEP-658).
+    private static let fixtureKey = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
+    private var trusted: [String] = [fixtureKey]
+
+    func testAComputerNotConfirmedOnThisPhoneGetsNothingAndThePersonIsToldWhatToDo() throws {
+        trusted = []
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["Save a secret to the Vault"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["vaultSecret.confirmFirst"].waitForExistence(timeout: 10), "It does not say to confirm the computer")
+        let field = app.secureTextFields["vaultSecret.value"]
+        field.tap()
+        field.typeText(secret)
+        XCTAssertFalse(app.buttons["vaultSecret.save"].isEnabled, "It can save for a computer nobody confirmed here")
+        capture("vault-card-confirm-first")
+        let lines = (try? String(contentsOf: sent, encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+        XCTAssertFalse(lines.contains { $0.contains("PUT /vault/items") }, "Something was stored")
+        XCTAssertFalse(lines.contains { $0.contains("/resolve") }, "The request was closed")
+    }
+
+    func testASwappedComputerKeyGetsNothing() throws {
+        var fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: responses)) as? [String: Any])
+        var entry = try XCTUnwrap(fixture["GET /vault/devices"] as? [String: Any])
+        var body = try XCTUnwrap(entry["body"] as? [String: Any])
+        var devices = try XCTUnwrap(body["devices"] as? [[String: Any]])
+        for index in devices.indices where devices[index]["id"] as? String == "vault-mac" {
+            devices[index]["publicKey"] = "AAEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
+        }
+        body["devices"] = devices
+        entry["body"] = body
+        fixture["GET /vault/devices"] = entry
+        try JSONSerialization.data(withJSONObject: fixture).write(to: responses)
+        let app = launch()
+        XCTAssertTrue(app.staticTexts["vaultSecret.confirmFirst"].waitForExistence(timeout: 15), "A swapped key is trusted")
+        XCTAssertFalse(app.buttons["vaultSecret.save"].isEnabled)
+    }
+
     private func launch(language: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-preview-home", "-preview-no-push",
             "-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/vault-secret",
         ] + language
-        app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": responses.path, "NUPHOS_PREVIEW_REQUESTS": sent.path]
+        let seeded = try! JSONSerialization.data(withJSONObject: ["deviceId": "vault-phone", "publicKey": Self.fixtureKey, "trusted": trusted])
+        app.launchEnvironment = [
+            "NUPHOS_PREVIEW_RESPONSES": responses.path, "NUPHOS_PREVIEW_REQUESTS": sent.path,
+            "NUPHOS_PREVIEW_VAULT_TRUST": String(decoding: seeded, as: UTF8.self),
+        ]
         app.launch()
         return app
     }
