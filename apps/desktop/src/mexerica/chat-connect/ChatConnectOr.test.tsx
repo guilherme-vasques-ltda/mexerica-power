@@ -476,7 +476,11 @@ test('nothing found in the catalog: an administrator adds their server and conse
     'team',
     { sessionId: 'chat', requestId: 'req-1', connection: `mcp:${server.id}`, botIds: ['chat'] },
   ])
-  assert.match(container.textContent ?? '', /Connected/)
+  assert.match(
+    container.textContent ?? '',
+    /Selection saved. Access to the MCP server has not been verified yet/,
+  )
+  assert.doesNotMatch(container.textContent ?? '', /Connected/)
   capabilities = { catalog: true, connections: true, chatConnect: 2 }
 })
 

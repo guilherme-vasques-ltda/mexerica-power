@@ -100,10 +100,13 @@ export function useBotPinDrag(
         )
         const pinDrop = inShelf || Boolean(target?.closest('[data-bot-pin-zone]'))
         const listDrop = Boolean(target?.closest('[data-bot-pin-list]'))
+        // A Session sits inside the list, but it takes the Bot itself rather than unpinning it.
+        const sessionDrop = Boolean(target?.closest('[data-session-drop]'))
 
         if (pinDrop && latest.current.preview) latest.current.preview.onPinDrop(bot)
-        else if ((pinDrop && !isPinned(bot)) || (listDrop && isPinned(bot))) togglePin(bot)
-        else if (!pinDrop && !listDrop && target)
+        else if ((pinDrop && !isPinned(bot)) || (listDrop && !sessionDrop && isPinned(bot)))
+          togglePin(bot)
+        else if (!pinDrop && (!listDrop || sessionDrop) && target)
           latest.current.onExternalDrop?.(bot, target, event.clientX, event.clientY)
       }
       end()
