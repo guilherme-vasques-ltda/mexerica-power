@@ -193,9 +193,11 @@ See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-sep
 
 ### Feature settings
 
-`MEXERICA_VAULT_APPROVAL_V2` defaults to false in both the backend and the
-deployment recipe. When enabled, `/mexerica-vault/capabilities` advertises
-`vaultApproval: 2` independently of typed entries. See
+`MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false.
+The first enables [starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)
+and advertises `vaultRestart: 1`. Both must be enabled for
+`/mexerica-vault/capabilities` to advertise `vaultApproval: 2`.
+These switches are independent of typed entries. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 `MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
