@@ -1,5 +1,7 @@
 // The person's side chat with a captain of a Capy project linked to a Mexerica project (MEP-625).
 // Only from the app, as the person: never a Bot, an agent or a CLI token, and nothing is kept.
+import { config } from '@/config'
+
 import { invalid, missing } from './contract'
 import { call, take } from './overview'
 import { allowed } from './service'
@@ -15,6 +17,8 @@ export const isChatOp = (op: Operation): op is ChatOp =>
 
 /** The person's own Capy connection, linked to a project. What the key may do, Capy decides. */
 async function chatOn(deps: Services, scope: Scope, id: string) {
+  // Behind the Projects area, like the project link: off, the chat is not there at all.
+  if (!config.projectsArea) throw missing()
   const connection = (await allowed(deps, scope)).find((c) => c.id === id)
   const adapter = connection && deps.adapters[connection.target.provider]
 
@@ -41,7 +45,11 @@ export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
           ? 'send'
           : 'stop'
 
-  take(scope, op.id, kind)
+  // What one call may ask of the service: a header and a page, or a walk to the newest page.
+  const requests =
+    op.kind === 'captains' ? 1 : op.kind === 'captainMessages' && !op.before && !op.after ? 12 : 2
+
+  for (let left = requests; left > 0; left--) take(scope, op.id, kind)
   const { token } = await deps.store.credentials(scope, op.id)
 
   switch (op.kind) {

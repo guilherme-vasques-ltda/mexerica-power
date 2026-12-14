@@ -17,9 +17,10 @@ const LIMITS = {
   thread: { count: 20, window: 10 * MINUTE },
   file: { count: 30, window: MINUTE },
   captains: { count: 6, window: MINUTE },
-  chat: { count: 30, window: MINUTE },
-  send: { count: 10, window: MINUTE },
-  stop: { count: 6, window: MINUTE },
+  // The side chat counts requests to the service, not calls (MEP-625).
+  chat: { count: 60, window: MINUTE },
+  send: { count: 20, window: MINUTE },
+  stop: { count: 12, window: MINUTE },
 }
 // Filing is the person's own move in the app, never a Bot turn.
 const TURN_LIMITS = { list: 3, thread: 6, file: 0, captains: 0, chat: 0, send: 0, stop: 0 }

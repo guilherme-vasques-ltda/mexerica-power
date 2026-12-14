@@ -626,6 +626,12 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     ])
       await expect(chat(op)).rejects.toMatchObject({ status: 400 })
     expect(chatCalls).toHaveLength(2)
+    // With the area off, the chat is not there either: the same 404, and nothing reaches Capy.
+    config.projectsArea = false
+    await expect(chat({ kind: 'captains' })).rejects.toMatchObject({ status: 404 })
+    await expect(chat({ kind: 'captainStop' })).rejects.toMatchObject({ status: 404 })
+    config.projectsArea = true
+    expect(chatCalls).toHaveLength(2)
     // The chat never runs through the path a Bot's tools or the snapshot use.
     await expect(
       perform({} as never, { teamId: team, userId: ana }, { kind: 'captains', id }),

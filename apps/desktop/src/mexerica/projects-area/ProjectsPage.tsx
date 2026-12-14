@@ -22,6 +22,9 @@ import './projects-area.css'
 
 import type { AreaTask } from './model'
 
+/** A task's title as a short, editable quote in the draft. */
+const quoted = (title: string) => (title.length > 120 ? `${title.slice(0, 119)}…` : title)
+
 type Props = {
   teamId: string
   /** `projectId`, or `projectId/groupId` (`loose` for tasks in no group). */
@@ -103,7 +106,7 @@ function ProjectsArea({
           onClose={close}
           {...(talkTo && {
             onTalk: () => {
-              setChat({ draft: t('About “{title}”: ', { title: opened.title }) })
+              setChat({ draft: t('About “{title}”: ', { title: quoted(opened.title) }) })
               close()
             },
           })}
