@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
-          "version": "repo-lines-v1:sha256:887ea36116b3a356912cbc400e54b8f0cd1fcb2854557aeebc60af195e3a54cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjI4NzkwNzMyYjc0NGVmMzY5NjIwZTBmZjYyODhlNzg5YTI5NWJlNWFkZTcyYjAzM2NkNTkwNzgyZjhiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGQxNmJhNTljMDZkNTYwYzFiMDZhNWQ0NGMzOGVjNGI4M2VmNWUzNTM4YmMxZDI3M2FmZGFhNmRlNGIxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NGI4ZjYyMTliZTM1Y2ZlZjUzMzc1OTI3NWU5NTYxNDQ3Nzc2NWFhYzliNzY5NDhmOTA4MWQzYmZhYWU5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOWRlZDYxODA4NmQxZTIyOTEzYWUwZWE4MzQ3NmVkZDE5Y2IyNGI0NDJmOThmYzU3ZGYyODdkYThkNmQ3MDYifQ"
+          "version": "repo-lines-v1:sha256:d54531051f2f61f1cf305f080f172a85b5b5ffb64c9b12ab50c3ab2887969d04:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkMDZjYWE3MmNmYjlmZjJlMmFjMDFkOTZjODg0NzFiOWNjMWM5ZjIyYzRiN2Q0MjMxYTY1YWZlZTExMzdjZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwZTQ4YTFhNWZlZWQ5N2IyZjI0Y2E1OTVmZTUzMDU4NmM4ZDQ1N2U1NjBkYzMwOTRkNTcxOWZiOWFlY2Q0ODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0ZTg4ZjQwN2QwY2E1YTZjZTM2MWE3OTczNTE3MWQxMzQwNTVhOTRlNjY5MzZmMWQ5ZTM1YmVjOWJlN2U2YTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkYjExNDVhZWE0MWJmNTU0ZjI3NWIxZDI1NmUwOWYzMzUyMjMwMmI4OGQ0YzY0NjEwMDhkYTNjM2RhYTIwYjUifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:40375529f12895cfaaa512ccbdb9488ef12f171261829005301ace5b13bd4af4"
+          "version": "repo-file-v1:sha256:d9fc0173b45925f220c24efe77657b08e44858d7f7b7c5242d147c21ea600b2c"
         }
       ]
     },
@@ -62,7 +62,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:cc4a719ea986bb2ae74ee3fd4f00d7fdca789f721b9f8fc5f6fe3660889af991"
+          "version": "repo-file-v1:sha256:e6977963ec2f6d097033ff3c381448d0ab2e58db1ecde4292a81ffea04772bc7"
         }
       ]
     },
