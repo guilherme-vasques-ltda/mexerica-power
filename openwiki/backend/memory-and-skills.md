@@ -7,6 +7,14 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-3689385dcd5d5b5076d3a06d
+    resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts
+  - id: openwiki-source-9eb177169f9cd715222d22a3
+    resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.test.ts
+  - id: openwiki-source-55402c056b312b9cb4cf5f9e
+    resource: repo://apps/backend/src/lib/agent/memory-native/error-sig.ts
+  - id: openwiki-source-547065a9ee025e76326c41fe
+    resource: repo://apps/backend/src/lib/agent/memory-native/store/error-sig-search.ts
   - id: openwiki-source-385809949c57785ab6b151eb
     resource: repo://apps/backend/src/lib/agent/memory-native/store/proposals.ts
   - id: openwiki-source-5e1188a3e2980a5125975301
@@ -33,6 +41,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
   - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
     resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
+  - id: openwiki-source-07f07d6636c971c647c485eb
+    resource: repo://apps/backend/src/mexerica/notebooks/notebooks.mongo.test.ts
+  - id: openwiki-source-64788ec899e05192ee042a7a
+    resource: repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts
+  - id: openwiki-source-ca27b34fc2a0394ec59135ae
+    resource: repo://apps/backend/src/mexerica/notebooks/take-home.ts
   - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
     resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-2ecca034bbe3fc59d01d3762
@@ -67,6 +81,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
   - id: openwiki-source-086732d767a7b3fc028ccecc
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
+  - id: openwiki-source-37b57097d836dd89c63fdff0
+    resource: repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts
   - id: openwiki-source-d8de7ff9f7cc961e093e70d7
     resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
@@ -144,6 +160,23 @@ plus the team's team-scope records) when the index is not enough; playbook recal
 returns summaries and the agent loads detail with `memory_get`. Loading a memory
 bumps a relevance clock without touching `updatedAt`, so index ordering and the
 cached prompt do not churn on reads.
+
+### Matching recurring errors
+
+Publishing a Playbook indexes deterministic signatures of the problem,
+cause and signals. The signature uses the first 16 normalized words and
+ignores changing details such as paths, timestamps, URLs and hashes. Exact
+matches rank ahead of keyword and semantic matches, but the same team,
+visibility and source exclusions still apply. Only active Playbooks qualify.
+Older Playbooks without signatures remain searchable by keyword.
+
+### Saving a channel post privately
+
+On supported servers, choose **Take to my notebook** from a channel post
+and select one of your own Bots. The server reads the original post, checks
+access and stores the channel and author with the quoted text. The Bot sees
+a quotation, not an instruction from its owner. No announcement is posted
+to the channel. Duplicate copies and posts containing credentials are refused.
 
 ## Skills
 

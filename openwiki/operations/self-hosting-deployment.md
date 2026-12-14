@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
+  - id: openwiki-source-18d80687d8039a672ed72f3f
+    resource: repo://apps/backend/src/mexerica/vault-approval/approval.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
   - id: openwiki-source-e5d71bc94f9bd1b7e8522396
@@ -190,6 +192,11 @@ server feature: existing embedded sessions will be refused, not migrated.
 See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
 
 ### Feature settings
+
+`MEXERICA_VAULT_APPROVAL_V2` defaults to false in both the backend and the
+deployment recipe. When enabled, `/mexerica-vault/capabilities` advertises
+`vaultApproval: 2` independently of typed entries. See
+[device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 `MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
 the [project area](../backend/memory-and-skills.md#personal-project-groups)

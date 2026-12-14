@@ -1,4 +1,7 @@
 import { agentConversations } from '@/lib/agent/db/shared'
+import { takeTurnQueue } from '@/lib/agent/pending-queue'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
 /**
  * What counts as the owner's own typed request. Authority comes only from what the server itself
@@ -88,3 +91,34 @@ export const withSessionProof = <T extends object>(
  */
 export const keepsOwnerRequest = (c: Request, waiting: { chat?: { signedIn?: true } } | null) =>
   fromSignedInApp(c) && (!waiting || waiting.chat?.signedIn === true)
+
+type Turn = {
+  userId: string
+  sessionId: string
+  actorUserId?: string
+  signedIn?: boolean
+  humanTurn?: boolean
+  resume?: unknown
+  origin?: string
+  channelTurn?: boolean
+}
+
+/** A send the server authenticated as typed by the conversation's owner in a signed-in app. */
+export const typedByOwner = (turn: Turn) =>
+  turn.signedIn === true &&
+  turn.humanTurn === true &&
+  !turn.resume &&
+  turn.origin === 'user' &&
+  (turn.actorUserId ?? turn.userId) === turn.userId
+
+/**
+ * What a starting turn takes from the queue. The owner's typed request takes nothing: what waits
+ * there came in another way (a live call, MCP) and runs after it, in arrival order, as a turn of
+ * its own that the queue starts when this one ends. So the typed request keeps its stamp, and
+ * nothing that waited is lost or answered twice. Any other turn folds its sender's messages in.
+ */
+export function turnQueue(turn: Turn, actorUserId: string): Promise<PendingUserMessage[]> {
+  if (typedByOwner(turn)) return Promise.resolve([])
+
+  return takeTurnQueue(turn.userId, turn.sessionId, actorUserId, turn.channelTurn)
+}
