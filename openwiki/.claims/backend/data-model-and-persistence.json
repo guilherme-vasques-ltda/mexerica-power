@@ -47,15 +47,15 @@
       "statement": "Redis is optional and reached through Sentinel; withRedis returns null when Redis is disabled or an operation fails, each replica has a stable replica id, and a socket silent 5 s after a command is treated as dead.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L141-L160",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L147-L166",
           "version": "repo-lines-v1:sha256:fdd65a9d529d3c304bb1c5512f1413810a09cb7e882ab1b9a01ba372c7e90cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MGMxYzkwZjI3OWFkNTEyNmVhMzNiNjU3ZTUzOWUxMjFiMmFjYjE3YjA5ZGY4ZWM3MGNhYmMxMGY1M2FiYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YjQzMmQxZjEwYjFkYjZhNzMyM2M4ZjJlMmI1NmZhYmE5OTY5M2Q3ODEwNmVmMGNjYTJhNmYyZWE5MjY3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTUwY2JhZTZmNWVhOGRlZTQwOTQwZWZjYTE1OGNjZDc3ZjI1ZjcxODJhNWE4Mjc5OTM5N2NkZGNhOWJmZmQifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L16-L60",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L17-L61",
           "version": "repo-lines-v1:sha256:6683b0203d31f7fa1ec350a24c63f7931a381087e15f21e83cd58a9fe53206ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNDBjZjg4Y2IzY2IyMGFmZTgyYjZkMDZjYWQ5ZDBmNWIzNzE0YTc2NzkzY2JlMmIyODExMDUwYmUzMGNhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZDg4NmM5MzJkM2VkMjViMmQ3NzA3YjJlNmEzOWFhMDFhMjBmMjU2YmY3Mjg5ZDBkY2E5MDU1ZTlkOGJhOWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MWQ5NjFlNGMyNDNmZDE1ZDhmZTBkMmI4ZmU0ZTViZTc5MmQ1N2RjZWNlYzEzMTg3ZTRkNGVjNzQ5ZDAyMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZGFhZDk0YWJlNGViOWM1NzU5MGZlOThkOGZmZjQ3NjQ3Yzk5MjQxOGM0ZDVlOTIyZTlhMDcyMjBkYTJmMTEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L80-L82",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L86-L88",
           "version": "repo-lines-v1:sha256:251d383ba42fc1bee9e03dd46871ae21af0a724cce308725b4b5baf8642d17dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E2YTMwZDYzNjY0MWQ0YTkwMWZjNmFlODAzZjU2ZWVhOWM2ZWZhZmUzZmEyOTVmNjU4ZTA2ZWE2ZjNhZmM5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NiNzY0NGE0ZWY1NjgwNjIzNTVmZDBiMzVhMzExMmE4NjI2MWFhMDg3YjMyMTNiYzg1NjU5OGEyYTZjNGI5NiJ9"
         }
       ]

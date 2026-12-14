@@ -114,11 +114,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:cc602f5134055bec64465282d80d747698c76cc2ffd70e291999f929a3b4ba17"
+          "version": "repo-file-v1:sha256:347617a3dd2f4e44db732793aaeaaf32b985ab3ed50a6e6883e65acca0bca2b0"
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:8f2cc0cd1d47fc5c517e359f22bee0d734e8c08eb76b1be85b536a351ccf2d25"
+          "version": "repo-file-v1:sha256:9999f6c3b00917612f727c8b14af7daf367cc4f5f1f2a31828243e04530b9c01"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
