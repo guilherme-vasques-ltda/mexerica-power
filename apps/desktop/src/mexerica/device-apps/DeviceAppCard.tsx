@@ -11,14 +11,12 @@ import {
   cardState,
   cardStateText,
   cardSummary,
-  operationLabel,
   parseDeviceAppCard,
 } from './model'
+import { operationLabel } from './operations'
 import { useDecideDeviceAppCard } from './state'
 
-import type { DeviceAppCardView } from './model'
-
-import type { DeviceAppCardPart as Part } from './model'
+import type { DeviceAppCardView, DeviceAppCardPart as Part } from './model'
 
 function Card({
   card,

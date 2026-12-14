@@ -4,6 +4,7 @@
 import { locale, t } from '../../i18n/index.ts'
 
 import { deviceAppsFor } from './contract.ts'
+import { operationLabel } from './operations.ts'
 
 import type {
   DeviceAppAccess,
@@ -28,36 +29,88 @@ export function appLabel(app: DeviceAppId): string {
 export function accessLabel(access: DeviceAppAccess): string {
   return {
     none: t('No access|deviceApp'),
-    read: t('Read only|deviceApp'),
-    readWrite: t('Read and write|deviceApp'),
+    read: t('Only view|deviceApp'),
+    readWrite: t('View and create|deviceApp'),
   }[access]
 }
 
-export function systemLabel(status: DeviceAppSystemStatus): string {
+/** What a Bot can do with an app at this access, in one line; the real operations, no more. */
+export function capabilityText(app: DeviceAppId, access: DeviceAppAccess): string {
+  if (access === 'none') return accessLabel('none')
+  const write = access === 'readWrite'
+
   return {
-    authorized: t('Allowed by macOS'),
-    write_only: t('macOS allows adding only'),
-    denied: t('Blocked in macOS settings'),
-    restricted: t('Restricted on this Mac'),
-    not_determined: t('macOS has not been asked yet'),
-    unsupported: t('Not available on this Mac'),
-  }[status]
+    calendar: write
+      ? t('Can see and add events. To change or delete one, it asks for your approval.')
+      : t('Can see your events.'),
+    reminders: write
+      ? t(
+          'Can see and add reminders. To complete, change or delete one, it asks for your approval.',
+        )
+      : t('Can see your reminders.'),
+    notes: write
+      ? t('Can search, read and add notes. It never changes or deletes notes.')
+      : t('Can search and read your notes.'),
+    contacts: t('Can look up your contacts.'),
+    location: accessLabel(access),
+  }[app]
 }
 
-/** One operation a card names, in words; an unknown one gets a generic description. */
-export function operationLabel(operation: string): string {
-  const known: Record<string, string> = {
-    create_event: t('Add an event'),
-    update_event: t('Change an event'),
-    delete_event: t('Delete an event'),
-    create_reminder: t('Add a reminder'),
-    update_reminder: t('Change or complete a reminder'),
-    delete_reminder: t('Delete a reminder'),
-    create_note: t('Add a note'),
-    current_location: t('Read your approximate location once'),
-  }
+/** What the person must do when macOS keeps an app from Mexerica; none when macOS allows it. */
+export type MacBlock = { text: string; action: 'ask' | 'settings' | null }
 
-  return known[operation] ?? t('Change something in this app')
+export function macBlock(app: DeviceAppId, system: DeviceAppSystemStatus): MacBlock | null {
+  const v = { app: appLabel(app) }
+
+  switch (system) {
+    case 'authorized':
+      return null
+    case 'not_determined':
+      return {
+        text: t(
+          'macOS has not allowed Mexerica to use {app} yet. It asks once, only when you click.',
+          v,
+        ),
+        action: 'ask',
+      }
+    case 'denied':
+      return {
+        text: t(
+          'macOS blocked {app} for Mexerica. Turn Mexerica on in macOS settings to allow it.',
+          v,
+        ),
+        action: 'settings',
+      }
+    case 'write_only':
+      return {
+        text: t(
+          'macOS only lets Mexerica add items to {app}. To let the Bot read it, choose full access in macOS settings.',
+          v,
+        ),
+        action: 'settings',
+      }
+    case 'restricted':
+      return {
+        text: t(
+          'This Mac does not let Mexerica use {app}: an administrator or parental controls restrict it. It cannot be changed here.',
+          v,
+        ),
+        action: null,
+      }
+    case 'unsupported':
+      return { text: t('{app} is not available on this Mac.', v), action: null }
+  }
+}
+
+const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' })
+
+/** The line that says, first of all, what the picked Bot can do on this Mac right now. */
+export function nowSummary(bot: string, rows: readonly AppRow[]): string {
+  const apps = rows.filter((row) => row.available).map((row) => row.label)
+
+  return apps.length > 0
+    ? t('Right now {bot} can use: {apps}.', { bot, apps: listFormat.format(apps) })
+    : t('Right now {bot} cannot use any app on this Mac.', { bot })
 }
 
 /** The apps "This Mac" lists: none on Windows or Linux, an older server or with the flag off. */
@@ -74,19 +127,15 @@ export function macApps(
 export type AppRow = {
   app: DeviceAppId
   label: string
-  system: DeviceAppSystemStatus
-  systemText: string
   access: DeviceAppAccess
   /** The choices this server offers for this app; writing only where it can. */
   choices: { value: DeviceAppAccess; label: string }[]
   /** The bot can use it now: the system allows it and the person allowed this bot. */
   available: boolean
-  availableText: string
-  /** The system has not been asked: a click may raise its prompt, once. */
-  canAsk: boolean
-  /** Blocked or restricted: only the system's settings can change it, so no prompt again. */
-  needsSettings: boolean
-  canRevoke: boolean
+  /** One line: what this Bot can do now, or that it has no access. */
+  status: string
+  /** Set while macOS keeps the app from Mexerica: why, and the one next step if there is one. */
+  block: MacBlock | null
 }
 
 export function appRow(
@@ -102,28 +151,27 @@ export function appRow(
   const choices = (
     offer.write ? (['none', 'read', 'readWrite'] as const) : (['none', 'read'] as const)
   ).map((value) => ({ value, label: accessLabel(value) }))
-  const available = system === 'authorized' && access !== 'none'
 
   return {
     app: offer.app,
     label: appLabel(offer.app),
-    system,
-    systemText: systemLabel(system),
     access,
     choices,
-    available,
-    availableText: availableText(system, access),
-    canAsk: system === 'not_determined',
-    needsSettings: system === 'denied' || system === 'restricted' || system === 'write_only',
-    canRevoke: access !== 'none',
+    available: system === 'authorized' && access !== 'none',
+    status: statusText(offer.app, system, access),
+    block: macBlock(offer.app, system),
   }
 }
 
-function availableText(system: DeviceAppSystemStatus, access: DeviceAppAccess): string {
-  if (access === 'none') return t('Not allowed for this Bot')
+function statusText(
+  app: DeviceAppId,
+  system: DeviceAppSystemStatus,
+  access: DeviceAppAccess,
+): string {
+  if (access === 'none') return ''
   if (system !== 'authorized') return t('Allowed for this Bot, but macOS blocks it')
 
-  return t('Available now')
+  return capabilityText(app, access)
 }
 
 /** The card a bot's change or location read waits on, as the server sent it. */
