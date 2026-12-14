@@ -12,7 +12,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { requireTeamAccount } from '@/mexerica/box-team-account'
-import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { protectBox } from '@/mexerica/vault-readers'
 import { startIsolatedBox } from '@/mexerica/engine/box-lifecycle'
 import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
@@ -110,7 +110,7 @@ export async function createBox(
 
   const connection = await boxConnection(account, CREATE_TIMEOUT_MS)
   const created = await startBox(account, { vcpus: size.vcpus }, () =>
-    insertBoxAgentDevice(userId, registration, shared),
+    insertBoxAgentDevice(userId, registration, shared, true),
   )
   let accept = () => {}
   const accepted = new Promise<void>((resolve) => {
@@ -272,7 +272,7 @@ async function discard(
 ): Promise<void> {
   logError('agent.box.provision_failed', error, { user_id: userId, device_id: deviceId })
   try {
-    await detachBoxVaultDevice(userId, deviceId)
+    await protectBox(userId, deviceId, undefined, box.credentialScope === 'engine-restricted')
   } catch (detachError) {
     logError('agent.box.vault_detach_failed', detachError, { user_id: userId, device_id: deviceId })
 

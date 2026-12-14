@@ -35,6 +35,7 @@ const device = (id: string, name: string, state: VaultDevice['state'] = 'enrolle
   id,
   name,
   state,
+  computer: false,
   fingerprint: `FP-${id}`,
 })
 const devices = [
@@ -44,7 +45,11 @@ const devices = [
 ]
 
 /** Renders the picker with its ids held in state, as the item row does, and opens it. */
-async function open(chosen: string[], save?: (ids: string[]) => Promise<void>) {
+async function open(
+  chosen: string[],
+  save?: (ids: string[]) => Promise<void>,
+  listed: VaultDevice[] = devices,
+) {
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
 
@@ -56,7 +61,7 @@ async function open(chosen: string[], save?: (ids: string[]) => Promise<void>) {
     const [ids, setIds] = useState(chosen)
 
     return createElement(VaultSharePicker, {
-      devices,
+      devices: listed,
       thisDeviceId: 'mac',
       chosen: ids,
       shared: chosen,
@@ -101,10 +106,24 @@ test('the last computer picked cannot be removed', async () => {
   const { body, box, calls, unmount } = await open(['studio'])
 
   assert.equal(box('Studio Mac').getAttribute('aria-disabled'), 'true')
-  assert.match(body.textContent, /Only computer · can’t be removed/)
+  assert.match(body.textContent, /Keep a personal device selected/)
   await act(async () => box('Studio Mac').click())
   assert.deepEqual(calls, [])
   await unmount()
+})
+
+test('a remote computer, a stale id and a pending device cannot replace the last personal reader', async () => {
+  for (const computer of [true, undefined]) {
+    const listed = devices.map((d) => (d.id === 'studio' ? { ...d, computer } : d))
+    const { box, calls, unmount } = await open(['mac', 'studio', 'gone', 'new'], undefined, listed)
+
+    assert.equal(box('This Mac').getAttribute('aria-disabled'), 'true')
+    await act(async () => box('This Mac').click())
+    assert.deepEqual(calls, [])
+    await act(async () => box('Studio Mac').click())
+    assert.deepEqual(calls, [['mac', 'gone', 'new']])
+    await unmount()
+  }
 })
 
 test('removing a computer that held the key warns that it may have kept the value', async () => {

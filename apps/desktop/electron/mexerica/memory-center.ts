@@ -164,6 +164,14 @@ async function memoryCenter(
         `${books}/${segment(cmd.sessionId)}/${segment(cmd.id)}?version=${version}${suffix}`,
       )
     }
+    case 'takeHome':
+      for (const id of [cmd.sourceChannelId, cmd.messageId, cmd.targetBotSessionId]) segment(id)
+
+      return callJson('POST', `${books}/take-home`, {
+        sourceChannelId: cmd.sourceChannelId,
+        messageId: cmd.messageId,
+        targetBotSessionId: cmd.targetBotSessionId,
+      })
     default:
       throw new TypeError('Invalid memory operation')
   }

@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/cli/src/main.rs
   - id: openwiki-source-26b252ba7274a55180612aea
     resource: repo://apps/cli/src/mexerica/engine.rs
+  - id: openwiki-source-160a462999028916587f64b0
+    resource: repo://apps/cli/src/mexerica/vault_approval.rs
   - id: openwiki-source-430b64bffadde9227a0d74f2
     resource: repo://apps/cli/src/mexerica/vault_trust.rs
   - id: openwiki-source-6476a1c8ab3ab6ed22020223
@@ -122,6 +124,11 @@ connection cards are not copied. Follow the [Linux guide](../../docs/mexerica/en
 for enrollment, rotation and recovery.
 
 ## Vault
+
+The CLI supports the [device proof handshake](../backend/data-model-and-persistence.md#device-confirmation)
+on compatible servers. Removal feedback distinguishes the removed device's
+session ending from a session that still needs separate sign-out. It does
+not imply that the account signed out everywhere.
 
 The CLI compatibility test opens an item sealed by an earlier release;
 upgrading the client does not require recreating those items.
