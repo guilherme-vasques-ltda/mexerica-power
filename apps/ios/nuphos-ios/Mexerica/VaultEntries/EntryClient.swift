@@ -61,10 +61,11 @@ struct EntryClient {
 
     func list() async throws -> [Summary] {
         let listed = try await api.list()
-        let mine = try await privateKey()
+        // A cancelled Face ID still lists every entry, by its encrypted row only.
+        let mine = try? await privateKey()
         return listed.map { found in
             var shown: (String, String)?
-            if let entryKey = try? key(found.keys, found.id, mine),
+            if let mine, let entryKey = try? key(found.keys, found.id, mine),
                let plain = try? EntrySeal.openPart(entryKey, purpose: "summary", bound: bound(found.id), revision: found.revision, sealed: found.summary),
                let summary = EntrySchema.parse(plain) as? [String: Any],
                (summary["v"] as? NSNumber)?.intValue == EntrySchema.version,

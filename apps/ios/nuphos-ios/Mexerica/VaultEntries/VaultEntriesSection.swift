@@ -341,7 +341,9 @@ struct VaultEntryForm: View {
             await model.refresh()
             dismiss()
         } catch let refused as EntryClient.Refused {
-            failures = Dictionary(refused.failures.map { ($0.field, EntryLabels.error($0.code)) }, uniquingKeysWith: { a, _ in a })
+            // An entry-level refusal (too large) has no field of its own: it shows under the title.
+            failures = Dictionary(refused.failures.map { ($0.field.isEmpty ? "title" : $0.field, EntryLabels.error($0.code)) },
+                                  uniquingKeysWith: { a, _ in a })
         } catch {
             failures = ["title": error.localizedDescription]
         }

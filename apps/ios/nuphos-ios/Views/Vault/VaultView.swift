@@ -37,9 +37,8 @@ struct VaultView: View {
             case .loaded:
                 thisDeviceSection
                 devicesSection
-                if store.canOpenItems, let deviceId = store.mine?.deviceId {
-                    VaultEntriesSection(model: entriesModel(deviceId), deviceIds: store.devices.map(\.id))
-                        .task(id: store.devices.map(\.id)) { await entriesModel(deviceId).start(deviceIds: store.devices.map(\.id)) }
+                if store.canOpenItems, let entries {
+                    VaultEntriesSection(model: entries, deviceIds: store.devices.map(\.id))
                 }
                 itemsSection
             }
@@ -59,6 +58,13 @@ struct VaultView: View {
             }
         }
         .task { await store.load() }
+        // Made once per device key, before the section shows; started again when the devices change.
+        .task(id: store.canOpenItems ? [store.mine?.deviceId ?? ""] + store.devices.map(\.id) : []) {
+            guard store.canOpenItems, let deviceId = store.mine?.deviceId else { return }
+            let model = entries?.client.deviceId == deviceId ? entries! : entriesModel(deviceId)
+            entries = model
+            await model.start(deviceIds: store.devices.map(\.id))
+        }
         .refreshable { await store.load() }
         .sheet(isPresented: $adding) { VaultItemEditor(store: store, name: nil, value: "", seen: nil, sharedWith: nil) }
         .alert(approveTitle, isPresented: shown($approving), presenting: approving) { device in
@@ -80,9 +86,8 @@ struct VaultView: View {
         .vaultPrivacyCover()
     }
 
-    /// One model per screen, made when this iPhone can open items.
+    /// The entries model for this iPhone's device key.
     private func entriesModel(_ deviceId: String) -> VaultEntriesModel {
-        if let entries, entries.client.deviceId == deviceId { return entries }
         let store = store
         let userId = userId
         let model = VaultEntriesModel(client: EntryClient(
@@ -90,7 +95,6 @@ struct VaultView: View {
             privateKey: { try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to read this item.")) },
             devices: { await MainActor.run { store.devices } }
         ))
-        DispatchQueue.main.async { entries = model }
         return model
     }
 

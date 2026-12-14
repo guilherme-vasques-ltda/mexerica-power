@@ -119,6 +119,8 @@ nonisolated enum EntrySchema {
     private static func realDate(_ value: String) -> Bool {
         guard matches(datePattern, value) else { return false }
         let parts = value.split(separator: "-").compactMap { Int($0) }
+        // As Desktop's Date.UTC, which reads a two-digit year as 19xx: years below 100 are no date.
+        guard parts.first.map({ $0 >= 100 }) == true else { return false }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         guard parts.count == 3, let date = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) else { return false }

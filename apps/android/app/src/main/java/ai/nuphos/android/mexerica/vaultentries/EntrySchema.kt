@@ -124,8 +124,9 @@ object EntrySchema {
         return "https://$ascii" + if (port != null && port != "443") ":$port" else ""
     }
 
+    // As Desktop's Date.UTC, which reads a two-digit year as 19xx: years below 100 are no date.
     private fun realDate(value: String) =
-        DATE.matches(value) && runCatching { LocalDate.parse(value, STRICT_DATE) }.isSuccess
+        DATE.matches(value) && value.take(4).toInt() >= 100 && runCatching { LocalDate.parse(value, STRICT_DATE) }.isSuccess
 
     private sealed interface Result {
         data class Value(val value: String) : Result
