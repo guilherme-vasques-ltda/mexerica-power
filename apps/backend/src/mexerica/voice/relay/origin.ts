@@ -72,14 +72,22 @@ export async function bornOfVoice(sessionId: string) {
 }
 
 /**
+ * The mark a conversation is created with, in the same write as the rest of it: one opened under a
+ * marked conversation, and a Bot a marked one makes. There is no moment at which it exists without
+ * the mark, and when its origin cannot be read it is not created.
+ */
+export async function bornMark(opened: { parentSessionId?: string; bot?: { change: object } }) {
+  const from = opened.parentSessionId ?? (opened.bot?.change as { sessionId?: unknown })?.sessionId
+
+  return typeof from === 'string' && (await voiceMarked(from)) ? { voiceBorn: true as const } : {}
+}
+
+/**
  * What a marked conversation starts elsewhere is marked too, for good: a Bot it creates, and a
  * conversation that already existed and is handed its work. A mark that cannot be written stops it.
  */
 export async function bornUnder(fromSessionId: string, sessionId: string) {
-  if (await voiceMarked(fromSessionId)) await holdAsVoiceBorn(sessionId)
-}
-
-export async function holdAsVoiceBorn(sessionId: string) {
+  if (!(await voiceMarked(fromSessionId))) return
   const written = await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
 
   if (written.matchedCount !== 1)

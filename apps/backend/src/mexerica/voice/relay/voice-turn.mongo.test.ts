@@ -10,6 +10,7 @@ import {
   initializeSessionBypass,
   setSessionBypass,
 } from '@/lib/agent/auto-mode/store'
+import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
@@ -560,6 +561,99 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         await agentConversations().countDocuments({ sessionId: OTHER, voiceBorn: true } as never),
       ).toBe(0)
       expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+    }, 20_000)
+
+    const newBot = (title: string) =>
+      createBotFromMaker({ sessionId: BOT }, OWNER, TEAM, true, {
+        source: { via: 'create_bot', sessionId: BOT },
+        credentialAccess: null,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+        title,
+      } as never)
+    const newTask = (sessionId: string) =>
+      upsertConversationShell({
+        sessionId,
+        ...scope,
+        title: 'Task',
+        firstMessage: 'work',
+        source: 'agent.thread',
+        parentSessionId: BOT,
+        agentRuntime: 'claude-code',
+        runtimeId: 'rt_test',
+        runtimeLabel: 'Test',
+      })
+    const held = (sessionId: string) =>
+      agentConversations().countDocuments({ sessionId, voiceBorn: true } as never)
+
+    test('a Bot or a Task a voice turn opens has the mark from its first write, and none exists when that write fails', async () => {
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+        { metadata: { voice: { provider: 'google', proven: false } } },
+      ])
+      const before = await agentConversations().countDocuments({ teamId: TEAM })
+      const task = new ObjectId().toHexString()
+      const writes = spyOn(Collection.prototype, 'updateOne')
+      const bot = await newBot('Born held')
+
+      await newTask(task)
+      // The very write that creates each of them carries the mark: there is no write before it.
+      const created = writes.mock.calls.filter(([filter]) =>
+        [bot.sessionId, task].includes((filter as { sessionId?: string }).sessionId!),
+      )
+
+      writes.mockRestore()
+      expect(created.length).toBeGreaterThanOrEqual(2)
+      for (const sessionId of [bot.sessionId, task]) {
+        const first = created.find(
+          ([filter]) => (filter as { sessionId?: string }).sessionId === sessionId,
+        )
+
+        expect(first?.[1]).toMatchObject({ $setOnInsert: { voiceBorn: true } })
+        expect(await held(sessionId)).toBe(1)
+        await setSessionBypass(bot.sessionId, OWNER, true)
+        expect(await getSessionBypass(sessionId, OWNER)).toBe(false)
+      }
+      // The write that would create them does not conclude: nothing is left behind to be used.
+      const failing = spyOn(Collection.prototype, 'updateOne').mockRejectedValue(
+        new Error('database unavailable'),
+      )
+      const lost = new ObjectId().toHexString()
+
+      try {
+        await expect(newBot('Never made')).rejects.toThrow('database unavailable')
+        await expect(newTask(lost)).rejects.toThrow('database unavailable')
+      } finally {
+        failing.mockRestore()
+      }
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(before + 2)
+      expect(await agentConversations().countDocuments({ sessionId: lost })).toBe(0)
+      // Its origin cannot be read: not created either.
+      const restore = markUnreadable()
+
+      try {
+        await expect(newTask(lost)).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await agentConversations().countDocuments({ sessionId: lost })).toBe(0)
+      // The parent's turn is over and its owner typed there: what it opened stays held.
+      await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: true }, [{}])
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+      expect(await getSessionBypass(bot.sessionId, OWNER)).toBe(false)
+      expect(await getSessionBypass(task, OWNER)).toBe(false)
+      // Typed work opens conversations as before, with no mark.
+      const plainTask = new ObjectId().toHexString()
+      const plain = await newBot('Plain again')
+
+      await newTask(plainTask)
+      expect(await held(plain.sessionId)).toBe(0)
+      expect(await held(plainTask)).toBe(0)
+      expect(await getSessionBypass(plain.sessionId, OWNER)).toBe(true)
+      expect(await getSessionBypass(plainTask, OWNER)).toBe(true)
+      await agentConversations().deleteMany({
+        sessionId: { $in: [bot.sessionId, task, plain.sessionId, plainTask] },
+      })
     }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
