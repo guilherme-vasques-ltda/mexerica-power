@@ -137,7 +137,8 @@ async function doResolve(target: MentionTarget): Promise<string | null> {
       }
       case 'map':
         return (
-          (await api.archListDiagrams(target.teamId)).find((d) => d.id === target.id)?.name ?? null
+          (await api.archListDiagrams(target.teamId)).diagrams.find((d) => d.id === target.id)
+            ?.name ?? null
         )
       case 'design':
         return (await api.designsList(target.teamId)).find((d) => d.id === target.id)?.name ?? null

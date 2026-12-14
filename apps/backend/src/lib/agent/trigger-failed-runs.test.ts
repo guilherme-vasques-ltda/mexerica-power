@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -13,7 +14,7 @@ import type { AgentTrigger } from './trigger-db'
 import type { TriggerRunDeps } from './trigger-missed-runs'
 
 // A Trigger whose turns keep failing for a reason that cannot pass with time
-// pauses itself after a few in a row and tells its owner why, in plain words.
+// pauses itself after a few in a row (Mexerica: five, MEP-713) and tells its owner why, in plain words.
 
 const _id = new ObjectId()
 const TRIGGER_ID = _id.toHexString()
@@ -108,7 +109,7 @@ test('fires that keep failing for a lasting reason pause the Trigger and tell it
   await recordFailedFires(tooLong, fire, deps)
   expect(row.enabled).toBe(false)
   expect(row.executionAuthorizationError).toBe(
-    'Paused after 3 runs in a row failed. This conversation is too long for the model. Start a new Task, or switch to a model with a larger context. Then turn the Trigger back on.',
+    'Paused after 5 runs in a row failed. This conversation is too long for the model. Start a new Task, or switch to a model with a larger context. Then turn the Trigger back on.',
   )
   expect(alerts).toEqual([
     { title: 'Trigger paused', body: `Hourly report: ${row.executionAuthorizationError}` },
@@ -177,6 +178,6 @@ test('a Box its plan will not start pauses the Trigger with the plan’s reason'
     await recordFailedFires(outOfHours, fire, deps)
   expect(row.enabled).toBe(false)
   expect(row.executionAuthorizationError).toBe(
-    "Paused after 3 runs in a row failed. Your team's free cloud computer has used its 50 hours this month. Then turn the Trigger back on.",
+    "Paused after 5 runs in a row failed. Your team's free cloud computer has used its 50 hours this month. Then turn the Trigger back on.",
   )
 })

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { getTeamMembership } from '@/lib/identity'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
-import { listRemoteMcpDeclaration, pinnedPost } from '@/lib/mcp/remote-declaration'
+import { listRemoteMcpDeclaration, readMcpHttpResponse } from '@/lib/mcp/remote-declaration'
 import { mcpServerUrlReason, teamMcpServers } from '@/lib/mcp/team-servers'
 import { privateHostReason } from '@/lib/net/safe-outbound'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
@@ -11,8 +11,10 @@ import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { chatConnectAvailable } from './chat-connect'
 import { decideConnectionAction } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { connectorAppName, connectorDiagnostic } from './connector-diagnostics'
 import { queryServerBoundary } from './mcp-query-profile'
 import { botAudience } from './plugins/audience'
+import { createMcpTransport } from './plugins/mcp-transport'
 
 import type {
   PreviewToolContext,
@@ -28,8 +30,10 @@ type Dependencies = {
   servers(teamId: string): Promise<TeamMcpServer[]>
   access(ctx: PreviewToolContext, server: TeamMcpServer): Promise<Access>
   policy: ConnectionPolicyStore['read']
-  post: McpPost
+  post: (...args: [...Parameters<McpPost>, signal: AbortSignal]) => ReturnType<McpPost>
 }
+
+const transport = createMcpTransport()
 
 const defaults: Dependencies = {
   allowed: async (ctx) =>
@@ -54,7 +58,20 @@ const defaults: Dependencies = {
 
     return current ? 'selected' : 'denied'
   },
-  post: pinnedPost,
+  async post(url, headers, body, signal) {
+    const requestHeaders = new Headers(headers)
+
+    requestHeaders.set('content-type', 'application/json')
+    requestHeaders.set('accept', 'application/json, text/event-stream')
+    requestHeaders.set('accept-encoding', 'identity')
+    const response = await transport(url, {
+      headers: requestHeaders,
+      body: JSON.stringify(body),
+      signal,
+    })
+
+    return await readMcpHttpResponse(response)
+  },
 }
 
 const input = z.strictObject({
@@ -81,31 +98,20 @@ async function selection(
     : 'denied'
 }
 
-async function check(ctx: PreviewToolContext, query: string, deps: Dependencies) {
-  if (
-    !ctx.turnKey ||
-    ctx.turnOrigin !== 'user' ||
-    ctx.slackThread ||
-    (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId ||
-    !(await deps.allowed(ctx))
-  )
-    return toolError(
-      'Only the administrator in a private chat with their own Bot can check a server.',
-    )
-
-  const url = URL.parse(query)
-  const name = (value: string) => value.toLowerCase().replace(/[\s_-]+/gu, '')
+async function verify(
+  ctx: PreviewToolContext,
+  match: (server: TeamMcpServer) => boolean,
+  deps: Dependencies,
+) {
   const found = (await deps.servers(ctx.teamId)).filter(
-    (server) =>
-      server.teamId === ctx.teamId &&
-      (url ? URL.parse(server.url)?.href === url.href : name(server.name) === name(query)),
+    (server) => server.teamId === ctx.teamId && match(server),
   )
 
-  if (found.length > 1) return toolResult({ status: 'ambiguous' })
+  if (found.length > 1) return { status: 'ambiguous' }
   const [server] = found
 
-  if (!server) return toolResult({ status: 'not_registered' })
-  const result = (status: string) => toolResult({ status, name: server.name })
+  if (!server) return { status: 'not_registered' }
+  const result = (status: string) => ({ status, name: connectorAppName('mcp', server.name) })
 
   const boundary = queryServerBoundary(server)
 
@@ -121,6 +127,19 @@ async function check(ctx: PreviewToolContext, query: string, deps: Dependencies)
 
   if (access !== 'selected') return result(access)
   let failure: string | undefined
+  let httpStatus: number | undefined
+  const deadline = AbortSignal.timeout(5000)
+  const unavailable = (status: string) => ({
+    ...result(status),
+    connectorDiagnostic: connectorDiagnostic({
+      provider: 'mcp',
+      appName: server.name,
+      connectionId: server._id.toHexString(),
+      httpStatus,
+      locale: ctx.locale,
+      mayProbe: true,
+    }),
+  })
   const post: McpPost = async (target, headers, body) => {
     if (
       failure ||
@@ -130,26 +149,73 @@ async function check(ctx: PreviewToolContext, query: string, deps: Dependencies)
       failure ??= 'denied'
       throw new Error('MCP unavailable')
     }
-    const reply = await deps.post(target, headers, body)
+    deadline.throwIfAborted()
+    const reply = await deps.post(target, headers, body, deadline)
 
     if (reply.status === 401) failure = 'authorization_required'
     else if (reply.status === 403) failure = 'provider_denied'
     else if (reply.status < 200 || reply.status >= 300) failure = 'unavailable'
+    if (failure) httpStatus = reply.status
 
     return reply
   }
+
+  const onAbort = { reject: () => {} }
+  const expired = new Promise<never>((_, reject) => {
+    onAbort.reject = () => reject(new Error('Connector retest timed out'))
+    deadline.addEventListener('abort', onAbort.reject, { once: true })
+  })
 
   try {
     const headers = server.headers.map((header) => ({
       name: header.name,
       value: decryptCustomMcpSecret(header.value),
     }))
-    const declaration = await listRemoteMcpDeclaration(server.url, headers, post, 128 * 1024)
+    const declaration = await Promise.race([
+      listRemoteMcpDeclaration(server.url, headers, post, 128 * 1024),
+      expired,
+    ])
 
-    return result(failure ?? (declaration.tools.length ? 'available' : 'no_tools'))
+    if (failure) return failure === 'denied' ? result(failure) : unavailable(failure)
+
+    return result(declaration.tools.length ? 'available' : 'no_tools')
   } catch {
-    return result(failure ?? 'unavailable')
+    return failure === 'denied' ? result(failure) : unavailable(failure ?? 'unavailable')
+  } finally {
+    deadline.removeEventListener('abort', onAbort.reject)
   }
+}
+
+export async function retestChatMcp(ctx: PreviewToolContext, id: string, deps = defaults) {
+  if (!(await deps.allowed(ctx))) {
+    return { status: 'denied' }
+  }
+
+  return await verify(ctx, (server) => server._id.toHexString() === id, deps)
+}
+
+async function check(ctx: PreviewToolContext, query: string, deps: Dependencies) {
+  if (
+    !ctx.turnKey ||
+    ctx.turnOrigin !== 'user' ||
+    ctx.slackThread ||
+    (ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId ||
+    !(await deps.allowed(ctx))
+  )
+    return toolError(
+      'Only the administrator in a private chat with their own Bot can check a server.',
+    )
+  const url = URL.parse(query)
+  const name = (value: string) => value.toLowerCase().replace(/[\s_-]+/gu, '')
+
+  return toolResult(
+    await verify(
+      ctx,
+      (server) =>
+        url ? URL.parse(server.url)?.href === url.href : name(server.name) === name(query),
+      deps,
+    ),
+  )
 }
 
 export function chatMcpStatusModule(deps?: Dependencies): PreviewToolModule {

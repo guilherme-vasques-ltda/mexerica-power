@@ -8,6 +8,7 @@ import { serving } from '@/lib/event-loop-stall'
 import { logError, logEvent } from '@/lib/observability'
 import { redisEnabled } from '@/lib/redis'
 import { berga } from '@/mexerica/berga/hooks'
+import { countingTriggerFailures } from '@/mexerica/trigger-auto-pause'
 
 import { taskReports } from './task-reports'
 import { closeThreadQueue } from './thread-queue'
@@ -108,10 +109,12 @@ export async function initTriggerScheduler(): Promise<boolean> {
         // Recorded before the turn so a long or failing turn still counts as fired.
         // A missed run is over only once a turn has run (recordTriggerRan).
         await agentTriggers().updateOne({ _id: trigger._id }, { $set: { lastFiredAt: new Date() } })
-        await executeTrigger(trigger, undefined, {
-          runKind: 'scheduled',
-          ...(job.id ? { fireId: job.id } : {}),
-        })
+        await countingTriggerFailures(triggerId, () =>
+          executeTrigger(trigger, undefined, {
+            runKind: 'scheduled',
+            ...(job.id ? { fireId: job.id } : {}),
+          }),
+        )
       }).catch(endJob),
     { connection, concurrency: 3 },
   )
