@@ -506,6 +506,45 @@
       "th": "ลงชื่อเข้าใช้บนอุปกรณ์นี้เพื่อทำรายการนี้",
       "zh-Hans": "请在此设备上登录后再操作。",
       "zh-Hant": "請在此裝置上登入後再操作。"
+    },
+    "vault_box_in_use": {
+      "match": "any",
+      "en": "Nothing was deleted A Vault owner needs to verify a copy on a personal device. Try again once this is resolved.",
+      "pt-BR": "Nada foi excluído O titular do Cofre precisa confirmar uma cópia em um aparelho pessoal. Depois, tente de novo.",
+      "es": "No se eliminó nada El titular de la Bóveda debe verificar una copia en un dispositivo personal. Después, inténtalo de nuevo.",
+      "fr": "Aucune suppression effectuée Le propriétaire du coffre doit vérifier une copie sur un appareil personnel. Réessayez ensuite.",
+      "id": "Tidak ada yang dihapus Pemilik Brankas perlu memeriksa salinan di perangkat pribadi. Setelah itu, coba lagi.",
+      "ja": "何も削除されませんでした保管庫の所有者が個人用端末でコピーを確認してから、もう一度お試しください。",
+      "ko": "삭제된 항목이 없습니다 보관함 소유자가 개인 기기에서 사본을 확인한 후 다시 시도하세요.",
+      "th": "ยังไม่มีการลบข้อมูล เจ้าของตู้นิรภัยต้องตรวจสอบสำเนาบนอุปกรณ์ส่วนตัวก่อน แล้วจึงลองอีกครั้ง",
+      "zh-Hans": "未删除任何内容请让保险库所有者在个人设备上验证副本，然后重试。",
+      "zh-Hant": "未刪除任何內容請讓保險庫擁有者在個人裝置上驗證副本，然後再試一次。"
+    },
+    "vault_personal_reader_required": {
+      "match": "any",
+      "en": "Keep a copy on an enrolled personal device. Open it there before trying again.",
+      "pt-BR": "Mantenha uma cópia em um aparelho pessoal cadastrado. Abra a cópia nele antes de tentar de novo.",
+      "es": "Conserva una copia en un dispositivo personal registrado. Ábrela allí antes de volver a intentarlo.",
+      "fr": "Gardez une copie sur un appareil personnel enregistré. Ouvrez-la sur cet appareil avant de réessayer.",
+      "id": "Simpan salinan di perangkat pribadi yang terdaftar. Buka di sana sebelum mencoba lagi.",
+      "ja": "登録済みの個人用端末にコピーを保存し、そこで開いてから再試行してください。",
+      "ko": "등록된 개인 기기에 사본을 저장하고 열어 본 후 다시 시도하세요.",
+      "th": "เก็บสำเนาไว้ในอุปกรณ์ส่วนตัวที่ลงทะเบียนแล้วและเปิดดูก่อนลองอีกครั้ง",
+      "zh-Hans": "请在已登记的个人设备上保留副本并打开确认，然后重试。",
+      "zh-Hant": "請在已登記的個人裝置上保留副本並開啟確認，然後再試一次。"
+    },
+    "vault_last_device": {
+      "match": "any",
+      "en": "Keep a copy on an enrolled personal device. Open it there before trying again.",
+      "pt-BR": "Mantenha uma cópia em um aparelho pessoal cadastrado. Abra a cópia nele antes de tentar de novo.",
+      "es": "Conserva una copia en un dispositivo personal registrado. Ábrela allí antes de volver a intentarlo.",
+      "fr": "Gardez une copie sur un appareil personnel enregistré. Ouvrez-la sur cet appareil avant de réessayer.",
+      "id": "Simpan salinan di perangkat pribadi yang terdaftar. Buka di sana sebelum mencoba lagi.",
+      "ja": "登録済みの個人用端末にコピーを保存し、そこで開いてから再試行してください。",
+      "ko": "등록된 개인 기기에 사본을 저장하고 열어 본 후 다시 시도하세요.",
+      "th": "เก็บสำเนาไว้ในอุปกรณ์ส่วนตัวที่ลงทะเบียนแล้วและเปิดดูก่อนลองอีกครั้ง",
+      "zh-Hans": "请在已登记的个人设备上保留副本并打开确认，然后重试。",
+      "zh-Hant": "請在已登記的個人裝置上保留副本並開啟確認，然後再試一次。"
     }
   },
   "forbiddenRoles": {
