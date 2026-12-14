@@ -1,4 +1,6 @@
-import { expect, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
+
+import { clearApprovedCommandPrefixes } from './command-prefix'
 
 import {
   COMMAND_CARD_WAIT_MS,
@@ -292,4 +294,62 @@ test('the unanswered commands remembered stay bounded', async () => {
   expect(unansweredCount()).toBe(UNANSWERED_KEPT)
   // The newest are the ones kept: the last command is still refused without a card.
   expect(await approve?.(mac, `echo ${UNANSWERED_KEPT + 19}`)).toBe(NOT_ANSWERED_UNATTENDED)
+})
+
+beforeEach(() => {
+  clearApprovedCommandPrefixes()
+})
+
+test('includes justification on the approval line and approves subsequent matching commands once a prefix_rule is granted', async () => {
+  const asked: { line: string; prefixRule?: readonly string[] }[] = []
+  const approve = commandApproval(turn, 'hermes', {
+    bypass: async () => false,
+    ask: async (_ctx, input) => {
+      asked.push({ line: input.line, prefixRule: input.prefixRule })
+
+      return 'approved_prefix'
+    },
+    ownerBotChat: async () => null,
+  })
+
+  expect(
+    await approve?.(mac, 'git pull origin main', {
+      justification: 'Update the local checkout before running tests',
+      prefixRule: ['git', 'pull'],
+    }),
+  ).toBeNull()
+  expect(asked).toEqual([
+    {
+      line: 'Allow on Mac mini: git pull origin main — Update the local checkout before running tests',
+      prefixRule: ['git', 'pull'],
+    },
+  ])
+
+  // Subsequent command with the approved prefix runs without a new card.
+  expect(await approve?.(mac, 'git pull --rebase')).toBeNull()
+  expect(asked).toHaveLength(1)
+
+  // Chained or different commands still require approval and never offer a prefix option for chained commands.
+  expect(
+    await approve?.(mac, 'git pull && rm -rf /tmp/x', { prefixRule: ['git', 'pull'] }),
+  ).toBeNull()
+  expect(asked).toHaveLength(2)
+  expect(asked[1]?.prefixRule).toBeUndefined()
+})
+
+test('shell-denied runtimes never offer or reuse a prefix_rule', async () => {
+  const asked: { prefixRule?: readonly string[] }[] = []
+  const approve = commandApproval(turn, 'opencode', {
+    bypass: async () => false,
+    ask: async (_ctx, input) => {
+      asked.push({ prefixRule: input.prefixRule })
+
+      return 'approved_prefix'
+    },
+    ownerBotChat: async () => null,
+  })
+
+  expect(await approve?.(mac, 'git pull', { prefixRule: ['git', 'pull'] })).toBeNull()
+  expect(await approve?.(mac, 'git pull')).toBeNull()
+  expect(asked).toEqual([{ prefixRule: undefined }, { prefixRule: undefined }])
 })

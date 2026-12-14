@@ -13,6 +13,7 @@ import { wokenInOwnerBotChat } from '@/lib/claude-code-preview/owner-bot-chat'
 import { pickDevice } from '@/lib/agent/tools-skilled/local-tools'
 
 import { askChatCardOutcome, defaultAccessCardDeps } from './access-card'
+import { grantCommandPrefix, hasApprovedCommandPrefix, validatePrefixRule } from './command-prefix'
 
 import type { LocalExecDevice, LocalExecTurn } from '@/lib/agent/tools-skilled/local-tools'
 
@@ -22,7 +23,28 @@ const ASKS_PER_TOOL_CALL: ReadonlySet<string> = new Set(['claude-code', 'codex',
 /** Agents whose own shell the runtime denies (MEP-497). */
 const SHELL_DENIED: ReadonlySet<string> = new Set(['opencode'])
 
-export type CommandApproval = (device: LocalExecDevice, action: string) => Promise<string | null>
+export type CommandApprovalMeta = {
+  justification?: string
+  prefixRule?: readonly string[]
+}
+
+export type CommandApproval = (
+  device: LocalExecDevice,
+  action: string,
+  meta?: CommandApprovalMeta,
+) => Promise<string | null>
+
+const MAX_JUSTIFICATION_CHARS = 200
+
+function cleanJustification(raw: string | undefined): string {
+  if (typeof raw !== 'string') return ''
+
+  return raw
+    .replace(/[\p{Cc}\p{Cf}]+/gu, ' ')
+    .replace(/\s+/gu, ' ')
+    .trim()
+    .slice(0, MAX_JUSTIFICATION_CHARS)
+}
 
 export type CommandApprovalDeps = {
   bypass: (conversationId: string, userId: string) => Promise<boolean>
@@ -144,7 +166,7 @@ export function commandApproval(
   if (agentRuntime && ASKS_PER_TOOL_CALL.has(agentRuntime)) return undefined
   const alwaysAsk = agentRuntime !== undefined && SHELL_DENIED.has(agentRuntime)
 
-  return async (device, action) => {
+  return async (device, action, meta) => {
     const owner = turn.conversationOwnerUserId ?? turn.userId
 
     if (!alwaysAsk && (await deps.bypass(turn.sessionId, owner).catch(() => false))) return null
@@ -160,7 +182,16 @@ export function commandApproval(
 
     if (!attended && askedUnanswered(repeatKey)) return NOT_ANSWERED_UNATTENDED
     const actor = attended ? turn.userId : owner
+    const prefixScope = { sessionId: turn.sessionId, userId: actor, deviceId: device.deviceId }
+
+    if (!alwaysAsk && attended && hasApprovedCommandPrefix(prefixScope, action)) return null
+    const validPrefix =
+      !alwaysAsk && attended
+        ? (validatePrefixRule(action, meta?.prefixRule) ?? undefined)
+        : undefined
     const from = chat?.schedule ? `Scheduled by "${chat.schedule}", not a message from you. ` : ''
+    const why = cleanJustification(meta?.justification)
+    const reasonSuffix = why ? ` — ${why}` : ''
     const outcome = await deps
       .ask(
         {
@@ -172,14 +203,20 @@ export function commandApproval(
         },
         {
           toolName: 'local_exec',
-          line: `${from}Allow on ${device.label}: ${action}`,
+          line: `${from}Allow on ${device.label}: ${action}${reasonSuffix}`,
           deviceId: device.deviceId,
           access: 'command',
+          ...(validPrefix ? { prefixRule: validPrefix } : {}),
         },
       )
       .catch(() => 'rejected' as const)
 
-    if (outcome === 'approved') return null
+    if (outcome === 'approved_prefix' && validPrefix) {
+      grantCommandPrefix(prefixScope, validPrefix)
+
+      return null
+    }
+    if (outcome === 'approved' || outcome === 'approved_prefix') return null
     if (outcome !== 'unanswered') return NOT_APPROVED
     if (attended) return NOT_ANSWERED
     unanswered.set(repeatKey, Date.now())
@@ -232,7 +269,22 @@ export function gateComputerTools(
               (candidate) =>
                 candidate.deviceId === pickDevice(devices, text(input.device) || undefined),
             )
-            const refusal = action !== null && device ? await approve(device, action) : null
+            const meta: CommandApprovalMeta | undefined =
+              name === 'local_exec'
+                ? {
+                    ...(typeof input.justification === 'string'
+                      ? { justification: input.justification }
+                      : {}),
+                    ...(Array.isArray(input.prefix_rule)
+                      ? {
+                          prefixRule: input.prefix_rule.filter(
+                            (entry): entry is string => typeof entry === 'string',
+                          ),
+                        }
+                      : {}),
+                  }
+                : undefined
+            const refusal = action !== null && device ? await approve(device, action, meta) : null
 
             return refusal ? { error: refusal } : inner.execute(input, options)
           },

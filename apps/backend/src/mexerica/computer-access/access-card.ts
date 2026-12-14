@@ -95,7 +95,9 @@ export async function askChatCard(
   input: CardInput,
   deps: AccessCardDeps = defaultAccessCardDeps,
 ): Promise<boolean> {
-  return (await askChatCardOutcome(ctx, input, deps)) === 'approved'
+  const outcome = await askChatCardOutcome(ctx, input, deps)
+
+  return outcome === 'approved' || outcome === 'approved_prefix'
 }
 
 export type CardInput = {
@@ -103,10 +105,25 @@ export type CardInput = {
   line: string
   deviceId: string
   access: AccessKind | 'command'
+  prefixRule?: readonly string[]
 }
 
-/** How a card ended: a yes, a no (or a cancel), or no answer before the wait ran out. */
-export type CardOutcome = 'approved' | 'rejected' | 'unanswered'
+/** How a card ended: a yes (once or for the command prefix), a no (or a cancel), or no answer before the wait ran out. */
+export type CardOutcome = 'approved' | 'approved_prefix' | 'rejected' | 'unanswered'
+
+function commandOptions(prefixRule?: readonly string[]) {
+  if (!prefixRule?.length) return COMMAND_OPTIONS
+
+  return [
+    COMMAND_OPTIONS[0],
+    {
+      optionId: 'allow_prefix',
+      name: `Always allow "${prefixRule.join(' ')}" here`,
+      kind: 'allow_always',
+    },
+    COMMAND_OPTIONS[1],
+  ]
+}
 
 /** The same card, telling a no apart from no answer, so the agent can be told which. */
 export async function askChatCardOutcome(
@@ -138,6 +155,8 @@ export async function askChatCardOutcome(
       ? { ref: waitId, toolCall: previewToolCall(input.line, { deviceId: input.deviceId }) }
       : {}),
   })
+  const offeredPrefix = command && input.prefixRule?.length ? input.prefixRule : undefined
+
   await publish(
     command
       ? {
@@ -145,7 +164,7 @@ export async function askChatCardOutcome(
           toolCallId: waitId,
           approvalId: `openab:${waitId}`,
           source: 'openab',
-          options: COMMAND_OPTIONS,
+          options: commandOptions(offeredPrefix),
         }
       : { type: 'tool-approval-request', approvalId: waitId },
   )
@@ -156,16 +175,32 @@ export async function askChatCardOutcome(
     kind,
     timeoutMs: deps.timeoutMs,
   })
-  const approved = outcome.status === 'decided' && outcome.decision.payload.decision === 'approved'
+  const optionId =
+    outcome.status === 'decided' && typeof outcome.decision.payload.optionId === 'string'
+      ? outcome.decision.payload.optionId
+      : undefined
+  const approvedPrefix =
+    offeredPrefix !== undefined &&
+    optionId === 'allow_prefix' &&
+    outcome.status === 'decided' &&
+    outcome.decision.payload.decision !== 'rejected'
+  const approved =
+    approvedPrefix ||
+    (outcome.status === 'decided' && outcome.decision.payload.decision === 'approved')
 
   await publish(
     approved
-      ? { type: 'tool-output-available', toolCallId: waitId, output: { approved } }
+      ? {
+          type: 'tool-output-available',
+          toolCallId: waitId,
+          output: { approved, ...(approvedPrefix ? { approvedPrefix: true } : {}) },
+        }
       : { type: 'tool-output-error', toolCallId: waitId, errorText: 'Not approved' },
   )
   // The answer belongs to this question only: drop the wait so nothing can replay it.
   await deps.expire({ userId: ctx.userId, sessionId: ctx.sessionId, waitId }).catch(() => {})
 
+  if (approvedPrefix) return 'approved_prefix'
   if (approved) return 'approved'
 
   return outcome.status === 'unanswered' ? 'unanswered' : 'rejected'

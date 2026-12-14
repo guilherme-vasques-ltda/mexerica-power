@@ -110,6 +110,25 @@ describe('Antigravity tools', () => {
     expect(names(nuphosToolsSurface(toolModulesForRuntime(modules())).toolDefinitions)).toEqual(all)
   })
 
+  test('searches tools by name or description with query without loading schemas', async () => {
+    const dispatch = antigravity()[0]!.handlers(ctx)[DISPATCH_TOOL]!
+    const found = (await dispatch({ query: 'echoed word' })) as {
+      structuredContent: { tools: { name: string; description?: string }[]; total: number }
+    }
+    const byName = (await dispatch({ query: 'probe' })) as {
+      structuredContent: { tools: { name: string; description?: string }[]; total: number }
+    }
+
+    expect(byName.structuredContent.tools.map((entry) => entry.name)).toContain('probe')
+    expect(byName.structuredContent.tools[0]).not.toHaveProperty('inputSchema')
+    expect(found.structuredContent.total).toBe(0)
+    const byDesc = (await dispatch({ query: 'word was given' })) as {
+      structuredContent: { tools: { name: string; description?: string }[]; total: number }
+    }
+
+    expect(byDesc.structuredContent.tools.map((entry) => entry.name)).toEqual(['probe'])
+  })
+
   test('answer with a schema first, then run', async () => {
     const dispatch = antigravity()[0]!.handlers(ctx)[DISPATCH_TOOL]!
 

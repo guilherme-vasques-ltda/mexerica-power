@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
+import { LOCAL_EXEC_APPROVAL_FIELDS } from '@/mexerica/computer-access/command-prefix'
 import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { dispatchLocalExec } from '../devices/dispatch'
@@ -289,12 +290,8 @@ export function createLocalExecTool(
     },
     {
       command: z.string().describe('Shell command to run on the local device'),
-      device: z
-        .string()
-        .optional()
-        .describe(
-          'deviceId to run on. Omit it when only one device is available; otherwise the error lists the current device ids.',
-        ),
+      device: z.string().optional().describe('deviceId to run on; omit if only one device.'),
+      ...LOCAL_EXEC_APPROVAL_FIELDS,
     },
   )
 }
