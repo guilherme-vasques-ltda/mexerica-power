@@ -7,6 +7,7 @@ import { activeRunKey } from '@/lib/agent/run-store/shared'
 import { AppError } from '@/lib/errors'
 import { withRedis } from '@/lib/redis'
 
+import { refuseClosedEngine } from './engines'
 import { markedAgain, voiceOriginOf } from './origin'
 
 /**
@@ -22,11 +23,21 @@ import { markedAgain, voiceOriginOf } from './origin'
  * or a wakeup never does, and typing while what was said is still being worked on leaves it held.
  */
 export async function settleVoiceTurn(
-  turn: { sessionId: string; userId: string; streamId?: string; typedByOwner: boolean },
+  turn: {
+    sessionId: string
+    userId: string
+    streamId?: string
+    typedByOwner: boolean
+    /** The engine this turn really runs on. */
+    engine?: string
+  },
   inputs: readonly { metadata?: unknown }[],
 ) {
   const said = inputs.flatMap((input) => voiceOriginOf(input.metadata) ?? [])
   const { sessionId } = turn
+
+  // Before any mark is written: a turn that does not run leaves nothing behind.
+  await refuseClosedEngine(turn, said.length > 0)
 
   if (said.length > 0) {
     const voiceTurn = { proven: said.every((origin) => origin.proven) }
