@@ -15,6 +15,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
   - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+  - id: openwiki-source-e30d1356c65fd22bd34092ab
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
   - id: openwiki-source-a42479162e4d737adea1dbcc
@@ -33,6 +35,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-fcdd29398e3379c7207ad23c
     resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
+  - id: openwiki-source-5185149be998070a26545712
+    resource: repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts
+  - id: openwiki-source-41f4ffbaf2619c87ef238125
+    resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts
   - id: openwiki-source-30565ae0a2a5b08c8f9ed890
     resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
@@ -83,6 +89,12 @@ Default time limits:
 | prompt progress | 32 min  | re-armed only by real progress; sits just above OpenAB's own 30-minute hard timeout plus grace so OpenAB cancels first |
 | first output    | 15 min  | no text, reasoning or tool call yet                                                                                    |
 | retire grace    | 30 s    | before a suspect shared socket is closed                                                                               |
+
+The prompt watchdog distinguishes silence from a disconnected runtime.
+It keeps a turn alive while a person decides or a tool is still running.
+A long silent tool can be marked quiet without being cancelled. With neither
+condition, the ordinary deadlines still apply. Stop, a real disconnect or
+an agent error still ends the turn and clears the watchdog.
 
 ## The client
 
