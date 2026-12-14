@@ -4,10 +4,15 @@
 import { createRepeatDetector } from './repeat-detector'
 
 import type { ObservedToolCall } from './repeat-detector'
+import type { TurnQuietState } from './turn-watchdog'
 
 export const TURN_GUARD_FRAME = 'atlas-turn-guard'
 
 type Emit = (frame: Record<string, unknown>) => void
+
+export function turnQuietFrame(state: TurnQuietState): Record<string, unknown> {
+  return { type: TURN_GUARD_FRAME, guard: 'quiet', quiet: state.quiet, since: state.since }
+}
 
 /** Per turn: feeds each tool update to a fresh detector and emits its warnings. */
 export function createTurnRepeatGuard(emit: Emit): {

@@ -65,6 +65,32 @@ test('shows the repeat count in the app language and updates it live', () => {
   view.unmount()
 })
 
+test('shows how long a tool has been quiet and hides it once it reports again', async () => {
+  resetTurnGuardsForTest()
+  const view = render('stream-2')
+
+  await act(async () => {
+    handleTurnGuardFrame('stream-2', {
+      type: 'atlas-turn-guard',
+      guard: 'quiet',
+      quiet: true,
+      since: Date.now() - 8 * 60_000,
+    })
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  })
+  assert.match(view.host.textContent ?? '', /há 8 min/)
+  act(() => {
+    handleTurnGuardFrame('stream-2', {
+      type: 'atlas-turn-guard',
+      guard: 'quiet',
+      quiet: false,
+      since: Date.now(),
+    })
+  })
+  assert.equal(view.host.textContent, '')
+  view.unmount()
+})
+
 test("another turn's stream does not show this one's notice", () => {
   resetTurnGuardsForTest()
   handleTurnGuardFrame('old', {

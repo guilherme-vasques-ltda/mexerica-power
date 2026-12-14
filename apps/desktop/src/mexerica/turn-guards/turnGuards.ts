@@ -1,11 +1,13 @@
 // What the server's turn guards said about a running turn, per stream: the bot
-// repeating one action. Live only: nothing
+// repeating one action, or a tool running with no output. Live only: nothing
 // here is saved, and a new turn has a new stream.
 
 export const TURN_GUARD_FRAME = 'atlas-turn-guard'
 
 export type TurnGuardState = {
   repeat?: { count: number; toolCallId: string }
+  /** When the running tool went quiet (epoch ms); unset while it reports. */
+  quietSince?: number
 }
 
 const MAX_STREAMS = 32
@@ -34,6 +36,14 @@ export function handleTurnGuardFrame(streamId: string, sse: Record<string, unkno
     typeof sse.toolCallId === 'string'
   )
     publish(streamId, { ...current, repeat: { count: sse.count, toolCallId: sse.toolCallId } })
+  else if (sse.guard === 'quiet' && typeof sse.quiet === 'boolean') {
+    const { quietSince: _, ...rest } = current
+
+    publish(
+      streamId,
+      sse.quiet && typeof sse.since === 'number' ? { ...rest, quietSince: sse.since } : rest,
+    )
+  }
 
   return true
 }
@@ -48,6 +58,10 @@ export function subscribeTurnGuards(listener: () => void): () => void {
   return () => {
     listeners.delete(listener)
   }
+}
+
+export function quietMinutes(since: number, now: number): number {
+  return Math.max(1, Math.floor((now - since) / 60_000))
 }
 
 export function resetTurnGuardsForTest(): void {

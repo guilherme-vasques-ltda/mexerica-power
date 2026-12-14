@@ -195,6 +195,7 @@
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "Uma skill da equipe tem este nome, e o Nuphos usa a da equipe. Renomeie esta para usá-la.",
   "A teammate's Bot, reached through a group": "Bot de um colega, acessado por um grupo",
   "A teammate’s Bot. Only they can change it.": "Bot de um colega. Só ele pode alterá-lo.",
+  "A tool has been running with no output for {minutes} min. You can stop it.": "Ferramenta em execução sem saída há {minutes} min. Você pode parar.",
   "A tool_call_intent was durably journaled but no result event followed — the call was rejected, interrupted, or crashed": "Um tool_call_intent foi registrado de forma durável, mas nenhum evento de resultado veio depois: a chamada foi rejeitada, interrompida ou falhou",
   "ACK Clusters": "Clusters do ACK",
   "ACK clusters & ECS instances.": "Clusters ACK e instâncias ECS.",

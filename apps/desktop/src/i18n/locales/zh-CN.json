@@ -195,6 +195,7 @@
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "已有同名团队技能，Nuphos 会使用团队技能。请重命名此技能以使用它。",
   "A teammate's Bot, reached through a group": "队友的 Bot，通过群组联系",
   "A teammate’s Bot. Only they can change it.": "队友的 Bot，只有本人能更改。",
+  "A tool has been running with no output for {minutes} min. You can stop it.": "某个工具已运行 {minutes} 分钟且没有输出。你可以停止它。",
   "A tool_call_intent was durably journaled but no result event followed — the call was rejected, interrupted, or crashed": "tool_call_intent 已持久写入日志，但之后没有结果事件：调用可能被拒绝、中断或崩溃",
   "ACK Clusters": "ACK 集群",
   "ACK clusters & ECS instances.": "ACK 集群和 ECS 实例。",

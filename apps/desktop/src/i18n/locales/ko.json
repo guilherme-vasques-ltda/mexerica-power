@@ -195,6 +195,7 @@
   "A team skill has this name, and Nuphos uses the team skill. Rename this one to use it.": "같은 이름의 팀 스킬이 있어 Nuphos는 팀 스킬을 사용합니다. 이 스킬을 쓰려면 이름을 변경하세요.",
   "A teammate's Bot, reached through a group": "그룹을 통해 연결되는 팀원의 Bot",
   "A teammate’s Bot. Only they can change it.": "팀원의 Bot입니다. 본인만 바꿀 수 있습니다.",
+  "A tool has been running with no output for {minutes} min. You can stop it.": "도구가 {minutes}분 동안 출력 없이 실행 중입니다. 중지할 수 있습니다.",
   "A tool_call_intent was durably journaled but no result event followed — the call was rejected, interrupted, or crashed": "tool_call_intent가 저널에 영구 기록되었지만 이어지는 결과 이벤트가 없습니다. 호출이 거부되었거나, 중단되었거나, 비정상 종료되었습니다",
   "ACK Clusters": "ACK 클러스터",
   "ACK clusters & ECS instances.": "ACK 클러스터 및 ECS 인스턴스.",

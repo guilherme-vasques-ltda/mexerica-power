@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { TURN_GUARD_FRAME, createTurnRepeatGuard } from './frames'
+import { TURN_GUARD_FRAME, createTurnRepeatGuard, turnQuietFrame } from './frames'
 
 describe('turn guard frames', () => {
   test('the repeat guard emits one frame at the third identical call', () => {
@@ -22,5 +22,14 @@ describe('turn guard frames', () => {
     guard.clear()
     guard.tool({ toolCallId: 'c', title: 'Bash', rawInput: { command: 'x' } })
     expect(frames).toEqual([])
+  })
+
+  test('the quiet frame carries the state and since when the tool went quiet', () => {
+    expect(turnQuietFrame({ quiet: true, since: 42 })).toEqual({
+      type: 'atlas-turn-guard',
+      guard: 'quiet',
+      quiet: true,
+      since: 42,
+    })
   })
 })

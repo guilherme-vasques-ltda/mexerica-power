@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   handleTurnGuardFrame,
+  quietMinutes,
   resetTurnGuardsForTest,
   subscribeTurnGuards,
   turnGuardState,
@@ -14,7 +15,7 @@ test('takes only turn guard frames', () => {
   assert.equal(turnGuardState('s1'), undefined)
 })
 
-test('keeps the latest repeat count per stream', () => {
+test('keeps the latest repeat count and the quiet state per stream', () => {
   resetTurnGuardsForTest()
   let calls = 0
   const stop = subscribeTurnGuards(() => {
@@ -27,16 +28,26 @@ test('keeps the latest repeat count per stream', () => {
     toolCallId: 'a',
     count: 3,
   })
-  assert.deepEqual(turnGuardState('s1'), { repeat: { count: 3, toolCallId: 'a' } })
+  handleTurnGuardFrame('s1', { type: 'atlas-turn-guard', guard: 'quiet', quiet: true, since: 1000 })
+  assert.deepEqual(turnGuardState('s1'), {
+    repeat: { count: 3, toolCallId: 'a' },
+    quietSince: 1000,
+  })
   handleTurnGuardFrame('s1', {
     type: 'atlas-turn-guard',
     guard: 'repeat',
     toolCallId: 'b',
     count: 6,
   })
+  handleTurnGuardFrame('s1', {
+    type: 'atlas-turn-guard',
+    guard: 'quiet',
+    quiet: false,
+    since: 2000,
+  })
   assert.deepEqual(turnGuardState('s1'), { repeat: { count: 6, toolCallId: 'b' } })
   assert.equal(turnGuardState('s2'), undefined)
-  assert.equal(calls, 2)
+  assert.equal(calls, 4)
   stop()
 })
 
@@ -64,4 +75,9 @@ test('holds a bounded number of streams', () => {
     })
   assert.equal(turnGuardState('s0'), undefined)
   assert.ok(turnGuardState('s99'))
+})
+
+test('counts quiet time in whole minutes, at least one', () => {
+  assert.equal(quietMinutes(0, 10_000), 1)
+  assert.equal(quietMinutes(0, 8 * 60_000 + 5_000), 8)
 })

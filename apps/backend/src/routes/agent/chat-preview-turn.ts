@@ -24,7 +24,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
-import { createTurnRepeatGuard } from '@/mexerica/turn-guards/frames'
+import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -155,6 +155,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         state.emit({ type: 'text-delta', delta })
       },
       onAgentUpdate: (update) => {
+        if (update.kind === 'turn-quiet') {
+          // A paused turn's stream already ended; its card owns the wait.
+          if (!state.current().done) state.emit(turnQuietFrame(update))
+
+          return
+        }
         if (update.kind === 'runtime-state') {
           diagnostic.observe()
           state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
