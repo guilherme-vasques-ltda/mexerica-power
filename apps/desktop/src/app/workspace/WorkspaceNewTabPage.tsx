@@ -1,4 +1,5 @@
-import { Plus, Search, Server } from 'lucide-react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { FolderKanban, Plus, Search, Server } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -12,6 +13,7 @@ import { groupByConnectorCategory } from '../../lib/connectorCategories'
 import { frecency, searchDockHistory } from '../../lib/dockHistory'
 import { newTabOptionDomId, rankNewTabOptions, withAddressOption } from '../../lib/launcherMatch'
 import { TEAM_WORKSPACE_NAV_ITEMS } from '../../lib/teamOverviewNav'
+import { useProjectsAreaEnabled } from '../../mexerica/projects/queries'
 import { RUNTIME_TERMINAL_FILTER } from '../../views/TerminalView'
 
 import { browserAddressOption } from './browserAddressOption'
@@ -120,6 +122,16 @@ export function WorkspaceNewTabPage({
         ]
       : [{ ...item, enabled: true }],
   )
+  // Mexerica: the Projects area, where the server offers it (MEP-620).
+  const projectsArea = useProjectsAreaEnabled(teamId)
+
+  if (projectsArea)
+    workspaceItems.unshift({
+      key: 'team.projects',
+      label: t('Projects'),
+      icon: FolderKanban,
+      enabled: true,
+    })
   const itemOption = (item: Item): NewTabOption => ({
     id: item.key,
     label: item.label,

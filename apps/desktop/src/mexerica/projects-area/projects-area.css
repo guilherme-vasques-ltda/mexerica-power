@@ -1,0 +1,270 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
+.projects-page {
+  container-type: inline-size;
+  max-width: 1040px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.projects-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-crumbs button:hover {
+  color: rgb(var(--color-text-base));
+}
+.projects-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.projects-head h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.projects-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.projects-card {
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  border-radius: 14px;
+  overflow: hidden;
+}
+.projects-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  text-align: left;
+}
+.projects-row + .projects-row {
+  border-top: 1px solid rgb(var(--color-border));
+}
+.projects-row:hover,
+.projects-row:focus-visible {
+  background: rgb(var(--color-appBg));
+}
+.projects-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+.projects-row-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.projects-row strong {
+  font-size: 16px;
+}
+.projects-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-row-meta span + span::before {
+  content: '·';
+  margin-right: 14px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-row-meta [data-urgent] {
+  color: #c2570c;
+  font-weight: 600;
+}
+.projects-icon {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgb(var(--color-appBg));
+  color: rgb(var(--color-text-secondary));
+}
+.projects-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.projects-bar {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.projects-bar span {
+  border-radius: 999px;
+}
+.projects-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-counts span::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 999px;
+  vertical-align: middle;
+  background: currentColor;
+}
+[data-state='done'] {
+  --state: rgb(var(--color-status-success));
+}
+[data-state='working'] {
+  --state: #3b6fd0;
+}
+[data-state='waiting'] {
+  --state: #c2570c;
+}
+[data-state='stopped'] {
+  --state: rgb(var(--color-text-tertiary));
+}
+[data-state='failed'] {
+  --state: rgb(var(--color-status-danger));
+}
+.projects-bar span[data-state] {
+  background: var(--state);
+}
+.projects-counts span[data-state]::before {
+  background: var(--state);
+}
+.projects-state {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--state);
+  white-space: nowrap;
+}
+.projects-state::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 999px;
+  vertical-align: middle;
+  background: var(--state);
+}
+.projects-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-surface-sheet));
+  border-radius: 14px;
+  padding: 8px 8px 8px 16px;
+}
+.projects-ask input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+.projects-ask .plugin-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.projects-tasks {
+  list-style: none;
+}
+.projects-task {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 130px 120px 80px 150px 110px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+}
+.projects-task + .projects-task {
+  border-top: 1px solid rgb(var(--color-border));
+}
+.projects-task[data-state='waiting'] {
+  background: rgb(245 139 22 / 0.12);
+}
+.projects-task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.projects-task-who,
+.projects-task-when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-task .plugin-button,
+.projects-act {
+  justify-self: end;
+}
+.projects-move {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.projects-task:hover .projects-move,
+.projects-task:focus-within .projects-move {
+  opacity: 1;
+}
+.projects-act {
+  font-size: 13px;
+  color: rgb(var(--color-text-secondary));
+}
+.projects-act:hover {
+  color: rgb(var(--color-text-base));
+}
+.projects-empty,
+.projects-note {
+  font-size: 13px;
+  color: rgb(var(--color-text-tertiary));
+}
+.projects-input {
+  width: 100%;
+  border: 1px solid rgb(var(--color-border));
+  background: rgb(var(--color-appBg));
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.projects-reply {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+  background: rgb(var(--color-appBg));
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+}
+@container (max-width: 760px) {
+  .projects-task {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .projects-task > svg,
+  .projects-task-who,
+  .projects-task-when,
+  .projects-move {
+    display: none;
+  }
+}

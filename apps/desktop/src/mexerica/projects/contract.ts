@@ -1,6 +1,9 @@
 // Projects (MEP-500), mounted by the server at /teams/:teamId/mexerica-projects: GitHub
 // repositories, one branch each, with instructions and who sees them. The renderer names an
 // operation; only main turns it into a path (`projectRequest`), so no free path crosses IPC.
+import { areaRequest, isAreaOperation } from './area-contract.ts'
+
+import type { AreaOperation } from './area-contract.ts'
 import type { PrivateOperation } from './private-contract.ts'
 
 export type ProjectVisibility = 'team' | 'private' | 'members'
@@ -40,6 +43,7 @@ export type ProjectOperation =
   /** Answered by main itself: where the project's folder is on this computer. */
   | { kind: 'localFolder'; folder: string }
   | PrivateOperation
+  | AreaOperation
 
 export type NoteKind = 'note' | 'decision'
 export type NoteDraft = { kind: NoteKind; text: string }
@@ -169,6 +173,8 @@ export function projectRequest(teamId: string, op: ProjectOperation): ProjectHtt
   const base = `/teams/${encodeURIComponent(teamId)}/mexerica-projects`
   // The renderer's value crosses IPC: it is checked, not trusted to match the type.
   const unchecked = op as Exclude<ProjectOperation, PrivateOperation> | null | undefined
+
+  if (isAreaOperation(unchecked)) return areaRequest(base, unchecked)
 
   switch (unchecked?.kind) {
     case 'capabilities':

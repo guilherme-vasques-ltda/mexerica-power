@@ -2,7 +2,11 @@
 import { getActiveDiagramId } from '../../../architecture/activeDiagram.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
-import { nextTaskProjectId, takeNextTaskWorkspace } from '../../../lib/taskProjects.ts'
+import {
+  nextTaskGroupId,
+  nextTaskProjectId,
+  takeNextTaskWorkspace,
+} from '../../../lib/taskProjects.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { credentialSelectionSignature } from './credentialAccess.ts'
@@ -84,6 +88,7 @@ export function runStartChatWith(
   const id = uid()
   const sessionId = uid()
   const mexericaProjectId = nextTaskProjectId(teamId)
+  const mexericaProjectGroupId = nextTaskGroupId(teamId)
   const workspace = takeNextTaskWorkspace(teamId, newConversationRuntime)
 
   // Preserve the selected mode immediately. Transcript sync can create the
@@ -168,6 +173,7 @@ export function runStartChatWith(
         runtimeId: newConversationRuntime.id,
         workspace,
         mexericaProjectId,
+        ...(mexericaProjectGroupId && { mexericaProjectGroupId }),
         ...(Object.keys(newConversationSessionConfig).length
           ? { initialSessionConfig: newConversationSessionConfig }
           : {}),

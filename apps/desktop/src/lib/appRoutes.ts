@@ -139,6 +139,12 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       })
     case 'plugins':
       return emptyNavigation(teamScope, 'team.plugins')
+    case 'projects':
+      return emptyNavigation(
+        teamScope,
+        'team.projects',
+        rest[1] ? { filter: rest.slice(1, 3).join('/') } : {},
+      )
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
     case 'berga':
