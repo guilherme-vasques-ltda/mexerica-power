@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
+<resources>
+    <string name="mexerica_berga_needs_computer">チャットにはコンピューターが必要です</string>
+    <string name="mexerica_berga_delegates">作業をBotに任せます</string>
+    <string name="mexerica_berga_chat">Berga とチャット</string>
+    <string name="mexerica_berga_handoff_approved">引き継ぎを承認しました</string>
+    <string name="mexerica_berga_bot_created">Bot を作成しました</string>
+    <string name="mexerica_berga_create_title">%1$s を作成しますか?</string>
+    <string name="mexerica_berga_create_body">Bot は接続なしで作成されます。アクセスできるものは後で設定から選べます。</string>
+    <string name="mexerica_berga_cancel">キャンセル</string>
+    <string name="mexerica_berga_create_bot">Bot を作成</string>
+    <string name="mexerica_berga_needs_computer_title">Berga にはコンピュータが必要です</string>
+    <string name="mexerica_berga_open_failed">Berga を開けませんでした</string>
+    <string name="mexerica_berga_answer_failed">提案に回答できませんでした</string>
+    <string name="mexerica_berga_ok">OK</string>
+    <string name="mexerica_berga_proposals">提案</string>
+    <string name="mexerica_berga_handoff_kind">Bot 間の引き継ぎ</string>
+    <string name="mexerica_berga_specialist_kind">新しいスペシャリスト</string>
+    <string name="mexerica_berga_pass_to">%1$s に引き継ぐ</string>
+    <string name="mexerica_berga_approve_handoff">引き継ぎを承認</string>
+    <string name="mexerica_berga_create_without">接続なしで作成</string>
+    <string name="mexerica_berga_not_now">後で</string>
+    <string name="mexerica_berga_open_origin">元の会話を開く</string>
+    <string name="mexerica_berga_needs_you">対応が必要</string>
+    <string name="mexerica_berga_untitled">無題</string>
+    <string name="mexerica_berga_open">開く</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="other">判断待ちのリクエストが%1$d件あります</item>
+    </plurals>
+</resources>
