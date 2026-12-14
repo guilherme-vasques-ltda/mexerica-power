@@ -6672,6 +6672,7 @@
   "This code is wrong or has expired": "此代码不正确或已过期。",
   "This collection is not a view.": "此集合不是视图。",
   "This collection is not sharded.": "此集合未分片。",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "此命令将以你在此计算机上的权限运行。Git 命令可能会运行仓库钩子。",
   "This computer": "本机",
   "This computer is connected": "本机已连接",
   "This computer is controlled from your phone": "这台电脑正由你的手机控制",

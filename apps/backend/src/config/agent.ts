@@ -28,6 +28,10 @@ export function agentConfig() {
     engineWorkspaceTest:
       (environment === 'development' || environment === 'test') &&
       bool('MEXERICA_ENGINE_WORKSPACE_TEST', false),
+    engineTerminalTest:
+      (environment === 'development' || environment === 'test') &&
+      bool('MEXERICA_ENGINE_WORKSPACE_TEST', false) &&
+      bool('MEXERICA_ENGINE_TERMINAL_TEST', false),
     // Track B SPI: memory backend id — must name a registered provider (boot
     // assertion in memory-slots/index.ts fails the deploy on a typo, never a
     // turn). External-residency ids are rejected as the global default (A1:

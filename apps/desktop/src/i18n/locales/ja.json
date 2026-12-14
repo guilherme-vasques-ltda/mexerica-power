@@ -6672,6 +6672,7 @@
   "This code is wrong or has expired": "このコードは正しくないか、期限切れです。",
   "This collection is not a view.": "このコレクションはビューではありません。",
   "This collection is not sharded.": "このコレクションはシャーディングされていません。",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "このコマンドはこのコンピューターであなたの権限で実行されます。Git コマンドはリポジトリのフックを実行する場合があります。",
   "This computer": "このコンピュータ",
   "This computer is connected": "このコンピュータは接続されています",
   "This computer is controlled from your phone": "このコンピュータはスマートフォンから操作されています",

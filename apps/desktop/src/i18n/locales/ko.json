@@ -6672,6 +6672,7 @@
   "This code is wrong or has expired": "코드가 올바르지 않거나 만료되었습니다.",
   "This collection is not a view.": "이 컬렉션은 뷰가 아닙니다.",
   "This collection is not sharded.": "이 컬렉션은 샤딩되지 않았습니다.",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "이 명령은 이 컴퓨터에서 내 권한으로 실행됩니다. Git 명령은 저장소의 훅을 실행할 수 있습니다.",
   "This computer": "이 컴퓨터",
   "This computer is connected": "이 컴퓨터가 연결되었습니다",
   "This computer is controlled from your phone": "이 컴퓨터를 휴대폰에서 제어하고 있습니다",

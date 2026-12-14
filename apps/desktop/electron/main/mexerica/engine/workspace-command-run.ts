@@ -48,7 +48,13 @@ exec /usr/bin/setpriv --no-new-privs --bounding-set=-all --inh-caps=-all --ambie
   /bin/bash --noprofile --norc -c "$1"
 `
 
-type Input = { root: string; command: string; timeoutMs: number; signal: AbortSignal; expected?: readonly string[] }
+type Input = {
+  root: string
+  command: string
+  timeoutMs: number
+  signal: AbortSignal
+  expected?: readonly string[]
+}
 type Result = { stdout: string; stderr: string; exitCode: number }
 type Failure = 'REFUSED' | 'UNAVAILABLE' | 'CANCELLED' | 'TIMEOUT' | 'OUTPUT_LIMIT'
 
@@ -202,7 +208,13 @@ function validate(input: Input) {
   const { root, command, timeoutMs, signal } = input
 
   if (
-    Object.keys(input).some((key) => !['root', 'command', 'timeoutMs', 'signal'].includes(key)) ||
+    Object.keys(input).some(
+      (key) => !['root', 'command', 'timeoutMs', 'signal', 'expected'].includes(key),
+    ) ||
+    (input.expected !== undefined &&
+      (!Array.isArray(input.expected) ||
+        input.expected.length !== 3 ||
+        input.expected.some((part) => typeof part !== 'string'))) ||
     typeof root !== 'string' ||
     typeof command !== 'string' ||
     command.length > 1000 ||

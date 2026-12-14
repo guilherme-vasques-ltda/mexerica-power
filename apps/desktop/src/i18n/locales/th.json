@@ -6672,6 +6672,7 @@
   "This code is wrong or has expired": "รหัสนี้ไม่ถูกต้องหรือหมดอายุแล้ว",
   "This collection is not a view.": "คอลเลกชันนี้ไม่ใช่วิว",
   "This collection is not sharded.": "คอลเลกชันนี้ไม่ได้ทำ Sharding",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "คำสั่งนี้ใช้สิทธิ์ของคุณในคอมพิวเตอร์เครื่องนี้ คำสั่ง Git อาจเรียกใช้สคริปต์ฮุกของที่เก็บ",
   "This computer": "คอมพิวเตอร์เครื่องนี้",
   "This computer is connected": "เชื่อมต่อคอมพิวเตอร์เครื่องนี้แล้ว",
   "This computer is controlled from your phone": "คอมพิวเตอร์เครื่องนี้กำลังถูกควบคุมจากโทรศัพท์ของคุณ",

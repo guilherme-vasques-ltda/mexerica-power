@@ -9,7 +9,7 @@ import { withWorkspaceScope } from './workspace-read-scope.ts'
 import type { Identity } from './profile.ts'
 
 export type WorkspaceTarget = { teamId: string; sessionId: string; runtimeId: string }
-type Link = { root: string; folder: string; version: 1 | 2; inode: bigint; device: bigint }
+type Link = { root: string; folder: string; version: 1 | 2 | 3; inode: bigint; device: bigint }
 const unavailable = () => new Error('Workspace unavailable.')
 const id = /^[\w-]{1,200}$/u
 const instancePattern = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u
@@ -53,12 +53,12 @@ export function workspaceLinks(appRoot: string, current: () => Identity | null) 
     links.delete(address)
   }
 
-  async function prepare(target: WorkspaceTarget, root: string, version: 1 | 2) {
+  async function prepare(target: WorkspaceTarget, root: string, version: 1 | 2 | 3) {
     const address = key(target)
     const app = realpathSync(appRoot)
 
     if (
-      (version !== 1 && version !== 2) ||
+      (version !== 1 && version !== 2 && version !== 3) ||
       realpathSync(root) !== root ||
       app === root ||
       app.startsWith(root + path.sep) ||

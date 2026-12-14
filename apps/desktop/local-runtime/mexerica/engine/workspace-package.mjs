@@ -66,13 +66,30 @@ export async function stageEditor(directory, platform, arch) {
     await chmod(path.join(directory, file), 0o444)
 }
 
-export async function packageWorkspace(resources, platform, arch, inputs, editor = false) {
+export async function packageWorkspace(
+  resources,
+  platform,
+  arch,
+  inputs,
+  editor = false,
+  terminal = false,
+) {
   const { Arch } = createRequire(import.meta.url)('electron-builder')
   const temp = await mkdtemp(path.join(resources, 'workspace-package-'))
 
   try {
     await stageWorkspace(temp, platform, Arch[arch], inputs)
     if (editor) await stageEditor(temp, platform, Arch[arch])
+    if (terminal) {
+      if (!editor) throw new Error('Terminal requires the workspace editor')
+      const { prepareTerminal } = await import('./terminal-prepare.mjs')
+      const { terminalPackage } =
+        await import('../../../electron/main/mexerica/engine/terminal-inventory.ts')
+
+      await prepareTerminal(temp)
+      for (const file of [terminalPackage.file, terminalPackage.notices])
+        await chmod(path.join(temp, file), 0o444)
+    }
     for (const [file, hash] of [
       [workspacePackage.file, workspacePackage.sha256],
       [readerPackage.notices, readerPackage.noticesSha256],

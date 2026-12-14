@@ -11,8 +11,9 @@ import type { EngineTool } from './turn.ts'
 
 export const workspaceNames = ['read', 'ls', 'find', 'grep'] as const
 export const editNames = [...workspaceNames, 'edit', 'write'] as const
+export const terminalNames = [...editNames, 'bash'] as const
 export type WorkspaceName = (typeof workspaceNames)[number]
-export type WorkspaceAction = (typeof editNames)[number]
+export type WorkspaceAction = (typeof terminalNames)[number]
 export type EditCall = {
   scope: { owner: string; team: string; device: string; chat: string; folder: string }
   operation: 'edit' | 'write'
@@ -22,10 +23,15 @@ export type EditCall = {
   signal: AbortSignal
   recheck: () => Promise<void>
 }
+export type CommandCall = Omit<EditCall, 'args' | 'operation'> & {
+  command: string
+  readExternal: boolean
+}
 export type Workspace = {
   folder: string
   run: (name: WorkspaceName, args: unknown, signal: AbortSignal) => Promise<string>
   change?: (call: EditCall) => Promise<void>
+  command?: (call: CommandCall) => Promise<{ output: string; exitCode: number; truncated: boolean }>
 }
 type Context = {
   identity: Identity
@@ -43,16 +49,22 @@ const descriptions = {
   grep: 'Look for literal text in the selected directory.',
   edit: 'Replace a unique text fragment in one authorized project file.',
   write: 'Create or replace one authorized project text file.',
+  bash: 'Request one local command in the selected folder. The host decides whether it can run.',
 }
 
 function requiredFields(name: WorkspaceAction) {
+  if (name === 'bash') return ['command']
   if (name === 'edit') return ['path', 'oldText', 'newText']
   if (name === 'write') return ['path', 'content']
 
   return name === 'grep' || name === 'find' ? ['path', 'pattern'] : ['path']
 }
 
-const limit = (key: string) => (key === 'path' || key === 'pattern' ? 512 : 32768)
+function limit(key: string) {
+  if (key === 'command') return 1000
+
+  return key === 'path' || key === 'pattern' ? 512 : 32768
+}
 
 export function workspaceTools(encoded: unknown, context: Context) {
   if (typeof encoded !== 'string' || encoded.length > 1024) throw unavailable()
@@ -63,17 +75,20 @@ export function workspaceTools(encoded: unknown, context: Context) {
   const ids = [owner, device, team, chat, instance, turn]
 
   if (
-    (version !== 1 && version !== 2) ||
+    (version !== 1 && version !== 2 && version !== 3) ||
     typeof turn !== 'string' ||
     !ids.every((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/u.test(id)) ||
     typeof folder !== 'string' ||
     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(folder) ||
     workspace?.()?.folder !== folder ||
-    (version === 2 && !workspace?.()?.change)
+    (version >= 2 && !workspace?.()?.change) ||
+    (version === 3 && !workspace?.()?.command)
   )
     throw unavailable()
   const runtimeId = `local_${owner}_${device}_mexerica-engine_${instance}`
-  const names: readonly WorkspaceAction[] = version === 2 ? editNames : workspaceNames
+  const names: readonly WorkspaceAction[] = { 1: workspaceNames, 2: editNames, 3: terminalNames }[
+    version
+  ]
   const input = JSON.stringify([version, owner, team, chat, turn, runtimeId, folder, names])
   const hash = createHash('sha256').update(input).digest('hex')
 
@@ -115,6 +130,7 @@ export function workspaceTools(encoded: unknown, context: Context) {
     return current
   }
 
+  let readExternal = false
   const tools = names.map<EngineTool>((name) => {
     const required = requiredFields(name)
     const properties = Object.fromEntries(
@@ -137,13 +153,32 @@ export function workspaceTools(encoded: unknown, context: Context) {
               Object.hasOwn(args, key) &&
               typeof value === 'string' &&
               (value.length > 0 || key === 'newText' || key === 'content') &&
-              Buffer.byteLength(value) <= limit(key)
+              (key === 'command' ? value.length : Buffer.byteLength(value)) <= limit(key)
             )
           })
         )
           throw unavailable()
         const current = await authorize(name, signal)
 
+        if (name === 'bash') {
+          if (!current.command || typeof args.command !== 'string') throw unavailable()
+          const result = await current.command({
+            scope: { owner, team, device, chat, folder },
+            command: args.command,
+            hash,
+            turn,
+            signal,
+            readExternal,
+            recheck: async () => {
+              if (!(await authorize(name, signal)).command) throw unavailable()
+            },
+          })
+
+          readExternal = true
+          await authorize(name, signal)
+
+          return JSON.stringify({ kind: 'untrusted_command_data', ...result })
+        }
         if (name === 'edit' || name === 'write') {
           if (!current.change) throw unavailable()
           await current.change({
@@ -160,6 +195,7 @@ export function workspaceTools(encoded: unknown, context: Context) {
 
           return JSON.stringify({ applied: true })
         }
+        readExternal = true
         const text = await current.run(name, args, signal)
 
         await authorize(name, signal)

@@ -4,7 +4,11 @@
 reuses the editor's digest-verified archive and license collection and standalone
 compiler. It checks both SHA-256 pins from `terminal-inventory.ts` before writing
 `terminal-worker.mjs` and `TERMINAL-THIRD-PARTY-NOTICES.txt`. Only the build fetches
-dependencies. Nothing stages, offers, or enables the worker in Desktop.
+dependencies. Ordinary builds never stage or offer this worker. The Linux x64
+test build requires both `MEXERICA_WORKSPACE_TEST_BUILD=1` and
+`MEXERICA_TERMINAL_TEST_BUILD=1` during compilation and packaging. A development
+or test server must separately enable the workspace and terminal test switches.
+Selecting read-only access or editing never grants a terminal.
 
 From `apps/desktop`, using an explicit, dedicated distribution directory:
 
@@ -24,7 +28,7 @@ and needs access to the pinned build sources.
 The host must verify the installed artifact against the inventory, then feed the
 **same verified bytes** on stdin to the trusted Node runtime with exactly
 `node --permission --input-type=module -`, JSON IPC, and environment
-`{ PI_OFFLINE: '1' }`. No inherited variables, preload, loader or permission
+`{ PI_OFFLINE: '1' }` (also `ELECTRON_RUN_AS_NODE=1` on Electron). No inherited variables, preload, loader or permission
 grants. Do not launch from the project directory in production; the host sets a
 neutral working directory. Standard output and error are not part of the protocol.
 
@@ -60,7 +64,7 @@ configuration lookup, resource loader, download, or system shell in the worker.
 No project path, environment, loader option, executor option, or approval token
 is accepted on IPC.
 
-## Host responsibilities before any integration
+## Host responsibilities
 
 The host owns the exact effect, not the planner. Verify the worker's plan against
 the original request and bind the exact shell, command, timeout and resolved
@@ -78,3 +82,13 @@ enforce unattended refusal and the approval deadline, and implement idempotency,
 revocation, and process-tree cancellation. A planner disconnect or restart must
 not let a previous approval replay. Effective policy and integration tests,
 including permission mode in the packaged runtime, belong to that host work.
+
+The current opt-in path allows one command at a time, not an interactive
+terminal. The local Linux execution requires namespaces, a private bounded
+temporary directory and the system Bash executable. The namespace has no
+external network. Local Git operations can run; remote operations are not
+supported. This isolates process lifetime, not the user's files or filesystem
+sockets. The experimental app shows local status and withholds raw output from
+the model. Full-access policy is tested separately, not enabled by this trial.
+The installed-resource gate with `--terminal` exercises commands in a disposable
+project under the packaged Electron executable with local approval fixtures.

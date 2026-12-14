@@ -10,6 +10,7 @@ const installerArt = (file) =>
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 const includeWorkspace = process.env.MEXERICA_WORKSPACE_TEST_BUILD === '1'
 const includeEditor = includeWorkspace
+const includeTerminal = includeWorkspace && process.env.MEXERICA_TERMINAL_TEST_BUILD === '1'
 
 const engineResource = {
   from: 'build/local-runtime/.cache/mexerica-engine',
@@ -40,6 +41,7 @@ export default {
         arch,
         `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
         includeEditor,
+        includeTerminal,
       )
       if (electronPlatformName === 'linux') {
         const { verifyInstalled } =
@@ -49,6 +51,7 @@ export default {
           resources,
           archives: `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
           editor: includeEditor,
+          terminal: includeTerminal,
         })
       }
     }

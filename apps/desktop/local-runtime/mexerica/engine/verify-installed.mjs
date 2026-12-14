@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { verifiedWorkspace } from '../../../electron/main/mexerica/engine/workspace-worker.ts'
 
 import { editPackage } from '../../../electron/main/mexerica/engine/edit-inventory.ts'
+import { terminalPackage } from '../../../electron/main/mexerica/engine/terminal-inventory.ts'
 import { mutationPackage } from '../../../electron/main/mexerica/engine/workspace-mutation-package.ts'
 import { checked } from './archives.mjs'
 import { checkDesktopEngine } from './mac.mjs'
@@ -59,7 +60,7 @@ function raceChecks(binary, workspace) {
   return results(report, 20)
 }
 
-export async function verifyInstalled({ resources, archives, editor = false }) {
+export async function verifyInstalled({ resources, archives, editor = false, terminal = false }) {
   if (!resources || !path.isAbsolute(resources)) throw new Error('Expected installed resources')
   if (!archives || !path.isAbsolute(archives)) throw new Error('Expected pinned search archives')
   if (process.platform !== 'linux') throw new Error('Linux network isolation required')
@@ -71,8 +72,14 @@ export async function verifyInstalled({ resources, archives, editor = false }) {
 
   if (!(await lstat(binary)).isFile()) throw new Error('Expected installed Desktop binary')
   await verifiedWorkspace(workspace)
+  if (terminal && !editor) throw new Error('Terminal requires the workspace editor')
   if (editor) {
-    for (const { file, sha256 } of [editPackage, mutationPackage, mutationPackage.native]) {
+    for (const { file, sha256 } of [
+      editPackage,
+      mutationPackage,
+      mutationPackage.native,
+      ...(terminal ? [terminalPackage] : []),
+    ]) {
       const target = path.join(workspace, file)
       const stat = await lstat(target)
 
@@ -86,6 +93,12 @@ export async function verifyInstalled({ resources, archives, editor = false }) {
     'search-prepare.test.mjs',
     'workspace-session.test.mjs',
     ...(editor ? ['edit-session.test.mjs'] : []),
+    ...(terminal
+      ? [
+          '../../../electron/main/mexerica/engine/workspace-command-host.test.ts',
+          'terminal-session.test.mjs',
+        ]
+      : []),
   ].map((file) => fileURLToPath(new URL(file, import.meta.url)))
   const report = execFileSync(
     '/usr/bin/unshare',
@@ -113,11 +126,12 @@ export async function verifyInstalled({ resources, archives, editor = false }) {
         ELECTRON_RUN_AS_NODE: '1',
         MEXERICA_TEST_WORKSPACE_RESOURCES: directory,
         ...(editor && { MEXERICA_TEST_EDIT_RESOURCES: workspace }),
+        ...(terminal && { MEXERICA_TEST_TERMINAL_RESOURCES: workspace }),
         MEXERICA_SEARCH_TEST_ARCHIVES: await realpath(archives),
       },
     },
   )
-  const installed = results(report, editor ? 10 : 9)
+  const installed = results(report, terminal ? 15 : editor ? 10 : 9)
 
   return editor
     ? {
@@ -132,9 +146,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [resources, archives, flag, ...extra] = process.argv.slice(2)
 
   try {
-    if (extra.length || (flag !== undefined && flag !== '--editor'))
+    if (extra.length || (flag !== undefined && flag !== '--editor' && flag !== '--terminal'))
       throw new Error('Invalid gate options')
-    console.log(await verifyInstalled({ resources, archives, editor: flag === '--editor' }))
+    console.log(
+      await verifyInstalled({
+        resources,
+        archives,
+        editor: Boolean(flag),
+        terminal: flag === '--terminal',
+      }),
+    )
   } catch {
     console.error('Installed workspace verification failed')
     process.exitCode = 1

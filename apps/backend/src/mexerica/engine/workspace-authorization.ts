@@ -21,7 +21,7 @@ import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { Filter } from 'mongodb'
 
 type Binding = { userId: string; teamId: string; sessionId: string; runtimeId: string }
-type Selection = { folder: string | null; version: 1 | 2 }
+type Selection = { folder: string | null; version: 1 | 2 | 3 }
 
 export function signedInApp(auth: AuthVariables) {
   return Boolean(
@@ -91,6 +91,7 @@ export async function workspaceForTurn(
 
   if (
     !selection ||
+    (selection.version === 3 && !config.agent.engineTerminalTest) ||
     !runtimeId ||
     selection.runtimeId !== runtimeId ||
     endpoint.provider !== ENGINE ||
@@ -141,6 +142,8 @@ export async function saveWorkspace(binding: Binding, selection: Selection) {
   if (!bot || typeof bot.avatar !== 'string' || !workspaceBot(bot, binding))
     throw new AppError(404, 'not_found', 'Bot not found.')
   const { folder, version } = selection
+
+  if (folder && version === 3 && !config.agent.engineTerminalTest) throw unavailable()
 
   const revoking = folder === null && bot.mexericaEngineWorkspace?.runtimeId === binding.runtimeId
 

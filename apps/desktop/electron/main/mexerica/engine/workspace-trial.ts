@@ -1,6 +1,8 @@
 import path from 'node:path'
 
 import { workspaceDialogs } from './workspace-dialog.ts'
+import { terminalForTrial } from './workspace-command-dialog.ts'
+import { terminalTestBuild } from './workspace-test-build.ts'
 import { desktopEditor } from './workspace-edit-host.ts'
 import { isWorkspaceEditPathAllowed } from './workspace-edit-policy.ts'
 import { workspaceLinks } from './workspace-links.ts'
@@ -82,7 +84,25 @@ export function createWorkspaceTrial(
       }
     }
 
-    return { root, folder, ...(version === 2 && { change }) }
+    return {
+      root,
+      folder,
+      ...(version >= 2 && { change }),
+      ...(version === 3 &&
+        terminalTestBuild && {
+          command: terminalForTrial({
+            root,
+            directory,
+            appRoot,
+            folder,
+            team,
+            chat,
+            current,
+            parent,
+            active,
+          }),
+        }),
+    }
   }
 
   return {
@@ -92,7 +112,12 @@ export function createWorkspaceTrial(
       links.reset()
       parents.clear()
     },
-    async prepare(target: WorkspaceTarget, root: string, version: 1 | 2, parent: BrowserWindow) {
+    async prepare(
+      target: WorkspaceTarget,
+      root: string,
+      version: 1 | 2 | 3,
+      parent: BrowserWindow,
+    ) {
       const choice = await links.prepare(target, root, version)
 
       return {

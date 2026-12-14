@@ -1,7 +1,10 @@
 import { stillCurrent } from '../account-request.ts'
 import { callJson } from '../agent/http.ts'
 import { serverSupportsEngine } from '../main/mexerica/engine/platform.ts'
-import { workspaceTestBuild } from '../main/mexerica/engine/workspace-test-build.ts'
+import {
+  terminalTestBuild,
+  workspaceTestBuild,
+} from '../main/mexerica/engine/workspace-test-build.ts'
 
 import type { LocalEngine } from '../../src/mexerica/engine/contract'
 import type { SignedIn } from '../account-request.ts'
@@ -17,6 +20,7 @@ export async function workspaceCapability(account: SignedIn) {
   ).catch(() => null)
 
   stillCurrent(account)
+  if (features?.mexericaEngineWorkspace === 3) return terminalTestBuild ? 3 : 2
 
   return features?.mexericaEngineWorkspace === 2
     ? 2

@@ -6672,6 +6672,7 @@
   "This code is wrong or has expired": "Este código está incorreto ou expirou.",
   "This collection is not a view.": "Esta coleção não é uma view.",
   "This collection is not sharded.": "Esta coleção não é fragmentada.",
+  "This command runs with your access on this computer. Git commands may run repository hooks.": "Este comando usa o seu acesso neste computador. Comandos do Git podem executar scripts do repositório.",
   "This computer": "Este computador",
   "This computer is connected": "Este computador está conectado",
   "This computer is controlled from your phone": "Este computador é controlado pelo seu celular",
