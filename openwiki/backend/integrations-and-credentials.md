@@ -79,8 +79,14 @@ sources:
     resource: repo://apps/backend/src/middleware/auth/binding-access.ts
   - id: openwiki-source-f4f224046b0368af21311859
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
+  - id: openwiki-source-5512777c05a6973a255671c8
+    resource: repo://apps/backend/src/routes/agent/credential-resolve.test.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+  - id: openwiki-source-b78eb51927461706d72972ff
+    resource: repo://apps/desktop/src/components/agent/panel/allSelection.ts
+  - id: openwiki-source-d43d0a55319081301228bfcb
+    resource: repo://apps/desktop/src/components/agent/panel/mcpServerSelection.test.ts
   - id: openwiki-source-6101838c3e872aef439928ec
     resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-ae812e0b59bfa56901bc6079
@@ -140,9 +146,12 @@ account ids, on-prem cluster ids, integration ids and so on, plus "all" flags.
   its stored value; an explicit `[]` clears it) and **drops** ids that are not
   in the options — a deleted connector and one the caller was never granted look
   the same and neither is reachable.
-- A new conversation or Bot starts with everything its owner may use
+- A new conversation or Bot starts with its owner's available account and integration options
   (`allCredentialAccessFromOptions` in `credential-access.ts`); a Bot made by an
   agent never gets more than its maker.
+- **All credentials** does not expand an explicit MCP server list. Desktop
+  preserves the selection, and the backend keeps only selected servers that
+  the person can still use. An empty list stays empty.
 - `credential-prompt*.ts` writes the selected accounts into the agent's prompt
   so it knows what it can reach.
 

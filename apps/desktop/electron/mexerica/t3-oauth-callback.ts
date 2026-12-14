@@ -3,7 +3,12 @@ import { timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 
 /** A one-use listener bound only to IPv4 loopback; never echoes OAuth values. */
-export async function t3OAuthCallback(state: string, issuer: string, timeoutMs = 180_000) {
+export async function t3OAuthCallback(
+  state: string,
+  issuer: string,
+  timeoutMs = 180_000,
+  path = '/callback',
+) {
   let accept!: (code: string) => void
   let reject!: (error: Error) => void
   const code = new Promise<string>((resolve, fail) => {
@@ -37,7 +42,9 @@ export async function t3OAuthCallback(state: string, issuer: string, timeoutMs =
       request.method === 'GET' &&
       request.headers.host === host &&
       url.origin === `http://${host}` &&
-      url.pathname === '/callback' &&
+      url.pathname === path &&
+      request.url?.startsWith(`${path}?`) &&
+      [...url.searchParams.keys()].every((key) => url.searchParams.getAll(key).length === 1) &&
       !consumed &&
       url.searchParams.getAll('state').length === 1 &&
       stateBytes.length === expectedState.length &&
@@ -94,5 +101,5 @@ export async function t3OAuthCallback(state: string, issuer: string, timeoutMs =
     reject(new Error('T3 authorization closed.'))
   }
 
-  return { redirectUri: `http://127.0.0.1:${String(address.port)}/callback`, code, close }
+  return { redirectUri: `http://127.0.0.1:${String(address.port)}${path}`, code, close }
 }

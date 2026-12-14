@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f1895de2ca61abe770674200b4bf6a45d2d051d6ee782aa7d99b233bb185ae91",
+  "pageVersion": "sha256:a1c34330f74ea14d2fd455d830a4755e12d6bb7de2417a86cf543d8177d02bd9",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -145,6 +145,62 @@
         {
           "resource": "repo://apps/backend/src/mexerica/engine/turn-check.test.ts",
           "version": "repo-file-v1:sha256:8751ea1e53336f3c2bf80b3290618d8560632633470e018afddd661ea1b15ac6"
+        }
+      ]
+    },
+    {
+      "id": "claim_88ee61496b698a08ed35bc272337f35f",
+      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
+          "version": "repo-file-v1:sha256:7ebe63251f6cc63890e660d46a7c66c022f50e8edc04e66262b924f05652e2ad"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
+          "version": "repo-file-v1:sha256:e3ef7362037dca184950ca96056abd9e7daa3b62e9886a2ae0239852348e38f1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
+          "version": "repo-file-v1:sha256:d7838c7b95264446350383eabaa54154c58c98ca3e4f28ac1e6e0ff0e538cce8"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/router.ts",
+          "version": "repo-file-v1:sha256:0ccc55cbb11b8f3fe0075594565bc153a0d0f7f088cf88eb1e9dc41af31c64bb"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
+          "version": "repo-file-v1:sha256:d712aebef49b2b6e5961519d56754b55c7e823fa0e1afd2ef6f09dbdae47ffab"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
+          "version": "repo-file-v1:sha256:cb025511cdaa1cdd520892e0d029d1d2c2edeb47a1b07d15f7e008b094ec8d83"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
+          "version": "repo-file-v1:sha256:b9b1bf69c873034c3407438c4f9d1bf124ba5a9e19e6e4d900e2e3907c8e3098"
+        }
+      ]
+    },
+    {
+      "id": "claim_e73a8d180a18e4269432115df076efee",
+      "statement": "Voice settings on all three clients warn that spoken replies sent to the selected voice provider may quote chat, files or tool results.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts",
+          "version": "repo-file-v1:sha256:902bc06af296c5c4276addd39a72bba987029485f7327a476a83052e2de59b37"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx",
+          "version": "repo-file-v1:sha256:c4edf69a1d17cba296aaee86546819eb553a4437be78f054e7691e78ee935c21"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift",
+          "version": "repo-file-v1:sha256:42975236d72655ff42812ba189ba42320120ef940455f488f7293f19d315173a"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt",
+          "version": "repo-file-v1:sha256:f1b097f6cc915c8d5ec245dc7c6cb5eac362376271e89f7f1afcc6125c552b23"
         }
       ]
     }

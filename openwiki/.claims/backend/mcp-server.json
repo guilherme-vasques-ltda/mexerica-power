@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a4aac9172f5940f64fe8cddc6866d9af909476951f9092cde985f6b6f520d13",
+  "pageVersion": "sha256:e078f2b529d1607ec618eabc4a13e1139048f6eb16d2bfed3d423ae44858ca03",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -119,6 +119,52 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx",
           "version": "repo-file-v1:sha256:07d0c31013add66c19a4c576aea87d275b60b0f86d3af033b3c8dbcc477df8b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_05d75b39594eadf65d6500360ed02690",
+      "statement": "An answered MCP card keeps its history state. A saved selection is distinct from verified access; the resume instruction stays out of the private chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
+          "version": "repo-file-v1:sha256:ebd2c0c2210857391e1d45f84167c4041216b14ccf15a3b36a61e469d500fec3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
+          "version": "repo-file-v1:sha256:8cbdeed7aeeaf6d6567d57518e84cb65a2508f675a1c7744d78bad4365930a89"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab171a9bed5d8aa0a8362da56ecb4d5a",
+      "statement": "Private chat can verify a selected MCP server by listing tools without executing an action. The check distinguishes provider authorization from selection and rechecks access during negotiation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:27490069ff7978f13c1982c5dc7f4e4c3f63031dbb4c193ca78e000676667908"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
+          "version": "repo-file-v1:sha256:5159cb502ae2f3cddf97c32b1b8b530be6727bee6c6c8c867597611af2099426"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
+          "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
+        }
+      ]
+    },
+    {
+      "id": "claim_796c8a7e73c547aeadd8cf31bb8d48b4",
+      "statement": "The card's explicit MCP selection survives session assembly and proxy access with All credentials enabled.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
         }
       ]
     }
