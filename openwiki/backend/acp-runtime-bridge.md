@@ -21,6 +21,12 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
+  - id: openwiki-source-1aad64df82dcf973f5497529
+    resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
+  - id: openwiki-source-fcdd29398e3379c7207ad23c
+    resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
+  - id: openwiki-source-30565ae0a2a5b08c8f9ed890
+    resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -96,8 +102,14 @@ rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
 
 ## Permission requests
 
+After a [plugin read](integrations-and-credentials.md#project-progress-in-capy),
+`permissionAfterPluginRead` requires a human decision for native and MCP
+calls even under Full Access. This also applies to scheduled wake-ups and
+resumed background tasks while a read marker is active and the owner has
+not written again. Mexerica tools use their own allowlist.
+
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
-agent's tool-permission request is answered:
+agent's ordinary tool-permission request is answered outside that exception:
 
 1. If the conversation has **Full Access** (session bypass), it selects the
    agent's `allow_once` option and emits an `authorization-decision` frame.

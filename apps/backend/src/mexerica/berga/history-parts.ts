@@ -31,7 +31,7 @@ function stringOr(value: unknown, fallback: string): string {
   return typeof value === 'string' ? value : fallback
 }
 
-function rawToolName(part: Record<string, unknown>): string | null {
+export function rawToolName(part: Record<string, unknown>): string | null {
   if (typeof part.toolName === 'string') return part.toolName
   if (typeof part.type === 'string' && part.type.startsWith('tool-'))
     return part.type.slice('tool-'.length)

@@ -18,6 +18,11 @@ type Kept = {
   keys: Record<string, string>
   retired?: Record<string, string>
   readers?: string[]
+  /**
+   * Keys set aside when the person accepted a start over made elsewhere: they only open old notes
+   * here, so a start over the person accepted by mistake loses nothing on this device.
+   */
+  archived?: Record<string, string>
 }
 type AllKept = Record<string, Kept>
 
@@ -64,20 +69,39 @@ export async function keptKeyring(teamId: string): Promise<Kept | null> {
 /**
  * Keeps every key it was ever given, so a later copy never drops a key a note still needs, and
  * every reader since the last rotation, whose departure still has to turn the key. `replace`
- * starts the team over.
+ * starts the team over; `archive` follows a start over made elsewhere and sets the keys it had
+ * aside instead of dropping them.
  */
-export function keepKeyring(teamId: string, ring: Kept, replace = false): Promise<void> {
+export function keepKeyring(
+  teamId: string,
+  ring: Kept,
+  mode: 'merge' | 'replace' | 'archive' = 'merge',
+): Promise<void> {
   return serial(async () => {
     const all = await readAll()
-    const before = replace ? undefined : all[teamId]
+    const previous = all[teamId]
+    const before = mode === 'merge' ? previous : undefined
+    const archived = {
+      ...previous?.archived,
+      ...(mode === 'archive' ? previous?.keys : {}),
+    }
+
+    for (const id of Object.keys(ring.keys)) delete archived[id]
     // A rotation (a new current key) settles who reads; until then a reader only joins.
     const carried = before?.current === ring.current ? (before.readers ?? []) : []
     const readers = [...new Set([...carried, ...(ring.readers ?? [])])]
+    const keys = { ...before?.keys, ...ring.keys }
+    // Retired checks only accumulate, so a write-back still answers for every key ever seen.
+    const retired = { ...before?.retired, ...ring.retired }
+
+    // A retired key opens no note any more: the copy keeps its check and lets the key go.
+    for (const id of Object.keys(retired)) if (id !== ring.current) delete keys[id]
     const kept: Kept = {
       current: ring.current,
-      keys: { ...before?.keys, ...ring.keys },
-      ...(ring.retired ? { retired: ring.retired } : {}),
+      keys,
+      ...(Object.keys(retired).length ? { retired } : {}),
       ...(readers.length ? { readers } : {}),
+      ...(mode !== 'replace' && Object.keys(archived).length ? { archived } : {}),
     }
 
     if (JSON.stringify(before) !== JSON.stringify(kept)) await writeAll({ ...all, [teamId]: kept })
@@ -92,4 +116,9 @@ export async function forgetKeptKeyrings(): Promise<void> {
     if (secureStorageEnabled()) await keychain.delete(item).catch(() => null)
     await fs.rm(file, { force: true })
   })
+}
+
+/** Keys this device set aside, which still open the old notes they sealed. */
+export async function archivedKeys(teamId: string): Promise<Record<string, string>> {
+  return (await keptKeyring(teamId).catch(() => null))?.archived ?? {}
 }

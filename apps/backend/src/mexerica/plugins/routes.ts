@@ -4,10 +4,14 @@ import { Hono } from 'hono'
 import { AppError } from '@/lib/errors'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
+import { forgetConnectionPlacements } from '../projects/area'
+
+import { captainChat, isChatOp } from './captain-chat'
 import { invalid, operation } from './contract'
 import { advance, startWorker } from './dispatch'
 import { services } from './runtime'
 import { grantOverview, projectOverview, projectThread } from './overview'
+import { linkProject } from './project-link'
 import { change, snapshot } from './service'
 
 import type { Operation, Scope } from './contract'
@@ -26,10 +30,13 @@ export async function perform(deps: Services, scope: Scope, input: unknown) {
   const op: Operation = parsed.data
 
   if (op.kind === 'list') return snapshot(deps, scope, op.sessionId)
-  if (op.kind === 'projectOverview' || op.kind === 'projectThread') throw invalid()
+  if (op.kind === 'projectOverview' || op.kind === 'projectThread' || isChatOp(op)) throw invalid()
   if (op.kind === 'refresh') await advance(deps, scope, op.id)
   else if (op.kind === 'overview') await grantOverview(deps, scope, op.id, op.bots)
+  else if (op.kind === 'linkProject') await linkProject(deps, scope, op.id, op.projectId)
   else await change(deps, scope, op)
+  // A connection gone takes its conversations out of the person's project groups (MEP-620).
+  if (op.kind === 'disconnect') await forgetConnectionPlacements(scope, op.id)
 
   return snapshot(deps, scope)
 }
@@ -42,6 +49,8 @@ export async function respond(deps: Services, scope: Scope, input: unknown) {
     return projectOverview(deps, scope, parsed.data.id)
   if (parsed.success && parsed.data.kind === 'projectThread')
     return projectThread(deps, scope, parsed.data.id, parsed.data.thread)
+  // The side chat with a captain (MEP-625): only here, from the person's own session.
+  if (parsed.success && isChatOp(parsed.data)) return captainChat(deps, scope, parsed.data)
 
   return perform(deps, scope, input)
 }

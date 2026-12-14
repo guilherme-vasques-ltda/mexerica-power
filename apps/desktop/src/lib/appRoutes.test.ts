@@ -104,6 +104,19 @@ const CASES: { name: string; nav: NavigationSnapshot }[] = [
   { name: 'browser', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.browser') },
   { name: 'monitoring', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.monitoring') },
   { name: 'plugins', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.plugins') },
+  { name: 'projects', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects') },
+  {
+    name: 'one project',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111',
+    }),
+  },
+  {
+    name: 'a group of a project',
+    nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.projects', {
+      filter: '11111111-1111-1111-1111-111111111111/loose',
+    }),
+  },
   { name: 'schedule', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.schedule') },
   { name: 'members', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.members') },
   { name: 'architecture', nav: emptyNavigation({ kind: 'team', teamId: T }, 'team.architecture') },

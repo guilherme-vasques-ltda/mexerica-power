@@ -211,6 +211,15 @@ export function teamPageLocation(
   }
   if (active === BERGA_TOWER_PAGE) return pageLocation(`/teams/${pathSegment(scope.teamId)}/berga`)
   if (active === 'team.plugins') return pageLocation(`/teams/${pathSegment(scope.teamId)}/plugins`)
+  if (active === 'team.projects') {
+    const base = `/teams/${pathSegment(scope.teamId)}/projects`
+
+    return pageLocation(
+      navigation.filter
+        ? `${base}/${navigation.filter.split('/').map(pathSegment).join('/')}`
+        : base,
+    )
+  }
   if (active === 'team.schedule') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
   }

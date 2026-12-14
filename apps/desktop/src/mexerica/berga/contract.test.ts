@@ -6,6 +6,9 @@ import {
   parseAutopilotAudit,
   parseAutopilotDiagnose,
   parseAutopilotProposals,
+  parseAutopilotRuleAnswer,
+  parseAutopilotRules,
+  parseAutopilotRulesSuggest,
   parseAutopilotSend,
   parseAutopilotSettings,
   parseBrief,
@@ -692,4 +695,168 @@ test('bounded autonomy settings IPC validates caps, cooldowns, and audit refusal
     parsedAudit.map((entry) => entry.outcome),
     ['refused_policy', 'refused_cooldown', 'refused_budget'],
   )
+})
+
+test('operational rule requests and parsers enforce strict ids, revisions, decisions, and evidence quotes', () => {
+  const id = 'cd'.repeat(32)
+
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotRules' }), {
+    method: 'GET',
+    path: `/teams/${team}/berga/autopilot/rules`,
+  })
+  assert.deepEqual(bergaRequest(team, { kind: 'autopilotSuggestRules', locale: 'pt-BR' }), {
+    method: 'POST',
+    path: `/teams/${team}/berga/autopilot/rules/suggest`,
+    body: { locale: 'pt-BR' },
+  })
+  assert.deepEqual(
+    bergaRequest(team, {
+      kind: 'autopilotAnswerRule',
+      id,
+      revision: 2,
+      decision: 'enable',
+    }),
+    {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/rules/${id}/answer`,
+      body: { revision: 2, decision: 'enable' },
+    },
+  )
+
+  for (const bad of [
+    { kind: 'autopilotAnswerRule', id: '../bad', revision: 1, decision: 'enable' },
+    { kind: 'autopilotAnswerRule', id, revision: 0, decision: 'enable' },
+    { kind: 'autopilotAnswerRule', id, revision: 1, decision: 'auto' },
+  ]) {
+    assert.throws(() => bergaRequest(team, bad as BergaOperation))
+  }
+
+  const rule = {
+    id,
+    kind: 'boundary',
+    status: 'suggested',
+    title: 'Hold billing changes',
+    instruction: 'Mark tasks involving billing as needs_user.',
+    evidence: [
+      {
+        sessionId: 'sess-1',
+        at: '2026-12-13T12:00:00Z',
+        text: 'Always ask me before touching billing.',
+      },
+    ],
+    revision: 1,
+    createdAt: '2026-12-13T12:00:00Z',
+    updatedAt: '2026-12-13T12:00:00Z',
+  }
+  const parsedList = parseAutopilotRules({
+    rules: [
+      rule,
+      { ...rule, id: 'ee'.repeat(32), evidence: [] },
+      { ...rule, id: 'ff'.repeat(32), status: 'enabled', evidence: [] },
+    ],
+    maxEnabled: 12,
+    memoryPaused: true,
+  })
+
+  assert.equal(parsedList.rules.length, 2)
+  assert.equal(parsedList.rules[1]?.id, 'ff'.repeat(32))
+  assert.deepEqual(parsedList.rules[1]?.evidence, [])
+  assert.equal(parsedList.maxEnabled, 12)
+  assert.equal(parsedList.memoryPaused, true)
+
+  const parsedSuggest = parseAutopilotRulesSuggest({
+    suggested: 1,
+    rules: [rule],
+    maxEnabled: 12,
+    memoryPaused: false,
+  })
+
+  assert.equal(parsedSuggest.suggested, 1)
+  assert.equal(parsedSuggest.rules[0]?.id, id)
+
+  const parsedAnswer = parseAutopilotRuleAnswer({
+    ok: true,
+    rule: { ...rule, status: 'enabled', revision: 2, enabledAt: '2026-12-13T12:01:00Z' },
+  })
+
+  assert.equal(parsedAnswer.rule.status, 'enabled')
+  assert.equal(parsedAnswer.rule.enabledAt, '2026-12-13T12:01:00Z')
+  assert.throws(() => parseAutopilotRules({ rules: 'nope' }))
+  assert.throws(() => parseAutopilotRuleAnswer({ ok: false, rule }))
+})
+
+test('rule IPC strips untrusted fields and refuses unsafe revisions on every decision', () => {
+  const id = 'de'.repeat(32)
+
+  for (const decision of ['dismiss', 'revoke', 'enable'] as const) {
+    const op = {
+      kind: 'autopilotAnswerRule' as const,
+      id,
+      decision,
+      revision: 7,
+      teamId: 'other',
+      userId: 'other',
+      evidence: ['private'],
+      status: 'enabled',
+    }
+
+    assert.deepEqual(bergaRequest(team, op), {
+      method: 'POST',
+      path: `/teams/${team}/berga/autopilot/rules/${id}/answer`,
+      body: { decision, revision: 7 },
+    })
+    for (const revision of [-1, 0, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '1', null]) {
+      assert.throws(() => bergaRequest(team, { ...op, revision } as BergaOperation))
+    }
+  }
+})
+
+test('rule parsing keeps redacted active and closed receipts and omits private evidence pointers', () => {
+  const at = '2026-12-13T12:00:00Z'
+  const rule = {
+    id: 'ab'.repeat(32),
+    title: 'Check billing',
+    instruction: 'Hold billing tasks for review.',
+    kind: 'boundary',
+    status: 'suggested',
+    revision: 3,
+    createdAt: at,
+    updatedAt: at,
+    evidence: [],
+  }
+  const quote = { sessionId: 'session', text: 'Always ask before billing.', at }
+  const extra = { ...quote, hash: 'private hash', messageObjectId: 'private id' }
+  const result = parseAutopilotRulesSuggest({
+    suggested: -2,
+    maxEnabled: -8,
+    memoryPaused: 'false',
+    rules: [
+      { ...rule, evidence: [extra], teamId: 'private', userId: 'private', evidenceKey: 'private' },
+      rule,
+      { ...rule, status: 'enabled', id: 'bc'.repeat(32) },
+      { ...rule, evidence: [null, {}, 'no', { ...quote, text: '  ' }] },
+      ...[0, -2, 1.5, Number.MAX_SAFE_INTEGER + 1].map((revision) => ({
+        ...rule,
+        revision,
+        evidence: [extra],
+      })),
+      { ...rule, status: 'unknown', evidence: [extra] },
+    ],
+  })
+
+  assert.deepEqual(result, {
+    suggested: 0,
+    maxEnabled: 12,
+    memoryPaused: false,
+    rules: [
+      { ...rule, evidence: [quote] },
+      { ...rule, status: 'enabled', id: 'bc'.repeat(32) },
+    ],
+  })
+  for (const status of ['dismissed', 'revoked', 'enabled']) {
+    const receipt = { ok: true, rule: { ...rule, status } }
+
+    assert.deepEqual(parseAutopilotRuleAnswer(receipt), receipt)
+  }
+  assert.throws(() => parseAutopilotRuleAnswer({ ok: true, rule }))
 })

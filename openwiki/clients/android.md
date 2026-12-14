@@ -15,8 +15,26 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-7501f606bbb733e44f625786
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
+  - id: openwiki-source-10ac3211c0b3917d2e94840a
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-67080315f82d688eb5312c01
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
+  - id: openwiki-source-2cecf11cb74eaefc9359b843
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-f43e79a001dab38794178a57
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntryClientTest.kt
+  - id: openwiki-source-658d6735dbcae9bf817f4f59
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
+  - id: openwiki-source-078b75803655a9214e3ccbf6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
+  - id: openwiki-source-006e5c11ef9bd21083d2e980
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
+  - id: openwiki-source-117819f3730cc069fa5d6f41
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/VisualizeTest.kt
   - id: openwiki-source-23a38e06665b8f2ba014ea95
     resource: repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml
   - id: openwiki-source-91eea2fb60ef3a6e13ea385b
@@ -107,6 +125,30 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
   message or approves a permission.
 - Sharesheet receive, image saving and sharing, sent-attachment cards with
   credential-free, size-limited downloads.
+
+## Live artifacts
+
+`ArtifactDocument` loads the page in a sandboxed frame inside a WebView shell.
+The frame cannot open popups or share the shell's origin. The visualization
+policy applies before page content.
+Libraries may load only from the approved visualization sources. Only a tap
+on a web or mail link can open it outside the preview. On WebViews supporting
+document-start scripts, `ToolCardView` disables WebRTC in child frames before
+page scripts run. Without document-start support, scripts stay disabled.
+Visualization frames also reject JavaScript URLs and restrict WebRTC.
+See the [iOS counterpart](ios.md#live-artifacts).
+
+## Typed Vault entries
+
+The Android Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
+on compatible servers. The phone validates entries before upload and encrypts
+the summary and body locally. Android and Desktop share format and encryption
+test vectors. Entries this device cannot open are marked unavailable. Edits
+and deletes use the revision the phone read; pending devices receive no key.
+Document attachments require the server's separate document capability.
+Before opening the system file picker, Android asks for confirmation because
+the saved copy is readable outside the Vault, including on a cloud drive.
+Cancelling the warning leaves the picker closed.
 
 ## Translations
 
