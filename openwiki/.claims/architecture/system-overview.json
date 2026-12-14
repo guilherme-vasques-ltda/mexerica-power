@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4b087e21bd4e512361a3fb89c25487f191e189e08481acaa8b0591ef0bc813be",
+  "pageVersion": "sha256:b6954cd087d4705780d88277848314f54fdf04eeb0ed893959c271376ed36324",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:baf26494be7a2a8052c8aab01543727952c705b51cdc1368e0e820b2baf9c9b1"
+          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -248,7 +248,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
-          "version": "repo-file-v1:sha256:0cfc49ffe3ad5892a74b607bd4f14af8e88889cae925ee2efc4095a2e060725f"
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -324,7 +324,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
-          "version": "repo-file-v1:sha256:32c67fcb126b3303fb5e11a2e6f231ecf25cb65988ab9955cbd36b63ecc1948a"
+          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
         }
       ]
     },
@@ -343,6 +343,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
           "version": "repo-file-v1:sha256:3bad9513f27d044b8704587438cb4ee1c0b6d454a6f5e8d3115728e5d5ded46f"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c661c5756fffe027bcea0076849d07c",
+      "statement": "The schedule discloses AI processing of up to three private tasks per check. Active rules can require a second request using the same text and account.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx",
+          "version": "repo-file-v1:sha256:5d3517a352fa452382515073aedd6c6bf8cbada0d970def29ff421e269cfb457"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx",
+          "version": "repo-file-v1:sha256:10ff7de1f622fc32fe7e7d6789f014d2d479d1c57c6b2ce1b9534cb9777528fc"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
         }
       ]
     }

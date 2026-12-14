@@ -27,6 +27,20 @@ function artifactModule() {
 }
 
 describe('render_artifact', () => {
+  test('tells the model the same CDNs the artifact frame allows, and that the rest is inline', () => {
+    const description = createArtifactTool().description ?? ''
+
+    for (const origin of [
+      'https://cdn.jsdelivr.net',
+      'https://unpkg.com',
+      'https://cdnjs.cloudflare.com',
+    ]) {
+      expect(description).toContain(origin)
+    }
+    expect(description).toContain('must be inline')
+    expect(description).not.toContain('public https CDNs')
+  })
+
   test('the card gets the whole artifact, the agent only a short receipt', async () => {
     const { frames, call } = artifactModule()
     const input = {

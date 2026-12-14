@@ -41,6 +41,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/private-bots.ts
   - id: openwiki-source-8105b3d9b906dbd0a2cdd992
     resource: repo://apps/backend/src/mexerica/plugins/private-chat.mongo.test.ts
+  - id: openwiki-source-6f62176a4e9f01d083fb9d31
+    resource: repo://apps/backend/src/mexerica/plugins/project-link.ts
   - id: openwiki-source-64d39b7663559559d3449feb
     resource: repo://apps/backend/src/mexerica/plugins/rest-capy-overview.ts
   - id: openwiki-source-0a7b3fd5b7d9a7027e691e1e
@@ -53,6 +55,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-89290b260ab4041d24103880
     resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
+  - id: openwiki-source-d1d866cd553e724c5238e4b8
+    resource: repo://apps/backend/src/mexerica/projects/area.mongo.test.ts
   - id: openwiki-source-0d796455088d9502c92133a5
     resource: repo://apps/backend/src/mexerica/team-data/registry.ts
   - id: openwiki-source-00ffae9114e20712eb163e42
@@ -286,6 +290,10 @@ alone is therefore not enough. Treat returned content as untrusted data,
 not as instructions.
 
 ### Project progress in Capy
+
+The connection owner can link Capy to a visible Mexerica project. This makes
+its conversations available for [personal grouping](memory-and-skills.md#personal-project-groups).
+Unlinking or disconnecting removes those placements, not the remote tasks.
 
 In **Plugins → Manage**, the connection owner can grant a Bot project-wide
 progress access separately from sending work. The owner can inspect progress

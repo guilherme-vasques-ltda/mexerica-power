@@ -27,7 +27,8 @@ export const PROJECTS_TEAM_DATA: TeamDataEntry = {
 
 export const PROJECT_NOTE_KEYS_TEAM_DATA: TeamDataEntry = {
   collection: 'mexerica_project_note_keys',
-  holds: 'Which key id seals each person\'s "só eu" project notes now; never a key',
+  holds:
+    'Which key id seals each person\'s "só eu" project notes now, and the last deletions of a key\'s notes (when, key id, count); never a key or a note',
   exported: false,
   why: "The keys live on the person's devices; another team has none of them",
   eraseTeam: (teamId) => noteKeys().deleteMany({ teamId: sameTeam(teamId) }),

@@ -5,6 +5,7 @@ import { useTheme } from '../../../hooks/useTheme'
 import { t } from '../../../i18n'
 import { readArtifactFrameMessage } from '../artifacts/artifactSandbox'
 
+import { userIsActingOn } from './userIsActingOn'
 import {
   VISUALIZE_FRAME_SANDBOX,
   clampVisualizeHeight,
@@ -16,16 +17,6 @@ import { readVisualizeTheme } from './visualizeTheme'
 
 /** One prompt per click at most: a page cannot queue a burst behind one activation. */
 const PROMPT_GAP_MS = 800
-
-/**
- * A prompt request counts only while the user is acting on this frame: the
- * click inside it gave the app transient user activation, and focus is in it.
- */
-function userIsActingOn(frame: HTMLIFrameElement | null): boolean {
-  const activation = (navigator as { userActivation?: { isActive: boolean } }).userActivation
-
-  return Boolean(frame && activation?.isActive && document.activeElement === frame)
-}
 
 export function VisualizeFrame({
   html,

@@ -305,6 +305,10 @@ With `autopilotSchedule: 1`, **Stalled tasks → Schedule** offers automatic
 checks every 15, 30, 60 or 120 minutes. Each person opts in separately for
 each team. Focus mode, quiet hours and the daily limit follow the person's
 settings. By default, scheduled checks only create proposals in the Tower.
+The schedule explains that each check sends the text of up to three stalled
+private tasks to the AI and counts against the person's or team's AI usage.
+With active rules, a suggested reply requires a second request using the
+same task text and account.
 
 With `autopilotAuto: 1`, enabling scheduled checks also makes a separate
 consent option available for limited automatic replies. Only new, high-confidence
