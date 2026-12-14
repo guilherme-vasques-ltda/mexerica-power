@@ -71,6 +71,11 @@ object ServerErrorText {
         "sign_in_failed" -> R.string.mx_server_error_sign_in_failed
         "account_exists" -> R.string.mx_server_error_account_exists
         "invalid_state" -> R.string.mx_server_error_invalid_state
+        "vault_approver_required" -> R.string.vault_error_approver_required
+        "vault_proof_failed" -> R.string.vault_error_proof_failed
+        "vault_proof_limit" -> R.string.vault_error_proof_limit
+        "vault_last_enrolled" -> R.string.vault_error_last_enrolled
+        "vault_session_required" -> R.string.vault_error_session_required
         "invalid_handle" -> R.string.mx_server_error_invalid_handle
         "invalid_mfa_code" -> R.string.mx_server_error_invalid_mfa_code
         "mfa_challenge_expired" -> R.string.mx_server_error_mfa_challenge_expired

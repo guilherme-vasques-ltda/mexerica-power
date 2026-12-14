@@ -646,7 +646,13 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       post({ connection: first._id.toHexString(), action: 'NOTION_SEARCH' }),
     )
 
-    expect(await response.json()).toMatchObject({ successful: false, error: 'upstream refused' })
+    const failed = await response.text()
+
+    expect(failed).not.toContain('upstream refused')
+    expect(JSON.parse(failed)).toMatchObject({
+      successful: false,
+      connectorDiagnostic: { category: 'outcome_unknown', appName: 'Notion' },
+    })
     expect(executed).toHaveLength(1)
     expect(executed[0]!.body.connected_account_id).toBe(first.composioAccountId)
   })

@@ -28,7 +28,9 @@ team.agent.session | agent chat conversation session | teamId, sessionId | `http
 team.agent.memories | agent memories memory | teamId | `https://web.mexerica.app/teams/<teamId>/agent/memories` | Memories
 team.plans | plans plan list | teamId | `https://web.mexerica.app/teams/<teamId>/plans` | Plans
 team.plan | plan approval execution | teamId, planId | `https://web.mexerica.app/teams/<teamId>/plans/<planId>` | plan title or planId
-team.designs | designs design canvas screens mockup | teamId | `https://web.mexerica.app/teams/<teamId>/designs` | Designs
+team.architecture | maps mapas arquitetura architecture processes | teamId | `https://web.mexerica.app/teams/<teamId>/architecture` | Mapas
+team.architecture.diagram | map mapa diagram process flow | teamId, diagramId | `https://web.mexerica.app/teams/<teamId>/architecture/<diagramId>` | map name
+team.designs | telas designs design canvas screens mockup | teamId | `https://web.mexerica.app/teams/<teamId>/designs` | Designs
 team.design | design canvas screens mockup flow | teamId, designId | `https://web.mexerica.app/teams/<teamId>/designs/<designId>` | design name or designId
 team.integrations | integrations accounts providers | teamId | `https://web.mexerica.app/teams/<teamId>/settings/integrations` | Integrations
 team.members | members users team settings | teamId | `https://web.mexerica.app/teams/<teamId>/settings/members` | Members

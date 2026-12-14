@@ -13,6 +13,9 @@ import {
 } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { chatConnectAvailable } from '@/mexerica/chat-connect'
+import { retestChatMcp } from '@/mexerica/chat-mcp-status'
+import { resolveLanguage } from '@/mexerica/error-copy'
 import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
 import { requireTeamRole } from '@/middleware/auth'
@@ -142,6 +145,33 @@ async function findServer(teamId: string, id: string): Promise<TeamMcpServer> {
 
 // URLs and header names describe the team's systems: administrators only.
 teamMcpServersRoutes.use('*', requireTeamRole('ADMINISTRATOR'))
+
+teamMcpServersRoutes.post(
+  '/:id/probe',
+  zv('json', z.strictObject({ sessionId: z.string().min(1).max(160) })),
+  async (c) => {
+    if (!chatConnectAvailable()) return c.notFound()
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+      throw new AppError(403, 'session_required', 'A signed-in session is required')
+    const id = parseObjectId(c.req.param('id'), 'mcpServerId').toHexString()
+    const result = await retestChatMcp(
+      {
+        sessionId: c.req.valid('json').sessionId,
+        teamId: c.get('teamId'),
+        userId: c.get('userId'),
+        locale: resolveLanguage({
+          atlasLocale: c.req.header('X-Atlas-Locale'),
+          acceptLanguage: c.req.header('Accept-Language'),
+        }),
+      },
+      id,
+    )
+
+    c.header('Cache-Control', 'no-store')
+
+    return c.json(result)
+  },
+)
 
 teamMcpServersRoutes.get('/', async (c) => {
   const servers = await teamMcpServers()

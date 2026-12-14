@@ -8,6 +8,7 @@ import {
   ensureConnectionPolicyIndexes,
 } from './connection-policy-store'
 import { stoppedTeamRow } from './composio-reconnect'
+import { queueRevocation } from './composio-revocation-queue'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -40,8 +41,17 @@ export async function teamAdoption(
       return undefined
     }
     const { _id, createdAt, ...fields } = connection
+    const target = stoppedTeamRow(
+      connection.teamId,
+      replaces,
+      connection.toolkit,
+      pending.reconnectRevision,
+    )
+    const previous = await composioConnections().findOne(target, { session })
+
+    if (!previous) return new AppError(404, 'composio_connection_not_found', 'Connection not found')
     const row = await composioConnections().findOneAndUpdate(
-      stoppedTeamRow(connection.teamId, replaces, connection.toolkit),
+      target,
       {
         $set: { ...fields, memberAllowList: [], listedAs: {} },
         $unset: { orphanedAt: '', sharedAt: '' },
@@ -51,6 +61,13 @@ export async function teamAdoption(
     )
 
     if (!row) return new AppError(404, 'composio_connection_not_found', 'Connection not found')
+    if (previous.composioAccountId && previous.composioAccountId !== connection.composioAccountId)
+      await queueRevocation(
+        previous.composioAccountId,
+        { teamId: connection.teamId, userId: previous.authorizedBy ?? pending.userId },
+        'team_removed',
+        session,
+      )
     await closeConnectionPoliciesExcept(
       catalogConnectionKey(row._id.toHexString()),
       () => Promise.resolve(false),

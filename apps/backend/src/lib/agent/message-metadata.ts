@@ -1,3 +1,5 @@
+import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
+
 import { trustedAvatarURL } from '../identity/avatar-url'
 
 import { parseCreatedTriggers } from './message-created-triggers'
@@ -176,6 +178,7 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(mentions ? { mentions } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
+    ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
   }
 }
 

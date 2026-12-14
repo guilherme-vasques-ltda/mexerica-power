@@ -43,7 +43,7 @@ export function Inspector({
         fontSize: 13,
       }}
     >
-      <div style={{ fontWeight: 500, marginBottom: 10 }}>{t('Node')}</div>
+      <div style={{ fontWeight: 500, marginBottom: 10 }}>{t('Step')}</div>
 
       <label style={lbl}>{t('Label')}</label>
       <input
@@ -55,21 +55,43 @@ export function Inspector({
         className={`${fieldClass} mb-2.5 h-9`}
       />
 
-      <label style={lbl}>{t('Kind')}</label>
-      <div title={kindFromUrl(node.url) ? t('Determined by the link (concrete node)') : undefined}>
-        <AppSelect
-          value={kindFromUrl(node.url) ?? node.kind ?? 'abstract'}
-          disabled={Boolean(kindFromUrl(node.url))}
-          onOpenChange={(open) => {
-            if (open) inspectorDirtyRef.current = false
+      <label style={lbl}>
+        {t('Assignees')}
+        <input
+          value={node.owner ?? ''}
+          maxLength={80}
+          placeholder={t('Unassigned')}
+          onFocus={() => {
+            inspectorDirtyRef.current = false
           }}
-          onValueChange={(kind) => updateNode(node.id, (n) => ({ ...n, kind }))}
-          options={KIND_OPTIONS.map((k) => ({ value: k, label: k }))}
-          ariaLabel={t('Kind')}
-          className="mb-2.5"
+          onChange={(e) =>
+            updateNode(node.id, (n) => ({ ...n, owner: e.target.value || undefined }))
+          }
+          className={`${fieldClass} mt-1 mb-2.5 h-9`}
         />
-      </div>
-
+      </label>
+      <details className="mb-3">
+        <summary className="mb-2 cursor-pointer">{t('Advanced')}</summary>
+        <label style={lbl}>{t('Kind')}</label>
+        <div
+          title={kindFromUrl(node.url) ? t('Determined by the link (concrete node)') : undefined}
+        >
+          <AppSelect
+            value={kindFromUrl(node.url) ?? node.kind ?? 'abstract'}
+            disabled={Boolean(kindFromUrl(node.url))}
+            onOpenChange={(open) => {
+              if (open) inspectorDirtyRef.current = false
+            }}
+            onValueChange={(kind) => updateNode(node.id, (n) => ({ ...n, kind }))}
+            options={KIND_OPTIONS.map((k) => ({
+              value: k,
+              label: k === 'abstract' ? t('Step') : k === 'cloud' ? t('Cloud') : t('Code'),
+            }))}
+            ariaLabel={t('Kind')}
+            className="mb-2.5"
+          />
+        </div>
+      </details>
       <label style={lbl}>{t('Color (this view)')}</label>
       <div style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
         {COLOR_SWATCHES.map((c) => {

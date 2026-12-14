@@ -4,6 +4,7 @@ import { exclusive } from '@/lib/vault-lock'
 
 import { approvalEnabled } from './vault-approval/approval'
 import { dropEntryKeys } from './vault-entries/legacy-link'
+import { markVaultUsed } from './vault-restart/generation'
 
 import type { Computer } from '@/lib/vault'
 import type { ClientSession } from 'mongodb'
@@ -98,7 +99,13 @@ async function detachIsolated(userId: string, ids: string[], session: ClientSess
         { session },
       )
     await dropEntryKeys(userId, deviceId, session)
-    await readers().deleteOne({ userId, _id: deviceId }, { session })
+    const removed = await readers().deleteOne(
+      { userId, _id: deviceId, state: { $ne: 'retired' }, vaultOwner: { $exists: false } },
+      { session },
+    )
+
+    if (!removed.deletedCount) throw blocked()
+    await markVaultUsed(userId, session)
   }
 }
 
@@ -116,7 +123,7 @@ async function protect(computer: Computer, session: ClientSession, isolated: boo
       const linked = await readers()
         .find(link(computer), {
           session,
-          projection: { _id: 1, userId: 1, sessionId: 1, state: 1 },
+          projection: { _id: 1, userId: 1, sessionId: 1, state: 1, vaultOwner: 1 },
         })
         .toArray()
 
@@ -131,7 +138,10 @@ async function protect(computer: Computer, session: ClientSession, isolated: boo
             .toArray()
 
           await requireRemainingReader(owner, ids, remaining, session, true)
-          if (isolated) {
+          if (
+            isolated &&
+            group.every((device) => device.state !== 'retired' && !('vaultOwner' in device))
+          ) {
             if (
               approvalEnabled() &&
               (group.some((device) => device.sessionId) ||
