@@ -1,7 +1,7 @@
 import { t } from '../../i18n/index.ts'
 
-// The server's own English lines for a turn that ended without an answer, said in the person's
-// language. Anything else keeps the server's line, as before.
+// The server's and the runtime's own English lines for a turn that ended without an answer or a
+// message still waiting, said in the person's language. Anything else keeps the server's line, as before.
 const LINES: [RegExp, () => string][] = [
   [
     /agent not found/i,
@@ -9,6 +9,11 @@ const LINES: [RegExp, () => string][] = [
       t(
         'The runtime chosen for this task was not found where it runs. Choose another and try again.',
       ),
+  ],
+  [/stopped before the agent finished/i, () => t('It was stopped before it finished.')],
+  [
+    /loading the session/i,
+    () => t('The session is still opening. The message waits and goes out next.'),
   ],
   [
     /failed before it could answer/i,

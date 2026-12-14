@@ -4,6 +4,7 @@ import { config } from '@/config'
 
 import { invalid, missing } from './contract'
 import { call, take } from './overview'
+import { cachedRead, forgetReads } from './read-cache'
 import { allowed } from './service'
 
 import type { ChatOp, Operation, Scope } from './contract'
@@ -36,38 +37,56 @@ async function chatOn(deps: Services, scope: Scope, id: string) {
 export async function captainChat(deps: Services, scope: Scope, op: ChatOp) {
   if (op.kind === 'captainMessages' && op.before && op.after) throw invalid()
   const { target, adapter } = await chatOn(deps, scope, op.id)
-  const kind =
-    op.kind === 'captains'
-      ? 'captains'
-      : op.kind === 'captainMessages'
-        ? 'chat'
-        : op.kind === 'captainSend'
-          ? 'send'
-          : 'stop'
-
-  // What one call may ask of the service: a header and a page, or a walk to the newest page.
-  const requests =
-    op.kind === 'captains' ? 1 : op.kind === 'captainMessages' && !op.before && !op.after ? 12 : 2
-
-  for (let left = requests; left > 0; left--) take(scope, op.id, kind)
-  const { token } = await deps.store.credentials(scope, op.id)
+  const credentials = async () => (await deps.store.credentials(scope, op.id)).token
 
   switch (op.kind) {
     case 'captains':
-      return { captains: await call(() => adapter.captains!(target, token)) }
-    case 'captainMessages':
-      return call(() =>
-        adapter.captainMessages!(target, token, op.captain, {
-          ...(op.before ? { before: op.before } : {}),
-          ...(op.after ? { after: op.after } : {}),
-        }),
+      return cachedRead(scope, op.id, 'captains', async () => {
+        take(scope, op.id, 'captains')
+        const token = await credentials()
+
+        return { captains: await call(() => adapter.captains!(target, token)) }
+      })
+    case 'captainMessages': {
+      // Each request to the service counts, a walk to the newest page included.
+      const spend = () => take(scope, op.id, 'chat')
+      const read = async () => {
+        const token = await credentials()
+
+        return call(() =>
+          adapter.captainMessages!(target, token, op.captain, {
+            ...(op.before ? { before: op.before } : {}),
+            ...(op.after ? { after: op.after } : {}),
+            spend,
+          }),
+        )
+      }
+
+      // Opening the conversation keeps its last read; pages before and after are always asked.
+      return op.before || op.after ? read() : cachedRead(scope, op.id, `chat:${op.captain}`, read)
+    }
+    case 'captainSend': {
+      take(scope, op.id, 'send')
+      take(scope, op.id, 'send')
+      const token = await credentials()
+      const sent = await call(() =>
+        adapter.captainSend!(target, token, op.captain, op.text, op.clientKey),
       )
-    case 'captainSend':
-      return call(() => adapter.captainSend!(target, token, op.captain, op.text, op.clientKey))
-    case 'captainStop':
+
+      forgetReads(scope, op.id)
+
+      return sent
+    }
+    case 'captainStop': {
+      take(scope, op.id, 'stop')
+      take(scope, op.id, 'stop')
+      const token = await credentials()
+
       await call(() => adapter.captainStop!(target, token, op.captain))
+      forgetReads(scope, op.id)
 
       return { stopped: true }
+    }
     default:
       throw invalid()
   }

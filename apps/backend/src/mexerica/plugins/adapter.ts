@@ -54,7 +54,8 @@ export type Adapter = {
     target: Target,
     token: string,
     captain: string,
-    at?: { before?: string; after?: string },
+    // `spend` is told of each request made to the service, which the caller counts.
+    at?: { before?: string; after?: string; spend?: () => void },
   ): Promise<ChatPage>
   captainSend?(
     target: Target,
