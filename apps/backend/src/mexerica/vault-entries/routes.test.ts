@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError, errorHandler } from '@/lib/errors'
@@ -12,6 +12,7 @@ const OWNER = '64b5f1c2e4b0a1d2c3e4f5a6'
 const ID = '123e4567-e89b-42d3-a456-426614174000'
 const DEVICE = '223e4567-e89b-42d3-a456-426614174000'
 let enabled = true
+let retired = false
 let files: { dir: string } | null = { dir: '/data/vault-files' }
 let calls: unknown[][] = []
 
@@ -71,6 +72,11 @@ const routes = new Hono()
 
         return new Uint8Array([1, 2, 3])
       },
+      refuseRetired: async (c, next) => {
+        if (retired && c.req.method !== 'GET')
+          throw new AppError(403, 'vault_restarted', 'This device is no longer in it.')
+        await next()
+      },
       remove: async (...args) => {
         calls.push(['remove', ...args])
         if (args[2] !== 1) throw new AppError(409, 'vault_entry_changed', 'changed')
@@ -79,8 +85,23 @@ const routes = new Hono()
   )
   .onError(errorHandler)
 
+// The Vault's switches as each test sets them, put back as the run had them (MEP-539).
+const SWITCHES = ['MEXERICA_VAULT_APPROVAL_V2', 'MEXERICA_VAULT_RESTART'] as const
+const runSwitches = SWITCHES.map((name) => process.env[name])
+const switches = (approval: string, restart: string) => {
+  process.env.MEXERICA_VAULT_APPROVAL_V2 = approval
+  process.env.MEXERICA_VAULT_RESTART = restart
+}
+
+afterEach(() => {
+  SWITCHES.forEach((name, i) => {
+    if (runSwitches[i] === undefined) delete process.env[name]
+    else process.env[name] = runSwitches[i]
+  })
+})
 beforeEach(() => {
   enabled = true
+  retired = false
   calls = []
 })
 
@@ -103,6 +124,7 @@ const write = (over: Record<string, unknown> = {}) =>
   })
 
 test('capabilities say v2 entries only when the server has them on', async () => {
+  switches('false', 'false')
   expect(await (await call('/capabilities')).json()).toEqual({
     vaultEntries: { version: 2, documents: true },
   })
@@ -113,6 +135,29 @@ test('capabilities say v2 entries only when the server has them on', async () =>
   files = { dir: '/data/vault-files' }
   enabled = false
   expect(await (await call('/capabilities')).json()).toEqual({})
+})
+
+test('capabilities announce approval only with the restart on, and the restart when on', async () => {
+  const announced = async (approval: string, restart: string) => {
+    switches(approval, restart)
+
+    return (await call('/capabilities')).json()
+  }
+
+  enabled = false
+  expect(await announced('false', 'false')).toEqual({})
+  expect(await announced('true', 'false')).toEqual({})
+  expect(await announced('false', 'true')).toEqual({ vaultRestart: 1 })
+  expect(await announced('true', 'true')).toEqual({ vaultApproval: 2, vaultRestart: 1 })
+})
+
+test('a session a restart retired reads, but writes nothing', async () => {
+  retired = true
+  expect((await call(`/entries/${ID}`)).status).toBe(200)
+  const res = await call(`/entries/${ID}`, { method: 'PUT', body: write() })
+
+  expect(res.status).toBe(403)
+  expect(calls.filter(([name]) => name === 'put')).toEqual([])
 })
 
 test('off, every entry route is not found, and nothing reaches the store', async () => {

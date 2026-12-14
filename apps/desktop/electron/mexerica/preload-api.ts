@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
+import { catalogPreloadApi } from './catalog-preload'
 import { deviceAppsPreloadApi } from './device-apps-preload'
 import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
@@ -48,19 +49,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:connectAccountSocialLink', provider),
     mexericaRemoveAccountSocialLink: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeAccountSocialLink', provider),
-    atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
-    atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
-      ipcRenderer.invoke('atlas:catalogServices', query),
-    atlasCatalogConnections: (teamId: string) =>
-      ipcRenderer.invoke('atlas:catalogConnections', teamId),
-    atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
-      ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
-    atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
-      ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
-    atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
-      ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
-    atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
-      ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
+    ...catalogPreloadApi,
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),

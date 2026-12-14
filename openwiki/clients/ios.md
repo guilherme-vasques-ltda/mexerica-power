@@ -25,6 +25,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/MexericaChatConnectCard.swift
   - id: openwiki-source-7738677d2179426bbb6a3d01
     resource: repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift
+  - id: openwiki-source-4077077a1a62b0a0e0fdc99e
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultApproval/VaultApproval.swift
   - id: openwiki-source-58093c6e880ba79d16780652
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift
   - id: openwiki-source-d1becf5113ba718aaab6e110
@@ -55,6 +57,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
   - id: openwiki-source-e0d1be43bda3b7e37ebdf639
     resource: repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift
+  - id: openwiki-source-48955eb8de03bd31714fe77e
+    resource: repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift
   - id: openwiki-source-23428d2cdd0224980dacb4fb
     resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
@@ -196,6 +200,10 @@ version calls without asking and never counts as a yes. Settings > Voice shows
 the choice and lets the person change it. Desktop follows the same rule.
 
 ## Typed Vault entries
+
+The iPhone supports [device approval v2](../backend/data-model-and-persistence.md#device-confirmation).
+It distinguishes a removed device's session ending from leaving the Vault
+on this phone. An older server's empty response does not confirm sign-out.
 
 The account page opens the Vault. New keys, including those for secrets
 saved through a chat card, go only to devices confirmed on this iPhone.

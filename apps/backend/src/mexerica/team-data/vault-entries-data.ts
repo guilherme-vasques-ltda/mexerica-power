@@ -3,6 +3,7 @@
 import { eraseVaultFiles, sweepPendingFiles } from '../vault-entries/files'
 import { eraseVaultProofs } from '../vault-approval/proof'
 import { eraseVaultEntries } from '../vault-entries/store'
+import { eraseVaultRestarts } from '../vault-restart/restart'
 
 import type { TeamDataEntry } from './registry'
 
@@ -32,5 +33,13 @@ export const VAULT_ENTRIES_TEAM_DATA: TeamDataEntry[] = [
     why: 'Short-lived sign-in checks, not team data',
     eraseAccount: eraseVaultProofs,
     expiresWithin: '5 minutes',
+  },
+  {
+    collection: 'mexerica_vault_restarts',
+    holds:
+      'Proofs of identity for starting the Vault again (hashes only, never a password, code or receipt) and a record of each restart: account, generation, new device. The Vault generations before a restart stay in the Vault collections under an owner key of their own, sealed and unread',
+    exported: false,
+    why: 'Sign-in checks and the Vault, which stays sealed on the person’s devices, are not team data',
+    eraseAccount: eraseVaultRestarts,
   },
 ]

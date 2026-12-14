@@ -1,0 +1,37 @@
+import type {
+  CatalogCapabilities,
+  CatalogConnection,
+  CatalogConnectionResult,
+  CatalogPage,
+  CatalogProject,
+  CatalogWaitingChoice,
+} from './contract'
+
+export type ConnectorProbe = {
+  teamId: string
+  sessionId: string
+  id: string
+  provider: 'mcp' | 'mexerica_plugins'
+}
+
+export type CatalogWindowApi = {
+  mexericaProbeConnector(args: ConnectorProbe): Promise<{ status: string; toolkit?: string }>
+  atlasCatalogCapabilities(): Promise<CatalogCapabilities>
+  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
+  atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
+  atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasConnectCatalogInWindow(
+    teamId: string,
+    toolkit: string,
+    reconnect?: string,
+    space?: 'team',
+  ): Promise<CatalogConnectionResult>
+  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
+  atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
+  atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
+  atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
+  atlasForgetCatalogConnection(state: string): Promise<void>
+  atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
+  onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
+}

@@ -15,6 +15,8 @@ import {
 } from '@/lib/vault'
 import { getVaultItemForComputer } from '@/lib/vault-computer'
 
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
+
 import { devices, tieAddedDevice } from './approval'
 
 // Fictional people, devices and sessions in a throwaway database.
@@ -32,15 +34,19 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_RESTART
+  delete process.env.MEXERICA_VAULT_HISTORY_SINCE
   if (on) await closeDb()
 })
 beforeEach(() => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  process.env.MEXERICA_VAULT_RESTART = 'true'
+  process.env.MEXERICA_VAULT_HISTORY_SINCE = MARKS_BEGAN
 })
 
 /** One laptop, enrolled and tied to the session that added it. */
 async function laptopVault() {
-  const userId = randomUUID()
+  const userId = await vaultAccount()
   const laptop = await addVaultDevice(userId, 'Laptop', key())
   const session = (await findLiveSession(await createUserSession(userId), false))!._id.toString()
 

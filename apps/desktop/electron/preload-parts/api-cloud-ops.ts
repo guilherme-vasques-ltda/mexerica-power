@@ -1,8 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import type { ListConversationsOptions } from '../agent/conversations-list'
-import type { AgentProvider } from '../../src/types/runtime'
 import { ipcRenderer } from 'electron'
+
 import { withTranscriptTail } from '../agent/transcript-window.ts'
+
+import type { AgentProvider } from '../../src/types/runtime'
+import type { ListConversationsOptions } from '../agent/conversations-list'
 
 export const cloudOpsApi = {
   cloudProbeCliVersion: (provider: string, probeId?: string) =>
@@ -214,7 +216,7 @@ export const cloudOpsApi = {
     // The workspace tab's bound kubeconfig context, sent as `X-Atlas-Kube-Context`
     // so the agent passes it to typed K8s tools (port_forward_start, etc.) without guessing.
     kubeContext?: string
-    diagramId?: string
+    canvasContext?: string
     resume?: boolean
     resumeFrom?: number
     continueAfterInterruption?: boolean

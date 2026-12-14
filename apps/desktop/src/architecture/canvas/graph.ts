@@ -1,3 +1,5 @@
+import { t } from '../../i18n'
+
 import { kindFromUrl, subtitleFromUrl } from './helpers'
 
 import type { Diagram, DiagramView } from '../schema'
@@ -45,7 +47,7 @@ export function buildFlowNodes({
           zIndex: 0,
           data: {
             label: n.label,
-            resourceLabel: subtitleFromUrl(n.url),
+            resourceLabel: n.owner || subtitleFromUrl(n.url),
             editing,
             onResizeEnd: editing
               ? (size: { width: number; height: number }, position: { x: number; y: number }) => {
@@ -67,9 +69,12 @@ export function buildFlowNodes({
           data: {
             label: n.label,
             kind: kindFromUrl(n.url) ?? n.kind,
-            resourceLabel: subtitleFromUrl(n.url),
+            resourceLabel:
+              n.owner ||
+              subtitleFromUrl(n.url) ||
+              (n.kind === 'abstract' && !n.url ? t('Unassigned') : undefined),
             color: view.nodeStyles?.[n.id]?.color,
-            hasUrl: !!n.url,
+            hasUrl: Boolean(n.url),
           },
         }
 
@@ -85,31 +90,33 @@ type BuildEdgesArgs = {
 }
 
 export function buildFlowEdges({ view, editing, record, setDiagram }: BuildEdgesArgs): Edge[] {
-  return (view?.edges ?? []).map((e) => ({
-    id: e.id,
-    source: e.source,
-    target: e.target,
-    label: e.label,
-    data: {
-      offset: e.offset,
-      // Only editable in 2D edit mode — in Browse / 3D the edge has no drag
-      // handle, so it can't mutate `offset` and trigger an autosave.
-      onOffsetChange: editing
-        ? (offset: number) => {
-            record()
-            setDiagram((d) => ({
-              ...d,
-              views: d.views.map((v) =>
-                v.id === (view?.id ?? '')
-                  ? {
-                      ...v,
-                      edges: v.edges.map((ed) => (ed.id === e.id ? { ...ed, offset } : ed)),
-                    }
-                  : v,
-              ),
-            }))
-          }
-        : undefined,
-    },
-  }))
+  return (view?.edges ?? [])
+    .filter((e) => !view?.nodeStyles?.[e.source]?.hidden && !view?.nodeStyles?.[e.target]?.hidden)
+    .map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      label: e.label,
+      data: {
+        offset: e.offset,
+        // Only editable in 2D edit mode — in Browse / 3D the edge has no drag
+        // handle, so it can't mutate `offset` and trigger an autosave.
+        onOffsetChange: editing
+          ? (offset: number) => {
+              record()
+              setDiagram((d) => ({
+                ...d,
+                views: d.views.map((v) =>
+                  v.id === (view?.id ?? '')
+                    ? {
+                        ...v,
+                        edges: v.edges.map((ed) => (ed.id === e.id ? { ...ed, offset } : ed)),
+                      }
+                    : v,
+                ),
+              }))
+            }
+          : undefined,
+      },
+    }))
 }

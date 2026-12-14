@@ -277,3 +277,14 @@ test('the most used commands come first, then A to Z', () => {
     'agent:deploy',
   ])
 })
+
+test('visual command aliases are discoverable and only run on a full match', () => {
+  const [option] = matchSlashOptions(
+    [],
+    [{ id: 'mapa', aliases: ['arquitetura'], title: 'Mapas', description: '', run }],
+    'arq',
+  )
+
+  assert.equal(slashEnterTarget([option!], 'arq', { active: 0, armed: false }), null)
+  assert.equal(slashEnterTarget([option!], 'arquitetura', { active: 0, armed: false }), option)
+})
