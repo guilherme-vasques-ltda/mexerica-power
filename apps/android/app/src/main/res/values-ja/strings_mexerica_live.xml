@@ -70,6 +70,7 @@
     <string name="mexerica_live_gemini_read">Google の規約を読む</string>
     <string name="mexerica_live_gemini_changed">規約が変更されました。同意する前にもう一度お読みください。</string>
     <string name="mexerica_live_bot_title">BotをGemini通話に参加させますか？</string>
+    <string name="mexerica_live_bot_text">許可すると、Gemini通話で頼んだ内容があなたのBotに送られ、Botの回答は読み上げのためにGoogleへ送信されます。回答には会話、ファイル、ツールの結果、そこに含まれる他の人のデータが含まれることがあります。マイクが拾った音は、近くにいる他の人の声も含め、あなたからBotへの依頼として扱われることがあります。無料枠では、Googleがこの内容を製品の改善に利用することがあり、人による確認が行われる場合もあります。有料枠では利用されません。許可しない場合、Gemini通話はこれまでどおり会話だけを行います。</string>
     <string name="mexerica_live_bot_change">設定 &gt; 音声で変更できます。</string>
     <string name="mexerica_live_bot_allow_call">許可して発信</string>
     <string name="mexerica_live_bot_not_now">後で</string>

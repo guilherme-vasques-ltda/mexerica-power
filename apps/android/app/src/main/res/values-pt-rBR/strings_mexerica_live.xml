@@ -70,6 +70,7 @@
     <string name="mexerica_live_gemini_read">Ler os termos do Google</string>
     <string name="mexerica_live_gemini_changed">Estes termos mudaram. Leia de novo antes de aceitar.</string>
     <string name="mexerica_live_bot_title">Deixar o seu Bot participar das ligações pelo Gemini?</string>
+    <string name="mexerica_live_bot_text">Se você permitir, o que você pedir numa ligação pelo Gemini vai para o seu Bot, e as respostas dele são enviadas à Google para serem faladas. Elas podem citar a conversa, arquivos, resultados de ferramentas e dados de outras pessoas que estejam neles. Tudo o que o microfone captar, inclusive outras vozes por perto, pode ser entendido como um pedido seu ao Bot. No nível gratuito, a Google pode usar esse conteúdo para melhorar seus produtos, inclusive com revisão humana. No nível pago, não. Se você não permitir, a ligação pelo Gemini só conversa, como hoje.</string>
     <string name="mexerica_live_bot_change">Você pode mudar isso em Ajustes &gt; Voz.</string>
     <string name="mexerica_live_bot_allow_call">Permitir e ligar</string>
     <string name="mexerica_live_bot_not_now">Agora não</string>

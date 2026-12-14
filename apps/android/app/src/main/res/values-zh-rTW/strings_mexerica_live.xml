@@ -70,6 +70,7 @@
     <string name="mexerica_live_gemini_read">閱讀 Google 條款</string>
     <string name="mexerica_live_gemini_changed">這些條款已變更。接受前請重新閱讀。</string>
     <string name="mexerica_live_bot_title">讓您的 Bot 參與 Gemini 通話嗎？</string>
+    <string name="mexerica_live_bot_text">如果您允許，您在 Gemini 通話中提出的請求會轉給您的 Bot，Bot 的回答會傳送給 Google 以便朗讀。回答可能引用對話、檔案、工具結果以及其中包含的他人資料。麥克風收到的任何聲音，包括附近其他人的聲音，都可能被當作您對 Bot 的請求。在免費層級，Google 可能使用這些內容改進其產品，包括人工審查。在付費層級則不會。如果您不允許，Gemini 通話只進行交談，和現在一樣。</string>
     <string name="mexerica_live_bot_change">您可以在「設定 &gt; 語音」中變更。</string>
     <string name="mexerica_live_bot_allow_call">允許並通話</string>
     <string name="mexerica_live_bot_not_now">稍後再說</string>
