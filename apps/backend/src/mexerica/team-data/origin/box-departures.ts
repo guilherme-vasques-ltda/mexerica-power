@@ -5,7 +5,7 @@ import { boxConnection } from '@/lib/agent/devices/box-instabox-account'
 import { QUICK_TIMEOUT_MS, killBoxMachine } from '@/lib/agent/devices/box-instabox-client'
 import { db } from '@/lib/db'
 import { logError } from '@/lib/observability'
-import { detachBoxVaultDevice } from '@/mexerica/box-vault'
+import { protectBox } from '@/mexerica/vault-readers'
 
 import type { AgentDevice, AgentDeviceBox } from '@/lib/agent/devices/store'
 
@@ -49,7 +49,12 @@ export async function keepBoxDeparture({
 
 /** Kills a Box's machine from its kept references. An unreachable provider throws. */
 export async function killDepartedBox(departure: BoxDeparture): Promise<boolean> {
-  await detachBoxVaultDevice(departure.userId, departure.deviceId)
+  await protectBox(
+    departure.userId,
+    departure.deviceId,
+    undefined,
+    departure.box.credentialScope === 'engine-restricted',
+  )
   const conn = await boxConnection(departure.box, QUICK_TIMEOUT_MS)
 
   await killBoxMachine(conn, departure.box.sandboxId, departure.deviceId)

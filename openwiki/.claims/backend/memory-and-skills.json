@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
+  "pageVersion": "sha256:74e9cf90afbd283f755039b862c09ba04fa2e302511f78898ab78e8354f89920",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/types.ts",
-          "version": "repo-file-v1:sha256:137ac22e81d725d5c4bdc44661436401241e43465bfcc6f82ed30792c5e5d52a"
+          "version": "repo-file-v1:sha256:9f6c84926411a3ee1622ed16cd6939306798620be60db9866d8e358f1b43ccc9"
         }
       ]
     },
@@ -28,15 +28,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L155-L158",
-          "version": "repo-lines-v1:sha256:f7b3117feca0ee7e6a929219ee60aac9ed5c5730b8a4e2099ac12b599c049eda:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MwNmQ0MTQxMDQ1YzFlMjVkM2VkODU3ZjZiYjY5NjA5ZTlmNmNjMDMwNGRhNTEwZTIxZDhlZjFkNTIyMTQyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgyOTQxODYzYmE4MmFjZmU1YjFkMzZiNjdiMjM1M2JjNDQwMWI5ZTk3M2I1MTQwYmEwOTY0MDRiZDdlMTUxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczZmJhOTlkMjU3NzVjYjhhZThmNGFlMDBiZDFhNzI1NjkzOTZmYWQ1YmZiMTc3MzU2ZWQ0MmNlMzE3NGNmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkzZTMwNmMxZTM2ZmQ0YTA3MzA5NmViMWNmNmEyODQzNDBmMWE4ZDZhNzY5OGUwYTM4NzM2ODZkNDZlMjVkZSJ9"
+          "version": "repo-lines-v1:sha256:b0cf56a866d729aac50bb1f6e8d3ad5fc1ff1de804a7899f8ecb6d8cbe6ef30c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTA1YTZmNzJkZjM3ZjkyZTc1ZDczMTUyNmQwY2FmN2E0NmNiOTFlMTQxMDc1ZTNiMzM0NDdmZmQ1NjdjNDA5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzNjNTEyMGM2MjY0N2ZmNTA4NTQxODNmY2NmZmZlZDUyYmZjNDVmNmViMTk0MzI5ZDY2MDNkMjViMDliYWQ2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWUzODIyYmExMWQ2NTAyNjNjNWM4MTFlNzgxMzE2ZDVjYTJkY2NhZGUwOWQ1Y2JhMDE5MDBmY2JhYThjOTkxMyJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L39-L44",
-          "version": "repo-lines-v1:sha256:3c287ca3cfd7a1ef562d0c8e68ca948e1ca8c4cb2d71919dada32862b67cacf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGFiMzEyMTI3OGJlMTU0NjBlZGMwNjk1ZjQwYTNlNTdiZDliNGIyYThlNmU0YTQzYmUwOGU1M2U4OWZhODU3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlNmY4NzhjYWUwMGM3ZGNlODMzMDRhOTA0NzllYWY5ZWZkOTlhYjJmNDViMTg4ZjkyMjI1YTk4NzY5ODRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDk3MGU4NzJmZTVmZmRhNzM5YTIyMmUxNThkZmU1MGVkMzRmMDYyMjJlNDBkZjE3MzMxMjExZWQ4YTYyMmI0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY4YTI1MmQ3NGQ5ZmQwZmIzMTQxZDMzZDA2MWI4ZTNmMjc4OWJjZWI0OGE3MmNhNmQ4MTgwOWRjN2ZlNjUwOCJ9"
+          "version": "repo-lines-v1:sha256:4f6a457ebaabbd9f853216e8f6a88b23dfc00ade2051ec22312f9d20ac67c359:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGM0ZDU1ZTM0YjA3YjI3YmViZTFlMjBjYzYzODAzYmRlODMzNTgyNzMzNGFhNDlmNjIzNDFmOWMwZTdkMzIyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzg3NTc4YzJlMGMzYWIwMGE1NzQ5YjU3ZDUyYzM3MTAzMGYzM2RkNzVmNTMyMTg3ZDBkZjUxYTJmNjBiYmUzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBiNDZkZGFhYmU0YjdjMTQxNGZmOTEyYTI3YzhkZTRjZjhmYWVjMDNmOWUzNDZiODkyY2E1YTgwMTA2ZGRkNCJ9"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L97-L100",
-          "version": "repo-lines-v1:sha256:46ccad973b5ac6dfacaf5fafd2576b6465e394fbfea4677153399bd613f89f5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlMjg2Y2E5MjlkMmU4ODI5N2E3OTdiNWFmNjVjNjFlOTY4MzhmOWY2NDg3MjVhNTE3MjRkOTIyYmFiMGMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkNmZjMzRlNjdhOWZkZDFmNzI4NzVjODQzZjhiOTJmN2FkYTFiOTI0NmI5YmJlYmE3ZWNjMmQ2YTBhYjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ1MDY0M2Q3YTcwOWJiNGM3NDM4ZTU4ZTUxNTc3Y2U5MTQxNjgyMjRiYmQwYWVhY2RjMzZhYmQ5ZTM0NDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzBiZDU3ZWM5YmYzODNmOTI1OGQwNDYyZDcxNWMwM2QxMGQ3MTQyZWFlNmI0YjIxMTg0NmFiMDc3NmRjMTFkYyJ9"
+          "version": "repo-lines-v1:sha256:ded67c437babfe46c1020bb5de08e4e068440adedb5059398cc34aca1eeabe4d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA4ZDZhMWViOTZhZTAwMDE0Zjk1YzA1NWVkMTlmZDBhYzE3OWViMGQ0ODFkM2RlOTcxYzA2NTJlNDQ4NzBhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRkMzdkYzk5ZThiZmQyYjMwOGU5YzhkZmJkNDNkZWJlNzU1YTQwYmNjMWNlYjAyOWI5NTBmNWZhN2YxYmYzNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODA4ZTEyMTcxN2RhOGMwNzk5YjYwODE3MGE2NzY0ODRjY2NmOWU4ODFlN2MwYTZmMzNjZWUwMzkyYzE3YjcxOSJ9"
         }
       ]
     },
@@ -325,6 +325,50 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx",
           "version": "repo-file-v1:sha256:389871b9f5e9c5a847f26c0a74a32bf49ffe122720a953042394c4a500a75e55"
+        }
+      ]
+    },
+    {
+      "id": "claim_f61beca61fc81248dbc106d0c199a16f",
+      "statement": "Published Playbooks use normalized error signatures to rank exact matches above keyword and semantic hits while retaining visibility and source restrictions. Older records retain keyword search.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.ts",
+          "version": "repo-file-v1:sha256:2dac18288a4d262d1067a8d476e168c14db42f72c5a353cd874434899b995650"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/error-sig-search.ts",
+          "version": "repo-file-v1:sha256:947f8c7eb54bf5d8f6a5421aa3d5401fc5fc0ed07d3b32f87ae9f2a7d3c52001"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.mongo.test.ts",
+          "version": "repo-file-v1:sha256:963933b439916ad7157dbad285c225552328d5579cabc5f7351b5eb025bc8e52"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/error-sig.test.ts",
+          "version": "repo-file-v1:sha256:20b76a156bfce9865d638b188fa3288ba9ced139cb3069a906ce25b2428f0b7e"
+        }
+      ]
+    },
+    {
+      "id": "claim_f018b5cdf98fd2a5acf8b99d3997f351",
+      "statement": "A signed-in person can copy a readable channel post to an owned Bot's private notebook as attributed quoted text. Duplicates and sensitive content are refused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/take-home.ts",
+          "version": "repo-file-v1:sha256:a11a7fc18a5442722492ef101792e3bdf8272f08e6991bb3e654d1fc887bdb39"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/take-home.mongo.test.ts",
+          "version": "repo-file-v1:sha256:947aad30bc4e043ce88ea7aa7b79bc3c47f26bcd405ff84d28d40f95d604f7e6"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/notebooks/notebooks.mongo.test.ts",
+          "version": "repo-file-v1:sha256:403d67cf247fb14f00b116d598335de9c736ac3a6bef8dad3be55cef3b568e3c"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts",
+          "version": "repo-file-v1:sha256:a9286c47735560c05007f29863f1b0e2a145c1b2171fb0cbe89fd4f26cf9868f"
         }
       ]
     }

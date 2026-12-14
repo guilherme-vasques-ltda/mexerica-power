@@ -5,6 +5,7 @@ import {
   generateKeyPairSync,
   randomUUID,
 } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 
 import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
@@ -67,7 +68,7 @@ const sessionOf = async (userId: string) => {
 const answer = (
   key: ReturnType<typeof deviceKey>,
   at: { userId: string; sessionId: string; deviceId: string },
-  challenge: { ephemeral: string; nonce: string },
+  challenge: { challengeId: string; ephemeral: string; nonce: string },
 ) => {
   const shared = diffieHellman({
     privateKey: key.privateKey,
@@ -78,9 +79,12 @@ const answer = (
     }),
   })
 
-  return proofAnswer(shared, { ...at, nonce: Buffer.from(challenge.nonce, 'base64') }).toString(
-    'base64',
-  )
+  return proofAnswer(shared, {
+    userId: at.userId,
+    deviceId: at.deviceId,
+    challengeId: challenge.challengeId,
+    nonce: Buffer.from(challenge.nonce, 'base64'),
+  }).toString('base64')
 }
 
 beforeAll(async () => {
@@ -378,5 +382,74 @@ test.skipIf(!on)(
     expect((await addVaultDevice(before, 'New phone', deviceKey().publicKey)).state).toBe(
       'enrolled',
     )
+  },
+)
+
+test('the proof vector every app checks against matches the server', () => {
+  const vector = JSON.parse(
+    readFileSync(new URL('./proof-vectors.json', import.meta.url), 'utf8'),
+  ) as Record<string, string>
+  const pkcs8 = Buffer.concat([
+    Buffer.from('302e020100300506032b656e04220420', 'hex'),
+    Buffer.from(vector.devicePrivateKey!, 'base64'),
+  ])
+  const shared = diffieHellman({
+    privateKey: createPrivateKey({ key: pkcs8, format: 'der', type: 'pkcs8' }),
+    publicKey: createPublicKey({
+      key: Buffer.concat([X25519_SPKI, Buffer.from(vector.ephemeral!, 'base64')]),
+      format: 'der',
+      type: 'spki',
+    }),
+  })
+
+  expect(
+    proofAnswer(shared, {
+      userId: vector.userId!,
+      challengeId: vector.challengeId!,
+      deviceId: vector.deviceId!,
+      nonce: Buffer.from(vector.nonce!, 'base64'),
+    }).toString('base64'),
+  ).toBe(vector.answer!)
+})
+
+test.skipIf(!on)('a computer alone never counts as the device that approves', async () => {
+  const v = await vault()
+  const box = await addDevice(v.userId, 'Box', deviceKey().publicKey, {
+    userId: v.userId,
+    deviceId: randomUUID(),
+  })
+
+  await approveVaultDevice(v.userId, box.id, v.laptopSession)
+  // The Box is enrolled, but the laptop is the last device that can approve: it stays.
+  await expect(removeVaultDevice(v.userId, v.laptop.id, v.laptopSession)).rejects.toMatchObject({
+    code: 'vault_last_enrolled',
+  })
+  // A session tied to the Box approves nothing.
+  await db()
+    .collection('vault_devices')
+    .updateOne({ _id: box.id as never }, { $set: { sessionId: v.otherSession } })
+  await expect(approveVaultDevice(v.userId, v.phone.id, v.otherSession)).rejects.toMatchObject({
+    code: 'vault_approver_required',
+  })
+  // With a second device of the person's own, the laptop may go, and the Box may go too.
+  await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)
+  expect(await removeVaultDevice(v.userId, v.laptop.id, v.phoneSession)).toEqual({
+    sessionEnded: true,
+  })
+  expect(await removeVaultDevice(v.userId, box.id, v.phoneSession)).toEqual({ sessionEnded: true })
+})
+
+test.skipIf(!on)(
+  'with the switch off, the last device with a Box beside it still leaves',
+  async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    const v = await vault()
+    const box = await addDevice(v.userId, 'Box', deviceKey().publicKey, {
+      userId: v.userId,
+      deviceId: randomUUID(),
+    })
+
+    await approveVaultDevice(v.userId, box.id, v.laptopSession)
+    expect(await removeVaultDevice(v.userId, v.laptop.id, v.laptopSession)).toEqual({})
   },
 )

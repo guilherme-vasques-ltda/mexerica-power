@@ -1893,6 +1893,7 @@ dependencies = [
  "url",
  "uuid",
  "windows-native-keyring-store",
+ "x25519-dalek",
  "zbus-secret-service-keyring-store",
 ]
 

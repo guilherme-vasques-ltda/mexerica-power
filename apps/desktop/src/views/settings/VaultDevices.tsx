@@ -9,6 +9,8 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { ConfirmVaultDevice } from '../../mexerica/ConfirmVaultDevice'
+import { removalMessage } from '../../mexerica/vaultRemoval'
+import type { VaultRemoval } from '../../mexerica/vault-trust-contract'
 
 import type { VaultDevice } from '../../types/vault'
 
@@ -32,10 +34,17 @@ export function VaultDevices({
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState<Action | null>(null)
   const act = useMutation({
-    mutationFn: ({ device, action }: Action) =>
-      action === 'approve'
-        ? api.vaultApprove(device.id, device.fingerprint)
-        : api.vaultRemoveDevice(device.id),
+    mutationFn: async ({ device, action }: Action): Promise<VaultRemoval | null> => {
+      if (action === 'remove') return api.vaultRemoveDevice(device.id)
+      await api.vaultApprove(device.id, device.fingerprint)
+
+      return null
+    },
+    onSuccess: (result, { device }) => {
+      const said = result ? removalMessage(result, device.name) : null
+
+      if (said) toast.success(said)
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.vault(userId) }),
     onError: (err) => toast.apiError(t('Could not update the device'), err),
   })

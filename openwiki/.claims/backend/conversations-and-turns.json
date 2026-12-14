@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:dd2177ef27678787853905f3f2995b24377f34487c3924d0ae4a081f1abc1634",
+  "pageVersion": "sha256:a43168c28513a482c33c92d99eb1e49e30a901a8dc5053db547f5b8ebb4b9099",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -256,11 +256,11 @@
     },
     {
       "id": "claim_95eb1d8236c862f681d84697acf03c23",
-      "statement": "Only a typed owner request from an authenticated app qualifies on its own. Joined queued work clears that status, and steering requires server-side proof of the typed send.",
+      "statement": "The verified typed owner request runs separately. Waiting messages run afterward in order without inheriting authorization. Steering requires server-side proof of the typed send.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
-          "version": "repo-file-v1:sha256:a5076243ae2b0b349ce9e5854729fbe6d69b4d3177b452c54406d4b8112d8292"
+          "version": "repo-file-v1:sha256:d2e69daa02966a8643df129db55ca8d166c426ab432b8c080aa2215490ebec6c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:cc3e374333725788fb66e4fcd9b4ac8e0c5fca147e81c4f728fd76b3af26c1e8"
+          "version": "repo-file-v1:sha256:b85a673d85bbfe5edc24804ab6eb1b24e404ba447996edd08a2d973d01f46b8d"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
