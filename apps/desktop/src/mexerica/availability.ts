@@ -42,3 +42,5 @@ export const ANTIGRAVITY_GOOGLE_CLOUD_UNAVAILABLE =
  * which reads the call as the agent made it, does not draw them either.
  */
 export const DECISION_FILES_ENABLED = false as boolean
+
+export const MEXERICA_ENGINE_ENABLED = false as boolean

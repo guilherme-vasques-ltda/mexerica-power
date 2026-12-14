@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
@@ -10,23 +9,24 @@ import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { ConnectionPicker } from '../engine/ConnectionPicker'
-import { cardActions } from '../engine/cardActions'
-import { useEngineOffer } from '../engine/useEngineOffer'
-import { urlProblem } from '../../views/settings/customProviderDraft'
 import { SectionHeader } from '../../views/settings/shared'
-import { inputClasses } from '../../views/settings/styles'
+import { cardActions } from '../engine/cardActions'
+import { ConnectionPicker } from '../engine/ConnectionPicker'
+import { useEngineEnabled } from '../engine/useEngineEnabled'
+import { useEngineOffer } from '../engine/useEngineOffer'
 
+import { useBotsOn } from './bots'
 import { CardGrid } from './CardGrid'
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
-import { ConnectedCard, Field, ManagedModelPicker } from './ConnectAiParts'
+import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
-import { useMexericaAiModels } from './mexerica-ai-offer'
-import { useBotsOn } from './bots'
+import { LegacyStatus } from './LegacyStatus'
+import { useLegacyAiOffer, useMexericaAiModels } from './mexerica-ai-offer'
 import { useConnectAiLinks } from './state'
 import { hostOf, useConnectionChecks } from './verifyKey'
+import { useLegacyCheck } from './verifyLegacy'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
 
@@ -50,7 +50,9 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
   const offer = useEngineOffer()
   const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
   const providers = useLocalRuntimeState()?.instanceProviders
-  const managedOffer = useMexericaAiModels()
+  const enabled = useEngineEnabled()
+  const legacyOffer = useLegacyAiOffer(!enabled)
+  const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
   const [managedChoice, setManagedChoice] = useState('')
@@ -72,8 +74,9 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
   const bots = useBotsOn(teamId, link?.runtimeId)
   const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
 
-  const checks = useConnectionChecks(entry, url, key.trim(), model, asksKey)
-  const { value } = checks
+  const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
+  const legacy = useLegacyCheck(entry, url, model, key.trim(), !enabled && asksKey)
+  const value = enabled ? checks.value : legacy?.value
   const change = (next: CardsDraft) => {
     setCards(next)
     keepDraft(next)
@@ -124,7 +127,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
         <CardGrid
           selected={selected}
           connected={[...links, ...profiles].map((item) => item.card)}
-          offered={models.length > 0}
+          offered={enabled ? models.length > 0 : legacyOffer}
           onPick={pick}
         />
         {selected === 'mexerica' && (
@@ -171,6 +174,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
             host={selected === 'other' && saved ? hostOf(saved.baseUrl) : undefined}
             bots={bots}
             onReplace={() => {
+              if (!enabled) return setReplacing(true)
               if (selected === 'other') {
                 const protocol = embedded ? embedded.protocol : saved?.type
 
@@ -188,38 +192,7 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
         )}
         {asksKey && (
           <>
-            {selected === 'other' && (
-              <Field
-                label={t('Address')}
-                hint={
-                  url.trim()
-                    ? urlProblem(url, true)
-                    : t('The address of the AI’s API, as its documentation shows it.')
-                }
-              >
-                <input
-                  type="url"
-                  spellCheck={false}
-                  disabled={saving}
-                  value={url}
-                  placeholder="https://"
-                  onChange={(event) => change({ ...cards, url: event.target.value })}
-                  className={clsx(inputClasses, 'font-mono')}
-                />
-              </Field>
-            )}
-            <Field label={t('API key')}>
-              <input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                autoFocus
-                disabled={saving}
-                value={key}
-                onChange={(event) => setKey(event.target.value)}
-                className={clsx(inputClasses, 'font-mono')}
-              />
-            </Field>
+            <ConnectionFields {...{ cards, enabled, saving, change, setKey }} apiKey={key} />
             {entry?.keysUrl && (
               <a
                 href={entry.keysUrl}
@@ -231,14 +204,20 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
                 {t('Where do I get the key?')}
               </a>
             )}
-            <ConnectionChecks
-              checks={checks}
-              name={name}
-              model={model}
-              saving={saving}
-              other={selected === 'other'}
-              choose={(next) => change({ ...cards, model: next })}
-            />
+            {enabled ? (
+              <ConnectionChecks
+                checks={checks}
+                name={name}
+                model={model}
+                saving={saving}
+                other={selected === 'other'}
+                choose={(next) => change({ ...cards, model: next })}
+              />
+            ) : (
+              legacy && (
+                <LegacyStatus status={legacy.status} name={name} other={selected === 'other'} />
+              )
+            )}
             {link && bots.length > 0 && (
               <p className="text-xs text-secondary">
                 {t('These Bots switch to the new key when you save: {bots}', {

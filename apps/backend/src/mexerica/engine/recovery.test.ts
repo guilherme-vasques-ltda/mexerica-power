@@ -5,6 +5,7 @@ import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { whileIdle } from './idle'
 import { ENGINE } from './report'
 import { switchEngine } from './switch'
+import { useEnabledEngine } from './test-enabled'
 import {
   owner,
   bot,
@@ -16,6 +17,8 @@ import {
 } from './test-installations'
 
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
+
+useEnabledEngine()
 
 const replacement = installation(ENGINE)
 

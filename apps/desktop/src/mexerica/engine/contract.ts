@@ -42,6 +42,7 @@ export type EngineSwitch = {
 }
 
 export type EngineApi = {
+  engineEnabled(): Promise<boolean>
   engineWorkspace(input: WorkspaceChoice): Promise<boolean>
   engineDefault(
     team: string,

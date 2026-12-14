@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { useAgentRunStore } from '@/lib/test/doubles/agent-run-store'
 import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
@@ -10,8 +11,11 @@ import { fakeName, memoryProposalStore } from '@/mexerica/chat-settings/test-dou
 import { chatSettingsToolModule, PROPOSE_TOOL, READ_TOOL } from '@/mexerica/chat-settings/tools'
 
 import { ENGINE } from './report'
+import { useEnabledEngine } from './test-enabled'
 
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+useEnabledEngine()
 
 const userId = 'owner'
 const sessionId = 'bot'
@@ -158,6 +162,14 @@ test('a verified owner DM can propose only this Bot’s instructions and never a
   current.botId = 'other'
   expect((await handlers()[PROPOSE_TOOL]!(input)).isError).toBe(true)
   expect(current.store.rows.size).toBe(1)
+})
+
+test('shutdown blocks both new proposals and cards for pending proposals', async () => {
+  const card = await propose()
+
+  config.mexericaEngineEnabled = false
+  expect((await handlers()[PROPOSE_TOOL]!(input)).isError).toBe(true)
+  expect(await chatSettingsProblem(context, card, current.store, on, now)).not.toBeNull()
 })
 
 test('automation, stale or mixed turns and absent consent refuse both proposal and card', async () => {

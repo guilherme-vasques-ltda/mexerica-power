@@ -7,6 +7,7 @@ import path from 'node:path'
 
 import { antigravityStatus } from '../../../../runtime/image/antigravity-status.mjs'
 import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
 import { readAccountKey } from './agent-account.ts'
@@ -207,6 +208,8 @@ function realPath(file: string): string {
 }
 
 export function readCliVersion(provider: LocalAgentProvider, file: string, env: NodeJS.ProcessEnv) {
+  if (!MEXERICA_ENGINE_ENABLED) return run(file, ['--version'], env).then(versionOf)
+
   return withVersionEnv({ provider, env, cliPath: file }, (scoped) =>
     run(file, ['--version'], scoped),
   ).then(versionOf)

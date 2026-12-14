@@ -3,6 +3,7 @@
  *  of it. Build keys here, never inline. */
 export const queryKeys = {
   /** The public Bot template catalog: the same for every team. */
+  engineEnabled: (userId: string | undefined) => ['user', userId, 'engine-enabled'] as const,
   engineOffer: (userId: string | undefined) => ['user', userId, 'engine-offer'] as const,
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,

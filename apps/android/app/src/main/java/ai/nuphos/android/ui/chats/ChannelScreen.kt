@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.mexerica.engineDescription
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
@@ -627,8 +628,8 @@ private fun BotRuntimeCard(
     // Only once the Bot's own read says so: a failed read or non-owner leaves both Runtime and Model read-only.
     val owns = bot.loaded && bot.loadError == null && bot.isOwner && !bot.readOnly && auth.aiAllowed
     val runtimeId = bot.runtimeId ?: store.botRow(bot.sessionId)?.runtimeId
-    val installation = store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId }
-    val canChoose = owns && bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"
+    val installation = if (RuntimeEngine.enabled) store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId } else null
+    val canChoose = owns && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"))
     if (showModel && canChoose && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
     val quota = if (owns) runtimeId?.let(quotas::get) else null
     ai.nuphos.android.ui.chat.SummaryCard {

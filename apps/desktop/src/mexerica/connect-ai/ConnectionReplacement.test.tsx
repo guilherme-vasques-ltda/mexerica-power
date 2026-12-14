@@ -15,16 +15,19 @@ const model = 'fixture-saved-model'
 const link = { card: 'other', instanceId: 'external-instance', runtimeId: 'external-runtime' }
 const user = { id: 'fixture-user' }
 const check = mock(async (_input: CheckInput) => ({ status: 'ok' }))
+const legacyCheck = mock(async () => ({ reached: true, modelIds: [model] }))
 const save = mock(async (_runtime: string, _input: unknown, _instanceId: string) => ({}))
 const engineSave = mock(async (_team: string, _input: unknown) => ({
   runtimeId: 'embedded-fixture',
 }))
 let engine: LocalEngine | null = null
+let enabled = true
 let externalProtocol: CompatibleProtocol = 'anthropic-messages'
 
 Object.assign(dom, {
   api: {
     mexericaModelCheck: check,
+    localRuntimeCheckCustomProvider: legacyCheck,
     localRuntimeSetCustomProvider: save,
     engineConnect: engineSave,
   },
@@ -65,7 +68,11 @@ mock.module('../engine/useEngineOffer', () => ({
 }))
 mock.module('./state', () => ({ useConnectAiLinks: () => [link], setConnectAiLinks: mock() }))
 mock.module('./bots', () => ({ useBotsOn: () => [] }))
-mock.module('./mexerica-ai-offer', () => ({ useMexericaAiModels: () => ({ data: [] }) }))
+mock.module('../engine/useEngineEnabled', () => ({ useEngineEnabled: () => enabled }))
+mock.module('./mexerica-ai-offer', () => ({
+  useMexericaAiModels: () => ({ data: [] }),
+  useLegacyAiOffer: () => false,
+}))
 mock.module('../../components/ui/select', () => ({
   AppSelect: (props: { ariaLabel: string; value: string; options: AppSelectOption[] }) => (
     <select aria-label={props.ariaLabel} value={props.value} disabled>
@@ -154,6 +161,32 @@ test('reopening Connect your AI keeps the protocol of a saved Messages card when
     )
   } finally {
     await reopened.close()
+    dropDraft()
+  }
+})
+
+test('without support the original form verifies automatically and saves to the same OpenCode', async () => {
+  check.mockClear()
+  save.mockClear()
+  enabled = false
+  keepDraft({ selected: 'other', url: address, model: '' })
+  const ui = await openSettings()
+
+  try {
+    await ui.click('Replace')
+    assert.match(ui.container.textContent, /Model \(optional\)/)
+    assert.doesNotMatch(ui.container.textContent, /Test key|Protocol/)
+    await fill(ui.container.querySelector('input[type=password]'), 'fixture-replacement-value')
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 650)))
+    assert.equal(legacyCheck.mock.calls.length, 1)
+    assert.equal(check.mock.calls.length, 0)
+    await ui.click('Save')
+    assert.equal(save.mock.calls[0]?.[0], 'opencode')
+    assert.equal(save.mock.calls[0]?.[2], link.instanceId)
+    assert.equal(engineSave.mock.calls.length, 0)
+  } finally {
+    enabled = true
+    await ui.close()
     dropDraft()
   }
 })

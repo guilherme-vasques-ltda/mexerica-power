@@ -9,7 +9,7 @@ import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
 import { PUBLIC_BOTS_ENABLED } from '../../mexerica/availability'
-import { newBotBinding } from '../../mexerica/engine/newBot'
+import { binding, newBotBinding } from '../../mexerica/engine/newBot'
 import { useBotVps } from '../../mexerica/engine/useBotVps'
 import {
   clearConnectOnLanding,
@@ -240,13 +240,14 @@ function NewBotForm({
   const creating = useRef(false)
   const {
     botComputer,
+    engineEnabled,
     newConversationSessionConfig: pick,
     newConversationRuntime: current,
     runtimeInstances,
     runtimeInstancesLoading: loading,
     runtimeInstancesError: runtimeError,
   } = useNewConversationRuntime(teamId, 'bot')
-  const vps = useBotVps(runtimeInstances, current, busy || Boolean(createdBot))
+  const vps = useBotVps(engineEnabled ? runtimeInstances : [], current, busy || Boolean(createdBot))
   const runtime = vps.selected ?? current
   const model = vps.selected ? vps.selected.local?.engine?.model : pick.model
 
@@ -288,7 +289,9 @@ function NewBotForm({
           public: isPublic,
           avatar,
           ...(background === 'none' ? {} : { background }),
-          ...(await newBotBinding(teamId, runtime, botComputer, model)),
+          ...(engineEnabled
+            ? await newBotBinding(teamId, runtime, botComputer, model)
+            : binding(runtime)),
         }))
 
       setCreatedBot(bot)

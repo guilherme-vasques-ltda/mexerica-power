@@ -204,10 +204,15 @@ fn data_dir() -> Result<PathBuf> {
 async fn fetch() -> Result<(PathBuf, bool)> {
     let platform = platform()?;
     let root = mexerica_path(&data_dir()?.join("runtime"), "Mexerica runtime directory")?;
-    let dir = root.join(agent_archive::cache_dir(platform, VERSION));
+    let enabled = crate::mexerica::engine::ENABLED;
+    let dir = if enabled { root.join(agent_archive::cache_dir(platform, VERSION)) } else { root.join(platform) };
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     let key = crate::update::release_key();
-    let linux = platform.starts_with("linux-").then_some(agent_archive::Package { dir: &dir, asset: &asset, key: &key });
+    let linux = (enabled && platform.starts_with("linux-")).then_some(agent_archive::Package {
+        dir: &dir,
+        asset: &asset,
+        key: &key,
+    });
     if let Some(package) = &linux {
         if let Some(engine) = package.cached().context(crate::mexerica::lang::tr(
             "Could not verify the installed agent package. Reinstall this version of the CLI runtime.",

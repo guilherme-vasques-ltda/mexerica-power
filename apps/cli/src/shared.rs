@@ -71,7 +71,9 @@ pub fn label(item: &Value) -> String {
         item["name"]
             .as_str()
             .or(item["label"].as_str())
-            .or_else(|| item["provider"].as_str().map(engine::provider_name))
+            .or_else(|| {
+                item["provider"].as_str().map(|id| if engine::ENABLED { engine::provider_name(id) } else { id })
+            })
             .unwrap_or("?"),
     )
 }
@@ -100,7 +102,13 @@ pub fn default_runtime(runtimes: &[Value], prefs: &Prefs, team_id: &str, me_id: 
 }
 
 pub fn runtime_detail(runtime: &Value) -> String {
-    let mut detail = engine::detail(runtime, lang::current())
+    runtime_detail_for(runtime, engine::ENABLED)
+}
+
+pub(crate) fn runtime_detail_for(runtime: &Value, enabled: bool) -> String {
+    let mut detail = enabled
+        .then(|| engine::detail(runtime, lang::current()))
+        .flatten()
         .unwrap_or_else(|| if runtime["kind"] == "local" { "local" } else { "cloud" }.to_string());
     if !usable(runtime) {
         detail.push_str(" · not ready");

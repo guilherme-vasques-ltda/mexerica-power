@@ -189,7 +189,10 @@ export function serializeConversationForViewer(
     claudeCodeRuntimeAttached: true,
     agentRuntime: runtimeProvider(conversation.agentRuntime),
     runtimeId: conversation.runtimeId,
-    ...(isOwner && grants.agentRuntime === 'mexerica-engine' && grants.mexericaPreviousEngine
+    ...(config.mexericaEngineEnabled &&
+    isOwner &&
+    grants.agentRuntime === 'mexerica-engine' &&
+    grants.mexericaPreviousEngine
       ? { engineReturnRuntimeId: grants.mexericaPreviousEngine.runtimeId }
       : {}),
     runtimeLabel: conversation.runtimeLabel,

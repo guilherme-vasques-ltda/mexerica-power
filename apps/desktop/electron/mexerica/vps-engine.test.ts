@@ -1,3 +1,5 @@
+import '../main/mexerica/engine/test-enabled.ts'
+
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { mock, test } from 'node:test'
