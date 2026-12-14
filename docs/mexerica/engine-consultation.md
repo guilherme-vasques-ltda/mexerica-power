@@ -48,8 +48,11 @@ set, authenticated app session, current membership, consent, connection
 revision, and live generation. It must invalidate grants on changes or before
 downgrading, bind real parent usage to the same ledger, and supply trusted
 usage receipts. None of those production connections is installed here.
-Keep the private request state out of portable exports; only validated
-content is portable. Deleting the conversation removes its nested state.
+Team migration excludes the private request from the exported conversation.
+On import, a session in an older archive may contain `mexericaEngineRequest`:
+the validator discards the entire field before staging, without changing the
+checksum of the original bytes or admitting unrelated fields. Conversation
+history remains portable. Deleting the conversation removes its nested state.
 
 Run `bun test src/mexerica/engine/consultation.mongo.test.ts` from
 `apps/backend` with the repository's disposable Mongo test environment.

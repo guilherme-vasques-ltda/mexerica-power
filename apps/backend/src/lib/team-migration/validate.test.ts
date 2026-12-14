@@ -6,6 +6,8 @@ import { unzipSync, zipSync } from 'fflate'
 
 import { createMigrationArchive } from './archive'
 import { MIGRATION_PARTS } from './format'
+import { importedRows } from './records'
+import { migrationIds, remapRecord } from './remap'
 import { validateTeamArchive } from './validate'
 import { inspectTeamZip } from './zip'
 
@@ -170,6 +172,60 @@ const session = {
   createdAt: now,
   lastActiveAt: now,
 }
+
+test('a previous package restores history without restoring a consultation or its authority', async () => {
+  const sessions = 'conversations/sessions.ndjson'
+  const messages = 'conversations/messages.ndjson'
+  const previous = {
+    ...session,
+    avatar: 'face',
+    mexericaEngineRequest: {
+      binding: 'previous',
+      parentReceipt: { units: 1 },
+      receipt: { units: 2 },
+      item: { status: 'running' },
+      remaining: { units: 3 },
+    },
+  }
+  const staged = await validateTeamArchive(
+    archive({ [sessions]: [previous], [messages]: [message] }),
+  )
+
+  try {
+    const actor = '000000000000000000000002'
+    const target = '000000000000000000000003'
+    const ids = await migrationIds(staged, actor)
+    const [row] = await Array.fromAsync(importedRows(staged.paths.get(sessions)!))
+    const [history] = await Array.fromAsync(importedRows(staged.paths.get(messages)!))
+
+    expect(row).toEqual({ ...session, avatar: 'face' })
+    const restored = remapRecord(sessions, row!, ids, target, actor)
+
+    expect(restored).not.toHaveProperty('mexericaEngineRequest')
+    expect(restored).toMatchObject({
+      title: 'Task',
+      firstMessage: 'Hi',
+      avatar: 'face',
+      userId: actor,
+      teamId: target,
+    })
+    expect(restored.sessionId).not.toBe(session.sessionId)
+    expect(remapRecord(messages, history!, ids, target, actor)).toMatchObject({
+      sessionId: restored.sessionId,
+      parts: expect.arrayContaining([{ type: 'text', text: 'Hi' }]),
+    })
+  } finally {
+    staged.dispose()
+  }
+  await expect(
+    validateTeamArchive(archive({ [sessions]: [{ ...previous, unknownState: true }] })),
+  ).rejects.toThrow('unsupported record field')
+  await expect(
+    validateTeamArchive(
+      archive({ [sessions]: [session], [messages]: [{ ...message, mexericaEngineRequest: {} }] }),
+    ),
+  ).rejects.toThrow('unsupported record field')
+})
 
 test('conversation messages round-trip, while dangling owner and parent references refuse the entire archive', async () => {
   const result = await validateTeamArchive(

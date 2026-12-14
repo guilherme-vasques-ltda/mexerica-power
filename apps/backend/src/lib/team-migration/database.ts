@@ -174,7 +174,9 @@ export async function writeDatabase(
   await writeRows(
     archive,
     'conversations/sessions.ndjson',
-    agentConversations().find({ teamId }, { session }).sort({ sessionId: 1 }),
+    agentConversations()
+      .find({ teamId }, { session, projection: { mexericaEngineRequest: 0 } })
+      .sort({ sessionId: 1 }),
     (row) => portableSchemas.session.parse(row),
   )
   await writeRows(
@@ -182,7 +184,7 @@ export async function writeDatabase(
     'work/bots.ndjson',
     agentConversations().find(
       { teamId, avatar: { $exists: true }, kind: { $ne: 'channel' } },
-      { session },
+      { session, projection: { sessionId: 1 } },
     ),
     (row) => ({ sessionId: row.sessionId }),
   )
