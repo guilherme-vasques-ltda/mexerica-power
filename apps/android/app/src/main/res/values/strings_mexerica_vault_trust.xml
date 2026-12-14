@@ -5,5 +5,5 @@
     <string name="vault_confirm_title">Confirm %1$s</string>
     <string name="vault_confirm_body">Open the Vault on %1$s and check that it shows this same code:\n\n%2$s\n\nConfirm only if they match: from then on, what you save here can be opened there too.</string>
     <string name="vault_confirm_match">They match</string>
-    <string name="vault_remove_elsewhere">Remove it on your other devices too: each one stops trusting it only when it is removed there.</string>
+    <string name="vault_remove_elsewhere">Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.</string>
 </resources>

@@ -31,6 +31,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntrySchema.swift
   - id: openwiki-source-ab84ae67c7b231f227423c3e
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift
+  - id: openwiki-source-d0f5eeb6f56ae9ce27758915
+    resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
@@ -45,12 +47,20 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
     resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
+  - id: openwiki-source-3a6765cd804a1480d15f4133
+    resource: repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
+  - id: openwiki-source-23428d2cdd0224980dacb4fb
+    resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
     resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
+  - id: openwiki-source-36597486147fc55737e4e59a
+    resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-0a85fa798e38e69d666985d8
     resource: repo://apps/ios/tests/ArtifactPageTests.swift
+  - id: openwiki-source-3fff2a02beb10148a2a814e5
+    resource: repo://apps/ios/tests/LiveCallModelTests.swift
   - id: openwiki-source-2d950ae9dde3d0e9225a3704
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
   - id: openwiki-source-35f617ba1a543535833438af
@@ -158,7 +168,22 @@ link opens outside the preview only after a tap. `ToolCard` applies the
 WebRTC restriction to child frames as well. Visualization frames also
 reject JavaScript URLs. See [Android](android.md#live-artifacts).
 
+## Live calls
+
+A live call with a Bot goes through the server's relay. Before a Gemini call,
+the app asks for Google's terms and then, once, whether the call may reach the
+person's Bot. That second choice has its own version (`voice.relay.geminiBot`)
+and is never inferred from the terms. The app asks only while the choice in the
+version it shows is unanswered; a server without it, a failed read or another
+version calls without asking and never counts as a yes. Settings > Voice shows
+the choice and lets the person change it. Desktop follows the same rule.
+
 ## Typed Vault entries
+
+The account page opens the Vault. New keys, including those for secrets
+saved through a chat card, go only to devices confirmed on this iPhone.
+Removing a device clears local trust; repeat the removal on other devices
+that confirmed it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The iPhone Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
 using the shared Desktop format. `EntryAPI` uses an ephemeral session to

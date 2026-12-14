@@ -4,6 +4,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 
 import { retryBrief, stepBrief } from './dispatch-brief'
+import { claimStep, setStep } from './dispatch-claims'
 import {
   bergaDispatchDeps,
   botActor,
@@ -14,52 +15,14 @@ import {
   stepField,
   stopTask,
 } from './dispatch-deps'
-import { bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
+import { activeDispatch, bergaRequests, clip, isTerminal, LIMITS } from './dispatch-store'
 
 import type { BergaRequestDoc, BergaStepStatus, StoredStep } from './dispatch-store'
 import type { AgentConversation } from '@/lib/agent/db'
 
-/** Moves one step on only from the state it was read in, so racing workers change it once. */
-export async function setStep(
-  doc: BergaRequestDoc,
-  step: StoredStep,
-  from: BergaStepStatus[],
-  change: Partial<StoredStep>,
-) {
-  const at = new Date()
-  const set = Object.fromEntries(
-    Object.entries({
-      ...change,
-      ...(change.status && isTerminal(change.status) ? { finishedAt: at } : {}),
-    }).map(([field, value]) => [stepField(step.index, field), value]),
-  )
-  const result = await bergaRequests().updateOne(
-    { _id: doc._id, status: 'running', [stepField(step.index, 'status')]: { $in: from } },
-    { $set: { ...set, updatedAt: at } },
-  )
-
-  return result.matchedCount > 0
-}
-
 /** The steps a step waits on, as stored in the same request. */
 export const dependenciesOf = (doc: BergaRequestDoc, step: StoredStep) =>
   step.dependsOn.flatMap((index) => doc.steps[index] ?? [])
-
-/** Takes a pending step, or one whose start was interrupted, for this worker alone. */
-async function claimStep(doc: BergaRequestDoc, step: StoredStep) {
-  const status = stepField(step.index, 'status')
-  const startingAt = stepField(step.index, 'startingAt')
-  const claimable =
-    step.status === 'starting'
-      ? { [status]: 'starting', [startingAt]: { $lt: new Date(Date.now() - LIMITS.startLeaseMs) } }
-      : { [status]: 'pending' }
-  const claimed = await bergaRequests().updateOne(
-    { _id: doc._id, status: 'running', ...claimable },
-    { $set: { [status]: 'starting', [startingAt]: new Date(), updatedAt: new Date() } },
-  )
-
-  return claimed.modifiedCount > 0
-}
 
 /** Routes, prepares and starts the step's Task under its Bot; returns whether the Task exists. */
 async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { done: boolean }) {
@@ -113,8 +76,32 @@ async function launchStep(doc: BergaRequestDoc, step: StoredStep, prepared: { do
   })
 }
 
-export async function startStep(doc: BergaRequestDoc, step: StoredStep) {
-  if (!(await claimStep(doc, step))) return false
+async function reconcileStart(doc: BergaRequestDoc, step: StoredStep) {
+  const task = await getConversationBySessionId(step.sessionId)
+
+  if (
+    task?.parentSessionId !== step.botId ||
+    task.userId !== doc.userId ||
+    task.teamId !== doc.teamId ||
+    !task.taskReport
+  )
+    return false
+
+  return ingestReport(doc, step, task.taskReport)
+}
+
+export async function startStep(doc: BergaRequestDoc, candidate: StoredStep) {
+  if (
+    candidate.status === 'starting' &&
+    candidate.prepared &&
+    doc.resumedAt &&
+    (!candidate.startingAt || candidate.startingAt <= doc.resumedAt)
+  )
+    return reconcileStart(doc, candidate)
+  const startingAt = await claimStep(doc, candidate)
+
+  if (!startingAt) return false
+  const step = { ...candidate, startingAt }
   const prepared = { done: Boolean(step.prepared) }
 
   try {
@@ -157,6 +144,7 @@ export async function ingestReport(doc: BergaRequestDoc, step: StoredStep, repor
     {
       _id: doc._id,
       [field('sessionId')]: step.sessionId,
+      ...(report.status === 'waiting' ? { parkedSlot: { $exists: false } } : {}),
       [field('status')]: { $nin: ['pending', 'stopped', 'skipped'] },
       [field('reportId')]: { $ne: report.id },
       $or: [
@@ -186,8 +174,7 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
   // Only the worker that records the retry sends it, so a step is asked again once.
   const claimed = await bergaRequests().updateOne(
     {
-      _id: doc._id,
-      status: 'running',
+      ...activeDispatch(doc),
       [stepField(step.index, 'status')]: 'running',
       [stepField(step.index, 'retriedAt')]: { $exists: false },
     },
@@ -197,6 +184,8 @@ async function retryStep(doc: BergaRequestDoc, step: StoredStep) {
   if (!claimed.modifiedCount) return false
   try {
     // The Bot may have been archived, shared out or marked since the step began.
+    if (!(await getTeamMembership(doc.userId, doc.teamId)))
+      throw refuseStep('You no longer belong to this team.')
     await eligibleBot(scopeOf(doc), step.botId, doc.originSessionId)
     await bergaDispatchDeps.startTurn({
       ...botActor(doc, step.botId),
@@ -251,6 +240,7 @@ async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentCon
     task.lastActiveAt.getTime(),
     step.startedAt?.getTime() ?? 0,
     step.retriedAt?.getTime() ?? 0,
+    doc.resumedAt?.getTime() ?? 0,
   )
 
   if (Date.now() - since < LIMITS.stallMs) return false
@@ -269,6 +259,7 @@ async function hasStopped(doc: BergaRequestDoc, step: StoredStep, task: AgentCon
 
 /** A step whose report never came through the queue: read it, retry it once if it stalled, or fail it with the reason. */
 export async function checkProgress(doc: BergaRequestDoc, step: StoredStep) {
+  if (doc.pausedAt) return false
   const task = await getConversationBySessionId(step.sessionId)
 
   if (!task || task.archivedAt || task.parentSessionId !== step.botId)

@@ -106,7 +106,7 @@ export function VaultDevices({
                   )}
                   <span className="mt-2 block">
                     {t(
-                      'Remove it on your other devices too: each one stops trusting it only when it is removed there.',
+                      'Your other devices stop trusting it when they open the Vault. If it was lost or stolen, also end its sessions.',
                     )}
                   </span>
                 </>

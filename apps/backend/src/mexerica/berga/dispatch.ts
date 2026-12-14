@@ -257,7 +257,7 @@ export async function deliverBergaReport(
 /** Global and idempotent: finishes what an interruption left, from what is stored. */
 export async function recoverBergaDispatch(): Promise<void> {
   const running = await bergaRequests()
-    .find({ status: 'running' }, { projection: { _id: 1 } })
+    .find({ status: 'running', pausedAt: { $exists: false } }, { projection: { _id: 1 } })
     .sort({ updatedAt: 1 })
     .limit(100)
     .toArray()

@@ -79,6 +79,7 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
         Text(stringResource(it), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("mexerica-live-provider-note"))
     }
     if (provider == LiveCallOptions.GOOGLE && relay.geminiTerms != null) GeminiTermsStatus(api, readTerms) { readTerms = it }
+    if (provider == LiveCallOptions.GOOGLE && GeminiBot.known(relay.geminiBot)) GeminiBotCard(api)
     SilencePicker(relay, offer.silenceSeconds, userId)
     val savedKey = LiveCallChoice.optionsLoad(provider, VoiceOffer.keys)
     var options by remember(provider, savedKey) { mutableStateOf<LiveCallOptions?>(null) }

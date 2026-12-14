@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:818c671a2f04ebf6db690ee496cd7955bb8715e36a3df9a265fe77d60e6f3301",
+  "pageVersion": "sha256:d83241ecec5db1cbcd0944dfd1b9ec57a0ce1d57c04603c05dae36ddc136e02e",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -48,11 +48,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/mexerica/res/values-pt-rBR/mexerica_vault_card_strings.xml",
-          "version": "repo-file-v1:sha256:adc1a2305e193bab8a86d0d527115d99461a69259b5812aadfc17330b6f35872"
+          "version": "repo-file-v1:sha256:d7fa2527fc1962979b01b5c1527481a27fcec47f89f0363f7f1e7b76947b9600"
         },
         {
           "resource": "repo://apps/android/mexerica/res/values-fr/mexerica_vault_card_strings.xml",
-          "version": "repo-file-v1:sha256:1dc1ee73758804a58be5317d73521a58accfa96904be44f6b8e75246c25d41c1"
+          "version": "repo-file-v1:sha256:876b96a5f31bba7b6b60ecda1ea35a73f850822db1fb878a57936255d79cd3e2"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:c72140f401f330c0b035433af5ea6600208afc94464ac06889327bbc9be52646"
+          "version": "repo-file-v1:sha256:85c8c968635661d152b77871aab8d2245ed8db530d24c70b712e5178ac961fa3"
         }
       ]
     },
@@ -106,11 +106,11 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt",
-          "version": "repo-file-v1:sha256:6af5217452bffeb81f2d89b14c1439a8b26694edb6cf6ae3567c88025a8a9d97"
+          "version": "repo-file-v1:sha256:3096f619f6d2d1609c637e1f52092d064c79508f89d58927e1dd72e528b87055"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntryClientTest.kt",
-          "version": "repo-file-v1:sha256:37697fed6ed903755b000b308039452285e88cfd120d4f11c69cc63ac021d6e6"
+          "version": "repo-file-v1:sha256:69eb6b6d6b5a1631418bc24d7a5ee2a2623557825677f4cb173a27f0f9ad33f0"
         }
       ]
     },
@@ -207,6 +207,38 @@
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
           "version": "repo-file-v1:sha256:99b100a5ebcde2869c74a989c483f6c7286863eb7cc7a2db3b5acb9862ab1a23"
+        }
+      ]
+    },
+    {
+      "id": "claim_e8dcc208e502dab1555e1cee0f62f031",
+      "statement": "The account page opens the Vault. Android filters new recipients using local confirmation, including the chat card.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt",
+          "version": "repo-file-v1:sha256:a0cfc2251f8ba12506352e5e5a88598f3d298cec5352cd7d88d0575dc13b01c9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt",
+          "version": "repo-file-v1:sha256:555b25ae8ecb659613ce7dd9fede75e5bdb7e341c874f448469fb8970385d172"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
+          "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa4d859b5f2a3ae2d30f25108e116ca1",
+      "statement": "Before a Gemini call, when the server announces the Bot choice in the version the app shows, Android asks once whether the call may reach the Bot; an older server, another version or a failed read places the call without asking.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt",
+          "version": "repo-file-v1:sha256:6992ca968ec90d065bcc63c3ea8423f8524dd1fd19503afcf7031b85c54a4890"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt",
+          "version": "repo-file-v1:sha256:37d00a88cc709c1413a4e281cff5f3a7e4e7a73108638f8a4801199c53cfaa1c"
         }
       ]
     }

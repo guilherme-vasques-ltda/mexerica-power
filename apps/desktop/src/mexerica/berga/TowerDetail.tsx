@@ -1,16 +1,18 @@
-import { useMutation } from '@tanstack/react-query'
 import { ArrowLeft, MessageSquare, X } from 'lucide-react'
-import { useState } from 'react'
 
-import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
-import { queryClient } from '../../lib/query/client'
 
-import { stopRequest } from './client'
-import { anyStatusLabel, deliveryLabel, shortTime, statusLabel, stepReason } from './labels'
+import {
+  anyStatusLabel,
+  deliveryLabel,
+  pauseLabel,
+  shortTime,
+  statusLabel,
+  stepReason,
+} from './labels'
+import { PauseStatus, RequestActions } from './RequestActions'
 import { StatusIcon } from './StatusIcon'
 import { stepProgress } from './tower-model'
 
@@ -181,25 +183,17 @@ export function RequestDetail({
   refresh,
   ...common
 }: Common & { request: BergaRequest; teamId: string; refresh: () => Promise<unknown> }) {
-  const [confirm, setConfirm] = useState(false)
-  const stop = useMutation(
-    {
-      mutationFn: () => stopRequest(teamId, request.id),
-      onSuccess: () => {
-        toast.success(t('Stop requested'))
-
-        return refresh()
-      },
-    },
-    queryClient,
-  )
   const { done, total } = stepProgress(request)
 
   return (
     <article aria-labelledby="berga-detail-title" className="flex flex-col gap-4">
       <Header
         status={request.status}
-        label={anyStatusLabel(request.status)}
+        label={
+          request.status === 'attention'
+            ? anyStatusLabel(request.status)
+            : (pauseLabel(request) ?? anyStatusLabel(request.status))
+        }
         onClose={common.onClose}
       />
       <div>
@@ -216,6 +210,7 @@ export function RequestDetail({
             .join(' · ')}
         </p>
       </div>
+      <PauseStatus request={request} />
       <div className="flex flex-wrap gap-2">
         {request.originSessionId && (
           <Button size="sm" onClick={() => common.onOpenSession(request.originSessionId)}>
@@ -226,16 +221,12 @@ export function RequestDetail({
           <MessageSquare aria-hidden className="size-3.5" />
           {t('Ask Berga')}
         </Button>
-        {request.canStop && (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={stop.isPending}
-            onClick={() => setConfirm(true)}
-          >
-            {t('Stop request')}
-          </Button>
-        )}
+        <RequestActions
+          key={`${teamId}:${request.id}:${String(request.pause?.revision)}`}
+          teamId={teamId}
+          request={request}
+          refresh={refresh}
+        />
       </div>
       <section aria-labelledby="berga-detail-steps">
         <h3 id="berga-detail-steps" className="text-[13px] font-semibold text-primary">
@@ -275,23 +266,6 @@ export function RequestDetail({
           })}
         </ol>
       </section>
-      <AppAlertDialog
-        open={confirm}
-        destructive
-        title={t('Stop this request?')}
-        description={t(
-          'No new step starts, and the running ones are asked to stop. What already happened stays as it is.',
-        )}
-        confirmLabel={t('Stop request')}
-        onConfirm={async () => {
-          try {
-            await stop.mutateAsync()
-          } catch (error) {
-            toast.apiError(t('Could not stop the request'), error)
-          }
-        }}
-        onClose={() => setConfirm(false)}
-      />
     </article>
   )
 }

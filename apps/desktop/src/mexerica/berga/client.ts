@@ -47,6 +47,7 @@ async function request(teamId: string, op: BergaOperation): Promise<unknown> {
 }
 
 export type BergaCapabilities = {
+  requestPause: boolean
   berga: boolean
   autopilot: boolean
   autopilotAssisted: boolean
@@ -60,6 +61,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
   try {
     const value = (await request(teamId, { kind: 'capabilities' })) as {
       berga?: unknown
+      requestPause?: unknown
       autopilot?: unknown
       autopilotAssisted?: unknown
       autopilotSchedule?: unknown
@@ -72,6 +74,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
 
     return {
       berga,
+      requestPause: berga && value.requestPause === 1,
       autopilot,
       autopilotAssisted: autopilot && value.autopilotAssisted === 1,
       autopilotSchedule,
@@ -82,6 +85,7 @@ export async function bergaCapabilities(teamId: string): Promise<BergaCapabiliti
     if (error instanceof BergaError && error.status === 404)
       return {
         berga: false,
+        requestPause: false,
         autopilot: false,
         autopilotAssisted: false,
         autopilotSchedule: false,
@@ -122,6 +126,27 @@ export async function readAttention(teamId: string) {
 }
 
 export const stopRequest = (teamId: string, id: string) => request(teamId, { kind: 'stop', id })
+
+export async function changeRequestPause(
+  teamId: string,
+  id: string,
+  kind: 'pause' | 'resume',
+  expectedRevision: number,
+) {
+  const result = await request(teamId, { kind, id, expectedRevision })
+
+  if (
+    !result ||
+    typeof result !== 'object' ||
+    !('id' in result) ||
+    result.id !== id ||
+    !('state' in result) ||
+    typeof result.state !== 'string'
+  )
+    throw new Error('Invalid request status')
+
+  return result.state
+}
 
 export async function answerProposal(
   teamId: string,

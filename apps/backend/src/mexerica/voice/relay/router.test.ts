@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { forProvider } from './redact'
-import { ROUTER_MODEL, ROUTER_TOOLS, openAIRouter, proposalOf } from './router'
+import { ROUTER_MODEL, ROUTER_TOOLS, openAIRouter, proposalOf, voiceRouter } from './router'
 
 const KEY = 'fixture-router-key-0123456789'
 
@@ -117,5 +117,29 @@ describe('the GPT-Live router', () => {
       'end_call',
     ])
     for (const tool of ROUTER_TOOLS) expect(tool).toMatchObject({ type: 'function', strict: true })
+  })
+})
+
+describe('the router of a Gemini call', () => {
+  test('a request is the words the person said, by the action the voice model named', async () => {
+    const said = await forProvider('qual é o código do pedido?', 'request')
+
+    expect(await voiceRouter({ said: [said], card: null, action: 'send' })).toEqual({
+      name: 'send_to_bot',
+      text: 'qual é o código do pedido?',
+    })
+    expect(await voiceRouter({ said: [said], card: null, action: 'status' })).toEqual({
+      name: 'bot_status',
+    })
+  })
+
+  test('it never answers a card or ends the call, and proposes nothing without an action or words', async () => {
+    const yes = await forProvider('sim', 'request')
+
+    expect(await voiceRouter({ said: [yes], card: 'card-1' })).toBeNull()
+    expect(await voiceRouter({ said: [], card: null, action: 'send' })).toBeNull()
+    expect((await voiceRouter({ said: [yes], card: 'card-1', action: 'send' }))?.name).toBe(
+      'send_to_bot',
+    )
   })
 })
