@@ -1,3 +1,3 @@
-Feature: Any member of a group chat can invite teammates to it.
+Novidade: publicações nos canais mostram referências a tarefas e decisões como cartões e links.
 
-Fix: Bots and Tasks lists scroll more smoothly when messages arrive, a widget list shows only for the sign-in it was fetched with, and the Inbox clears when the last team is gone.
+Correção: se sua conta for removida de uma equipe, o app deixa de abrir aquela equipe.
