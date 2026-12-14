@@ -812,3 +812,27 @@ test('started over on another device: this one asks to compare, and never writes
     ['nova'],
   )
 })
+
+test('a forged start over accepted without comparing still loses nothing on this device', async () => {
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'antiga' })
+  const original = backend.epoch as string
+  const forged = forgeKeyring(self.device.publicKey)
+  const seen = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(seen.key, 'restarted')
+  // The person clicks "Same code" without comparing it with any device.
+  await notes.privateOperation(TEAM, { kind: 'confirmPrivateKey', code: seen.code as string })
+  const after = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.equal(after.key, 'ready')
+  assert.deepEqual(
+    after.items.map((n) => n.text),
+    ['antiga'],
+  )
+  const kept = JSON.parse(
+    [...keychain].find(([k]) => k.includes('#project-notes'))?.[1] ?? '{}',
+  ) as Record<string, { current: string; archived?: Record<string, string> }>
+
+  assert.equal(kept[TEAM]?.current, forged.current)
+  assert.ok(kept[TEAM]?.archived?.[original])
+})

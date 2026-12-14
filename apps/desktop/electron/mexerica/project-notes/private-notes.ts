@@ -7,6 +7,7 @@ import { fingerprint } from '../../vault/crypto.ts'
 import { fail } from '../../vault/vault.ts'
 
 import { currentKey } from './current-key.ts'
+import { archivedKeys } from './key-cache.ts'
 import {
   confirmKeyring,
   deviceView,
@@ -63,7 +64,12 @@ export async function listPrivate(teamId: string, projectId: string): Promise<Pr
   await rotateIfReaderLeft(teamId, view).catch(() => null)
   const rows = await sealedRows(teamId, projectId)
   const read = await readKeyring(teamId, view)
-  const ring = read.state === 'ready' ? read.ring : null
+  // Keys set aside after a start over made elsewhere still open the notes they sealed: only for
+  // reading here, never to seal again under the new key.
+  const ring =
+    read.state === 'ready'
+      ? { ...read.ring, keys: { ...(await archivedKeys(teamId)), ...read.ring.keys } }
+      : null
   const seen: Record<string, number> = {}
   let rolledBack = false
   const items = rows.map((row): PrivateNote => {

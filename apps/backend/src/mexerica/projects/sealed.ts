@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { MongoServerError } from 'mongodb'
 import { z } from 'zod'
 
+import { withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { entries, indexes } from '@/mexerica/notebooks/store'
 
@@ -223,20 +224,27 @@ export async function deleteSealed(actor: ProjectActor, id: string) {
 export async function deleteSealedByKey(actor: ProjectActor, keyIdToDrop: string) {
   if ((await currentEpoch(actor)) === keyIdToDrop)
     throw new AppError(409, 'note_key_current', 'The current key still opens its notes')
-  const gone = await entries().deleteMany({ ...mine(actor), keyId: keyIdToDrop })
+  let deleted = 0
 
-  // Kept for support and proof of a start over: who, when, which key and how many, no content.
-  await keyEpochs().updateOne(
-    { _id: epochId(actor.teamId, actor.userId) },
-    {
-      $push: {
-        deletions: {
-          $each: [{ at: new Date(), keyId: keyIdToDrop, count: gone.deletedCount }],
-          $slice: -20,
+  // The deletion and its trace land together. The trace is for support and proof of a start
+  // over: when, which key and how many, never what the notes said; nothing deleted, no trace.
+  await withTransaction(async (session) => {
+    deleted = (await entries().deleteMany({ ...mine(actor), keyId: keyIdToDrop }, { session }))
+      .deletedCount
+    if (!deleted) return
+    await keyEpochs().updateOne(
+      { _id: epochId(actor.teamId, actor.userId) },
+      {
+        $push: {
+          deletions: {
+            $each: [{ at: new Date(), keyId: keyIdToDrop, count: deleted }],
+            $slice: -20,
+          },
         },
       },
-    },
-  )
+      { session },
+    )
+  })
 
-  return { deleted: gone.deletedCount }
+  return { deleted }
 }

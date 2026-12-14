@@ -204,7 +204,7 @@ export async function confirmKeyring(teamId: string, code: string) {
     teamId,
     Object.fromEntries(Object.entries(ring.keys).map(([id, key]) => [id, keyCheck(key)])),
   )
-  await keepKeyring(teamId, ring, true)
+  await keepKeyring(teamId, ring, 'archive')
 }
 
 async function remember(local: LocalState, teamId: string, ring: Keyring) {

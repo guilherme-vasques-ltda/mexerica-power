@@ -171,6 +171,11 @@ describe.skipIf(!mongoEnabled)('sealed "só eu" notes in Mongo', () => {
       'count',
       'keyId',
     ])
+    // Deleting a key no note uses leaves no trace.
+    const traces = (await keyEpochs().findOne({ _id: `${team}:${ana}` }))?.deletions?.length
+
+    expect(await deleteSealedByKey(me, 'key-never-used')).toEqual({ deleted: 0 })
+    expect((await keyEpochs().findOne({ _id: `${team}:${ana}` }))?.deletions?.length).toBe(traces)
     const kept = await createSealed(store, me, loja._id, sealed('key-three-03'))
 
     await deleteSealed(me, kept.id)
