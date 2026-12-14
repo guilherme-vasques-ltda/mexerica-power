@@ -4,7 +4,7 @@ import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
 import { scopeOf } from './profile.ts'
-import { withWorkspaceScope } from './workspace-read-scope.ts'
+import { scopeParts, withWorkspaceScope } from './workspace-read-scope.ts'
 
 import type { Identity } from './profile.ts'
 
@@ -68,13 +68,14 @@ export function workspaceLinks(appRoot: string, current: () => Identity | null) 
     const folder = randomUUID()
 
     pending.set(address, folder)
-    const link = await withWorkspaceScope(root, [], async ({ stat }) => ({
-      root,
-      folder,
-      version,
-      inode: stat.ino,
-      device: stat.dev,
-    }))
+    scopeParts(root, true)
+    const stat =
+      process.platform === 'darwin'
+        ? lstatSync(root, { bigint: true })
+        : await withWorkspaceScope(root, [], (node) => Promise.resolve(node.stat))
+
+    if (!stat.isDirectory() || stat.uid !== BigInt(process.getuid?.() ?? -1)) throw unavailable()
+    const link = { root, folder, version, inode: stat.ino, device: stat.dev }
 
     return {
       folder,

@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 
 import { readerPackage } from '../../../electron/main/mexerica/engine/reader-inventory.ts'
+import { helperNames, macPins } from '../../../electron/main/mexerica/engine/mac-workspace-pins.ts'
+import { macMutationWorker } from '../../../electron/main/mexerica/engine/mac-workspace-mutation.ts'
 import { verifySearchBinaries } from '../../../electron/main/mexerica/engine/search-binaries.ts'
 import { workspacePackage } from '../../../electron/main/mexerica/engine/workspace-package.ts'
 
@@ -53,15 +55,33 @@ export async function stageWorkspace(directory, platform, arch, inputs) {
   ])
 }
 
-export async function stageEditor(directory, platform, arch) {
-  if (platform !== 'linux' || !['x64', 'arm64'].includes(arch))
+export async function stageEditor(directory, platform, arch, inputs) {
+  if (!['darwin', 'linux'].includes(platform) || !['x64', 'arm64'].includes(arch))
     throw new Error('Unsupported editor target')
   const { prepareEditor } = await import('./edit-prepare.mjs')
   const { stageMutation } = await import('./mutation-package.mjs')
   const { editPackage } = await import('../../../electron/main/mexerica/engine/edit-inventory.ts')
 
   await prepareEditor(directory)
-  await stageMutation(directory)
+  if (platform === 'darwin') {
+    const local = path.join(path.dirname(inputs), 'mac-workspace')
+    const pins = macPins(JSON.parse(await readFile(path.join(local, 'pins.json'), 'utf8')))
+
+    for (const name of helperNames) {
+      const file = path.join(directory, name)
+
+      await writeDistribution(directory, [
+        [name, checked(await readFile(path.join(local, name)), pins[name])],
+      ])
+      await chmod(file, name === 'mac-command' ? 0o555 : 0o444)
+    }
+    const code = await readFile(new URL(macMutationWorker.file, import.meta.url))
+
+    await writeDistribution(directory, [
+      [macMutationWorker.file, checked(code, macMutationWorker.sha256)],
+    ])
+    await chmod(path.join(directory, macMutationWorker.file), 0o444)
+  } else await stageMutation(directory)
   for (const file of [editPackage.file, editPackage.notices])
     await chmod(path.join(directory, file), 0o444)
 }
@@ -79,7 +99,7 @@ export async function packageWorkspace(
 
   try {
     await stageWorkspace(temp, platform, Arch[arch], inputs)
-    if (editor) await stageEditor(temp, platform, Arch[arch])
+    if (editor) await stageEditor(temp, platform, Arch[arch], inputs)
     if (terminal) {
       if (!editor) throw new Error('Terminal requires the workspace editor')
       const { prepareTerminal } = await import('./terminal-prepare.mjs')

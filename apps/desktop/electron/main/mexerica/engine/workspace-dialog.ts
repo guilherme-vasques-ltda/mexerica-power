@@ -39,7 +39,7 @@ export function workspaceDialogs(
 ): { approve: EditHost['approve']; summarize: (summary: EditSummary) => Promise<boolean> } {
   const account = authSession.context()
   const valid = () =>
-    process.platform === 'linux' &&
+    (process.platform === 'linux' || process.platform === 'darwin') &&
     Boolean(owner) &&
     account.userId === owner &&
     !account.signal.aborted &&

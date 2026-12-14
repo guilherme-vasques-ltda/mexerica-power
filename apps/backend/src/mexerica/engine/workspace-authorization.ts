@@ -54,7 +54,14 @@ async function requireDesktop({ userId, teamId, runtimeId }: Binding) {
   ])
   const target = runtimes.find((candidate) => candidate.id === runtimeId)
 
-  if (device?.platform !== 'linux' || device.box || device.credentialHash || !target)
+  if (
+    !device ||
+    (device.platform !== 'linux' &&
+      !(device.platform === 'darwin' && config.agent.engineMacWorkspaceTest)) ||
+    device.box ||
+    device.credentialHash ||
+    !target
+  )
     throw unavailable()
   const { engine } = requireLiveTarget(target, userId)
 

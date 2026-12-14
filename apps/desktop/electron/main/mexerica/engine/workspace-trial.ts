@@ -1,11 +1,12 @@
 import path from 'node:path'
 
-import { workspaceDialogs } from './workspace-dialog.ts'
 import { terminalForTrial } from './workspace-command-dialog.ts'
-import { terminalTestBuild } from './workspace-test-build.ts'
+import { workspaceDialogs } from './workspace-dialog.ts'
 import { desktopEditor } from './workspace-edit-host.ts'
 import { isWorkspaceEditPathAllowed } from './workspace-edit-policy.ts'
+import { commandHistory } from './workspace-history.ts'
 import { workspaceLinks } from './workspace-links.ts'
+import { terminalTestBuild, workspaceTestBuild } from './workspace-test-build.ts'
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { Identity } from './profile.ts'
@@ -24,7 +25,7 @@ export function createWorkspaceTrial(
   const links = workspaceLinks(appRoot, current)
   const parents = new Map<string, BrowserWindow>()
   const housekeeping = workspaceUndoStore(appRoot, 'maintenance', 'all', 'all')
-  const prune = () => void housekeeping.prune().catch(() => undefined)
+  const prune = () => void housekeeping.prune().catch(() => {})
 
   prune()
   setInterval(prune, 3600000).unref()
@@ -64,6 +65,7 @@ export function createWorkspaceTrial(
           : null
       let requestId = ''
       const editor = desktopEditor({
+        driverActive: () => !workspaceTestBuild,
         appRoot,
         root,
         directory,
@@ -107,6 +109,18 @@ export function createWorkspaceTrial(
 
   return {
     resolve,
+    history(team: string, chat: string) {
+      const identity = current()
+
+      if (
+        !terminalTestBuild ||
+        !identity ||
+        ![team, chat].every((value) => typeof value === 'string' && /^[\w-]{1,200}$/u.test(value))
+      )
+        throw denied()
+
+      return commandHistory(appRoot, { owner: identity.owner, device: identity.device, team, chat })
+    },
     clear: links.clear,
     reset() {
       links.reset()
