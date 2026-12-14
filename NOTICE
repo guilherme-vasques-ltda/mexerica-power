@@ -1625,6 +1625,13 @@ Modified paths for starting the Vault again from Desktop and the CLI:
 - apps/desktop/electron/vault/vault.ts
 - apps/desktop/src/views/settings/VaultSection.tsx
 
+Modified paths for starting the Vault again from Android and iOS:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

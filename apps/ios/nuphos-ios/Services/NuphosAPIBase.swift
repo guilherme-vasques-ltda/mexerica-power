@@ -138,7 +138,10 @@ enum ServerErrorCopy {
         case "vault_session_required": key = "Sign in on this device to do this"
         // No "forbidden": its messages vary (not a member, required roles) and
         // the server already localizes both shapes; the server message wins.
-        default: return nil
+        default:
+            // Mexerica: starting the Vault again (MEP-731).
+            guard let restart = VaultRestartCopy.key(for: code) else { return nil }
+            key = restart
         }
 
         return localized(key)
