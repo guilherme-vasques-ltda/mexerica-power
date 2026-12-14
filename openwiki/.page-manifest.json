@@ -38,8 +38,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:30319d41931d9610bcdd70cf69f9facc6f7cd1f900b8e1dd643d2846f67cec94",
-      "gitHead": "399aef029ed74df79494d8e2cdb94106d994454f"
+      "pageVersion": "sha256:26426f073b171d2b1c6f334b4c72e16c359f46f8950b155e6dd4c0f42c663d8a",
+      "gitHead": "1aebea12617e32828dc946c5747a790c57a93916"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
@@ -47,7 +47,7 @@
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
-      "gitHead": "59e37338da1ef5462eb38a42c92ac548421ac124"
+      "gitHead": "5eafe45ecfba49947813ba8af9ec74182cc78368"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
@@ -70,8 +70,8 @@
       "gitHead": "4e289cb3ec1ad3dfd6360fb4138cc2f86c2e4a52"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:87068dcc5b3831218e832c3386425bb7db01a5d7c2a8dccb92c3f2fe37fea285",
-      "gitHead": "399aef029ed74df79494d8e2cdb94106d994454f"
+      "pageVersion": "sha256:73758a4f7d83e03a9ed1009c01ecc9689a3b661e222c3b819f4eda43dd086c1e",
+      "gitHead": "5eafe45ecfba49947813ba8af9ec74182cc78368"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
@@ -99,11 +99,11 @@
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:3e0ee1d7a1621586de3fa68f4f033c25f1079c4e263a891f50a39276ab212dd8",
-      "gitHead": "399aef029ed74df79494d8e2cdb94106d994454f"
+      "gitHead": "5eafe45ecfba49947813ba8af9ec74182cc78368"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:3ced7ca3022ca165f38129ed65050d350d8bedb787f4c3e3bbc98c2a988dc6d4",
-      "gitHead": "399aef029ed74df79494d8e2cdb94106d994454f"
+      "gitHead": "5eafe45ecfba49947813ba8af9ec74182cc78368"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:e5109ed20a3c87115264f4641ae2f6553ac37fe253d1112ea6b0060539dc42a8",

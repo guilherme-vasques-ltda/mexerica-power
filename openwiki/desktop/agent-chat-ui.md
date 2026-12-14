@@ -45,6 +45,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
     resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
+  - id: openwiki-source-92f58db82a5341b9a41b52aa
+    resource: repo://apps/desktop/src/mexerica/projects-area/useCaptainChat.ts
   - id: openwiki-source-d4274d7dc6ede9a83e047558
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
@@ -178,6 +180,12 @@ beside the project. Captains waiting for a reply appear first, with the
 pending question above plain-text messages. Each Captain keeps a separate
 draft. Review the recipient and text before sending; stopping a reply
 requires confirmation.
+
+Desktop shows when Capy data was last read if a refresh fails. The open
+chat checks for new messages every five seconds initially, doubling the
+delay up to a minute when nothing changes. Polling pauses while the window
+is hidden. The stop action is available while the Captain works on the
+latest message, even before the status catches up.
 
 ## Development plans in Bot chat
 

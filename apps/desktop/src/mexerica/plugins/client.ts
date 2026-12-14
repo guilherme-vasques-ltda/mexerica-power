@@ -44,7 +44,9 @@ export async function readExternalOverview(teamId: string, id: string): Promise<
     kind: 'projectOverview',
     id,
   })) as unknown
-  const overview = (value as { overview?: Record<string, unknown> } | null)?.overview
+  const reply = value as { overview?: Record<string, unknown>; readAt?: unknown; stale?: unknown }
+  const overview = reply?.overview
+  const readAt = typeof reply?.readAt === 'string' ? reply.readAt.slice(0, 40) : undefined
   const threads = Array.isArray(overview?.threads) ? overview.threads : []
 
   return {
@@ -55,6 +57,8 @@ export async function readExternalOverview(teamId: string, id: string): Promise<
     }),
     archived: typeof overview?.archived === 'number' ? overview.archived : 0,
     more: overview?.more === true,
+    ...(readAt ? { readAt } : {}),
+    ...(reply?.stale === true ? { stale: true } : {}),
   }
 }
 
