@@ -30,9 +30,15 @@ const LazyLoginView = lazy(() =>
 // The workspace (chat panels, markdown renderer, integration dialogs) is the
 // bulk of the entry's code but renders only after auth resolves; load it as
 // its own chunk so the first paint parses less. Splash covers the gap.
-const LazyWorkspace = lazy(() =>
-  import('./app/workspace/Workspace').then((m) => ({ default: m.Workspace })),
-)
+const loadWorkspace = () =>
+  import('./app/workspace/Workspace').then((m) => ({ default: m.Workspace }))
+const LazyWorkspace = lazy(loadWorkspace)
+
+// Already signed in: fetch the workspace while the session is read, not once
+// the first render asks for it. A failed load is shown when it renders.
+void startupAuth().then((auth) => {
+  if (auth.status === 'authenticated') loadWorkspace().catch(() => undefined)
+})
 
 function Splash() {
   return (
