@@ -46,27 +46,13 @@ const RISKY_PATTERNS: readonly RegExp[] = [
   /\be-?mail\b|\bpassword\b|\bsenha\b|\bsecret\b|\bapi[\s-]?key\b|\btoken\b|\bcredential/iu,
 ]
 
-function hasUnsafeDraftText(text: string): boolean {
+export function hasUnsafeDraftText(text: string): boolean {
   const normalized = text.normalize('NFKC')
 
   return (
     STRUCTURAL_PATTERNS.some((pattern) => pattern.test(normalized)) ||
     RISKY_PATTERNS.some((pattern) => pattern.test(normalized))
   )
-}
-
-/**
- * The agent's last message is the question an autonomous reply would answer: it passes the same
- * secret, structure and risk filters as the draft, so a planted "may I deploy?" is never answered.
- */
-export function autoQuestionRefusal(text: string): string | null {
-  const question = text.trim()
-
-  if (!question) return 'invalid_question'
-  if (redactSecretsSync(question) !== question) return 'secret_detected'
-  if (hasUnsafeDraftText(question)) return 'unsafe_agent_question'
-
-  return null
 }
 
 export type AutoEligibility = { ok: true; reply: string } | { ok: false; code: string }

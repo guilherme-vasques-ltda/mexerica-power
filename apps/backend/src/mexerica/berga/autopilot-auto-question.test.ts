@@ -1,11 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
-import {
-  autoQuestionRefusal,
-  fixedAutoReply,
-  issueAutoAuthorization,
-} from './autopilot-auto-policy'
+import { fixedAutoReply, issueAutoAuthorization } from './autopilot-auto-policy'
+import { autoQuestionRefusal } from './autopilot-auto-question'
 import { deliverAutopilotReply } from './autopilot-deliver'
 import { autopilotProposalId } from './autopilot-store'
 

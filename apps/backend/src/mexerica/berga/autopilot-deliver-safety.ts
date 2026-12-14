@@ -6,9 +6,9 @@ import { logError } from '@/lib/observability'
 
 import { privateAppTask } from '../internal-audience'
 
-import { autoQuestionRefusal, evaluateAutoEligibility } from './autopilot-auto-policy'
+import { evaluateAutoEligibility } from './autopilot-auto-policy'
+import { autoQuestionGuard } from './autopilot-auto-question'
 import { buildExcerpt } from './autopilot-excerpt'
-import { messageText } from './history-parts'
 import { isBaseEligible } from './autopilot-gate'
 import { readAutopilotSettingsDoc } from './autopilot-settings'
 import { inQuietHours } from './brief-policy'
@@ -19,8 +19,6 @@ import type { GateDeps } from './autopilot-gate'
 import type { AutopilotDeliveryMode, AutopilotProposalDoc } from './autopilot-store'
 import type { Scope } from './proposal-store'
 import type { AgentConversation } from '@/lib/agent/db'
-import type { AgentMessage } from '@/lib/agent/db/shared'
-import type { UIMessage } from 'ai'
 
 export const MAX_REPLY_CHARS = 500
 
@@ -200,26 +198,6 @@ export function conversationRefusal(
     return staleRefusal()
 }
 
-/** In `auto` mode, refuses when the agent's last message asks for something risky. */
-function riskyQuestionRefusal(messages: AgentMessage[]): SafetyRefusal | undefined {
-  const last = messages.at(-1)
-  const question =
-    last?.role === 'assistant'
-      ? messageText({ id: last.messageId, role: last.role, parts: last.parts } as UIMessage)
-      : ''
-
-  if (!autoQuestionRefusal(question)) return
-  return makeRefusal(
-    'refused_policy',
-    false,
-    new AppError(
-      403,
-      'berga_autopilot_auto_unauthorized',
-      'The task is waiting on a request that needs the person.',
-    ),
-  )
-}
-
 /** Verifies the target task is still private, non-Full-Access, idle, unqueued and unchanged. */
 export async function inspectDeliverySafety(
   scope: Scope,
@@ -256,11 +234,8 @@ export async function inspectDeliverySafety(
 
   if (parsed?.lastHumanMessageId !== proposal.lastHumanMessageId)
     return staleRefusal('This task has newer activity.')
-  const risky = mode === 'auto' ? riskyQuestionRefusal(messages) : undefined
 
-  if (risky) return risky
-
-  return { ok: true, links }
+  return autoQuestionGuard(messages, mode) ?? { ok: true, links }
 }
 
 const policyError = (status: 403 | 409, code: string, message: string) =>
