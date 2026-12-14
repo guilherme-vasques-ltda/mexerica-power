@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:24b1cf8b89ab89279e96d3ca962fb9b73d1c32aea4472ab6c41ed2af9f2a99d3",
+  "pageVersion": "sha256:01b53d302413627a596456732754d3804d1fa19b29e69593c03743c36595f478",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
+          "version": "repo-file-v1:sha256:19453aac0a9975e3184d3a3e56fe5ee3d973b635c8d1e6daf91b9d16eac4a094"
         }
       ]
     },
@@ -231,26 +231,22 @@
       ]
     },
     {
-      "id": "claim_eccf843795c94824977ce763b85e7b08",
-      "statement": "The attachment and offline-draft bridge is also restricted to the app main frame. File progress events carry no presigned destination. Local draft commands are bound to the signed-in hub and account, and refuse persistence when operating-system encryption is unavailable.",
+      "id": "claim_c371813a3ba9adeb739a87776a653c5a",
+      "statement": "Desktop handles approval proof in the main process and reports the removal outcome without assuming older servers ended a session.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/preload.ts",
-          "version": "repo-file-v1:sha256:b4ec01adb2feedea786725d1be1550c62de54162f7939be833f49d93bc68b1b1"
+          "resource": "repo://apps/desktop/electron/mexerica/vault-approval.ts",
+          "version": "repo-file-v1:sha256:42b536bea52949d69033effc61947bb3e7262c9fa0079ce9120466c9a9d239ca"
         },
         {
-          "resource": "repo://apps/desktop/electron/mexerica/draft-preload.ts",
-          "version": "repo-file-v1:sha256:162239c99de0d38c0b7e12e15c930e3552502ab0acbf61d42468fd59db4a0cda"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
+          "resource": "repo://apps/desktop/src/mexerica/vaultRemoval.test.ts",
+          "version": "repo-file-v1:sha256:76c7117fbd5ce13c90d43c032e4986487a55d2bd602b6ba8356d087cbeaf6c00"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T21:10:20.084Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }

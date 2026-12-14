@@ -60,17 +60,21 @@ const field = (value: string | Buffer) => {
   return Buffer.concat([length, bytes])
 }
 
-/** The answer a device that holds the key computes: HMAC over the call, keyed by X25519 ECDH. */
+/**
+ * The answer a device that holds the key computes: HMAC over the call, keyed by X25519 ECDH. The
+ * challenge id stands for the session: the challenge is kept for the one session that asked, and
+ * an app knows the id it was given but not its session's.
+ */
 export function proofAnswer(
   shared: Buffer,
-  at: { userId: string; sessionId: string; deviceId: string; nonce: Buffer },
+  at: { userId: string; challengeId: string; deviceId: string; nonce: Buffer },
 ) {
   return createHmac('sha256', shared)
     .update(
       Buffer.concat([
         field(PROOF_LABEL),
         field(at.userId),
-        field(at.sessionId),
+        field(at.challengeId),
         field(at.deviceId),
         field(at.nonce),
       ]),
@@ -109,12 +113,13 @@ export async function challengeDevice(
     }),
   })
   const now = new Date()
+  const challengeId = randomUUID()
   const doc: ProofDoc = {
-    _id: randomUUID(),
+    _id: challengeId,
     userId,
     sessionId,
     deviceId,
-    expected: sha256(proofAnswer(shared, { userId, sessionId, deviceId, nonce })),
+    expected: sha256(proofAnswer(shared, { userId, challengeId, deviceId, nonce })),
     createdAt: now,
     expiresAt: new Date(now.getTime() + PROOF_TTL_MS),
     purgeAt: new Date(now.getTime() + PROOF_WINDOW_MS),

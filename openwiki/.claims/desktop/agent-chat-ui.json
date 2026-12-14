@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f103095cb073ad8619730e83c9f859aef5a056805c1b7a3e19a62a3dfc992c00",
+  "pageVersion": "sha256:2181ac08f24c55f5edeaaf35bef79228abc47b403992d041ad917d867116586c",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
       "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/electron/main/channels-agent.ts",
-          "version": "repo-file-v1:sha256:fe7533cff3824e3e05970e0c1d71e8c91f94c9c52fddc8bfc1d9a2cf368935f8"
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L17-L57",
+          "version": "repo-lines-v1:sha256:071108c53c17d58f5874d7b9ca29008cce18cfc38e7697fdfbd2800aa5b4ff69:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
         }
       ]
     },
@@ -203,40 +203,10 @@
           "version": "repo-file-v1:sha256:e6429a21fa5815027acc7f8062d3d0debe7f53fd6e4188b02b9847fe02e0746a"
         }
       ]
-    },
-    {
-      "id": "claim_81e3e903c0fb41d9b4e4d703aae265dc",
-      "statement": "In an existing conversation, a per-file upload streams progress and shows a distinct confirmation phase. Cancelling or retrying one file does not transfer an already confirmed, unexpired sibling again. The local offline queue is separate from the server queue, stores text drafts with operating-system encryption, and scopes them to the hub, signed-in account, team and conversation on the device. Delivery starts with the saved message id. If the receipt is uncertain, the app checks server history and the server queue instead of sending a fresh copy.",
-      "evidence": [
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts",
-          "version": "repo-file-v1:sha256:e4e746e2c4d8b776fd3e81b3f723d74cd05b17d7020852166869126892399087"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/fileTransfer/upload-progress.ts",
-          "version": "repo-file-v1:sha256:f3bfbdf8fa010a1fbd8d8e5717e2a56f0a9a4eba041f08da9857c41c7d5d61dc"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts",
-          "version": "repo-file-v1:sha256:eea592449988a1c38cbaa9652ce6b54f4c09d1de4b8a3a64517965c268f98d6e"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/mexerica/offline-outbox.ts",
-          "version": "repo-file-v1:sha256:41864fe1aa1a9f29c9e1a791986ba958829ca4449f75439f3eadebff84ce9b69"
-        },
-        {
-          "resource": "repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts",
-          "version": "repo-file-v1:sha256:682f0d2bfcdca4f7c5ce27aa7fc307531f6f0c786e9b18c473664bd4d9245efc"
-        },
-        {
-          "resource": "repo://apps/desktop/electron/agent/chat.ts",
-          "version": "repo-file-v1:sha256:291db7da28656b6b18d7398a52b9e83299631206d0328686ebc9111e9fcf3c3c"
-        }
-      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T21:09:50.080Z"
+    "at": "2026-12-01T18:49:58.420Z"
   }
 }

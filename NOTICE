@@ -1597,6 +1597,12 @@ Modified paths for Desktop attachment controls and the local outbox:
 - apps/desktop/src/components/agent/panel/useTurnDispatch.ts
 - apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
 
+Modified paths for proving a Vault device and saying which session a removal ended:
+
+- apps/desktop/electron/main/channels-vault.ts
+- apps/desktop/electron/preload-parts/api-vault.ts
+- apps/desktop/src/api/window-vault.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

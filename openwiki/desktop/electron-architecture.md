@@ -5,7 +5,7 @@ description: How Mexerica Desktop is built — Vite builds the React renderer an
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T21:10:20.084Z
+    at: 2026-12-01T18:49:58.420Z
 sources:
   - id: openwiki-source-0b9e87afc071b4c108653e48
     resource: repo://apps/desktop/electron/analytics.ts
@@ -23,6 +23,8 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
+  - id: openwiki-source-8e6c9cd73d23d17143533c2c
+    resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
     resource: repo://apps/desktop/electron/mexerica/vault-entries/channels.test.ts
   - id: openwiki-source-3b23e0eaaa571234b8e712cb
@@ -55,6 +57,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-3350d0470a129247b686a2a8
+    resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
   - id: openwiki-source-b8e95c100d4d13ef58f16370
     resource: repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx
   - id: openwiki-source-6b9c49130acd8879080804e1
@@ -65,10 +69,6 @@ sources:
     resource: repo://apps/desktop/src/views/settings/PrivacySection.tsx
   - id: openwiki-source-540f89b2e13706ed5c4d9ed4
     resource: repo://apps/desktop/vite.config.ts
-  - id: openwiki-source-4c075fd245188de1aeedc883
-    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -124,11 +124,6 @@ flowchart LR
 - **Renderer** (`src/`): React views and components; it never touches Node or
   the network directly for backend data. Its conventions (Base UI, toasts,
   TanStack Query, i18n) are covered in [agent chat UI](agent-chat-ui.md).
-The attachment and offline-draft bridge is also restricted to the app main frame.
-File progress events carry no presigned destination. Local draft commands are bound
-to the signed-in hub and account, and refuse persistence when operating-system
-encryption is unavailable.
-
 - **Browser preload** (`electron/browser-preload.ts`): a separate preload for
   the built-in browser's web contents.
 
@@ -199,6 +194,12 @@ account switch or cancellation invalidates the pending result. A failed
 request does not fall back to another connection.
 
 ## Typed Vault entries
+
+For [device approval](../backend/data-model-and-persistence.md#device-confirmation),
+the main process handles the one-time proof and retries the operation.
+Settings distinguishes removing this computer from ending another device's
+session. Older servers can omit `sessionEnded`; absence is not confirmation
+that a session ended.
 
 Settings → Vault shows typed entries when the server advertises
 [version 2](../backend/data-model-and-persistence.md#typed-entries). Search or

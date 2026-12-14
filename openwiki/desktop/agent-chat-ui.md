@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T21:09:50.080Z
+    at: 2026-12-01T18:49:58.420Z
 sources:
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
@@ -57,18 +57,6 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
-  - id: openwiki-source-7b287d1be44b132aa42c4b1d
-    resource: repo://apps/desktop/src/components/agent/panel/attachmentBatch.ts
-  - id: openwiki-source-18b01fa2b9eddf1d6ca6b164
-    resource: repo://apps/desktop/electron/fileTransfer/upload-progress.ts
-  - id: openwiki-source-83f837cd4d5c72d87bca21e9
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
-  - id: openwiki-source-48ef052efdd9ed0de5b61772
-    resource: repo://apps/desktop/electron/mexerica/offline-outbox.ts
-  - id: openwiki-source-8bde6d9a51c7c757f584b6ce
-    resource: repo://apps/desktop/src/components/agent/panel/dispatchTurn.ts
-  - id: openwiki-source-de5aa7c01a99e6d09156d218
-    resource: repo://apps/desktop/electron/agent/chat.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -168,16 +156,6 @@ per account (`workspacePersistence.ts`).
 - **i18n** (`src/i18n/`): English plus Traditional and Simplified Chinese,
   Japanese, Korean, Thai, Indonesian, Spanish, Brazilian Portuguese and French. The mobile apps reuse these
   translations.
-
-### Desktop uploads and offline messages
-
-In an existing conversation, a per-file upload streams progress and shows a distinct
-confirmation phase. Cancelling or retrying one file does not transfer an already
-confirmed, unexpired sibling again. The local offline queue is separate from the
-server queue, stores text drafts with operating-system encryption, and scopes them
-to the hub, signed-in account, team and conversation on the device. Delivery starts
-with the saved message id. If the receipt is uncertain, the app checks server
-history and the server queue instead of sending a fresh copy.
 
 ## Live cards in channel posts
 
