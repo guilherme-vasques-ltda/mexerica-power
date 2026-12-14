@@ -62,6 +62,13 @@ export function checkTurn(ctx: PreviewToolContext, grant: ChatGrant): ToolHandle
 
       if (
         !workspaceBot(bot, binding) ||
+        (offer.version <= 3 &&
+          (bot.public ||
+            bot.parentSessionId ||
+            bot.external ||
+            bot.generalAccess !== 'none' ||
+            bot.participantIds?.length ||
+            active.ownerRequestId !== ctx.ownerRequestId)) ||
         active.activeTurnOrigin !== 'user' ||
         active.activeScheduledTriggerId ||
         !active.ownerRequestId ||
