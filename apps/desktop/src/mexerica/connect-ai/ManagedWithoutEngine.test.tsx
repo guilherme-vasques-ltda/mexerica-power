@@ -43,7 +43,6 @@ Object.assign(dom, {
     },
   },
 })
-mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => ({ deviceId: 'own' }) }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => local }))
@@ -100,8 +99,13 @@ test('a clean computer without OpenCode never says Mexerica AI is ready, and say
   assert.ok(card()?.textContent.includes('Needs OpenCode on this computer'))
   await click(card())
   assert.ok(
-    body.textContent.includes('Mexerica AI runs through OpenCode, which is not on this computer.'),
+    body.textContent.includes(
+      'Mexerica AI runs through OpenCode, a third-party tool that is not on this computer.',
+    ),
   )
+  assert.ok(body.textContent.includes('package opencode-ai'))
+  assert.ok(body.textContent.includes('Nothing is installed until you press it.'))
+  assert.ok(!body.textContent.includes('Mexerica Engine'), body.textContent)
   assert.equal(installs.length, 0)
 })
 
@@ -126,4 +130,13 @@ test('while the computer still checks, the card does not flash a blocker', async
   local = computer(undefined)
   await show()
   assert.ok(card()?.textContent.includes('Ready with your account'))
+})
+
+test('OpenCode installed but not signed in is not missing: no blocker, no install offered', async () => {
+  local = computer({ installed: true, loggedIn: false })
+  await show()
+  assert.ok(card()?.textContent.includes('Ready with your account'))
+  await click(card())
+  assert.equal(button('Install OpenCode'), undefined)
+  assert.equal(installs.length, 0)
 })

@@ -24,7 +24,7 @@ import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
 import { LegacyStatus } from './LegacyStatus'
-import { managedNeedsOpenCode } from './managedReadiness'
+import { managedNeedsOpenCode, OPENCODE, OPENCODE_PACKAGE } from './managedReadiness'
 import { useLegacyAiOffer, useMexericaAiModels } from './mexerica-ai-offer'
 import { useConnectAiLinks } from './state'
 import { hostOf, useConnectionChecks } from './verifyKey'
@@ -143,12 +143,15 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
         {selected === 'mexerica' && needsOpenCode && (
           <div className="space-y-2" role="status">
             <p className="text-xs leading-5 text-secondary">
-              {t('Mexerica AI runs through OpenCode, which is not on this computer.')}
+              {t(
+                'Mexerica AI runs through {name}, a third-party tool that is not on this computer. The button below installs it from npm (package {package}). Nothing is installed until you press it.',
+                { name: OPENCODE, package: OPENCODE_PACKAGE },
+              )}
             </p>
             <p className="text-xs leading-5 text-secondary">
-              {t('Install OpenCode here, or pick your Claude or ChatGPT subscription above.')}
+              {t('Or pick your Claude or ChatGPT subscription above.')}
             </p>
-            <InstallButton provider="opencode" />
+            <InstallButton provider="opencode" label={OPENCODE} />
           </div>
         )}
         {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (

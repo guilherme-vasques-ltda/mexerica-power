@@ -6,9 +6,9 @@ import { brandText } from '../brand.ts'
 
 const KEYS = [
   'Restart Nuphos, then check again.',
-  'Needs OpenCode on this computer',
-  'Mexerica AI runs through OpenCode, which is not on this computer.',
-  'Install OpenCode here, or pick your Claude or ChatGPT subscription above.',
+  'Needs {name} on this computer',
+  'Mexerica AI runs through {name}, a third-party tool that is not on this computer. The button below installs it from npm (package {package}). Nothing is installed until you press it.',
+  'Or pick your Claude or ChatGPT subscription above.',
   'Your Bot needs an AI to think with before it can be created.',
 ]
 const LOCALES = Object.entries(loadAllLocalesForTest())
@@ -26,13 +26,8 @@ test('the install and blocker texts reach the screen as Mexerica in English and 
   )
 })
 
-test('without the Engine the OpenCode word is shown as the product Engine, with it as OpenCode', () => {
-  assert.equal(
-    brandText('Needs OpenCode on this computer', false),
-    'Needs Mexerica Engine on this computer',
-  )
-  assert.equal(
-    brandText('Needs OpenCode on this computer', true),
-    'Needs OpenCode on this computer',
-  )
+test('the third-party name and package are passed as values, so the disabled build never renames them', () => {
+  for (const key of KEYS) assert.ok(!key.includes('OpenCode'), key)
+  assert.ok(KEYS.some((key) => key.includes('{name}') && key.includes('{package}')))
+  assert.equal(brandText('Needs {name} on this computer', false), 'Needs {name} on this computer')
 })

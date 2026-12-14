@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { t } from '../../i18n'
 
 import { cardName } from './cardName'
+import { OPENCODE } from './managedReadiness'
 import { ProviderLogo } from './logos/ProviderLogo'
 
 import type { CardId } from './connectAiDraft'
@@ -28,7 +29,9 @@ export function CardGrid({
 }) {
   const cardState = (id: CardId) => {
     if (id === 'mexerica')
-      return needsOpenCode ? t('Needs OpenCode on this computer') : t('Ready with your account')
+      return needsOpenCode
+        ? t('Needs {name} on this computer', { name: OPENCODE })
+        : t('Ready with your account')
     if (connected.includes(id)) return t('Key set')
 
     return t('Needs a key')
