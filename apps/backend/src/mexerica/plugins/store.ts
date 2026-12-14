@@ -165,6 +165,16 @@ export const mongoStore = {
 
     if (!result.matchedCount) throw missing()
   },
+  async linkProject(scope: Scope, id: string, projectId: string | null) {
+    const result = await pluginConnections().updateOne(
+      audience(scope, id),
+      projectId
+        ? { $set: { 'connection.mexericaProjectId': projectId } }
+        : { $unset: { 'connection.mexericaProjectId': '' } },
+    )
+
+    if (!result.matchedCount) throw missing()
+  },
   /** The turn, and the conversations it ran in until the owner writes again. */
   async markRead(scope: Scope, turnKey: string, sessions: string[] = []) {
     await indexes()

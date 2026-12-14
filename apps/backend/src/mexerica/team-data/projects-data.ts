@@ -6,6 +6,8 @@ import { sameTeam } from './sign-in-erasure'
 import type { TeamDataEntry } from './registry'
 
 const noteKeys = () => db().collection('mexerica_project_note_keys')
+const groups = () => db().collection('mexerica_project_groups')
+const placements = () => db().collection('mexerica_project_placements')
 const projects = () => db().collection<{ memberIds: string[] }>('mexerica_projects')
 
 export const PROJECTS_TEAM_DATA: TeamDataEntry = {
@@ -31,3 +33,23 @@ export const PROJECT_NOTE_KEYS_TEAM_DATA: TeamDataEntry = {
   eraseTeam: (teamId) => noteKeys().deleteMany({ teamId: sameTeam(teamId) }),
   eraseAccount: (userId) => noteKeys().deleteMany({ userId }),
 }
+
+/** Each person's own groups inside projects, and where they filed each task (MEP-620). */
+export const PROJECT_AREA_TEAM_DATA: TeamDataEntry[] = [
+  {
+    collection: 'mexerica_project_groups',
+    holds: "The names and order of each person's own groups inside a project",
+    exported: false,
+    why: 'A personal layout of projects that do not migrate yet',
+    eraseTeam: (teamId) => groups().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => groups().deleteMany({ userId }),
+  },
+  {
+    collection: 'mexerica_project_placements',
+    holds: "Which of a person's groups each task or Capy conversation of a project sits in",
+    exported: false,
+    why: 'A personal layout of projects that do not migrate yet',
+    eraseTeam: (teamId) => placements().deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => placements().deleteMany({ userId }),
+  },
+]
