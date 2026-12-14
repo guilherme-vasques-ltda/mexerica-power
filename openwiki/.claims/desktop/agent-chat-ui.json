@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f5392862aeb9bc4caad5c01d2a35ea23b8ca5656a32663429d2bdea65908087e",
+  "pageVersion": "sha256:fbeaacb24f2cbec55e8c7d372e22e0b36cc3fd91e2342d675e91c7d9d515bd64",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -233,6 +233,24 @@
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts",
           "version": "repo-file-v1:sha256:9eae80b5200a3f816666406f9df262337bb0cf6a476bf172544e945e28d5e2d8"
+        }
+      ]
+    },
+    {
+      "id": "claim_81c04045a5527817c63249ce9c084073",
+      "statement": "The third and sixth matching calls trigger warnings without cancelling a turn. Desktop tracks quiet time and repeat notices by stream.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
+          "version": "repo-file-v1:sha256:2c2690b2625eaa5098c47130b77c723c44790bffd906bee79d3a9b40dd33dfed"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
+          "version": "repo-file-v1:sha256:23842ca609bfe26a569fb906b96f4f4a331a22704d93c2c37135acaa9c1d24ca"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
+          "version": "repo-file-v1:sha256:e1b7d7e54e2d0a9959dd932aa181c116716101d348c2395096c93bccbf1d4455"
         }
       ]
     }

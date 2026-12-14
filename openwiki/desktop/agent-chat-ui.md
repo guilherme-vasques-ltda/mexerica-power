@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
+  - id: openwiki-source-ac132517b8e3af2ca7208a2e
+    resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
@@ -67,6 +69,10 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
   - id: openwiki-source-4395f0e7b0fd1805254f3bfd
     resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
+  - id: openwiki-source-aad2dce1948e5a576278302b
+    resource: repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx
+  - id: openwiki-source-e16df3f78dc7a36d41a6aa0a
+    resource: repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -118,6 +124,14 @@ sequenceDiagram
 
 Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
 swallowed by the IPC hop can be told apart from a backend failure.
+
+### Repeated and quiet tool calls
+
+Desktop shows a notice next to **Stop** when a tool repeats the same
+arguments three or six times in one turn. The notice does not stop the
+turn. A separate quiet indicator shows how long a running tool has gone
+without progress. These states belong to the current stream. See the
+[runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI
 
