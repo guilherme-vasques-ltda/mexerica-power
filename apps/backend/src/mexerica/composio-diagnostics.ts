@@ -77,6 +77,17 @@ export function diagnosedCatalogError(
   )
 }
 
+export function catalogOutcomeUnknown(cause: unknown) {
+  const upstreamStatus = upstreamStatusOf(cause)
+
+  return new AppError(
+    502,
+    'composio_outcome_unknown',
+    'The action may have run; check before running it again',
+    upstreamStatus === undefined ? undefined : { upstreamStatus },
+  )
+}
+
 const probeRequest: Request = (method, path, body) => composioRequest(method, path, body, 5000)
 
 export async function probeCatalogAccount(

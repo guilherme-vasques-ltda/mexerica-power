@@ -1,0 +1,21 @@
+import { ipcRenderer } from 'electron'
+
+import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
+
+export const catalogPreloadApi = {
+  mexericaProbeConnector: (args: ConnectorProbe) =>
+    ipcRenderer.invoke('mexerica:probeConnector', args),
+  atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
+  atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
+    ipcRenderer.invoke('atlas:catalogServices', query),
+  atlasCatalogConnections: (teamId: string) =>
+    ipcRenderer.invoke('atlas:catalogConnections', teamId),
+  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
+    ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+  atlasConnectCatalogInWindow: (teamId: string, toolkit: string, reconnect?: string) =>
+    ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit, reconnect),
+  atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
+    ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+  atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
+    ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
+}

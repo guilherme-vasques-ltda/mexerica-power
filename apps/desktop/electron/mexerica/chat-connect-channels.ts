@@ -11,7 +11,7 @@ import { teamConnectionChannels } from './composio-team'
 import { answerChatConnect } from './connection-policies'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
-import type { ConnectorProbe } from '../../src/mexerica/window-api'
+import type { ConnectorProbe } from '../../src/mexerica/composio/window-bridge'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /**

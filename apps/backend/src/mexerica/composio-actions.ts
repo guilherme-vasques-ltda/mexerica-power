@@ -1,11 +1,11 @@
 import { config } from '@/config'
 import { composioRequest } from '@/lib/composio'
-import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { actionLog, actionRate, logReady } from './composio-action-log'
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { PERSONAL_ROWS, composioConnections, ownedComposioConnection } from './composio-connections'
-import { diagnosedCatalogError } from './composio-diagnostics'
+import { catalogOutcomeUnknown, diagnosedCatalogError } from './composio-diagnostics'
 import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
 import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
 import { assertCurrentConnection } from './composio-google-migrated'
@@ -27,9 +27,9 @@ import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './conne
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
 import type { ComposioConnection, Request } from './composio-connections'
-import type { ClassifiedAction, ConnectionEffect } from './connection-policy'
+import type { ClassifiedAction } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
-import type { ObjectId } from 'mongodb'
+import type { ActionLog } from './composio-action-log'
 
 export {
   actionSlug,
@@ -41,37 +41,6 @@ export {
 export type { CatalogBot } from './composio-action-parts'
 
 export const RATE_LIMIT_PER_MINUTE = 60
-
-type ActionLog = {
-  teamId: string
-  connectionId: ObjectId
-  ownerUserId: string
-  botId: string
-  toolkit: string
-  action: string
-  effects: ConnectionEffect[] | null
-  /** started: the call may have run, its outcome is unknown. */
-  outcome: 'started' | 'denied' | 'succeeded' | 'failed'
-  at: Date
-}
-
-const actionLog = () => db().collection<ActionLog>('mexerica_composio_action_log')
-const actionRate = () =>
-  db().collection<{ _id: string; count: number; expiresAt: Date }>('mexerica_composio_action_rate')
-let logIndexes: Promise<unknown> | undefined
-
-function logReady() {
-  logIndexes ??= Promise.all([
-    actionLog().createIndex({ teamId: 1, connectionId: 1, at: -1 }),
-    actionRate().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    actionLog().createIndex({ at: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 }),
-  ]).catch((error: unknown) => {
-    logIndexes = undefined
-    throw error
-  })
-
-  return logIndexes
-}
 
 export function createCatalogActions(
   deps: {
@@ -282,22 +251,19 @@ export function createCatalogActions(
                 ...(action.version ? { version: action.version } : {}),
               },
             )
-          const raw: { successful?: boolean; data?: unknown; error?: unknown } = restricted
-            ? await executeProjectAction(request, connection, restricted)
-            : connection.genericKey
-              ? await call().catch((error: unknown) => {
-                  throw redactPersonalKeyError(error)
-                })
-              : await call()
+          const raw = await (
+            restricted ? executeProjectAction(request, connection, restricted) : call()
+          ).catch((error: unknown) => {
+            if (!classified.effects?.every((effect) => effect === 'read'))
+              throw catalogOutcomeUnknown(error)
+            if (connection.genericKey) throw redactPersonalKeyError(error)
+            throw error
+          })
           const result = connection.genericKey ? redactGenericKeyResult(raw) : raw
 
           // A cut or malformed answer does not say whether the action ran.
           if (typeof result.successful !== 'boolean') {
-            throw new AppError(
-              502,
-              'composio_outcome_unknown',
-              'The action may have run; check before running it again',
-            )
+            throw catalogOutcomeUnknown(null)
           }
           outcome = result.successful ? 'succeeded' : 'failed'
 

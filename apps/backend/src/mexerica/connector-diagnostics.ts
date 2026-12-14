@@ -11,6 +11,7 @@ const categories = [
   'policy_refusal',
   'outcome_unknown',
 ] as const
+
 type Category = (typeof categories)[number]
 type Copy = Record<
   SupportedLanguage,

@@ -162,7 +162,7 @@ async function verify(
 
   const onAbort = { reject: () => {} }
   const expired = new Promise<never>((_, reject) => {
-    onAbort.reject = () => reject(deadline.reason)
+    onAbort.reject = () => reject(new Error('Connector retest timed out'))
     deadline.addEventListener('abort', onAbort.reject, { once: true })
   })
 
