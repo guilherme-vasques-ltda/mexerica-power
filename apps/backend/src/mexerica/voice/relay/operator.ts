@@ -1,7 +1,7 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
 import { saidNo, saidYes } from './consent'
-import { afterGoodbye } from './ending'
+import { afterGoodbye, whileWorking } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
 import { APP_ONLY_WHAT, SAID, UPDATE_PREFIX, botStatus, plainTitle } from './words'
@@ -185,7 +185,7 @@ export class LiveOperator {
       const sent = await chat.send(proposal.text)
 
       this.say(sent ? (sent.done ? SAID.sent : SAID.queued) : SAID.notSent, 'commentary', task)
-      if (sent?.done) void this.botAnswered(sent.done).catch(() => undefined)
+      if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])
 
@@ -281,12 +281,20 @@ export class LiveOperator {
     if (eventId) this.ledger.announce(id, eventId, plainTitle(facts.title))
   }
 
-  /** The Bot's answer in the run this call's message started, once that run is over. */
-  private async botAnswered(done: Promise<string | null>) {
+  /** The Bot's answer in the run this call's message started, told under its request; no text is told too. */
+  private async botAnswered(done: Promise<string | null>, task: string | null) {
     this.working++
-    const runId = await done.finally(() => this.working--)
+    const working = () => (this.card ? undefined : this.say(SAID.working, 'commentary', task))
+    const quiet = whileWorking(this.clock, working)
+    const runId = await done.finally(() => {
+      this.working--
+      quiet()
+    })
+
     const answer = this.done || !runId ? null : await this.options.chat.reply(runId)
 
-    if (answer) this.sayData(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), null)
+    if (this.done) return
+    if (answer) this.sayData(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), task)
+    else this.say(SAID.noAnswer, 'commentary', task)
   }
 }

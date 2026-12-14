@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { cardSignature } from './approval-policy'
 import { guarded } from './chat'
+import { WORKING_FIRST_MS, WORKING_REPEAT_MS } from './ending'
 import { LiveOperator, MAX_REFUSALS } from './operator'
 import { APP_ONLY_WHAT, UPDATE_PREFIX } from './words'
 
@@ -691,7 +692,87 @@ describe('the operator and the Bot', () => {
 
     expect(update.startsWith(UPDATE_PREFIX)).toBe(true)
     expect(update).toContain('All 12 tests pass.')
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
     expect(JSON.stringify(h.told)).not.toContain('ANOTHER TURN')
+  })
+
+  test('a turn that takes long is told as still working, by a fixed note, until its answer', async () => {
+    const h = await proposed()
+    const notes = () => h.told.filter((note) => note.text.includes('still working'))
+
+    await h.advance(WORKING_FIRST_MS - 3_000)
+    expect(notes()).toHaveLength(0)
+    await h.advance(3_000)
+    expect(notes()).toHaveLength(1)
+    expect(notes()[0]).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    await h.advance(WORKING_REPEAT_MS)
+    expect(notes()).toHaveLength(2)
+    h.state.replies = { 'run-1': 'Done.' }
+    await h.turnOver()
+    await h.advance(WORKING_REPEAT_MS * 2)
+    expect(notes()).toHaveLength(2)
+    expect(h.sent).toEqual(['run the tests'])
+  })
+
+  test('while a card waits, the card is what the person hears, not that the Bot still works', async () => {
+    const h = await proposed()
+
+    h.state.cards = [READ]
+    await h.advance(WORKING_FIRST_MS + WORKING_REPEAT_MS)
+    expect(h.told.some((note) => note.text.includes('Approval card card-1'))).toBe(true)
+    expect(h.told.some((note) => note.text.includes('still working'))).toBe(false)
+  })
+
+  test('a call that ended while the Bot worked hears nothing more, and the Bot is not asked again', async () => {
+    const h = await proposed()
+
+    h.state.replies = { 'run-1': 'ANSWER AFTER THE CALL' }
+    h.operator.close()
+    const before = h.told.length
+
+    await h.advance(WORKING_FIRST_MS + WORKING_REPEAT_MS)
+    await h.turnOver()
+    expect(h.told).toHaveLength(before)
+    expect(h.replyReads).toEqual([])
+    expect(h.sent).toEqual(['run the tests'])
+  })
+
+  test('the same words transcribed again, or a second delegation for them, never send twice', async () => {
+    const h = await proposed()
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    h.operator.upstream({ type: 'delegation', id: 'del-2', client: true }, h.seq())
+    await h.advance(4_000)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(h.asks).toHaveLength(1)
+  })
+
+  test('words interrupted before they settled are no request: nothing is routed or sent', async () => {
+    const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'delete it' } })
+
+    h.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, h.seq())
+    h.operator.upstream(
+      { type: 'transcript', speaker: 'person', text: 'apaga', ...h.speak(300) },
+      h.seq(),
+    )
+    h.operator.ledger.reset()
+    await h.advance(4_000)
+    expect(h.asks).toEqual([])
+    expect(h.sent).toEqual([])
+  })
+
+  test('a new call knows nothing of the last one: its first words alone are routed', async () => {
+    const first = await proposed()
+
+    first.operator.close()
+    const second = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'list files' } })
+
+    second.operator.upstream({ type: 'delegation', id: 'del-1', client: true }, second.seq())
+    await second.advance(4_000)
+    expect(second.sent).toEqual([])
+    await second.say('lista os arquivos')
+    expect(second.sent).toEqual(['list files'])
+    expect(JSON.stringify(second.asks)).not.toContain('roda os testes')
   })
 
   test("another turn's answer in the same conversation never reaches the voice model", async () => {
@@ -713,7 +794,7 @@ describe('the operator and the Bot', () => {
     expect(h.told).toHaveLength(before)
   })
 
-  test('a send whose turn started no run reads no answer at all', async () => {
+  test('a send whose turn started no run reads no answer at all, and says so by a fixed note', async () => {
     const h = await proposed()
 
     h.state.replies = { 'msg-1': 'AN ANSWER FOUND BY POSITION' }
@@ -721,7 +802,18 @@ describe('the operator and the Bot', () => {
 
     await h.turnOver(null)
     expect(h.replyReads).toEqual([])
-    expect(h.told).toHaveLength(before)
+    expect(h.told).toHaveLength(before + 1)
+    expect(h.told.at(-1)?.text).toContain('without an answer to say')
+    expect(JSON.stringify(h.told)).not.toContain('BY POSITION')
+  })
+
+  test('a run that stored no text is told as finished, never left in silence', async () => {
+    const h = await proposed()
+
+    await h.turnOver('run-1')
+    expect(h.replyReads).toEqual(['run-1'])
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toContain('without an answer to say')
   })
 
   test('access lost before the Bot answered: the answer never reaches the voice model and the call ends', async () => {
