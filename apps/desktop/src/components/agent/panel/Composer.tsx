@@ -291,7 +291,7 @@ export function Composer({
             />
           </div>
         </div>
-        {modelSession && !readOnly && <ComposerContext {...{ runtimeState, modelControl }} />}
+        {modelSession && sources.enabled && <ComposerContext {...{ runtimeState, modelControl }} />}
         {actions.secretDialog}
       </div>
     </div>

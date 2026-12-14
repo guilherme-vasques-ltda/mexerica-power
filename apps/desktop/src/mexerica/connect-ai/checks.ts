@@ -1,5 +1,14 @@
 import type { CompatibleProtocol } from '../compatible-provider-types'
 
+export type ConnectionChecksApi = {
+  mexericaModelCheck(input: CheckInput): Promise<CheckResult>
+  mexericaConnectAiProveKey(
+    baseUrl: string,
+    protocol: CompatibleProtocol,
+    key: string,
+  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
+}
+
 export type CheckInput = {
   protocol: CompatibleProtocol
   baseUrl: string

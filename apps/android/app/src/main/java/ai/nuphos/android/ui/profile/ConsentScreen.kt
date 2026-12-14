@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.profile
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,7 +26,7 @@ fun ConsentScreen(user: NuphosUser) {
         Text(stringResource(R.string.profile_consent_title), style = MaterialTheme.typography.headlineMedium)
         Text(stringResource(R.string.profile_consent_intro))
         Text(stringResource(R.string.profile_consent_recipients_title), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.profile_consent_recipients_body))
+        Text(stringResource(if (RuntimeEngine.enabled) R.string.profile_consent_recipients_body_opencode else R.string.profile_consent_recipients_body))
         Text(stringResource(R.string.profile_consent_choice_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.profile_consent_choice_body))
         TextButton(onClick = { uri.openUri("https://www.mexerica.app/privacy") }) { Text(stringResource(R.string.profile_consent_read_privacy_policy)) }

@@ -132,9 +132,11 @@ extension NuphosAPI {
             init(from decoder: Decoder) throws { runtime = try? RuntimeInstance(from: decoder) }
         }
         struct Envelope: Decodable { let runtimes: [Entry] }
-        let query = [URLQueryItem(name: "mexericaEngine", value: "1")]
+        let offer = RuntimeEngine.enabled ? (try? await botCapabilities(token: token)) : nil
+        let offered = RuntimeEngine.offered(offer)
+        let query = offered ? [URLQueryItem(name: "mexericaEngine", value: "1")] : []
         let envelope: Envelope = try await get("teams/\(teamId)/agent-runtimes", query: query, token: token, timeout: 20)
-        return envelope.runtimes.compactMap(\.runtime)
+        return envelope.runtimes.compactMap { $0.runtime?.catalogEntry(offered: offered) }
     }
 
     static func runtimeQuotas(token: String, teamId: String) async throws -> [RuntimeQuota] {

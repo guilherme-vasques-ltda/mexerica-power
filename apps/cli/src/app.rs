@@ -48,7 +48,7 @@ const PROVIDERS: &[(&str, &str)] = &[
     ("codex", "Codex"),
     ("grok", "Grok Build"),
     ("antigravity", "Antigravity"),
-    ("opencode", "OpenCode"),
+    ("opencode", if engine::ENABLED { "OpenCode" } else { "Mexerica Engine" }),
     ("hermes", "Hermes Agent"),
     ("dsh", "DeepSeek Harness"),
     ("pi", "Pi"),
@@ -692,7 +692,11 @@ impl App {
     }
 
     fn agent_label(&self) -> String {
-        self.runtime.as_ref().map(shared::label).unwrap_or_else(|| "default runtime".into())
+        if engine::ENABLED {
+            return self.runtime.as_ref().map(shared::label).unwrap_or_else(|| "default runtime".into());
+        }
+        let runtime = self.runtime.as_ref().and_then(|r| r["label"].as_str().or(r["provider"].as_str()));
+        render::clean(runtime.unwrap_or("default runtime"))
     }
 
     /// The conversation's title on the left, the team on the right.

@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { brandText } from '../mexerica/brand.ts'
+
 /** Every agent a team runtime can run. This computer's own agent is narrower: `LocalAgentProvider`. */
 export const AGENT_PROVIDERS = [
   'claude-code',
@@ -28,7 +30,7 @@ export const AGENT_PROVIDER: Record<
   grok: { label: 'Grok Build', account: 'xAI' },
   antigravity: { label: 'Antigravity', account: 'Google' },
   'mexerica-engine': { label: 'Mexerica Engine', account: 'a model provider' },
-  opencode: { label: 'OpenCode', account: 'a model provider' },
+  opencode: { label: brandText('OpenCode'), account: 'a model provider' },
   hermes: { label: 'Hermes Agent', account: 'a model provider' },
   dsh: { label: 'DeepSeek Harness', account: 'a model provider', preview: true },
   pi: { label: 'Pi', account: 'a model provider', preview: true },

@@ -13,7 +13,9 @@ import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
 import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { engineActive } from '../main/mexerica/engine/activation.ts'
 import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
+import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
 import { appWindow } from './app-window.ts'
 import { modelCheck } from './model-check.ts'
@@ -59,11 +61,28 @@ export function writeLinks(links: ConnectAiLink[]) {
 
 /** The Connect your AI IPC channels, spread into the app's (main.ts). */
 export const connectAiChannels = {
+  'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
+  'agent:mexericaConnectAiProveKey': async (
+    _e: unknown,
+    baseUrl: unknown,
+    protocol: unknown,
+    key: unknown,
+  ) => {
+    if (
+      typeof baseUrl !== 'string' ||
+      (protocol !== 'openai-chat' && protocol !== 'anthropic-messages') ||
+      typeof key !== 'string'
+    )
+      throw new Error('Invalid request.')
+    if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
+
+    return provedKeyFailure(baseUrl, protocol, key.trim())
+  },
   'agent:mexericaAiModels': async (event: IpcMainInvokeEvent, userId: string) => {
     if (!appWindow(event)) return []
     const account = authSession.context()
 
-    if (!userId || account.userId !== userId) return []
+    if (!userId || account.userId !== userId || !engineActive(account.signal)) return []
     const models = await offeredModels(account)
 
     stillCurrent(account)
@@ -88,5 +107,6 @@ export const connectAiChannels = {
 
     return readLinks()
   },
-  'agent:mexericaModelCheck': modelCheck,
+  'agent:mexericaModelCheck': (event: IpcMainInvokeEvent, input: unknown) =>
+    engineActive(authSession.context().signal) ? modelCheck(event, input) : { status: 'cancelled' },
 }

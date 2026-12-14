@@ -3,6 +3,8 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, powerMonitor, shell } from 'electron'
+import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
+import { engineActive } from '../mexerica/engine/activation.ts'
 import { logLocalTool } from '../../agent/local-exec.ts'
 import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
@@ -105,7 +107,14 @@ export const vision = createVisionService({
     const { userId, token, signal, epoch, api } = authSession.context()
     const state = controller.state()
 
-    if (!token || !userId || userId !== state.userId || state.connection === 'revoked') return null
+    if (
+      !engineActive(signal) ||
+      !token ||
+      !userId ||
+      userId !== state.userId ||
+      state.connection === 'revoked'
+    )
+      return null
 
     return { userId, signal, epoch, api }
   },
@@ -198,7 +207,8 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...{ ...privateRoomStreams(runtime), ...whatsappBridgeStreams() },
       connectRuntime: (purpose, provider, instanceId) => {
         if ((provider as string) === 'mexerica-engine')
-          return instanceId &&
+          return engineActive(authSession.context().signal) &&
+            instanceId &&
             engineCatalog?.current()?.profiles.some((p) => p.ready && p.instanceId === instanceId)
             ? (transport?.open(purpose, instanceId) ?? null)
             : null
@@ -213,7 +223,10 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           'acp.v1',
         ])
       },
-      status: () => engineAnnouncement(status(), engineCatalog),
+      status: () =>
+        engineActive(authSession.context().signal)
+          ? engineAnnouncement(status(), engineCatalog)
+          : status(),
       onChange,
       ...macScreen.deps(status, () => controller.state().userId, instances),
       ...(workspaceTestBuild && {
@@ -230,12 +243,14 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
 })
 
 // Reserve the local engine before starting any external updates, even if its file is missing.
-const engineDir = engineDirectory(app, process.resourcesPath, devBuild())
+const engineDir = MEXERICA_ENGINE_ENABLED
+  ? engineDirectory(app, process.resourcesPath, devBuild())
+  : undefined
 
 function engineIdentity() {
-  const { userId, token, api } = authSession.context()
+  const { userId, token, api, signal } = authSession.context()
 
-  return token && userId && userId === controller.state().userId
+  return engineActive(signal) && token && userId && userId === controller.state().userId
     ? { owner: userId, device: readDeviceIdentity().deviceId, server: api }
     : null
 }
@@ -344,7 +359,7 @@ export function initLocalRuntime(): void {
   })
   // A new backend always comes with a new session, so this one subscription
   // also follows the endpoint.
-  const follow = (account: Pick<AccountContext, 'token' | 'userId'>) => {
+  const follow = (account: AccountContext) => {
     const userId = account.token && deviceRegistrationAllowed(isDev) ? account.userId : null
 
     if (userId !== controller.state().userId) {
@@ -353,9 +368,21 @@ export function initLocalRuntime(): void {
     }
     closeEngine()
     mexericaAi.follow(account.token ? account.userId : null)
-    void controller.setUser(userId).then(() => {
-      if (userId) void engineCatalog?.refresh().catch(() => {})
-    })
+    const ready = controller.setUser(userId)
+
+    if (MEXERICA_ENGINE_ENABLED && userId && account.token) {
+      const signed = { ...account, token: account.token }
+
+      void ready
+        .then(async () => {
+          const { capable } = await import('../../mexerica/engine-capabilities.ts')
+
+          if (signed.signal.aborted || !(await capable(signed))) return
+          await engineCatalog?.refresh()
+          if (!signed.signal.aborted) tunnel?.sendStatus()
+        })
+        .catch(() => {})
+    }
   }
 
   authSession.subscribe(follow)

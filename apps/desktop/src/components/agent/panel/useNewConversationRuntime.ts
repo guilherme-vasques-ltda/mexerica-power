@@ -7,6 +7,7 @@ import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
 import { creationRuntimes } from '../../../mexerica/engine/newBot'
+import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 
 import {
   chooseAgent,
@@ -29,9 +30,10 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   // A computer that holds several accounts for one provider tells its agents apart by account.
   const labelled = useAccountLabelledInstances(catalog.instances)
   const choice = readNewChatChoice(newChatChoiceKey(teamId))
+  const engineEnabled = useEngineEnabled()
   const { options: instances, candidates } = useMemo(
-    () => creationRuntimes(labelled, owner, mode === 'bot', choice?.runtimeId),
-    [labelled, owner, mode, choice?.runtimeId],
+    () => creationRuntimes(labelled, owner, engineEnabled && mode === 'bot', choice?.runtimeId),
+    [labelled, owner, mode, choice?.runtimeId, engineEnabled],
   )
   // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
@@ -58,6 +60,7 @@ export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' 
   }
 
   return {
+    engineEnabled,
     botComputer: owner,
     newConversationRuntime: selected ?? null,
     newConversationSessionConfig: (chosen && choice?.pick) ?? NO_PICK,
