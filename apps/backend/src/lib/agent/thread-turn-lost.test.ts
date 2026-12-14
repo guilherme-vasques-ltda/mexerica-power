@@ -46,7 +46,7 @@ let released = 0
 let finishReasons: (string | undefined)[] = []
 
 // No conversation here is marked as started from a live call: a delivery passes as it is.
-useVoiceOrigin({ passVoiceMark: async (delivery) => delivery })
+useVoiceOrigin({ passVoiceMark: async (delivery) => ({ ...delivery, voice: {} }) })
 useIdentity({
   getTeamMembership: async () => ({ role: 'MEMBER' }),
   signNuphosToken: () => 'test-token',

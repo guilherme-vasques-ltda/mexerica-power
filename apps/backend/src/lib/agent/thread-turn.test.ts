@@ -53,7 +53,7 @@ useConversationChatRoute({
   resolveConversationChatRuntime: async () => ({ runtime: 'claude-code' }),
 })
 // No conversation here is marked as started from a live call: a delivery passes as it is.
-useVoiceOrigin({ passVoiceMark: async (delivery) => delivery })
+useVoiceOrigin({ passVoiceMark: async (delivery) => ({ ...delivery, voice: {} }) })
 useObservability({
   logEvent: (_level, event, properties) => {
     logged.push({ event, properties })

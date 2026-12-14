@@ -1,9 +1,10 @@
 import { agentConversations } from '@/lib/agent/db/shared'
+import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
 import { AppError } from '@/lib/errors'
 
-import { voiceOriginOf } from './origin'
+import { markedAgain, voiceOriginOf } from './origin'
 
 /**
  * Settles whether a conversation is on a voice turn, once a turn's inputs are known: the message
@@ -13,7 +14,7 @@ import { voiceOriginOf } from './origin'
  * be written does not start.
  *
  * Only a request the owner typed in the signed-in app takes the marks away, and only once nothing
- * else runs in the conversation: a trigger, a Task's report or a wakeup never does, and typing
+ * else runs in the conversation and no work from a live call waits in its queue: a trigger, a Task's report or a wakeup never does, and typing
  * while what was said is still being worked on leaves it held.
  */
 export async function settleVoiceTurn(
@@ -25,16 +26,33 @@ export async function settleVoiceTurn(
 
   if (said.length > 0) {
     const voiceTurn = { proven: said.every((origin) => origin.proven) }
-    const written = await agentConversations().updateOne({ sessionId }, { $set: { voiceTurn } })
+    const written = await agentConversations().updateOne({ sessionId }, markedAgain({ voiceTurn }))
 
     if (written.matchedCount !== 1)
       throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
-  } else if (turn.typedByOwner && !(await otherRunActive(turn))) {
-    await agentConversations().updateOne(
-      { sessionId, $or: [{ voiceTurn: { $exists: true } }, { voiceBorn: true }] },
-      { $unset: { voiceTurn: '', voiceBorn: '' } },
-    )
+
+    return
   }
+  if (!turn.typedByOwner) return
+  // Read before anything is checked: a mark written from here on has another count and stays.
+  const doc = (await agentConversations().findOne(
+    { sessionId },
+    { projection: { voiceSeq: 1 } },
+  )) as { voiceSeq?: number } | null
+  const voiceSeq = doc?.voiceSeq ?? { $exists: false }
+
+  if ((await otherRunActive(turn)) || (await voiceWaits(turn))) return
+  await agentConversations().updateOne(
+    { sessionId, voiceSeq },
+    { $unset: { voiceTurn: '', voiceBorn: '' } },
+  )
+}
+
+/** Whether work that came from a live call still waits in this conversation's queue. */
+async function voiceWaits(turn: { sessionId: string; userId: string }) {
+  const waiting = await listPendingUserMessages(turn.userId, turn.sessionId)
+
+  return waiting.some((message) => voiceOriginOf(message.metadata))
 }
 
 /** Whether anything but this turn's own run is active in the conversation, here or on another replica. */

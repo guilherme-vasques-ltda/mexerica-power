@@ -37,6 +37,8 @@ type Marked = {
   voiceTurn?: { proven: boolean }
   /** Opened by a turn that was a voice turn, or under one: kept until its owner types here. */
   voiceBorn?: true
+  /** How many times a mark was written here. */
+  voiceSeq?: number
 }
 
 const marks = { projection: { parentSessionId: 1, voiceTurn: 1, voiceBorn: 1 } }
@@ -86,19 +88,40 @@ export async function bornMark(opened: { parentSessionId?: string; bot?: { chang
  * What a marked conversation starts elsewhere is marked too, for good: a Bot it creates, and a
  * conversation that already existed and is handed its work. A mark that cannot be written stops it.
  */
-export async function bornUnder(fromSessionId: string, sessionId: string) {
-  if (!(await voiceMarked(fromSessionId))) return
-  const written = await agentConversations().updateOne({ sessionId }, { $set: { voiceBorn: true } })
+export async function bornUnder(fromSessionId: string, sessionId: string): Promise<boolean> {
+  if (!(await voiceMarked(fromSessionId))) return false
+  const written = await agentConversations().updateOne(
+    { sessionId },
+    markedAgain({ voiceBorn: true }),
+  )
 
   if (written.matchedCount !== 1)
     throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
+
+  return true
 }
 
-/** A delivery of work between two conversations, marked on its way when its sender is. */
+/**
+ * A mark being written, counted: whoever takes the marks away does it only for the count it read,
+ * so a mark written meanwhile is never taken with them.
+ */
+export const markedAgain = (mark: Pick<Marked, 'voiceTurn'> | Pick<Marked, 'voiceBorn'>) => ({
+  $set: mark,
+  $inc: { voiceSeq: 1 },
+})
+
+/**
+ * A delivery of work between two conversations, marked on its way when its sender is: the
+ * conversation that receives it, and the message itself. The message keeps the mark while it waits
+ * and into the turn that runs it, whatever happens to the conversation's own mark meanwhile.
+ */
 export async function passVoiceMark<T extends { source: Link; target: Link }>(delivery: T) {
-  await bornUnder(delivery.source.sessionId, delivery.target.sessionId)
+  const marked = await bornUnder(delivery.source.sessionId, delivery.target.sessionId)
 
-  return delivery
+  return { ...delivery, voice: marked ? saidByVoice({}, DELEGATED) : {} }
 }
+
+/** Work a voice turn handed on: nobody said it, and it is held as if said. */
+const DELEGATED: VoiceOrigin = { provider: 'delegated', proven: false }
 
 type Link = { sessionId: string }

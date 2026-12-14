@@ -15,7 +15,11 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
-import { clearPendingUserMessages } from '@/lib/agent/pending-messages'
+import {
+  buildPendingUserMessage,
+  clearPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
 import * as runStore from '@/lib/agent/run-store'
@@ -654,6 +658,108 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await agentConversations().deleteMany({
         sessionId: { $in: [bot.sessionId, task, plain.sessionId, plainTask] },
       })
+    }, 20_000)
+
+    const say = () =>
+      settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+        { metadata: { voice: { provider: 'google', proven: false } } },
+      ])
+    const typeIn = (sessionId: string) =>
+      settleVoiceTurn({ sessionId, userId: OWNER, streamId: 'typed', typedByOwner: true }, [{}])
+    const handOn = () => passVoiceMark({ source: { sessionId: BOT }, target: { sessionId: OTHER } })
+
+    test('work a voice turn hands on carries the mark itself: the owner typing there first does not free it', async () => {
+      expect((await handOn()).voice).toEqual({})
+      await say()
+      const { voice } = await handOn()
+
+      expect(voiceOriginOf(voice)).toEqual({ provider: 'delegated', proven: false })
+      // It waits in the queue, and the owner types in that conversation before it runs.
+      const waiting = buildPendingUserMessage({
+        renderedText: 'do the work',
+        metadata: voice as never,
+        source: 'agent.thread',
+        actorUserId: OWNER,
+      })
+
+      await enqueuePendingUserMessage(OWNER, OTHER, waiting)
+      try {
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      } finally {
+        await clearPendingUserMessages(OWNER, OTHER)
+      }
+      // Worst case: the conversation's own mark is gone by the time the work runs.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+      await settleVoiceTurn({ sessionId: OTHER, userId: OWNER, typedByOwner: false }, [waiting])
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+    }, 20_000)
+
+    test('a mark written while the owner’s typed turn is being prepared is not taken away with the old one', async () => {
+      await say()
+      await handOn()
+      // Between that turn's read of the conversation and its write, more work is handed on.
+      const between = spyOn(runStore, 'getActiveAgentRunForSession').mockImplementation(
+        async () => {
+          await handOn()
+
+          return null
+        },
+      )
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        between.mockRestore()
+      }
+      expect(await held(OTHER)).toBe(1)
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      // The same on a conversation that had no mark when the typed turn read it.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $unset: { voiceTurn: '', voiceBorn: '', voiceSeq: '' } },
+      )
+      const first = spyOn(runStore, 'getActiveAgentRunForSession').mockImplementation(async () => {
+        await handOn()
+
+        return null
+      })
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        first.mockRestore()
+      }
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      // With nothing written meanwhile, the owner typing lifts it as before.
+      await typeIn(OTHER)
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    test('a run only the store all replicas share knows of keeps the mark when the owner types', async () => {
+      await say()
+      await handOn()
+      // Not in this process's runs: what the shared store answers for a run another replica holds.
+      const elsewhere = spyOn(runStore, 'getActiveAgentRunForSession').mockResolvedValue({
+        streamId: 'stream-elsewhere',
+      } as never)
+
+      try {
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        // The store cannot be read: nothing is lifted either.
+        elsewhere.mockRejectedValue(new Error('store unavailable'))
+        await expect(typeIn(OTHER)).rejects.toThrow('store unavailable')
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+      } finally {
+        elsewhere.mockRestore()
+      }
+      await typeIn(OTHER)
+      expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
     }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
