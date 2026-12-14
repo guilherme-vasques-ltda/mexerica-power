@@ -14,6 +14,7 @@ const STORE = 'bot-pins-fixture'
 const colors = ['#5aa9e6', '#f2c14e', '#e07a5f', '#81b29a']
 const names = ['Mike', 'Titatinos', 'Berga', 'Luna']
 const params = new URLSearchParams(location.search)
+
 if (params.get('theme') === 'light') document.documentElement.classList.add('light')
 
 type Saved = { pins: string[]; sections: BotSection[] }
@@ -31,7 +32,7 @@ const load = (): Saved => {
 }
 const noop = () => {}
 
-function Fixture() {
+export function Fixture() {
   const [saved, setSaved] = useState<Saved>(load)
 
   useEffect(() => localStorage.setItem(STORE, JSON.stringify(saved)), [saved])
@@ -74,19 +75,16 @@ function Fixture() {
   return createElement(
     'div',
     { style: { width: 248, padding: 8 }, className: 'bg-surface-base text-main' },
-    createElement(
-      SidebarBotPins,
-      {
-        bots,
-        pinned,
-        toggle,
-        order,
-        onPlace: place,
-        onItemMenu: noop,
-        onSelect: noop,
-        teamId: 't1',
-      },
-      createElement(BotSessionGroups, {
+    createElement(SidebarBotPins, {
+      bots,
+      pinned,
+      toggle,
+      order,
+      onPlace: place,
+      onItemMenu: noop,
+      onSelect: noop,
+      teamId: 't1',
+      children: createElement(BotSessionGroups, {
         teamId: 't1',
         sections: [{ items: bots.filter((bot) => !pinned(bot)) }],
         listProps: {} as never,
@@ -100,7 +98,7 @@ function Fixture() {
           },
         },
       }),
-    ),
+    }),
   )
 }
 
