@@ -124,6 +124,8 @@ mock.module('../cli-config-path.ts', {
 
 const vault = await import('./vault.ts')
 const computer = await import('./computer.ts')
+const trust = await import('../mexerica/vault-trust.ts')
+const { confirmDevice, confirmedDeviceIds } = await import('../mexerica/vault-trust-channels.ts')
 
 beforeEach(() => {
   backend.devices = []
@@ -132,7 +134,11 @@ beforeEach(() => {
   backend.shared.clear()
   Object.assign(keychain, { failSet: false, secure: false, entries: new Map() })
   fs.rmSync(path.join(dir, 'vault-u1.yaml'), { force: true })
+  fs.rmSync(path.join(dir, 'vault-trust-u1.yaml'), { force: true })
 })
+
+/** The person compared this device's code here (MEP-658). */
+const confirmHere = (device: Device) => trust.trustPrint(trust.printOf(device.publicKey))
 
 /** A device that is not this app: a CLI, say, with its own key. */
 function otherDevice(state: Device['state']) {
@@ -160,6 +166,7 @@ test('the first device is trusted, and only the devices picked can open what it 
   const other = otherDevice('enrolled')
 
   otherDevice('enrolled')
+  await confirmHere(other.device)
   await vault.setItem('github-token', 'ghp_example', [mine, other.device.id], null)
   assert.equal(await vault.getItem('github-token'), 'ghp_example')
   assert.deepEqual(holders('github-token'), [mine, other.device.id])
@@ -175,6 +182,7 @@ test('sharing wraps the same key for a device added and drops the one left out',
   const mine = (await vault.enroll()).thisDeviceId as string
   const box = otherDevice('enrolled')
 
+  await confirmHere(box.device)
   await vault.setItem('deploy', 'secret', [mine], null)
   const before = backend.items.get('deploy')?.ciphertext
   const first = at('deploy')
@@ -282,4 +290,65 @@ test('what another person shares with this computer opens with this device’s o
     await computer.sharedItem('claude-code-oauth-token', 'alice', 'mac-1'),
     'sk-ant-oat01-fictional',
   )
+})
+
+test('a new key goes only to devices confirmed here; one the list adds or re-keys waits', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const extra = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  // The list now gives the phone another key: what this app confirmed no longer matches.
+  const real = phone.device.publicKey
+
+  phone.device.publicKey = generateDeviceKey().publicKey.toString('base64')
+  await vault.setItem('token', 'secret', [mine, phone.device.id, extra.device.id], null)
+  assert.deepEqual(holders('token'), [mine])
+  await vault.shareItem('token', [mine, phone.device.id, extra.device.id], at('token'))
+  assert.deepEqual(holders('token'), [mine])
+  assert.deepEqual(await confirmedDeviceIds(), [mine])
+
+  // Its real key back, the phone gets what it missed once confirmed; the extra one never did.
+  phone.device.publicKey = real
+  await assert.rejects(confirmDevice(extra.device.id, 'not-the-code'), /key changed/)
+  assert.equal(await confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64'))), 1)
+  assert.deepEqual(holders('token'), [mine, phone.device.id])
+  const wrapped = backend.items.get('token')?.keys.find((k) => k.deviceId === phone.device.id)
+
+  assert.equal(unwrap(wrapped!.wrapped, 'token', phone.privateKey).length, 32)
+  assert.equal(await confirmDevice(phone.device.id, fingerprint(Buffer.from(real, 'base64'))), 0)
+})
+
+test('a device approved here is confirmed here', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('pending')
+
+  await vault.approve(phone.device.id, fingerprint(Buffer.from(phone.device.publicKey, 'base64')))
+  await vault.setItem('token', 'secret', [mine, phone.device.id], null)
+  assert.deepEqual(holders('token'), [mine, phone.device.id])
+})
+
+test('a list that gives this device a key it does not hold is refused', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const me = backend.devices.find((d) => d.id === mine)!
+
+  me.publicKey = generateDeviceKey().publicKey.toString('base64')
+  await assert.rejects(vault.setItem('token', 'secret', [mine], null), /key it does not hold/)
+  assert.equal(backend.items.size, 0)
+})
+
+test('removing a device here drops its trust: listed again, it waits for a new comparison', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const laptop = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  await confirmHere(laptop.device)
+  await vault.removeDevice(phone.device.id)
+  // The server lists the removed phone again, same key, as enrolled.
+  backend.devices.push(phone.device)
+  await vault.setItem('token', 'secret', [mine, phone.device.id, laptop.device.id], null)
+  assert.deepEqual(holders('token'), [mine, laptop.device.id])
+  // The laptop, offline or not, is still listed and still trusted: only a removal drops trust.
+  assert.deepEqual(await confirmedDeviceIds(), [mine, laptop.device.id])
 })
