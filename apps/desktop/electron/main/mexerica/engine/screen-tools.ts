@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 
-import { detectSecret } from '../../../../src/mexerica/paste-secret/detectSecret.ts'
+import { detectSecret } from '../../../../src/mexerica/paste-secret/detectSecretText.ts'
 import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
 import { containsProviderKey } from '../compatible-provider-response.ts'
 
