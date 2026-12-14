@@ -61,7 +61,8 @@ test('not allowed: the plain words, what Google may do on the free tier, and the
 
   assert.ok(html.includes(PLAIN), html)
   assert.ok(html.includes(FREE), html)
-  assert.ok(html.includes('conversation, files and tool results'), html)
+  assert.ok(html.includes('conversation, files, tool results and other people&#x27;s data'), html)
+  assert.ok(html.includes('Anything the microphone picks up, including other voices nearby'), html)
   assert.ok(html.includes('Not allowed: Gemini calls only talk.'), html)
   assert.ok(html.includes('>Allow<'), html)
   assert.ok(!html.includes('Stop allowing'), html)
