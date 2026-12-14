@@ -113,6 +113,9 @@ struct EntryAPI: EntryTransport {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(NuphosAPI.requestLanguageTag, forHTTPHeaderField: "Accept-Language")
+        // The AI consent gate applies here as on every other route (ConnectorsAPI.rawOnce).
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-mexerica-ai-consent-version")
+        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
         request.cachePolicy = .reloadIgnoringLocalCacheData
         if let body {
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")

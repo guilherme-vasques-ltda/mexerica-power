@@ -26,7 +26,14 @@ final class VaultEntriesModel {
     }
 
     func refresh() async {
-        do { entries = try await client.list(); failure = nil } catch { failure = error.localizedDescription }
+        do {
+            entries = try await client.list()
+            failure = nil
+        } catch {
+            // A task restarted by a device change is cancelled, not failed: keep what is shown.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { return }
+            failure = error.localizedDescription
+        }
     }
 }
 
