@@ -86,11 +86,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.ts",
-          "version": "repo-file-v1:sha256:4e39aa64e4bcfde36060bf8f1d67d4ef92a90728530716348eacb0ce60aa32d6"
+          "version": "repo-file-v1:sha256:0607b8e3cdfdf4c5acdceb329b714bfbc5e905652e151e04fc876d1dbf796c42"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
-          "version": "repo-file-v1:sha256:edccfd4a92efc06a552acbc03346b23311472e04ae8cb40dd7a6c9f132364f08"
+          "version": "repo-file-v1:sha256:f0e4f68bb3995db10f2edc3de16c240b36aa057c601abd410cf1a153a4d43495"
         },
         {
           "resource": "repo://apps/backend/src/index.shutdown-wiring.test.ts",
