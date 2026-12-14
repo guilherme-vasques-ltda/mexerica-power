@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
+  "pageVersion": "sha256:fa883151b68986024b4a86d649505246c76ab09a0aabff9895fa2b667aee0e32",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -119,6 +119,24 @@
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",
           "version": "repo-file-v1:sha256:36a85e7a9076432b7cd4766bbbf0c2d7169fa94534820129527db1223b89101b"
+        }
+      ]
+    },
+    {
+      "id": "claim_656a42fa29f60ee31a618ddd4f8892",
+      "statement": "Browser and screen control are gated by the conversation’s approval settings for runtimes that do not prompt for permission themselves.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts",
+          "version": "repo-file-v1:sha256:bf7ebb43e9a9100dfe507a10de4f8259b3d6ca09cfac9362c04366334bd28e99"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
+          "version": "repo-file-v1:sha256:1c7f8995ed06cb698e9f5e84cd3cd343fba21e9b9fffe549b54a82f4f8055b02"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
+          "version": "repo-file-v1:sha256:4cbf8384aaf31e6dd0535b07b6b1bd6d0627e7dbc15d860695121d788b48ccb7"
         }
       ]
     }

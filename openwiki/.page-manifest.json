@@ -10,20 +10,20 @@
       "gitHead": "cfa1e5a8cc9761c5081b48cf1d447cf2b1edcc94"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
-      "gitHead": "1a02067723445fc90cdd7823c79a65b71cbbb8e8"
+      "pageVersion": "sha256:fa883151b68986024b4a86d649505246c76ab09a0aabff9895fa2b667aee0e32",
+      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
-      "gitHead": "5e742a16b444ea7fde73cf36abca23afe8c97697"
+      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/bots.md": {
       "pageVersion": "sha256:33d300602a3a8c0c2d432379edccbc39975ad81f4498a32630f06b170bf8c9ed",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
-      "pageVersion": "sha256:8e969bc0b684678f314b29888b780e1003106976edc0de3e2857a0f95291c4a1",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",
+      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/conversations-and-turns.md": {
       "pageVersion": "sha256:8316768ea2524c7d7991f03a081319bc79a68ab0923091c2d282290c2159fa06",
@@ -42,8 +42,8 @@
       "gitHead": "1aebea12617e32828dc946c5747a790c57a93916"
     },
     "/openwiki/backend/mcp-server.md": {
-      "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
-      "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
+      "pageVersion": "sha256:9b8ffd5429fdb6999edd6253e01b903657c1c08729c5c29d097206c758d0b642",
+      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",

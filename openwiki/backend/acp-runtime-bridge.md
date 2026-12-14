@@ -29,6 +29,12 @@ sources:
     resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-a42479162e4d737adea1dbcc
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-e824a34d7041338b89c22485
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
+  - id: openwiki-source-e5369ad460c69ff24412dd72
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -137,6 +143,9 @@ channels, Boxes, connector setup, local Desktop actions (`local_exec`,
 `preview-tools/`. Antigravity sees a single dispatcher tool instead and is told
 how to reach the rest. The MCP transport itself is described in
 [Backend MCP endpoints](mcp-server.md).
+
+For runtimes that do not prompt for permission themselves, browser and screen
+control use the conversation’s approval settings before running.
 
 ## Runtime catalog
 
