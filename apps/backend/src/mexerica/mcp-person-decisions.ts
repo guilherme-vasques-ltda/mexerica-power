@@ -12,6 +12,7 @@ export const isAgentMcpCaller = (ctx: Pick<McpCallContext, 'agentRun' | 'cliToke
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 const refused = (message: string) => Promise.resolve(toolError(message))
+
 export const refuseSessionCredentials = () =>
   refused('Only the person chooses a session’s credentials, in the app.')
 
