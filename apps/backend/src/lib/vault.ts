@@ -10,6 +10,7 @@ import { MongoServerError } from 'mongodb'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import * as approval from '@/mexerica/vault-approval/approval'
+import { assertLinkable } from '@/mexerica/vault-approval/computer-link'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
@@ -182,8 +183,7 @@ export function linkVaultDevice(userId: string, id: string, deviceId: string) {
   const computer: Computer = { userId, deviceId }
 
   return exclusive(userId, async () => {
-    if (!(await devices().findOne({ _id: id, userId })))
-      throw new AppError(404, 'not_found', 'Device not found')
+    await assertLinkable(userId, id, deviceId)
     await devices().updateMany(
       { userId, computer, _id: { $ne: id } },
       { $unset: { computer: '', desktop: '' } },

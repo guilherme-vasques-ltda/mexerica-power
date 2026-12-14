@@ -930,6 +930,7 @@
   "POST /agent/mexerica-device-apps/installations": "user",
   "POST /agent/mexerica-device-apps/installations/:installationId/results/:callId": "user",
   "POST /agent/notebooks/:teamId/:sessionId": "user",
+  "POST /agent/notebooks/:teamId/take-home": "user",
   "POST /agent/plans/:planId/approvals": "user",
   "POST /agent/plans/:planId/retry": "user",
   "POST /agent/reminders": "user",
