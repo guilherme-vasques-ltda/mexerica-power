@@ -17,7 +17,7 @@ type Capability = {
   signedChecksum: boolean
   verifiedRead: boolean
 }
-type Part = {
+export type UploadPart = {
   scope: UploadScope
   key: string
   group: string
@@ -29,7 +29,7 @@ type Part = {
   ticketUntil?: number
   messageAccepted?: boolean
 }
-type Call = Pick<Part, 'scope' | 'key' | 'group' | 'part'> & {
+export type UploadCall = Pick<UploadPart, 'scope' | 'key' | 'group' | 'part'> & {
   now: number
   caps: Capability
   access: Access
@@ -86,7 +86,7 @@ function currentlyAllowed(access: Access) {
 }
 
 export function compareUploadIntent(
-  existing: Part,
+  existing: UploadPart,
   scope: UploadScope,
   key: string,
   proposed: Intent,
@@ -98,26 +98,49 @@ export function compareUploadIntent(
     : 'conflict'
 }
 
-export function uploadDecision(existing: Part, call: Call) {
-  const { caps, access, now } = call
+function canAccess(existing: UploadPart, call: UploadCall) {
+  return (
+    currentlyAllowed(call.access) &&
+    sameScope(existing.scope, call.scope) &&
+    existing.key === call.key &&
+    existing.group === call.group &&
+    existing.part === call.part &&
+    existing.phase !== 'cancelled'
+  )
+}
+
+function supported(caps: Capability) {
+  return caps.client === 1 && caps.server === 1 && caps.signedChecksum && caps.verifiedRead
+}
+
+export function uploadCompatibility(
+  advertised: { uploadResume?: unknown; conditionalWrite?: unknown; checksumReceipt?: unknown },
+  capable: boolean,
+) {
+  if (!capable) return 'legacy'
+
+  return advertised.uploadResume === 1 &&
+    advertised.conditionalWrite === true &&
+    advertised.checksumReceipt === true
+    ? 'resume'
+    : 'verify_only'
+}
+
+export function uploadDecision(existing: UploadPart, call: UploadCall) {
+  const { caps, now } = call
   const { group, part } = existing
 
-  if (
-    !currentlyAllowed(access) ||
-    !sameScope(existing.scope, call.scope) ||
-    existing.key !== call.key ||
-    group !== call.group ||
-    part !== call.part ||
-    existing.phase === 'cancelled'
-  )
-    return { status: 'not_found' as const }
-  if (caps.client !== 1 || caps.server !== 1 || !caps.signedChecksum || !caps.verifiedRead)
-    return { status: 'unsupported' as const }
+  if (!canAccess(existing, call)) return { status: 'not_found' as const }
+  if (!supported(caps)) return { status: 'unsupported' as const }
   if (now >= existing.expiresAt) {
     return { status: existing.messageAccepted ? 'expired_after_acceptance' : 'expired' } as const
   }
   if (existing.phase === 'confirmed') return { status: 'confirmed' as const, group, part }
-  if (existing.phase === 'uncertain' || (existing.ticketUntil ?? 0) > now)
+  if (
+    existing.messageAccepted ||
+    existing.phase === 'uncertain' ||
+    existing.ticketUntil !== undefined
+  )
     return { status: 'verify_only' as const }
   if (existing.attempts >= maxAttemptsPerPart) return { status: 'limited' as const }
 
@@ -129,17 +152,97 @@ export function uploadDecision(existing: Part, call: Call) {
   }
 }
 
+type TicketReservation = { attempts: number; ticketUntil: number }
+type Claim = (
+  expected: {
+    'scope.account': string
+    'scope.owner': string
+    'scope.team': string
+    'scope.conversation': string
+    key: string
+    group: string
+    part: string
+    attempts: number
+    expiresAt: number
+    phase: 'pending'
+    ticketUntil: { $exists: false }
+    messageAccepted: { $ne: true }
+  },
+  next: TicketReservation,
+) => Promise<UploadPart | null>
+
+export async function reserveUploadTicket(existing: UploadPart, call: UploadCall, claim: Claim) {
+  const decision = uploadDecision(existing, call)
+
+  if (decision.status !== 'sign_once' || existing.messageAccepted) return null
+  const { account, owner, team, conversation } = existing.scope
+
+  return await claim(
+    {
+      'scope.account': account,
+      'scope.owner': owner,
+      'scope.team': team,
+      'scope.conversation': conversation,
+      key: existing.key,
+      group: existing.group,
+      part: existing.part,
+      attempts: existing.attempts,
+      expiresAt: existing.expiresAt,
+      phase: 'pending',
+      ticketUntil: { $exists: false },
+      messageAccepted: { $ne: true },
+    },
+    { attempts: existing.attempts + 1, ticketUntil: call.now + decision.ttlMs },
+  )
+}
+
 export function confirmUpload(
-  existing: Part,
+  existing: UploadPart,
+  call: UploadCall,
   proof: Partial<Intent> | null,
-  access: Access,
-  now: number,
 ) {
-  if (!currentlyAllowed(access) || existing.phase === 'cancelled') return 'not_found'
-  if (now >= existing.expiresAt) return 'expired'
+  if (!canAccess(existing, call)) return 'not_found'
+  if (!supported(call.caps)) return 'unsupported'
+  if (call.now >= existing.expiresAt) return 'expired'
   if (existing.phase === 'confirmed') return 'confirmed'
 
   return proof?.length === existing.intent.length && proof?.sha256 === existing.intent.sha256
     ? 'confirmed'
     : 'uncertain'
+}
+
+type TicketObservation = { ticketAttempt: number; observedAt: number } & (
+  { type: 'absent' | 'unverified' } | ({ type: 'present' } & Partial<Intent>)
+)
+
+export function resolveUploadTicket(
+  existing: UploadPart,
+  call: UploadCall,
+  proof: TicketObservation,
+): UploadPart | null {
+  if (
+    !canAccess(existing, call) ||
+    !supported(call.caps) ||
+    call.now >= existing.expiresAt ||
+    existing.ticketUntil === undefined ||
+    existing.phase === 'confirmed' ||
+    proof.ticketAttempt !== existing.attempts ||
+    !Number.isFinite(proof.observedAt) ||
+    proof.observedAt > call.now
+  )
+    return null
+  if (proof.type === 'present') {
+    return confirmUpload(existing, call, proof) === 'confirmed'
+      ? { ...existing, phase: 'confirmed' }
+      : null
+  }
+  if (
+    proof.type !== 'absent' ||
+    proof.observedAt < existing.ticketUntil ||
+    existing.messageAccepted
+  )
+    return null
+  const { ticketUntil: _, ...cleared } = existing
+
+  return { ...cleared, phase: 'pending' }
 }

@@ -9,6 +9,8 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { expect, test } from 'bun:test'
 
+import { resolveUploadTicket, uploadDecision } from './upload-contract'
+
 const endpoint = 'http://127.0.0.1:29090'
 const good = 'data'
 const bad = 'swap'
@@ -69,6 +71,55 @@ test.skipIf(process.env.TEST_UPLOAD_STORAGE_FIXTURE !== '1')(
       )
 
       expect(receipt).toMatchObject({ ContentLength: good.length, ChecksumSHA256: checksum })
+      const scope = {
+        account: 'fixture',
+        owner: 'fixture',
+        team: 'fixture-team',
+        conversation: 'fixture-chat',
+      }
+      const part = {
+        scope,
+        key: Key,
+        group: 'group',
+        part: 'part',
+        phase: 'pending' as const,
+        intent: { length: good.length, sha256: Buffer.from(checksum, 'base64').toString('hex') },
+        attempts: 1,
+        ticketUntil: 1000,
+        expiresAt: 5000,
+      }
+      const call = {
+        scope,
+        key: Key,
+        group: part.group,
+        part: part.part,
+        now: 1200,
+        access: {
+          member: true,
+          conversation: true,
+          accountActive: true,
+          teamActive: true,
+          signedIn: true,
+        },
+        caps: { client: 1, server: 1, signedChecksum: true, verifiedRead: true },
+      }
+
+      expect(uploadDecision(part, call)).toEqual({ status: 'verify_only' })
+      const recovered = resolveUploadTicket(part, call, {
+        type: 'present',
+        ticketAttempt: 1,
+        observedAt: call.now,
+        length: receipt.ContentLength,
+        sha256:
+          receipt.ChecksumSHA256 && Buffer.from(receipt.ChecksumSHA256, 'base64').toString('hex'),
+      })
+
+      expect(recovered).toMatchObject({ phase: 'confirmed', attempts: 1 })
+      expect(uploadDecision(recovered!, call)).toEqual({
+        status: 'confirmed',
+        group: part.group,
+        part: part.part,
+      })
     } finally {
       client.destroy()
     }

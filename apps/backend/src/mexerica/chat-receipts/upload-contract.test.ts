@@ -116,17 +116,24 @@ test('loss of proof, user access, timing or capability cannot create a second PU
 
 test('storage proves an exact size and checksum before confirm; absence of proof stays uncertain', async () => {
   const { confirmUpload } = await spec()
+  const call = {
+    scope,
+    key,
+    group: accepted.group,
+    part: accepted.part,
+    now: 1000,
+    caps: supported,
+    access: current,
+  }
 
-  expect(confirmUpload(accepted, intent, current, 1000)).toBe('confirmed')
-  expect(confirmUpload(accepted, { length: intent.length }, current, 1000)).toBe('uncertain')
-  expect(confirmUpload(accepted, { ...intent, length: 5 }, current, 1000)).toBe('uncertain')
-  expect(confirmUpload(accepted, { ...intent, sha256: 'b'.repeat(64) }, current, 1000)).toBe(
-    'uncertain',
-  )
-  expect(confirmUpload(accepted, intent, { ...current, conversation: false }, 1000)).toBe(
-    'not_found',
-  )
-  expect(confirmUpload(accepted, intent, current, accepted.expiresAt)).toBe('expired')
+  expect(confirmUpload(accepted, call, intent)).toBe('confirmed')
+  expect(confirmUpload(accepted, call, { length: intent.length })).toBe('uncertain')
+  expect(confirmUpload(accepted, call, { ...intent, length: 5 })).toBe('uncertain')
+  expect(confirmUpload(accepted, call, { ...intent, sha256: 'b'.repeat(64) })).toBe('uncertain')
+  expect(
+    confirmUpload(accepted, { ...call, access: { ...current, conversation: false } }, intent),
+  ).toBe('not_found')
+  expect(confirmUpload(accepted, { ...call, now: accepted.expiresAt }, intent)).toBe('expired')
 })
 
 test('tickets expire within fifteen minutes and may not be renewed just because their response was lost', async () => {
@@ -164,4 +171,66 @@ test('the recorded reference stays immutable after message acceptance, even when
     status: 'expired_after_acceptance',
   })
   expect(uploadDecision({ ...accepted, phase: 'confirmed' }, call)).toEqual({ status: 'expired' })
+  expect(uploadDecision({ ...accepted, messageAccepted: true }, { ...call, now: 1000 })).toEqual({
+    status: 'verify_only',
+  })
+})
+
+test('an expired ticket still requires fresh proof of absence for that exact issuance', async () => {
+  const { uploadDecision, resolveUploadTicket } = await spec()
+  const call = {
+    scope,
+    key,
+    group: accepted.group,
+    part: accepted.part,
+    now: 4000,
+    caps: supported,
+    access: current,
+  }
+  const issued = { ...accepted, attempts: 1, ticketUntil: 3000 }
+
+  expect(uploadDecision(issued, call)).toEqual({ status: 'verify_only' })
+  expect(
+    resolveUploadTicket(issued, call, { type: 'absent', ticketAttempt: 0, observedAt: 4000 }),
+  ).toBeNull()
+  expect(
+    resolveUploadTicket(issued, call, { type: 'absent', ticketAttempt: 1, observedAt: 2999 }),
+  ).toBeNull()
+  expect(
+    resolveUploadTicket(issued, call, { type: 'unverified', ticketAttempt: 1, observedAt: 4000 }),
+  ).toBeNull()
+  const checked = resolveUploadTicket(issued, call, {
+    type: 'absent',
+    ticketAttempt: 1,
+    observedAt: 4000,
+  })
+
+  expect(checked).toMatchObject({ attempts: 1, phase: 'pending' })
+  expect(checked).not.toHaveProperty('ticketUntil')
+  expect(uploadDecision(checked!, call)).toMatchObject({ status: 'sign_once' })
+})
+
+test('confirmation rejects the wrong scope, upload id, group or part just like issuance', async () => {
+  const { resolveUploadTicket } = await spec()
+  const call = {
+    scope,
+    key,
+    group: accepted.group,
+    part: accepted.part,
+    now: 4000,
+    caps: supported,
+    access: current,
+  }
+  const issued = { ...accepted, attempts: 1, ticketUntil: 9000 }
+  const proof = { type: 'present', ticketAttempt: 1, observedAt: 4000, ...intent } as const
+
+  for (const change of [
+    { scope: { ...scope, account: 'other' } },
+    { key: 'different' },
+    { group: 'different' },
+    { part: 'different' },
+    { access: { ...current, member: false } },
+  ])
+    expect(resolveUploadTicket(issued, { ...call, ...change }, proof)).toBeNull()
+  expect(resolveUploadTicket(issued, call, proof)).toMatchObject({ phase: 'confirmed' })
 })
