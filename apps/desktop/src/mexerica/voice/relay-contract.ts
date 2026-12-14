@@ -93,6 +93,12 @@ export const GEMINI_BOT_VERSION = 1
 /** Whether Gemini calls may reach the person's Bot, as the server keeps it. */
 export type GeminiBotChoice = { version: number; decided: boolean; allowed: boolean }
 
+/** The window's side of that choice: read it, and answer it with the version shown and a yes or no. */
+export type GeminiBotApi = {
+  mexericaGeminiBot(): Promise<GeminiBotChoice>
+  mexericaChooseGeminiBot(version: number, allowed: boolean): Promise<GeminiBotChoice>
+}
+
 /**
  * What a Gemini call does with that choice: ask first while the person never answered the text
  * this app shows, else call. A choice this app cannot show is never asked: the call only talks.

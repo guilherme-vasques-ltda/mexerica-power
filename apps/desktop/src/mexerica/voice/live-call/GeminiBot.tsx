@@ -15,7 +15,7 @@ import { chooseGeminiBot, closeGeminiBotAsk, geminiBotKey, useGeminiBotAsk } fro
 /** What allowing means, in plain words, the same wherever it shows. */
 const botText = () =>
   t(
-    'If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people's data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today.',
+    "If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people's data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today.",
   )
 
 /** Settings: whether Gemini calls may reach the Bot, and the button to change it. */

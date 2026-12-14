@@ -75,7 +75,8 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
 
-type AiBridge = EngineApi & ConnectionChecksApi
+type VoiceBridge = import('./voice/relay-contract').GeminiBotApi
+type AiBridge = EngineApi & ConnectionChecksApi & VoiceBridge
 type MexericaBridge = AiBridge & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
@@ -201,11 +202,6 @@ type MexericaBridge = AiBridge & {
   onMexericaLiveCallEvent(cb: (callKey: string, event: RelayEvent) => void): () => void
   mexericaGeminiTerms(): Promise<{ version: number; accepted: boolean }>
   mexericaAcceptGeminiTerms(version: number): Promise<{ version: number; accepted: boolean }>
-  mexericaGeminiBot(): Promise<{ version: number; decided: boolean; allowed: boolean }>
-  mexericaChooseGeminiBot(
-    version: number,
-    allowed: boolean,
-  ): Promise<{ version: number; decided: boolean; allowed: boolean }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaPlugins(teamId: string, op: PluginOp): Promise<Snapshot>
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
