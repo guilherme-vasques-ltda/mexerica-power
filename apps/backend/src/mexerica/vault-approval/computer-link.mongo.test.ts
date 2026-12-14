@@ -24,10 +24,12 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_RESTART
   if (on) await closeDb()
 })
 beforeEach(() => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  process.env.MEXERICA_VAULT_RESTART = 'true'
 })
 
 async function computer(userId: string, extra: Record<string, unknown> = {}) {

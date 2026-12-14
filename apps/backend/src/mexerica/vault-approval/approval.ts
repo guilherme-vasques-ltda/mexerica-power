@@ -14,12 +14,17 @@ import {
   beforeHistory,
   everRestarted,
   markVaultUsed,
+  restartEnabled,
   vaultEverUsed,
 } from '@/mexerica/vault-restart/generation'
 
 import type { ClientSession, Collection } from 'mongodb'
 
-export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false)
+/**
+ * On only with the restart on too: approval asks for an enrolled device, and someone who lost
+ * every device, or whose account predates the marks, has no other way back into their Vault.
+ */
+export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false) && restartEnabled()
 
 /** The device as these checks need it: its id, state, key and the session tied to it. */
 export type DeviceTie = { _id: string; state: string; publicKey: string; sessionId?: string }

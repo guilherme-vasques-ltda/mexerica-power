@@ -93,10 +93,13 @@ beforeAll(async () => {
   if (on) await connectDb()
 })
 afterAll(async () => {
+  delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_RESTART
   if (on) await closeDb()
 })
 beforeEach(() => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  process.env.MEXERICA_VAULT_RESTART = 'true'
   // The marks began long ago: an account made by a test is new unless the test says otherwise.
   process.env.MEXERICA_VAULT_HISTORY_SINCE = '2000-01-01T00:00:00Z'
 })

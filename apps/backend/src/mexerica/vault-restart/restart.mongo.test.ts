@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { upsertAgentDevice } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { base32Decode, totpCode } from '@/lib/identity/mfa-codes'
@@ -13,6 +14,7 @@ import {
   addVaultDevice,
   approveVaultDevice,
   getVaultItem,
+  linkVaultDevice,
   listVaultDevices,
   listVaultItems,
   putVaultItem,
@@ -62,6 +64,9 @@ beforeAll(async () => {
   if (on) await connectDb()
 })
 afterAll(async () => {
+  delete process.env.MEXERICA_VAULT_RESTART
+  delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_HISTORY_SINCE
   if (on) await closeDb()
 })
 beforeEach(() => {
@@ -834,6 +839,71 @@ test.skipIf(!on)(
     expect(mail?.text).not.toContain('não voltam')
   },
 )
+
+// The first device and its first computer link, in each way the switches can be set (R1): approval
+// alone never holds anyone without the restart's way back, and with both on nobody is trusted on
+// absence.
+const MODES = [
+  { name: 'both off', approval: 'false', restart: 'false', on: false },
+  { name: 'approval alone', approval: 'true', restart: 'false', on: false },
+  { name: 'restart alone', approval: 'false', restart: 'true', on: false },
+  { name: 'both on', approval: 'true', restart: 'true', on: true },
+]
+
+for (const mode of MODES)
+  test.skipIf(!on)(`first device and first link, ${mode.name}`, async () => {
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = mode.approval
+    process.env.MEXERICA_VAULT_RESTART = mode.restart
+    process.env.MEXERICA_VAULT_HISTORY_SINCE = '2026-06-01T00:00:00Z'
+    const expected = mode.on ? 'pending' : 'enrolled'
+    const first = async (userId: string) => (await addVaultDevice(userId, 'Phone', key())).state
+
+    // A new account trusts its first device, which Desktop then links to its own computer.
+    const fresh = await person({ createdAt: new Date('2026-07-01T00:00:00Z') })
+    const phone = await addVaultDevice(fresh.userId, 'Phone', key())
+    const computer = randomUUID()
+
+    expect(phone.state).toBe('enrolled')
+    await upsertAgentDevice(fresh.userId, {
+      deviceId: computer,
+      label: 'Mac',
+      platform: 'darwin',
+      allowLocalExec: false,
+    })
+    await linkVaultDevice(fresh.userId, phone.id, computer)
+    expect((await listVaultDevices(fresh.userId))[0]).toMatchObject({
+      id: phone.id,
+      computer: false,
+    })
+    // An account from before the marks, with no trace.
+    const older = await person({ createdAt: new Date('2026-01-01T00:00:00Z') })
+
+    expect(await first(older.userId)).toBe(expected)
+    // An account that had a Vault and emptied it.
+    const emptied = await person({ createdAt: new Date('2026-07-01T00:00:00Z') })
+    const gone = await addVaultDevice(emptied.userId, 'Old', key())
+    const saved = process.env.MEXERICA_VAULT_APPROVAL_V2
+
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    await removeVaultDevice(emptied.userId, gone.id)
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = saved
+    expect(await first(emptied.userId)).toBe(expected)
+    // With no date for the marks, any account with no trace counts as older.
+    delete process.env.MEXERICA_VAULT_HISTORY_SINCE
+    const undated = await person()
+
+    expect(await first(undated.userId)).toBe(expected)
+    if (!mode.on) return
+    // Whoever waits has the restart's fresh confirmation as the way in.
+    const session = await sessionOf(older.userId)
+    const done = await restartVault(older.userId, session.id, {
+      receipt: await receiptFor(older.userId, session.id),
+      name: 'Phone',
+      publicKey: key(),
+    })
+
+    expect(done.device?.state).toBe('enrolled')
+  })
 
 test('every shipped language has the restart copy, and the browser page follows the browser', () => {
   expect(RESTART_COPY_LANGUAGES.toSorted((a, b) => a.localeCompare(b))).toEqual(

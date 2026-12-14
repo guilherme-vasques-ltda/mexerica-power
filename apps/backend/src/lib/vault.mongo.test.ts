@@ -4,21 +4,25 @@
 // Runs when TEST_MONGODB_URI is set, with MONGODB_URI pointing at the same server.
 import { randomUUID } from 'node:crypto'
 
+import { ObjectId } from 'mongodb'
+
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
+import { upsertAgentDevice } from '@/lib/agent/devices/store'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import {
   MAX_DEVICES,
   MAX_ITEMS,
   addVaultDevice,
-  approveVaultDevice,
+  approveVaultDevice as approveDevice,
   deleteVaultItem,
   getVaultItem,
-  linkVaultDevice,
+  linkVaultDevice as linkDevice,
   listVaultDevices,
   listVaultItems,
   putVaultItem,
-  removeVaultDevice,
+  removeVaultDevice as removeDevice,
 } from '@/lib/vault'
 import type { VaultKey } from '@/lib/vault'
 import {
@@ -36,6 +40,54 @@ const put = async (user: string, name: string, ciphertext: string, keys: VaultKe
   const seen = await db().collection('vault_items').findOne({ userId: user, name })
 
   return putVaultItem(user, name, ciphertext, keys, seen?.updatedAt.toISOString() ?? null)
+}
+// Mexerica: with approval on (MEP-539), called as the apps call them: from a sign-in tied to
+// another device that approves, and after Desktop registered its computer.
+const approvalOn = () =>
+  process.env.MEXERICA_VAULT_APPROVAL_V2 === 'true' && process.env.MEXERICA_VAULT_RESTART === 'true'
+
+/** An account made now, as the server keeps it: with approval on, it is new, so its first device is trusted. */
+async function person() {
+  const _id = new ObjectId()
+
+  await db().collection('users').insertOne({ _id, createdAt: new Date() })
+
+  return _id.toHexString()
+}
+
+async function caller(user: string, target: string) {
+  if (!approvalOn()) return undefined
+  const other = await db()
+    .collection<{ _id: string }>('vault_devices')
+    .findOne({
+      userId: user,
+      state: 'enrolled',
+      _id: { $ne: target },
+      $or: [{ computer: { $exists: false } }, { desktop: true }],
+    })
+
+  const sessionId = (await findLiveSession(await createUserSession(user), false))!._id.toString()
+
+  // With no other, the device acts on itself from its own sign-in.
+  await db()
+    .collection('vault_devices')
+    .updateOne({ _id: other?._id ?? target }, { $set: { sessionId } })
+
+  return { sessionId }
+}
+const approveVaultDevice = async (user: string, id: string) =>
+  approveDevice(user, id, await caller(user, id))
+const removeVaultDevice = async (user: string, id: string) =>
+  removeDevice(user, id, await caller(user, id))
+async function linkVaultDevice(user: string, id: string, deviceId: string) {
+  await upsertAgentDevice(user, {
+    deviceId,
+    label: 'Mac',
+    platform: 'darwin',
+    allowLocalExec: false,
+  })
+
+  return linkDevice(user, id, deviceId)
 }
 const fails = async (promise: Promise<unknown>) => {
   try {
@@ -55,7 +107,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('an item is shared with the enrolled devices its key is wrapped for', async () => {
-    const user = randomUUID()
+    const user = await person()
     const first = await addVaultDevice(user, 'laptop', KEY)
     const second = await addVaultDevice(user, 'desktop', KEY)
     const holders = async () => (await getVaultItem(user, 'token')).keys.map((key) => key.deviceId)
@@ -96,8 +148,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('another user reaches nothing of a vault', async () => {
-    const owner = randomUUID()
-    const other = randomUUID()
+    const owner = await person()
+    const other = await person()
     const device = await addVaultDevice(owner, 'laptop', KEY)
     const pending = await addVaultDevice(owner, 'phone', KEY)
 
@@ -113,7 +165,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('a write waits for no one: it is refused while another holds the vault', async () => {
-    const user = randomUUID()
+    const user = await person()
     const device = await addVaultDevice(user, 'laptop', KEY)
     const locks = db().collection<{ _id: string; token: string; until: Date }>('vault_locks')
 
@@ -129,7 +181,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('concurrent writes never leave an item wrapped for a device that is not enrolled', async () => {
-    const user = randomUUID()
+    const user = await person()
     const first = await addVaultDevice(user, 'laptop', KEY)
     const second = await addVaultDevice(user, 'desktop', KEY)
     const results = await Promise.allSettled([
@@ -138,7 +190,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
       approveVaultDevice(user, second.id),
     ])
 
-    expect(results.some((result) => result.status === 'fulfilled')).toBe(true)
+    // Mexerica: with approval on, the last device that can approve never leaves, and the other
+    // two may each find the vault busy (MEP-539); what holds either way is checked below.
+    if (approvalOn())
+      expect(
+        await db()
+          .collection('vault_devices')
+          .findOne({ _id: first.id as never }),
+      ).toMatchObject({
+        state: 'enrolled',
+      })
+    else expect(results.some((result) => result.status === 'fulfilled')).toBe(true)
     const enrolled = (
       await db()
         .collection<{ _id: string }>('vault_devices')
@@ -155,7 +217,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('a write based on an older read is refused', async () => {
-    const user = randomUUID()
+    const user = await person()
     const laptop = await addVaultDevice(user, 'laptop', KEY)
     const desktop = await addVaultDevice(user, 'desktop', KEY)
     const changed = { status: 409, code: 'vault_item_changed' }
@@ -189,20 +251,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('the last device that can read items stays', async () => {
-    const user = randomUUID()
+    const user = await person()
     const device = await addVaultDevice(user, 'laptop', KEY)
 
     await put(user, 'token', 'c1', keysFor(device.id))
+    // Mexerica: with approval on, the last device that can approve stays, items or not (MEP-539).
     expect(await fails(removeVaultDevice(user, device.id))).toMatchObject({
       status: 409,
-      code: 'vault_last_device',
+      code: approvalOn() ? 'vault_last_enrolled' : 'vault_last_device',
     })
     await deleteVaultItem(user, 'token')
-    await removeVaultDevice(user, device.id)
+    if (approvalOn())
+      expect(await fails(removeVaultDevice(user, device.id))).toMatchObject({
+        status: 409,
+        code: 'vault_last_enrolled',
+      })
+    else await removeVaultDevice(user, device.id)
   })
 
   test('device and item counts are capped', async () => {
-    const user = randomUUID()
+    const user = await person()
     const device = await addVaultDevice(user, 'laptop', KEY)
 
     await db()
@@ -244,7 +312,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('a computer added from afar waits for approval and reads only its own key', async () => {
-    const user = randomUUID()
+    const user = await person()
     const box = { userId: randomUUID(), deviceId: randomUUID() }
     const other = { userId: box.userId, deviceId: randomUUID() }
 
@@ -298,7 +366,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
     await put(user, 'token', 'c3', keysFor(laptop.id, added.id))
     await expect(removeVaultDevice(user, laptop.id)).rejects.toMatchObject({
       status: 409,
-      code: 'vault_personal_reader_required',
+      code: approvalOn() ? 'vault_last_enrolled' : 'vault_personal_reader_required',
     })
     await db()
       .collection('vault_items')
@@ -307,14 +375,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
       status: 409,
       code: 'vault_last_device',
     })
-    await removeVaultDevice(user, laptop.id)
+    // Mexerica: with approval on, a computer never approves, so the laptop stays (MEP-539).
+    if (approvalOn())
+      expect(await fails(removeVaultDevice(user, laptop.id))).toMatchObject({
+        status: 409,
+        code: 'vault_last_enrolled',
+      })
+    else await removeVaultDevice(user, laptop.id)
     expect((await getVaultItemForComputer(user, box, 'token')).item.ciphertext).toBe('c3')
   })
 
   test('a computer lists the items shared with it, and nothing more', async () => {
     const box = { userId: randomUUID(), deviceId: randomUUID() }
     const sharing = async (shareIt: boolean) => {
-      const user = randomUUID()
+      const user = await person()
       const laptop = await addVaultDevice(user, 'laptop', KEY)
       const added = await addVaultDevice(user, 'box', KEY, box)
 
@@ -331,7 +405,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
 
     await sharing(false)
     // Linked but still pending: not yet a vault it reads.
-    const pending = randomUUID()
+    const pending = await person()
     const laptop = await addVaultDevice(pending, 'laptop', KEY)
 
     await addVaultDevice(pending, 'box', KEY, box)
@@ -353,7 +427,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('the private notes keyring is rewritten, never deleted, listed or read by a computer (MEP-538)', async () => {
-    const user = randomUUID()
+    const user = await person()
     const box = { userId: randomUUID(), deviceId: randomUUID() }
     const keyring = `mexerica.project-notes.${randomUUID()}`
     const laptop = await addVaultDevice(user, 'laptop', KEY)
@@ -380,8 +454,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('Desktop reads what its owner and others share with its computer, with its one key', async () => {
-    const bob = randomUUID()
-    const alice = randomUUID()
+    const bob = await person()
+    const alice = await person()
     const mac = { userId: bob, deviceId: randomUUID() }
     const desktop = await addVaultDevice(bob, 'Mac (Desktop)', KEY)
 
@@ -429,7 +503,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
   })
 
   test('a computer that joined offers one key, even when two offers race', async () => {
-    const user = randomUUID()
+    const user = await person()
     const mac = { userId: user, deviceId: randomUUID(), label: 'Studio Mac' }
     const otherKey = Buffer.alloc(32, 2).toString('base64')
 
