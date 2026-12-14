@@ -28,6 +28,7 @@ export type Destination = {
   detail: string // verified account or project description
   grants: Record<string, Grant> // botId -> access, omit = no access
   actions: ('followUp' | 'stop')[]
+  overview?: string[] // botIds that may read everything running in the project
 }
 export type StepInput = {
   destination: string // destination.id or 'local'
@@ -51,13 +52,21 @@ export type Plan = {
   steps: Step[]
   createdAt: string // ISO
   action?: 'followUp' | 'stop' // fixed existing destination in this case
+  readOverview?: true // proposed after the Bot read conversations of a project
 }
-export type Snapshot = { destinations: Destination[]; plans: Plan[]; providers: Provider[] }
+export type Snapshot = {
+  destinations: Destination[]
+  plans: Plan[]
+  providers: Provider[]
+  features?: string[] // absent on an older server
+  overviewProviders?: Provider[]
+}
 export type PluginOp =
   | { kind: 'reauthorize'; id: string; endpoint: string; token: string }
   | { kind: 'list'; sessionId?: string } // filter chat by sessionId, all for Plugins
   | { kind: 'connect'; name: string; target: Target; token: string; grants: Record<string, Grant> }
   | { kind: 'access'; id: string; grants: Record<string, Grant> }
+  | { kind: 'overview'; id: string; bots: string[] }
   | { kind: 'disconnect'; id: string }
   | { kind: 'revise'; id: string; revision: string; steps: StepInput[] }
   | { kind: 'confirm' | 'cancel'; id: string; revision: string }

@@ -40,9 +40,14 @@ export function AuthorizationApprovalActions({
       <div className="flex items-start gap-1.5 text-[12px] text-main">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" strokeWidth={2} />
         <span>
-          {reason
-            ? t('Authorization required — {reason}', { reason })
-            : t('Authorization required')}
+          {/* Mexerica: asked because the Bot read plugin data in this turn (MEP-593). */}
+          {reason === 'after_plugin_read'
+            ? t(
+                'Authorization required — this request came after the Bot read conversations of a project. Check it before allowing.',
+              )
+            : reason
+              ? t('Authorization required — {reason}', { reason })
+              : t('Authorization required')}
         </span>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
