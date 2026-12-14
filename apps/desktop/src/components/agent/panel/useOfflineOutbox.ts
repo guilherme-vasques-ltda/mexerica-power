@@ -73,6 +73,10 @@ export function useOfflineOutbox(panel: PanelViewCtx, userId: string | undefined
     },
     queryClient,
   )
+  useEffect(() => {
+    if (list.error instanceof Error && list.error.message.includes('Offline draft recovery failed'))
+      toast.error(t('Request failed.'))
+  }, [list.error])
   const ready = Boolean(
     location && !isOffline && tab && !tab.streaming && runtimeAllows(tab.runtimeState, 'reply'),
   )

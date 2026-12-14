@@ -33,6 +33,7 @@ export {
 
 export async function upsertConversationShell(
   data: ConversationShellInput,
+  session?: import('mongodb').ClientSession,
 ): Promise<{ isNew: boolean }> {
   const now = new Date()
   // MongoDB rejects one field in both $setOnInsert and $set (error code 40): a
@@ -99,7 +100,7 @@ export async function upsertConversationShell(
           },
         },
     // Only a group chat is stored without a runtime; anything else updates an existing one.
-    { upsert: Boolean(data.agentRuntime) || data.kind === 'channel' },
+    { upsert: Boolean(data.agentRuntime) || data.kind === 'channel', session },
   )
 
   if (result.matchedCount === 0 && result.upsertedCount === 0)

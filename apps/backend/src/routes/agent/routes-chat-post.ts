@@ -11,6 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { appReceiptReplay } from '@/mexerica/chat-receipts/chat-gate'
 
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -45,6 +46,9 @@ agent.post('/chat', async (c) => {
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
 
   validateChatBody(body)
+  const receipt = await appReceiptReplay(c, body, teamId)
+
+  if (receipt) return receipt
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId

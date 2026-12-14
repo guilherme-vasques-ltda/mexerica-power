@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -45,6 +45,31 @@ test('reload retains encrypted messages only for the original scope and claims o
     assert.equal(await reopened.claim(scope, second.id), null)
     await reopened.remove(scope, first.id)
     assert.equal((await reopened.claim(scope, second.id))?.id, second.id)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('a damaged record is quarantined without decoding it as another account or blocking new drafts', async () => {
+  const { offlineOutbox } = await import('./offline-outbox.ts')
+  const root = mkdtempSync(join(tmpdir(), 'outbox-fixture-'))
+
+  try {
+    const outbox = offlineOutbox(root, codec)
+
+    await outbox.enqueue(scope, secretText)
+    const file = join(root, readdirSync(root)[0]!)
+    const damaged = Buffer.from('fictional-damaged-record')
+
+    writeFileSync(file, damaged)
+    await assert.rejects(outbox.list(scope), { message: 'Offline draft recovery failed' })
+    assert.deepEqual(await outbox.list(scope), [])
+    const quarantined = readdirSync(root).find((name) => name.includes('.quarantine.'))
+
+    assert.ok(quarantined)
+    assert.deepEqual(readFileSync(join(root, quarantined)), damaged)
+    await outbox.enqueue(scope, 'new fixture')
+    assert.equal((await outbox.list(scope))[0]?.text, 'new fixture')
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

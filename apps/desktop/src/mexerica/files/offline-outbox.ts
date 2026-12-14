@@ -4,6 +4,14 @@ export type OutboxLocation = {
   sessionId: string
 }
 
+export type OfflineAttachment = {
+  uploadId: string
+  path: string
+  size: number
+  mtimeMs: number
+  sha256: string
+}
+
 export type OutboxItem = {
   id: string
   text: string

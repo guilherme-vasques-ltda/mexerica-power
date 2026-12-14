@@ -30,6 +30,33 @@ function validItem(value: unknown): value is OutboxItem {
   )
 }
 
+async function readItems(path: string, key: string, codec: Codec): Promise<OutboxItem[]> {
+  let encoded: Buffer
+
+  try {
+    encoded = await readFile(path)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw error
+  }
+  try {
+    const saved = JSON.parse(codec.open(encoded)) as { key?: unknown; items?: unknown }
+
+    if (
+      saved.key !== key ||
+      !Array.isArray(saved.items) ||
+      saved.items.length > maxEntries ||
+      !saved.items.every(validItem)
+    )
+      throw new Error('Invalid offline draft record')
+
+    return saved.items
+  } catch {
+    await rename(path, `${path}.quarantine.${randomUUID()}`)
+    throw new Error('Offline draft recovery failed')
+  }
+}
+
 export function offlineOutbox(root: string, codec: Codec) {
   function change<T>(
     scope: Scope,
@@ -40,23 +67,7 @@ export function offlineOutbox(root: string, codec: Codec) {
     const action = (locks.get(path) ?? Promise.resolve())
       .catch(() => {})
       .then(async () => {
-        let items: OutboxItem[] = []
-
-        try {
-          const encoded = await readFile(path)
-          const saved = JSON.parse(codec.open(encoded)) as { key?: unknown; items?: unknown }
-
-          if (
-            saved.key !== key ||
-            !Array.isArray(saved.items) ||
-            saved.items.length > maxEntries ||
-            !saved.items.every(validItem)
-          )
-            throw new Error('Outbox record is invalid')
-          items = saved.items
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-        }
+        const items = await readItems(path, key, codec)
         const { result, dirty } = fn(items)
 
         if (!dirty) return result

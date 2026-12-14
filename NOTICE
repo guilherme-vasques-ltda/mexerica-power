@@ -1574,6 +1574,11 @@ Modified paths for approving and removing Vault devices from another enrolled de
 
 Modified paths for Desktop attachment controls and the local outbox:
 
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/db/transcript.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
 - apps/desktop/electron/agent/chat.ts
 - apps/desktop/electron/agent/chat-shared.ts
 - apps/desktop/electron/atlas/misc.ts
