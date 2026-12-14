@@ -70,6 +70,29 @@ final class BergaRowUITests: XCTestCase {
                       "Berga's conversation did not open")
     }
 
+    func testPausedWorkWithNoDecisionsRequiresConfirmation() throws {
+        var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
+        let base = try XCTUnwrap(responses.keys.first { $0.hasSuffix("/berga/capabilities") }).dropLast("capabilities".count)
+        let pause: [String: Any] = ["id": "r1", "state": "paused", "revision": 1, "pendingCount": 1,
+                                    "runningCount": 0, "waitingCount": 0, "uncertainCount": 0, "startingCount": 0]
+        let request: [String: Any] = ["id": "r1", "status": "running", "title": "Report", "pause": pause,
+                                      "canStop": true, "steps": [["status": "done"], ["status": "pending"]]]
+        responses["\(base)capabilities"] = ["status": 200, "body": ["berga": 1, "requestPause": 1]]
+        responses["\(base)tower"] = ["status": 200, "body": ["items": [], "requestPause": 1, "requests": [request]]]
+        try JSONSerialization.data(withJSONObject: responses).write(to: live)
+        launch()
+        XCTAssertTrue(app.buttons["berga.orders"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["berga.count"].exists)
+        app.buttons["berga.orders"].tap()
+        let card = app.descendants(matching: .any)["berga.request.r1"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        app.buttons["Resume request"].tap()
+        XCTAssertTrue(app.alerts["Report"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Back"].tap()
+        XCTAssertFalse(requests().contains { ($0["request"] as? String)?.contains("/requests/r1/") == true })
+    }
+
     func testAServerWithoutBergaShowsNoRow() throws {
         var responses = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: live)) as? [String: Any])
         responses.removeValue(forKey: "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/berga/capabilities")

@@ -30,4 +30,27 @@
         <item quantity="many">%1$d demandes en attente de votre décision</item>
         <item quantity="other">%1$d demandes en attente de votre décision</item>
     </plurals>
+    <string name="mexerica_berga_orders">Demandes</string>
+    <string name="mexerica_berga_delegated">Demandes déléguées</string>
+    <string name="mexerica_berga_permissions">Les prochaines étapes utilisent les autorisations actuelles de chaque Bot. Reprendre ne valide aucune action.</string>
+    <string name="mexerica_berga_final">L’annulation est définitive. Le travail terminé est conservé.</string>
+    <string name="mexerica_berga_progress">En cours</string>
+    <string name="mexerica_berga_pausing">Mise en pause</string>
+    <string name="mexerica_berga_paused">En pause</string>
+    <string name="mexerica_berga_steps">Étapes</string>
+    <string name="mexerica_berga_pending">En attente</string>
+    <string name="mexerica_berga_starting">Démarrage</string>
+    <string name="mexerica_berga_running">En cours</string>
+    <string name="mexerica_berga_waiting_step">En attente</string>
+    <string name="mexerica_berga_uncertain">État à confirmer</string>
+    <string name="mexerica_berga_hold">Les prochaines étapes sont en pause. Celles déjà envoyées peuvent continuer.</string>
+    <string name="mexerica_berga_saved">Progression enregistrée.</string>
+    <string name="mexerica_berga_result">Reprenez pour recevoir le résultat.</string>
+    <string name="mexerica_berga_sent">Toutes les étapes ont déjà été envoyées.</string>
+    <string name="mexerica_berga_pause">Suspendre les prochaines étapes</string>
+    <string name="mexerica_berga_resume">Reprendre la demande</string>
+    <string name="mexerica_berga_stop">Annuler la demande</string>
+    <string name="mexerica_berga_back">Retour</string>
+    <string name="mexerica_berga_update_failed">Impossible de mettre à jour la demande</string>
+    <string name="mexerica_berga_full">Aucune place disponible. La demande reste en pause. Réessayez plus tard.</string>
 </resources>

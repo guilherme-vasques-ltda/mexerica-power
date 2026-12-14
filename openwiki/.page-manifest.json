@@ -6,8 +6,8 @@
       "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:b8236dd98f754bb0ce145ce6c05aaf3e1caea95a58a657a273d808ee7fe82bd3",
-      "gitHead": "fa8754fa15e97557c660845dd5af2b6001ec70ef"
+      "pageVersion": "sha256:558bb64bef324e917c4c286ef83392dfb7f4cb8286dd6a4b5df8d1f708023d9a",
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:e48578ceed3cad91376c9af9a623769f385bdf87c10d5c51e3f0fcde190b673d",
@@ -30,8 +30,8 @@
       "gitHead": "b7cb7d2d8df4e63f8981c83581079407c397ea5c"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
-      "pageVersion": "sha256:b5848c23063d8ad560142faad2753288f493574bc2baabf2db3f6e4209b4fe07",
-      "gitHead": "a6848921a48f26d383436a86410811330a95e740"
+      "pageVersion": "sha256:bcd0fb7b930b83b1c9394d91fcf7950efb20948c49f740c8988e1ea02f6b8723",
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
@@ -58,16 +58,16 @@
       "gitHead": "7917e953861c2008da3b82e57698d73c4792c9dc"
     },
     "/openwiki/clients/android.md": {
-      "pageVersion": "sha256:d83241ecec5db1cbcd0944dfd1b9ec57a0ce1d57c04603c05dae36ddc136e02e",
-      "gitHead": "c2e2e8706feb71ff34d3963006d3ef2b32b7da9a"
+      "pageVersion": "sha256:3307485e0841fae03722870fbb6b13858109d7d653fc57c46c27627517b43552",
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/clients/cli.md": {
-      "pageVersion": "sha256:5e48e531e2d915894708e1b37a2208486fab02856d93476368f7b38f409cbdbc",
-      "gitHead": "c2e2e8706feb71ff34d3963006d3ef2b32b7da9a"
+      "pageVersion": "sha256:9a3194d6cd33746a4bb0b811dfeb44d4453df5023991eddf5cd4cb0350bc7023",
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/clients/ios.md": {
-      "pageVersion": "sha256:283729b7bafdbd4ae7ff26babb979fd4bcb8aeccce28d7f1f3ea63f2205e7fd5",
-      "gitHead": "c2e2e8706feb71ff34d3963006d3ef2b32b7da9a"
+      "pageVersion": "sha256:2a53dc39afc5fca9e2ab566e25eaca9c9f4bcfd8fd4da73f47371a3c8b64fdae",
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "pageVersion": "sha256:2181ac08f24c55f5edeaaf35bef79228abc47b403992d041ad917d867116586c",
@@ -79,7 +79,7 @@
     },
     "/openwiki/desktop/electron-architecture.md": {
       "pageVersion": "sha256:788a6eeb712efabc513d2b090801e3d9780cb0b4a3cf52252aba9cfdfaab0d15",
-      "gitHead": "c1e0c6f23f737678c59b737845a87fa70128295e"
+      "gitHead": "6c95d95c689b55393594485bbd87d59441e1a850"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
