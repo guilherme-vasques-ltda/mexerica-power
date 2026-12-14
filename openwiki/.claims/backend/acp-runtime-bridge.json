@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e48578ceed3cad91376c9af9a623769f385bdf87c10d5c51e3f0fcde190b673d",
+  "pageVersion": "sha256:dc5889f0db32c6b8ecdbc09b15cfb09434d33835d781c9232036b6760b75c986",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -106,7 +106,7 @@
     },
     {
       "id": "claim_33f312a06d89710064538756ddf0f06a",
-      "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not written again.",
+      "statement": "After a plugin read, runtime-initiated turns require confirmation for native and MCP calls while the marker is active and the owner has not sent a standalone typed request from a signed-in app.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
