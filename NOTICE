@@ -1566,6 +1566,13 @@ Modified paths for locking new Vault keys only for devices confirmed on this pho
 - apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 - apps/ios/nuphos-iosTests/VaultStoreTests.swift
 
+Additional inherited files modified to take a channel post into a private Bot
+notebook:
+
+- apps/desktop/src/components/channels/ChannelMessages.tsx
+- apps/desktop/src/components/channels/postMenu.test.tsx
+- apps/desktop/src/components/channels/postMenu.ts
+
 Modified paths for approving and removing Vault devices from another enrolled device:
 
 - apps/backend/src/lib/vault.ts
@@ -1577,13 +1584,6 @@ Modified paths for proving a Vault device and saying which session a removal end
 - apps/desktop/electron/main/channels-vault.ts
 - apps/desktop/electron/preload-parts/api-vault.ts
 - apps/desktop/src/api/window-vault.ts
-
-Additional inherited files modified to take a channel post into a private Bot
-notebook:
-
-- apps/desktop/src/components/channels/ChannelMessages.tsx
-- apps/desktop/src/components/channels/postMenu.test.tsx
-- apps/desktop/src/components/channels/postMenu.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
