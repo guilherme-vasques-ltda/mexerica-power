@@ -33,8 +33,14 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-48200ac08cfda0a8a7cd12ba
+    resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
     resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
+  - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
+    resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-e79436c675fcf85fafbd4110
+    resource: repo://apps/desktop/src/mexerica/projects-area/captain-chat.test.tsx
   - id: openwiki-source-af0c6467c506629b79b52ad5
     resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
   - id: openwiki-source-fb1f61926d940dc7c54af373
@@ -163,6 +169,15 @@ For Capy, the task dialog lists only plans that sent work to the selected
 conversation, newest first. Use the plan card to propose an instruction,
 stop or continuation. If a turn ends without a reply, Desktop translates
 the interruption message into the app language.
+
+### Captain side chat
+
+When the server advertises `captainChat`, a linked project can open its
+[Capy Captain conversation](../backend/integrations-and-credentials.md#captain-conversations)
+beside the project. Captains waiting for a reply appear first, with the
+pending question above plain-text messages. Each Captain keeps a separate
+draft. Review the recipient and text before sending; stopping a reply
+requires confirmation.
 
 ## Development plans in Bot chat
 
