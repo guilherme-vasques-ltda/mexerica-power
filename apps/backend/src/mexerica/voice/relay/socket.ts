@@ -91,7 +91,7 @@ export function mountRelayRoutes(
   }
 
   mountGeminiTerms(app, relayOn, relay.terms)
-  mountGeminiBot(app, relayOn, relay.geminiBot)
+  mountGeminiBot(app, relayOn, relay.geminiBot, settings.geminiBot === true)
   app.post('/relay/calls', relayOn, callBodyLimit, async (c) => {
     if (relay.shuttingDown())
       throw new AppError(503, 'voice_relay_busy', 'The server has no room for another call')
@@ -104,7 +104,8 @@ export function mountRelayRoutes(
 
     if (choice.provider === 'google') await requireGeminiTerms(relay.terms, userId)
     const teamId = await relay.conversation(c, choice.sessionId)
-    const bot = choice.provider === 'google' && (await geminiBotAllowed(relay.geminiBot, userId))
+    const gemini = settings.geminiBot === true && choice.provider === 'google'
+    const bot = gemini && (await geminiBotAllowed(relay.geminiBot, userId))
 
     await savedKey(userId, choice.provider)
     const ticket = slots.open({

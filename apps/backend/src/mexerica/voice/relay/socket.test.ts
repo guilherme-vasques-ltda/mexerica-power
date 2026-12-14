@@ -245,7 +245,6 @@ describe('relay routes', () => {
         audio: ['pcm16-24k'],
         silenceChoices: [30, 60, 120, 300],
         geminiTerms: GEMINI_TERMS_VERSION,
-        geminiBot: GEMINI_BOT_VERSION,
       },
     })
     expect((await read({ ...on, silenceMaxSeconds: 60 })).relay).toMatchObject({
@@ -1041,9 +1040,15 @@ describe('a call continues the conversation with the same Bot', () => {
  */
 describe('a Gemini call and the Bot', () => {
   type Sent = Record<string, unknown>
+  /** The server switch that lets Gemini calls reach the Bot: off unless the operator turns it on. */
+  const released: MexericaVoiceSettings = { ...on, geminiBot: true }
 
   /** Gemini hears each app frame as the next of `words`, then calls `ask_bot`. */
-  function geminiCall(words: string[], answer = 'O código do pedido é PX-4471.') {
+  function geminiCall(
+    words: string[],
+    answer = 'O código do pedido é PX-4471.',
+    settings: MexericaVoiceSettings = released,
+  ) {
     const chat = { sent: [] as string[], replies: 0 }
     let frames = 0
     const bridge: ChatBridge = {
@@ -1080,7 +1085,7 @@ describe('a Gemini call and the Bot', () => {
       },
     }
     const h = harness(
-      on,
+      settings,
       undefined,
       (sent: Sent) => {
         if ('setup' in sent) return [{ setupComplete: {} }]
@@ -1115,6 +1120,47 @@ describe('a Gemini call and the Bot', () => {
 
     return { h, chat, open, toGoogle, setup }
   }
+
+  test('with the server switch off, as it ships: the choice is not offered or taken, and a yes kept from before reaches nothing', async () => {
+    const c = geminiCall(['qual é o código do pedido?'], undefined, on)
+    const offer = (await (await c.h.send('GET', '/capabilities')).json()) as {
+      voice: { relay: Record<string, unknown> }
+    }
+
+    expect(offer.voice.relay).toMatchObject({ geminiTerms: GEMINI_TERMS_VERSION })
+    expect(offer.voice.relay).not.toHaveProperty('geminiBot')
+    expect((await c.h.send('GET', '/relay/gemini-bot')).status).toBe(404)
+    const taken = await c.h.send('PUT', '/relay/gemini-bot', {
+      version: GEMINI_BOT_VERSION,
+      allowed: true,
+    })
+
+    expect(taken.status).toBe(404)
+    expect(c.h.botChoices.size).toBe(0)
+    c.h.botChoices.set(person, { version: GEMINI_BOT_VERSION, allowed: true })
+    await c.h.saveKey(person, 'google')
+    const app = await c.open()
+
+    expect(c.setup()).toContain('cannot do anything in the app yet')
+    expect(c.setup()).not.toContain('functionDeclarations')
+    app.socket.send(new Uint8Array(1920))
+    await Bun.sleep(2_600)
+    expect(c.chat.sent).toEqual([])
+    expect(c.chat.replies).toBe(0)
+    expect(c.toGoogle().some((sent) => 'toolResponse' in sent || 'clientContent' in sent)).toBe(
+      false,
+    )
+    app.socket.close()
+  }, 15_000)
+
+  test('with the switch on, the server offers the choice at its version', async () => {
+    const { h } = geminiCall([])
+    const offer = (await (await h.send('GET', '/capabilities')).json()) as {
+      voice: { relay: Record<string, unknown> }
+    }
+
+    expect(offer.voice.relay).toMatchObject({ geminiBot: GEMINI_BOT_VERSION })
+  })
 
   test('the choice is its own: read, answered only at the current version, and taken back', async () => {
     const { h } = geminiCall([])

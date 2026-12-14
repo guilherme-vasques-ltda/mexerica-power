@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:49d8e0da985dcfd91ba84b9da2aca51b24ec25de0b8e8cc53437e5f6a3a08de1",
+  "pageVersion": "sha256:13bcd59c100f6ac3a6db20b001d1edc15efc60afeaa0dab79d9cccb7c5aa5200",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -154,7 +154,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:63d100ef953ea9ca2b72e1473d4f1de00ab8f72a420d96ff8a76dbde2350e940"
+          "version": "repo-file-v1:sha256:6d097c424851c8680c5c574cdb7215db43710fce65bada99082692c6a44aab17"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:4ef39ad1071908009926e1e8fb1df39dfd69c2fb0693810b8378b6b2f35fdba6"
+          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -206,11 +206,11 @@
     },
     {
       "id": "claim_46543b0ec838ca7989ddb168f545ccd7",
-      "statement": "A Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
+      "statement": "Behind a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts",
-          "version": "repo-file-v1:sha256:dfdf5b7bc4427ced25c2d7f4ad053b99948f251bdcc002706e515bbd515c52bd"
+          "version": "repo-file-v1:sha256:030d755c55da2511d01ccee5969675208e06490fa1c7558e305d9c91ca17f380"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts",
@@ -218,7 +218,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:4ef39ad1071908009926e1e8fb1df39dfd69c2fb0693810b8378b6b2f35fdba6"
+          "version": "repo-file-v1:sha256:8e46b5cb5e0c7dcade5311dcfbbc559456fedbae86b51da8fdc7cdb2e47f8083"
+        },
+        {
+          "resource": "repo://apps/backend/src/config/mexerica-voice.ts",
+          "version": "repo-file-v1:sha256:83b1fc80352a6f67ea595028910080dc044a4f6f510345436dfd1c6d46667074"
         }
       ]
     },
@@ -232,11 +236,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
-          "version": "repo-file-v1:sha256:64f93ada52cad3cf51cb8c4490ec426a30fc93b8aa394f3d830195482ebd47a4"
+          "version": "repo-file-v1:sha256:01e95c8558f01a8fff6e385a87e536ac52c71105d8a9df4d00c3543ac8aab9fe"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
-          "version": "repo-file-v1:sha256:38872ebc2375336382bad4d33d4cad3ca742e32e7d8bbe2f23b4f90b8551f717"
+          "version": "repo-file-v1:sha256:f38b8fd86665245961dff2526d3837e153f180fa1341268205422641840697a0"
         }
       ]
     }

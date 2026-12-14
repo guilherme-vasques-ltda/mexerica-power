@@ -1,6 +1,6 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
-import { heldBack, saidNo, saidYes } from './consent'
+import { holder, saidNo, saidYes } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
@@ -66,9 +66,11 @@ export class LiveOperator {
   private working = 0
   private stop: (() => void) | undefined
   private done = false
+  private readonly held: ReturnType<typeof holder>
 
   constructor(private readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
+    this.held = holder(options)
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
@@ -179,7 +181,7 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      const held = heldBack(utterance, this.options, this.cardSet !== '')
+      const held = this.held(utterance, this.cardSet !== '')
       const sent = held ? null : await chat.send(proposal.text, () => this.done)
 
       this.say(held ?? sentNote(sent), 'commentary', task)

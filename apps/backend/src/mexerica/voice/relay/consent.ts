@@ -66,3 +66,23 @@ export function heldBack(
 
   return cardWaits && bare ? SAID.appOnly : undefined
 }
+
+/** Refusals in a row before the voice stops asking the person to say it again. */
+export const UNCLEAR_MAX = 2
+
+/**
+ * `heldBack` for one call, counting the requests it refused as unclear in a row. Asking again is
+ * itself the operator talking, so a person who answers at once may be refused again: from the
+ * second in a row the voice says to type the request, and never asks again until one goes through.
+ */
+export function holder(call: { wordTimes?: false }) {
+  let unclear = 0
+
+  return (utterance: Parameters<typeof heldBack>[0], cardWaits: boolean) => {
+    const held = heldBack(utterance, call, cardWaits)
+
+    unclear = held === SAID.unclear ? unclear + 1 : 0
+
+    return held === SAID.unclear && unclear >= UNCLEAR_MAX ? SAID.typeIt : held
+  }
+}

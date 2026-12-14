@@ -1057,6 +1057,43 @@ describe('what never becomes a message of the person', () => {
     expect(h.told.at(-1)?.text).toContain('did not go to the Bot')
   })
 
+  test('answering "say it again" at once is refused again: from the second in a row the voice says to type it, and never loops', async () => {
+    const h = sending(false)
+    /** The voice says its last note, the app plays it, and the person answers 400 ms later. */
+    const answeredAtOnce = async (id: string, seq: number) => {
+      h.operator.upstream({ type: 'audio', pcm: new Uint8Array(2) }, seq)
+      await h.advance(900)
+      h.operator.played(seq)
+      await h.advance(400)
+      h.operator.upstream({ type: 'delegation', id, client: true, action: 'send' }, seq)
+      h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, seq)
+      await h.advance(2_100)
+
+      return h.told.at(-1)?.text ?? ''
+    }
+
+    expect(await answeredAtOnce('fn-1', 1)).toContain('Ask them to say it again')
+    for (const [id, seq] of [
+      ['fn-2', 2],
+      ['fn-3', 3],
+      ['fn-4', 4],
+    ] as const) {
+      const note = await answeredAtOnce(id, seq)
+
+      expect(note).toContain('type it in the app')
+      expect(note).not.toContain('say it again')
+    }
+    expect(h.sent).toEqual([])
+    expect(h.ended).toEqual([])
+    // A request that goes through clears the count: the next unclear one is asked again once.
+    await h.advance(ECHO_MARGIN_MS)
+    h.operator.upstream({ type: 'delegation', id: 'fn-5', client: true, action: 'send' }, 4)
+    h.operator.upstream({ type: 'transcript', speaker: 'person', text: 'roda os testes' }, 4)
+    await h.advance(2_100)
+    expect(h.sent).toEqual(['run the tests'])
+    expect(await answeredAtOnce('fn-6', 5)).toContain('Ask them to say it again')
+  })
+
   test('the same words, once the echo margin has passed, are a request', async () => {
     const h = sending(false)
 

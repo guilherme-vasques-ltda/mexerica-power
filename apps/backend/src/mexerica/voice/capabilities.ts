@@ -120,7 +120,10 @@ export function voiceCapabilities(
               (seconds) => seconds <= settings.silenceMaxSeconds,
             ),
             ...(relay.includes('google')
-              ? { geminiTerms: GEMINI_TERMS_VERSION, geminiBot: GEMINI_BOT_VERSION }
+              ? {
+                  geminiTerms: GEMINI_TERMS_VERSION,
+                  ...(settings.geminiBot ? { geminiBot: GEMINI_BOT_VERSION } : {}),
+                }
               : {}),
           },
         }

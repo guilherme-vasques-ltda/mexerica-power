@@ -75,6 +75,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
   - id: openwiki-source-caaab1c99de2418d8534be0e
     resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
+  - id: openwiki-source-5d3bdd09857aad6c2311d963
+    resource: repo://apps/backend/src/config/mexerica-voice.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -266,7 +268,10 @@ yes or no, may be decided by voice; every other card waits in the app. Words
 said over the Bot's voice, cut off, or repeated by the provider never start a
 second request.
 
-A Gemini Live call reaches the Bot only for a person who allowed it
+Reaching the Bot from a Gemini Live call is behind a server switch
+(`MEXERICA_VOICE_GEMINI_BOT`, off by default): while it is off the choice below
+is neither offered nor taken, and a Gemini call only talks, whatever a person
+chose before. With the switch on, a Gemini Live call reaches the Bot only for a person who allowed it
 (`relay/gemini-bot.ts`): a choice of its own, with a version, kept per person
 on the server and never implied by accepting Google's terms. Until then the
 call only talks and nothing of the Bot goes to Google, so an app that predates
@@ -279,5 +284,6 @@ call. Taking the choice back ends a call that was using it.
 Two more things never become a message of the person, on any provider. Words
 without a time that arrive within a short margin after the Bot's voice stopped
 are taken as its own voice transcribed late, and the person is asked to say
-them again. A bare yes or no while a card waits is not sent to the Bot: it
+them again; from the second refusal in a row the voice says to type the
+request in the app instead of asking again. A bare yes or no while a card waits is not sent to the Bot: it
 answers nothing, and the voice says the card is answered in the app.

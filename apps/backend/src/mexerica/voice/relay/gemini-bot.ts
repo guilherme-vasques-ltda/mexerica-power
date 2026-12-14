@@ -63,13 +63,22 @@ export const reachesBot = async (
   ticket.provider === 'openai' ||
   (ticket.bot === true && (await geminiBotAllowed(store, ticket.userId)))
 
-/** Reads and records the choice: only the current version can be answered, with a plain yes or no. */
+/**
+ * Reads and records the choice: only the current version can be answered, with a plain yes or no.
+ * With the server switch off the routes answer as on a server without them, and keep nothing.
+ */
 export function mountGeminiBot(
   app: Hono<{ Variables: AuthVariables }>,
   guard: MiddlewareHandler<{ Variables: AuthVariables }>,
   store: GeminiBotStore,
+  released: boolean,
 ) {
-  app.get('/relay/gemini-bot', guard, async (c) => {
+  const open: MiddlewareHandler<{ Variables: AuthVariables }> = async (_c, next) => {
+    if (!released) throw new AppError(404, 'not_found', 'Not found')
+    await next()
+  }
+
+  app.get('/relay/gemini-bot', guard, open, async (c) => {
     const choice = await store.chosen(c.get('userId'))
     const current = choice?.version === GEMINI_BOT_VERSION
 
@@ -79,7 +88,7 @@ export function mountGeminiBot(
       allowed: current && choice.allowed,
     })
   })
-  app.put('/relay/gemini-bot', guard, async (c) => {
+  app.put('/relay/gemini-bot', guard, open, async (c) => {
     const body = (await c.req.json().catch(() => null)) as {
       version?: unknown
       allowed?: unknown
