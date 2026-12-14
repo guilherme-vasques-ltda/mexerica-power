@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { KeyRound } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -152,7 +153,7 @@ export function BindingAccessSection({
       </div>
       <p className="mb-3 text-[12px] text-tertiary">
         {t(
-          "Control which team members can use this {resource}, including from their Bots and tasks. Admins can also use it once it is shared, but never a member's private one.",
+          "Control which team members can use this {resource}, including from their Bots and tasks. Administrators can also use it once it is shared, but never a member's private one.",
           { resource: config.resourceLabel },
         )}
       </p>
