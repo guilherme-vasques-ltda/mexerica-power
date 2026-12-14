@@ -8,6 +8,7 @@ import {
 
 import {
   eventsOf,
+  functionAnswer,
   geminiCloseError,
   goAwaySeconds,
   parseServerMessage,
@@ -56,6 +57,11 @@ class GeminiLiveSession implements Upstream {
   private drops: number[] = []
   /** Set once the provider said it will end the connection. */
   private leaving: ReturnType<typeof setTimeout> | undefined
+  /** Functions the model called and the server has not answered yet, by call id. */
+  private readonly calls = new Map<string, string>()
+  /** Every call id seen: a call repeated by the provider is answered once. */
+  private readonly known = new Set<string>()
+  private notes = 0
   private readonly mimeType: string
   private readonly bufferedLimit: number
 
@@ -96,6 +102,31 @@ class GeminiLiveSession implements Upstream {
   instruct(text: Redacted): void {
     if (this.done || !this.socket) return
     this.socket.send(JSON.stringify(spokenTurn(text)))
+  }
+
+  /**
+   * A note for the voice model. The first one under a function it called answers that call, so it
+   * goes on talking; any other is a turn of its own, said (`commentary`) or kept in mind.
+   */
+  tell(text: Redacted, how: 'commentary' | 'thinking', delegationId: string | null) {
+    if (this.done || !this.socket) return undefined
+    const name = delegationId ? this.calls.get(delegationId) : undefined
+
+    if (delegationId && name) {
+      this.calls.delete(delegationId)
+      this.socket.send(JSON.stringify(functionAnswer(delegationId, name, text)))
+    } else this.socket.send(JSON.stringify(spokenTurn(text, how === 'commentary')))
+
+    return `note-${String(++this.notes)}`
+  }
+
+  /** Remembers each function the model called, once, to answer it by its id. */
+  private called(calls: { id?: unknown; name?: unknown }[]) {
+    for (const { id, name } of calls) {
+      if (typeof id !== 'string' || typeof name !== 'string' || this.known.has(id)) continue
+      this.known.add(id)
+      this.calls.set(id, name)
+    }
   }
 
   /** The provider's `goAway`: the call is told, and ends when the time is up. */
@@ -183,6 +214,7 @@ class GeminiLiveSession implements Upstream {
 
           return
         }
+        this.called(message.toolCall?.functionCalls ?? [])
         for (const event of eventsOf(message)) this.emit(event)
         if (message.goAway !== undefined) this.goingAway(goAwaySeconds(message.goAway))
       })
@@ -204,7 +236,7 @@ class GeminiLiveSession implements Upstream {
  * provider confirmed the `setup`. Session resumption is never asked for, since it has the
  * provider keep the conversation, audio included; so after a `goAway` the call is warned and ends
  * when the time is up (`expired`), a dropped socket ends it with `provider`, and nothing
- * reconnects. Audio only: no functions are declared yet.
+ * reconnects. Functions are declared only for a call the person let reach their Bot.
  * A failure while it opens may leave the key in doubt (see `connectProviderSocket`).
  */
 export async function startGeminiLive(options: GeminiLiveOptions): Promise<Upstream> {
