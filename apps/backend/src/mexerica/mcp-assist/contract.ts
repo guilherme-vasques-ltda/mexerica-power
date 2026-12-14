@@ -3,6 +3,7 @@ import { z } from 'zod'
 export const ASSISTED_MCP = false
 
 export const grantSchema = z.strictObject({
+  profile: z.string().regex(/^[a-z0-9-]{1,64}-v[1-9]\d{0,5}$/u),
   id: z.string().uuid(),
   serverId: z.string().min(1),
   userId: z.string().min(1),
