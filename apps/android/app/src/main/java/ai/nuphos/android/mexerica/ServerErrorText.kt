@@ -87,6 +87,17 @@ object ServerErrorText {
         "session_required" -> R.string.mx_server_error_session_required
         "credential_key_unavailable", "database_credential_key_unavailable" -> R.string.mx_server_error_credential_key_unavailable
         "ai_consent_required" -> R.string.mx_server_error_ai_consent_required
+        "vault_restart_method" -> R.string.vault_restart_error_method
+        "vault_restart_attempts" -> R.string.vault_restart_error_attempts
+        "vault_restart_challenge_invalid" -> R.string.vault_restart_error_challenge_invalid
+        "vault_restart_proof_invalid" -> R.string.vault_restart_error_proof_invalid
+        "vault_restart_not_fresh" -> R.string.vault_restart_error_not_fresh
+        "vault_restart_identity" -> R.string.vault_restart_error_identity
+        "vault_restart_code_sent" -> R.string.vault_restart_error_code_sent
+        "vault_restart_email_unavailable" -> R.string.vault_restart_error_email_unavailable
+        "vault_restart_limit" -> R.string.vault_restart_error_limit
+        "vault_restart_conflict" -> R.string.vault_restart_error_conflict
+        "vault_restarted" -> R.string.vault_restart_error_restarted
         else -> null
     }
 }
