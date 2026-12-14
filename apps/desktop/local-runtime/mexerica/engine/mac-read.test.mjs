@@ -6,11 +6,13 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
-import { test } from 'node:test'
+import { test as nodeTest } from 'node:test'
 
 const load = createRequire(import.meta.url)
-const native = load(path.resolve(process.argv[2]))
-const race = process.argv[3] ? load(path.resolve(process.argv[3])) : undefined
+const supported = process.platform === 'darwin' || (process.platform === 'linux' && process.argv[2])
+const test = supported ? nodeTest : nodeTest.skip
+const native = supported ? load(path.resolve(process.argv[2])) : undefined
+const race = supported && process.argv[3] ? load(path.resolve(process.argv[3])) : undefined
 const refused = { message: 'WORKSPACE_READ_REFUSED' }
 
 function fixture(t, base = os.tmpdir()) {
