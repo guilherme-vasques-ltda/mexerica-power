@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:175510e643bbb25d7d519b79eaf31d2c0afb0f9182fe635c8ac3a642e55af514",
+  "pageVersion": "sha256:8b99abef1f1cec05f867eb34811c61fadb3e2e71b48ed8ef3a3bd79a56143b9c",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:aa8d04aa4f6294d12c072e312f776badf20fa840f0e3f9ae303550ac8f10f6c9"
+          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
         }
       ]
     },
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:ba909bee65edf6844678feb91ae35335a5089adee728f34cead81a19aa4e551c"
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:ffabf08ffc144c0b72fd4e7a80cdf4442f68f6486ed0988c535c56ff961c895d"
+          "version": "repo-file-v1:sha256:f18b2cf3aa274150adace6e098e75fc8a1a6782a876d766e244146f643749d33"
         }
       ]
     },
@@ -324,7 +324,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:ba909bee65edf6844678feb91ae35335a5089adee728f34cead81a19aa4e551c"
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
@@ -332,13 +332,35 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
-          "version": "repo-file-v1:sha256:53ca9e248c7bb33485f0cce24793a1a6ba9054166f76cf0551d4ca4245218eb6"
+          "version": "repo-file-v1:sha256:b65682bcb63d642f039cb6f716b649f5277a398ed6ef5301d88fed121494d034"
+        }
+      ]
+    },
+    {
+      "id": "claim_dcde249b42d54630b5e5f905b9e92a91",
+      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action. Discovery and experimental login are not changed. For an expired shared Mexerica Plugins account, only an administrator can select a team connection to reconnect. The repaired connection keeps its id, but members and bot grants are not restored automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
+          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
+          "version": "repo-file-v1:sha256:ed6ac5ab5956eaea78162200fa79d8998d15e1750f2f54dd993f81f78d9cde47"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
+          "version": "repo-file-v1:sha256:5c4bde85aff6785f88af78a90576b60c42879aaeece4183372399224dd93dd41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
+          "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T21:09:47.542Z"
+    "at": "2026-12-14T21:54:51.560Z"
   }
 }
