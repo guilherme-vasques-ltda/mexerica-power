@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
 import { turnGrant } from '@/mexerica/notebooks/turn'
 
@@ -19,6 +20,7 @@ export async function mayProposeInstructions(
   botId: string,
 ) {
   if (
+    !config.mexericaEngineEnabled ||
     ctx.agentRuntime !== ENGINE ||
     ctx.turnOrigin !== 'trigger' ||
     !ctx.engineChannelId ||

@@ -1,5 +1,6 @@
-import { expect, test } from 'bun:test'
+import { beforeEach, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import {
   mergeAgentRegistry,
   reportedAgents,
@@ -29,6 +30,7 @@ import { defaultConversationRuntimeId } from '@/lib/claude-code-preview/runtime-
 
 import { requireEmbedded } from './choice'
 import { ENGINE, externalVersion } from './report'
+import { useEnabledEngine } from './test-enabled'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 import type { AgentDevice } from '@/lib/agent/devices/store'
@@ -66,7 +68,12 @@ const externalHost = {
     },
   ],
 }
-const status = localRuntimeStatusSchema.parse({ ...externalHost, mexericaEngine: report })
+let status: LocalRuntimeStatus
+
+useEnabledEngine()
+beforeEach(() => {
+  status = localRuntimeStatusSchema.parse({ ...externalHost, mexericaEngine: report })
+})
 
 function fixture(live: LocalRuntimeStatus | undefined = status, platform = 'darwin') {
   const box: AgentDevice = {
@@ -95,6 +102,27 @@ function fixture(live: LocalRuntimeStatus | undefined = status, platform = 'darw
 
   return deps
 }
+
+test.each(['darwin', 'linux', 'win32'])(
+  'disabled servers ignore live and persisted %s reports without removing external agents',
+  async (platform) => {
+    const deps = fixture(status, platform)
+
+    config.mexericaEngineEnabled = false
+    expect(localRuntimeStatusSchema.parse(status).mexericaEngine).toBeUndefined()
+    const listed = await listOwnLocalRuntimes(team, owner, deps)
+
+    expect(listed.map((entry) => entry.provider).sort((a, b) => a.localeCompare(b))).toEqual([
+      'opencode',
+      'opencode',
+      'pi',
+    ])
+    expect(listed.every((entry) => !entry.local.engine)).toBe(true)
+    expect((await localRuntimeModels(id, undefined, deps)).models).toEqual([])
+    for (const purpose of ['transport', 'control', 'steer', 'login'] as const)
+      await expect(resolveLocalRuntimeEndpoint(team, id, owner, purpose, deps)).rejects.toThrow()
+  },
+)
 
 test('the previous instancing format stays separate and old hosts need no extension', () => {
   const previous = localRuntimeStatusSchema.omit({ mexericaEngine: true })
@@ -263,6 +291,12 @@ test('the tunnel opens only the live embedded profile and never consults an exte
   }
   expect(opened).toHaveLength(1)
   expect(opened[0]).toMatchObject({ instanceId, provider: ENGINE, purpose: 'transport' })
+  config.mexericaEngineEnabled = false
+  const disabled = new DeviceRuntimeSocket(current, { bus, presence })
+
+  await disabled.connect()
+  disabled.close()
+  expect(opened).toHaveLength(1)
 })
 
 test('a live host without an engine differs from a computer that is offline', async () => {

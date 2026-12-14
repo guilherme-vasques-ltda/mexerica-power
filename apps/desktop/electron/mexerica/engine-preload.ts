@@ -14,6 +14,10 @@ export const enginePreload = {
     ipcRenderer.invoke('agent:engineHistory', team, chat),
   engineStop: (team: string, chat: string, id: string) =>
     ipcRenderer.invoke('agent:engineStop', team, chat, id),
+  engineEnabled: () => ipcRenderer.invoke('agent:engineEnabled'),
+  mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+  mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
+    ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
   engineWorkspace: (input: unknown) => ipcRenderer.invoke('agent:engineWorkspace', input),
   mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
   mexericaConnectAiLink: (link: unknown) => ipcRenderer.invoke('agent:mexericaConnectAiLink', link),

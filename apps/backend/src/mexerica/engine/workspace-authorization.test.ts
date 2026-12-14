@@ -17,12 +17,15 @@ import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agent } from '@/routes/agent/router'
 import { createAgentRun } from '@/routes/agent/run-registry'
 
+import { useEnabledEngine } from './test-enabled'
 import { ENGINE } from './report'
 import { bot, embedded } from './test-installations'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { LocalRuntimeInstance } from '@/lib/claude-code-preview/local-runtime-catalog'
 import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
+
+useEnabledEngine()
 
 const userId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const teamId = 'bbbbbbbbbbbbbbbbbbbbbbbb'

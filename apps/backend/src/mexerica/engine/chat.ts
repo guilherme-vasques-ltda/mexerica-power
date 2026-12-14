@@ -1,3 +1,4 @@
+import { config } from '@/config'
 import { postAsAgent } from '@/lib/agent/channel-chat'
 import { isBot } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
@@ -51,6 +52,7 @@ export function engineChat(
   }
 
   if (
+    !config.mexericaEngineEnabled ||
     !grant ||
     ctx.agentRuntime !== 'mexerica-engine' ||
     ctx.turnKey !== grant.turn ||

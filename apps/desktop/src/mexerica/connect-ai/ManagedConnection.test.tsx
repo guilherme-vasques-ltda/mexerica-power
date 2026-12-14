@@ -25,15 +25,19 @@ notifyManager.setScheduler(queueMicrotask)
 const writes: EngineSetup[] = []
 let models: string[] = []
 let connected: string | undefined
+let supported = true
+const offer = mock(async () => ({ build: 'test', profiles: [] }))
 
 Object.assign(dom, {
   api: {
+    engineEnabled: async () => supported,
+    mexericaAiOffered: async () => true,
     mexericaAiModels: async (userId: string) => {
       assert.equal(userId, 'owner')
 
       return models
     },
-    engineOffer: async () => ({ build: 'test', profiles: [] }),
+    engineOffer: offer,
     engineConnect: async (team: string, setup: EngineSetup) => {
       assert.equal(team, 'team')
       writes.push(setup)
@@ -42,6 +46,7 @@ Object.assign(dom, {
     },
   },
 })
+mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: 'owner' }) }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => ({ deviceId: 'own' }) }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => null }))
@@ -92,6 +97,19 @@ afterEach(async () => {
   dropDraft()
   writes.length = 0
   connected = undefined
+  supported = true
+  offer.mockClear()
+})
+
+test('the original managed offer stays informational on a server without Engine support', async () => {
+  supported = false
+  models = ['default-model']
+  await show()
+  await click(card())
+  assert.equal(offer.mock.calls.length, 0)
+  assert.equal(trigger(), null)
+  assert.equal(button('Connect Mexerica AI'), undefined)
+  assert.deepEqual(writes, [])
 })
 
 test('managed creation defaults to the first model and lets the user send another without a key', async () => {

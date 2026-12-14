@@ -103,6 +103,7 @@ export async function mintPreviewMcpToken(args: {
   credentialLimit?: CredentialLimit
   resources?: string[]
 }): Promise<string> {
+  if (args.engine && !config.mexericaEngineEnabled) throw new Error('Engine unavailable')
   const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
 
   if (!origin) throw new Error('An API origin is required to mint a preview MCP token')
@@ -240,6 +241,7 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
 
   const engine = claims.aud === ENGINE || claims.aud === ENGINE_WORKSPACE
 
+  if (engine && !config.mexericaEngineEnabled) return null
   if (engine !== Boolean(claims.engine)) return null
   if ((claims.aud === ENGINE_WORKSPACE) !== Boolean(claims.engine?.workspace)) return null
   if (claims.aud === ENGINE_WORKSPACE && !claims.engine?.workspaceStamp) return null

@@ -9,6 +9,7 @@ import { dropDraft, keepDraft } from '../connect-ai/connectAiDraft'
 
 const here = { userId: 'owner', deviceId: 'linux' }
 
+mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => here }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: here.userId }) }))
 mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => here }))
@@ -19,6 +20,7 @@ const { cardActions } = await import('./cardActions')
 test('unsupported Linux explains why and cannot silently create an OpenCode card', async () => {
   const key = queryKeys.engineOffer(here.userId)
 
+  queryClient.setQueryData(queryKeys.engineEnabled(here.userId), true)
   queryClient.setQueryData(key, 'unsupported-linux')
   keepDraft({ selected: 'mexerica', url: '', model: '' })
   try {
@@ -55,7 +57,24 @@ test('unsupported Linux explains why and cannot silently create an OpenCode card
     renderToStaticMarkup(<Trial />)
     await save()
   } finally {
-    queryClient.removeQueries({ queryKey: key })
+    queryClient.clear()
     dropDraft()
   }
 })
+
+for (const supported of [undefined, false]) {
+  test(`a server with capability ${supported} never offers cached profiles`, () => {
+    queryClient.setQueryData(queryKeys.engineEnabled(here.userId), supported)
+    queryClient.setQueryData(queryKeys.engineOffer(here.userId), { build: 'test', profiles: [] })
+    keepDraft({ selected: 'other', url: '', model: '' })
+    try {
+      const html = renderToStaticMarkup(<ConnectAiSection bare teamId="team" />)
+
+      assert.match(html, /Model \(optional\)/)
+      assert.doesNotMatch(html, /Protocol|Test key|Connect Mexerica AI/)
+    } finally {
+      queryClient.clear()
+      dropDraft()
+    }
+  })
+}
