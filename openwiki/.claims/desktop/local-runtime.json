@@ -114,7 +114,7 @@
         },
         {
           "resource": "repo://apps/desktop/local-runtime/mac-screen-host.test.mjs",
-          "version": "repo-file-v1:sha256:efc41247d3efbd332658bdb201c0387449cb67c6e2f69371a2634168a03e145d"
+          "version": "repo-file-v1:sha256:20585fdebf677f05b7053b29800389c1c7e57758323128a71a307100daabe6ff"
         }
       ]
     }
