@@ -59,7 +59,22 @@ const projectOf: Record<string, string> = {
   fotos: BKZA,
 }
 
-export const conversations = tasks.map(([id, title, state, provider, ago]) => ({
+const bots = [
+  { sessionId: 'bot-nina', title: 'Nina', avatar: '09-frida' },
+  { sessionId: 'bot-lume', title: 'Lume', avatar: '16-athena' },
+  { sessionId: 'bot-caju', title: 'Caju', avatar: '07-ada' },
+].map((bot) => ({
+  ...bot,
+  userId: 'demo',
+  firstMessage: '',
+  agentRuntime: 'claude-code',
+  lastActiveAt: minutesAgo(1),
+  isOwner: true,
+}))
+const botOf = (index: number) => bots[index % bots.length]!.sessionId
+
+export const tasksOnly = tasks.map(([id, title, state, provider, ago], index) => ({
+  credentialSource: { sessionId: botOf(index) },
   sessionId: `demo-${id}`,
   userId: 'demo',
   title,
@@ -86,6 +101,8 @@ export const conversations = tasks.map(([id, title, state, provider, ago]) => ({
   ...(state === 'failed' ? { runtimeState: { state: 'idle', phase: 'failed' } } : {}),
   ...(state === 'stopped' ? { runtimeState: { state: 'interrupted' } } : {}),
 }))
+
+export const conversations = [...bots, ...tasksOnly]
 
 const refactor = [
   'menu',

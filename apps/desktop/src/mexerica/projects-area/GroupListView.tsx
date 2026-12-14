@@ -8,8 +8,10 @@ import { createGroup } from '../projects/client'
 
 import { Crumbs, NameDialog } from './dialogs'
 import { GroupRow } from './parts'
+import { BoardBySwitch, GroupBoard, StateBoard, ViewSwitch } from './views'
 
-import type { AreaGroupView } from './model'
+import type { AreaGroupView, AreaTask } from './model'
+import type { AreaView, BoardBy } from './view-state'
 import type { ServerProject } from '../projects/contract'
 
 /** A project: the person's groups, then Loose when something sits in no group. */
@@ -17,16 +19,28 @@ export function GroupListView({
   teamId,
   project,
   views,
+  view,
+  onView,
+  now,
+  onAct,
+  onMove,
   onChanged,
   onNavigate,
 }: {
   teamId: string
   project: ServerProject
   views: AreaGroupView[]
+  view: AreaView
+  onView: (view: AreaView) => void
+  now: number
+  onAct: (task: AreaTask) => void
+  onMove: (task: AreaTask, to: string | null) => void
   onChanged: () => Promise<unknown>
   onNavigate: (filter: string) => void
 }) {
   const [adding, setAdding] = useState(false)
+  const [by, setBy] = useState<BoardBy>('state')
+  const shown = views.filter((group) => group.id !== null || group.tasks.length > 0)
 
   return (
     <div className="projects-page">
@@ -38,17 +52,27 @@ export function GroupListView({
           {t('New group')}
         </Button>
       </header>
-      <div className="projects-card">
-        {views
-          .filter((view) => view.id !== null || view.tasks.length > 0)
-          .map((view) => (
+      <div className="projects-toolbar">
+        <ViewSwitch view={view} onChange={onView} />
+        {view === 'board' && <BoardBySwitch by={by} onChange={setBy} />}
+      </div>
+      {view === 'board' ? (
+        by === 'state' ? (
+          <StateBoard tasks={views.flatMap((group) => group.tasks)} now={now} onAct={onAct} />
+        ) : (
+          <GroupBoard views={views} now={now} onAct={onAct} onMove={onMove} />
+        )
+      ) : (
+        <div className={view === 'cards' ? 'projects-groupcards' : 'projects-card'}>
+          {shown.map((group) => (
             <GroupRow
-              key={view.id ?? 'loose'}
-              group={view}
-              onOpen={() => onNavigate(`${project.id}/${view.id ?? 'loose'}`)}
+              key={group.id ?? 'loose'}
+              group={group}
+              onOpen={() => onNavigate(`${project.id}/${group.id ?? 'loose'}`)}
             />
           ))}
-      </div>
+        </div>
+      )}
       {views.every((view) => view.tasks.length === 0) && (
         <p className="projects-empty">{t('No tasks in this project yet.')}</p>
       )}
