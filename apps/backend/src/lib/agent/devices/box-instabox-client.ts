@@ -76,32 +76,36 @@ const AGENTS = [
  * Idempotent, so an update runs it again. One at a time: a run whose request dropped may still
  * be going on the machine, and the next waits for it rather than installing beside it.
  */
-export const BOX_INSTALL_COMMAND = [
-  'set -e',
-  ...oneInstallAtATime([
-    PATHS,
-    `( ${AGENTS.join('\n')}\n) & agents=$!`,
-    // Always the newest CLI, so the same step installs a Box and updates one. Only the Mexerica
-    // installer the deployment names; without it the step fails instead of fetching another.
-    // Under set -e: a missing URL or a failed download stops the step. No redirects, so the
-    // script that runs is the one on the named host.
-    'test -n "$MEXERICA_CLI_INSTALL_URL"',
-    // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
-    'cli_dir="$(mktemp -d)"',
-    'trap \'rm -rf "$cli_dir"\' EXIT',
-    'cli_installer="$cli_dir/install.sh"',
-    'cli_status="$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")"',
-    '[ "$cli_status" = 200 ]',
-    // Runs only with the release signature made for cli/install.sh.
-    installerSignatureCheck('"$cli_installer"', '"$MEXERICA_CLI_INSTALL_URL"'),
-    // The Box's ~/.local/bin is the CLI's own, so the old name the host starts by is updated too.
-    'NUPHOS_INSTALL_DIR="$HOME/.local/bin" MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"',
-    'rm -rf "$cli_dir"',
-    // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.
-    'grep -q .local/bin "$HOME/.profile" 2>/dev/null || echo \'export PATH="$HOME/.local/bin:$PATH"\' >> "$HOME/.profile"',
-    'wait $agents',
-  ]),
-].join('\n')
+export const BOX_INSTALL_COMMAND = installCommand(true)
+
+function installCommand(agents: boolean) {
+  return [
+    'set -e',
+    ...oneInstallAtATime([
+      PATHS,
+      ...(agents ? [`( ${AGENTS.join('\n')}\n) & agents=$!`] : []),
+      // Always the newest CLI, so the same step installs a Box and updates one. Only the Mexerica
+      // installer the deployment names; without it the step fails instead of fetching another.
+      // Under set -e: a missing URL or a failed download stops the step. No redirects, so the
+      // script that runs is the one on the named host.
+      'test -n "$MEXERICA_CLI_INSTALL_URL"',
+      // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
+      'cli_dir="$(mktemp -d)"',
+      'trap \'rm -rf "$cli_dir"\' EXIT',
+      'cli_installer="$cli_dir/install.sh"',
+      'cli_status="$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")"',
+      '[ "$cli_status" = 200 ]',
+      // Runs only with the release signature made for cli/install.sh.
+      installerSignatureCheck('"$cli_installer"', '"$MEXERICA_CLI_INSTALL_URL"'),
+      // The Box's ~/.local/bin is the CLI's own, so the old name the host starts by is updated too.
+      'NUPHOS_INSTALL_DIR="$HOME/.local/bin" MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"',
+      'rm -rf "$cli_dir"',
+      // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.
+      'grep -q .local/bin "$HOME/.profile" 2>/dev/null || echo \'export PATH="$HOME/.local/bin:$PATH"\' >> "$HOME/.profile"',
+      ...(agents ? ['wait $agents'] : []),
+    ]),
+  ].join('\n')
+}
 
 /** Disk layout that takes effect from the next start, so it runs after the host is up. */
 export const BOX_MOUNTS_COMMAND = [
@@ -150,23 +154,28 @@ export const IMAGE_AGENTS_SHA256 = [
  * panels from before the browser launcher go, so each display writes the current one
  * (desktop-session.mjs). Run with `background: true`.
  */
-export const BOX_UPDATE_COMMAND = [
-  // Stopped, not killed: the service would start it again on the old CLI mid-install.
-  'systemctl --user stop nuphos-agent 2>/dev/null',
-  'pkill -f "[h]ost.mjs"; for i in $(seq 30); do pgrep -f "[h]ost.mjs" >/dev/null || break; sleep 1; done',
-  'pkill -9 -f "[h]ost.mjs"',
-  '(',
-  BOX_INSTALL_COMMAND,
-  BOX_MOUNTS_COMMAND,
-  // Only panels from before the browser launcher; ones that have it are the user's.
-  'grep -L web-browser.desktop "$HOME"/.mexerica/session-homes/*/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | xargs -r rm -f',
-  // The written AGENTS.md (sent agents to /data/workspace and MACHINE.md) is emptied, not
-  // removed: instabox writes it again, links included, wherever it is missing. Only while it
-  // is exactly what was written; an edit keeps it, and the agents' links stay as they are.
-  `case "$(sha256sum "$HOME/AGENTS.md" 2>/dev/null | cut -d' ' -f1)" in ${IMAGE_AGENTS_SHA256.join('|')}) : > "$HOME/AGENTS.md" ;; esac`,
-  ') >> "$HOME/nuphos-update.log" 2>&1',
-  AGENT_COMMAND,
-].join('\n')
+export const BOX_UPDATE_COMMAND = updateCommand(BOX_INSTALL_COMMAND)
+export const BOX_RUNTIME_UPDATE_COMMAND = updateCommand(installCommand(false))
+
+function updateCommand(install: string) {
+  return [
+    // Stopped, not killed: the service would start it again on the old CLI mid-install.
+    'systemctl --user stop nuphos-agent 2>/dev/null',
+    'pkill -f "[h]ost.mjs"; for i in $(seq 30); do pgrep -f "[h]ost.mjs" >/dev/null || break; sleep 1; done',
+    'pkill -9 -f "[h]ost.mjs"',
+    '(',
+    install,
+    BOX_MOUNTS_COMMAND,
+    // Only panels from before the browser launcher; ones that have it are the user's.
+    'grep -L web-browser.desktop "$HOME"/.mexerica/session-homes/*/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | xargs -r rm -f',
+    // The written AGENTS.md (sent agents to /data/workspace and MACHINE.md) is emptied, not
+    // removed: instabox writes it again, links included, wherever it is missing. Only while it
+    // is exactly what was written; an edit keeps it, and the agents' links stay as they are.
+    `case "$(sha256sum "$HOME/AGENTS.md" 2>/dev/null | cut -d' ' -f1)" in ${IMAGE_AGENTS_SHA256.join('|')}) : > "$HOME/AGENTS.md" ;; esac`,
+    ') >> "$HOME/nuphos-update.log" 2>&1',
+    AGENT_COMMAND,
+  ].join('\n')
+}
 
 export function connection(timeoutMs: number) {
   const box = config.box.instabox

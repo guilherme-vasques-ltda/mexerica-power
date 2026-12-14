@@ -123,6 +123,9 @@ for enrollment, rotation and recovery.
 
 ## Vault
 
+The CLI compatibility test opens an item sealed by an earlier release;
+upgrading the client does not require recreating those items.
+
 Use `mexerica vault confirm <device>` after comparing the fingerprint of
 an enrolled device. The CLI derives this computer's code from its own key.
 Confirmation is local, not a blanket approval on every device. See

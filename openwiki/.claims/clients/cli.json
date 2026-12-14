@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a650336ce47c8757ba6630096070737d561a54fdd5dda2cf63074d38232acd3b",
+  "pageVersion": "sha256:9a3194d6cd33746a4bb0b811dfeb44d4453df5023991eddf5cd4cb0350bc7023",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vps_tests.rs",
-          "version": "repo-file-v1:sha256:b66fc4f853339d0d3bbdb0a086ec05a787924b0239575c7df2e3ebff48e520be"
+          "version": "repo-file-v1:sha256:0fb77c03814e8c3a86548bfbc30774538ad13cfff8d23490d293fa1edfd9bc9f"
         }
       ]
     },
@@ -114,15 +114,25 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:9687bca5fb392cf084eba22eb3d8e4b36a53836da7458df7ab03a7caeb5443f0"
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:a91a119e65fc7bef314bcde110faf00e9ab0fe12e7ce4c32b29d9dd01e3a79c5"
+          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
           "version": "repo-file-v1:sha256:46e087829578c3f8d340f7d5c4c3195afd8920164f61b414fe8290f2f92fc5f7"
+        }
+      ]
+    },
+    {
+      "id": "claim_d9ea91f4d0e4b9611bb6333bc8ffdd62",
+      "statement": "The CLI keeps previously wrapped Vault items readable after upgrading its cryptographic dependencies.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/vault.rs",
+          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
         }
       ]
     }

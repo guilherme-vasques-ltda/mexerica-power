@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { useStableCallback } from '../../../hooks/useStableCallback'
@@ -61,7 +62,7 @@ export function VisualizeFrame({
     const receive = (event: MessageEvent) => {
       const own = frame.current?.contentWindow ?? null
 
-      if (!own || event.source !== own) return
+      if (!own || event.source !== own || event.origin !== 'null') return
       const artifact = readArtifactFrameMessage(event.data, channel)
 
       if (artifact?.type === 'error') return report(artifact.message)

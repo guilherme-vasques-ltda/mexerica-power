@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b7166353964c843a8a84eaeaeb04c534b1b000ea990d5e5c9aeedcd9b3a5ca40",
+  "pageVersion": "sha256:2a53dc39afc5fca9e2ab566e25eaca9c9f4bcfd8fd4da73f47371a3c8b64fdae",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -233,6 +233,20 @@
         {
           "resource": "repo://apps/ios/tests/LiveCallModelTests.swift",
           "version": "repo-file-v1:sha256:bc284857a8b8c756e6c0352dcfa2ffb8ce3aea21f416929fb70c500a54555561"
+        }
+      ]
+    },
+    {
+      "id": "claim_9fc8ccc3d2f964f86d7b525e0f12aeb3",
+      "statement": "The Box software sheet displays separate runtime and agent update rows with per-target progress and errors.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift",
+          "version": "repo-file-v1:sha256:fe96774582945581e6046b1143401c172ba2475bcd7a14429aabf67036d469a2"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift",
+          "version": "repo-file-v1:sha256:561ffd52b8db333badffd8a6fd77293ba0ed5c6f54229cff77f32e8b6e214e82"
         }
       ]
     }

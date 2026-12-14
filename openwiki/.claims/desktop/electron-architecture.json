@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:060c8078a22243a3525445ac6caae8f919d0b71707de427ac46add85492e538b"
+          "version": "repo-file-v1:sha256:09698277c2b083d5b4c4260872a16f10c0e17ed030c1a5255725d82b53ec2785"
         },
         {
           "resource": "repo://apps/desktop/vite.config.ts",
@@ -172,7 +172,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx",
-          "version": "repo-file-v1:sha256:1429b4a5dcf58183d4243aaa2218bc81d425392e82dfe6fdd4b5897cf0b55911"
+          "version": "repo-file-v1:sha256:3aa8782608ada353d6d7a31f32f29386950f6dec69b7539207b10c0fe346242e"
         },
         {
           "resource": "repo://apps/desktop/electron/preload-parts/subframe-lock.test.ts",
