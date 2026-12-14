@@ -31,6 +31,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.test.ts
   - id: openwiki-source-d362ad5092a79ab93cf161ef
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.ts
+  - id: openwiki-source-b3950a4ba04a50eff62cfbfa
+    resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts
+  - id: openwiki-source-29a934de172902e792fcd339
+    resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.ts
   - id: openwiki-source-7bc81fdc06f1afc98cd196cb
     resource: repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts
   - id: openwiki-source-e308ab59431b1963a9b9469d
@@ -45,6 +49,8 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-ae085922dd246f2a0e91c551
+    resource: repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts
   - id: openwiki-source-1d8be2b234e71a0e3e06edfb
     resource: repo://apps/desktop/electron/mexerica/mcp-login/binding.test.ts
   - id: openwiki-source-523516b716793aacd2964747
@@ -203,9 +209,12 @@ read profiles is empty, so no operation is currently authorized through it.
 Discovery alone does not add a profile. A read needs an exact local contract
 match and valid arguments before confirmation. Desktop, Android and iOS
 share test cases for device identity, read scopes and expiration; these
-checks do not enable the feature. The separate Desktop proof-of-possession
-test covers one confirmed response for the matching local key and rejects
-reuse after a session change, lock or sign-out. It is not a production rollout.
+checks do not enable the feature. The app-only proof of possession binds a
+single confirmed response to the account, session, local key and approved
+request. A runtime session cannot answer on the app's behalf. A replica
+change, lock, sign-out or expiration cancels pending proof. The
+[cross-process test](../testing/testing-strategy.md#backend) does not enable
+production access.
 
 Desktop verifies the provider's
 tool list before storing the rotating authorization locally. A server

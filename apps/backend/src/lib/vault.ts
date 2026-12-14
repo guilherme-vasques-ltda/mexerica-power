@@ -7,12 +7,12 @@ import { randomUUID } from 'node:crypto'
 
 import { MongoServerError } from 'mongodb'
 
-import { db } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
-import type { Collection } from 'mongodb'
+import type { ClientSession, Collection } from 'mongodb'
 
 export const MAX_DEVICES = 50
 export const MAX_ITEMS = 1000
@@ -127,8 +127,8 @@ export function distinctWithin(given: string[], allowed: string[]): boolean {
 /** Now, or just after `previous`: a write always moves `updatedAt`, which `seen` compares. */
 const later = (previous?: Date) => new Date(Math.max(Date.now(), (previous?.getTime() ?? 0) + 1))
 
-async function enrolled(userId: string) {
-  return devices().find({ userId, state: 'enrolled' }).toArray()
+async function enrolled(userId: string, session?: ClientSession) {
+  return devices().find({ userId, state: 'enrolled' }, { session }).toArray()
 }
 
 export async function listVaultDevices(userId: string) {
@@ -213,21 +213,20 @@ export function approveVaultDevice(userId: string, deviceId: string) {
 
 /** Drops a device and its wraps, unless it is the only one an item is shared with. */
 export function removeVaultDevice(userId: string, deviceId: string): Promise<void> {
-  return exclusive(userId, async () => {
-    const device = await devices().findOne({ _id: deviceId, userId })
+  return exclusive(userId, () =>
+    withTransaction(async (session) => {
+      const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
-    if (!device) throw new AppError(404, 'not_found', 'Device not found')
-    const others = (await enrolled(userId)).map((doc) => doc._id).filter((id) => id !== deviceId)
+      if (!removed.deletedCount) throw new AppError(404, 'not_found', 'Device not found')
+      const others = (await enrolled(userId, session)).map((doc) => doc._id)
 
-    // `$nin` on an array matches an item none of whose keys is for another device.
-    if (await items().countDocuments({ userId, 'keys.deviceId': { $nin: others } }, { limit: 1 })) {
-      throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
-    }
-    await entries.refuseLastReader(userId, others)
-    await devices().deleteOne({ _id: deviceId, userId })
-    await items().updateMany({ userId }, { $pull: { keys: { deviceId } } })
-    await entries.dropEntryKeys(userId, deviceId)
-  })
+      if (await items().findOne({ userId, 'keys.deviceId': { $nin: others } }, { session }))
+        throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
+      await entries.refuseLastReader(userId, others, session)
+      await items().updateMany({ userId }, { $pull: { keys: { deviceId } } }, { session })
+      await entries.dropEntryKeys(userId, deviceId, session)
+    }),
+  )
 }
 
 export async function listVaultItems(userId: string) {
