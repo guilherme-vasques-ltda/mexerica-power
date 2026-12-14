@@ -79,6 +79,10 @@ export function SidebarPageList({
         sections={visible}
         listProps={props}
         sessions={sessions}
+        pinned={{
+          items: source.flatMap((section) => section.items).filter(pinned),
+          unpin: listProps.toggleFavorite,
+        }}
       />
     ) : (
       <SidebarSectionList {...props} sections={visible} />
