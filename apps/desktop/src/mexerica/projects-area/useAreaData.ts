@@ -147,7 +147,19 @@ export function useExternalTasks(teamId: string, projectId?: string) {
     byProject.set(connection.mexericaProjectId, tasks)
   })
 
-  return { byProject, failed: reads.some((read) => read.isError) }
+  // A read that failed keeps what was shown before: the tasks stay, with when they were read.
+  const behind = reads.flatMap((read) =>
+    read.data && (read.data.stale || read.isError) ? [read.data.readAt ?? null] : [],
+  )
+
+  return {
+    byProject,
+    failed: reads.some((read) => read.isError && !read.data),
+    behindSince: behind.length
+      ? (behind.filter((at): at is string => Boolean(at)).sort((a, b) => a.localeCompare(b))[0] ??
+        null)
+      : undefined,
+  }
 }
 
 export function useProjectArea(teamId: string, projectId: string | undefined) {
