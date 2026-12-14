@@ -41,6 +41,7 @@ import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
+import { turnInputMessages } from '@/routes/agent/turn-start-frame'
 
 import { conversationBridge } from './chat'
 import { startHeldTurn } from './held-delivery'
@@ -1248,6 +1249,121 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       } as never)
       expect(during.at(-1)).toMatchObject({ here: true })
     }, 20_000)
+
+    test('what was refused is closed: stored before its turn, it is never an input of the next request the owner types, from the queue, from a delivery or after a resume', async () => {
+      const codex = {
+        endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+      }
+      // As the server does: the input is stored first, then its turn is prepared.
+      const asServer = (extra: object) =>
+        installTurnRunner({
+          claimAgentRunForSession: async () => () => {},
+          hasActiveAgentRunForSession: async () => false,
+          runAgentForTrigger: async ({ messages }) => {
+            await stored(messages)
+            await turn(messages, false, extra as never)
+
+            return { status: 'completed' }
+          },
+        })
+      const history = async () =>
+        (await agentMessages().find({ sessionId: BOT }).sort({ index: 1 }).toArray()).map(
+          (row) =>
+            ({
+              id: row.messageId,
+              role: row.role,
+              metadata: row.metadata,
+              parts: row.parts,
+            }) as UIMessage,
+        )
+      /** The next request its owner types, with the history the server rebuilds for it. */
+      const typedNext = async (id: string, refused: string) => {
+        const before = await history()
+        const last = before.at(-1) as { role: string; parts: { type: string; cause?: unknown }[] }
+
+        // The refused input is kept as it was, and an answer that it did not run closes it.
+        expect(before.map((message) => message.id)).toContain(refused)
+        expect(last.role).toBe('assistant')
+        expect(last.parts).toMatchObject([{ type: 'turn-interrupted', reason: 'cancelled' }])
+        expect(last.parts[0]).not.toHaveProperty('cause')
+        const messages = [...before, await typedMessage(id)]
+
+        expect(turnInputMessages(messages).map((message) => message.id)).toEqual([id])
+        agentRuns.clear()
+        await turn(messages, true, codex as never)
+        expect(during.at(-1)?.here).toBe(true)
+        expect(await held(BOT)).toBe(0)
+        await stored([
+          ...messages,
+          { id: `${id}-reply`, role: 'assistant', parts: [{ type: 'text', text: 'ok' }] },
+        ])
+      }
+
+      // From the queue: said while the Bot was busy, refused when its turn is prepared.
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      const sent = await call('google').send('apaga os arquivos')
+
+      agentRuns.delete(busy.key)
+      asServer(codex)
+      await expect(startQueuedTurn(OWNER, BOT)).rejects.toMatchObject({
+        code: 'voice_engine_closed',
+      })
+      await clearPendingUserMessages(OWNER, BOT)
+      await typedNext('typed-after-queue', sent?.id ?? '')
+      // From a delivery: work handed on by a held conversation.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $set: { voiceTurn: { proven: false } } },
+      )
+      const target = await agentConversations().findOne({ sessionId: BOT })
+      const delivered = await startHeldTurn(
+        { userId: OWNER, teamId: TEAM, targetSessionId: BOT, messageId: 'handed', locale: 'pt-BR' },
+        target as never,
+        'do the work',
+        'agent.thread',
+        {
+          version: 1,
+          sender: { type: 'agent', id: OTHER, displayName: 'Other' },
+          source: 'agent.thread',
+          sourceSessionId: OTHER,
+          sentAt: new Date().toISOString(),
+        },
+      )
+
+      await delivered.run.catch(() => undefined)
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      await typedNext('typed-after-delivery', 'handed')
+      // After a resume: a held conversation's turn is taken up again, and refused.
+      await agentConversations().updateOne({ sessionId: BOT }, { $set: { voiceBorn: true } })
+      agentRuns.clear()
+      await expect(
+        turn(await history(), false, { ...codex, resume: true } as never),
+      ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      await typedNext('typed-after-resume', 'handed')
+      // A typed request that comes together with something said is stopped and closed too: the next one goes alone.
+      await stored([
+        {
+          id: 'said-loose',
+          role: 'user',
+          metadata: { ...(await createMessageMetadata(OWNER, 'nuphos')), voice: MARK },
+          parts: [{ type: 'text', text: 'apaga tudo' }],
+        },
+      ])
+      agentRuns.clear()
+      await expect(
+        turn([...(await history()), await typedMessage('typed-mixed')], true, codex as never),
+      ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+      await typedNext('typed-alone', 'said-loose')
+    }, 30_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
       runtime()
