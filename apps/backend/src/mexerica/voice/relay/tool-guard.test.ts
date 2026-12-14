@@ -59,10 +59,10 @@ test('a held conversation only reads and answers its owner: every other tool is 
       !Object.hasOwn(AFTER_READ, name) || name === 'channel_post',
     ])
   }
-  expect(calls.toSorted()).toEqual(
+  expect(calls.toSorted((a, b) => a.localeCompare(b))).toEqual(
     Object.keys(AFTER_READ)
       .filter((name) => name !== 'channel_post')
-      .toSorted(),
+      .toSorted((a, b) => a.localeCompare(b)),
   )
   // The one post it may make is the reply in its owner's private chat.
   expect((await handlers.channel_post!({ channelId: 'private' })).isError).toBeFalsy()

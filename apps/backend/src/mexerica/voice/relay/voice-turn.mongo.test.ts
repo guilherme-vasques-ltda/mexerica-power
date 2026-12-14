@@ -36,6 +36,7 @@ import * as identity from '@/lib/identity'
 import * as redis from '@/lib/redis'
 import { real as shipped, useVoiceEngineList } from '@/lib/test/doubles/voice-engine-list'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
+import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
@@ -1363,6 +1364,67 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         turn([...(await history()), await typedMessage('typed-mixed')], true, codex as never),
       ).rejects.toMatchObject({ code: 'voice_engine_closed' })
       await typedNext('typed-alone', 'said-loose')
+    }, 30_000)
+
+    test('the server’s own tools in a held conversation: through the modules a turn really gets, only reads pass; a Task under a held Bot and an unreadable mark are held too', async () => {
+      const toolsOf = async (sessionId: string) => {
+        const modules = await previewToolModules({
+          userId: OWNER,
+          teamId: TEAM,
+          sessionId,
+          turnKey: 'turn',
+          turnOrigin: 'user',
+          locale: 'en',
+          agentRuntime: 'claude-code',
+        } as never)
+
+        return Object.assign(
+          {},
+          ...modules.map((module) => module.handlers({} as never)),
+        ) as Record<
+          string,
+          (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: unknown }>
+        >
+      }
+      const refused = async (sessionId: string, name: string, args = {}) => {
+        const result = await (await toolsOf(sessionId))[name]!(args)
+
+        return Boolean(result.isError) && JSON.stringify(result.content).includes('live call')
+      }
+      const tools = await toolsOf(BOT)
+
+      // The tools this is about exist under these names in the real modules.
+      for (const name of ['create_thread', 'create_bot', 'list_tasks'])
+        expect(Object.keys(tools)).toContain(name)
+      // Not held: nothing is refused by this guard.
+      expect(await refused(BOT, 'list_tasks')).toBe(false)
+      expect(await refused(BOT, 'create_thread', {})).toBe(false)
+      // Held: what acts is refused before it runs, what reads is not.
+      await say()
+      const before = await agentConversations().countDocuments({ teamId: TEAM })
+
+      expect(await refused(BOT, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      expect(await refused(BOT, 'create_bot', { name: 'x' })).toBe(true)
+      expect(await refused(BOT, 'list_tasks')).toBe(false)
+      expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(before)
+      // A Task under the held Bot, with no mark of its own.
+      const task = new ObjectId().toHexString()
+
+      await newTask(task)
+      await agentConversations().updateOne({ sessionId: task }, { $unset: { voiceBorn: '' } })
+      expect(await refused(task, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      await agentConversations().deleteOne({ sessionId: task })
+      // Its owner types: the tools are back.
+      await typeIn(BOT)
+      expect(await refused(BOT, 'create_thread', {})).toBe(false)
+      // The mark cannot be read: what acts is refused.
+      const restore = markUnreadable()
+
+      try {
+        expect(await refused(BOT, 'create_thread', { title: 'x', prompt: 'do it' })).toBe(true)
+      } finally {
+        restore()
+      }
     }, 30_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
