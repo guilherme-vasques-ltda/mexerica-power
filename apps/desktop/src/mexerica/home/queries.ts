@@ -15,6 +15,8 @@ export const homeKeys = {
     [...homeKeys.all(teamId, userId), 'capabilities'] as const,
   sections: (teamId: string, userId: string) =>
     [...homeKeys.all(teamId, userId), 'sections'] as const,
+  consultations: (teamId: string, userId: string) =>
+    [...homeKeys.all(teamId, userId), 'consultations'] as const,
 }
 
 export const homeCapabilitiesQuery = (teamId: string, userId: string) =>
