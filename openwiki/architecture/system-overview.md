@@ -55,6 +55,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/dispatch-claims.ts
   - id: openwiki-source-61af1844184c0a75370e6ed1
     resource: repo://apps/backend/src/mexerica/berga/dispatch-pause.ts
+  - id: openwiki-source-f3fbac13ada88ff813f4819e
+    resource: repo://apps/backend/src/mexerica/berga/dispatch-slots.ts
+  - id: openwiki-source-055c40cad3ea217211c3de64
+    resource: repo://apps/backend/src/mexerica/berga/dispatch-store.ts
   - id: openwiki-source-b3a555d1e473cc8fd4d6771f
     resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
   - id: openwiki-source-d080a23112d3402e41653ac6
@@ -297,6 +301,12 @@ work settles, then `paused`. Stopping takes precedence. Resuming requires
 the current pause revision and valid access to the original conversation.
 Concurrent resumes advance the request only once, preserving the time left
 at the pause. This is separate from scheduling stalled-task checks.
+
+Once no step is starting, running or waiting, a paused request can release
+its active slot. Up to five requests can be parked per person and team;
+when that space is full, the paused request retains its slot. A parked
+request never resumes automatically. Explicit resume competes with new
+requests for active capacity and returns `no_slot` if none is available.
 
 ### Berga stalled tasks
 
