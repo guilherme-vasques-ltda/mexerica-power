@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-/* eslint-disable max-lines -- the origin's file plus the Mexerica changes */
 import { randomUUID } from 'node:crypto'
 
 import { cleanUpArchived } from '@/lib/agent/archive-cleanup'
@@ -11,7 +10,6 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { bergaProtected, isBerga } from '@/mexerica/berga/marker'
-import { passVoiceMark } from '@/mexerica/voice/relay/origin'
 
 import {
   getConversationBySessionId,
@@ -228,20 +226,15 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
 
 // Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
-  // Mexerica: work a turn started from a live call hands on stays held (voice/relay/origin.ts).
-  const {
-    source,
-    target: delivered,
-    voice,
-  } = await passVoiceMark(await authorizeThreadDelivery(data))
+  const { source, target: delivered } = await authorizeThreadDelivery(data)
   // A thread's turn acts as its owner.
   const target = await fallBackBeforeTurn(delivered, delivered.userId)
 
   await assertTargetCanRun(target)
   // Lazy so importing the tools does not pull in the route graph.
-  const { startConversationTurn } = await import('./conversation-turn')
+  const { startHeldTurn } = await import('@/mexerica/voice/relay/held-delivery')
   const prompt = data.prompt + relatedQuestionsNote(target, data.sessionId, 'sub-agent thread')
-  const { status, run } = await startConversationTurn(data, target, prompt, 'agent.thread', {
+  const { status, run } = await startHeldTurn(data, target, prompt, 'agent.thread', {
     version: 1,
     sender: {
       type: 'agent',
@@ -252,7 +245,6 @@ export async function startThreadTurn(data: ThreadTurn) {
     source: 'agent.thread',
     sourceSessionId: data.sessionId,
     sentAt: new Date().toISOString(),
-    ...voice,
   })
 
   run.catch((error: unknown) => {

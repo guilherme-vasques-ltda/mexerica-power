@@ -30,6 +30,7 @@ import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
 import { conversationBridge } from './chat'
+import { startHeldTurn } from './held-delivery'
 import { passVoiceMark, voiceOriginOf } from './origin'
 import { settleVoiceTurn } from './voice-turn'
 
@@ -739,6 +740,83 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await typeIn(OTHER)
       expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
     }, 20_000)
+
+    test('work handed on runs as a voice turn through the real start of its turn, idle or queued, and unmarked work does not', async () => {
+      runtime()
+      const target = await agentConversations().findOne({ sessionId: BOT })
+      const deliver = (messageId: string) =>
+        startHeldTurn(
+          { userId: OWNER, teamId: TEAM, targetSessionId: BOT, messageId, locale: 'pt-BR' },
+          target as never,
+          'do the work',
+          'agent.thread',
+          {
+            version: 1,
+            sender: { type: 'agent', id: OTHER, displayName: 'Other' },
+            source: 'agent.thread',
+            sourceSessionId: OTHER,
+            sentAt: new Date().toISOString(),
+          },
+        )
+      // Its sender is on no voice turn: the work runs as it always did.
+      const plain = await deliver('plain-work')
+
+      expect(plain.status).toBe('started')
+      await plain.run
+      expect(during.at(-1)).toMatchObject({ here: true, inputs: ['plain-work'] })
+      expect(await held(BOT)).toBe(0)
+      // Its sender is on one, and the target is idle.
+      await agentConversations().updateOne(
+        { sessionId: OTHER },
+        { $set: { voiceTurn: { proven: false } } },
+      )
+      await (
+        await deliver('held-idle')
+      ).run
+      expect(during.at(-1)?.here).toBe(false)
+      expect(during.at(-1)?.inputs).toContain('held-idle')
+      const kept = await agentMessages().findOne({ sessionId: BOT, messageId: 'held-idle' })
+
+      expect(voiceOriginOf(kept?.metadata)).toEqual({ provider: 'delegated', proven: false })
+      // The target is busy: the work waits, the owner types there meanwhile, and it is still held.
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      expect((await deliver('held-queued')).status).toBe('queued')
+      agentRuns.delete(busy.key)
+      const [waiting] = await listPendingUserMessages(OWNER, BOT)
+
+      expect(voiceOriginOf(JSON.parse(JSON.stringify(waiting?.metadata)))).toEqual({
+        provider: 'delegated',
+        proven: false,
+      })
+      await turn([await typedMessage('typed-before-work')], true)
+      expect(during.at(-1)).toMatchObject({ here: false })
+      // Even with the conversation's own mark taken away, the turn that runs the work is a voice turn.
+      await agentConversations().updateOne(
+        { sessionId: BOT },
+        { $unset: { voiceTurn: '', voiceBorn: '' } },
+      )
+      await startQueuedTurn(OWNER, BOT)
+      expect(during.at(-1)?.here).toBe(false)
+      expect(during.at(-1)?.inputs).toContain('held-queued')
+      // A mark that cannot be read: the work does not start, and nothing is queued.
+      const restore = markUnreadable()
+
+      try {
+        await expect(deliver('unreadable')).rejects.toThrow('database unavailable')
+      } finally {
+        restore()
+      }
+      expect(await listPendingUserMessages(OWNER, BOT)).toEqual([])
+      expect(
+        await agentMessages().countDocuments({ sessionId: BOT, messageId: 'unreadable' }),
+      ).toBe(0)
+    }, 30_000)
 
     test('a run only the store all replicas share knows of keeps the mark when the owner types', async () => {
       await say()
