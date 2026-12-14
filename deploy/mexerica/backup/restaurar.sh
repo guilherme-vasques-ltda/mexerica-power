@@ -112,7 +112,7 @@ O script tentou deixar a pilha parada, mas isso nao e garantido: a marca de
 restauracao incompleta so impede o backup.sh de rodar, nao impede o docker ou o
 reinicio automatico de subir servicos. Antes de retomar, confira com
 'docker compose ps' na pasta da pilha e pare o que estiver de pe.
-$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo, do rustfs e dos arquivos dos bots pode ja ter sido apagado.")
+$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo, do rustfs e dos arquivos dos bots e do Cofre pode ja ter sido apagado.")
 $([ "$PASSO_NUMERO" -lt 2 ] || [ -z "$PACOTE_FORA" ] || [ "$ENSAIO" = 1 ] || echo "Os buckets de fora podem ter recebido arquivos do backup que faltavam neles; nada que ja estava la foi trocado ou apagado.")
 $config
 
@@ -179,6 +179,13 @@ if [ -e "$C/arquivos-bots" ]; then
     falha 4 "a copia dos arquivos dos bots esta incompleta; nada foi alterado"
   conferir_tar "a copia dos arquivos dos bots" -zf "$C/arquivos-bots/arquivos.tar.gz"
   BOTS_NO_BACKUP=1
+fi
+COFRE_NO_BACKUP=0
+if [ -e "$C/arquivos-cofre" ]; then
+  { [ -f "$C/arquivos-cofre/arquivos.tar.gz" ] && [ -f "$C/arquivos-cofre/arquivos.sha256" ]; } ||
+    falha 4 "a copia dos arquivos do Cofre esta incompleta; nada foi alterado"
+  conferir_tar "a copia dos arquivos do Cofre" -zf "$C/arquivos-cofre/arquivos.tar.gz"
+  COFRE_NO_BACKUP=1
 fi
 [ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] || [ "$ENSAIO" = 1 ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
@@ -289,6 +296,26 @@ else
     log "AVISO: este backup e de antes de os arquivos dos bots entrarem no backup; o volume $VOLUME_BOTS fica como esta"
   VOLUME_BOTS=""
 fi
+# Arquivos dos Documentos do Cofre (MEXERICA_VAULT_FILES_DIR): volume do backend,
+# gravado no passo 4 como o dos bots.
+{ COFRE_HOJE=$(volume_cofre "$JSON_HOJE") && COFRE_FINAL=$(volume_cofre "$JSON_FINAL"); } ||
+  falha 6 "nao consegui ler na receita a pasta dos arquivos do Cofre; nada foi alterado"
+[ -z "$COFRE_HOJE" ] || [ "$COFRE_HOJE" = "$COFRE_FINAL" ] ||
+  falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes na pasta dos arquivos do Cofre do backend; ajuste .env ou override e rode de novo. Nada foi alterado"
+[ "$COFRE_FINAL" != "?" ] ||
+  falha 6 "a pasta dos arquivos do Cofre (MEXERICA_VAULT_FILES_DIR) do backend nao e um volume nomeado; a restauracao so sabe gravar em volume. Nada foi alterado"
+VOLUME_COFRE=${COFRE_FINAL%%$'\t'*}
+CHAVE_VOLUME_COFRE=${COFRE_FINAL#*$'\t'}
+if [ "$(campo arquivos_cofre)" = sim ]; then
+  [ "$COFRE_NO_BACKUP" = 1 ] || falha 4 "o manifesto diz que o backup tem os arquivos do Cofre, mas a copia deles nao esta no backup; nada foi alterado"
+  [ -n "$VOLUME_COFRE" ] ||
+    falha 6 "o backup tem os arquivos do Cofre, mas a receita nao monta um volume na pasta MEXERICA_VAULT_FILES_DIR do backend; nada foi alterado"
+else
+  [ "$COFRE_NO_BACKUP" = 0 ] || falha 4 "o backup tem uma copia dos arquivos do Cofre fora do manifesto; nada foi alterado"
+  [ -z "$VOLUME_COFRE" ] ||
+    log "AVISO: este backup e de antes de os arquivos do Cofre entrarem no backup; o volume $VOLUME_COFRE fica como esta"
+  VOLUME_COFRE=""
+fi
 lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda os arquivos; nada foi alterado"
 if [ "$ENSAIO" = 1 ] && [ "${#LOJAS_FORA[@]}" -gt 0 ]; then
   falha 2 "--ensaio: a receita final ainda manda ${LOJAS_FORA[*]} para fora do RustFS da pilha (o endereco vem do override ou da configuracao, nao do backup). Ajuste para http://rustfs:9000 e rode de novo. Nada foi alterado"
@@ -326,6 +353,7 @@ done
 volumes=""
 apagados=("rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG")
 [ -z "$VOLUME_BOTS" ] || apagados+=("backend:arquivos-dos-bots $VOLUME_BOTS")
+[ -z "$VOLUME_COFRE" ] || apagados+=("backend:arquivos-do-cofre $VOLUME_COFRE")
 for v in "${apagados[@]}"; do
   nome=${v#* }
   if caminho=$(docker volume inspect -f '{{.Mountpoint}}' "$nome" 2>/dev/null); then
@@ -352,7 +380,7 @@ Backup decifrado e conferido.
 $DATA_ALERTA
   chave publica usada: $(campo chave_publica_id)
   imagens: $(campo imagem_mongo), $(campo imagem_rustfs)
-  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")$([ "$BOTS_NO_BACKUP" = 0 ] || echo ", arquivos dos bots: $(wc -l <"$C/arquivos-bots/arquivos.sha256")")
+  colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")$([ "$BOTS_NO_BACKUP" = 0 ] || echo ", arquivos dos bots: $(wc -l <"$C/arquivos-bots/arquivos.sha256")")$([ "$COFRE_NO_BACKUP" = 0 ] || echo ", arquivos do Cofre: $(wc -l <"$C/arquivos-cofre/arquivos.sha256")")
 
 $([ "$SEM_SHA256" = 1 ] && echo "  ATENCAO: sem --sha256, nada prova que este arquivo foi feito pelo servidor." || echo "  o sha256 confere com o informado em --sha256")
 
@@ -442,6 +470,21 @@ if [ -n "$VOLUME_BOTS" ]; then
     cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
     falha 7 "nao consegui gravar ou conferir os arquivos dos bots"
   log "arquivos dos bots gravados e conferidos: $(wc -l <"$C/arquivos-bots/arquivos.sha256")"
+fi
+if [ -n "$VOLUME_COFRE" ]; then
+  docker volume inspect "$VOLUME_COFRE" >/dev/null 2>&1 </dev/null ||
+    docker volume create --label "com.docker.compose.project=$PROJETO" \
+      --label "com.docker.compose.volume=$CHAVE_VOLUME_COFRE" "$VOLUME_COFRE" >/dev/null </dev/null ||
+    falha 7 "nao consegui criar o volume $VOLUME_COFRE dos arquivos do Cofre"
+  # O tar como root guarda e devolve dono e permissao de cada arquivo (o usuario do
+  # backend, que grava ali), e a pasta de cima fica com o dono que tinha no backup.
+  docker run --rm "${SEM_REGISTRO[@]}" --network none -v "$VOLUME_COFRE:/destino" -v "$C/arquivos-cofre:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+    set -e
+    find /destino -mindepth 1 -delete
+    gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
+    cd /destino && sha256sum --quiet -c /restauracao/arquivos.sha256' </dev/null ||
+    falha 7 "nao consegui gravar ou conferir os arquivos do Cofre"
+  log "arquivos do Cofre gravados e conferidos: $(wc -l <"$C/arquivos-cofre/arquivos.sha256")"
 fi
 
 passo 5 "banco"
