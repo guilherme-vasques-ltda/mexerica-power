@@ -25,8 +25,8 @@ import { challengeDevice, proveDevice } from '@/mexerica/vault-approval/proof'
 import { createVaultEntryRoutes } from '@/mexerica/vault-entries/routes'
 import { getVaultEntry, listVaultEntries, putVaultEntry } from '@/mexerica/vault-entries/store'
 import { MEXERICA_TEAM_DATA } from '@/mexerica/team-data/registry'
-import { vaultRoutes } from '@/routes/vault'
 import { protectBox } from '@/mexerica/vault-readers'
+import { vaultRoutes } from '@/routes/vault'
 
 import { archivedOwner, retiredSession } from './generation'
 import { CHALLENGES_PER_HOUR, MAX_FAILURES, restarts } from './challenge'
@@ -340,6 +340,50 @@ test.skipIf(!on)(
     ])
     expect(mails[0]!.text).toContain('New phone')
     expect(mails[0]!.text).not.toMatch(/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/)
+  },
+)
+
+test.skipIf(!on)(
+  'restart checks managed Boxes, combinations of Boxes, and retired computers',
+  async () => {
+    const v = await vault()
+    const { remote } = await sharedBox(v)
+    const { userId } = v
+    const computer = { userId, deviceId: randomUUID() }
+    const other = await addVaultDevice(userId, 'Managed', key(), computer)
+
+    await insertBoxAgentDevice(userId, {
+      deviceId: computer.deviceId,
+      label: 'Managed',
+      platform: 'linux',
+      allowLocalExec: false,
+      box: { provider: 'k8s', teamId: new ObjectId().toHexString() },
+    })
+    await approveVaultDevice(userId, other.id, { sessionId: v.laptopSession.id })
+    const receipt = await receiptFor(userId, v.newSession.id)
+    const second = { deviceId: other.id, wrapped: B64 }
+    const denied = { status: 409, code: 'vault_restart_box_reader' }
+    const check = async () => {
+      await expect(startChallenge(userId, v.newSession.id, 'password')).rejects.toMatchObject(
+        denied,
+      )
+      await expect(restart(userId, v.newSession.id, receipt)).rejects.toMatchObject(denied)
+    }
+
+    for (const keys of [[second], [remote, second]]) {
+      await db().collection('vault_items').updateOne({ userId }, { $set: { keys } })
+      await check()
+    }
+    await db().collection('agent_devices').deleteOne(computer)
+    await db()
+      .collection('agent_devices_forgotten')
+      .insertOne({ ...computer, vaultRetired: true })
+    await check()
+    expect(mails).toHaveLength(0)
+    await db()
+      .collection('vault_items')
+      .updateOne({ userId }, { $set: { keys: [remote, { deviceId: v.laptop.id, wrapped: B64 }] } })
+    expect((await restart(userId, v.newSession.id, receipt)).generation).toBe(1)
   },
 )
 
