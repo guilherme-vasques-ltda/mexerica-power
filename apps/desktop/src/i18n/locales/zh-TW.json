@@ -5858,6 +5858,7 @@
   "Selected credential does not have permission": "所選憑證沒有權限",
   "Selected for the next reply.": "已選定用於下一則回覆。",
   "Selected repositories": "選定的儲存庫",
+  "Selection saved. Access to the MCP server has not been verified yet.": "已儲存選擇，尚未驗證 MCP 伺服器存取權限。",
   "Selection, revision and API metadata": "選擇器、修訂版本與 API 中繼資料",
   "Selector": "選擇器",
   "Self-hosted": "自架",

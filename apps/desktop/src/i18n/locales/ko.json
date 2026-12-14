@@ -5858,6 +5858,7 @@
   "Selected credential does not have permission": "선택한 자격 증명에 권한이 없습니다",
   "Selected for the next reply.": "다음 답변부터 적용됩니다.",
   "Selected repositories": "선택한 저장소",
+  "Selection saved. Access to the MCP server has not been verified yet.": "선택을 저장했습니다. MCP 서버 접근은 아직 확인되지 않았습니다.",
   "Selection, revision and API metadata": "셀렉터, 리비전 및 API 메타데이터",
   "Selector": "셀렉터",
   "Self-hosted": "셀프 호스팅",

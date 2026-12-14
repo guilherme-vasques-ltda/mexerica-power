@@ -5858,6 +5858,7 @@
   "Selected credential does not have permission": "L’identifiant sélectionné n’a pas l’autorisation",
   "Selected for the next reply.": "Sélectionné pour la prochaine réponse.",
   "Selected repositories": "Dépôts sélectionnés",
+  "Selection saved. Access to the MCP server has not been verified yet.": "Choix enregistré. L’accès au serveur MCP n’a pas encore été vérifié.",
   "Selection, revision and API metadata": "Sélection, révision et métadonnées d’API",
   "Selector": "Sélecteur",
   "Self-hosted": "Auto-hébergé",

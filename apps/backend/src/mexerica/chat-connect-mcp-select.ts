@@ -1,3 +1,4 @@
+import { closeInputRequest } from '@/lib/agent/db/closed-input-requests'
 import { recordAgentEvent } from '@/lib/agent/db/events'
 import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
 import { withTransaction } from '@/lib/db'
@@ -26,17 +27,19 @@ export async function concludeChatConnect(args: {
 
   await withTransaction(async (session) => {
     selected = null
-    const closed = await agentConversations().updateOne(
+    const closed = await closeInputRequest(
       {
         sessionId: args.sessionId,
         userId: args.userId,
+        teamId: args.teamId,
         inputRequests: { $elemMatch: { id: args.requestId, status: 'open' } },
       },
-      { $pull: { inputRequests: { id: args.requestId } } },
-      { session },
+      args.requestId,
+      'answered',
+      session,
     )
 
-    if (!closed.modifiedCount) return
+    if (!closed) return
     const done: string[] = []
 
     for (const botId of args.serverId === null ? [] : args.botIds) {
@@ -64,7 +67,7 @@ export async function concludeChatConnect(args: {
     }
 
     await agentConversations().updateOne(
-      { sessionId: args.sessionId, userId: args.userId },
+      { sessionId: args.sessionId, userId: args.userId, teamId: args.teamId },
       { $push: { waitingAnswers: entry } },
       { session },
     )
