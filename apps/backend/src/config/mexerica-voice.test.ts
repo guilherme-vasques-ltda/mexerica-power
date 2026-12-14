@@ -10,6 +10,7 @@ const keys = [
   'MEXERICA_VOICE_MAX_CALL_SECONDS',
   'MEXERICA_VOICE_SILENCE_SECONDS',
   'MEXERICA_VOICE_SILENCE_MAX_SECONDS',
+  'MEXERICA_VOICE_GEMINI_BOT',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -34,7 +35,18 @@ describe('mexericaVoiceConfig', () => {
       silenceMaxSeconds: 300,
       maxCalls: 20,
       maxCallsPerPerson: 1,
+      geminiBot: false,
     })
+  })
+
+  test('Gemini calls reach the Bot only with its own switch, and never while the area is off', () => {
+    process.env.MEXERICA_VOICE = 'true'
+    delete process.env.MEXERICA_VOICE_GEMINI_BOT
+    expect(mexericaVoiceConfig().geminiBot).toBe(false)
+    process.env.MEXERICA_VOICE_GEMINI_BOT = 'true'
+    expect(mexericaVoiceConfig().geminiBot).toBe(true)
+    delete process.env.MEXERICA_VOICE
+    expect(mexericaVoiceConfig().geminiBot).toBe(false)
   })
 
   test('a part switch does nothing while the area is off', () => {

@@ -1,4 +1,5 @@
 import {
+  GEMINI_BOT_VERSION,
   GEMINI_TERMS_VERSION,
   RELAY_AUDIO,
   RELAY_PROTOCOL,
@@ -67,6 +68,8 @@ export type VoiceCapabilities = {
     silenceChoices?: number[]
     /** The version of Google's terms a Gemini call needs accepted, when Gemini is offered. */
     geminiTerms?: number
+    /** The version of the choice to let a Gemini call reach the Bot; absent on servers before it. */
+    geminiBot?: number
   }
 }
 
@@ -116,7 +119,12 @@ export function voiceCapabilities(
             silenceChoices: SILENCE_CHOICES.filter(
               (seconds) => seconds <= settings.silenceMaxSeconds,
             ),
-            ...(relay.includes('google') ? { geminiTerms: GEMINI_TERMS_VERSION } : {}),
+            ...(relay.includes('google')
+              ? {
+                  geminiTerms: GEMINI_TERMS_VERSION,
+                  ...(settings.geminiBot ? { geminiBot: GEMINI_BOT_VERSION } : {}),
+                }
+              : {}),
           },
         }
       : {}),

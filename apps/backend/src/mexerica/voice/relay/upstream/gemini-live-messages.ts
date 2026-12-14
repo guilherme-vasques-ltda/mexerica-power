@@ -14,6 +14,8 @@ export type GeminiSetupChoice = {
   languageCode?: string
   /** Fixed server text only; never the person's, the Bot's or the chat's words. */
   instruction?: string
+  /** Declares the two functions that hand a request to the server, for a call that reaches the Bot. */
+  functions?: boolean
 }
 
 export type ServerMessage = {
@@ -29,7 +31,27 @@ export type ServerMessage = {
   }
   usageMetadata?: { totalTokenCount?: unknown }
   goAway?: unknown
+  toolCall?: { functionCalls?: { id?: unknown; name?: unknown }[] }
 }
+
+/**
+ * The functions a Gemini call that reaches the Bot may call. Neither takes an argument: the server
+ * reads the request from what the person said, never from what the voice model writes, and no
+ * function answers an approval or ends the call.
+ */
+export const GEMINI_ACTIONS = { ask_bot: 'send', bot_status: 'status' } as const
+
+const FUNCTIONS = [
+  {
+    name: 'ask_bot',
+    description:
+      "Hands what the person just asked or requested to their Bot, which answers with the conversation and its tools. The server takes the person's own words; it approves nothing.",
+  },
+  {
+    name: 'bot_status',
+    description: 'Reads whether the Bot is working and whether a request waits in the app.',
+  },
+]
 
 /**
  * The one `setup` a session sends: audio out, both transcripts and context compression. Never
@@ -49,6 +71,7 @@ export function setupMessage(choice: GeminiSetupChoice) {
       ...(choice.instruction
         ? { systemInstruction: { parts: [{ text: choice.instruction }] } }
         : {}),
+      ...(choice.functions ? { tools: [{ functionDeclarations: FUNCTIONS }] } : {}),
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       contextWindowCompression: { slidingWindow: {} },
@@ -118,6 +141,13 @@ export function eventsOf(message: ServerMessage): UpstreamEvent[] {
   const total = message.usageMetadata?.totalTokenCount
 
   if (typeof total === 'number') events.push({ type: 'usage', totalTokens: total })
+  for (const call of message.toolCall?.functionCalls ?? []) {
+    const action = GEMINI_ACTIONS[call.name as keyof typeof GEMINI_ACTIONS] as
+      (typeof GEMINI_ACTIONS)[keyof typeof GEMINI_ACTIONS] | undefined
+
+    if (nonEmpty(call.id) && action)
+      events.push({ type: 'delegation', id: call.id, client: true, action })
+  }
 
   return events
 }
@@ -130,7 +160,12 @@ export function goAwaySeconds(goAway: unknown): number {
   return Number.isFinite(seconds) ? Math.min(60, Math.floor(seconds)) : 0
 }
 
-/** A fixed server sentence for the model to say, as a turn of its own. */
-export const spokenTurn = (text: string) => ({
-  clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: true },
+/** A note for the model, as a turn of its own: said now, or only kept in mind. */
+export const spokenTurn = (text: string, said = true) => ({
+  clientContent: { turns: [{ role: 'user', parts: [{ text }] }], turnComplete: said },
+})
+
+/** The server's answer to a function the model called: a fixed note, never a result to act on. */
+export const functionAnswer = (id: string, name: string, text: string) => ({
+  toolResponse: { functionResponses: [{ id, name, response: { result: text } }] },
 })

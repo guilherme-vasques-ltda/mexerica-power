@@ -25,7 +25,7 @@ async function botNames(doc: BergaRequestDoc) {
 }
 
 /** The live origin chat a result may still go to, or null when it no longer may. */
-async function liveOrigin(doc: BergaRequestDoc) {
+export async function liveOrigin(doc: BergaRequestDoc) {
   const [origin, member] = await Promise.all([
     getConversationBySessionId(doc.originSessionId),
     getTeamMembership(doc.userId, doc.teamId),

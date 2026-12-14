@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:060c8078a22243a3525445ac6caae8f919d0b71707de427ac46add85492e538b"
+          "version": "repo-file-v1:sha256:09698277c2b083d5b4c4260872a16f10c0e17ed030c1a5255725d82b53ec2785"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:f920cb3459f91cfebaa675e9ad9e6afe275718e7f366d5a3f58c3221ceaf258c"
+          "version": "repo-file-v1:sha256:ca1dbfbc654c0130e770111eed84b39b4f6440a666e1b125692007bdeb85f341"
         },
         {
           "resource": "repo://apps/runtime/package.json",
@@ -90,7 +90,7 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:c4f50a4a7675eba96db2dba21930b3aceecaadbcf0133378ac4ebae7766e8bcd"
+          "version": "repo-file-v1:sha256:2c53421f673b8c10b029278e4a7b49573ae9ed185f4226f394431e1c78f73d54"
         }
       ]
     },

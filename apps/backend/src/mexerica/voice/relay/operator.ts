@@ -1,6 +1,6 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
-import { saidNo, saidYes } from './consent'
+import { holder, saidNo, saidYes } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
@@ -42,6 +42,7 @@ export type OperatorOptions = {
   /** Tells the app a card waits, by the id voice knows it by. */
   card: (message: { id: string; canAllowByVoice: boolean }) => void
   end: (reason: 'protocol' | 'goodbye') => void
+  wordTimes?: false
   clock?: Clock
 }
 
@@ -56,7 +57,7 @@ export class LiveOperator {
   private cardSet = ''
   /** Waits already told as for the app: each is told once. */
   private toldWaits = new Set<string>()
-  private tasks = new Set<string>()
+  private tasks = new Map<string, 'send' | 'status' | undefined>()
   private waitingTask: string | undefined
   private last: Utterance | undefined
   private routed = 0
@@ -65,9 +66,11 @@ export class LiveOperator {
   private working = 0
   private stop: (() => void) | undefined
   private done = false
+  private readonly held: ReturnType<typeof holder>
 
   constructor(private readonly options: OperatorOptions) {
     this.clock = options.clock ?? systemClock
+    this.held = holder(options)
     this.ledger = new TurnLedger(this.clock, (utterance) => {
       void this.settled(utterance)
     })
@@ -94,7 +97,7 @@ export class LiveOperator {
     else if (event.type === 'appended') this.ledger.appended(event.clientEventId)
     else if (event.type === 'interrupted' || event.type === 'error') this.ledger.forget()
     else if (event.type === 'closed') this.close()
-    else if (event.type === 'delegation') this.delegated(event.id, event.client)
+    else if (event.type === 'delegation') this.delegated(event.id, event.client, event.action)
   }
 
   played(seq: number) {
@@ -134,9 +137,9 @@ export class LiveOperator {
     this.say(text, 'commentary', delegation)
   }
 
-  private delegated(id: string, client: boolean) {
+  private delegated(id: string, client: boolean, action?: 'send' | 'status') {
     if (!client || this.tasks.has(id)) return
-    this.tasks.add(id)
+    this.tasks.set(id, action)
     this.say(SAID.received, 'thinking', id)
     if (
       this.last &&
@@ -164,8 +167,9 @@ export class LiveOperator {
     this.routed = utterance.revision
     this.working++
     const said = await forProvider(utterance.text, 'request')
+    const card = this.ledger.announcedCard()?.cardId ?? null
     const proposal = await this.options
-      .router({ said: [said], card: this.ledger.announcedCard()?.cardId ?? null })
+      .router({ said: [said], card, action: this.tasks.get(task ?? '') })
       .catch(() => null)
       .finally(() => this.working--)
 
@@ -177,14 +181,10 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      if (!utterance.endProven || utterance.overlapped) {
-        this.say(SAID.unclear, 'commentary', task)
+      const held = this.held(utterance, this.cardSet !== '')
+      const sent = held ? null : await chat.send(proposal.text, () => this.done)
 
-        return
-      }
-      const sent = await chat.send(proposal.text, () => this.done)
-
-      this.say(sentNote(sent), 'commentary', task)
+      this.say(held ?? sentNote(sent), 'commentary', task)
       if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])
@@ -270,7 +270,7 @@ export class LiveOperator {
     const id = `card-${++this.cards}`
     const full = `the Bot wants to: ${plainTitle(facts.title)}`
     const read = sensitive(facts) ? undefined : await forProvider(full, 'card')
-    const voice = (read as string | undefined) === full
+    const voice = this.options.wordTimes !== false && (read as string | undefined) === full
     const what = voice ? read : fixedText(APP_ONLY_WHAT)
 
     this.card = { id, waitId: facts.waitId, toolCallId: facts.toolCallId, signature: set, voice }
@@ -281,7 +281,6 @@ export class LiveOperator {
     if (eventId) this.ledger.announce(id, eventId, plainTitle(facts.title))
   }
 
-  /** The Bot's answer in the run this call's message started, told under its request; no text is told too. */
   private async botAnswered(done: Promise<string | null>, task: string | null) {
     this.working++
     const working = () => (this.card ? undefined : this.say(SAID.working, 'commentary', task))
@@ -290,7 +289,6 @@ export class LiveOperator {
       this.working--
       quiet()
     })
-
     const answer = this.done || !runId ? null : await this.options.chat.reply(runId)
 
     if (this.done) return

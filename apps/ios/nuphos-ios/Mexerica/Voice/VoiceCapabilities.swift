@@ -91,6 +91,8 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
     let maxCallSeconds: Int
     var silenceChoices: [Int] = []
     var geminiTerms: Int?
+    /// The version of the choice to let a Gemini call reach the Bot; nil on servers before it.
+    var geminiBot: Int?
 
     static func parse(_ value: Any?) -> VoiceRelayOffer? {
         guard let relay = value as? [String: Any],
@@ -101,7 +103,8 @@ nonisolated struct VoiceRelayOffer: Equatable, Sendable {
         let choices = (relay["silenceChoices"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }
         return VoiceRelayOffer(providers: offered, maxCallSeconds: max,
                                silenceChoices: [30, 60, 120, 300].filter(choices.contains),
-                               geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue)
+                               geminiTerms: (relay["geminiTerms"] as? NSNumber)?.intValue,
+                               geminiBot: (relay["geminiBot"] as? NSNumber)?.intValue)
     }
 }
 

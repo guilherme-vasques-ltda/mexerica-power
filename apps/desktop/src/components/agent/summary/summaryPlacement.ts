@@ -15,7 +15,6 @@ const SIDE_OFFSET = 6
 const EDGE = 8
 // The transcript keeps at least this much beside the panel, else the panel floats.
 const BESIDE_MIN = { list: 600, reply: 800 }
-// Long enough for a diagonal move from the toggle to the popover.
 const LEAVE_GRACE_MS = 300
 let lastNarrow: boolean | undefined
 
@@ -164,9 +163,10 @@ function typingIn(root: HTMLElement | null): boolean {
 }
 
 /**
- * A popover opened for a look closes once the mouse leaves it and its toggle, as a hover
- * menu does: after a grace delay, so crossing the gap between them keeps it open. It arms
- * only once the mouse has been on either, so one opened from the keyboard waits for it.
+ * A popover opened for a look closes once the mouse leaves it and its toggle, as a hover menu
+ * does, after a grace delay for crossing the gap. It arms only once the mouse has been on either.
+ * A menu or dialog it opened keeps it open and disarms it: once that closes it stays until the
+ * mouse has been back on it, rather than closing under someone who just picked something there.
  */
 function useDismissOnLeave(
   rootRef: RefObject<HTMLElement | null>,
@@ -189,20 +189,20 @@ function useDismissOnLeave(
 
     const onOver = (event: PointerEvent) => {
       const target = event.target as Element | null
-      const inside =
-        target !== null &&
-        (rootRef.current?.contains(target) === true ||
-          target.closest(`${TOGGLE}, ${OUTSIDE_EXEMPT}`) !== null)
+      const onPanel = rootRef.current?.contains(target) === true || target?.closest(TOGGLE)
+      const exempt =
+        !onPanel && (shown(document, OUTSIDE_EXEMPT) || target?.closest(OUTSIDE_EXEMPT))
 
-      if (inside) {
-        armed = true
+      if (onPanel || exempt) {
         window.clearTimeout(timer)
         timer = undefined
+        armed = Boolean(onPanel)
       } else if (armed && timer === undefined) {
         timer = window.setTimeout(() => {
           timer = undefined
-          // A picker, menu or dialog it opened sits outside it, and keeps it open until closed.
-          if (!typingIn(rootRef.current) && !shown(document, OUTSIDE_EXEMPT)) closeRef.current()
+          // A menu or dialog opened during the wait keeps it open.
+          if (shown(document, OUTSIDE_EXEMPT)) armed = false
+          else if (!typingIn(rootRef.current)) closeRef.current()
         }, LEAVE_GRACE_MS)
       }
     }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// #3675: a Box's owner deletes it from Computers & runtimes, with Desktop's confirmation.
@@ -32,9 +33,13 @@ final class DeleteBoxUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Shared Box"].waitForExistence(timeout: 30))
+        // Delete is in the computer's menu, and a Box shared for use has nothing to put there.
+        XCTAssertFalse(app.buttons["actions-device:box-2"].exists, "A Box shared for use offers its actions")
+        let actions = app.buttons["actions-device:box-1"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 5), "Its owner has no menu on the Box")
+        actions.tap()
         let delete = app.buttons["Delete computer"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "Its owner cannot delete a Box")
-        XCTAssertEqual(app.buttons.matching(identifier: delete.identifier).count, 1, "A Box shared for use offers Delete too")
         delete.tap()
 
         let confirm = app.alerts["Delete Computer 1?"]

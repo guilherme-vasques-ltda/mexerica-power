@@ -8,6 +8,7 @@ import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { liveCallErrorText } from './live-call-errors'
+import { GeminiBotCard } from './live-call/GeminiBot'
 import { GeminiTermsCard } from './live-call/GeminiTerms'
 import { previewPlayer } from './preview-player'
 import { exclusivePreview } from './preview-turn'
@@ -44,7 +45,13 @@ function LiveCallProviderNote({
       </p>
     )
   }
-  if (provider === 'google') return <GeminiTermsCard userId={userId} />
+  if (provider === 'google')
+    return (
+      <div className="space-y-2">
+        <GeminiTermsCard userId={userId} />
+        <GeminiBotCard userId={userId} />
+      </div>
+    )
 
   return null
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// #3959: a just-added runtime's sign-in starts as soon as its computer answers for it, and a
@@ -64,8 +65,11 @@ final class NewRuntimeSignInUITests: XCTestCase {
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
 
+        let actions = app.buttons["actions-device:box-1"]
+        XCTAssertTrue(actions.waitForExistence(timeout: 30), "The computer has no menu")
+        actions.tap()
         let add = app.buttons["new-runtime-device:box-1"]
-        XCTAssertTrue(add.waitForExistence(timeout: 30), "The computer offers no New runtime")
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "The computer offers no New runtime")
         add.tap()
         let provider = app.buttons["provider-claude-code"]
         XCTAssertTrue(provider.waitForExistence(timeout: 5))

@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// The Vault devices this iPhone checked itself (MEP-658), as Desktop's `electron/mexerica/vault-trust.ts`.
+/// The Vault devices this iPhone checked itself (MEP-658, MEP-697), as Desktop's `electron/mexerica/vault-trust.ts`.
 /// A new item key is wrapped only for this iPhone and the devices whose fingerprint the person compared
 /// here, at approval or with "Confirm"; a device the server lists that nobody compared here is left out,
 /// and gets what it missed once it is confirmed.
@@ -59,13 +59,38 @@ final class VaultTrust {
         set { defaults.set(newValue.sorted(), forKey: waitingKey) }
     }
 
+    /// This iPhone, or a device whose id and fingerprint were compared here: the same key under another id is not.
     func isConfirmed(_ device: VaultAPI.Device, me: VaultDeviceKey.Meta) -> Bool {
-        device.id == me.deviceId || trusted.contains(Self.print(of: device.publicKey))
+        device.id == me.deviceId || bound.contains("\(device.id)\t\(Self.print(of: device.publicKey))")
     }
 
-    func trust(_ print: String, deviceId: String? = nil) {
+    func trust(_ print: String, deviceId: String) {
         trusted.insert(print)
-        if let deviceId { bound.insert("\(deviceId)\t\(print)") }
+        bound.insert("\(deviceId)\t\(print)")
+    }
+
+    /// Forgets the compared devices a complete list of this vault (`listed`, read whole) no longer has, and what
+    /// they waited for: removed on another device, they are not trusted if they come back. Only this iPhone's
+    /// record changes, never an item or entry. A list without this iPhone enrolled is not this vault's and
+    /// changes nothing; an offline device is still listed, so it keeps its trust.
+    func forgetAbsent(_ listed: [VaultAPI.Device], me: VaultDeviceKey.Meta) {
+        guard listed.contains(where: { $0.id == me.deviceId && $0.state == .enrolled }) else { return }
+        let present = Set(listed.map(\.id))
+        let id = { (entry: String) in String(entry.split(separator: "\t", maxSplits: 1)[0]) }
+        let print = { (entry: String) in String(entry.split(separator: "\t", maxSplits: 1)[1]) }
+        let gone = bound.filter { id($0) != me.deviceId && !present.contains(id($0)) }
+        guard !gone.isEmpty else { return }
+        bound.subtract(gone)
+        let keptPrints = Set(bound.map(print))
+        trusted.subtract(Set(gone.map(print)).subtracting(keptPrints))
+        let goneIds = Set(gone.map(id))
+        waiting = waiting.filter { !goneIds.contains(id($0)) }
+    }
+
+    /// The devices in `listed` a new key may go to, without queueing anything for the rest.
+    func confirmedOnly(_ listed: [VaultAPI.Device], me: VaultDeviceKey.Meta) throws -> [VaultAPI.Device] {
+        if listed.contains(where: { $0.id == me.deviceId && Data(base64Encoded: $0.publicKey) != me.publicKey }) { throw WrongOwnKey() }
+        return listed.filter { isConfirmed($0, me: me) }
     }
 
     /// Removing `device` here takes back the trust in its key and what it was waiting for: listed again

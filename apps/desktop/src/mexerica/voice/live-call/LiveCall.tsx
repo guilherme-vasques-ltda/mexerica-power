@@ -16,7 +16,9 @@ import {
 } from '../realtime-contract'
 import { useVoiceCapabilities, useVoiceKeysQuery } from '../use-voice'
 
+import { callWithGeminiBot } from './gemini-bot'
 import { callWithGeminiTerms } from './gemini-terms'
+import { GeminiBotDialog } from './GeminiBot'
 import { GeminiTermsDialog } from './GeminiTerms'
 import { endedText, endingText } from './notices'
 import { endCallWithPanel } from './panel'
@@ -60,12 +62,15 @@ function useComposerSession(editor: RefObject<HTMLElement | null>): string | nul
   return sessionId && callable.has(sessionId) ? sessionId : null
 }
 
-/** Opens a call, after Google's terms when the provider is Gemini. */
+/**
+ * Opens a call. For Gemini, after Google's terms and then, once, after the person says whether the
+ * call may reach their Bot.
+ */
 function placeCall(request: RelayCallRequest) {
   if (request.provider !== 'google') return liveCalls.start(request)
   callWithGeminiTerms(
     request.sessionId,
-    () => liveCalls.start(request),
+    () => void callWithGeminiBot(request.sessionId, () => liveCalls.start(request)),
     () => toast.error(liveCallErrorText('voice_relay_upgrade')),
   ).catch((error: unknown) =>
     toast.apiError(t('The call could not start'), error, {
@@ -107,6 +112,7 @@ export function MexericaLiveCall({ tab, panel }: { tab: Tab | null; panel: { vis
     <div {...{ [MARK]: sessionId }}>
       {sessionId && <LiveCallBar sessionId={sessionId} />}
       {sessionId && <GeminiTermsDialog sessionId={sessionId} userId={userId} />}
+      {sessionId && <GeminiBotDialog sessionId={sessionId} userId={userId} />}
     </div>
   )
 }
