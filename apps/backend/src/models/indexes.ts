@@ -50,6 +50,7 @@ import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
 import { setupSlackAgentIndexes } from '@/lib/slack/agent-bot'
 import { unwatchExternalChats } from '@/lib/slack/external-chats'
 import { setupVaultIndexes } from '@/lib/vault'
+import { setupVaultApprovalIndexes } from '@/mexerica/vault-approval/approval'
 import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
@@ -98,6 +99,7 @@ export async function setupIndexes(): Promise<void> {
     ['identity', setupIdentityIndexes],
     ['email-otp', setupEmailOtpIndexes],
     ['vault', setupVaultIndexes],
+    ['vault approval', setupVaultApprovalIndexes],
     ['berga', setupBergaIndexes],
     ['private-rooms', setupPrivateRoomIndexes],
     ['vault-entries', setupVaultEntryIndexes],

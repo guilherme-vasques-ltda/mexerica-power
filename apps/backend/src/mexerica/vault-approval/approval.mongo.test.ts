@@ -1,0 +1,303 @@
+import {
+  createPrivateKey,
+  createPublicKey,
+  diffieHellman,
+  generateKeyPairSync,
+  randomUUID,
+} from 'node:crypto'
+
+import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+
+import { closeDb, connectDb, db } from '@/lib/db'
+import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
+import {
+  addVaultDevice as addDevice,
+  approveVaultDevice as approveDevice,
+  putVaultItem,
+  removeVaultDevice as removeDevice,
+} from '@/lib/vault'
+
+import {
+  challengeDevice,
+  proofAnswer,
+  proofs,
+  proveDevice,
+  PROOFS_PER_WINDOW,
+  afterRemoval,
+  tieAddedDevice,
+} from './approval'
+
+/** As the routes call them: the caller's session, and the answer of a removal. */
+const approveVaultDevice = (userId: string, id: string, sessionId?: string) =>
+  approveDevice(userId, id, { sessionId })
+
+async function removeVaultDevice(userId: string, id: string, sessionId?: string) {
+  const caller = { sessionId }
+
+  await removeDevice(userId, id, caller)
+
+  return afterRemoval(userId, caller)
+}
+
+/** As POST /vault/devices does: add, then tie the calling session. */
+async function addVaultDevice(userId: string, name: string, key: string, sessionId?: string) {
+  const device = await addDevice(userId, name, key)
+
+  await tieAddedDevice(userId, device.id, sessionId)
+
+  return device
+}
+
+// Fictional people, devices and sessions in a throwaway database (MEP-539).
+const on = !!process.env.TEST_MONGODB_URI
+const X25519_SPKI = Buffer.from('302a300506032b656e032100', 'hex')
+
+const deviceKey = () => {
+  const pair = generateKeyPairSync('x25519')
+
+  return {
+    privateKey: pair.privateKey,
+    publicKey: pair.publicKey
+      .export({ format: 'der', type: 'spki' })
+      .subarray(-32)
+      .toString('base64'),
+  }
+}
+const sessionOf = async (userId: string) => {
+  const token = await createUserSession(userId)
+
+  return (await findLiveSession(token, false))!._id.toString()
+}
+/** What a device's app does: answers the challenge with its own key. */
+const answer = (
+  key: ReturnType<typeof deviceKey>,
+  at: { userId: string; sessionId: string; deviceId: string },
+  challenge: { ephemeral: string; nonce: string },
+) => {
+  const shared = diffieHellman({
+    privateKey: key.privateKey,
+    publicKey: createPublicKey({
+      key: Buffer.concat([X25519_SPKI, Buffer.from(challenge.ephemeral, 'base64')]),
+      format: 'der',
+      type: 'spki',
+    }),
+  })
+
+  return proofAnswer(shared, { ...at, nonce: Buffer.from(challenge.nonce, 'base64') }).toString(
+    'base64',
+  )
+}
+
+beforeAll(async () => {
+  if (on) await connectDb()
+})
+afterAll(async () => {
+  if (on) await closeDb()
+})
+beforeEach(() => {
+  process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+})
+
+/** A vault with laptop (enrolled, tied to its session) and a pending phone added from its own session. */
+async function vault() {
+  const userId = randomUUID()
+  const laptopSession = await sessionOf(userId)
+  const phoneSession = await sessionOf(userId)
+  const otherSession = await sessionOf(userId)
+  const laptopKey = deviceKey()
+  const phoneKey = deviceKey()
+  const laptop = await addVaultDevice(userId, 'Laptop', laptopKey.publicKey, laptopSession)
+  const phone = await addVaultDevice(userId, 'Phone', phoneKey.publicKey, phoneSession)
+
+  return { userId, laptopSession, phoneSession, otherSession, laptop, phone, laptopKey, phoneKey }
+}
+
+const sessionsLeft = async (userId: string) =>
+  (await db().collection('user_sessions').find({ userId }).toArray())
+    .map((s) => s._id.toString())
+    .sort((a, b) => a.localeCompare(b))
+
+test.skipIf(!on)(
+  'approving takes another enrolled device; the pending one never approves itself',
+  async () => {
+    const v = await vault()
+
+    expect(v.laptop.state).toBe('enrolled')
+    await expect(approveVaultDevice(v.userId, v.phone.id, v.phoneSession)).rejects.toMatchObject({
+      code: 'vault_approver_required',
+    })
+    await expect(approveVaultDevice(v.userId, v.phone.id, v.otherSession)).rejects.toMatchObject({
+      code: 'vault_approver_required',
+    })
+    await expect(approveVaultDevice(v.userId, v.phone.id)).rejects.toMatchObject({
+      code: 'vault_approver_required',
+    })
+    expect((await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)).state).toBe('enrolled')
+  },
+)
+
+test.skipIf(!on)(
+  'a removed device that still has its session cannot come back and approve itself',
+  async () => {
+    const v = await vault()
+
+    await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)
+    const result = await removeVaultDevice(v.userId, v.phone.id, v.laptopSession)
+
+    expect(result).toEqual({ sessionEnded: true })
+    // Its session is gone; the others, the remover's included, stay.
+    expect(await sessionsLeft(v.userId)).toEqual(
+      [v.laptopSession, v.otherSession].sort((a, b) => a.localeCompare(b)),
+    )
+    // Even with a session left (one not tied to it), the same key under a new id waits and cannot approve itself.
+    const again = await addVaultDevice(
+      v.userId,
+      'Phone again',
+      v.phoneKey.publicKey,
+      v.otherSession,
+    )
+
+    expect(again.state).toBe('pending')
+    await expect(approveVaultDevice(v.userId, again.id, v.otherSession)).rejects.toMatchObject({
+      code: 'vault_approver_required',
+    })
+  },
+)
+
+test.skipIf(!on)(
+  'removing takes another enrolled device or the device itself, and never the last one',
+  async () => {
+    const v = await vault()
+
+    await expect(removeVaultDevice(v.userId, v.phone.id, v.otherSession)).rejects.toMatchObject({
+      code: 'vault_approver_required',
+    })
+    // A pending device may take itself out; its own session is the caller's, so none is ended.
+    expect(await removeVaultDevice(v.userId, v.phone.id, v.phoneSession)).toEqual({
+      sessionEnded: false,
+    })
+    expect(await sessionsLeft(v.userId)).toContain(v.phoneSession)
+    // The laptop is the last enrolled device: it stays, even when it asks.
+    await expect(removeVaultDevice(v.userId, v.laptop.id, v.laptopSession)).rejects.toMatchObject({
+      code: 'vault_last_enrolled',
+    })
+  },
+)
+
+test.skipIf(!on)(
+  'a device with no tied session is removed and the person is told to sign it out',
+  async () => {
+    const v = await vault()
+    const old = await addVaultDevice(v.userId, 'Old', deviceKey().publicKey)
+
+    await approveVaultDevice(v.userId, old.id, v.laptopSession)
+    expect(await removeVaultDevice(v.userId, old.id, v.laptopSession)).toEqual({
+      sessionEnded: false,
+    })
+    expect(await sessionsLeft(v.userId)).toHaveLength(3)
+  },
+)
+
+test.skipIf(!on)(
+  'the last reader of an item still keeps its device (no data lost by removal)',
+  async () => {
+    const v = await vault()
+
+    await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)
+    await putVaultItem(
+      v.userId,
+      'only-phone',
+      'fixture',
+      [{ deviceId: v.phone.id, wrapped: 'fixture' }],
+      null,
+    )
+    await expect(removeVaultDevice(v.userId, v.phone.id, v.laptopSession)).rejects.toMatchObject({
+      code: 'vault_last_device',
+    })
+    expect(await sessionsLeft(v.userId)).toContain(v.phoneSession)
+  },
+)
+
+test.skipIf(!on)(
+  'a session proves it holds an enrolled device key: once, fresh, for itself',
+  async () => {
+    const v = await vault()
+    const at = { userId: v.userId, sessionId: v.otherSession, deviceId: v.laptop.id }
+    const challenge = await challengeDevice(v.userId, v.otherSession, v.laptop.id)
+
+    // Wrong key, then the right answer to a challenge already used.
+    await expect(
+      proveDevice(
+        v.userId,
+        v.otherSession,
+        challenge.challengeId,
+        answer(v.phoneKey, at, challenge),
+      ),
+    ).rejects.toMatchObject({ code: 'vault_proof_failed' })
+    await expect(
+      proveDevice(
+        v.userId,
+        v.otherSession,
+        challenge.challengeId,
+        answer(v.laptopKey, at, challenge),
+      ),
+    ).rejects.toMatchObject({ code: 'vault_proof_failed' })
+    // Another session cannot answer a challenge made for this one.
+    const second = await challengeDevice(v.userId, v.otherSession, v.laptop.id)
+
+    await expect(
+      proveDevice(v.userId, v.phoneSession, second.challengeId, answer(v.laptopKey, at, second)),
+    ).rejects.toMatchObject({ code: 'vault_proof_failed' })
+    // Expired.
+    const third = await challengeDevice(v.userId, v.otherSession, v.laptop.id)
+
+    await proofs().updateOne(
+      { _id: third.challengeId },
+      { $set: { expiresAt: new Date(Date.now() - 1) } },
+    )
+    await expect(
+      proveDevice(v.userId, v.otherSession, third.challengeId, answer(v.laptopKey, at, third)),
+    ).rejects.toMatchObject({ code: 'vault_proof_failed' })
+    // Right key, fresh: the session now counts as the laptop and may approve the phone.
+    const fourth = await challengeDevice(v.userId, v.otherSession, v.laptop.id)
+
+    expect(
+      await proveDevice(
+        v.userId,
+        v.otherSession,
+        fourth.challengeId,
+        answer(v.laptopKey, at, fourth),
+      ),
+    ).toEqual({ deviceId: v.laptop.id })
+    expect((await approveVaultDevice(v.userId, v.phone.id, v.otherSession)).state).toBe('enrolled')
+    // Attempts are limited per session: four were asked for above, one more is the last.
+    await challengeDevice(v.userId, v.otherSession, v.laptop.id)
+    await expect(challengeDevice(v.userId, v.otherSession, v.laptop.id)).rejects.toMatchObject({
+      code: 'vault_proof_limit',
+    })
+    expect(PROOFS_PER_WINDOW).toBe(5)
+  },
+)
+
+test.skipIf(!on)('adding the same key from another session does not move the tie', async () => {
+  const v = await vault()
+
+  await addVaultDevice(v.userId, 'Laptop copy', v.laptopKey.publicKey, v.otherSession)
+  const laptop = await db()
+    .collection('vault_devices')
+    .findOne({ _id: v.laptop.id as never })
+
+  expect(laptop?.sessionId).toBe(v.laptopSession)
+})
+
+test.skipIf(!on)('with the switch off, the server keeps its earlier behavior', async () => {
+  process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+  const v = await vault()
+
+  expect((await approveVaultDevice(v.userId, v.phone.id, v.phoneSession)).state).toBe('enrolled')
+  expect(await removeVaultDevice(v.userId, v.phone.id, v.otherSession)).toEqual({})
+  expect(await sessionsLeft(v.userId)).toContain(v.phoneSession)
+  await expect(challengeDevice(v.userId, v.otherSession, v.laptop.id)).rejects.toMatchObject({
+    status: 404,
+  })
+})
