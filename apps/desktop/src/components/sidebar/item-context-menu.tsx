@@ -73,7 +73,19 @@ export function SidebarItemContextMenu({
   // A Bot's chat row stands for the Bot: its ID, name and face are the Bot's.
   const botId = menu.item.botChannelOf ?? sessionId
   const viewerId = useCurrentUser()?.id ?? ''
-  const moveTo = moveToItems(teamId, viewerId, menu.item)
+  // A pinned Bot is out of the list, so placing it in a Session also unpins it, as dragging does.
+  const unpinOnMove = Boolean(favoriteMatch(menu.item))
+  const moveTo = moveToItems(teamId, viewerId, menu.item).map((entry) =>
+    unpinOnMove && 'onSelect' in entry && entry.key !== 'move-to:new'
+      ? {
+          ...entry,
+          onSelect: () => {
+            toggleFavorite(menu.item)
+            entry.onSelect()
+          },
+        }
+      : entry,
+  )
   const project = botProjectItems(teamId, viewerId, menu.item)
 
   return (
