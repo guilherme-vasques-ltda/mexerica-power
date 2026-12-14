@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <!-- Runtime chip and picker -->
     <string name="agent_choose_available_runtime">Choose an available runtime</string>
@@ -116,6 +117,9 @@
     <string name="agent_resets_in_minutes">resets in %1$dm</string>
     <string name="agent_resets_in_hours">resets in %1$dh %2$dm</string>
     <string name="agent_resets_in_days">resets in %1$dd %2$dh</string>
+    <string name="agent_duration_minutes">%1$dm</string>
+    <string name="agent_duration_hours">%1$dh %2$dm</string>
+    <string name="agent_duration_days">%1$dd %2$dh</string>
     <string name="agent_usage_unavailable">Usage unavailable</string>
 
     <!-- Runtime sign-in instructions -->

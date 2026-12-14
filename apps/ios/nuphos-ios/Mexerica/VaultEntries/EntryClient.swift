@@ -36,6 +36,8 @@ struct EntryClient {
     /// This phone's private key, after Face ID or the passcode.
     let privateKey: @Sendable () async throws -> Curve25519.KeyAgreement.PrivateKey
     let devices: @Sendable () async throws -> [VaultAPI.Device]
+    /// The listed devices a new key for `entry:ID` may go to: the ones confirmed on this iPhone (MEP-658).
+    let confirmed: @Sendable ([VaultAPI.Device], String) async throws -> [VaultAPI.Device]
     var today: @Sendable () -> String = {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -105,7 +107,8 @@ struct EntryClient {
         let next = (revision ?? 0) + 1
         let entryKey = EntrySeal.newKey()
         let wanted = Set([deviceId] + deviceIds)
-        let keys = try await devices().filter { $0.state == .enrolled && wanted.contains($0.id) }.map { device in
+        let listed = try await devices().filter { $0.state == .enrolled && wanted.contains($0.id) }
+        let keys = try await confirmed(listed, "entry:\(target)").map { device in
             guard let publicKey = Data(base64Encoded: device.publicKey) else { throw EntrySeal.Invalid() }
             return VaultAPI.Key(deviceId: device.id, wrapped: try EntrySeal.wrapKey(entryKey, bound: bound(target), to: publicKey))
         }

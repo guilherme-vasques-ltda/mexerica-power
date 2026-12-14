@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { createBot } from '@/lib/agent/bots'
@@ -167,6 +168,8 @@ export function importOperations(
   batch: ImportBatch,
   archive: BotBundleArchive,
   save: ImportOperations['save'],
+  /** Whether its importer may give Full Access: a person may, a task or agent token may not. */
+  fullAccess: boolean,
 ): ImportOperations {
   return {
     checkAccess: async (owner) => {
@@ -182,7 +185,7 @@ export function importOperations(
         await createBot(
           batch.userId,
           batch.teamId,
-          true,
+          fullAccess,
           {
             source: { via: 'bot_import' },
             title: source.name,

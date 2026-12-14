@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import clsx from 'clsx'
@@ -133,7 +134,7 @@ export function BoxAccessFields({
               key={mode}
               value={mode}
               className={clsx(
-                'relative flex flex-col items-start gap-1.5 rounded-xl border px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-line-focus',
+                'relative flex flex-col items-start gap-1.5 rounded-xl border px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-1 focus-visible:ring-line-focus',
                 selected
                   ? 'border-action-primary bg-state-selected'
                   : 'border-line-control bg-surface-sheet hover:border-line-control',
