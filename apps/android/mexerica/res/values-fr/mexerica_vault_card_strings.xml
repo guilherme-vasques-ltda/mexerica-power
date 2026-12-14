@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">Enregistré dans le Coffre.</string>
     <string name="mexerica_vault_card_dismissed">Ignorée. La suite se fait sans réponse.</string>
     <string name="mexerica_vault_card_closed">Cette demande est close. Redemandez le secret dans le chat.</string>
+    <string name="mexerica_vault_card_confirm_first">Pour l’enregistrer, ouvrez le Coffre de ce téléphone et confirmez %1$s, puis réessayez.</string>
 </resources>
