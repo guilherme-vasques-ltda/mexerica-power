@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:389b90d7c9e4abc8d980104e33ef2a0d8936e6e81ee3daa8f9204ef4be77b8ae"
+          "version": "repo-file-v1:sha256:b8b8f2f3df9ada180e8dda04a91fcbf0929f5d44c6ee3e4c8ec5bc7f1294d1c2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
-          "version": "repo-file-v1:sha256:7ee7f00900094c4f650a6a1630a7c1ca3c8939665982d5a305eae0dd55dd2c04"
+          "version": "repo-file-v1:sha256:d46b167d7794f3f9f50f85b706ea2282a90bb0d429a75a01aae7c313163b55da"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts",

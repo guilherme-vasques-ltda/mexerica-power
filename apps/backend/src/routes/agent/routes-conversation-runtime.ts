@@ -13,6 +13,7 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { insertedUnsigned } from '@/mexerica/owner-typed'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
 import { agent } from './router'
@@ -95,6 +96,8 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       'Someone else started the running turn; send your message to run after it',
     )
   }
+  // Mexerica: only the owner's signed-in app types into a turn that keeps its stamp (owner-typed.ts).
+  if (!c.get('sessionId') || c.get('cliToken')) await insertedUnsigned(sessionId)
   // A waiting message is reserved for the steer, so the queue cannot also start it.
   const reserved = queuedId ? await reserveForSteer(conversation, userId, queuedId, groupId) : null
   const claimed = reserved?.message ?? null
