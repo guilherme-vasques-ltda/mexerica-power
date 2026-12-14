@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-audit.ts
   - id: openwiki-source-60ab42cd0a82465c1ca86826
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-policy.ts
+  - id: openwiki-source-4ee72589cf4786bd115f4f52
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts
+  - id: openwiki-source-b80707788e4e30e8e8ce0321
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-auto-question.ts
   - id: openwiki-source-446f635f2fd4957faed4cf70
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-a835bb262c469e49d0bb866b
@@ -33,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-5e50cd6287a3b25f5a9a0d33
     resource: repo://apps/backend/src/mexerica/berga/autopilot-settings-policy.ts
+  - id: openwiki-source-65991d0f7ab25d2cd417771c
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts
   - id: openwiki-source-916d2fcd0532420e4391e8c8
     resource: repo://apps/backend/src/mexerica/berga/autopilot.test.ts
   - id: openwiki-source-1e507eeec5d003a63f435663
@@ -297,6 +303,13 @@ consent option available for limited automatic replies. Only new, high-confidenc
 proposals after consent can qualify: a simple continuation or a retry after a
 temporary failure. The server sends a fixed localized template, never generated
 reply text. Decisions and ineligible tasks stay for human review.
+
+Before sending automatically, the server also checks the question being
+answered. A risky question, an attachment or outside content in the turn
+prevents an automatic reply. Refusals are recorded in Activity. This check
+does not replace the person's decision in assisted mode. The
+[deployment recipe](../operations/self-hosting-deployment.md#mexerica-deployment-settings)
+leaves automatic replies off by default.
 
 Each send requires a short-lived, single-use authorization and respects the
 task cooldown and daily reply limit. Activity records the automated sender;
