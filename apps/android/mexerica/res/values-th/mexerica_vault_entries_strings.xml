@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">ใช้หมายเลขโทรศัพท์</string>
     <string name="mexerica_vault_entries_error_too_large">รายการนี้ใหญ่เกินไป</string>
     <string name="mexerica_vault_entries_error_check">ตรวจสอบช่องนี้</string>
+    <string name="mexerica_vault_entries_copy_title">บันทึกสำเนาของไฟล์นี้ที่อ่านได้ใช่ไหม</string>
+    <string name="mexerica_vault_entries_copy_body">สำเนาไม่ได้เข้ารหัส ใครก็ตามที่เปิดโฟลเดอร์นั้นได้จะอ่านได้</string>
+    <string name="mexerica_vault_entries_copy_confirm">บันทึกสำเนา</string>
 </resources>
