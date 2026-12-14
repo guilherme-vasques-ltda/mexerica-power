@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2a01984217da9d5ccd2f585fd4bd17757cf05baa2c3cb5b053025b32875016cd",
+  "pageVersion": "sha256:dd2177ef27678787853905f3f2995b24377f34487c3924d0ae4a081f1abc1634",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -62,7 +62,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:388723db78fe94fc8827418e0d5b18fe476195d27e6f5dd4884234f5925338b2"
+          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
         }
       ]
     },
@@ -251,6 +251,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
           "version": "repo-file-v1:sha256:f38b8fd86665245961dff2526d3837e153f180fa1341268205422641840697a0"
+        }
+      ]
+    },
+    {
+      "id": "claim_95eb1d8236c862f681d84697acf03c23",
+      "statement": "Only a typed owner request from an authenticated app qualifies on its own. Joined queued work clears that status, and steering requires server-side proof of the typed send.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.ts",
+          "version": "repo-file-v1:sha256:a5076243ae2b0b349ce9e5854729fbe6d69b4d3177b452c54406d4b8112d8292"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.test.ts",
+          "version": "repo-file-v1:sha256:1a0a374333fbd2a25a6baae84a589bd42e40e651d38c80409360cb1e3932c93f"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
+          "version": "repo-file-v1:sha256:cc3e374333725788fb66e4fcd9b4ac8e0c5fca147e81c4f728fd76b3af26c1e8"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
+          "version": "repo-file-v1:sha256:960ec042c9053d12609699ed680f76b35eaf16a6cc29934cf1b380f9aeae20f7"
         }
       ]
     }

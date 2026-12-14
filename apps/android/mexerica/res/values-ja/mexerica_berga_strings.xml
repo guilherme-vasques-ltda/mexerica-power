@@ -28,4 +28,27 @@
     <plurals name="mexerica_berga_waiting">
         <item quantity="other">判断待ちのリクエストが%1$d件あります</item>
     </plurals>
+    <string name="mexerica_berga_orders">リクエスト</string>
+    <string name="mexerica_berga_delegated">委任したリクエスト</string>
+    <string name="mexerica_berga_permissions">次のステップには各 Bot の現在の権限が適用されます。再開しても操作は承認されません。</string>
+    <string name="mexerica_berga_final">キャンセルは取り消せません。完了した作業は保持されます。</string>
+    <string name="mexerica_berga_progress">進行中</string>
+    <string name="mexerica_berga_pausing">一時停止中</string>
+    <string name="mexerica_berga_paused">一時停止中</string>
+    <string name="mexerica_berga_steps">ステップ</string>
+    <string name="mexerica_berga_pending">保留中</string>
+    <string name="mexerica_berga_starting">起動中</string>
+    <string name="mexerica_berga_running">実行中</string>
+    <string name="mexerica_berga_waiting_step">待機中</string>
+    <string name="mexerica_berga_uncertain">状態は未確認</string>
+    <string name="mexerica_berga_hold">次のステップは保留中です。依頼済みのステップは続行される場合があります。</string>
+    <string name="mexerica_berga_saved">進捗を保存しました。</string>
+    <string name="mexerica_berga_result">再開すると結果を受け取れます。</string>
+    <string name="mexerica_berga_sent">すべてのステップは依頼済みです。</string>
+    <string name="mexerica_berga_pause">次のステップを一時停止</string>
+    <string name="mexerica_berga_resume">リクエストを再開</string>
+    <string name="mexerica_berga_stop">リクエストをキャンセル</string>
+    <string name="mexerica_berga_back">戻る</string>
+    <string name="mexerica_berga_update_failed">リクエストを更新できませんでした</string>
+    <string name="mexerica_berga_full">空きがありません。一時停止したままです。後でもう一度お試しください。</string>
 </resources>

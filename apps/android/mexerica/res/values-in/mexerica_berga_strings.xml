@@ -28,4 +28,27 @@
     <plurals name="mexerica_berga_waiting">
         <item quantity="other">%1$d permintaan menunggu keputusan Anda</item>
     </plurals>
+    <string name="mexerica_berga_orders">Permintaan</string>
+    <string name="mexerica_berga_delegated">Permintaan yang didelegasikan</string>
+    <string name="mexerica_berga_permissions">Langkah selanjutnya menggunakan izin setiap Bot saat ini. Melanjutkan tidak menyetujui tindakan apa pun.</string>
+    <string name="mexerica_berga_final">Pembatalan bersifat permanen. Pekerjaan yang selesai tetap tersimpan.</string>
+    <string name="mexerica_berga_progress">Sedang berlangsung</string>
+    <string name="mexerica_berga_pausing">Menjeda</string>
+    <string name="mexerica_berga_paused">Dijeda</string>
+    <string name="mexerica_berga_steps">Langkah</string>
+    <string name="mexerica_berga_pending">Tertunda</string>
+    <string name="mexerica_berga_starting">Memulai</string>
+    <string name="mexerica_berga_running">Berjalan</string>
+    <string name="mexerica_berga_waiting_step">Menunggu</string>
+    <string name="mexerica_berga_uncertain">Status perlu dikonfirmasi</string>
+    <string name="mexerica_berga_hold">Langkah berikutnya dijeda. Langkah yang telah dikirim dapat berlanjut.</string>
+    <string name="mexerica_berga_saved">Progres disimpan.</string>
+    <string name="mexerica_berga_result">Lanjutkan untuk menerima hasil.</string>
+    <string name="mexerica_berga_sent">Semua langkah sudah dikirim.</string>
+    <string name="mexerica_berga_pause">Jeda langkah berikutnya</string>
+    <string name="mexerica_berga_resume">Lanjutkan permintaan</string>
+    <string name="mexerica_berga_stop">Batalkan permintaan</string>
+    <string name="mexerica_berga_back">Kembali</string>
+    <string name="mexerica_berga_update_failed">Permintaan gagal diperbarui</string>
+    <string name="mexerica_berga_full">Tidak ada slot. Permintaan tetap dijeda. Coba lagi nanti.</string>
 </resources>
