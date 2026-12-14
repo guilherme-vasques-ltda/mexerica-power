@@ -166,6 +166,28 @@ describe('createTurnWatchdog', () => {
     expect(watchdog.status().toolsInFlight).toBe(0)
   })
 
+  test('a tool the adapter reports cancelled, stopped or exited is no longer in flight', () => {
+    const { clock, watchdog, stalls } = setup()
+
+    watchdog.observe(toolStart('a'), true)
+    watchdog.observe(toolStart('b'), true)
+    watchdog.observe(toolStart('c'), true)
+    watchdog.observe(toolStart('live'), true)
+    watchdog.observe(toolDone('a', 'cancelled'), true)
+    watchdog.observe(toolDone('b', 'stopped'), true)
+    watchdog.observe(
+      frame('tool_call_update', { toolCallId: 'c', _meta: { terminal_exit: { exitCode: 1 } } }),
+      true,
+    )
+    expect(watchdog.status().toolsInFlight).toBe(1)
+    clock.advance(40 * 60_000)
+    expect(watchdog.checkStall()).toBe('quiet')
+    watchdog.observe(toolDone('live', 'cancelled'), true)
+    clock.advance(40 * 60_000)
+    expect(watchdog.checkStall()).toBe('stall')
+    expect(stalls()).toBe(1)
+  })
+
   test('dispose cancels the quiet timer and later checks change nothing', () => {
     const { clock, watchdog, quiet, stalls } = setup()
 

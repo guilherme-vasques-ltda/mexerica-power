@@ -27,7 +27,8 @@ export type TurnWatchdog = {
 
 const TOOL_UPDATES = new Set(['tool_call', 'tool_call_update'])
 const RUNNING = new Set(['pending', 'in_progress'])
-const FINISHED = new Set(['completed', 'failed'])
+// The runtime also takes these as the end of a tool: adapters send them outside the schema.
+const FINISHED = new Set(['completed', 'failed', 'cancelled', 'stopped'])
 
 const realTimers: Timers = {
   set: (fn, ms) => setTimeout(fn, ms),
@@ -40,10 +41,13 @@ function toolTransition(params: unknown): { toolCallId: string; status: string }
   const update = (params as { update?: unknown } | undefined)?.update
 
   if (!update || typeof update !== 'object') return null
-  const { sessionUpdate, toolCallId, status } = update as Record<string, unknown>
+  const { sessionUpdate, toolCallId, status, _meta } = update as Record<string, unknown>
 
   if (!TOOL_UPDATES.has(String(sessionUpdate)) || typeof toolCallId !== 'string' || !toolCallId)
     return null
+  // A terminal exit ends the tool even when no terminal status follows.
+  if ((_meta as { terminal_exit?: unknown } | undefined)?.terminal_exit !== undefined)
+    return { toolCallId, status: 'completed' }
 
   return typeof status === 'string' ? { toolCallId, status } : null
 }
