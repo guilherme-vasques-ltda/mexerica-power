@@ -67,8 +67,16 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
   - id: openwiki-source-086732d767a7b3fc028ccecc
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
+  - id: openwiki-source-d8de7ff9f7cc961e093e70d7
+    resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
+  - id: openwiki-source-f74194bf41e827ceeeff4c1e
+    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
+  - id: openwiki-source-a859eabb6bc6901b9f1d3d50
+    resource: repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts
+  - id: openwiki-source-27058ecf86679587888b4752
+    resource: repo://apps/desktop/src/mexerica/projects-area/suggest.ts
   - id: openwiki-source-f37849bd5b7b6145e30ce3f7
     resource: repo://apps/desktop/src/mexerica/projects-area/views.test.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
@@ -217,6 +225,13 @@ The **Loose** section holds ungrouped work. Removing a group keeps the tasks.
 Starting a task from a group files it there; if that group no longer exists,
 the task remains in Loose. Each person can have up to 50 groups and 2,000
 placements per project. Within a group, pending questions appear first.
+
+Berga can suggest a group when at least two of the person's own loose
+Mexerica tasks share a meaningful word in their titles. Desktop computes
+the suggestion locally, excluding imported work, existing groups and common
+words. Accepting creates the group and moves only the tasks shown. Dismissing
+it stores the task combination on that computer, keeping the last 100
+dismissals. No titles are sent for analysis.
 
 Desktop offers Projects in New Tab only when the server supports the area.
 It starts in list view and remembers the chosen view. Cards show status,
