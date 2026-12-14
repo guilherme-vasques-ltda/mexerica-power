@@ -12,8 +12,15 @@ struct VaultView: View {
     @State private var busy = false
     @State private var actionError: String?
 
+    // Mexerica: typed Vault entries (MEP-561).
+    @State private var entries: VaultEntriesModel?
+    private let token: String
+    private let userId: String
+
     init(token: String, userId: String) {
         _store = State(initialValue: VaultStore(token: token, userId: userId))
+        self.token = token
+        self.userId = userId
     }
 
     var body: some View {
@@ -30,6 +37,10 @@ struct VaultView: View {
             case .loaded:
                 thisDeviceSection
                 devicesSection
+                if store.canOpenItems, let deviceId = store.mine?.deviceId {
+                    VaultEntriesSection(model: entriesModel(deviceId), deviceIds: store.devices.map(\.id))
+                        .task(id: store.devices.map(\.id)) { await entriesModel(deviceId).start(deviceIds: store.devices.map(\.id)) }
+                }
                 itemsSection
             }
             if let actionError {
@@ -67,6 +78,20 @@ struct VaultView: View {
             Button("Cancel", role: .cancel) {}
         }
         .vaultPrivacyCover()
+    }
+
+    /// One model per screen, made when this iPhone can open items.
+    private func entriesModel(_ deviceId: String) -> VaultEntriesModel {
+        if let entries, entries.client.deviceId == deviceId { return entries }
+        let store = store
+        let userId = userId
+        let model = VaultEntriesModel(client: EntryClient(
+            api: EntryAPI(token: token), userId: userId, deviceId: deviceId,
+            privateKey: { try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to read this item.")) },
+            devices: { await MainActor.run { store.devices } }
+        ))
+        DispatchQueue.main.async { entries = model }
+        return model
     }
 
     private var approveTitle: String {
