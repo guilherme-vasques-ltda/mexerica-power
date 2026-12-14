@@ -27,6 +27,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { isDirectTaskTurn } from '@/lib/claude-code-preview/private-task'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
+import { personsOwnTurn } from '@/mexerica/turn-human'
 import { loadBergaContinuity } from '@/mexerica/berga/history'
 import { isBerga, isBergaSession } from '@/mexerica/berga/marker'
 import { withoutQuestionIds } from '@/mexerica/berga/prompt'
@@ -209,6 +210,12 @@ export async function persistPreviewTurnContext(
         : {}),
       activeTurnKey: requestId,
       activeTurnOrigin: args.origin,
+      ...(personsOwnTurn(
+        args,
+        incoming.map((message) => message.id),
+      )
+        ? { activeTurnHuman: true as const }
+        : {}),
       ...(args.origin === 'trigger' && args.scheduledTriggerId
         ? { activeScheduledTriggerId: args.scheduledTriggerId }
         : {}),
