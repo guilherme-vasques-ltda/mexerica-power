@@ -27,6 +27,8 @@ export type VaultEntryDeps = {
   remove: typeof deleteVaultEntry
   putFile: typeof putVaultFile
   getFile: typeof getVaultFile
+  /** Refuses a write from a session tied to a device a restart retired (MEP-539). */
+  refuseRetired: MiddlewareHandler<{ Variables: AuthVariables }>
 }
 
 const liveDeps: VaultEntryDeps = {
@@ -37,6 +39,7 @@ const liveDeps: VaultEntryDeps = {
   remove: deleteVaultEntry,
   putFile: putVaultFile,
   getFile: getVaultFile,
+  refuseRetired: refuseRetiredWrites,
 }
 
 /** What this server supports, present only when on: an old app reads none of it. */
@@ -93,7 +96,10 @@ function idParam(c: Context): string {
 
 /** The signed-in routes, mounted under /mexerica-vault. */
 export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
-  const { settings, list, get, put, remove, putFile, getFile } = { ...liveDeps, ...deps }
+  const { settings, list, get, put, remove, putFile, getFile, refuseRetired } = {
+    ...liveDeps,
+    ...deps,
+  }
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', requireAuth)
@@ -114,7 +120,7 @@ export function createVaultEntryRoutes(deps: Partial<VaultEntryDeps> = {}) {
         'This server does not support this',
       )
     personOnly(c)
-    await refuseRetiredWrites(c, next)
+    await refuseRetired(c, next)
   }
 
   app.use('/entries', ready)

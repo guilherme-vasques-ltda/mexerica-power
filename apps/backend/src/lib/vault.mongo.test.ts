@@ -28,6 +28,7 @@ import {
   offerComputerKey,
   vaultItemsSharedWithComputer,
 } from '@/lib/vault-computer'
+import { approvalEnabled } from '@/mexerica/vault-approval/approval'
 import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
 
 import type { VaultKey } from '@/lib/vault'
@@ -43,11 +44,9 @@ const put = async (user: string, name: string, ciphertext: string, keys: VaultKe
 }
 // Mexerica: with approval on (MEP-539), called as the apps call them: from a sign-in tied to
 // another device that approves, and after Desktop registered its computer.
-const approvalOn = () =>
-  process.env.MEXERICA_VAULT_APPROVAL_V2 === 'true' && process.env.MEXERICA_VAULT_RESTART === 'true'
 
 async function caller(user: string, target: string) {
-  if (!approvalOn()) return
+  if (!approvalEnabled()) return
   const other = await db()
     .collection<{ _id: string }>('vault_devices')
     .findOne({
@@ -185,7 +184,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
 
     // Mexerica: with approval on, the last device that can approve never leaves, and the other
     // two may each find the vault busy (MEP-539); what holds either way is checked below.
-    if (approvalOn())
+    if (approvalEnabled())
       expect(
         await db()
           .collection('vault_devices')
@@ -253,10 +252,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
     // Mexerica: with approval on, the last device that can approve stays, items or not (MEP-539).
     expect(await fails(removeVaultDevice(user, device.id))).toMatchObject({
       status: 409,
-      code: approvalOn() ? 'vault_last_enrolled' : 'vault_last_device',
+      code: approvalEnabled() ? 'vault_last_enrolled' : 'vault_last_device',
     })
     await deleteVaultItem(user, 'token')
-    if (approvalOn())
+    if (approvalEnabled())
       expect(await fails(removeVaultDevice(user, device.id))).toMatchObject({
         status: 409,
         code: 'vault_last_enrolled',
@@ -361,7 +360,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
     await put(user, 'token', 'c3', keysFor(laptop.id, added.id))
     await expect(removeVaultDevice(user, laptop.id)).rejects.toMatchObject({
       status: 409,
-      code: approvalOn() ? 'vault_last_enrolled' : 'vault_personal_reader_required',
+      code: approvalEnabled() ? 'vault_last_enrolled' : 'vault_personal_reader_required',
     })
     await db()
       .collection('vault_items')
@@ -371,7 +370,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('vault on a real database', () =>
       code: 'vault_last_device',
     })
     // Mexerica: with approval on, a computer never approves, so the laptop stays (MEP-539).
-    if (approvalOn())
+    if (approvalEnabled())
       expect(await fails(removeVaultDevice(user, laptop.id))).toMatchObject({
         status: 409,
         code: 'vault_last_enrolled',
