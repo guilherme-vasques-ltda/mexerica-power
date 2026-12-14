@@ -37,6 +37,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
+  - id: openwiki-source-311e957350ac3ba0c2bd6d50
+    resource: repo://apps/backend/src/lib/agent/entity-link.ts
+  - id: openwiki-source-c7d219a7b78f5c232eddbcd7
+    resource: repo://apps/backend/src/lib/agent/entity-refs.ts
+  - id: openwiki-source-d296e57467c69e4eb24726d0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -153,6 +159,11 @@ sequenceDiagram
   (15 × 2 s). `withChannelPosts` embeds the posts the agent has not read into the
   notice, and marks them read only when the turn is handed over; a refused or
   failed turn gets the same posts again.
+
+Tools that return a task, trigger or decision can supply a typed reference and
+an inline link. Posts can attach the typed reference so clients that do not
+render inline links can still display the referenced object. Object access is
+checked for each viewer; a link does not grant access.
 
 ## Mentions and invites
 

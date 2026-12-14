@@ -23,6 +23,7 @@ struct AgentPage: View {
     @State private var showArchived = false
     @State private var showPrivateRoom = false
     @State private var privateRoomEnabled = false
+    @State private var berga = MexericaBergaStore()
     @State private var renamedTitle = ""
     @State private var refreshing = false
     @State private var pulling = false
@@ -85,6 +86,11 @@ struct AgentPage: View {
                     guard let bot = try await store.createBot(title: title, avatar: avatar) else { return }
                     await openBotChat(bot)
                 }
+            }
+            .mexericaBerga(berga) { openChat = OpenChat(session: store.session(sessionId: $0, title: bergaName)) }
+            .task(id: page == .chats && scenePhase == .active ? store.selectedTeam?.id : nil) {
+                guard page == .chats, scenePhase == .active else { return }
+                await berga.poll(token: store.token, teamId: store.selectedTeam?.id)
             }
             .sheet(isPresented: $showPrivateRoom) {
                 MexericaPrivateRoomView(token: store.token, ownerId: store.userId, bots: store.botsList)
@@ -555,6 +561,14 @@ struct AgentPage: View {
 
     private var list: some View {
         List(selection: selection) {
+            if page == .chats, berga.enabled, store.search.isEmpty {
+                Section {
+                    MexericaBergaRow(berga: berga) { openBerga() }
+                        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 6, trailing: 12))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
             if page == .chats, !store.pins.isEmpty, store.search.isEmpty {
                 Section {
                 } header: {
@@ -631,7 +645,16 @@ struct AgentPage: View {
     }
 
     private var botsEmpty: Bool {
-        page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty)
+        page == .chats && store.nestedBots.isEmpty && (store.pins.isEmpty || !store.search.isEmpty) && !(berga.enabled && store.search.isEmpty)
+    }
+
+    /// Berga's conversation opens as a Task's does: it is the person's own, never listed with the Bots.
+    private func openBerga() {
+        endEditing()
+        Task {
+            guard let sessionId = await berga.open(locale: Locale.current.identifier(.bcp47)) else { return }
+            openChat = OpenChat(session: store.session(sessionId: sessionId, title: bergaName))
+        }
     }
 
     private var botsEmptyState: some View {

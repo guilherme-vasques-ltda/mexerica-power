@@ -294,6 +294,12 @@ destination. Review each step and its instructions before confirming. Edits
 require a fresh review, and cancelling a draft sends nothing. Status and
 receipts return to the chat; reading results requires separate permission.
 
+For Capy plans, status-only checks do not fetch messages. An authorized
+result lookup starts at the end of the conversation and searches up to three
+pages for the latest assistant reply. If the service refuses reverse paging,
+the adapter reads forward instead. It withholds a summary when that fallback
+cannot reach the end, rather than presenting an older reply as final.
+
 `plugin_result` rechecks every chat the Bot participates in on each read.
 Only the connection owner may be in the audience. Another person, another
 person's Bot, an external channel or an uncertain audience blocks the read.

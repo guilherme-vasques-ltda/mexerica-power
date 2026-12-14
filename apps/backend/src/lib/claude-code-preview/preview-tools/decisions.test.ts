@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -520,6 +521,11 @@ describe('decision tool module', () => {
     const [, update] = conversationUpdates.at(-1)!
 
     expect(requestId).toStartWith('nuphos-')
+    // So a post can show the card live (#6602).
+    expect(result.structuredContent).toMatchObject({
+      ref: { kind: 'decision', id: requestId },
+      uri: `mexerica://decision/${requestId}`,
+    })
     expect(update).toMatchObject({
       $push: {
         inputRequests: {
