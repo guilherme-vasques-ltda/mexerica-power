@@ -35,6 +35,14 @@ export function hostWorkspace(options: DesktopSelection & Sources, id: string) {
     const selected = options.workspace?.(id, team, chat)
 
     if (!selected) return
+    if (selected.screen)
+      return {
+        folder: selected.folder,
+        screen: selected.screen,
+        run: async () => {
+          throw refused()
+        },
+      }
 
     return {
       ...desktopWorkspace(directory, selected.root, selected.folder, options.nativeReaderSha256),

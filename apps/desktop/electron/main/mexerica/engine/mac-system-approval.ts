@@ -5,6 +5,7 @@ import path from 'node:path'
 
 import { t } from '../../i18n.ts'
 
+import { pauseScreen } from './screen-interlock.ts'
 import { needsSystem, workspacePresence } from './workspace-presence.ts'
 import { nativePins } from './workspace-test-build.ts'
 
@@ -27,7 +28,7 @@ function reportChange(error: unknown): never {
           message: t('The Mac approval key changed. No action was taken.'),
         }),
       )
-      .catch(() => undefined)
+      .catch(() => {})
   }
   throw denied()
 }
@@ -110,7 +111,8 @@ export async function systemApproval(
     hash: request.hash,
     summary: `${t('This computer')} · ${request.root} · ${request.action}`,
   }
-  const proof = await signer.ask(message, signal).catch(reportChange)
+  const resume = pauseScreen()
+  const proof = await signer.ask(message, signal).catch(reportChange).finally(resume)
 
   return () => {
     if (!signer.consume(proof, message)) throw denied()

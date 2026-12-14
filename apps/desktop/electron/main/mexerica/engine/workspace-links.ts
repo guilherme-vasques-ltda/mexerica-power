@@ -10,12 +10,13 @@ import type { Identity } from './profile.ts'
 
 export type WorkspaceTarget = { teamId: string; sessionId: string; runtimeId: string }
 type Link = { root: string; folder: string; version: 1 | 2 | 3 | 4; inode: bigint; device: bigint }
+type ScreenLink = { version: 5; folder: string; root: '' }
 const unavailable = () => new Error('Workspace unavailable.')
 const id = /^[\w-]{1,200}$/u
 const instancePattern = /^engine-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u
 
 export function workspaceLinks(appRoot: string, current: () => Identity | null) {
-  const links = new Map<string, Link>()
+  const links = new Map<string, Link | ScreenLink>()
   const pending = new Map<string, string>()
 
   function key({ teamId, sessionId, runtimeId }: WorkspaceTarget) {
@@ -31,7 +32,8 @@ export function workspaceLinks(appRoot: string, current: () => Identity | null) 
     return JSON.stringify([scopeOf(identity), teamId, sessionId, runtimeId])
   }
 
-  function matches(link: Link) {
+  function matches(link: Link | ScreenLink) {
+    if (link.version === 5) return true
     try {
       const stat = lstatSync(link.root, { bigint: true })
 
@@ -53,8 +55,17 @@ export function workspaceLinks(appRoot: string, current: () => Identity | null) 
     links.delete(address)
   }
 
-  async function prepare(target: WorkspaceTarget, root: string, version: 1 | 2 | 3 | 4) {
+  async function prepare(target: WorkspaceTarget, root: string, version: 1 | 2 | 3 | 4 | 5) {
     const address = key(target)
+
+    if (version === 5) {
+      if (root !== '') throw unavailable()
+      const folder = randomUUID()
+
+      pending.set(address, folder)
+
+      return prepared(target, address, { version, folder, root: '' })
+    }
     const app = realpathSync(appRoot)
 
     if (
@@ -75,7 +86,12 @@ export function workspaceLinks(appRoot: string, current: () => Identity | null) 
         : await withWorkspaceScope(root, [], (node) => Promise.resolve(node.stat))
 
     if (!stat.isDirectory() || stat.uid !== BigInt(process.getuid?.() ?? -1)) throw unavailable()
-    const link = { root, folder, version, inode: stat.ino, device: stat.dev }
+
+    return prepared(target, address, { root, folder, version, inode: stat.ino, device: stat.dev })
+  }
+
+  function prepared(target: WorkspaceTarget, address: string, link: Link | ScreenLink) {
+    const { folder, version } = link
 
     return {
       folder,

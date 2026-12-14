@@ -228,6 +228,34 @@ test('the route refuses other accounts, agent tokens, invalid teams, paths and u
   expect(stored()).not.toHaveProperty('mexericaEngineWorkspace')
 })
 
+test('a screen offer is isolated from files and requires a live eligible Mac for the whole turn', async () => {
+  const { engineScreenTest, engineMacWorkspaceTest } = config.agent
+  const input = { ...body, version: 5 }
+
+  try {
+    config.agent.engineScreenTest = false
+    config.agent.engineMacWorkspaceTest = true
+    expect(await capabilities()).not.toHaveProperty('mexericaEngineScreen')
+    expect((await select(input)).status).toBe(400)
+    config.agent.engineScreenTest = true
+    expect((await select(input)).status).toBe(409)
+    devices({ getAgentDevice: async () => ({ ...device, platform: 'darwin' }) })
+    expect(await capabilities()).toHaveProperty('mexericaEngineScreen', 1)
+    expect((await select(input, 'agent')).status).toBe(403)
+    expect((await select(input)).status).toBe(200)
+    expect((await prepare())?.workspace?.tools).toEqual(['local_cua'])
+    expect(await prepare({ origin: 'trigger' })).not.toHaveProperty('workspace')
+    expect(await prepare({ actorUserId: guest })).not.toHaveProperty('workspace')
+    devices()
+    expect(await prepare()).not.toHaveProperty('workspace')
+    config.agent.engineScreenTest = false
+    expect((await select({ ...input, folder: null })).status).toBe(200)
+  } finally {
+    Object.assign(config.agent, { engineScreenTest, engineMacWorkspaceTest })
+    devices()
+  }
+})
+
 test('a local Mac requires its own test permission and immediately loses access when it is removed', async () => {
   const original = config.agent.engineMacWorkspaceTest
 

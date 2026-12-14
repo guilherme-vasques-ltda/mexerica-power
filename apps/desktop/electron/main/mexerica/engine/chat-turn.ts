@@ -4,6 +4,7 @@ import { unavailable } from './bindings.ts'
 import { chatTools, fields } from './chat-tools.ts'
 import { managedPermission, managedTurn } from './grant.ts'
 import { resourceTools } from './resource-tools.ts'
+import { screenTools } from './screen-tools.ts'
 import { workspaceTools } from './workspace-tools.ts'
 
 import type { EngineHost } from './host.ts'
@@ -95,7 +96,12 @@ export function chatTurn(
   const encoded = env.MEXERICA_WORKSPACE_OFFER
   const resources =
     typeof systemPrompt === 'string' && systemPrompt.startsWith('[Mexerica resources v1]\n')
-  const build = resources ? resourceTools : workspaceTools
+  const screen =
+    resources &&
+    typeof encoded === 'string' &&
+    encoded.length <= 1024 &&
+    fields(JSON.parse(encoded)).version === 5
+  const build = screen ? screenTools : resources ? resourceTools : workspaceTools
   const workspace =
     encoded !== undefined
       ? build(encoded, {
@@ -113,7 +119,7 @@ export function chatTurn(
 
   if (
     resources
-      ? workspace?.version !== 4
+      ? workspace?.version !== (screen ? 5 : 4)
       : workspace
         ? !marker || marker[1] !== String(workspace.version)
         : marker

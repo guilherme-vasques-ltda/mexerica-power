@@ -456,6 +456,13 @@ printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_
 printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=false\n' >"$ligada/deploy/mexerica/env.exemplo"
 expect 0 "receita: desligada no override e no env.exemplo passa" bash "$flags" "$ligada"
 
+printf "const screen = bool('MEXERICA_ENGINE_SCREEN_TEST', false)\n" >>"$ligada/apps/backend/src/c.ts"
+expect 0 "receita: flag de tela fica so no laboratorio" bash "$flags" "$ligada"
+printf '      MEXERICA_ENGINE_SCREEN_TEST: false\n' >"$ligada/deploy/compose/docker-compose.yml"
+expect 1 "receita: recusa repasse da tela de teste mesmo desligada" bash "$flags" "$ligada"
+expect_output "receita: identifica a tela de teste" "flag de laboratorio na receita de producao: MEXERICA_ENGINE_SCREEN_TEST"
+: >"$ligada/deploy/compose/docker-compose.yml"
+
 printf "const engine = bool('MEXERICA_ENGINE_ENABLED', false)\n" >>"$ligada/apps/backend/src/c.ts"
 printf '      MEXERICA_ENGINE_ENABLED: ${MEXERICA_ENGINE_ENABLED:-true}\n' >>"$ligada/deploy/mexerica/docker-compose.override.yml"
 printf 'MEXERICA_ENGINE_ENABLED=false\n' >>"$ligada/deploy/mexerica/env.exemplo"

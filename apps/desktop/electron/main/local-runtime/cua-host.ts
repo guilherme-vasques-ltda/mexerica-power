@@ -1,12 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { execFile, spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
+import { spawn } from 'node:child_process'
 
 import { brandText } from '../../../src/mexerica/brand.ts'
+import { notifyTurnEnd } from '../mexerica/cua-client.ts'
 
-import { CUA_CLIENT } from './agent-home.ts'
 import { BrowserAccessHost } from './cua-browser-access.ts'
 
 /** What one `local_cua` call asks of this computer: Codex JavaScript, or one Cua Driver tool. */
@@ -26,7 +23,7 @@ export type CuaCall = {
 
 export type CuaElicitation = { message: string; meta: Record<string, unknown> }
 
-export type CuaToolResult = { content: unknown[]; isError?: boolean }
+export type CuaToolResult = { content: unknown[]; isError?: boolean; structuredContent?: unknown }
 
 export type ServerConfig = { command: string; args: string[]; env: Record<string, string> }
 
@@ -45,9 +42,7 @@ export const failed = (text: string): CuaToolResult => ({
   isError: true,
 })
 
-export function codexHome(env: NodeJS.ProcessEnv): string {
-  return env.CODEX_HOME ?? path.join(env.HOME ?? os.homedir(), '.codex')
-}
+export { codexHome } from '../mexerica/cua-client.ts'
 
 /**
  * One `cua_repl` (or Cua Driver) process per conversation, so the agent's JavaScript bindings
@@ -57,7 +52,8 @@ export function codexHome(env: NodeJS.ProcessEnv): string {
  */
 export class CuaHost {
   private readonly process: ReturnType<typeof spawn>
-  private readonly access: BrowserAccessHost
+  private readonly access?: BrowserAccessHost
+  private readonly beforeTool?: () => void
   private readonly pending = new Map<number, (message: Record<string, unknown>) => void>()
   private nextId = 1
   private buffer = ''
@@ -79,13 +75,16 @@ export class CuaHost {
     config: ServerConfig,
     onExit: () => void,
     env: NodeJS.ProcessEnv = process.env,
+    beforeTool?: () => void,
   ) {
     this.session = session
     this.onExit = onExit
     this.env = env
-    this.access = new BrowserAccessHost(session, () => this.turn)
+    this.beforeTool = beforeTool
+    if (!beforeTool) this.access = new BrowserAccessHost(session, () => this.turn)
     this.process = spawn(config.command, config.args, {
-      env: { ...env, ...config.env, ...this.access.env },
+      ...(beforeTool && { cwd: env.HOME }),
+      env: { ...env, ...config.env, ...this.access?.env },
       stdio: ['pipe', 'pipe', 'ignore'],
     })
     this.process.stdout?.setEncoding('utf8').on('data', (chunk: string) => this.read(chunk))
@@ -100,6 +99,8 @@ export class CuaHost {
     signal: AbortSignal,
     elicit: (request: CuaElicitation) => Promise<boolean>,
   ): Promise<CuaToolResult> {
+    if (this.beforeTool && (!call.tool || call.code !== undefined))
+      return Promise.resolve(failed(CANCELLED))
     const result = this.queue.then(() => this.runNow(call, signal, elicit))
 
     this.queue = result.catch(() => {})
@@ -132,6 +133,7 @@ export class CuaHost {
 
     signal.addEventListener('abort', cancel, { once: true })
     try {
+      this.beforeTool?.()
       const response = await this.request(
         'tools/call',
         call.tool
@@ -163,6 +165,11 @@ export class CuaHost {
 
   async close(): Promise<void> {
     clearTimeout(this.idle)
+    if (this.beforeTool) {
+      this.process.kill('SIGKILL')
+
+      return
+    }
     // New calls start a fresh host instead of reaching this dying one.
     this.onExit()
     await this.endTurn()
@@ -179,28 +186,14 @@ export class CuaHost {
       name: 'turn_ended',
       arguments: { hook_event_name: 'Stop', session_id: this.session, turn_id: turn },
     }).catch(() => {})
-    const client = path.join(codexHome(this.env), CUA_CLIENT)
 
-    if (existsSync(client))
-      execFile(
-        client,
-        [
-          'turn-ended',
-          JSON.stringify({
-            type: 'agent-turn-complete',
-            'thread-id': this.session,
-            'turn-id': turn,
-          }),
-        ],
-        { env: { ...this.env, CODEX_HOME: codexHome(this.env) } },
-        () => {},
-      )
+    notifyTurnEnd(this.env, this.session, turn)
     await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, TURN_END_MS))])
   }
 
   private initialize(): Promise<unknown> {
     return (
-      this.access.listening
+      (this.access?.listening ?? Promise.resolve())
         .then(() =>
           this.request('initialize', {
             protocolVersion: '2025-06-18',
@@ -237,6 +230,12 @@ export class CuaHost {
 
   private read(chunk: string): void {
     this.buffer += chunk
+    if (this.beforeTool && this.buffer.length > 1024 * 1024) {
+      this.buffer = ''
+      this.process.kill('SIGKILL')
+
+      return
+    }
     let newline: number
 
     while ((newline = this.buffer.indexOf('\n')) >= 0) {
@@ -291,7 +290,7 @@ export class CuaHost {
 
   private exited(): void {
     clearTimeout(this.idle)
-    this.access.close()
+    this.access?.close()
     for (const resolve of this.pending.values())
       resolve({ error: { message: 'Computer Use exited' } })
     this.pending.clear()

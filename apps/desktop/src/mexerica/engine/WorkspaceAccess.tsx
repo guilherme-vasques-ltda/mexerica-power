@@ -21,6 +21,35 @@ export function WorkspaceAccess({ teamId, sessionId, runtimeId, version, disable
     select.mutate({ action, version: access, teamId, sessionId, runtimeId })
   const busy = disabled || select.isPending
 
+  if (version === 5)
+    return (
+      <section className="flex flex-wrap items-center gap-2 pt-2" aria-label={t('Screen')}>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={busy}
+          onClick={() => choose('select', 5)}
+        >
+          {t('Screen')} · TextEdit
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={busy}
+          onClick={() => choose('disconnect', 5)}
+        >
+          {t('Disconnect')}
+        </Button>
+        {select.data && (
+          <span role="status">
+            {select.variables?.action === 'disconnect' ? t('Disconnected') : t('Connected')}
+          </span>
+        )}
+      </section>
+    )
+
   return (
     <section className="flex flex-wrap items-center gap-2 pt-2" aria-label={t('Choose folder')}>
       <span className="w-full font-medium text-main">{t('Choose folder')}</span>

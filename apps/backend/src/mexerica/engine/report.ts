@@ -19,6 +19,7 @@ export const engineCapabilities = () =>
     : {}
 export const botEngineCapabilities = () => ({
   ...engineCapabilities(),
+  ...(config.mexericaEngineEnabled && config.agent.engineScreenTest && { mexericaEngineScreen: 1 }),
   ...(config.mexericaEngineEnabled &&
     config.agent.engineResourcesTest && { mexericaEngineResources: 1 }),
   ...(config.mexericaEngineEnabled && config.agent.engineWorkspaceTest

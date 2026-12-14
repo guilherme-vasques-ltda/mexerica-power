@@ -3,6 +3,7 @@ import { stillCurrent } from '../account-request.ts'
 import { callJson } from '../agent/http.ts'
 import { acceptEngineOffer } from '../main/mexerica/engine/activation.ts'
 import { serverSupportsEngine } from '../main/mexerica/engine/platform.ts'
+import { screenBuild } from '../main/mexerica/engine/screen-pins.ts'
 import {
   resourceTestBuild,
   terminalTestBuild,
@@ -17,9 +18,11 @@ export async function workspaceCapability(account: SignedIn) {
   const features = await callJson<{
     mexericaEngineWorkspace?: unknown
     mexericaEngineResources?: unknown
+    mexericaEngineScreen?: unknown
   }>('GET', '/agent/bots/capabilities', undefined, 5000, account).catch(() => null)
 
   stillCurrent(account)
+  if (screenBuild) return features?.mexericaEngineScreen === 1 ? 5 : null
   if (
     features?.mexericaEngineWorkspace === 3 &&
     features.mexericaEngineResources === 1 &&

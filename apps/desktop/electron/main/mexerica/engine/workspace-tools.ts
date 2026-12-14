@@ -7,6 +7,7 @@ import { unavailable } from './bindings.ts'
 import { fields } from './chat-tools.ts'
 
 import type { Identity } from './profile.ts'
+import type { ScreenCall } from './screen-tools.ts'
 import type { EngineTool } from './turn.ts'
 
 export const workspaceNames = ['read', 'ls', 'find', 'grep'] as const
@@ -29,6 +30,7 @@ export type CommandCall = Omit<EditCall, 'args' | 'operation'> & {
   readExternal: boolean
 }
 export type Workspace = {
+  screen?: ScreenCall
   approveResource?: (request: {
     name: string
     hash: string

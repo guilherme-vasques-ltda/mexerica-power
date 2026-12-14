@@ -39,7 +39,7 @@ const workspace = z
     teamId: z.string().min(1).max(64),
     runtimeId: address,
     folder: z.string().uuid().toLowerCase().nullable(),
-    version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+    version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   })
   .strict()
 
@@ -51,6 +51,7 @@ export async function changeEngineWorkspace(c: AppContext) {
 
   if (
     !body.success ||
+    (body.data.version === 5 && body.data.folder !== null && !config.agent.engineScreenTest) ||
     (body.data.version === 4 && body.data.folder !== null && !config.agent.engineResourcesTest) ||
     (body.data.version === 3 && body.data.folder !== null && !config.agent.engineTerminalTest)
   )

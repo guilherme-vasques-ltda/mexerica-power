@@ -22,7 +22,7 @@ export type Profile = {
   kind: 'card' | 'managed'
 }
 export type LocalEngine = {
-  workspaceVersion?: 1 | 2 | 3 | 4 | null
+  workspaceVersion?: 1 | 2 | 3 | 4 | 5 | null
   build: string
   profiles: (Profile & { ready: boolean; runtimeId: string; protocol?: CompatibleProtocol })[]
 }
@@ -71,6 +71,6 @@ export type WorkspaceChoice = {
   teamId: string
   sessionId: string
   runtimeId: string
-  version: 1 | 2 | 3 | 4
+  version: 1 | 2 | 3 | 4 | 5
   action: 'select' | 'disconnect'
 }

@@ -7,6 +7,14 @@ import { WorkspaceAccess } from './WorkspaceAccess'
 
 const target = { teamId: 'team', sessionId: 'bot', runtimeId: 'fixture' }
 
+test('screen mode cannot combine with file, terminal or connector grants', () => {
+  const html = renderToStaticMarkup(<WorkspaceAccess {...target} version={5} />)
+
+  assert.match(html, /TextEdit/u)
+  assert.match(html, /Disconnect/u)
+  assert.doesNotMatch(html, /MCP servers|Choose folder|Terminal|>Edit</u)
+})
+
 test('the connector and skill choice is separate from terminal and absent on older servers', () => {
   const terminal = renderToStaticMarkup(<WorkspaceAccess {...target} version={3} />)
   const resources = renderToStaticMarkup(<WorkspaceAccess {...target} version={4} />)
