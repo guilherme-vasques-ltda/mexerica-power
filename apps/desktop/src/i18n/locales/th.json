@@ -7252,6 +7252,7 @@
   "Update the app to call your Bot.": "อัปเดตแอปเพื่อโทรหา Bot ของคุณ",
   "Update the app to read the current notice before linking WhatsApp.": "โปรดอัปเดตแอปเพื่ออ่านประกาศล่าสุดก่อนเชื่อมต่อ WhatsApp",
   "Update the runtime on its host to get the latest models and fixes.": "อัปเดตรันไทม์บนโฮสต์เพื่อรับโมเดลและการแก้ไขล่าสุด",
+  "Update the server to edit maps. Maps are read-only.": "อัปเดตเซิร์ฟเวอร์เพื่อแก้ไขแผนผัง ตอนนี้แผนผังเป็นแบบอ่านอย่างเดียว",
   "Update this Bot": "อัปเดต Bot นี้",
   "Update this bot's runtime": "อัปเดตรันไทม์ของบอทนี้",
   "Update this runtime on the computer that runs it.": "อัปเดตรันไทม์นี้บนคอมพิวเตอร์ที่รันอยู่",
