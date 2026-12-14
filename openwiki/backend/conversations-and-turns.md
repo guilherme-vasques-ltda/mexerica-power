@@ -21,6 +21,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/pending-messages.ts
   - id: openwiki-source-ba12308d700629e537f6e474
     resource: repo://apps/backend/src/lib/agent/run-admission.ts
+  - id: openwiki-source-fddcc89159d6a49f5b415eb2
+    resource: repo://apps/backend/src/lib/agent/task-report-delivery.ts
+  - id: openwiki-source-3a9040d001af1c1d4ebdbf79
+    resource: repo://apps/backend/src/lib/agent/task-reports.ts
   - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
@@ -298,6 +302,11 @@ follows queued, resumed and delegated work, including Bots and Tasks the
 turn opens. Ending the call or receiving a scheduled wake-up does not clear
 it. Only a verified typed request from the owner in that conversation can
 lift an existing hold; it cannot authorize a pending voice delivery.
+
+A Task report records its voice origin when the report is saved. Delivery
+to the parent conversation preserves that restriction even if the owner
+typed in the Task or parent before delivery. Reports from ordinary work
+do not acquire a voice restriction merely by being delivered.
 
 In a Berga call, the person can ask about team activity, requests and recent
 work. Forwarding a request, stopping work or proposing a Bot requires a
