@@ -16,7 +16,7 @@ import { createCallTimer, refreshSessionTimers } from './openab-acp-timers.ts'
 import { observeOpenAbSessionUpdates, routeOpenAbSessionUpdate } from './openab-acp-updates.ts'
 import { createdSession } from './openab-session-created'
 import { rememberPushedRuntimeState } from './runtime-state-store'
-import { holdsStalledTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
+import { holdsTurn, promptWatchdog } from '@/mexerica/turn-guards/acp-hooks'
 
 import type { OpenAbAcpConnection } from './openab-acp-connect.ts'
 import type {
@@ -182,7 +182,7 @@ export class OpenAbAcpClient extends OpenAbAcpLifecycle {
     return new Promise<JsonRpcResult>((resolve, reject) => {
       const onTimeout = () => {
         // A person deciding or a tool still running is not a stuck turn.
-        if (holdsStalledTurn(this.pending.get(id), timer.stalled())) return
+        if (holdsTurn(this.pending.get(id))) return
         const owned = this.pending.get(id)?.accepted !== false
 
         this.pending.delete(id)

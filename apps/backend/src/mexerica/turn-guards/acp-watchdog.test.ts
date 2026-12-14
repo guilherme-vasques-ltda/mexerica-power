@@ -37,6 +37,7 @@ class ScriptedSocket {
   }
 
   close() {
+    this.readyState = 3
     this.emit('close', {})
   }
 
@@ -49,7 +50,7 @@ class ScriptedSocket {
   }
 }
 
-async function connect() {
+async function connect(windows = { promptTimeoutMs: 40, promptProgressTimeoutMs: 60 }) {
   let socket: ScriptedSocket | undefined
   const client = await OpenAbAcpClient.connect({
     url: 'wss://runtime.invalid/acp',
@@ -59,8 +60,7 @@ async function connect() {
 
       return socket
     },
-    promptTimeoutMs: 40,
-    promptProgressTimeoutMs: 60,
+    ...windows,
   })
 
   return { client, socket: socket! }
@@ -88,6 +88,10 @@ function heartbeats(socket: ScriptedSocket, sessionId: string) {
     clearInterval(timer)
   }
 }
+
+// Windows wide enough that setting up the wait never races them, still passed many times over.
+const slow = { promptTimeoutMs: 120, promptProgressTimeoutMs: 180 }
+const slowSilence = 800
 
 describe('turn watchdog in the ACP client', () => {
   test('a silent turn with no tool running still stops at the progress window, once', async () => {
@@ -189,6 +193,96 @@ describe('turn watchdog in the ACP client', () => {
     expect(socket.sent.some((frame) => frame.includes('"id":900'))).toBe(true)
     socket.receive({ jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } })
     await expect(prompting).resolves.toEqual({ stopReason: 'end_turn' })
+  })
+
+  test('a pending decision with no frame at all, past every deadline, keeps the session', async () => {
+    const { client, socket } = await connect(slow)
+    let decide: (() => void) | undefined
+    let settled = false
+    const prompting = client
+      .prompt(
+        's-quiet-ask',
+        'hi',
+        () => {},
+        undefined,
+        () =>
+          new Promise((resolve) => {
+            decide = () => resolve({ outcome: { outcome: 'selected', optionId: 'allow' } })
+          }),
+      )
+      .finally(() => {
+        settled = true
+      })
+    const id = await promptId(socket)
+
+    socket.receive({
+      jsonrpc: '2.0',
+      id: 901,
+      method: 'session/request_permission',
+      params: {
+        sessionId: 's-quiet-ask',
+        toolCall: { toolCallId: 'perm', title: 'Run' },
+        options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
+      },
+    })
+    // Several inactivity and progress windows go by with no frame at all.
+    await Bun.sleep(slowSilence)
+    expect(settled).toBe(false)
+    expect(socket.sent.some((frame) => frame.includes('session/cancel'))).toBe(false)
+    expect(socket.readyState).toBe(1)
+    decide?.()
+    await Bun.sleep(0)
+    socket.receive({ jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } })
+    await expect(prompting).resolves.toEqual({ stopReason: 'end_turn' })
+  })
+
+  test('a running tool silent longer than every window is not aborted', async () => {
+    const { client, socket } = await connect(slow)
+    const updates: PreviewAgentUpdate[] = []
+    let settled = false
+    const prompting = client
+      .prompt(
+        's-silent-tool',
+        'hi',
+        () => {},
+        (u) => updates.push(u),
+      )
+      .finally(() => {
+        settled = true
+      })
+    const id = await promptId(socket)
+
+    socket.receive(
+      update('s-silent-tool', {
+        sessionUpdate: 'tool_call',
+        toolCallId: 'build',
+        status: 'in_progress',
+      }),
+    )
+    await Bun.sleep(slowSilence)
+    expect(settled).toBe(false)
+    expect(socket.sent.some((frame) => frame.includes('session/cancel'))).toBe(false)
+    expect(socket.readyState).toBe(1)
+    expect(updates.filter((u) => u.kind === 'turn-quiet')).toHaveLength(1)
+    socket.receive(
+      update('s-silent-tool', {
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'build',
+        status: 'completed',
+      }),
+    )
+    socket.receive({ jsonrpc: '2.0', id, result: { stopReason: 'end_turn' } })
+    await expect(prompting).resolves.toEqual({ stopReason: 'end_turn' })
+  })
+
+  test('with no tool and no person, total silence still ends the turn once', async () => {
+    const { client, socket } = await connect()
+    const prompting = client.prompt('s-dead', 'hi', () => {})
+
+    await promptId(socket)
+    await expect(prompting).rejects.toThrow('timed out')
+    await Bun.sleep(30)
+    expect(socket.sent.filter((frame) => frame.includes('session/cancel'))).toHaveLength(1)
   })
 
   test('a dropped connection is still reported as lost, not as a stall', async () => {

@@ -15,9 +15,13 @@ export function promptWatchdog(onAgentUpdate?: (update: PreviewAgentUpdate) => v
   })
 }
 
-/** At a call's deadline: true when it was re-armed because the turn is not stuck. */
-export function holdsStalledTurn(call: WatchedCall | undefined, stalled: boolean): boolean {
-  if (!call?.watchdog || !stalled || call.watchdog.checkStall() === 'stall') return false
+/**
+ * At any deadline of a prompt (no progress, or no frame at all): true when it
+ * was re-armed because a person is deciding or a tool is still running. Silence
+ * is then not a lost connection; a real drop arrives as the socket closing.
+ */
+export function holdsTurn(call: WatchedCall | undefined): boolean {
+  if (!call?.watchdog || call.watchdog.checkStall() === 'stall') return false
   call.timer = call.arm(true)
 
   return true
