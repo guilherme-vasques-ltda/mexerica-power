@@ -1,8 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getTeamMembership } from '@/lib/identity'
 import { berga } from '@/mexerica/berga/hooks'
+import { executeHeldTurn } from '@/mexerica/voice/relay/held-delivery'
 
-import { executeConversationTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
 import { taskReports } from './task-reports'
 
@@ -45,7 +45,8 @@ export async function deliverTaskReport(id: string) {
       return
     }
   }
-  await executeConversationTurn(
+  // Mexerica: a report from work a live call started is held as that work is (voice/relay/origin.ts).
+  await executeHeldTurn(
     {
       userId: report.userId,
       teamId: report.teamId,

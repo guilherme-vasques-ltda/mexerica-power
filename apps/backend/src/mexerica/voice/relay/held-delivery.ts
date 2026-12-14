@@ -1,4 +1,4 @@
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
+import { executeConversationTurn, startConversationTurn } from '@/lib/agent/conversation-turn'
 import { AppError } from '@/lib/errors'
 
 import { passVoiceMark } from './origin'
@@ -10,9 +10,17 @@ import { passVoiceMark } from './origin'
  * or run. A delivery whose sender cannot be told, or whose mark cannot be read or written, does not
  * start.
  */
-export async function startHeldTurn(
-  ...[data, target, text, source, metadata]: Parameters<typeof startConversationTurn>
-) {
+export async function startHeldTurn(...args: Parameters<typeof startConversationTurn>) {
+  return startConversationTurn(...(await held(args)))
+}
+
+/** The same for a delivery that is waited for to its end: a Task's report to the conversation above it. */
+export async function executeHeldTurn(...args: Parameters<typeof executeConversationTurn>) {
+  await executeConversationTurn(...(await held(args)))
+}
+
+async function held<T extends Parameters<typeof startConversationTurn>>(args: T): Promise<T> {
+  const [data, target, text, source, metadata] = args
   const from = metadata.sourceSessionId
 
   if (!from) throw new AppError(409, 'voice_turn_unmarked', 'This request could not start')
@@ -21,5 +29,5 @@ export async function startHeldTurn(
     target: { sessionId: data.targetSessionId },
   })
 
-  return startConversationTurn(data, target, text, source, { ...metadata, ...voice })
+  return [data, target, text, source, { ...metadata, ...voice }] as T
 }

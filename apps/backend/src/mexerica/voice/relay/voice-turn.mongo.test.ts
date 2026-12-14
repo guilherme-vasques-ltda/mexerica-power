@@ -25,10 +25,13 @@ import {
 } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import { deliverTaskReport } from '@/lib/agent/task-report-delivery'
+import { taskReports } from '@/lib/agent/task-reports'
 import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as runStore from '@/lib/agent/run-store'
 import { startAgentRunOwnership } from '@/lib/agent/run-store'
 import { activeRunKey } from '@/lib/agent/run-store/shared'
+import * as identity from '@/lib/identity'
 import * as redis from '@/lib/redis'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -830,6 +833,78 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(
         await agentMessages().countDocuments({ sessionId: BOT, messageId: 'unreadable' }),
       ).toBe(0)
+    }, 30_000)
+
+    test('a report from a Task a live call started is held in the conversation above it, even once that one’s mark was lifted; a plain report is not', async () => {
+      runtime()
+      const member = spyOn(identity, 'getTeamMembership').mockResolvedValue({
+        role: 'MEMBER',
+      } as never)
+      const task = new ObjectId().toHexString()
+      const report = async (id: string) => {
+        await taskReports().insertOne({
+          _id: id,
+          ...scope,
+          sessionId: task,
+          parentSessionId: BOT,
+          reportId: id,
+          status: 'done',
+          summary: 'finished',
+          createdAt: new Date(),
+        })
+        await deliverTaskReport(id)
+
+        return taskReports().findOne({ _id: id })
+      }
+
+      try {
+        await newTask(task)
+        // A Task nobody started from a call: its report runs above it as it always did.
+        const plain = `plain-${task}`
+
+        expect((await report(plain))?.deliveredAt).toBeInstanceOf(Date)
+        expect(during.at(-1)?.here).toBe(true)
+        expect(during.at(-1)?.inputs).toContain(`task-report-${plain}`)
+        expect(await held(BOT)).toBe(0)
+        // The Task is held, and the conversation above it has no mark left (its owner typed there).
+        await agentConversations().updateOne({ sessionId: task }, { $set: { voiceBorn: true } })
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+        const kept = `held-${task}`
+
+        expect((await report(kept))?.deliveredAt).toBeInstanceOf(Date)
+        expect(during.at(-1)?.here).toBe(false)
+        expect(during.at(-1)?.inputs).toContain(`task-report-${kept}`)
+        const stored = await agentMessages().findOne({
+          sessionId: BOT,
+          messageId: `task-report-${kept}`,
+        })
+
+        expect(voiceOriginOf(stored?.metadata)).toEqual(MARK)
+        // A mark that cannot be read: the report is not delivered, and stays to be tried again.
+        const lost = `lost-${task}`
+        const restore = markUnreadable()
+
+        try {
+          await taskReports().insertOne({
+            _id: lost,
+            ...scope,
+            sessionId: task,
+            parentSessionId: BOT,
+            reportId: lost,
+            status: 'done',
+            summary: 'finished',
+            createdAt: new Date(),
+          })
+          await expect(deliverTaskReport(lost)).rejects.toThrow('database unavailable')
+        } finally {
+          restore()
+        }
+        expect((await taskReports().findOne({ _id: lost }))?.deliveredAt).toBeUndefined()
+      } finally {
+        member.mockRestore()
+        await taskReports().deleteMany({ sessionId: task })
+        await agentConversations().deleteOne({ sessionId: task })
+      }
     }, 30_000)
 
     /** The store all replicas share, switched on for one test. */
