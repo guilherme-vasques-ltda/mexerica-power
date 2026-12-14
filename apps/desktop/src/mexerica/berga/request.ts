@@ -98,6 +98,17 @@ function chatRequest(base: string, op: Op<'chat'>): BergaHttpRequest {
   return { method: 'POST', path: `${base}/chat`, body }
 }
 
+function pauseRequest(base: string, op: Op<'pause' | 'resume'>): BergaHttpRequest {
+  if (!Number.isSafeInteger(op.expectedRevision) || op.expectedRevision < 0)
+    throw new Error('Invalid revision')
+
+  return {
+    method: 'POST',
+    path: `${base}/requests/${segment(op.id)}/${op.kind}`,
+    body: { expectedRevision: op.expectedRevision },
+  }
+}
+
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
@@ -106,6 +117,8 @@ const HANDLERS: {
   attention: (base) => ({ method: 'GET', path: `${base}/attention` }),
   chat: chatRequest,
   tower: towerRequest,
+  pause: pauseRequest,
+  resume: pauseRequest,
   stop: (base, op) => ({
     method: 'POST',
     path: `${base}/requests/${segment(op.id)}/stop`,

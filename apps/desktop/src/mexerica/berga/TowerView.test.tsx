@@ -244,6 +244,108 @@ test('the request detail shows the route and the owned Task report without dupli
   await act(() => view.root.unmount())
 })
 
+test('a legacy tower never offers pause or resume', async () => {
+  const view = await render()
+
+  await view.click('Contrato da Aurora')
+  assert.equal(view.button('Pause next steps'), undefined)
+  assert.equal(view.button('Resume request'), undefined)
+  await act(() => view.root.unmount())
+})
+
+test('the owner pauses future steps and must confirm a resume without calling stop', async () => {
+  let revision = 0
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, requestPause: 1 } }
+    if (op.kind === 'pause') revision = 1
+    if (op.kind === 'resume') revision = 2
+    const pause = {
+      id: 'req-1',
+      revision,
+      state: revision === 1 ? 'pausing' : 'running',
+      pendingCount: 1,
+      runningCount: 1,
+      waitingCount: 0,
+      uncertainCount: 0,
+      startingCount: 0,
+    }
+
+    if (op.kind === 'tower')
+      return {
+        ok: true,
+        value: {
+          ...tower,
+          requestPause: 1,
+          requests: [{ ...tower.requests[0], status: 'running', pause }],
+        },
+      }
+    if (op.kind === 'pause' || op.kind === 'resume') return { ok: true, value: pause }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Contrato da Aurora')
+  await view.click('Pause next steps')
+  assert.match(view.text(), /Pausing/)
+  await view.click('Resume request')
+  assert.equal(revision, 1)
+  await view.click('Confirm')
+  assert.deepEqual(
+    calls.filter((op) => ['pause', 'resume', 'stop'].includes(op.kind)),
+    [
+      { kind: 'pause', id: 'req-1', expectedRevision: 0 },
+      { kind: 'resume', id: 'req-1', expectedRevision: 1 },
+    ],
+  )
+  await act(() => view.root.unmount())
+})
+
+test('a full tower keeps the request paused, and cancellation is separate and final', async () => {
+  const pause = {
+    id: 'req-1',
+    revision: 3,
+    state: 'paused',
+    pendingCount: 1,
+    runningCount: 0,
+    waitingCount: 0,
+    startingCount: 0,
+    uncertainCount: 0,
+  }
+
+  answer = (op) => {
+    if (op.kind === 'capabilities') return { ok: true, value: { berga: 1, requestPause: 1 } }
+    if (op.kind === 'tower')
+      return {
+        ok: true,
+        value: {
+          ...tower,
+          requestPause: 1,
+          requests: [{ ...tower.requests[0], status: 'running', pause }],
+        },
+      }
+    if (op.kind === 'resume') return { ok: true, value: { ...pause, state: 'no_slot' } }
+
+    return serve(op)
+  }
+  const view = await render()
+
+  await view.click('Contrato da Aurora')
+  await view.click('Resume request')
+  await view.click('Confirm')
+  assert.ok(view.button('Resume request'))
+  assert.equal(calls.filter((op) => op.kind === 'resume').length, 1)
+  await view.click('Cancel request')
+  assert.match(dom.document.body.textContent ?? '', /Cancellation is final/)
+  await view.click('Back')
+  assert.equal(
+    calls.some((op) => op.kind === 'stop'),
+    false,
+  )
+  await act(() => view.root.unmount())
+})
+
 test('a row opens its details, its work session and its Inbox question', async () => {
   const view = await render()
 

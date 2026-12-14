@@ -82,6 +82,45 @@ nonisolated enum LiveCallModel {
         return (version, accepted)
     }
 
+    /// The version of the choice to let a Gemini call reach the Bot whose text this app shows (`geminiBotText`).
+    static let geminiBotVersion = 1
+
+    /// Whether a call reads that choice before it opens: a Gemini call, on a server that announces the choice.
+    /// An older server is never asked, so nothing holds its calls back.
+    static func readsGeminiBot(provider: String, offer: VoiceRelayOffer?) -> Bool {
+        provider == "google" && offer?.geminiBot != nil
+    }
+
+    /// `GET /mexerica-voice/relay/gemini-bot`: read only when whole. A yes is a decided, allowed `true`, nothing else.
+    static func geminiBot(_ data: Data) -> GeminiBotChoice? {
+        func flag(_ value: Any?) -> Bool? {
+            guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else { return nil }
+            return number.boolValue
+        }
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let number = root["version"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              number.doubleValue == Double(number.intValue), number.intValue > 0,
+              let decided = flag(root["decided"]), let allowed = flag(root["allowed"]) else { return nil }
+        return GeminiBotChoice(version: number.intValue, decided: decided, allowed: decided && allowed)
+    }
+
+    /// Whether to ask before this Gemini call: only while the person never answered the text this app shows.
+    /// A read that failed, or a choice this app cannot show, is never asked and never a yes: the call only talks.
+    static func asksGeminiBot(_ choice: GeminiBotChoice?) -> Bool {
+        guard let choice else { return false }
+        return choice.version == geminiBotVersion && !choice.decided
+    }
+
+    /// `PUT /mexerica-voice/relay/gemini-bot`: the version this app shows and a plain yes or no.
+    static func geminiBotBody(allowed: Bool) -> [String: Any] {
+        ["version": geminiBotVersion, "allowed": allowed]
+    }
+
+    /// What letting a Gemini call reach the Bot means, in plain words, the same wherever it shows.
+    static var geminiBotText: String {
+        String(localized: "If you allow it, what you ask in a Gemini call goes to your Bot, and its answers are sent to Google to be spoken. They may quote the conversation, files, tool results and other people's data in them. Anything the microphone picks up, including other voices nearby, may be taken as your request to the Bot. On the free tier, Google may use this content to improve its products, including with human review. On the paid tier, it does not. If you do not allow it, a Gemini call only talks, as it does today.")
+    }
+
     /// What the options are read for: the provider and its saved key, so saving or removing a key reads them again.
     static func optionsLoad(provider: String?, keys: [VoiceKey]) -> LiveCallOptionsLoad {
         let key = keys.first { $0.provider == provider }
@@ -122,6 +161,13 @@ nonisolated enum LiveCallModel {
         if let model { body["model"] = model }
         return body
     }
+}
+
+/// Whether Gemini calls may reach the person's Bot, as the server keeps it.
+nonisolated struct GeminiBotChoice: Equatable, Sendable {
+    let version: Int
+    let decided: Bool
+    let allowed: Bool
 }
 
 nonisolated struct LiveCallOptionsLoad: Equatable, Sendable {

@@ -32,7 +32,9 @@ export function ConfirmVaultDevice({
   const confirmed = useQuery({
     queryKey: [...queryKeys.vault(userId), 'confirmed'],
     queryFn: () => window.api.vaultConfirmedDevices(),
-    enabled: asked,
+    // Read whenever this device is in the vault: opening the Vault is also when devices that left
+    // are forgotten here.
+    enabled: mine?.state === 'enrolled',
   })
   const confirm = useMutation({
     mutationFn: () => window.api.vaultConfirmDevice(device.id, device.fingerprint),

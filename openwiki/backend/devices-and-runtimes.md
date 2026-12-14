@@ -35,6 +35,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/report.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
+  - id: openwiki-source-61690a067af4a3dd2a6337e1
+    resource: repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts
+  - id: openwiki-source-c86f75e240ac6947e31e92d7
+    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
+  - id: openwiki-source-1f511c706447f73366cfa5c2
+    resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -152,6 +158,11 @@ Deletion also checks provider confirmation; see `apps/backend/src/mexerica/insta
 
 Agents can manage Boxes themselves with the `list_boxes`, `create_box` and
 `update_box` tools.
+
+A Box host that advertises individual updates can update one agent CLI
+without restarting the other agents. Older hosts retain the update-all flow.
+An update of the Mexerica runtime uses the configured signed installer and
+restarts the host without updating its agent CLIs.
 
 ## Related
 

@@ -139,18 +139,24 @@ class VaultSecretModelTest {
         val trust = VaultTrust(MemoryStore())
 
         // Not confirmed here, or this phone not in the Vault: nothing is sealed, and the computer waits for it.
-        assertNull(VaultSecretModel.confirmed(target, me, trust, "TOKEN"))
+        // Reading the card queues nothing (N9); a save does.
+        assertNull(VaultSecretModel.confirmed(target, me, trust, "TOKEN", queue = false))
+        assertEquals(emptyList<String>(), trust.takeWaiting("box"))
+        assertNull(VaultSecretModel.confirmed(target, me, trust, "TOKEN", queue = true))
         assertEquals(listOf("item:TOKEN"), trust.takeWaiting("box"))
-        trust.trust(VaultTrust.printOf(computer.publicKey))
-        assertNull(VaultSecretModel.confirmed(target, null, trust, "TOKEN"))
+        trust.trust(VaultTrust.printOf(computer.publicKey), "box")
+        assertNull(VaultSecretModel.confirmed(target, null, trust, "TOKEN", queue = true))
 
         // The server swaps the computer's key: the comparison made here no longer matches.
         val swapped = VaultSecretModel.target(listOf(computer.copy(publicKey = VaultCrypto.b64(VaultCrypto.generateDeviceKey().publicKey))),
             emptyList(), "TOKEN", "local_u1_dev1")!!
-        assertNull(VaultSecretModel.confirmed(swapped, me, trust, "TOKEN"))
+        assertNull(VaultSecretModel.confirmed(swapped, me, trust, "TOKEN", queue = true))
+        // The same computer key under another id is not the computer compared here.
+        val again = VaultSecretModel.target(listOf(computer.copy(id = "box-again")), emptyList(), "TOKEN", "local_u1_dev1")!!
+        assertNull(VaultSecretModel.confirmed(again, me, trust, "TOKEN", queue = true))
 
         // The confirmed computer gets it, and only it opens the value.
-        val usable = VaultSecretModel.confirmed(target, me, trust, "TOKEN")!!
+        val usable = VaultSecretModel.confirmed(target, me, trust, "TOKEN", queue = true)!!
         val (ciphertext, keys) = VaultSecretModel.seal("TOKEN", "sk-fictional", usable)
         assertEquals(listOf("box"), keys.map { it.deviceId })
         assertEquals("sk-fictional", VaultCrypto.openWith("TOKEN", ciphertext, keys.single().wrapped, box.privateKey).decodeToString())
