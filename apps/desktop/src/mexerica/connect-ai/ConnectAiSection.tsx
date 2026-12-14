@@ -9,6 +9,7 @@ import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { InstallButton } from '../../views/settings/InstallAgentButton'
 import { SectionHeader } from '../../views/settings/shared'
 import { cardActions } from '../engine/cardActions'
 import { ConnectionPicker } from '../engine/ConnectionPicker'
@@ -23,6 +24,7 @@ import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
 import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
 import { ConnectionChecks } from './ConnectionChecks'
 import { LegacyStatus } from './LegacyStatus'
+import { managedNeedsOpenCode, OPENCODE, OPENCODE_PACKAGE } from './managedReadiness'
 import { useLegacyAiOffer, useMexericaAiModels } from './mexerica-ai-offer'
 import { useConnectAiLinks } from './state'
 import { hostOf, useConnectionChecks } from './verifyKey'
@@ -49,11 +51,13 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
   const links = useConnectAiLinks()
   const offer = useEngineOffer()
   const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
-  const providers = useLocalRuntimeState()?.instanceProviders
+  const localState = useLocalRuntimeState()
+  const providers = localState?.instanceProviders
   const enabled = useEngineEnabled()
   const legacyOffer = useLegacyAiOffer(!enabled)
   const managedOffer = useMexericaAiModels(enabled)
   const models = managedOffer.data ?? []
+  const needsOpenCode = managedNeedsOpenCode(enabled, localState)
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
   const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
@@ -128,12 +132,27 @@ function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?:
           selected={selected}
           connected={[...links, ...profiles].map((item) => item.card)}
           offered={enabled ? models.length > 0 : legacyOffer}
+          needsOpenCode={needsOpenCode}
           onPick={pick}
         />
-        {selected === 'mexerica' && (
+        {selected === 'mexerica' && !needsOpenCode && (
           <p className="text-xs leading-5 text-secondary">
             {t('Mexerica AI needs no key: it uses your account.')}
           </p>
+        )}
+        {selected === 'mexerica' && needsOpenCode && (
+          <div className="space-y-2" role="status">
+            <p className="text-xs leading-5 text-secondary">
+              {t(
+                'Mexerica AI runs through {name}, a third-party tool that is not on this computer. The button below installs it from npm (package {package}). Nothing is installed until you press it.',
+                { name: OPENCODE, package: OPENCODE_PACKAGE },
+              )}
+            </p>
+            <p className="text-xs leading-5 text-secondary">
+              {t('Or pick your Claude or ChatGPT subscription above.')}
+            </p>
+            <InstallButton provider="opencode" label={OPENCODE} />
+          </div>
         )}
         {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (
           <ManagedModelPicker

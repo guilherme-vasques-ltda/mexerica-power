@@ -12,7 +12,9 @@ const here = { userId: 'owner', deviceId: 'linux' }
 mock.module('../availability', () => ({ MEXERICA_ENGINE_ENABLED: true }))
 mock.module('../../hooks/useThisComputer', () => ({ useThisComputer: () => here }))
 mock.module('../../hooks/useCurrentUser', () => ({ useCurrentUser: () => ({ id: here.userId }) }))
-mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => here }))
+const local = { ...here, agents: { opencode: {} } }
+
+mock.module('../../hooks/useLocalRuntimeState', () => ({ useLocalRuntimeState: () => local }))
 const { ConnectAiSection } = await import('../connect-ai/ConnectAiSection')
 const { useEngineOffer } = await import('./useEngineOffer')
 const { cardActions } = await import('./cardActions')
