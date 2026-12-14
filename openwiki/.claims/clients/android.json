@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3307485e0841fae03722870fbb6b13858109d7d653fc57c46c27627517b43552",
+  "pageVersion": "sha256:5b1038d4d725e3bb65565060ee61f22dba35c6eb4d7a3f41e9bd0dac91051f9d",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -180,15 +180,15 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt",
-          "version": "repo-file-v1:sha256:82a37079123c6b2773dc0a9199df59a11ac056e5bdbe33746ce5139806d91635"
+          "version": "repo-file-v1:sha256:684e9e76fc42d94404c994e9857ffd53eaca9321142d46dd9d858f80650b02a9"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
-          "version": "repo-file-v1:sha256:834dcf29a669c0b8e4a5cb83b8ac0a11403ac9082840a8181b6f97a0109ca033"
+          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
-          "version": "repo-file-v1:sha256:34180b8ad34e4a72991412479308ab175f3145abb264ce4bbc9d0ae4e755f38a"
+          "version": "repo-file-v1:sha256:918ebb03897554b1710d6d37575c18b5fd344be6b743816061f798d12714d0b2"
         }
       ]
     },
@@ -239,6 +239,24 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt",
           "version": "repo-file-v1:sha256:37d00a88cc709c1413a4e281cff5f3a7e4e7a73108638f8a4801199c53cfaa1c"
+        }
+      ]
+    },
+    {
+      "id": "claim_84fe644ed197b007e502212e8efd8663",
+      "statement": "Android offers revision-bound pause controls on compatible servers. Paused work remains accessible with no decisions and resuming requires confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt",
+          "version": "repo-file-v1:sha256:57abd2a5831380faaefc41a1ea51247dc71ab13aaa9268a7473be0155dde6c59"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
+          "version": "repo-file-v1:sha256:d62776164be2f44e11d92bffeaf2de0530228c6e63670e8c1900b5c70e05ec04"
+        },
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
+          "version": "repo-file-v1:sha256:918ebb03897554b1710d6d37575c18b5fd344be6b743816061f798d12714d0b2"
         }
       ]
     }

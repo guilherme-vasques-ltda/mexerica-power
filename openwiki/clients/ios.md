@@ -163,6 +163,12 @@ person review proposals and open the relevant conversation. Like
 [Android](android.md#berga-in-the-bots-list), it requires `berga: 1`;
 an absent or unsupported version hides the row.
 
+The [pause controls](../architecture/system-overview.md#pausing-berga-dispatch)
+require `requestPause: 1`. Paused work remains accessible without increasing
+the decision count. Resuming requires confirmation; if no slot is available,
+the app reports it without scheduling a retry. Changing accounts or teams
+discards the previous requests.
+
 ## Box software updates
 
 The Box software sheet lists the runtime separately from individually
