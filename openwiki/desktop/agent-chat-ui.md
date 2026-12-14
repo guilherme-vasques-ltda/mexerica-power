@@ -33,6 +33,16 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-3535b3f61e35d1a994405de7
+    resource: repo://apps/desktop/src/mexerica/projects-area/CapyTaskActions.tsx
+  - id: openwiki-source-af0c6467c506629b79b52ad5
+    resource: repo://apps/desktop/src/mexerica/projects-area/group-ask.test.tsx
+  - id: openwiki-source-fb1f61926d940dc7c54af373
+    resource: repo://apps/desktop/src/mexerica/projects-area/task-actions.test.tsx
+  - id: openwiki-source-d4274d7dc6ede9a83e047558
+    resource: repo://apps/desktop/src/mexerica/projects/area-row.test.ts
+  - id: openwiki-source-4395f0e7b0fd1805254f3bfd
+    resource: repo://apps/desktop/src/mexerica/turn-failure/interruption.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -139,6 +149,20 @@ A post may reference several objects. Desktop lists pending questions accessible
 to the viewer first, then overdue tasks, then the rest in their original order.
 Three are visible before expansion. Changes to referenced objects refresh their
 state without requiring the author to post a new message.
+
+## Project task actions
+
+Projects appears above waiting and recent tasks. A request started from a
+[project group](../backend/memory-and-skills.md#personal-project-groups) sends
+both the project and group identifiers. Open your own running task to give
+it another instruction without stopping it. A refused instruction is not
+shown as sent. Stopping requires confirmation. Other people's tasks and
+inactive tasks offer only the conversation link.
+
+For Capy, the task dialog lists only plans that sent work to the selected
+conversation, newest first. Use the plan card to propose an instruction,
+stop or continuation. If a turn ends without a reply, Desktop translates
+the interruption message into the app language.
 
 ## Development plans in Bot chat
 
