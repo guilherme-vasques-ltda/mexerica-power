@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:39d1f9af27af6995e97bdf379c351113b4da6f664f1900fc40157c842d399336",
+  "pageVersion": "sha256:512e40cb112a5c68e9dee6322a84cd83fbbffb6a8f1eb66e5ff055b94a18e0fb",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -119,6 +119,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/mcp-editor-scope.test.tsx",
           "version": "repo-file-v1:sha256:07d0c31013add66c19a4c576aea87d275b60b0f86d3af033b3c8dbcc477df8b6"
+        }
+      ]
+    },
+    {
+      "id": "claim_05d75b39594eadf65d6500360ed02690",
+      "statement": "An answered MCP card keeps its history state. A saved selection is distinct from verified access; the resume instruction stays out of the private chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:61b19fc7a78b2ce2873fe9bfc94392a12bdcd30ed43833c2c46ce67150b3440e"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
+          "version": "repo-file-v1:sha256:ebd2c0c2210857391e1d45f84167c4041216b14ccf15a3b36a61e469d500fec3"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
+          "version": "repo-file-v1:sha256:8cbdeed7aeeaf6d6567d57518e84cb65a2508f675a1c7744d78bad4365930a89"
         }
       ]
     },
