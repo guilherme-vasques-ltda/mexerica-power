@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { expect, mock, test } from 'bun:test'
 
 import { assistedCall, toolFingerprint } from './proxy'
+import { reviewedProfiles } from './read-profile'
 import { pageProfile } from './read.fixture'
 
 import type { Challenge, Grant, Use } from './proxy'
@@ -81,6 +82,19 @@ function fixture() {
     run: (args = use) => assistedCall(args, grant, JSON.stringify(call), deps),
   }
 }
+
+test('the production catalog is immutable and does not authorize the fixture', async () => {
+  const f = fixture()
+
+  expect(Object.isFrozen(reviewedProfiles)).toBe(true)
+  expect(reviewedProfiles).toHaveLength(0)
+  await expect(
+    assistedCall(use, grant, JSON.stringify(call), { ...f, profiles: reviewedProfiles }),
+  ).rejects.toThrow()
+  expect(f.confirm).not.toHaveBeenCalled()
+  expect(f.challenge).not.toHaveBeenCalled()
+  expect(f.fetch).not.toHaveBeenCalled()
+})
 
 test('off by default and no fallback when the device, selection or approval is gone', async () => {
   const f = fixture()
