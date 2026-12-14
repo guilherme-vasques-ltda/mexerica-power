@@ -10,6 +10,7 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { isBergaSession, refuseBerga } from '@/mexerica/berga/marker'
 import { mayInheritFullAccess } from '@/mexerica/berga/permission-mode'
+import { unprovenVoiceTurn } from '@/mexerica/voice/relay/unproven'
 
 import type { Collection, ObjectId } from 'mongodb'
 
@@ -108,6 +109,8 @@ export async function getSessionBypass(conversationId: string, userId: string): 
 
   // A switch stored before BERGA was protected never turns it on.
   if (!doc?.bypass || (await isBergaSession(source))) return false
+  // Mexerica: a request said in a call whose speaker is not proven never runs unasked.
+  if (await unprovenVoiceTurn(source)) return false
   if (source === conversationId) return true
 
   return mayInheritFullAccess(conversationId, userId, source)

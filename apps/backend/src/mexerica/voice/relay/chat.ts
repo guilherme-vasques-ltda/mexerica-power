@@ -21,6 +21,7 @@ import { partsToText, persistedMessageToUiMessage } from '@/routes/mcp/transcrip
 
 import { permissionCard } from './card-identity'
 import { queuedRun } from './queued-run'
+import { whileUnproven } from './unproven'
 
 import type { UIMessage } from 'ai'
 
@@ -120,12 +121,15 @@ export function conversationBridge(call: {
   userId: string
   sessionId: string
   teamId?: string
+  /** The call's provider: one that gives no word times holds the conversation while it sends. */
+  provider?: string
 }): ChatBridge {
   const { userId, sessionId, teamId } = call
   /** Runs of queued requests already tied to an answer in this call. */
   const told = new Set<string>()
   const history = async (tail?: number) =>
     (await getConversationWithMessages(sessionId, userId, teamId, { tail }))?.messages ?? []
+  const send = (text: string, over?: () => boolean) => sendToBot(call, text, history, over, told)
 
   return {
     working: async () =>
@@ -163,7 +167,7 @@ export function conversationBridge(call: {
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
     denyOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
-    send: (text, over) => sendToBot(call, text, history, over, told),
+    send: call.provider && call.provider !== 'openai' ? whileUnproven(sessionId, send) : send,
     reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
   }
 }
