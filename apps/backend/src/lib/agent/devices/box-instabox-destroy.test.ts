@@ -7,7 +7,7 @@ import { config } from '@/config'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
-import * as vault from '@/mexerica/box-vault'
+import * as vault from '@/mexerica/vault-readers'
 import * as departures from '@/mexerica/team-data/origin/box-departures'
 
 import { destroyBox } from './box-instabox'
@@ -31,12 +31,12 @@ const installAccount = useBoxInstaboxAccount({})
 useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
 
 const saved = config.box.instabox
-let detach: ReturnType<typeof spyOn<typeof vault, 'detachBoxVaultDevice'>>
+let detach: ReturnType<typeof spyOn<typeof vault, 'protectBox'>>
 let keep: ReturnType<typeof spyOn<typeof departures, 'keepBoxDeparture'>>
 
 beforeEach(() => {
   config.box.instabox = { apiKey: 'test' }
-  detach = spyOn(vault, 'detachBoxVaultDevice').mockResolvedValue(undefined)
+  detach = spyOn(vault, 'protectBox').mockResolvedValue(undefined)
   keep = spyOn(departures, 'keepBoxDeparture').mockResolvedValue(true)
 })
 

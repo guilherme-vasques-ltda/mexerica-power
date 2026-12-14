@@ -6,6 +6,7 @@ import { searchHybrid } from '@/mexerica/memory-hybrid/search'
 import { expandSearchQuery } from '../search-text'
 
 import { availableTo, playbookScope } from './availability'
+import { exactErrorMatches, exactFirst } from './error-sig-search'
 import {
   agentMemories,
   LIVE_RECORD_FILTER,
@@ -138,8 +139,9 @@ export async function searchTeamPlaybooks(
         .limit(limit)
         .toArray(),
   })
+  const exact = await exactErrorMatches(teamId, trimmed, viewer, projection, limit)
 
-  return docs.map((d) => ({
+  return exactFirst(exact, docs, limit).map((d) => ({
     memoryId: d._id.toHexString(),
     title: d.gene.title,
     triggerSignals: d.gene.triggerSignals,
