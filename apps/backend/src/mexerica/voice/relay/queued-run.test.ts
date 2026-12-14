@@ -8,6 +8,7 @@ function session() {
     queued: true,
     run: 'run-busy' as string | null,
     taken: true,
+    actor: 'person',
     over: false,
     polls: 0,
   }
@@ -26,7 +27,8 @@ function session() {
 
       return Promise.resolve(messageId === 'msg-1' && state.queued)
     },
-    running: () => Promise.resolve(state.run ? { streamId: state.run } : null),
+    running: () =>
+      Promise.resolve(state.run ? { streamId: state.run, actorUserId: state.actor } : null),
   })
 
   return { state, steps, followed }
@@ -52,22 +54,36 @@ describe('the run that took a message queued behind a busy turn', () => {
     expect(await followed).toBe('run-queued')
   })
 
-  test('the busy turn itself, when it took the message at a step', async () => {
+  test('the turn that was already running is never its run: its answer is to what came before', async () => {
     const { state, followed } = session()
 
     await Bun.sleep(5)
     state.queued = false
     await Bun.sleep(10)
     state.run = 'run-later'
-    expect(await followed).toBe('run-busy')
+    expect(await followed).toBeNull()
+  })
+
+  test('a turn someone else started is never its run', async () => {
+    const { state, followed } = session()
+
+    await Bun.sleep(5)
+    state.run = 'run-teammate'
+    state.actor = 'teammate'
+    state.queued = false
+    await Bun.sleep(10)
+    state.run = null
+    expect(await followed).toBeNull()
   })
 
   test('a message the conversation does not hold by its id has no run: nothing is guessed', async () => {
     const { state, followed } = session()
 
     state.taken = false
-    state.queued = false
     await Bun.sleep(5)
+    state.run = 'run-queued'
+    state.queued = false
+    await Bun.sleep(10)
     state.run = null
     expect(await followed).toBeNull()
   })

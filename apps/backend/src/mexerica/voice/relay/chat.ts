@@ -122,6 +122,7 @@ export function conversationBridge(call: {
   teamId?: string
 }): ChatBridge {
   const { userId, sessionId, teamId } = call
+  const told = new Set<string>()
   const history = async (tail?: number) =>
     (await getConversationWithMessages(sessionId, userId, teamId, { tail }))?.messages ?? []
 
@@ -162,7 +163,15 @@ export function conversationBridge(call: {
     denyOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
     send: (text, over) => sendToBot(call, text, history, over),
-    reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
+    // One turn may answer two requests of the call: its answer is told once.
+    reply: async (runId) => {
+      if (told.has(runId)) return null
+      const answer = runReply(await history(REPLY_TAIL), runId)
+
+      if (answer) told.add(runId)
+
+      return answer
+    },
   }
 }
 
@@ -201,10 +210,14 @@ async function sendToBot(
 
   if (claim.mode === 'dropped') return null
   if (claim.mode === 'queued') {
-    const taken = () =>
-      history(REPLY_TAIL).then((messages) =>
-        messages.some((message) => message.messageId === pending.id && message.role === 'user'),
+    const taken = async (runId: string) => {
+      const ids = (await history(REPLY_TAIL)).map(
+        (message) => `${message.role}:${message.messageId}`,
       )
+      const asked = ids.indexOf(`user:${pending.id}`)
+
+      return asked >= 0 && ids.indexOf(`assistant:${runId}`) > asked
+    }
     const done = queuedRun({ userId, sessionId, messageId: pending.id, taken, over }).catch(
       (error: unknown) => {
         logError('mexerica.voice.relay.queue_follow_failed', error, { session_id: sessionId })

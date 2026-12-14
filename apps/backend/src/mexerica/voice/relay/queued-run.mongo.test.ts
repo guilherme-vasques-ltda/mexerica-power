@@ -23,11 +23,13 @@ import { conversationBridge } from './chat'
 const SESSION = new ObjectId().toHexString()
 const OWNER = new ObjectId().toHexString()
 const TEAM = new ObjectId().toHexString()
+const TEAMMATE = new ObjectId().toHexString()
 
 type Run = typeof agentRuns extends Map<string, infer R> ? R : never
 
-const running = (streamId: string) => {
+const running = (streamId: string, actor = OWNER) => {
   agentRuns.set(streamId, {
+    trace: { userId: actor },
     userId: OWNER,
     sessionId: SESSION,
     streamId,
@@ -158,6 +160,69 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said while the Bot is 
     expect(await bridge.reply(runId ?? '')).toBe(
       'The code is PX-4471, ordered by the test account.',
     )
+  }, 30_000)
+
+  test('two requests the same turn took hear its answer once', async () => {
+    const busyOver = running('run-busy')
+    const bridge = conversationBridge({ userId: OWNER, sessionId: SESSION, teamId: TEAM })
+    const first = await bridge.send('what is the order code?')
+    const second = await bridge.send('and who ordered it?')
+
+    busyOver()
+    const over = running('run-typed')
+    const carried = carriedUserMessages(await takeTurnQueue(OWNER, SESSION, OWNER))
+
+    expect(carried.map((message) => message.id)).toEqual([first?.id ?? '', second?.id ?? ''])
+    await store(carried)
+    await Bun.sleep(700)
+    await store([says('run-typed', 'PX-4471, ordered by the test account.')])
+    over()
+    expect([await first?.done, await second?.done]).toEqual(['run-typed', 'run-typed'])
+    expect(await bridge.reply('run-typed')).toBe('PX-4471, ordered by the test account.')
+    expect(await bridge.reply('run-typed')).toBeNull()
+  }, 30_000)
+
+  test("a teammate's turn that took the request is never read to the caller", async () => {
+    const busyOver = running('run-busy', TEAMMATE)
+    const bridge = conversationBridge({ userId: OWNER, sessionId: SESSION, teamId: TEAM })
+    const sent = await bridge.send('what is the order code?')
+
+    busyOver()
+    const over = running('run-teammate', TEAMMATE)
+
+    await store(carriedUserMessages(await takeTurnQueue(OWNER, SESSION, OWNER)))
+    await Bun.sleep(700)
+    await store([says('run-teammate', 'ANSWER TO THE TEAMMATE')])
+    over()
+    expect(await sent?.done).toBeNull()
+  }, 30_000)
+
+  test('the busy turn that was steered the request is never read: it answers what came before', async () => {
+    const busyOver = running('run-busy')
+    const bridge = conversationBridge({ userId: OWNER, sessionId: SESSION, teamId: TEAM })
+    const sent = await bridge.send('what is the order code?')
+
+    await store(carriedUserMessages(await takeTurnQueue(OWNER, SESSION, OWNER)))
+    await Bun.sleep(700)
+    await store([says('run-busy', 'ANSWER OF THE BUSY TURN')])
+    busyOver()
+    expect(await sent?.done).toBeNull()
+  }, 30_000)
+
+  test('an answer stored before the request is not its answer', async () => {
+    const busyOver = running('run-busy')
+    const bridge = conversationBridge({ userId: OWNER, sessionId: SESSION, teamId: TEAM })
+    const sent = await bridge.send('what is the order code?')
+
+    busyOver()
+    const over = running('run-typed')
+    const carried = carriedUserMessages(await takeTurnQueue(OWNER, SESSION, OWNER))
+
+    await store([says('run-typed', 'ANSWER STORED BEFORE THE REQUEST')])
+    await store(carried)
+    await Bun.sleep(700)
+    over()
+    expect(await sent?.done).toBeNull()
   }, 30_000)
 
   test('a request taken off the queue without a turn has no answer: the busy one is never read', async () => {

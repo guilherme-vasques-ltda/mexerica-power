@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9b923f587918f3c6a592b3cca8040a6de755d6b9a886858f8bd50ea774aa5773",
+  "pageVersion": "sha256:184f421778c0e3a9a8f6fc11e578a942b05d1a03f61b89fb1ce6b93d0c0beb15",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -150,7 +150,7 @@
     },
     {
       "id": "claim_88ee61496b698a08ed35bc272337f35f",
-      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to the run that took it.",
+      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:bd6e41f0e35d787f346ed4f19854e394c459cb28a5a9dd259d98186dda5846dd"
+          "version": "repo-file-v1:sha256:23ab05985dd0ebec36f03c05c9c0b81ed803d928dddf4fe83526fa56c18ddb36"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -174,7 +174,11 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
-          "version": "repo-file-v1:sha256:dec5eaef2068f240a1126dc47b25411a93dcf5669ba285232b3973c7f13c0a7d"
+          "version": "repo-file-v1:sha256:cb025511cdaa1cdd520892e0d029d1d2c2edeb47a1b07d15f7e008b094ec8d83"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
+          "version": "repo-file-v1:sha256:2e17e25d6e08a55e7740eda04a4553b00906f61fbdb336e012aee870b554e488"
         }
       ]
     }
