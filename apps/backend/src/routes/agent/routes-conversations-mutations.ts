@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { cleanUpArchived, stopArchivedTurns } from '@/lib/agent/archive-cleanup'
@@ -22,6 +23,7 @@ import {
   validateRequestedRuntimeId,
 } from '@/lib/claude-code-preview/runtime-routing'
 import { AppError } from '@/lib/errors'
+import { assertTranscriptRuntime } from '@/mexerica/engine/placement'
 
 import { isTranscriptSyncBlockedBySlackBinding } from './chat-slack-bound'
 import { hydrateStoredPrefix } from './chat-validate'
@@ -210,14 +212,12 @@ agent.put('/conversations/:sessionId/transcript', async (c) => {
   if (!Number.isInteger(baseIndex) || baseIndex < 0) {
     throw new AppError(400, 'invalid_request', 'baseIndex must be a non-negative integer')
   }
-  // Verify the caller is a member of the resolved team before tagging the
-  // conversation. Every input is client-supplied (body, query, URL headers),
-  // so we ask Nuphos whether the caller actually belongs to that team rather
-  // than trusting any of those sources directly. If verification fails the
-  // conversation is stored without a teamId rather than reassigned.
+  // Check membership before trusting a team ID from the client. If the check
+  // fails, store the conversation without a team rather than reassigning it.
   const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
-
   const existing = await assertConversationWritable(sessionId, userId, teamId)
+
+  assertTranscriptRuntime(existing, body.import === true, body.agentRuntime, body.runtimeId)
   const instance =
     !existing && body.runtimeId && teamId
       ? await requireRuntimeInstance(teamId, body.runtimeId, userId)

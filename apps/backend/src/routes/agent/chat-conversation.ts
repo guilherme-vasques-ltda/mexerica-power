@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { assertNotChannel } from '@/lib/agent/db/channels'
 import { fallBackBeforeTurn } from '@/lib/claude-code-preview/runtime-fallback'
+import { assertGeneralRuntime, isEngineBot } from '@/mexerica/engine/placement'
 
 import { assertConversationSendable, resolveReadableConversationForResume } from './team-scope'
 
@@ -11,7 +13,7 @@ import type { AgentChatBody } from './types'
  * has no agent, so it is refused here, before any of the post is written.
  */
 export async function resolveChatConversation(
-  body: Pick<AgentChatBody, 'id' | 'resume'>,
+  body: Pick<AgentChatBody, 'id' | 'resume' | 'agentRuntime' | 'runtimeId' | 'workspace'>,
   userId: string,
   teamId: Parameters<typeof assertConversationSendable>[2],
 ) {
@@ -20,6 +22,10 @@ export async function resolveChatConversation(
     : await fallBackBeforeTurn(await assertConversationSendable(body.id, userId, teamId), userId)
 
   assertNotChannel(conversation)
+  if (!isEngineBot(conversation) || body.workspace) {
+    assertGeneralRuntime(body.agentRuntime, body.runtimeId)
+    assertGeneralRuntime(conversation?.agentRuntime, conversation?.runtimeId)
+  }
 
   return conversation
 }

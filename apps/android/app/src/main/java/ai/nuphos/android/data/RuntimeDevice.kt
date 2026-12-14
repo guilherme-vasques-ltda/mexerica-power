@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import kotlinx.serialization.json.*
@@ -36,7 +38,8 @@ sealed interface ComputerPresence {
     }
 }
 
-data class RuntimeHost(val deviceId: String?, val deviceLabel: String?, val online: Boolean?, val agentLabel: String? = null)
+data class RuntimeHost(val deviceId: String?, val deviceLabel: String?, val online: Boolean?, val agentLabel: String? = null,
+    val engine: RuntimeEngine? = null)
 /** `box`: present only for a Box. */
 data class RuntimeDevice(val id: String, val label: String, val online: Boolean, val box: Box?,
     val metricsStatus: String, val cpuPercent: Double?, val memory: Capacity?, val disk: Capacity?, val access: String? = null, val desktopRuntimeId: String? = null,

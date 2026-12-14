@@ -30,6 +30,7 @@ import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { ReactNode, SVGProps } from 'react'
 
 export function ComposerAttachmentMenu({
+  extraItems,
   open,
   onOpenChange,
   readOnly,
@@ -43,6 +44,7 @@ export function ComposerAttachmentMenu({
   onSelectAttachment,
   onSelectFolderAttachment,
 }: {
+  extraItems?: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
   readOnly: boolean
@@ -120,6 +122,7 @@ export function ComposerAttachmentMenu({
             </MenuItem>
           </MenuContent>
         </MenuSubmenu>
+        {extraItems}
         {sessionSubmenu(
           'claude-code',
           onImportSession ? t('Continue a Claude Code session') : t('Claude Code session'),

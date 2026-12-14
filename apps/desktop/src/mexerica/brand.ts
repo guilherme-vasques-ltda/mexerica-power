@@ -5,6 +5,8 @@
 
 import { BRAND_NAME, pluginsBrandText } from '../../../backend/src/mexerica/brand.ts'
 
+import { MEXERICA_ENGINE_ENABLED } from './availability.ts'
+
 export {
   BRAND_NAME,
   PLUGINS_BRAND_NAME,
@@ -26,8 +28,9 @@ const ENGINE_WORD = /(?<![\w./-])OpenCode(?: Zen)?(?![\w/-])/g
 const CLI_COMMAND = /(?<![\w./:-])nuphos(?= (?:update|vault)\b)/g
 
 /** UI text with the upstream product word shown as the brand name. */
-export function brandText(text: string): string {
-  return pluginsBrandText(text.replace(PRODUCT_WORD, BRAND_NAME))
-    .replace(ENGINE_WORD, ENGINE_BRAND_NAME)
-    .replace(CLI_COMMAND, 'mexerica')
+export function brandText(text: string, engineEnabled = MEXERICA_ENGINE_ENABLED): string {
+  const branded = pluginsBrandText(text.replace(PRODUCT_WORD, BRAND_NAME))
+  const labelled = engineEnabled ? branded : branded.replace(ENGINE_WORD, ENGINE_BRAND_NAME)
+
+  return labelled.replace(CLI_COMMAND, 'mexerica')
 }

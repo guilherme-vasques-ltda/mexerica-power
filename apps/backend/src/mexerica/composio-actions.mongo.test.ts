@@ -13,6 +13,7 @@ import {
   catalogConnectionKey,
   createCatalogActions,
 } from './composio-actions'
+import { actionTags } from './composio-catalog'
 import { composioConnections } from './composio-connections'
 import * as marks from './composio-departure-marks'
 import { forgetCanonicalIds } from './composio-id-case'
@@ -110,6 +111,7 @@ const catalog = {
         name: `Action ${String(i)}`,
         description: 'Does something',
         inputSchema: {},
+        [actionTags]: [i < 2 ? 'updateHint' : 'readOnlyHint'],
       })),
       nextCursor: null,
     }),
@@ -685,7 +687,11 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       post({ connection: open._id.toHexString(), query: 'pages' }),
     )
 
-    expect(((await search.json()) as { actions: unknown[] }).actions).toHaveLength(10)
+    const matches = ((await search.json()) as { actions: { slug: string }[] }).actions
+
+    expect(matches).toHaveLength(10)
+    expect(matches[0]?.slug).toBe('NOTION_ACTION_2')
+    expect(matches[9]?.slug).toBe('NOTION_ACTION_11')
     expect(
       (
         await appFor().request(

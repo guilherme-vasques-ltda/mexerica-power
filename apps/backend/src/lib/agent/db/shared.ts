@@ -17,6 +17,7 @@ import type { RuntimeDefaults } from '@/lib/claude-code-preview/openab-acp-sessi
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
 import type { GmailGrant } from '@/mexerica/gmail-policy'
+import type { TaskPlan } from '@/mexerica/task-plan/plan'
 import type { Collection, ObjectId } from 'mongodb'
 
 export type BackgroundWorkLoss = 'session_lost' | 'unreachable'
@@ -138,6 +139,7 @@ export type AgentConversation = ConversationTaskState & {
   runtimeLabel?: string
   /** Runtimes this conversation left, so its files there stay readable after a move. */
   previousRuntimeUrls?: string[]
+  mexericaPreviousEngine?: { runtimeId: string; config?: RuntimeDefaults }
   runtimeOperation?: { token: string; expiresAt: Date }
   runtimeMigration?: {
     fromRuntimeId?: string
@@ -157,6 +159,7 @@ export type AgentConversation = ConversationTaskState & {
   workspace?: { kind: 'folder'; path: string; runtimeId: string }
   /** The Mexerica project a task opened in, or a Bot was moved into (MEP-500). */
   mexericaProjectId?: string
+  mexericaTaskPlan?: TaskPlan
   claudeCodePreviewContext?: ConversationPreviewContext
   // What became of whatever the inner agent process left running — background
   // tasks, monitors, watchers. `session_lost` is a resume answering that the

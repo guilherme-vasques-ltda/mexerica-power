@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { envValue } from './agent-cli-apps.ts'
@@ -119,6 +120,16 @@ export function agentCliEnv(launch: AgentCliLaunch): Record<string, string> {
       return value ? [[key, value]] : []
     }),
   )
+
+  // Keep the Windows profile paths in the same home as the CLI's login.
+  if (MEXERICA_ENGINE_ENABLED && (launch.provider === 'pi' || launch.provider === 'opencode')) {
+    const { agentHome } = launch
+
+    if (passthrough.USERPROFILE) passthrough.USERPROFILE = agentHome
+    if (passthrough.APPDATA) passthrough.APPDATA = path.join(agentHome, 'AppData', 'Roaming')
+    if (passthrough.LOCALAPPDATA)
+      passthrough.LOCALAPPDATA = path.join(agentHome, 'AppData', 'Local')
+  }
 
   return {
     ...passthrough,

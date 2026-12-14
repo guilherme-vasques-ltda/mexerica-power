@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use anyhow::Result;
 use async_trait::async_trait;
 use serde::Serialize;
@@ -1369,6 +1370,9 @@ impl AdapterRouter {
                         // ACP relays thought/tool updates natively — forward the raw
                         // payload before the lossy classify/status mapping below.
                         if platform_is_acp {
+                            prompt_activity.execution.observe_context(
+                                &notification, &prompt_session_id, &conn.config_options,
+                            );
                             if let Some(update) =
                                 notification.params.as_ref().and_then(|p| p.get("update"))
                             {

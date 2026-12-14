@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import org.junit.Assert.*
@@ -13,6 +14,7 @@ class RuntimeIdentityTest {
         assertEquals("Codex", RuntimeIdentity.detail("codex", "Codex"))
         assertEquals("Codex · Studio laptop", RuntimeIdentity.detail("codex", "Studio laptop"))
         assertEquals("Mexerica Engine · Claude", RuntimeIdentity.detail("opencode", "Claude"))
+        assertEquals(RuntimeIdentity.name("unknown"), RuntimeIdentity.name("mexerica-engine"))
         assertEquals(listOf("openai", "claude", "grok", "opencode", "antigravity", "deepseek", "hermes", "pi", "cursor", "codebuddy", "minimax"),
             listOf("codex", "claude-code", "grok", "opencode", "antigravity", "dsh", "hermes", "pi", "cursor", "codebuddy", "minimax").map(RuntimeIdentity::logo))
         assertEquals("DeepSeek Harness", RuntimeIdentity.name("dsh"))

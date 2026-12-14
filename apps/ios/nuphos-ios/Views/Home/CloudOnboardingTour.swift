@@ -1088,7 +1088,8 @@ private struct NotificationsPage: View {
                     Text("Find a time for next week’s review")
                         .font(.footnote.weight(.semibold))
                         .lineLimit(1)
-                    Text("Mexerica Engine · Box")
+                    (RuntimeEngine.enabled ? Text("OpenCode · Box")
+                        : Text("Mexerica Engine · Box"))
                         .font(.caption2)
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
@@ -1248,7 +1249,7 @@ private struct ClaimFlow: View {
     private static let face: CGFloat = 104
     private static let faces = BotAvatars.choices
     private static let checks: [LocalizedStringKey] = [
-        "Allocating your computer", "Installing Mexerica Engine", "Connecting to Mexerica",
+        "Allocating your computer", RuntimeEngine.enabled ? "Installing OpenCode" : "Installing Mexerica Engine", "Connecting to Mexerica",
     ]
 
     /// A face's name, which a new Bot takes until it is given one.
@@ -1268,7 +1269,7 @@ private struct ClaimFlow: View {
         if ready { return "Next, give your first Bot a name." }
         if slow && claimError == nil { return "You can continue now. Your computer keeps starting in the background." }
         if starting { return "While it starts, pick a face for your first Bot." }
-        return claimed ? "Unboxing your computer…" : "Mexerica Engine is ready on it, so your Bots can start right away. You can also connect your own computer anytime."
+        return claimed ? "Unboxing your computer…" : RuntimeEngine.enabled ? "OpenCode is ready on it, so your Bots can start right away. You can also connect your own computer anytime." : "Mexerica Engine is ready on it, so your Bots can start right away. You can also connect your own computer anytime."
     }
 
     var body: some View {

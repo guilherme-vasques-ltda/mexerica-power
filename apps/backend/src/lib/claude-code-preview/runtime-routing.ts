@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppError } from '@/lib/errors'
 
 import {
@@ -43,6 +44,7 @@ export function defaultConversationRuntimeId(
   } = {},
 ): string | undefined {
   const usable = (instance: (typeof instances)[number]) =>
+    instance.provider !== 'mexerica-engine' &&
     instance.status === 'active' &&
     (!provider || instance.provider === provider) &&
     (instance.kind !== 'local' ||
@@ -57,6 +59,7 @@ export function defaultConversationRuntimeId(
   if (box) return box.id
   // Nothing else could run it: the owner signing in to an agent is the choice.
   const own = (instance: (typeof instances)[number]) =>
+    instance.provider !== 'mexerica-engine' &&
     instance.status === 'active' &&
     (!provider || instance.provider === provider) &&
     Boolean(

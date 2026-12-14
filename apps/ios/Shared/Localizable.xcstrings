@@ -5824,6 +5824,64 @@
         }
       }
     },
+    "A Linux computer Mexerica runs, with Claude Code, Codex, OpenCode and more on it. Running computers count against your plan's vCPU; paused ones do not." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una computadora Linux que ejecuta Mexerica, con Claude Code, Codex, OpenCode y más. Las computadoras en ejecución cuentan para los vCPU de tu plan; las pausadas no."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un ordinateur Linux géré par Mexerica, avec Claude Code, Codex, OpenCode et plus encore. Les ordinateurs en marche comptent dans les vCPU de votre forfait ; ceux en pause, non."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer Linux yang dijalankan Mexerica, dengan Claude Code, Codex, OpenCode, dan lainnya. Komputer yang berjalan dihitung dalam vCPU paket Anda; yang dijeda tidak."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica が実行する、Claude Code、Codex、OpenCode などを搭載した Linux コンピューターです。実行中のコンピューターはプランの vCPU に含まれ、一時停止中のものは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica가 실행하는, Claude Code, Codex, OpenCode 등이 설치된 Linux 컴퓨터입니다. 실행 중인 컴퓨터는 플랜의 vCPU에 포함되며, 일시 중지된 컴퓨터는 포함되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um computador Linux que o Mexerica executa, com Claude Code, Codex, OpenCode e mais. Computadores em execução contam nas vCPUs do seu plano; os pausados não."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คอมพิวเตอร์ Linux ที่ Mexerica รันให้ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ คอมพิวเตอร์ที่กำลังทำงานจะนับรวมใน vCPU ของแพ็กเกจ ส่วนที่หยุดชั่วคราวจะไม่นับ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mexerica 运行、内置 Claude Code、Codex、OpenCode 等的 Linux 电脑。运行中的电脑会计入套餐的 vCPU 额度，已暂停的则不计入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mexerica 執行、內建 Claude Code、Codex、OpenCode 等的 Linux 電腦。執行中的電腦會計入方案的 vCPU 額度，已暫停的則不計入。"
+          }
+        }
+      }
+    },
     "A browser on %@" : {
       "localizations" : {
         "es" : {
@@ -20394,6 +20452,64 @@
         }
       }
     },
+    "Computers found: %lld. OpenCode is available." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenadores encontrados: %lld. OpenCode está disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordinateurs trouvés : %lld. OpenCode est disponible."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer ditemukan: %lld. OpenCode tersedia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見つかったコンピュータ: %lld。OpenCode を使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찾은 컴퓨터: %lld. OpenCode를 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computadores encontrados: %lld. O OpenCode está disponível."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พบคอมพิวเตอร์: %lld ใช้ OpenCode ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 台电脑。可以使用 OpenCode。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 台電腦。可以使用 OpenCode。"
+          }
+        }
+      }
+    },
     "Computers found: %lld. Sign in to a model or use Mexerica Engine." : {
       "localizations" : {
         "es" : {
@@ -20448,6 +20564,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "找到 %lld 台電腦。請登入模型或使用 Mexerica Engine。"
+          }
+        }
+      }
+    },
+    "Computers found: %lld. Sign in to a model or use OpenCode." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordenadores encontrados: %lld. Inicia sesión en un modelo o usa OpenCode."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordinateurs trouvés : %lld. Connectez-vous à un modèle ou utilisez OpenCode."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komputer ditemukan: %lld. Masuk ke model atau gunakan OpenCode."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見つかったコンピュータ: %lld。モデルにサインインするか、OpenCode を使ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "찾은 컴퓨터: %lld. 모델에 로그인하거나 OpenCode를 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Computadores encontrados: %lld. Entre em um modelo ou use o OpenCode."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "พบคอมพิวเตอร์: %lld ลงชื่อเข้าใช้โมเดลหรือใช้ OpenCode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 台电脑。请登录模型或使用 OpenCode。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 台電腦。請登入模型或使用 OpenCode。"
           }
         }
       }
@@ -45258,6 +45432,64 @@
         }
       }
     },
+    "Installing OpenCode" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando OpenCode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation d’OpenCode"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memasang OpenCode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode をインストールしています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode 설치 중"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instalando o OpenCode"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังติดตั้ง OpenCode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安装 OpenCode"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安裝 OpenCode"
+          }
+        }
+      }
+    },
     "Integrations" : {
       "localizations" : {
         "es" : {
@@ -50614,6 +50846,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由 Mexerica 為你執行，內建 Claude Code、Codex、Mexerica Engine 等。"
+          }
+        }
+      }
+    },
+    "Mexerica runs it for you, with Claude Code, Codex, OpenCode and more." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica la ejecuta por ti, con Claude Code, Codex, OpenCode y más."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica l’exécute pour vous, avec Claude Code, Codex, OpenCode et d’autres."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica menjalankannya untuk Anda, dengan Claude Code, Codex, OpenCode, dan lainnya."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica があなたのために実行します。Claude Code、Codex、OpenCode などを搭載しています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica가 대신 실행하며 Claude Code, Codex, OpenCode 등이 포함됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica executa para você, com Claude Code, Codex, OpenCode e mais."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica รันให้คุณ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mexerica 为你运行，内置 Claude Code、Codex、OpenCode 等。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 Mexerica 為你執行，內建 Claude Code、Codex、OpenCode 等。"
           }
         }
       }
@@ -59959,6 +60249,238 @@
         }
       }
     },
+    "Mexerica Engine — included and tested" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — incluido y probado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — inclus et testé"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — disertakan dan diuji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — 同梱・テスト済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — 기본 제공 및 테스트 완료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — incluído e testado"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — มาพร้อมแอปและผ่านการทดสอบแล้ว"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — 内置且已测试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica Engine — 內建且已測試"
+          }
+        }
+      }
+    },
+    "OpenCode — installed on this computer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — instalado en este equipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — installé sur cet ordinateur"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — terinstal di komputer ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — このコンピュータにインストール済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 이 컴퓨터에 설치됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — instalado neste computador"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — ติดตั้งในคอมพิวเตอร์เครื่องนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 已安装在此电脑上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 已安裝在此電腦上"
+          }
+        }
+      }
+    },
+    "OpenCode — previous configuration" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — configuración anterior"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — configuration précédente"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — konfigurasi sebelumnya"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 以前の設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 이전 구성"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — configuração anterior"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — การตั้งค่าก่อนหน้า"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 之前的配置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode — 先前的設定"
+          }
+        }
+      }
+    },
+    "Pi — installed on this computer" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — instalado en este equipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — installé sur cet ordinateur"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — terinstal di komputer ini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — このコンピュータにインストール済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — 이 컴퓨터에 설치됨"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — instalado neste computador"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — ติดตั้งในคอมพิวเตอร์เครื่องนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — 已安装在此电脑上"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pi — 已安裝在此電腦上"
+          }
+        }
+      }
+    },
     "Mexerica Engine can be set up after your computer connects." : {
       "localizations" : {
         "es" : {
@@ -60013,6 +60535,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電腦連接之後就可以設定 Mexerica Engine。"
+          }
+        }
+      }
+    },
+    "OpenCode can be set up after your computer connects." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode se puede configurar cuando tu ordenador se conecte."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode pourra être configuré une fois votre ordinateur connecté."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode bisa disiapkan setelah komputer Anda terhubung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode はコンピュータの接続後に設定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "컴퓨터가 연결되면 OpenCode를 설정할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O OpenCode pode ser configurado depois que seu computador se conectar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตั้งค่า OpenCode ได้หลังจากคอมพิวเตอร์เชื่อมต่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电脑连接之后就可以设置 OpenCode。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電腦連接之後就可以設定 OpenCode。"
           }
         }
       }
@@ -60075,6 +60655,64 @@
         }
       }
     },
+    "OpenCode is ready on it, so your Bots can start right away. You can also connect your own computer anytime." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode ya está listo, así que tus Bots pueden empezar ahora. También puedes conectar tu propio ordenador cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode y est prêt : vos Bots peuvent commencer tout de suite. Vous pouvez aussi connecter votre propre ordinateur à tout moment."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode sudah siap, jadi Bot Anda bisa langsung mulai. Anda juga bisa menghubungkan komputer sendiri kapan saja."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode の準備はできているので、ボットはすぐ始められます。自分のコンピュータもいつでも接続できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode가 준비되어 봇이 바로 시작할 수 있습니다. 내 컴퓨터도 언제든 연결할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O OpenCode já está pronto nele, então seus Bots podem começar agora. Você também pode conectar seu próprio computador quando quiser."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode พร้อมแล้ว บอทจึงเริ่มได้ทันที และคุณเชื่อมต่อคอมพิวเตอร์ของตัวเองได้ทุกเมื่อ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上面的 OpenCode 已经就绪，Bot 可以马上开始。你也可以随时连接自己的电脑。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上面的 OpenCode 已經就緒，Bot 可以馬上開始。你也可以隨時連接自己的電腦。"
+          }
+        }
+      }
+    },
     "Mexerica Engine · Box" : {
       "localizations" : {
         "es" : {
@@ -60129,6 +60767,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexerica Engine · Box"
+          }
+        }
+      }
+    },
+    "OpenCode · Box" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode · Box"
           }
         }
       }
@@ -93822,6 +94518,64 @@
         }
       }
     },
+    "Use OpenCode" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar OpenCode"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser OpenCode"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan OpenCode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode 사용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar OpenCode"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ OpenCode"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 OpenCode"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 OpenCode"
+          }
+        }
+      }
+    },
     "Use Mexerica Engine or connect your own ChatGPT or Claude subscription." : {
       "localizations" : {
         "es" : {
@@ -93876,6 +94630,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 Mexerica Engine，或連接自己的 ChatGPT 或 Claude 訂閱。"
+          }
+        }
+      }
+    },
+    "Use OpenCode or connect your own ChatGPT or Claude subscription." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa OpenCode o conecta tu propia suscripción de ChatGPT o Claude."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez OpenCode ou connectez votre propre abonnement ChatGPT ou Claude."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan OpenCode atau hubungkan langganan ChatGPT atau Claude Anda sendiri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode を使うか、ご自分の ChatGPT または Claude のサブスクリプションを接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenCode를 사용하거나 내 ChatGPT 또는 Claude 구독을 연결하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use o OpenCode ou conecte sua própria assinatura do ChatGPT ou do Claude."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ OpenCode หรือเชื่อมต่อการสมัคร ChatGPT หรือ Claude ของคุณเอง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 OpenCode，或连接自己的 ChatGPT 或 Claude 订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 OpenCode，或連接自己的 ChatGPT 或 Claude 訂閱。"
           }
         }
       }
@@ -93992,6 +94804,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用免費的 Mexerica Engine 模型，或連接自己的訂閱。"
+          }
+        }
+      }
+    },
+    "Use a free OpenCode model or bring your own subscription." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa un modelo gratuito de OpenCode o conecta tu propia suscripción."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez un modèle OpenCode gratuit ou votre propre abonnement."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan model OpenCode gratis atau hubungkan langganan Anda sendiri."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料の OpenCode モデルを使うか、ご自分のサブスクリプションを接続します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무료 OpenCode 모델을 사용하거나 내 구독을 연결하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use um modelo gratuito do OpenCode ou traga sua própria assinatura."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้โมเดล OpenCode ฟรี หรือเชื่อมต่อการสมัครของคุณเอง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用免费的 OpenCode 模型，或连接自己的订阅。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用免費的 OpenCode 模型，或連接自己的訂閱。"
           }
         }
       }
@@ -115783,6 +116653,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、Mexerica Engine 執行環境所使用的模型供應商（未登入任何供應商時為 Mexerica Engine），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
+          }
+        }
+      }
+    },
+    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider an OpenCode runtime uses (OpenCode Zen when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
+      "comment" : "Legal text",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Según tu entorno de ejecución y tu modelo, esto incluye Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), el proveedor de modelos que usa un entorno de ejecución de OpenCode (OpenCode Zen cuando no tiene sesión iniciada en ninguno) o Amazon Web Services. Cuando el rastreo está activado, Mexerica guarda los rastros de ejecución de la IA, que pueden incluir contenido de conversaciones y herramientas, para diagnóstico y mejora del servicio."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 运行环境所使用的模型提供商（未登录任何提供商时为 OpenCode Zen），或 Amazon Web Services。启用追踪时，Mexerica 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
           }
         }
       }

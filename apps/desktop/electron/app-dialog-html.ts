@@ -9,6 +9,7 @@ export type AppDialogOptions = {
   message: string
   detail?: string
   confirmLabel?: string
+  cancelLabel?: string
 }
 
 function escapeHtml(text: string): string {
@@ -37,7 +38,7 @@ function color(name: string): string {
 
 /** Static, script-free document: resource names and errors are always text. */
 export function appDialogHtml(options: AppDialogOptions): string {
-  const cancel = options.confirmLabel ? t('Cancel') : t('OK')
+  const cancel = escapeHtml(options.confirmLabel ? (options.cancelLabel ?? t('Cancel')) : t('OK'))
 
   return `<!doctype html><html lang="${activeLocaleCode()}"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action https://nuphos-dialog.invalid; base-uri 'none'">

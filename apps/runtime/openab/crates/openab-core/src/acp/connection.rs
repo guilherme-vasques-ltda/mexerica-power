@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 use crate::acp::pool::SessionStartError;
 use crate::acp::protocol::{
     parse_config_options, parse_usage_report, ConfigOption, JsonRpcError, JsonRpcMessage,
@@ -1213,6 +1214,7 @@ impl AcpConnection {
             .ok_or_else(|| anyhow!("no session"))?
             .clone();
 
+        self.activity.execution.clear_context();
         let resp = self
             .send_request(
                 "session/set_config_option",
@@ -1270,6 +1272,7 @@ impl AcpConnection {
             .as_ref()
             .ok_or_else(|| anyhow!("no session"))?
             .clone();
+        self.activity.execution.clear_context();
         let response = self
             .send_request_response(
                 "session/set_config_option",

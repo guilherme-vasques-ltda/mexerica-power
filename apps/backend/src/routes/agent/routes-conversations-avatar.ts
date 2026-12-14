@@ -31,6 +31,9 @@ import { AppError } from '@/lib/errors'
 import { pruneAvatars, storeAvatar } from '@/lib/identity/avatar-upload'
 import { logError } from '@/lib/observability'
 import { isAgentCaller } from '@/mexerica/berga/guard'
+import { assertGeneralRuntime } from '@/mexerica/engine/placement'
+import { engineCapabilities } from '@/mexerica/engine/report'
+import { changeBotEngine, newBotPlacement } from '@/mexerica/engine/routes'
 import { replyFailureCapabilities } from '@/mexerica/reply-failure/timeline'
 import { avatarBodyLimit } from '@/routes/auth'
 
@@ -70,6 +73,7 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
   const { avatar: requested, background } = body.data
   const legacyEdit = background !== undefined && requested !== null && UPSTREAM_FACE.test(requested)
 
+  if (requested === null) assertGeneralRuntime(conversation.agentRuntime, conversation.runtimeId)
   if (legacyEdit && !conversation.avatar)
     throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
   const avatar =
@@ -184,7 +188,11 @@ const createBotBody = z
   })
   .strict()
 
-agent.get('/bots/capabilities', (c) => c.json({ roleAvatars: true, ...replyFailureCapabilities() }))
+agent.get('/bots/capabilities', (c) =>
+  c.json({ roleAvatars: true, ...engineCapabilities(), ...replyFailureCapabilities() }),
+)
+
+agent.post('/bots/:sessionId/engine', changeBotEngine)
 
 agent.post('/bots', async (c) => {
   const body = createBotBody.safeParse(await c.req.json().catch(() => ({})))
@@ -210,9 +218,7 @@ agent.post('/bots', async (c) => {
       background: body.data.background,
       // Private unless its maker chose public: older clients never send it (#5683).
       public: body.data.public,
-      agentRuntime,
-      runtimeId,
-      runtimeLabel,
+      ...(await newBotPlacement(c, teamId, agentRuntime, runtimeId, runtimeLabel)),
     }),
     201,
   )

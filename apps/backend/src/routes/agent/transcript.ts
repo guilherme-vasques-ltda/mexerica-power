@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { appendTranscriptMessages } from '@/lib/agent/db'
 import { waitingNotes } from '@/lib/agent/waiting-answers'
 import { openInputRequests } from '@/lib/agent/db/pending-decision'
@@ -267,19 +268,19 @@ export function serializeConversationDoc(
   const {
     _id,
     runtimeOperation: _runtimeOperation,
+    mexericaTaskPlan: _mexericaTaskPlan,
     previousRuntimeUrls: _previousRuntimeUrls,
+    mexericaPreviousEngine: _mexericaPreviousEngine,
     // Raw ids; the detail route sends them rendered (conversation-timeline.ts).
     timelineEvents: _timelineEvents,
     // Sent per viewer as `watching` (conversation-view.ts).
     watcherIds: _watcherIds,
     memberArchivedAt: _memberArchivedAt,
     groupPhoto: _groupPhoto,
-    // Sent as the open requests only. pendingDecision is the field documents
-    // kept before inputRequests; it is no longer read or sent.
+    // Send only open requests. Legacy pendingDecision is no longer read or sent.
     pendingDecision: _pendingDecision,
     inputRequests: _inputRequests,
-    // Read only by entity-ref resolve.
-    closedInputRequests: _closedInputRequests,
+    closedInputRequests: _closedInputRequests, // Only used to resolve entity references.
     // Sent as the line each answered card shows, never the answer it holds.
     waitingAnswers,
     ...rest

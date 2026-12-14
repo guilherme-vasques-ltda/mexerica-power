@@ -3,7 +3,8 @@ import clsx from 'clsx'
 import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
-import { ChatContextStatus } from '../../../mexerica/chat/ChatContextStatus'
+import { ComposerContext } from '../../../mexerica/chat/ChatContextStatus'
+import { useDraftSources } from '../../../mexerica/chat/useDraftSources'
 import { useSteersOnSend } from '../../../mexerica/queue/state'
 
 import { AttachmentChips } from './composerAttachments'
@@ -138,6 +139,7 @@ export function Composer({
   })
 
   useComposerDraft(state, readOnly ? undefined : draftKey)
+  const sources = useDraftSources(state, readOnly, draftKey, mentionScope?.teamId)
   const mentions = useComposerMentions(state.ref, state.syncEmpty, mentionScope, credentialSelector)
   const slash = useComposerSlashCommands(
     state.ref,
@@ -198,6 +200,7 @@ export function Composer({
         >
           {mentions.ui}
           {slash.ui}
+          {sources.dialog}
           {filePaths.length > 0 && (
             <AttachmentChips
               filePaths={filePaths}
@@ -243,16 +246,15 @@ export function Composer({
           <div className="@container flex items-start gap-1 mt-1 min-w-0 @[320px]:gap-2">
             <ComposerTools>
               <ComposerAttachmentMenu
+                extraItems={sources.items}
                 open={state.attachmentMenuOpen}
                 onOpenChange={state.setAttachmentMenuOpen}
-                readOnly={readOnly}
-                hero={hero}
+                {...{ readOnly, hero, onImportSession }}
                 localSessionsBySource={state.localSessionsBySource}
                 localSessionsLoading={state.localSessionsLoading}
                 localSessionsError={state.localSessionsError}
                 onOpenSource={actions.ensureLocalSessions}
                 onAttachSession={actions.attachSession}
-                onImportSession={onImportSession}
                 onSelectAttachment={actions.selectAttachment}
                 onSelectFolderAttachment={actions.selectFolderAttachment}
               />
@@ -277,10 +279,7 @@ export function Composer({
             <ComposerSendControls
               runtimeCanCancel={runtimeCanCancel}
               canSteer={steersOnSend}
-              executing={executing}
-              hero={hero}
-              readOnly={readOnly}
-              slackThread={slackThread}
+              {...{ executing, hero, readOnly, slackThread }}
               hasQueueablePayload={!(isEmpty && filePaths.length === 0)}
               sendDisabled={sendDisabled}
               sendBlockedReason={agentSendBlock ?? runtimeSendBlock}
@@ -292,7 +291,7 @@ export function Composer({
             />
           </div>
         </div>
-        {modelSession && !readOnly && <ChatContextStatus />}
+        {modelSession && sources.enabled && <ComposerContext {...{ runtimeState, modelControl }} />}
         {actions.secretDialog}
       </div>
     </div>

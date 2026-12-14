@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The engine updates (engine-updates.ts) as the app wires them: where they are kept, the timer, and
 // the IPC channels the Updates screen uses.
 
@@ -112,6 +113,7 @@ export const engineUpdatesChannels = {
   'mexerica:engineUpdatesEnable': (_e: unknown, enabled: unknown) =>
     updates().setEnabled(enabled === true),
   'mexerica:engineUpdatesRetry': (_e: unknown, provider?: unknown) => {
+    if (provider !== undefined && !known(provider)) return updates().state()
     updates().retry(known(provider))
     void tick()
 

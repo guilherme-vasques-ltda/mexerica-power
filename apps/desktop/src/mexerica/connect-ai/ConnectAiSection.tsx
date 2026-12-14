@@ -1,158 +1,117 @@
-import clsx from 'clsx'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ExternalLink } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
-import { api } from '../../api'
 import { AppAlertDialog } from '../../components/ui/alert-dialog'
 import { Button } from '../../components/ui/button'
-import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
-import { urlProblem } from '../../views/settings/customProviderDraft'
 import { SectionHeader } from '../../views/settings/shared'
-import { inputClasses } from '../../views/settings/styles'
+import { cardActions } from '../engine/cardActions'
+import { ConnectionPicker } from '../engine/ConnectionPicker'
+import { useEngineEnabled } from '../engine/useEngineEnabled'
+import { useEngineOffer } from '../engine/useEngineOffer'
 
+import { useBotsOn } from './bots'
 import { CardGrid } from './CardGrid'
 import { cardName } from './cardName'
 import { CONNECT_AI_PROVIDERS } from './catalog'
 import { dropDraft, keepDraft, leftDraft } from './connectAiDraft'
-import { ConnectedCard, Field } from './ConnectAiParts'
-import { useMexericaAiOffered } from './mexerica-ai-offer'
-import { useBotsOn } from './bots'
-import { setConnectAiLinks, useConnectAiLinks } from './state'
-import { StatusLine } from './StatusLine'
-import { hostOf, verify } from './verifyKey'
+import { ConnectedCard, ConnectionFields, ManagedModelPicker } from './ConnectAiParts'
+import { ConnectionChecks } from './ConnectionChecks'
+import { LegacyStatus } from './LegacyStatus'
+import { useLegacyAiOffer, useMexericaAiModels } from './mexerica-ai-offer'
+import { useConnectAiLinks } from './state'
+import { hostOf, useConnectionChecks } from './verifyKey'
+import { useLegacyCheck } from './verifyLegacy'
 
 import type { CardId, CardsDraft } from './connectAiDraft'
-import type { Status } from './verifyKey'
-import type { CustomProviderInput } from '../../api'
 
-const CHECK_DELAY_MS = 600
-
-/**
- * The AIs this computer's Bots can use, as cards: the person picks one and pastes the key, which
- * is tested as it is typed. Saving adds an OpenCode runtime of the card's own, named after it,
- * with its own folder, key and sessions; the OpenCode the person set up stays as it is.
- */
-export function ConnectAiSection({
-  teamId,
-  bare = false,
-  onConnected,
-}: {
+type Props = {
   teamId: string | undefined
   /** Inside a step that has its own heading: no title and no intro. */
   bare?: boolean
   /** A card was just connected, as the runtime it added. */
   onConnected?: (runtimeId: string) => void
-}) {
-  const here = useThisComputer()
+}
+
+export function ConnectAiSection(props: Props) {
   const user = useCurrentUser()
+
+  return <Cards key={user?.id} {...props} userId={user?.id} />
+}
+
+function Cards({ teamId, bare = false, onConnected, userId }: Props & { userId?: string }) {
+  const here = useThisComputer()
   const links = useConnectAiLinks()
+  const offer = useEngineOffer()
+  const profiles = offer.data?.profiles.filter((profile) => profile.primary) ?? []
   const providers = useLocalRuntimeState()?.instanceProviders
-  const offered = useMexericaAiOffered()
+  const enabled = useEngineEnabled()
+  const legacyOffer = useLegacyAiOffer(!enabled)
+  const managedOffer = useMexericaAiModels(enabled)
+  const models = managedOffer.data ?? []
   const [cards, setCards] = useState<CardsDraft>(leftDraft)
+  const [managedChoice, setManagedChoice] = useState('')
   const [key, setKey] = useState('')
   const [replacing, setReplacing] = useState(false)
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  const [value, setValue] = useState<CustomProviderInput>()
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const runs = useRef(0)
   const { selected, url, model } = cards
+  const managedModel = managedChoice || models[0] || ''
+  const managedAvailable = models.includes(managedModel)
   const entry = CONNECT_AI_PROVIDERS.find((provider) => provider.id === selected)
-  const link = links.find((item) => item.card === selected)
-  const saved = link ? providers?.[link.instanceId] : undefined
-  const name = entry?.name ?? (hostOf(url) || saved?.name || cardName('other'))
+  const [external, setExternal] = useState(false)
+  const primary = profiles.find((row) => row.card === selected)
+  const other = links.find((item) => item.card === selected)
+  const embedded = external && other ? undefined : primary
+  const link = embedded ?? other
+  const saved = !embedded && other ? providers?.[other.instanceId] : undefined
+  const name = embedded?.label ?? entry?.name ?? (hostOf(url) || saved?.name || cardName('other'))
   const bots = useBotsOn(teamId, link?.runtimeId)
   const asksKey = selected !== null && selected !== 'mexerica' && (!link || replacing)
 
+  const checks = useConnectionChecks(entry, url, key.trim(), model, enabled && asksKey)
+  const legacy = useLegacyCheck(entry, url, model, key.trim(), !enabled && asksKey)
+  const value = enabled ? checks.value : legacy?.value
   const change = (next: CardsDraft) => {
     setCards(next)
-    setStatus({ kind: 'idle' })
-    setValue(undefined)
     keepDraft(next)
   }
 
-  useEffect(() => {
-    const typed = key.trim()
-    const run = ++runs.current
-
-    if (!typed || !asksKey) return
-    if (selected === 'other' && (!url.trim() || urlProblem(url, true))) return
-    const timer = setTimeout(() => {
-      setStatus({ kind: 'checking' })
-      void verify(entry, url, model, typed).then((result) => {
-        if (run !== runs.current) return
-        setStatus(result.status)
-        setValue(result.value)
-      })
-    }, CHECK_DELAY_MS)
-
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, selected, url, model, asksKey])
-
   const pick = (id: CardId) => {
+    setExternal(false)
     setKey('')
     setReplacing(false)
+    setManagedChoice('')
     change({ ...cards, selected: selected === id ? null : id, model: '' })
   }
 
   const done = () => {
     setKey('')
     setReplacing(false)
-    setStatus({ kind: 'idle' })
-    setValue(undefined)
     dropDraft()
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
   }
 
-  const save = async () => {
-    if (!value || !here || !teamId || !selected || selected === 'mexerica') return
-    setSaving(true)
-    try {
-      if (link) await api.localRuntimeSetCustomProvider('opencode', value, link.instanceId)
-      else {
-        const label = selected === 'other' ? name : cardName(selected)
-        const agent = await api.boxCreateAgent(here.deviceId, teamId, 'opencode', label)
-        const instanceId = agent.instanceId
-
-        if (!instanceId) throw new Error(t('Could not connect {name}', { name }))
-        try {
-          await api.localRuntimeSetCustomProvider('opencode', value, instanceId)
-          setConnectAiLinks(
-            user?.id,
-            await window.api.mexericaConnectAiLink({
-              instanceId,
-              runtimeId: agent.runtimeId,
-              card: selected,
-            }),
-          )
-          onConnected?.(agent.runtimeId)
-        } catch (cause) {
-          void api.boxRemoveAgent(here.deviceId, teamId, instanceId).catch(() => {})
-          throw cause
-        }
-      }
-      done()
-    } catch (cause) {
-      toast.apiError(t('Could not connect {name}', { name }), cause, {
-        fallback: t('Try again in a moment.'),
-      })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const remove = async () => {
-    if (!link || !here || !teamId) return
-    await api.boxRemoveAgent(here.deviceId, teamId, link.instanceId)
-    setConnectAiLinks(user?.id, await window.api.mexericaConnectAiUnlink(link.instanceId))
-    done()
-  }
+  const { save, remove } = cardActions({
+    here,
+    teamId,
+    userId,
+    selected,
+    value,
+    managedModel,
+    link,
+    offer,
+    embedded,
+    name,
+    setSaving,
+    onConnected,
+    done,
+  })
 
   return (
     <div>
@@ -167,8 +126,8 @@ export function ConnectAiSection({
       <div className="space-y-4">
         <CardGrid
           selected={selected}
-          connected={links.map((item) => item.card)}
-          offered={offered}
+          connected={[...links, ...profiles].map((item) => item.card)}
+          offered={enabled ? models.length > 0 : legacyOffer}
           onPick={pick}
         />
         {selected === 'mexerica' && (
@@ -176,64 +135,64 @@ export function ConnectAiSection({
             {t('Mexerica AI needs no key: it uses your account.')}
           </p>
         )}
-        {link && !replacing && (
+        {selected === 'mexerica' && !embedded && offer.data && models.length > 0 && (
+          <ManagedModelPicker
+            models={models}
+            model={managedModel}
+            saving={saving}
+            choose={setManagedChoice}
+          />
+        )}
+        {(offer.isError || (embedded && !embedded.ready)) && (
+          <p role="status">
+            {offer.unsupportedLinux
+              ? t(
+                  'Mexerica Engine requires glibc 2.36 or later on Linux. Systems using musl are not supported.',
+                )
+              : t('Engine unavailable')}
+          </p>
+        )}
+        {selected === 'mexerica' && offer.data && (
+          <Button
+            size="sm"
+            type="button"
+            disabled={saving || !teamId || !here || (!embedded && !managedAvailable)}
+            onClick={() => {
+              if (embedded) setRemoving(true)
+              else void save().then(() => managedOffer.refetch())
+            }}
+          >
+            {embedded ? t('Remove') : t('Connect Mexerica AI')}
+          </Button>
+        )}
+        {primary && other && !replacing && (
+          <ConnectionPicker external={external} select={setExternal} />
+        )}
+        {link && selected !== 'mexerica' && !replacing && (
           <ConnectedCard
             name={name}
             host={selected === 'other' && saved ? hostOf(saved.baseUrl) : undefined}
             bots={bots}
-            onReplace={() => setReplacing(true)}
+            onReplace={() => {
+              if (!enabled) return setReplacing(true)
+              if (selected === 'other') {
+                const protocol = embedded ? embedded.protocol : saved?.type
+
+                checks.setCustom(protocol === 'anthropic-messages' ? protocol : 'openai-chat')
+              }
+              change({
+                ...cards,
+                url: embedded && selected === 'other' ? '' : (saved?.baseUrl ?? url),
+                model: embedded?.model ?? saved?.models[0] ?? '',
+              })
+              setReplacing(true)
+            }}
             onRemove={() => setRemoving(true)}
           />
         )}
         {asksKey && (
           <>
-            {selected === 'other' && (
-              <>
-                <Field
-                  label={t('Address')}
-                  hint={
-                    url.trim()
-                      ? urlProblem(url, true)
-                      : t('The address of the AI’s API, as its documentation shows it.')
-                  }
-                >
-                  <input
-                    type="url"
-                    spellCheck={false}
-                    value={url}
-                    placeholder="https://"
-                    onChange={(event) => change({ ...cards, url: event.target.value })}
-                    className={clsx(inputClasses, 'font-mono')}
-                  />
-                </Field>
-                <Field
-                  label={t('Model (optional)')}
-                  hint={t('Leave it empty to use the models the AI lists.')}
-                >
-                  <input
-                    spellCheck={false}
-                    value={model}
-                    onChange={(event) => change({ ...cards, model: event.target.value.trim() })}
-                    className={clsx(inputClasses, 'font-mono')}
-                  />
-                </Field>
-              </>
-            )}
-            <Field label={t('API key')}>
-              <input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                autoFocus
-                value={key}
-                onChange={(event) => {
-                  setKey(event.target.value)
-                  setStatus({ kind: 'idle' })
-                  setValue(undefined)
-                }}
-                className={clsx(inputClasses, 'font-mono')}
-              />
-            </Field>
+            <ConnectionFields {...{ cards, enabled, saving, change, setKey }} apiKey={key} />
             {entry?.keysUrl && (
               <a
                 href={entry.keysUrl}
@@ -245,7 +204,20 @@ export function ConnectAiSection({
                 {t('Where do I get the key?')}
               </a>
             )}
-            <StatusLine status={status} name={name} other={selected === 'other'} />
+            {enabled ? (
+              <ConnectionChecks
+                checks={checks}
+                name={name}
+                model={model}
+                saving={saving}
+                other={selected === 'other'}
+                choose={(next) => change({ ...cards, model: next })}
+              />
+            ) : (
+              legacy && (
+                <LegacyStatus status={legacy.status} name={name} other={selected === 'other'} />
+              )
+            )}
             {link && bots.length > 0 && (
               <p className="text-xs text-secondary">
                 {t('These Bots switch to the new key when you save: {bots}', {
@@ -255,14 +227,28 @@ export function ConnectAiSection({
             )}
             <div className="flex justify-end gap-2">
               {replacing && (
-                <Button size="sm" variant="ghost" type="button" onClick={() => setReplacing(false)}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  type="button"
+                  onClick={() => {
+                    setKey('')
+                    setReplacing(false)
+                  }}
+                >
                   {t('Cancel')}
                 </Button>
               )}
               <Button
                 size="sm"
                 type="button"
-                disabled={!value || saving || !here || !teamId}
+                disabled={
+                  !value ||
+                  saving ||
+                  !here ||
+                  !teamId ||
+                  (!link && (offer.isLoading || offer.isError))
+                }
                 onClick={() => void save()}
               >
                 {saving ? t('Saving…') : t('Save')}

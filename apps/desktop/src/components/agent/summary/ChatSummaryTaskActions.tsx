@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Archive } from 'lucide-react'
 import { useState } from 'react'
 
@@ -5,6 +6,8 @@ import { t } from '../../../i18n'
 import { agentAvatarPick } from '../../../lib/agentAvatarChoices'
 import { archiveChat } from '../../../lib/archiveChat'
 import { announceChatArchived } from '../../../lib/chatArchiveEvents'
+import { EngineFeature } from '../../../mexerica/engine/EngineFeature'
+import { TaskPlanAction } from '../../../mexerica/task-plan/TaskPlanAction'
 import { Button } from '../../ui/button'
 import { toast } from '../../ui/toast'
 
@@ -47,6 +50,9 @@ export function ChatSummaryTaskActions({
   return (
     <SummarySection title={t('Task actions')}>
       <div className="flex flex-wrap gap-2">
+        <EngineFeature>
+          <TaskPlanAction key={sessionId} teamId={teamId} sessionId={sessionId} />
+        </EngineFeature>
         {canArchive && (
           <Button variant="secondary" size="sm" disabled={archiving} onClick={() => void archive()}>
             <Archive className="size-3.5" />

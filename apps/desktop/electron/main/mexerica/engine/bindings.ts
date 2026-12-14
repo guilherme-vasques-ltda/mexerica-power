@@ -1,0 +1,147 @@
+import { PROVIDER_KEY_PATTERN } from '../compatible-connection.ts'
+import { compatibleBaseUrl } from '../compatible-provider-bridge.ts'
+
+import type { CardBinding, EngineCards } from './card.ts'
+import type { EngineManaged } from './managed.ts'
+import type { Turn } from './turn.ts'
+import type { Identity } from './profile.ts'
+import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
+import type { KeyStore } from '../compatible-connection.ts'
+
+export type Connection = {
+  protocol: CompatibleProtocol
+  model: string
+  baseUrl: string
+  models?: string[]
+}
+type Direct = Connection & { kind?: undefined; key: string }
+type VaultBinding = { kind: 'vault'; model: string; managed: boolean }
+export type Binding = Direct | CardBinding | { kind: 'managed'; model: string } | VaultBinding
+const isManaged = (binding: Binding) =>
+  binding.kind === 'managed' || (binding.kind === 'vault' && binding.managed)
+
+type Stored = Binding & { revision: string }
+export type Sources = {
+  keys: KeyStore
+  cards?: EngineCards
+  managed?: EngineManaged
+  vault?: (binding: VaultBinding, turn?: Turn) => Connection & { key: () => Promise<string | null> }
+}
+
+export const unavailable = () => new Error('Connect a compatible provider to use Mexerica Engine.')
+
+function validDirect(value: Partial<Direct>) {
+  const { protocol, baseUrl, key, models } = value
+
+  return (
+    (models === undefined ||
+      (Array.isArray(models) &&
+        models.length <= 1000 &&
+        models.includes(value.model ?? '') &&
+        models.every(
+          (model) => typeof model === 'string' && model.trim() && model.length <= 200,
+        ))) &&
+    typeof baseUrl === 'string' &&
+    (protocol === 'openai-chat' || protocol === 'anthropic-messages') &&
+    typeof key === 'string' &&
+    PROVIDER_KEY_PATTERN.test(key) &&
+    compatibleBaseUrl(baseUrl) === baseUrl
+  )
+}
+
+function valid(value: unknown): value is Stored {
+  if (!value || typeof value !== 'object') return false
+  const stored = value as Partial<Stored>
+  const { model, revision } = stored
+
+  if (typeof revision !== 'string' || !revision || typeof model !== 'string' || !model.trim())
+    return false
+  switch (stored.kind) {
+    case 'managed':
+      return true
+    case 'vault':
+      return typeof stored.managed === 'boolean'
+    case 'card':
+      return typeof stored.sourceInstanceId === 'string' && typeof stored.ref === 'string'
+    case undefined: {
+      return validDirect(stored as Partial<Direct>)
+    }
+    default:
+      return false
+  }
+}
+
+export function encode(value: unknown) {
+  if (!valid(value)) throw unavailable()
+
+  return JSON.stringify(value)
+}
+
+export async function readBinding(keys: KeyStore, account: string) {
+  try {
+    const raw = await keys.get(account)
+    const value: unknown = raw ? JSON.parse(raw) : null
+
+    if (valid(value)) return value
+  } catch {
+    // A locked or unreadable credential store has no fallback.
+  }
+  throw unavailable()
+}
+
+export async function resolveBinding(
+  sources: Sources,
+  identity: Identity,
+  stored: Binding,
+  turn?: Turn,
+) {
+  if (turn && isManaged(stored) !== Boolean(turn.grant)) throw unavailable()
+  switch (stored.kind) {
+    case 'vault':
+      if (!sources.vault) throw unavailable()
+
+      return sources.vault(stored, turn)
+    case 'managed': {
+      const grant = turn?.grant
+
+      if (!sources.managed) throw unavailable()
+      const connection = await sources.managed.resolve(identity, stored.model)
+
+      return {
+        ...connection,
+        key: () => (grant ? connection.key(grant) : Promise.resolve(null)),
+      }
+    }
+    case 'card':
+      if (!sources.cards) throw unavailable()
+
+      return sources.cards.resolve(identity.owner, stored)
+    case undefined:
+      return { ...stored, key: () => Promise.resolve(stored.key) }
+  }
+}
+
+export function runtimeBinding({
+  identity,
+  check,
+  binding,
+  session,
+}: {
+  identity: Identity
+  check: () => void
+  binding: Stored
+  session: { histories: Map<string, unknown[]> }
+}) {
+  const { model, revision } = binding
+  const historyId = (name: string) => JSON.stringify([revision, name])
+
+  return {
+    identity,
+    check,
+    model,
+    revision,
+    managed: isManaged(binding),
+    alive: (name: string) => session.histories.has(historyId(name)),
+    discard: (name: string) => session.histories.delete(historyId(name)),
+  }
+}

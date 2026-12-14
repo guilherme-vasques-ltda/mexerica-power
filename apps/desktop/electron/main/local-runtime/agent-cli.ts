@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -6,6 +7,8 @@ import path from 'node:path'
 
 import { antigravityStatus } from '../../../../runtime/image/antigravity-status.mjs'
 import { cmdShell } from '../../../../runtime/image/cmd-shell.mjs'
+import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
+import { withVersionEnv } from '../mexerica/engine/probe.ts'
 
 import { readAccountKey } from './agent-account.ts'
 import { appManagedCli, homeOf } from './agent-cli-apps.ts'
@@ -204,13 +207,26 @@ function realPath(file: string): string {
   }
 }
 
+export function readCliVersion(provider: LocalAgentProvider, file: string, env: NodeJS.ProcessEnv) {
+  if (!MEXERICA_ENGINE_ENABLED) return run(file, ['--version'], env).then(versionOf)
+
+  return withVersionEnv({ provider, env, cliPath: file }, (scoped) =>
+    run(file, ['--version'], scoped),
+  ).then(versionOf)
+}
+
 export async function probeAgentCli(
   provider: LocalAgentProvider,
   env: NodeJS.ProcessEnv,
   agentHome: string | undefined,
 ): Promise<AgentCliStatus> {
-  const file = await locateAgentCli(provider, env)
+  let file: string | null
 
+  try {
+    file = await locateAgentCli(provider, env)
+  } catch {
+    return { installed: false, error: 'Could not verify the external runtime location.' }
+  }
   if (!file) return { installed: false }
   // Finding the executable uses the shell; checking its login uses the runtime's home.
   // Never report the shell's login if the isolated home could not be prepared.
@@ -254,8 +270,10 @@ export async function probeAgentCli(
   }
   const [version, auth, accountKey] = await Promise.all([
     provider === 'dsh'
-      ? Promise.resolve(dshVersion)
-      : run(file, ['--version'], env).then(versionOf, () => {}),
+      ? dshVersion
+      : readCliVersion(provider, file, env).catch(() => {
+          // A version failure does not invalidate the separate login probe.
+        }),
     loginOf(provider, file, runtimeEnv, agentHome),
     runtimeEnv ? readAccountKey(provider, runtimeEnv) : undefined,
   ])

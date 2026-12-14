@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { mayProposeInstructions } from '@/mexerica/engine/instructions'
+import { ENGINE } from '@/mexerica/engine/report'
 
 import { chatSettingsAvailable } from './catalog'
 import { chatSettingsOf, chatSettingsRequest } from './request'
@@ -56,7 +59,7 @@ export async function chatSettingsProblem(
   if (input.multiSelect) return 'A settings card takes one answer: drop `multiSelect`.'
   const problem = settingScopeProblem(ctx)
 
-  if (problem) return problem
+  if (problem && ctx.agentRuntime !== ENGINE) return problem
   const scope = settingScope(ctx)
   const proposal = await store.get(parsed.data.proposalId)
 
@@ -69,6 +72,8 @@ export async function chatSettingsProblem(
     return 'No such proposal in this conversation: propose the change again.'
   if (proposal.status !== 'open' || proposal.expiresAt <= now)
     return 'That proposal is no longer open: propose the change again.'
+  if (problem && !(await mayProposeInstructions(ctx, proposal.setting, proposal.botId)))
+    return problem
   if (!(await store.markCarded(parsed.data.proposalId, now)))
     return 'A card already shows that proposal: propose the change again for a new card.'
 

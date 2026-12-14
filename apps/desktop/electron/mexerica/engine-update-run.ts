@@ -1,8 +1,8 @@
-import { run } from '../main/local-runtime/agent-cli.ts'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { locateAgentCli } from '../main/local-runtime/agent-cli-find.ts'
 import { installAgentCli } from '../main/local-runtime/agent-cli-install.ts'
 import { latestAgentCliVersions, updateAgentCli } from '../main/local-runtime/agent-cli-update.ts'
-import { versionOf } from '../main/local-runtime/agent-cli-version.ts'
+import { readCliVersion } from '../main/local-runtime/agent-cli.ts'
 
 import type { EngineMode } from './engine-updates.ts'
 import type { LocalAgentProvider } from '../main/local-runtime/providers.ts'
@@ -18,7 +18,7 @@ export async function engineVersion(
 ): Promise<string | undefined> {
   const file = await locateAgentCli(provider, env)
 
-  return file ? versionOf(await run(file, ['--version'], env)) : undefined
+  return file ? readCliVersion(provider, file, env) : undefined
 }
 
 const majorOf = (version?: string) => Number.parseInt(version ?? '', 10)

@@ -9,8 +9,6 @@ import type {
   ChatSettingsDecision,
   SettingProposal,
 } from './chat-settings/contract'
-import type { CompatibleProtocol } from './compatible-provider-types'
-import type { PluginOp, Snapshot } from './plugins/contract'
 import type {
   CatalogCapabilities,
   CatalogConnection,
@@ -20,6 +18,7 @@ import type {
   CatalogWaitingChoice,
 } from './composio/contract'
 import type { ShareRequest, TeamConnection } from './composio/team-contract'
+import type { ConnectionChecksApi } from './connect-ai/checks'
 import type { ConnectAiLink } from './connect-ai/links'
 import type {
   ConnectionNameTarget,
@@ -37,23 +36,26 @@ import type {
   DeviceDestinations,
   ThisMac,
 } from './device-apps/contract'
+import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
 import type { CenterCommand, CenterResult } from './memory-center/contract'
 import type { MethodCommand, MethodResult } from './methods/contract'
-import type { SealedWindowApi } from './sealed-window-api'
+import type { PluginOp, Snapshot } from './plugins/contract'
 import type { ProjectCommand, ProjectResult, RecallMode } from './project-memory/contract'
 import type { ProjectOperation, ProjectResponse } from './projects/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
+import type { SealedWindowApi } from './sealed-window-api'
 import type {
   SkillPack,
   SkillPackPreview,
   SkillPackScope,
   SkillPackUpdate,
 } from './skill-packs/contract'
+import type { PlanRequest } from './task-plan/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
 import type { RelayAppMessage, RelayCallRequest, RelayEvent } from './voice/relay-contract'
@@ -73,7 +75,8 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi & StorageWindowApi & MexericaBridge
 
-type MexericaBridge = {
+type AiBridge = EngineApi & ConnectionChecksApi
+type MexericaBridge = AiBridge & {
   memoryCenter<C extends CenterCommand>(teamId: string, cmd: C): Promise<CenterResult<C>>
   memoryMethods(teamId: string, cmd: MethodCommand): Promise<MethodResult>
   projectMemory(teamId: string, cmd: ProjectCommand): Promise<ProjectResult>
@@ -203,6 +206,7 @@ type MexericaBridge = {
   mexericaBerga(teamId: string, op: BergaOperation): Promise<BergaResponse>
   mexericaHome(teamId: string, op: HomeOperation): Promise<HomeResponse>
   mexericaProjects(teamId: string, op: ProjectOperation): Promise<ProjectResponse>
+  mexericaTaskPlan: PlanRequest
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,
@@ -247,16 +251,12 @@ type MexericaBridge = {
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
   /** A read of the server's admin routes, for the management panel. */
   mexericaAdmin(op: AdminOp): Promise<unknown>
+  mexericaAiModels(userId: string): Promise<string[]>
   mexericaAiOffered(): Promise<boolean>
   mexericaConnectComputer(): Promise<LocalRuntimeState>
   mexericaConnectAiLinks(): Promise<ConnectAiLink[]>
   mexericaConnectAiLink(link: ConnectAiLink): Promise<ConnectAiLink[]>
   mexericaConnectAiUnlink(instanceId: string): Promise<ConnectAiLink[]>
-  mexericaConnectAiProveKey(
-    baseUrl: string,
-    protocol: CompatibleProtocol,
-    key: string,
-  ): Promise<{ failure?: { reason: 'key' | 'api'; request: string } } | undefined>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
   mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>

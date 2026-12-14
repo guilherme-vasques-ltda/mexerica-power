@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -7,6 +8,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { deliverWaitingAnswers, wakeWhereReplyFailed } from '@/lib/agent/deliver-waiting-answers'
 import { claimAgentRunForSession } from '@/lib/agent/run-admission'
 import { AppError } from '@/lib/errors'
+import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 
 import { sessionsByConversation } from './agent-chat-registry'
 import { lastFailedPrompt, resendFailedPrompt } from './failed-turn-retry'
@@ -38,6 +40,8 @@ export async function moveConversationRuntime(
   if (!teamId || conversation.userId !== userId)
     throw new AppError(403, 'conversation_read_only', 'Only the conversation owner can move it.')
   const provider = runtimeProvider(conversation.agentRuntime)
+
+  assertGeneralRuntime(provider, conversation.runtimeId, targetId)
   const sourceUrl = conversation.claudeCodePreview?.runtimeUrl
   const target = await requireRuntimeInstance(teamId, targetId, userId)
 
@@ -241,7 +245,7 @@ async function claimSession(conversation: AgentConversation, stopTurn: boolean) 
  * computer. Best effort, since the move is already done; the hourly reclaim
  * sweep retries a home still in use, and the runtime's idle sweep frees the rest.
  */
-function closeMovedSession(teamId: string, conversationId: string) {
+export function closeMovedSession(teamId: string, conversationId: string) {
   const key = `${teamId}:${conversationId}`
   const session = sessionsByConversation.get(key)
 

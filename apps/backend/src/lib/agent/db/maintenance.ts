@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 import { NOT_BERGA, refuseBerga } from '@/mexerica/berga/marker'
+import { ENGINE } from '@/mexerica/engine/report'
 
 import { isBotChat } from './archive'
 import { pushTimelineEvent } from './participants'
@@ -77,7 +78,9 @@ export async function setConversationAvatar(
     {
       sessionId,
       userId: actorId,
-      ...(avatar === null ? {} : { avatar: expectedAvatar ?? { $exists: true } }),
+      ...(avatar === null
+        ? { agentRuntime: { $ne: ENGINE } }
+        : { avatar: expectedAvatar ?? { $exists: true } }),
     },
     avatar === null
       ? { $unset: { avatar: '', avatarBackground: '' }, $push }

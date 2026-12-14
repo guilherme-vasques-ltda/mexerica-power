@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import ai.nuphos.android.model.Words
 import ai.nuphos.android.R
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +75,8 @@ interface RuntimeTransport {
     /** Whether the runtime's agent answers. With [wake], a paused Box is resumed so that it can. */
     suspend fun online(runtimeId: String, wake: Boolean = true): Boolean = true
 }
-class AgentRuntimeApi internal constructor(private val token: String, teamId: String, private val client: OkHttpClient) : RuntimeTransport, RuntimeManagementTransport, RuntimeCreationTransport {
+class AgentRuntimeApi internal constructor(private val token: String, teamId: String, private val client: OkHttpClient,
+    private val engineEnabled: Boolean = RuntimeEngine.enabled) : RuntimeTransport, RuntimeManagementTransport, RuntimeCreationTransport {
     constructor(token: String, teamId: String) : this(token, teamId, Http.client)
     private val path = "teams/$teamId/agent-runtimes"
     init { require(teamId.matches(Regex("[a-fA-F0-9]{24}"))) }
@@ -99,8 +102,15 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
         execute("${devicePath(deviceId)}/$instanceId?teamId=${path.split("/")[1]}", "DELETE", expected = 204)
     }
     override suspend fun catalog(): List<AgentRuntime> {
-        val list = execute(path, "GET", expected = 200)["runtimes"] as? JsonArray ?: throw NuphosApi.Failure.InvalidResponse
-        return list.map(::decodeRuntime).also { if (it.map { item -> item.id }.distinct().size != it.size) throw NuphosApi.Failure.InvalidResponse }
+        val offered = engineEnabled && try {
+            execute("agent/bots/capabilities", "GET", expected = 200)["mexericaEngine"] == JsonPrimitive(1)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || e is NuphosApi.Failure.Unauthorized) throw e
+            false
+        }
+        val list = execute(if (offered) "$path?mexericaEngine=1" else path, "GET", expected = 200)["runtimes"] as? JsonArray ?: throw NuphosApi.Failure.InvalidResponse
+        return list.map { decodeRuntime(it, offered) }.filter { offered || it.provider != "mexerica-engine" }
+            .also { if (it.map { item -> item.id }.distinct().size != it.size) throw NuphosApi.Failure.InvalidResponse }
     }
     /** Only a runtime with free credit is asked for its model; one that cannot say loses the credit. */
     suspend fun quotas(): Map<String, RuntimeQuota> = decodeRuntimeQuotas(execute("$path/quota", "GET", expected = 200))
@@ -157,7 +167,7 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
         execute(loginPath(runtimeId), "DELETE", buildJsonObject { put("attemptId", attemptId) }.toString(), 204)
     }
     private fun attempt(id: String) { require(runCatching { UUID.fromString(id).toString() == id.lowercase() }.getOrDefault(false)) }
-    private fun decodeRuntime(value: JsonElement): AgentRuntime = try {
+    private fun decodeRuntime(value: JsonElement, offered: Boolean = false): AgentRuntime = try {
         val obj = value.jsonObject
         fun field(name: String) = (obj[name] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: throw NuphosApi.Failure.InvalidResponse
         AgentRuntime(field("id"), field("provider"), field("label"), field("status"), field("kind"),
@@ -166,7 +176,9 @@ class AgentRuntimeApi internal constructor(private val token: String, teamId: St
             (obj["local"] as? JsonObject)?.let { local -> RuntimeHost(
                 local["deviceId"]?.jsonPrimitive?.contentOrNull, local["deviceLabel"]?.jsonPrimitive?.contentOrNull,
                 local["online"]?.jsonPrimitive?.booleanOrNull,
-                (local["agentLabel"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }) })
+                (local["agentLabel"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() },
+                if (!offered) null else RuntimeEngine.decode(local["engine"])
+                    ?: if (field("provider") == "opencode") RuntimeEngine("legacy", null) else null) })
             .also { if (!it.id.matches(Regex("[A-Za-z0-9_-]{1,200}"))) throw NuphosApi.Failure.InvalidResponse }
     } catch (_: Exception) { throw NuphosApi.Failure.InvalidResponse }
     private fun decodeLogin(obj: JsonObject): RuntimeLogin = try {

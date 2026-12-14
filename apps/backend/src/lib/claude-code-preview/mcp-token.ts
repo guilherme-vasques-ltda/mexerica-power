@@ -21,7 +21,10 @@ import {
 } from '@/lib/internal-token'
 import { logEvent } from '@/lib/observability'
 
+import type { ChatGrant } from '@/mexerica/engine/actions'
+
 const AUDIENCE = 'nuphos-preview-mcp'
+const ENGINE = 'mexerica-engine'
 const COORDINATION = 'mexerica-coordination'
 const DEFAULT_TTL_SEC = 24 * 60 * 60
 
@@ -36,7 +39,8 @@ export type CredentialLimit = Readonly<Record<string, readonly string[]>>
 
 export type PreviewMcpClaims = {
   /** `nuphos-preview-mcp`, followed by `credential:<provider>/<id>` resources on exchanged tokens. */
-  aud: typeof AUDIENCE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  aud: typeof AUDIENCE | typeof ENGINE | typeof COORDINATION | [typeof AUDIENCE, ...string[]]
+  engine?: ChatGrant
   /** Execution actor. */
   sub: string
   /** Durable conversation owner. */
@@ -82,6 +86,7 @@ export async function mintPreviewMcpToken(args: {
   teamId: string
   apiOrigin: string
   ttlSec?: number
+  engine?: ChatGrant
   coordinationOnly?: boolean
   humanTurn?: boolean
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
@@ -92,6 +97,7 @@ export async function mintPreviewMcpToken(args: {
   credentialLimit?: CredentialLimit
   resources?: string[]
 }): Promise<string> {
+  if (args.engine && !config.mexericaEngineEnabled) throw new Error('Engine unavailable')
   const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
 
   if (!origin) throw new Error('An API origin is required to mint a preview MCP token')
@@ -105,6 +111,7 @@ export async function mintPreviewMcpToken(args: {
       : args.resources?.length
         ? [AUDIENCE, ...args.resources]
         : AUDIENCE,
+    ...(args.engine ? { aud: ENGINE, engine: args.engine } : {}),
     sub: args.userId,
     own: args.conversationOwnerUserId ?? args.userId,
     sid: args.sessionId,
@@ -224,7 +231,9 @@ export function verifyPreviewMcpToken(token: string, toolsPath?: string): Previe
   if (!payload) return null
   const claims = payload as PreviewMcpClaims
 
-  if (claims.aud === COORDINATION) {
+  if ((claims.aud === ENGINE) !== Boolean(claims.engine)) return null
+  if (claims.aud === ENGINE && !config.mexericaEngineEnabled) return null
+  if (claims.aud === COORDINATION || claims.aud === ENGINE) {
     // All other verifiers (including credential exchange) reject this audience by default.
     const expected = `/${claims.sid}/teams/${claims.tid}/mcp-tools`
 

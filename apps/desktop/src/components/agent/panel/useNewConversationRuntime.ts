@@ -1,10 +1,13 @@
-import { useReducer } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMemo, useReducer } from 'react'
 
 import { useAccountLabelledInstances } from '../../../hooks/useAccountLabelledInstances'
 import { useRuntimeInstances } from '../../../hooks/useRuntimeInstances'
 import { useRuntimeQuotas } from '../../../hooks/useRuntimeQuotas'
 import { useThisComputer } from '../../../hooks/useThisComputer'
 import { newChatAgent } from '../../../lib/agentName'
+import { creationRuntimes } from '../../../mexerica/engine/newBot'
+import { useEngineEnabled } from '../../../mexerica/engine/useEngineEnabled'
 
 import {
   chooseAgent,
@@ -18,18 +21,23 @@ import type { SessionConfigPick } from '../../../api/session-config-types'
 
 const NO_PICK: SessionConfigPick = {}
 
-export function useNewConversationRuntime(teamId?: string) {
+export function useNewConversationRuntime(teamId?: string, mode: 'chat' | 'bot' = 'chat') {
   // One saved choice for every new chat, pane and restart of this team.
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const catalog = useRuntimeInstances(teamId)
   const runtimeQuotas = useRuntimeQuotas(teamId)
   const owner = useThisComputer()
   // A computer that holds several accounts for one provider tells its agents apart by account.
-  const instances = useAccountLabelledInstances(catalog.instances)
+  const labelled = useAccountLabelledInstances(catalog.instances)
   const choice = readNewChatChoice(newChatChoiceKey(teamId))
-  // The saved agent stands while it is usable; otherwise the nearest one, never none.
+  const engineEnabled = useEngineEnabled()
+  const { options: instances, candidates } = useMemo(
+    () => creationRuntimes(labelled, owner, engineEnabled && mode === 'bot', choice?.runtimeId),
+    [labelled, owner, mode, choice?.runtimeId, engineEnabled],
+  )
+  // The saved agent stands while it is usable; otherwise the nearest eligible one.
   // So an agent connected from the home composer is picked the moment it lists.
-  const selected = newChatAgent(instances, choice?.runtimeId, owner, (instance) => {
+  const selected = newChatAgent(candidates, choice?.runtimeId, owner, (instance) => {
     const windows = runtimeQuotas.get(instance.id)?.windows ?? []
 
     return windows.length ? Math.max(...windows.map((window) => window.usedPercent)) : undefined
@@ -52,8 +60,10 @@ export function useNewConversationRuntime(teamId?: string) {
   }
 
   return {
+    engineEnabled,
+    botComputer: owner,
     newConversationRuntime: selected ?? null,
-    newConversationSessionConfig: (chosen === selected && choice?.pick) || NO_PICK,
+    newConversationSessionConfig: (chosen && choice?.pick) ?? NO_PICK,
     pickNewConversationSessionConfig,
     runtimeInstances: instances,
     runtimeInstancesLoading: catalog.loading && instances.length === 0,

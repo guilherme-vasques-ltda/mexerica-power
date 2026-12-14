@@ -1,0 +1,92 @@
+import { BrowserWindow } from 'electron'
+
+import { validModel } from '../../src/mexerica/connect-ai/checks.ts'
+import { showAppDialog } from '../app-dialog.ts'
+import { authSession } from '../auth-session.ts'
+import { t } from '../main/i18n.ts'
+import { PROVIDER_KEY_PATTERN } from '../main/mexerica/compatible-connection.ts'
+import { compatibleBaseUrl } from '../main/mexerica/compatible-provider-bridge.ts'
+import { containsProviderKey } from '../main/mexerica/compatible-provider-response.ts'
+import { providerChecks } from '../main/mexerica/engine/provider-checks.ts'
+import { proveTool } from '../main/mexerica/engine/tool-proof.ts'
+
+import type { CheckInput, CheckResult } from '../../src/mexerica/connect-ai/checks.ts'
+import type { IpcMainInvokeEvent } from 'electron'
+
+const pending = new WeakSet<Electron.WebContents>()
+const cancelled: CheckResult = { status: 'cancelled' }
+
+function parse(value: unknown): CheckInput | undefined {
+  if (!value || typeof value !== 'object') return
+  const { action, protocol, baseUrl, apiKey, model } = value as Record<string, unknown>
+
+  if (
+    (protocol !== 'openai-chat' && protocol !== 'anthropic-messages') ||
+    typeof baseUrl !== 'string' ||
+    baseUrl.length > 2048 ||
+    typeof apiKey !== 'string' ||
+    !PROVIDER_KEY_PATTERN.test(apiKey)
+  )
+    return
+  const address = compatibleBaseUrl(baseUrl)
+
+  if (containsProviderKey(address, apiKey)) return
+  const connection = { protocol, apiKey, baseUrl: address } as const
+
+  if (action === 'key' || action === 'list') return { ...connection, action }
+  if (action === 'tools' && validModel(model) && !containsProviderKey(model, apiKey))
+    return { ...connection, action, model }
+}
+
+/** Only this window can confirm a single, fully specified provider request. */
+export async function modelCheck(event: IpcMainInvokeEvent, value: unknown): Promise<CheckResult> {
+  const { sender, senderFrame } = event
+  const { userId, token, signal } = authSession.context()
+
+  if (!userId || !token || !senderFrame || pending.has(sender)) return cancelled
+  const window = BrowserWindow.fromWebContents(sender)
+  const current = () =>
+    !signal.aborted &&
+    !sender.isDestroyed() &&
+    senderFrame === sender.mainFrame &&
+    senderFrame.url.split(/[?#]/u)[0] === 'app://./index.html'
+
+  if (!window || !current()) return cancelled
+  const closed = new AbortController()
+  const abort = () => closed.abort()
+
+  pending.add(sender)
+  sender.once('destroyed', abort)
+  try {
+    const input = parse(value)
+
+    if (!input) return { status: 'api' }
+    const lifetime = AbortSignal.any([signal, closed.signal])
+
+    if (input.action !== 'tools') {
+      const result = await providerChecks(input.action, input, lifetime)
+
+      return current() ? result : cancelled
+    }
+    const confirmed = await showAppDialog(window, {
+      title: t('Connect your AI'),
+      message: t('Test tool use?'),
+      detail: t(
+        'This sends one short test to {model} at {host}. The provider may charge for it. No chat messages or files are sent.',
+        { model: input.model, host: new URL(input.baseUrl).host },
+      ),
+      confirmLabel: t('Run test'),
+      cancelLabel: t('Cancel'),
+    })
+
+    if (!confirmed || !current()) return cancelled
+    const status = await proveTool(input, lifetime)
+
+    return current() ? { status } : cancelled
+  } catch {
+    return { status: 'api' }
+  } finally {
+    pending.delete(sender)
+    sender.removeListener('destroyed', abort)
+  }
+}

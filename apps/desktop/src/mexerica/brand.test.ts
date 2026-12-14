@@ -48,14 +48,21 @@ test('error reports carry the English text with the brand name', () => {
   assert.equal(sourceText(t('Send to Nuphos')), 'Send to Mexerica')
 })
 
-test("the engine shows as the product's own, with no OpenCode", () => {
-  assert.equal(
-    brandText('Opens OpenCode’s sign-in on {box}.'),
-    'Opens Mexerica Engine’s sign-in on {box}.',
-  )
+test('the disabled build keeps the original OpenCode branding', () => {
   assert.equal(brandText('OpenCode providers'), 'Mexerica Engine providers')
   assert.equal(brandText('OpenCode Zen'), 'Mexerica Engine')
   assert.equal(brandText('OpenCode/Big Pickle'), 'OpenCode/Big Pickle')
+})
+
+test('external programs keep their names alongside the included engine', () => {
+  assert.equal(brandText('OpenCode or Mexerica Engine', true), 'OpenCode or Mexerica Engine')
+  assert.equal(
+    brandText('Opens OpenCode’s sign-in on {box}.', true),
+    'Opens OpenCode’s sign-in on {box}.',
+  )
+  assert.equal(brandText('OpenCode providers', true), 'OpenCode providers')
+  assert.equal(brandText('OpenCode Zen', true), 'OpenCode Zen')
+  assert.equal(brandText('OpenCode/Big Pickle', true), 'OpenCode/Big Pickle')
 })
 
 test('terminal commands that have a Mexerica twin show it; the wire ones stay', () => {

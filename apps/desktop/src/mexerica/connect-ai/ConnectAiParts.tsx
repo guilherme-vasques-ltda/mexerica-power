@@ -1,6 +1,12 @@
-import { Button } from '../../components/ui/button'
-import { t } from '../../i18n'
+import clsx from 'clsx'
 
+import { Button } from '../../components/ui/button'
+import { AppSelect } from '../../components/ui/select'
+import { t } from '../../i18n'
+import { urlProblem } from '../../views/settings/customProviderDraft'
+import { inputClasses } from '../../views/settings/styles'
+
+import type { CardsDraft } from './connectAiDraft'
 import type { ReactNode } from 'react'
 
 export function Field({
@@ -18,6 +24,36 @@ export function Field({
       {children}
       {hint && <span className="block text-xs text-tertiary">{hint}</span>}
     </label>
+  )
+}
+
+export function ManagedModelPicker({
+  models,
+  model,
+  saving,
+  choose,
+}: {
+  models: string[]
+  model: string
+  saving: boolean
+  choose: (model: string) => void
+}) {
+  const available = models.includes(model)
+
+  return (
+    <Field label={t('Model')}>
+      <AppSelect
+        key={String(available)}
+        ariaLabel={t('Model')}
+        disabled={saving}
+        placeholder={t('Model unavailable')}
+        value={available ? model : ''}
+        onValueChange={(next) => {
+          if (next) choose(next)
+        }}
+        options={models.map((id) => ({ value: id, label: id }))}
+      />
+    </Field>
   )
 }
 
@@ -55,5 +91,74 @@ export function ConnectedCard({
           : t('No Bot uses {name} yet. Pick it as a Bot’s runtime.', { name })}
       </p>
     </div>
+  )
+}
+
+export function ConnectionFields({
+  cards,
+  enabled,
+  saving,
+  change,
+  setKey,
+  apiKey,
+}: {
+  cards: CardsDraft
+  enabled: boolean
+  saving: boolean
+  change: (next: CardsDraft) => void
+  setKey: (key: string) => void
+  apiKey: string
+}) {
+  const { url, model } = cards
+
+  return (
+    <>
+      {' '}
+      {cards.selected === 'other' && (
+        <Field
+          label={t('Address')}
+          hint={
+            url.trim()
+              ? urlProblem(url, true)
+              : t('The address of the AI’s API, as its documentation shows it.')
+          }
+        >
+          <input
+            type="url"
+            spellCheck={false}
+            disabled={saving}
+            value={url}
+            placeholder="https://"
+            onChange={(event) => change({ ...cards, url: event.target.value })}
+            className={clsx(inputClasses, 'font-mono')}
+          />
+        </Field>
+      )}
+      {!enabled && cards.selected === 'other' && (
+        <Field
+          label={t('Model (optional)')}
+          hint={t('Leave it empty to use the models the AI lists.')}
+        >
+          <input
+            spellCheck={false}
+            value={model}
+            onChange={(event) => change({ ...cards, model: event.target.value.trim() })}
+            className={clsx(inputClasses, 'font-mono')}
+          />
+        </Field>
+      )}
+      <Field label={t('API key')}>
+        <input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus
+          disabled={saving}
+          value={apiKey}
+          onChange={(event) => setKey(event.target.value)}
+          className={clsx(inputClasses, 'font-mono')}
+        />
+      </Field>
+    </>
   )
 }

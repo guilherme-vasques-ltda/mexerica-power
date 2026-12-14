@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One request to a custom provider, the one each CLI's API answers without running a model:
 // what Save checks for Codex, and what Test connection reports.
 
@@ -173,7 +174,7 @@ export async function checkWithKey(
   }
 }
 
-async function compatibleModels(response: Response, key: string) {
+export async function compatibleModels(response: Response, key: string) {
   if (!response.body) return null
   const reader = response.body.getReader()
   const decoder = new TextDecoder()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -79,7 +80,12 @@ test(
     await updateAgentCli('codex', env)
     assert.equal(readFileSync(path.join(dir, 'args'), 'utf8').trim(), 'update')
     await assert.rejects(updateAgentCli('claude-code', env))
-    await assert.rejects(updateAgentCli('opencode' as never, env), /Install the runtime/u)
+    const external = path.join(dir, 'opencode')
+
+    writeFileSync(external, '#!/bin/sh\necho "$0 $*"\n', { mode: 0o700 })
+    assert.equal((await updateAgentCli('opencode', env)).trim(), `${external} upgrade`)
+    // Pi has no self-update command, regardless of which CLIs the machine has installed.
+    await assert.rejects(updateAgentCli('pi', env), /Install the runtime/u)
   },
 )
 

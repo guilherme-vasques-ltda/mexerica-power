@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { MEXERICA_ENGINE_ENABLED } from '../../../src/mexerica/availability.ts'
 import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
@@ -20,6 +21,7 @@ import {
   stableDeviceId,
 } from '../device-identity-core.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
+import { startVps } from '../mexerica/engine/vps.ts'
 
 import { LOCAL_AGENT_PROVIDERS, probeAgentCli } from './agent-cli.ts'
 import { readAgentUsage } from './agent-cli-usage.ts'
@@ -139,6 +141,9 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
+const engine = MEXERICA_ENGINE_ENABLED
+  ? startVps(deviceCredential, dataDir, bundleRoot, vaultCli, () => tunnel?.sendStatus())
+  : undefined
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
@@ -170,6 +175,8 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
     const guarded = memoryGuard.wrap(runtime, runtimeStatus, autoStatus, autoInstances)
     const { status, instances, ...access } = cliAccess(guarded, dataDir, bundleRoot, () => tunnel)
 
+    const hostStatus = () => ({ ...status(), ...engine?.status() })
+
     tunnel = new RuntimeTunnelClient({
       instances,
       activity: autoUpdate.activity,
@@ -187,6 +194,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
         return dialBackend(tunnelUrlFor(apiUrl(), deviceId, reclaim), headers)
       },
       onRevoked: () => {
+        engine?.close()
         void controller.shutdown().then(() => exitRevoked())
       },
       ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
@@ -201,6 +209,9 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
             path.join(dataDir, 'whatsapp-bridge', 'component'),
           )),
       connectRuntime: (purpose, provider, instanceId) => {
+        if ((provider as string) === 'mexerica-engine')
+          return engine?.open(purpose, instanceId) ?? null
+        if (instanceId?.startsWith('engine-')) return null
         const running = runtime(provider, instanceId)
 
         if (!running) return null
@@ -211,12 +222,13 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
           'acp.v1',
         ])
       },
-      status,
+      status: hostStatus,
       onChange: (connected, superseded, revoked) => {
         onChange(connected, superseded, revoked)
+        if (superseded || revoked) engine?.close()
         if (superseded) void controller.shutdown().then(() => exitRevoked(dataDir))
       },
-      ...desktops(status, instances),
+      ...desktops(hostStatus, instances),
     })
 
     return tunnel
@@ -272,6 +284,7 @@ function report(): void {
 function stop(message = 'Stopping the local runtimes…'): void {
   if (stopping) process.exit(130)
   stopping = true
+  engine?.close()
   memoryGuard.stop()
   console.log(message)
   void controller.shutdown().then(() => process.exit(0))

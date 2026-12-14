@@ -2,6 +2,7 @@
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.engineDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.*
@@ -68,7 +69,8 @@ internal fun RuntimeChoiceList(
                         }
                     }
                     if (expanded == group.key) group.runtimes.forEach { runtime ->
-                        val displayName = runtime.local?.agentLabel ?: if (runtime.local != null) runtimeProviderName(runtime.provider) else runtime.label
+                        val engine = runtime.engineDescription
+                        val displayName = runtime.local?.agentLabel ?: engine ?: if (runtime.local != null) runtimeProviderName(runtime.provider) else runtime.label
                         HorizontalDivider(Modifier.padding(start = 20.dp))
                         val choice = if (runtime.id == selectedId) stringResource(R.string.agent_selected_runtime_named, runtime.label)
                             else stringResource(R.string.agent_use_runtime_named, runtime.label)
@@ -81,7 +83,7 @@ internal fun RuntimeChoiceList(
                                 ai.nuphos.android.mexerica.RuntimeOrCardMark(runtime, runtime.provider, 20.dp)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(displayName, style = MaterialTheme.typography.titleMedium)
-                                    val kind = ai.nuphos.android.mexerica.runtimeKindName(runtime, runtimeProviderName(runtime.provider))
+                                    val kind = engine ?: ai.nuphos.android.mexerica.runtimeKindName(runtime, runtimeProviderName(runtime.provider))
                                     if (displayName != kind) Text(kind,
                                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     when {
@@ -90,7 +92,7 @@ internal fun RuntimeChoiceList(
                                         else -> RuntimeUsage(quotas[runtime.id], compact = true)
                                     }
                                 }
-                                if (onDetail != null) IconButton(onClick = { onDetail(runtime) }) { Icon(Icons.Outlined.Info, stringResource(R.string.agent_details_for, runtime.label)) }
+                                if (onDetail != null && runtime.provider != "mexerica-engine") IconButton(onClick = { onDetail(runtime) }) { Icon(Icons.Outlined.Info, stringResource(R.string.agent_details_for, runtime.label)) }
                                 if (runtime.id == selectedId) Icon(Icons.Outlined.Check, stringResource(R.string.agent_selected_runtime))
                             }
                         }

@@ -9,13 +9,19 @@ import path from 'node:path'
 import { app } from 'electron'
 
 import { parseConnectAiLinks } from '../../src/mexerica/connect-ai/links.ts'
+import { stillCurrent } from '../account-request.ts'
 import { authSession } from '../auth-session.ts'
-import { reconnectLocalRuntime } from '../main/local-runtime/index.ts'
+import { engineCatalog, reconnectLocalRuntime } from '../main/local-runtime/index.ts'
 import { offeredModels } from '../main/mexerica/ai-gateway-config.ts'
+import { engineActive } from '../main/mexerica/engine/activation.ts'
+import { refreshBorrowed } from '../main/mexerica/engine/announcement.ts'
 import { provedKeyFailure } from '../main/mexerica/provider-key-proof.ts'
 
-import type { CompatibleProtocol } from '../../src/mexerica/compatible-provider-types.ts'
+import { appWindow } from './app-window.ts'
+import { modelCheck } from './model-check.ts'
+
 import type { ConnectAiLink } from '../../src/mexerica/connect-ai/links.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
 const FILE = 'mexerica-connect-ai.json'
 
@@ -25,7 +31,7 @@ function linksFile(): string | null {
   return userId ? path.join(app.getPath('userData'), 'local-runtime', 'users', userId, FILE) : null
 }
 
-function readLinks(): ConnectAiLink[] {
+export function readLinks(): ConnectAiLink[] {
   const file = linksFile()
 
   if (!file) return []
@@ -44,7 +50,7 @@ function readLinks(): ConnectAiLink[] {
   }
 }
 
-function writeLinks(links: ConnectAiLink[]) {
+export function writeLinks(links: ConnectAiLink[]) {
   const file = linksFile()
 
   if (!file) throw new Error('Sign in first.')
@@ -53,39 +59,54 @@ function writeLinks(links: ConnectAiLink[]) {
   renameSync(`${file}.tmp`, file)
 }
 
-const isProtocol = (value: unknown): value is CompatibleProtocol =>
-  value === 'openai-chat' || value === 'anthropic-messages'
-
 /** The Connect your AI IPC channels, spread into the app's (main.ts). */
 export const connectAiChannels = {
   'agent:mexericaAiOffered': async () => (await offeredModels(authSession.context())).length > 0,
-  /** "Connect this computer": dials it again, so the person never meets the tunnel. */
-  'agent:mexericaConnectComputer': () => reconnectLocalRuntime(),
-  'agent:mexericaConnectAiLinks': () => readLinks(),
-  'agent:mexericaConnectAiLink': (_e: unknown, value: unknown) => {
-    const [link] = parseConnectAiLinks([value])
-
-    if (!link) throw new Error('Invalid connection.')
-    writeLinks([...readLinks().filter((item) => item.instanceId !== link.instanceId), link])
-
-    return readLinks()
-  },
-  'agent:mexericaConnectAiUnlink': (_e: unknown, instanceId: unknown) => {
-    writeLinks(readLinks().filter((item) => item.instanceId !== instanceId))
-
-    return readLinks()
-  },
-  /** The key proof a card's model list cannot give; undefined when proved or not needed. */
   'agent:mexericaConnectAiProveKey': async (
     _e: unknown,
     baseUrl: unknown,
     protocol: unknown,
     key: unknown,
   ) => {
-    if (typeof baseUrl !== 'string' || !isProtocol(protocol) || typeof key !== 'string')
+    if (
+      typeof baseUrl !== 'string' ||
+      (protocol !== 'openai-chat' && protocol !== 'anthropic-messages') ||
+      typeof key !== 'string'
+    )
       throw new Error('Invalid request.')
     if (!/^\S{1,4096}$/u.test(key.trim())) return { failure: { reason: 'key', request: '' } }
 
     return provedKeyFailure(baseUrl, protocol, key.trim())
   },
+  'agent:mexericaAiModels': async (event: IpcMainInvokeEvent, userId: string) => {
+    if (!appWindow(event)) return []
+    const account = authSession.context()
+
+    if (!userId || account.userId !== userId || !engineActive(account.signal)) return []
+    const models = await offeredModels(account)
+
+    stillCurrent(account)
+
+    return models
+  },
+  /** "Connect this computer": dials it again, so the person never meets the tunnel. */
+  'agent:mexericaConnectComputer': () => reconnectLocalRuntime(),
+  'agent:mexericaConnectAiLinks': () => readLinks(),
+  'agent:mexericaConnectAiLink': async (_e: unknown, value: unknown) => {
+    const [link] = parseConnectAiLinks([value])
+
+    if (!link) throw new Error('Invalid connection.')
+    writeLinks([...readLinks().filter((item) => item.instanceId !== link.instanceId), link])
+    await refreshBorrowed(engineCatalog, link.instanceId)
+
+    return readLinks()
+  },
+  'agent:mexericaConnectAiUnlink': async (_e: unknown, instanceId: unknown) => {
+    writeLinks(readLinks().filter((item) => item.instanceId !== instanceId))
+    await refreshBorrowed(engineCatalog, instanceId)
+
+    return readLinks()
+  },
+  'agent:mexericaModelCheck': (event: IpcMainInvokeEvent, input: unknown) =>
+    engineActive(authSession.context().signal) ? modelCheck(event, input) : { status: 'cancelled' },
 }

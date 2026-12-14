@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
+import ai.nuphos.android.mexerica.RuntimeEngine
+import ai.nuphos.android.mexerica.engineDescription
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -625,8 +627,10 @@ private fun BotRuntimeCard(
     var showModel by remember(models) { mutableStateOf(false) }
     // Only once the Bot's own read says so: a failed read or non-owner leaves both Runtime and Model read-only.
     val owns = bot.loaded && bot.loadError == null && bot.isOwner && !bot.readOnly && auth.aiAllowed
-    if (showModel && owns && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
     val runtimeId = bot.runtimeId ?: store.botRow(bot.sessionId)?.runtimeId
+    val installation = if (RuntimeEngine.enabled) store.creationRuntimes?.firstOrNull { it.id == runtimeId && store.selectedTeam?.id == session.teamId } else null
+    val canChoose = owns && (!RuntimeEngine.enabled || (bot.agentRuntime != "mexerica-engine" && installation?.provider != "mexerica-engine"))
+    if (showModel && canChoose && models != null) ai.nuphos.android.ui.chat.ModelSettingsSheet(models) { showModel = false }
     val quota = if (owns) runtimeId?.let(quotas::get) else null
     ai.nuphos.android.ui.chat.SummaryCard {
         Row(
@@ -642,14 +646,15 @@ private fun BotRuntimeCard(
             icon = { ai.nuphos.android.ui.components.RuntimeMark(bot.agentRuntime, 14.dp) },
             label = stringResource(R.string.agent_runtime),
             value = if (bot.loaded || bot.agentRuntime != null) ai.nuphos.android.model.RuntimeIdentity.detail(bot.agentRuntime, bot.runtimeDeviceLabel) else "",
-            onClick = if (owns) onSwitchAgent else null,
+            onClick = if (canChoose) onSwitchAgent else null,
             tag = "bot-details-runtime",
         )
+        installation?.engineDescription?.let { Text(it, style = IosText.footnote, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         BotDetailRow(
             icon = { Icon(painterResource(R.drawable.bot_runtime_cpu), null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             label = stringResource(R.string.composer_model),
             value = models?.config?.modelTitle ?: "",
-            onClick = if (owns && models != null) { { showModel = true } } else null,
+            onClick = if (canChoose && models != null) { { showModel = true } } else null,
             tag = "bot-details-model",
         )
     }

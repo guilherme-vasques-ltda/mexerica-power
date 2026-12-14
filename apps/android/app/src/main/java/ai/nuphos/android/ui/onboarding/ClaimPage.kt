@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.onboarding
 
+import ai.nuphos.android.mexerica.RuntimeEngine
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -374,7 +375,7 @@ internal fun ClaimPage(
         slow && claimError == null -> R.string.onboarding_claim_detail_slow
         starting -> R.string.onboarding_claim_detail_starting
         claimed -> R.string.onboarding_claim_detail_claimed
-        else -> R.string.onboarding_claim_detail_offer
+        else -> if (RuntimeEngine.enabled) R.string.onboarding_claim_detail_offer_opencode else R.string.onboarding_claim_detail_offer
     })
     val revealed = if (claimed) ready || claimError != null || slow else offered
     val actionError = createError ?: claimError?.takeIf { !starting && !ready }
@@ -499,7 +500,7 @@ internal fun ClaimPage(
                     else -> {
                         CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
                         Text(stringResource(if (step < 0) R.string.onboarding_claim_slow else listOf(R.string.onboarding_claim_check_allocating,
-                            R.string.onboarding_claim_check_installing, R.string.onboarding_claim_check_connecting)[step]), color = color, fontSize = 13.sp, lineHeight = 18.sp)
+                            if (RuntimeEngine.enabled) R.string.onboarding_claim_check_installing_opencode else R.string.onboarding_claim_check_installing, R.string.onboarding_claim_check_connecting)[step]), color = color, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                 }
             }

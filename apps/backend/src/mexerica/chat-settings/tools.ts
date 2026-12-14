@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { requestOwner } from '@/lib/claude-code-preview/preview-tools/decision-requests'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logEvent } from '@/lib/observability'
+import { mayProposeInstructions } from '@/mexerica/engine/instructions'
+import { ENGINE } from '@/mexerica/engine/report'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
 
@@ -30,6 +33,7 @@ const SETTING_IDS = SETTINGS.map((setting) => setting.id)
 
 /** Why nobody may change settings from this turn, or null. */
 export function settingScopeProblem(ctx: PreviewToolContext): string | null {
+  if (ctx.agentRuntime === ENGINE) return 'Ask the owner to edit these instructions in Bot details.'
   if (ctx.turnOrigin === 'trigger')
     return 'Settings are changed only in a live chat with the person, never from an automation.'
   if (requestOwner(ctx) !== ctx.userId)
@@ -85,10 +89,11 @@ async function readSettings(scope: SettingScope, deps: ChatSettingsToolDeps, id?
 }
 
 async function propose(
-  scope: SettingScope,
+  ctx: PreviewToolContext,
   args: Record<string, unknown>,
   deps: ChatSettingsToolDeps,
 ) {
+  const scope = settingScope(ctx)
   const id = typeof args.setting === 'string' ? args.setting : ''
   const value = typeof args.value === 'string' ? args.value : undefined
   const key = typeof args.key === 'string' ? args.key.slice(0, 200) : undefined
@@ -112,6 +117,8 @@ async function propose(
   const current = await setting.resolve(scope, key)
 
   if (typeof current === 'string') return toolError(current)
+  if (ctx.agentRuntime === ENGINE && current.botId !== ctx.sessionId)
+    return toolError('The selected Bot is unavailable.')
   const next = setting.canonical(value)
 
   if (next === null) return toolError('That value is not valid for this setting.')
@@ -226,10 +233,10 @@ export function chatSettingsToolModule(
       [PROPOSE_TOOL]: async (args) => {
         const problem = settingScopeProblem(ctx)
 
-        if (problem) return toolError(problem)
-        const scope = settingScope(ctx)
+        if (problem && !(await mayProposeInstructions(ctx, args.setting, ctx.sessionId)))
+          return toolError(problem)
 
-        return await propose(scope, args, deps)
+        return await propose(ctx, args, deps)
       },
     }),
   }

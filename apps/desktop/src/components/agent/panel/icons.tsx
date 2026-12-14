@@ -117,11 +117,21 @@ export function CustomAgentIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+function EngineIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" {...props}>
+      <path d="M10 5C9 2 12 1 16 1c-1 3-3 4-6 4Z" fill="#488043" />
+      <ellipse cx="10" cy="12" rx="8.5" ry="7" fill="#f58929" />
+    </svg>
+  )
+}
+
 const PROVIDER_ICON: Record<AgentProvider, (props: SVGProps<SVGSVGElement>) => ReactElement> = {
   'claude-code': ClaudeIcon,
   codex: CodexIcon,
   grok: GrokIcon,
   antigravity: AntigravityIcon,
+  'mexerica-engine': EngineIcon,
   opencode: OpenCodeIcon,
   hermes: HermesIcon,
   dsh: DeepSeekIcon,

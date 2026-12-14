@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+
+import { requireExternal } from '../mexerica/engine/external.ts'
 
 import {
   claudeDesktopClis,
@@ -103,6 +106,7 @@ const CLI_NAME: Partial<Record<LocalAgentProvider, string>> = {
 /** The CLI a terminal would run, falling back to the installers' default locations and
  *  then to the copy a desktop app (Claude, ChatGPT) keeps for itself. */
 export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEnv): string | null {
+  requireExternal(provider)
   const home = homeOf(env)
   const dirs = [
     ...(envValue(env, 'PATH') ?? '').split(path.delimiter).filter(Boolean),
@@ -115,7 +119,14 @@ export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEn
     ...dirs.flatMap((dir) => names.map((name) => path.join(dir, name))),
     ...appClis(provider, home, env),
   ])
-    if (executable(file)) return npmShimTarget(file)
+    if (executable(file)) {
+      requireExternal(provider, file)
+      const target = npmShimTarget(file)
+
+      if (target !== file) requireExternal(provider, target)
+
+      return target
+    }
   if (provider === 'claude-code') {
     const [desktop] = claudeDesktopClis(env)
 
@@ -123,7 +134,10 @@ export function findAgentCli(provider: LocalAgentProvider, env: NodeJS.ProcessEn
   }
   const stored = storeCli[provider]
 
-  return stored && executable(stored) ? stored : null
+  if (!stored || !executable(stored)) return null
+  requireExternal(provider, stored)
+
+  return stored
 }
 
 /** findAgentCli, after also looking inside the Microsoft Store apps on Windows. */
@@ -136,7 +150,10 @@ export async function locateAgentCli(
   if (found || process.platform !== 'win32') return found
   const [store] = await windowsStoreClis(provider)
 
-  if (store) storeCli[provider] = store
+  if (store) {
+    requireExternal(provider, store)
+    storeCli[provider] = store
+  }
 
   return store ?? null
 }

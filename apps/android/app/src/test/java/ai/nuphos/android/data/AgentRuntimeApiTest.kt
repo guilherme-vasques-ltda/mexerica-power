@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.engineDescription
 import kotlinx.coroutines.test.runTest
 import okhttp3.*
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -13,11 +15,16 @@ class AgentRuntimeApiTest {
     private val attemptId = "00000000-0000-4000-8000-000000000001"
     private var response = """{"runtimes":[$runtime]}"""
     private val requests = mutableListOf<Request>()
-    private val api = AgentRuntimeApi("synthetic", "507f1f77bcf86cd799439011", OkHttpClient.Builder().addInterceptor {
+    private var offer = "{}"
+    private var offerStatus = 200
+    private val client = OkHttpClient.Builder().addInterceptor {
         requests += it.request()
-        Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1).code(status).message("fixture")
-            .body(response.toResponseBody(Http.jsonMedia)).build()
-    }.build())
+        val capabilities = it.request().url.encodedPath == "/agent/bots/capabilities"
+        Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1).code(if (capabilities) offerStatus else status).message("fixture")
+            .body((if (capabilities) offer else response).toResponseBody(Http.jsonMedia)).build()
+    }.build()
+    private val api = AgentRuntimeApi("synthetic", "507f1f77bcf86cd799439011", client)
+    private val enabledApi = AgentRuntimeApi("synthetic", "507f1f77bcf86cd799439011", client, engineEnabled = true)
     private fun payload() = Buffer().also { requests.last().body!!.writeTo(it) }.readUtf8()
     private fun login(state: String = "awaiting_authorization") = """{"attemptId":"$attemptId","state":"$state","expiresAt":"2030-01-01T00:00:00Z","verificationUri":"https://example.test/device","userCode":"SYNTHETIC","authorizationUrl":"https://example.test/claude","codeSubmitted":true}"""
     @Test fun computerObservationAlwaysScopesTeamAndRetainsOnlyDisplayIdentity() = runTest {
@@ -31,6 +38,41 @@ class AgentRuntimeApiTest {
         assertNull(requests.last().url.queryParameter("metrics"))
         response = """{"runtimes":[{"id":"local","provider":"codex","label":"Computer agent","status":"active","kind":"local","local":{"deviceId":"host","deviceLabel":"Laptop","online":false,"signedIn":true}}]}"""
         assertEquals(RuntimeHost("host", "Laptop", false), api.catalog().single().local)
+    }
+    @Test fun legacyCatalogIgnoresUnsolicitedEngineEntries() = runTest {
+        response = """{"runtimes":[{"id":"new","provider":"mexerica-engine","label":"New","status":"active","kind":"local","local":{"engine":{"origin":"embedded"}}},
+            {"id":"old","provider":"opencode","label":"Old","status":"active","kind":"local","local":{"engine":{"origin":"external"}}}]}"""
+        assertNull(api.catalog().single().engineDescription)
+        assertNull(requests.single().url.query)
+        offerStatus = 404
+        assertNull(enabledApi.catalog().single().engineDescription)
+        assertNull(requests.last().url.query)
+        offerStatus = 200
+        for (value in listOf("null", "0", "2", "true", "\"1\"")) {
+            offer = """{"mexericaEngine":$value}"""
+            assertNull(enabledApi.catalog().single().engineDescription)
+            assertNull(requests.last().url.query)
+        }
+    }
+    @Test fun offlineCatalogKeepsNamesAndShowsOnlyKnownEngineOriginsAndVersions() = runTest {
+        offer = """{"mexericaEngine":1}"""
+        suspend fun read(provider: String, engine: String): AgentRuntime {
+            response = """{"runtimes":[{"id":"local","provider":"$provider","label":"Studio in Mac","status":"active","kind":"local",
+                "local":{"deviceId":"host","deviceLabel":"Mac","agentLabel":"Studio","online":false,"signedIn":true$engine}}]}"""
+            return enabledApi.catalog().single().also { assertEquals("1", requests.last().url.queryParameter("mexericaEngine")) }
+        }
+        val embedded = read("mexerica-engine", ""","engine":{"origin":"embedded","version":"1.8.0","model":"not-retained"}""")
+        assertEquals("Studio", embedded.local?.agentLabel)
+        assertEquals(false, embedded.local?.online)
+        assertEquals("Mexerica Engine — included and tested · 1.8.0", embedded.engineDescription)
+        assertFalse(embedded.toString().contains("not-retained"))
+        assertFalse(embedded.selectable)
+        val external = ""","engine":{"origin":"external","version":"2.1.0"}"""
+        assertEquals("OpenCode — installed on this computer · 2.1.0", read("opencode", external).engineDescription)
+        assertEquals("Pi — installed on this computer · 2.1.0", read("pi", external).engineDescription)
+        assertNull(read("mexerica-engine", external).engineDescription)
+        assertEquals("OpenCode — previous configuration", read("opencode", "").engineDescription)
+        assertEquals("OpenCode — installed on this computer", read("opencode", external.replace("2.1.0", "opencode 2.1.0")).engineDescription)
     }
     @Test fun statusWakesTheRuntimeAndRequiresAnOnlineAnswer() = runTest {
         response = """{"online":false,"kind":"local"}"""
@@ -86,6 +128,7 @@ class AgentRuntimeApiTest {
         assertTrue(api.catalog().single().selectable)
         assertEquals("GET", requests.single().method)
         assertEquals("/teams/507f1f77bcf86cd799439011/agent-runtimes", requests.single().url.encodedPath)
+        assertNull(requests.single().url.query)
     }
     @Test fun exactLoginCodeAndCancelBodiesAndStates() = runTest {
         status = 202; response = login(); val attempt = api.start("saved-id")

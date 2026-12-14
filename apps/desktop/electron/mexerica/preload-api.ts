@@ -2,6 +2,7 @@
 import { ipcRenderer } from 'electron'
 
 import { deviceAppsPreloadApi } from './device-apps-preload'
+import { enginePreload } from './engine-preload'
 import { engineUpdatesPreloadApi } from './engine-updates-preload'
 import { homePreloadApi } from './home-preload'
 import { memoryPreloadApi } from './memory-preload'
@@ -23,6 +24,7 @@ import type {
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { SkillPackScope } from '../../src/mexerica/skill-packs/contract'
+import type { PlanArgs } from '../../src/mexerica/task-plan/contract'
 import type { WhatsappOp } from '../../src/mexerica/whatsapp/client'
 
 type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
@@ -206,6 +208,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:berga', teamId, op),
     ...homePreloadApi,
     ...projectsPreloadApi,
+    mexericaTaskPlan: (...args: PlanArgs) => ipcRenderer.invoke('agent:mexericaTaskPlan', ...args),
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
@@ -242,15 +245,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
     mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
     mexericaAdmin: (op: AdminOp) => ipcRenderer.invoke('mexerica:admin', op),
-    mexericaAiOffered: () => ipcRenderer.invoke('agent:mexericaAiOffered'),
+    ...enginePreload,
+    mexericaAiModels: (userId: string) => ipcRenderer.invoke('agent:mexericaAiModels', userId),
     mexericaConnectComputer: () => ipcRenderer.invoke('agent:mexericaConnectComputer'),
-    mexericaConnectAiLinks: () => ipcRenderer.invoke('agent:mexericaConnectAiLinks'),
-    mexericaConnectAiLink: (link: unknown) =>
-      ipcRenderer.invoke('agent:mexericaConnectAiLink', link),
-    mexericaConnectAiUnlink: (instanceId: string) =>
-      ipcRenderer.invoke('agent:mexericaConnectAiUnlink', instanceId),
-    mexericaConnectAiProveKey: (baseUrl: string, protocol: string, key: string) =>
-      ipcRenderer.invoke('agent:mexericaConnectAiProveKey', baseUrl, protocol, key),
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),

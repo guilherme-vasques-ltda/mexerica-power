@@ -44,6 +44,14 @@ export async function offeredModels(
   }
 }
 
+export async function offeredModel(account: MexericaAiAccount, requested?: string) {
+  const models = await offeredModels(account)
+
+  if (requested === undefined) return models[0]
+
+  return models.includes(requested) ? requested : undefined
+}
+
 /**
  * Our own OpenCode config: the IA do Mexerica provider, for OPENCODE_CONFIG, and the first model
  * it offers as the default, unless the person's own files already name one (`ownModel`): what a

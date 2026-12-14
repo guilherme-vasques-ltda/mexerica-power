@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -6,6 +7,7 @@ import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { assertGeneralRuntime } from '@/mexerica/engine/placement'
 import { teamRuntimeFallbacks } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -46,13 +48,14 @@ runtimeFallbackRoutes.put('/:runtimeId', zv('json', putSchema), async (c) => {
   if (fallbackRuntimeId === runtimeId)
     throw new AppError(400, 'invalid_request', 'An agent cannot be its own fallback.')
   await requireManage(c, runtimeId)
-  if (fallbackRuntimeId)
+  if (fallbackRuntimeId) {
+    assertGeneralRuntime(undefined, runtimeId, fallbackRuntimeId)
     await teamRuntimeFallbacks().updateOne(
       scope,
       { $set: { fallbackRuntimeId, updatedAt: new Date(), updatedBy: c.get('userId') } },
       { upsert: true },
     )
-  else await teamRuntimeFallbacks().deleteOne(scope)
+  } else await teamRuntimeFallbacks().deleteOne(scope)
 
   return c.json({ runtimeId, fallbackRuntimeId })
 })
