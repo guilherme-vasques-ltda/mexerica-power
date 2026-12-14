@@ -4,7 +4,7 @@ export const terminalPackage = {
   format: 'esm',
   variant: 'node',
   file: 'terminal-worker.mjs',
-  sha256: '3b13c14021e9d2462f5521198c70fe4974c1ed121abee396bdaf4115e2da6c30',
+  sha256: 'a1508588ecb23c4421aad0c485da336b64a2ff094618ff6976f1263cc1ea4359',
   notices: 'TERMINAL-THIRD-PARTY-NOTICES.txt',
   noticesSha256: '49108f5b5271721f52763c5bdca3774211293ecee65231884a5d13e52ae51586',
   piVersion: readerPackage.piVersion,

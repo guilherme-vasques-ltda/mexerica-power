@@ -3,10 +3,13 @@ import { lstatSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 
+import { systemApproval } from './mac-system-approval.ts'
+import { macGitArgs, runMacWorkspaceCommand } from './workspace-command-mac.ts'
 import { planWorkspaceCommand } from './workspace-command-plan.ts'
 import { evaluateWorkspaceCommand } from './workspace-command-policy.ts'
 import { runWorkspaceCommand } from './workspace-command-run.ts'
 import { scopeParts } from './workspace-read-scope.ts'
+import { nativePins } from './workspace-test-build.ts'
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { WorkspaceCommandInput } from './workspace-command-policy.ts'
@@ -38,8 +41,9 @@ export type CommandHost = {
     signal: AbortSignal,
   ) => Promise<{ hash: string; owner: string } | null>
   markExternal: () => void
-  report: (event: CommandReport) => void
+  report: (event: CommandReport) => void | Promise<void>
   safeOutput: (text: string) => string | null
+  driverActive?: () => boolean
 }
 
 const pending = new Set<string>()
@@ -59,8 +63,10 @@ export function workspaceCommands(host: CommandHost) {
   const { directory, root, appRoot } = host
 
   if (
-    process.platform !== 'linux' ||
-    process.arch !== 'x64' ||
+    !(
+      (process.platform === 'linux' && process.arch === 'x64') ||
+      (process.platform === 'darwin' && nativePins)
+    ) ||
     !path.isAbsolute(directory) ||
     realpathSync(appRoot) !== appRoot ||
     root === appRoot ||
@@ -104,6 +110,7 @@ export function workspaceCommands(host: CommandHost) {
     const decision = evaluateWorkspaceCommand(request)
 
     if (decision.decision === 'refuse' || pending.has(requestId)) return refuse()
+    if (process.platform === 'darwin') macGitArgs(command)
     const card = { hash: decision.hash, owner, device, root, command, timeoutMs, git: decision.git }
     const journal = workspaceUndoStore(appRoot, owner, team, chat)
     const key = `command-v1-${requestId}`
@@ -132,6 +139,19 @@ export function workspaceCommands(host: CommandHost) {
             return refuse()
         }
         await check(stop)
+        const verify = await systemApproval(
+          directory,
+          {
+            kind: 'command',
+            ownerTurn: initial.scope.turnOrigin === 'owner' && initial.scope.actor === owner,
+            ownDevice: initial.scope.deviceOwner === owner,
+            externalNetwork: false,
+          },
+          { owner, hash: card.hash, root, action: command },
+          stop,
+          host.driverActive?.() ?? true,
+        )
+
         await journal.set(key, card.hash)
         if ((await journal.get(key)) !== card.hash) return refuse()
         await check(stop)
@@ -149,25 +169,35 @@ export function workspaceCommands(host: CommandHost) {
         }, 1000)
 
         try {
-          host.report({ ...card, state: 'running', cancel: () => cancel.abort() })
-          const result = await runWorkspaceCommand({
+          await host.report({ ...card, state: 'running', cancel: () => cancel.abort() })
+          await check(live)
+          const args = {
             root,
             command,
             timeoutMs,
             signal: live,
             expected: folder,
-          })
+          }
+
+          verify?.()
+          const result =
+            process.platform === 'darwin' && nativePins
+              ? await runMacWorkspaceCommand(args, {
+                  file: path.join(directory, 'mac-command'),
+                  sha256: nativePins['mac-command'],
+                })
+              : await runWorkspaceCommand(args)
 
           await check(live)
           host.markExternal()
           const output = host.safeOutput(result.stdout + result.stderr)
 
           if (output === null) return refuse()
-          host.report({ ...card, state: 'completed', exitCode: result.exitCode })
+          await host.report({ ...card, state: 'completed', exitCode: result.exitCode })
 
           return { output, exitCode: result.exitCode, truncated: false }
         } catch {
-          host.report({ ...card, state: 'stopped' })
+          await host.report({ ...card, state: 'stopped' })
 
           return refuse()
         } finally {

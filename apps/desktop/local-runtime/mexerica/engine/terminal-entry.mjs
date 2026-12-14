@@ -18,6 +18,8 @@ function hasKeys(value, keys) {
 
 function isolated() {
   const flags = ['--permission', '--input-type=module']
+  if (process.platform === 'darwin') delete process.env.__CF_USER_TEXT_ENCODING
+
   return (
     process.permission !== undefined &&
     process.execArgv.length === flags.length &&
