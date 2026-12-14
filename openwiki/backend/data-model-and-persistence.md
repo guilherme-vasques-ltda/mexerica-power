@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
   - id: openwiki-source-ad9a5e8e7ac24e3ffdc375be
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+  - id: openwiki-source-5720fba4e1e5a5d795875fb9
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-5c50c21499d0860103899d70
     resource: repo://apps/backend/src/config/core.ts
   - id: openwiki-source-6023b52aeb2e42ae8aca30d9
@@ -83,6 +85,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift
   - id: openwiki-source-f4e6f54f94e6f485388da32b
     resource: repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift
+  - id: openwiki-source-36597486147fc55737e4e59a
+    resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-13e1d882974245df06cd14cd
@@ -214,11 +218,13 @@ typed entry. It removes the device, drops its wrapped keys and clears its
 [device-assisted MCP grants](mcp-server.md#device-assisted-access) together.
 If any step fails, none of these changes are committed.
 
-Desktop and the CLI distinguish server enrollment from local trust. Before
+Desktop, Android, iOS and the CLI distinguish enrollment from local trust. Before
 sharing new keys with another enrolled device, compare its fingerprint and
 confirm it on the sending device. Approving a device here also confirms it
 here. A newly listed or re-keyed device waits for confirmation. Removing it
-locally clears its trust. Desktop does not add a recipient just because the
+locally clears all keys previously confirmed for that device, even if its
+listed key changed. Repeat removal on the other devices that trusted it:
+an offline device retains its local choice. Desktop does not add a recipient just because the
 server lists it during rotation.
 
 ### Typed entries

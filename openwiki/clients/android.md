@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/android/app/build.gradle.kts
   - id: openwiki-source-df5693628a5ff04cd72247b4
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
+  - id: openwiki-source-9b8dfedee15797de942567cf
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
   - id: openwiki-source-3352e55b397557840032bac4
@@ -37,12 +39,16 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
+  - id: openwiki-source-c294195a6e728765312fdaf8
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt
   - id: openwiki-source-f43e79a001dab38794178a57
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntryClientTest.kt
   - id: openwiki-source-658d6735dbcae9bf817f4f59
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
   - id: openwiki-source-078b75803655a9214e3ccbf6
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
+  - id: openwiki-source-5720fba4e1e5a5d795875fb9
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
@@ -165,6 +171,11 @@ Visualization frames also reject JavaScript URLs and restrict WebRTC.
 See the [iOS counterpart](ios.md#live-artifacts).
 
 ## Typed Vault entries
+
+Open the Vault from the account page. Compare the device code on this phone
+before sharing new keys. The chat's Vault card also uses only locally
+confirmed recipients. A changed key requires a new comparison. See
+[device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The Android Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
 on compatible servers. The phone validates entries before upload and encrypts
