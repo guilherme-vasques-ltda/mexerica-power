@@ -39,18 +39,6 @@ export function DestinationList({
       className="mt-2"
       data-testid={`device-destinations-${app}`}
     >
-      <p className="text-[12px] leading-snug text-tertiary">
-        {canWrite
-          ? t(
-              'Shared setting, not only for {bot}. Only Bots set to View and create can write here.',
-              {
-                bot,
-              },
-            )
-          : t('Checking one here does not give {bot} access. Choose View and create above first.', {
-              bot,
-            })}
-      </p>
       <Collapsible.Trigger className="flex w-full items-center gap-1.5 rounded-md py-1 text-left text-[12.5px] text-secondary outline-none hover:text-main focus-visible:ring-2 focus-visible:ring-line-focus">
         <ChevronRight
           aria-hidden="true"
@@ -69,6 +57,21 @@ export function DestinationList({
         </span>
       </Collapsible.Trigger>
       <Collapsible.Panel className="pl-5">
+        <p className="mt-1 text-[12px] leading-snug text-tertiary">
+          {canWrite
+            ? t(
+                'Shared setting, not only for {bot}. Only Bots set to View and create can write here.',
+                {
+                  bot,
+                },
+              )
+            : t(
+                'Checking one here does not give {bot} access. Choose View and create above first.',
+                {
+                  bot,
+                },
+              )}
+        </p>
         {shared && (
           <p className="mt-1.5 flex items-start gap-1.5 text-[12px] leading-snug text-secondary">
             <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
