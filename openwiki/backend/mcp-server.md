@@ -5,7 +5,7 @@ description: The Model Context Protocol surfaces of the Mexerica backend — the
 tags: [backend, mcp, oauth, security, tools]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-14T21:09:47.542Z
 sources:
   - id: openwiki-source-360f9471cb49ab237fa38b81
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt
@@ -83,6 +83,10 @@ sources:
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
+  - id: openwiki-source-4c1e4657da87983d14ccbf66
+    resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
+  - id: openwiki-source-b032eb6b17d1658ed51ab32c
+    resource: repo://apps/backend/src/mexerica/connector-diagnostics.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -166,6 +170,12 @@ that tools can be listed, without granting access or executing an action.
 Ambiguous matches are not guessed. If the server is not selected, use the
 connection card. A provider authorization challenge requires sign-in, not
 another selection. The check revalidates access before each request.
+
+An authorized Desktop retest addresses the already registered server by id. The
+private-chat check rejects private DNS answers even on deployments that permit
+private proxy routes. It bounds negotiation to five seconds and returns a localized
+diagnosis, not the destination, raw provider errors or tool output. Retesting lists
+tools without calling them and does not start the experimental MCP login.
 
 Selecting a server through the card also works with **All credentials**.
 The conversation keeps its explicit list through session assembly and proxy

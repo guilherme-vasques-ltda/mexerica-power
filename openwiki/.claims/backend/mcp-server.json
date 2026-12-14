@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
+  "pageVersion": "sha256:175510e643bbb25d7d519b79eaf31d2c0afb0f9182fe635c8ac3a642e55af514",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -146,15 +146,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:27490069ff7978f13c1982c5dc7f4e4c3f63031dbb4c193ca78e000676667908"
+          "version": "repo-file-v1:sha256:ba909bee65edf6844678feb91ae35335a5089adee728f34cead81a19aa4e551c"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
-          "version": "repo-file-v1:sha256:5159cb502ae2f3cddf97c32b1b8b530be6727bee6c6c8c867597611af2099426"
+          "version": "repo-file-v1:sha256:d0b472b59e82977c9f97f85dfc6c4e748c4f4a900e2762f6fa9e4f501c4ab119"
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
+          "version": "repo-file-v1:sha256:ffabf08ffc144c0b72fd4e7a80cdf4442f68f6486ed0988c535c56ff961c895d"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:5aa6c3720f04dc1a5d168ffaf05ae5ef1c5c9846c1042356b2c139f1c8a7b07b"
+          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
         }
       ]
     },
@@ -313,10 +313,32 @@
           "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
         }
       ]
+    },
+    {
+      "id": "claim_92ebc3431d184cafaaca6c2bc3837753",
+      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them and does not start the experimental MCP login.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:ba909bee65edf6844678feb91ae35335a5089adee728f34cead81a19aa4e551c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
+          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
+          "version": "repo-file-v1:sha256:53ca9e248c7bb33485f0cce24793a1a6ba9054166f76cf0551d4ca4245218eb6"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-14T21:09:47.542Z"
   }
 }
