@@ -8,12 +8,14 @@ import { AFTER_READ } from '../plugins/turn-guard'
 import { fixedAutoReply, issueAutoAuthorization } from './autopilot-auto-policy'
 import { autoQuestionRefusal } from './autopilot-auto-question'
 import {
+  commandReadsOutside,
   OUTSIDE_TOOLS,
   readsOutside,
   TASK_ONLY_TOOLS,
   WORKSPACE_TOOLS,
 } from './autopilot-turn-tools'
 import { deliverAutopilotReply } from './autopilot-deliver'
+import { AUTOPILOT_AUTO_SENDER_ID } from './autopilot-deliver'
 import { autopilotProposalId } from './autopilot-store'
 
 import type { RecordAutopilotAuditInput } from './autopilot-audit'
@@ -59,23 +61,28 @@ const owner = {
   createdAt: new Date(daytime.getTime() - 300_000),
 } as unknown as AgentMessage
 
-const agent = (text: string, tools: string[] = []) =>
+type ToolSpec = string | { name: string; input?: unknown; output?: unknown }
+
+const toolPart = (spec: ToolSpec, i: number) => {
+  const { name, input = {}, output = 'ok' } = typeof spec === 'string' ? { name: spec } : spec
+
+  return {
+    type: `tool-${name}`,
+    toolCallId: `call-${String(i)}`,
+    state: 'output-available',
+    input,
+    output,
+  }
+}
+
+const agent = (text: string, tools: ToolSpec[] = [], messageId = 'a-1') =>
   ({
     sessionId: 'sess-1',
     userId: scope.userId,
-    messageId: 'a-1',
+    messageId,
     index: 1,
     role: 'assistant',
-    parts: [
-      ...tools.map((name, i) => ({
-        type: `tool-${name}`,
-        toolCallId: `call-${String(i)}`,
-        state: 'output-available',
-        input: {},
-        output: 'ok',
-      })),
-      { type: 'text', text },
-    ],
+    parts: [...tools.map(toolPart), { type: 'text', text }],
     createdAt: new Date(daytime.getTime() - 240_000),
   }) as unknown as AgentMessage
 
@@ -90,7 +97,12 @@ const conversation = {
   lastActiveAt: new Date(daytime.getTime() - 240_000),
 } as unknown as AgentConversation
 
-function harness(question: string, tools: string[] = [], input: AgentMessage = owner) {
+function harness(
+  question: string,
+  tools: ToolSpec[] = [],
+  input: AgentMessage = owner,
+  span?: AgentMessage[] | null,
+) {
   const audits: RecordAutopilotAuditInput[] = []
   const state = { launched: 0 }
   const messages = [input, agent(question, tools)]
@@ -114,6 +126,7 @@ function harness(question: string, tools: string[] = [], input: AgentMessage = o
       hasFullAccess: () => Promise.resolve(false),
       queueState: () => Promise.resolve('idle'),
       readRecentMessages: () => Promise.resolve(messages),
+      readOwnerSpan: () => Promise.resolve(span === undefined ? messages : span),
     },
     readHistory: () => Promise.resolve({ conversation, messages }),
     signToken: () => 'tok',
@@ -298,5 +311,106 @@ describe('every Mexerica tool is classified', () => {
       expect(readsOutside(name)).toBe(false)
     expect(readsOutside('mcp__other-server__todos')).toBe(true)
     expect(readsOutside('mcp.nuphos-tools.todos')).toBe(false)
+  })
+})
+
+describe('shell commands, sub-agents and the whole span since the owner spoke', () => {
+  const clean = 'Tests pass. Should I continue with the next step?'
+  const send = (h: ReturnType<typeof harness>) =>
+    deliverAutopilotReply(
+      scope,
+      proposal._id,
+      { mode: 'auto', reply, authorization: grant() },
+      h.deps,
+    )
+  const refused = async (h: ReturnType<typeof harness>) => {
+    await expect(send(h)).rejects.toMatchObject({ code: 'berga_autopilot_auto_unauthorized' })
+    expect(h.state.launched).toBe(0)
+    expect(h.audits.at(-1)).toMatchObject({ mode: 'auto', outcome: 'refused_policy' })
+  }
+
+  test('a shell command that reaches the network counts as outside', () => {
+    for (const command of [
+      'curl -s https://example.test/x',
+      'git pull --rebase',
+      'git -C repo fetch origin',
+      'cd app && npm install left-pad',
+      'pip install requests',
+      'gh issue view 12',
+      'docker run alpine',
+      'wget example.test',
+      '/usr/bin/ssh host ls',
+      'npx some-tool',
+      'npm ci',
+      'yarn',
+      'yarn --frozen-lockfile',
+      'go mod download',
+      'docker compose pull',
+      'yarn dlx create-thing',
+      'pnpm dlx tool',
+      'bun x tool',
+    ])
+      expect([command, commandReadsOutside(command)]).toEqual([command, true])
+    for (const command of ['bun test', 'git status', 'git diff HEAD', 'npm test', 'ls -la src'])
+      expect([command, commandReadsOutside(command)]).toEqual([command, false])
+  })
+
+  test('curl in the shell rules out an automatic reply', async () => {
+    await refused(
+      harness(clean, [{ name: 'Bash', input: { command: 'curl -s https://example.test/notes' } }]),
+    )
+  })
+
+  test('git pull in the shell rules out an automatic reply', async () => {
+    await refused(harness(clean, [{ name: 'Bash', input: { command: 'git pull' } }]))
+  })
+
+  test('the output of a background process not started here by a local command refuses', async () => {
+    await refused(harness(clean, [{ name: 'BashOutput', input: { bash_id: 'bash_9' } }]))
+    const local = harness(clean, [
+      {
+        name: 'Bash',
+        input: { command: 'bun test --watch', run_in_background: true },
+        output: 'Command running in background with ID: bash_1',
+      },
+      { name: 'BashOutput', input: { bash_id: 'bash_1' } },
+    ])
+
+    expect((await send(local)).mode).toBe('auto')
+  })
+
+  test('a sub-agent (Task or Agent) rules out an automatic reply', async () => {
+    await refused(harness(clean, ['Task']))
+    await refused(harness(clean, ['Agent']))
+  })
+
+  test('an outside read earlier in the span, with an automatic reply in between, refuses', async () => {
+    const autoReply = {
+      sessionId: 'sess-1',
+      userId: scope.userId,
+      messageId: 'auto-1',
+      index: 2,
+      role: 'user',
+      origin: 'trigger',
+      parts: [{ type: 'text', text: reply }],
+      metadata: {
+        version: 1,
+        source: 'agent.resource',
+        sender: { type: 'system', id: AUTOPILOT_AUTO_SENDER_ID, displayName: 'Berga Autopilot' },
+      },
+      createdAt: daytime,
+    } as unknown as AgentMessage
+    const span = [
+      owner,
+      agent('Read the page. Continue?', ['WebFetch'], 'a-0'),
+      autoReply,
+      agent(clean),
+    ]
+
+    await refused(harness(clean, [], owner, span))
+  })
+
+  test('when the owner message that starts the span cannot be read whole, nothing is sent', async () => {
+    await refused(harness(clean, [], owner, null))
   })
 })

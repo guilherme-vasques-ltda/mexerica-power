@@ -25,6 +25,14 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
   - id: openwiki-source-05ab293c73fa18b0ee3694bb
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-994b610a30e89afb2b38f368
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-store.ts
+  - id: openwiki-source-07bac4f3d5297c5ec43f26c5
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-suggest.ts
+  - id: openwiki-source-bea1fdf280f12ddf3d2ea451
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.mongo.test.ts
+  - id: openwiki-source-9ba5038e13d1bd3cc22d24b6
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.ts
   - id: openwiki-source-624c311e36855e5585313bf0
     resource: repo://apps/backend/src/mexerica/projects/notes.ts
   - id: openwiki-source-a9d1a31702358896edf071aa
@@ -47,12 +55,16 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/project-notes/reset.ts
   - id: openwiki-source-fdb8ea0fa519b4924b0f593b
     resource: repo://apps/desktop/electron/mexerica/project-notes/rotation.ts
+  - id: openwiki-source-086732d767a7b3fc028ccecc
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
   - id: openwiki-source-dc653825405c40d5775cb717
     resource: repo://apps/desktop/src/mexerica/projects/PrivateNotes.tsx
   - id: openwiki-source-081bd5f9350235cf2ac0039d
     resource: repo://apps/desktop/src/mexerica/projects/PrivateStartOver.tsx
   - id: openwiki-source-ac29011173900d1263c94068
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
+  - id: openwiki-source-ab73246066bbd4ccb1990a80
+    resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -201,6 +213,22 @@ no notes depend on it. A write rejected for an outdated key is encrypted again
 and retried once. If every copy is lost, **Start over** requires confirmation:
 it creates a new key and deletes the person's old private notes for that team.
 It does not recover their contents.
+
+## Berga operational rules
+
+In **Stalled tasks → Rules**, choose **Learn from my tasks** to look for
+patterns in your own messages from the last 30 days of private tasks.
+The search respects memory pauses and exclusions and has a 30-second
+cooldown. Review each quotation and open the source task before enabling
+or dismissing the suggestion. Nothing activates automatically.
+
+The server stores rules separately from agent memories and allows up to
+12 active rules per person per team. It rechecks the sources on activation.
+Deleting, sharing or excluding a source hides the affected suggestion;
+active rules remain visible without the affected quotation. Dismissing or
+revoking a rule prevents reuse of the same messages in later suggestions.
+Revocation remains available while learning is paused. See
+[stalled-task diagnosis](../architecture/system-overview.md#berga-stalled-tasks).
 
 ## Related
 

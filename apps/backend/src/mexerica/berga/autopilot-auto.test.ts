@@ -373,6 +373,8 @@ describe('Berga autopilot bounded autonomy policy and scoped authorization', () 
         queueState: () => Promise.resolve('idle'),
         readRecentMessages: () =>
           Promise.resolve([ownerMessage('h-1', 'Run tests'), assistantMessage('a-1', 'Continue?')]),
+        readOwnerSpan: () =>
+          Promise.resolve([ownerMessage('h-1', 'Run tests'), assistantMessage('a-1', 'Continue?')]),
       },
       readHistory: () =>
         Promise.resolve({

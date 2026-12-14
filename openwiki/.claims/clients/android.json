@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7ac5925aa430a2aa215b5c19f9b514194a4260cc2f28b62810a7ed9933b8bc03",
+  "pageVersion": "sha256:948733ca152b6a0102828daed73f8cf06b68b41fdb9f4c7ba764c36b54407fe6",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -125,6 +125,16 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt",
           "version": "repo-file-v1:sha256:283876e4b04060475b95793794df56b2ad47c6281aa656d4bdd8ae316eaf7e8a"
+        }
+      ]
+    },
+    {
+      "id": "claim_832f8396d0e4f1a62a9fd993f8965c1e",
+      "statement": "Android asks for confirmation before opening the document export picker; dismissing the warning does not launch the picker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt#L188-L210",
+          "version": "repo-lines-v1:sha256:13e4670c041b289540e13dddedb1120134eec8e0ddc36ebcd5de7975941e5e0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNzk3MTEwZmUwMmJkMTY2YjYyMTQ3ZDM4MGVlNzMyMWNlNTBmMDhjMzY1ZmEzODg1MWJmZWFjMDNjYmRjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM3YmY4NjZmYzA4OWFhMzIwZjA5ZGE2MWRmN2RkZGE0NzA5YzJlNjgxNmVhYzBlMWM3MDM5MzRkNTM3M2Q5YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkOGQ5NzM5YWIxMWVlYWFjNjY4OTc1MjI4MDBmZGU2N2ZjNTRmZmVjNTdiOGNiZWM1MjFkMmUyYTM5ZjlkY2YifQ"
         }
       ]
     }
