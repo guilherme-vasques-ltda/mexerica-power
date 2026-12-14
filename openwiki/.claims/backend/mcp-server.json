@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e078f2b529d1607ec618eabc4a13e1139048f6eb16d2bfed3d423ae44858ca03",
+  "pageVersion": "sha256:f133af365f02993ee5d8ce454243da6868e378cf73596b8adbc24bbc051b7a70",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -165,6 +165,124 @@
         {
           "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
           "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f72bdce9d2ae2e3bcad73fe796d10fc",
+      "statement": "Device-assisted MCP is disabled by default. Each challenge covers a single confirmed, verified read without fallback. Server changes invalidate grants.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
+          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts",
+          "version": "repo-file-v1:sha256:822e52e87abf2d54da5ab3c3f9d784181e6375796d17f20b6a0e61e0195858a5"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:5aa6c3720f04dc1a5d168ffaf05ae5ef1c5c9846c1042356b2c139f1c8a7b07b"
+        }
+      ]
+    },
+    {
+      "id": "claim_d0ac48583bb4d27922a82e6589a7416e",
+      "statement": "Desktop verifies tool discovery before retaining a rotating authorization on the device.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/device.ts",
+          "version": "repo-file-v1:sha256:c46c3d21b6a2ef0fed6c257ee2bfb49e03a5f789ae18878d72038e407c32bea4"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/device.test.ts",
+          "version": "repo-file-v1:sha256:e6422b9a98b98c5fb1bb496e52d6a1c1f9cac46bf2693fc5d874732806c207c3"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/verify.ts",
+          "version": "repo-file-v1:sha256:8186cc90ccc2dc1066f5ec07672f244ffde40c2f535ef730ea0b22f1cd3ba2f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_0690b53238a9eeaa0febbd3a040797d5",
+      "statement": "The disabled-by-default owner card reuses exact matches and never selects a server or wakes a Bot after a failed login.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/owner-card.ts",
+          "version": "repo-file-v1:sha256:8dcfc7102d79c0678c78212b2c4ee4b58f2934c100b48a6bd439d77be4f79dc1"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts",
+          "version": "repo-file-v1:sha256:3fc426534b9283bef325f2946d1ef961ea50d15eb12f91594c292b535007c56c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-device.mongo.test.ts",
+          "version": "repo-file-v1:sha256:21103be1545ff0da13e1acfca75e7a74b7a5904db79ebcc2771a1f1d6966927d"
+        }
+      ]
+    },
+    {
+      "id": "claim_42702fb0ff4f3e2b98d45b770110ed2f",
+      "statement": "The production assisted-read catalog is empty. Only an exact reviewed profile with valid arguments may proceed to confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts",
+          "version": "repo-file-v1:sha256:58e0ea214db00e7ed082658ff37d76ecf31bf94f336022efe06f11a01069fca2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/proxy.test.ts",
+          "version": "repo-file-v1:sha256:3debeecfb4f7360555091980a3f341124e322edf2c13e668465f72eb9c71bb51"
+        }
+      ]
+    },
+    {
+      "id": "claim_45d86ea42b395a484ddd99f86670645b",
+      "statement": "Desktop and mobile clients share device identity, scope and lifetime checks through common test vectors.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/binding.test.ts",
+          "version": "repo-file-v1:sha256:462166e7606bcb9943ab1cfbd6bccfa32be4fc7a19bdde5697b73d2b2010485e"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/McpDeviceBindingTest.kt",
+          "version": "repo-file-v1:sha256:e8d82db4617d831d5e5b9822b82a6ac91e6e793a8f6f77cfddd795364fa55b7a"
+        },
+        {
+          "resource": "repo://apps/ios/tests/McpDeviceBindingTests.swift",
+          "version": "repo-file-v1:sha256:01ec1f98c9810b8e50b522abb8c3fc3ca2c701d76f461b0f93612d057c428169"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf20171d462e9956a16c1fbb74b817bd",
+      "statement": "Desktop tests cover one confirmed proof of possession scoped to a local key and session, without activating production access.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.test.ts",
+          "version": "repo-file-v1:sha256:adc1faf914d97b63646d296ad7771d2b0a723b5448bc71dad1278b46a981d5b7"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/possession.ts",
+          "version": "repo-file-v1:sha256:9c6d63c730d5b7afb4d8d1ba5dfde6a253e30b78ccf2b33c7bd1a78dd2ab698d"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dc24be7f5ad2a31e4723bd1d96c85be",
+      "statement": "The app-only MCP proof is scoped to the approved request and session. It is cancelled on replica changes, locking, sign-out or expiration.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.ts",
+          "version": "repo-file-v1:sha256:b9a883de094df39233d5675c018c9472ef656e3c09f14169433bd12ea42ba4ca"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts",
+          "version": "repo-file-v1:sha256:43de2c7ecde0e8d0286aea0f03f81cb2c4fbdf5efa35f7c7fed398091026e740"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts",
+          "version": "repo-file-v1:sha256:789176349db1e73d647562f740db39ba23c7ef0e08aba75189c37c06def82e31"
         }
       ]
     }
