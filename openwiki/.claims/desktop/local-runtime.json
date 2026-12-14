@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e63f79f162a1acecbfa41a69673817ef498addf0537b3252a5f7bb52742a5c8d",
+  "pageVersion": "sha256:18bf2dc95d0a46792ec49395de88afd8e2b8dacd9709f1acc9e1ff99a64b0848",
   "claims": [
     {
       "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/prepare.mjs#L2-L13",
-          "version": "repo-lines-v1:sha256:05bbddcf0c59adff9850af80151a9e166b60a45e1e9fa5844464532e1295d2de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzRiZGVjZTgwOTI4NmM0YTg1MDZkZDI1MDA0ZDNkYzUxZmJiODYwNzllZjkzMWU1MDg2YzhjOWI0MzgwNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGUwMmNmZmQyZjhjNmZlMjllY2FkMWIyMzc3MGFmMDE0ZWMzMjU1OTVhZTU0NTczYmU2YmJmYzM3MzZlYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmJhMzA0YzI1ZTY3MTg1NjMxZTQxY2ZjMzIwNWYxOTdhZWE5ODhhMDA4MDM2ZjU1MjBiMjkwMTI3ZDMwNTYifQ"
+          "version": "repo-lines-v1:sha256:5b853297e31f4c4a53a045379636b40cb9c9628c22146dd544b5e972d26f5f1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzRiZGVjZTgwOTI4NmM0YTg1MDZkZDI1MDA0ZDNkYzUxZmJiODYwNzllZjkzMWU1MDg2YzhjOWI0MzgwNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGUwMmNmZmQyZjhjNmZlMjllY2FkMWIyMzc3MGFmMDE0ZWMzMjU1OTVhZTU0NTczYmU2YmJmYzM3MzZlYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmJhMzA0YzI1ZTY3MTg1NjMxZTQxY2ZjMzIwNWYxOTdhZWE5ODhhMDA4MDM2ZjU1MjBiMjkwMTI3ZDMwNTYifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs",
-          "version": "repo-file-v1:sha256:46a3cf1523e1ff95f118d9917f55687ad1ccb4bd075597d07736b1eacc8e2923"
+          "version": "repo-file-v1:sha256:89feba17d9677f9f7f4898f063896b9c0ddbce6ce611a1a1b9b5fb9e53012616"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts",
-          "version": "repo-file-v1:sha256:f1389819714842543e0b95a7e51e01e76ab9532f7826289aebf328f602f984f9"
+          "version": "repo-file-v1:sha256:ddf901d7b3554db0d9d505544fb2c9e674c6b272e5d47f349ad5ee9556eea07c"
         }
       ]
     },
@@ -78,7 +78,29 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/local-runtime/skills-sync.mjs#L2-L13",
-          "version": "repo-lines-v1:sha256:d2549550e8240a06271c17216d22360d2dbb8ad63db5925dea808f38bd13df18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDJhMDg4NjdmM2JkMTc5YzJiYjUxNzlmNDQwYjJiMTg2OTY3Y2RkNTVmY2ZjYjMyMWE2NGQ2NWM2OTQ0MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYzM0ZDFhNGI2YmU3M2QzODkwN2Y0ODIxMDRiMDE5YzMxY2M4OTE4ZWRhM2ZhNTRiMzQ1NmFlMTJjY2VjZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzljZDJhMzAwYTNjNTdjOTBmZDczYzU3ODlmZjc3ZDcyYTgwMmY1MjliNDZkZmEzOTM1NDJlYTAyMzBkZTEifQ"
+          "version": "repo-lines-v1:sha256:d2549550e8240a06271c17216d22360d2dbb8ad63db5925dea808f38bd13df18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDJhMDg4NjdmM2JkMTc5YzJiYjUxNzlmNDQwYjJiMTg2OTY3Y2RkNTVmY2ZjYjMyMWE2NGQ2NWM2OTQ0MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYzM0ZDFhNGI2YmU3M2QzODkwN2Y0ODIxMDRiMDE5YzMxY2M4OTE4ZWRhM2ZhNTRiMzQ1NmFlMTJjY2VjZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhZGIzNzVhOWY0MTFjZGQxYThmZmUyMTllYTc2YmQ4ZGVkOTk1Y2I2MTliNTc2YjkxMTcyOWZhZTgwMjQzNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzljZDJhMzAwYTNjNTdjOTBmZDczYzU3ODlmZjc3ZDcyYTgwMmY1MjliNDZkZmEzOTM1NDJlYTAyMzBkZTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fed4fdec2567b18b3a10ee1ee0dc066",
+      "statement": "The embedded module is verified independently of external CLIs. Desktop and server support must both be enabled; supported targets are macOS, Windows and Linux on x64 and ARM64.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts",
+          "version": "repo-file-v1:sha256:eb0503cc45d66789e92147feb796f3d56ae1b006d0e99ec34ad5e11b8aa51781"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts",
+          "version": "repo-file-v1:sha256:58570a9ab0c2ad715c2ec7ee0b1021f8642839d69d2caba7a1c6c5c0e8969df5"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/engine-choice.test.ts",
+          "version": "repo-file-v1:sha256:4ab8aebe64702cd077771914f6db48e123488bc61e0b27a6593303145df70305"
         }
       ]
     }

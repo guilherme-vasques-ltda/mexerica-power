@@ -17,6 +17,10 @@ sources:
     resource: repo://apps/desktop/electron/main/app-paths.ts
   - id: openwiki-source-e02271d06aac3393d411adf4
     resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-5489c5dd5582aaa9fda83c3b
+    resource: repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts
+  - id: openwiki-source-8ac59ced2fc93e1661bde732
+    resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
@@ -167,6 +171,15 @@ back on the same profile, the older app can restore the text and confirmed
 attachments, but it cannot see or read the unconfirmed attachments. If it
 rewrites the draft store, those references can be lost. This does not delete
 the original files.
+
+## Image analysis
+
+Desktop lists compatible local connections without contacting a provider.
+A direct saved card can work without an external CLI profile. After consent,
+the main process checks the selected connection, image type and size before
+sending the image and question to the selected endpoint. A changed card,
+account switch or cancellation invalidates the pending result. A failed
+request does not fall back to another connection.
 
 ## Typed Vault entries
 

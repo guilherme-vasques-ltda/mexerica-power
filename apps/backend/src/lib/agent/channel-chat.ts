@@ -51,14 +51,7 @@ export async function postChannelMessage(
 ): Promise<boolean> {
   const teamId = channel.teamId
 
-  if (!teamId) return false
-  if (
-    await agentMessages().findOne(
-      { sessionId: channel.sessionId, userId: channel.userId, messageId: post.id },
-      { projection: { _id: 1 } },
-    )
-  )
-    return false
+  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
   await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,
@@ -86,6 +79,12 @@ export async function postChannelMessage(
     await wakeChannelAgents({ ...channel, teamId }, undefined, post)
 
   return true
+}
+
+export async function hasChannelPost(sessionId: string, userId: string, messageId: string) {
+  return Boolean(
+    await agentMessages().findOne({ sessionId, userId, messageId }, { projection: { _id: 1 } }),
+  )
 }
 
 /**

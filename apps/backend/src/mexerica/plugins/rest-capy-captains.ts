@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 
 import { z } from 'zod'
 
+import { Rejected } from './adapter'
 import { block, line } from './redact'
 import { id, parse, validate } from './rest-shared'
 
@@ -16,21 +17,29 @@ const OWN = 60_000
 const owned = z.string().max(2000)
 
 export const chatCursor = z.string().regex(/^[0-9A-Za-z_-]{13,26}$/u)
+/**
+ * Past every event id the service hands out: paging back from it opens a conversation at its end.
+ * The service pages from the oldest without a cursor; a conversation of hundreds of pages would
+ * otherwise never reach its newest messages.
+ */
+export const CAPY_END = '7ZZZZZZZZZZZZZZZZZZZZZZZZZ'
+const EVENT = /^[0-9A-HJKMNP-TV-Z]{26}$/u
+
+/** Where to read newer messages from: the service's cursor, else the last event seen. */
+export const nextCursor = (page: { cursor: string | null; items: { id: string }[] }) =>
+  page.cursor ?? page.items.findLast((item) => EVENT.test(item.id))?.id ?? null
 const captain = z.object({
   id,
   projectId: id.nullable(),
   name: owned,
   status: z.enum(['working', 'waiting', 'idle', 'failed', 'archived']),
   archived: z.boolean(),
-  needsYou: z.boolean().optional(),
+  // The service sends null for what is not set; any optional field takes null as absent.
+  needsYou: z.boolean().nullish(),
   avatar: z
-    .object({ kind: z.string().max(20), value: z.string().max(200) })
-    .partial()
-    .optional(),
-  ask: z
-    .object({ kind: z.string().max(40), text: owned.nullable() })
-    .partial()
-    .optional(),
+    .object({ kind: z.string().max(20).nullish(), value: z.string().max(200).nullish() })
+    .nullish(),
+  ask: z.object({ kind: z.string().max(40).nullish(), text: owned.nullish() }).nullish(),
 })
 const transcript = z.object({
   items: z
@@ -38,21 +47,21 @@ const transcript = z.object({
       z.object({
         id: z.string().max(64),
         source: z.enum(['user', 'assistant', 'tool']),
-        text: z.string().max(200_000),
-        authorName: owned.optional(),
-        createdAt: z.string().max(64).optional(),
+        text: z.string().max(200_000).nullish(),
+        authorName: owned.nullish(),
+        createdAt: z.string().max(64).nullish(),
       }),
     )
     .max(200),
   cursor: chatCursor.nullable(),
-  beforeCursor: chatCursor.nullable().optional(),
+  beforeCursor: chatCursor.nullish(),
 })
-const receipt = z.object({ id: z.string().max(64), deduped: z.boolean().optional() })
+const receipt = z.object({ id: z.string().max(64), deduped: z.boolean().nullish() })
 
 type Raw = z.infer<typeof captain>
 type Transcript = z.infer<typeof transcript>
 
-const date = (value?: string) => (value && !Number.isNaN(Date.parse(value)) ? value : null)
+const date = (value?: string | null) => (value && !Number.isNaN(Date.parse(value)) ? value : null)
 const face = (raw: Raw) =>
   raw.avatar?.kind === 'emoji' && raw.avatar.value && raw.avatar.value.length <= 16
     ? raw.avatar.value
@@ -76,7 +85,7 @@ function shown(raw: Raw, token: string): Captain {
 function messages(page: Transcript, token: string): ChatMessage[] {
   return page.items.flatMap((item): ChatMessage[] => {
     if (item.source === 'tool') return []
-    const text = block(item.text, token, 8000)
+    const text = block(item.text ?? '', token, 8000)
 
     if (!text) return []
 
@@ -164,7 +173,24 @@ export function capyCaptains(
       if (at.after) {
         const newer = await page(token, captainId, `&after=${at.after}`, spend)
 
-        return { messages: messages(newer, token), older: null, newer: newer.cursor ?? at.after }
+        return {
+          messages: messages(newer, token),
+          older: null,
+          newer: nextCursor(newer) ?? at.after,
+        }
+      }
+      // Opened at its end: one page back from past the newest event, older ones on demand.
+      try {
+        const end = await page(token, captainId, `&before=${CAPY_END}`, spend)
+
+        return {
+          messages: messages(end, token),
+          older: end.beforeCursor ?? null,
+          newer: nextCursor(end),
+        }
+      } catch (error) {
+        // A service that refuses that cursor still opens the conversation, walking from the start.
+        if (!(error instanceof Rejected) || error.status !== 400) throw error
       }
       let current = await page(token, captainId, '', spend)
       let last = current
