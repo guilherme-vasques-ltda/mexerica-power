@@ -13,12 +13,22 @@ sources:
     resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-75d2da90233d5027002ec89e
     resource: repo://apps/backend/bunfig.toml
+  - id: openwiki-source-c17568425f77cb1ecee29ff2
+    resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
+  - id: openwiki-source-6741a7ecee321c57d5da471f
+    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-b215886f407eca9a35f4591a
+    resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-b20c951a81d630a7bb71e01e
     resource: repo://apps/backend/src/test-preload.ts
   - id: openwiki-source-57688eb46b04792ca7423b5e
     resource: repo://apps/desktop/electron/main/app-paths.test.ts
   - id: openwiki-source-4b70f331f2e90d5ca23cc156
     resource: repo://apps/desktop/electron/main/app-paths.ts
+  - id: openwiki-source-b6f8c3a2eaea9bbe5cd881c7
+    resource: repo://apps/desktop/local-runtime/engine-package.test.mjs
+  - id: openwiki-source-d46b6d67704d2579454c23ae
+    resource: repo://apps/desktop/local-runtime/engine-upgrade.test.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
@@ -75,6 +85,14 @@ packaging changes. **Guard tests** keep conventions from regressing, for example
 file in its own `bun test` process (`scripts/test-ui.mjs`), discovered by name.
 `pnpm test:ui` runs all matching files, lists failures together and exits
 unsuccessfully if any file failed.
+
+### Embedded engine checks
+
+The Desktop `local-runtime/engine-package.test.mjs` suite checks packaged
+resources and integrity across targets. `engine-upgrade.test.mjs` checks
+candidate ordering. Backend tests in `src/mexerica/engine/` cover disabled
+servers, older clients, per-Bot switching, pending work and explicit recovery.
+These fixtures do not substitute for testing an installed application.
 
 ## Mobile
 

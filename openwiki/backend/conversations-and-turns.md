@@ -29,6 +29,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
   - id: openwiki-source-2eb74e91e36b4702dffa48d5
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
+  - id: openwiki-source-0460a12d6648c9fa6c007c71
+    resource: repo://apps/backend/src/mexerica/engine/actions.test.ts
+  - id: openwiki-source-b5ae8fc74188165b1f27cbf2
+    resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
+  - id: openwiki-source-ed461e33d0b94c698306362b
+    resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
@@ -168,6 +174,16 @@ idle longer than `config.agent.autoArchiveIdleDays`, counting from both
 nobody ever wrote to it, in which case an empty "New Bot" is filed away like a
 Task. Archived conversations stay intact and readable; lists hide them only when
 asked.
+
+## Embedded Bot turns
+
+An existing Bot keeps its [selected engine](bots.md#choosing-an-engine).
+The backend checks the live Bot, owner, membership and turn before allowing
+an embedded action. Chat actions and managed execution have separate grants;
+an ordinary conversation credential is not an engine grant. A restored
+session without a current grant receives conversation identifiers only.
+Group chats cannot request private decisions, and a preference card does
+not apply settings without the person's choice.
 
 ## Auto Mode
 

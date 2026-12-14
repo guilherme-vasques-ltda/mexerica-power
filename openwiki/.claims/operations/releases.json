@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:691ad9f96ad0c35b800135f43fb8128ee3c7bcc15fdae51de32d1d27fc1a8f4a",
+  "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -58,7 +58,7 @@
       "evidence": [
         {
           "resource": "repo://docs/releases.md#L125-L145",
-          "version": "repo-lines-v1:sha256:074083affcec1df2eab440dc1c2cceb80fbb9570b2a78e5d1a5c5eaf00e46bdd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOGQ2ZmI1NDBhYTM2MTM5YTQ2ZDYzMWM4MTE0MjNlMmQyZjBlMjgyYTMzMzY2NTM2YzYxODMyYjljYmEwMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjU1OGM4ODU1OTc5YjBiODdhNmQyOWY4YzEwZmI4ZDQxOTZhYjU2MmQ3M2UxNjk2OWQzNjM2Mzk0OWQ4OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOThhM2U4NTEwNjhjOWNmMDYwNGExMzUzYzgxZDkxM2M0MmU3ZTQ1YTVlODY2NjgxZjIxYzlkMDcxOWY2MmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGExOTUwNzdmZDg5NGQ3YjEzMGJmOWVkYWUzNmQwZTRjZDJhMTA3OGFlYzJlNTE4NjA3NDIxZTQwNmQ1M2MifQ"
+          "version": "repo-lines-v1:sha256:074083affcec1df2eab440dc1c2cceb80fbb9570b2a78e5d1a5c5eaf00e46bdd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOGQ2ZmI1NDBhYTM2MTM5YTQ2ZDYzMWM4MTE0MjNlMmQyZjBlMjgyYTMzMzY2NTM2YzYxODMyYjljYmEwMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjU1OGM4ODU1OTc5YjBiODdhNmQyOWY4YzEwZmI4ZDQxOTZhYjU2MmQ3M2UxNjk2OWQzNjM2Mzk0OWQ4OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliMzM0OTYyMjc4YzQ1NTgyYTlhMWM0YzQ1NjUzMjMyYjJkZDJjYjhiN2E4Y2U1YjY2ZmE5ZTM3ZTVlODI0MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGExOTUwNzdmZDg5NGQ3YjEzMGJmOWVkYWUzNmQwZTRjZDJhMTA3OGFlYzJlNTE4NjA3NDIxZTQwNmQ1M2MifQ"
         }
       ]
     },
@@ -78,7 +78,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:90999d1b34389e03eb2e310fc3c7196a8cefe7a3e59276e17e85881380c13657"
+          "version": "repo-file-v1:sha256:060c8078a22243a3525445ac6caae8f919d0b71707de427ac46add85492e538b"
         },
         {
           "resource": "repo://apps/backend/package.json",
@@ -90,7 +90,21 @@
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",
-          "version": "repo-file-v1:sha256:bafc2754d24286d5904bea0970caf7ced7624c6df394f78c5b59f61913c83878"
+          "version": "repo-file-v1:sha256:c4f50a4a7675eba96db2dba21930b3aceecaadbcf0133378ac4ebae7766e8bcd"
+        }
+      ]
+    },
+    {
+      "id": "claim_912bbdcde8ee5d4cbe437b5db68ff2b7",
+      "statement": "The embedded engine ships with the app and requires a separate upgrade comparison and package verification.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-upgrades.md",
+          "version": "repo-file-v1:sha256:bcb37f8b7e357df35087471363fe0e573a6810b60daf7b336094dd89b5c3d66e"
+        },
+        {
+          "resource": "repo://apps/desktop/local-runtime/engine-package.test.mjs",
+          "version": "repo-file-v1:sha256:1c85c44556277f9a17d07f387d9432940af9a4d5b5b207e472359bac7d513706"
         }
       ]
     }
