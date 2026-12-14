@@ -31,7 +31,7 @@ data class StoredEntry(val id: String, val revision: Int, val summary: String, v
 @Serializable
 data class EntryCapabilities(val version: Int? = null, val documents: Boolean = false)
 
-@Serializable private data class Capabilities(val vaultEntries: EntryCapabilities? = null)
+@Serializable private data class Capabilities(val vaultEntries: EntryCapabilities? = null, val vaultApproval: Int? = null)
 @Serializable private data class Listed(val entries: List<ListedEntry>)
 @Serializable private data class One(val entry: StoredEntry)
 
@@ -44,6 +44,10 @@ open class EntryApi internal constructor(private val token: String, private val 
     /** Null on a server without typed entries (an old one answers 404). */
     open suspend fun capabilities(): EntryCapabilities? =
         runCatching { call<Capabilities>("GET", "capabilities").vaultEntries }.getOrNull()
+
+    /** The server's `vaultApproval` (MEP-539); null on a server that does not announce it. */
+    open suspend fun approvalVersion(): Int? =
+        runCatching { call<Capabilities>("GET", "capabilities").vaultApproval }.getOrNull()
 
     open suspend fun list() = call<Listed>("GET", "entries").entries
 
