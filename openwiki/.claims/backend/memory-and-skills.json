@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3f83c4b7d3cbdbeab380ac6bac7964c1cd06589fe9ea56a512b695f8f4979faa",
+  "pageVersion": "sha256:1417ad90322d54932f7e7284fe8716c5ec6ace7d7ee19ac30e58fb7f47a6e04f",
   "claims": [
     {
       "id": "claim_a921c688a730475ba1dcc26a8127348f",
@@ -230,11 +230,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.ts",
-          "version": "repo-file-v1:sha256:80e7bfcd366357da89b8d535a005128d9c0d7d1e6bcc0017ccb27436c5415bf5"
+          "version": "repo-file-v1:sha256:f2983f238ef6498777eb02aa6b9c90f7cf3b4de8319824a7ca9e1a59d4ace5ed"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
-          "version": "repo-file-v1:sha256:d4dfdb4c61d206a3e9792fd18344c536abae79f4325c2d677ab00128120a0033"
+          "version": "repo-file-v1:sha256:6d6bf250488656cff6d62c8c352336ea37657410ce19d6b80f7e7e2194012625"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx",
@@ -271,6 +271,38 @@
         {
           "resource": "repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts#L164-L178",
           "version": "repo-lines-v1:sha256:0c0b4fb301b2b5a6f662817766cd928ff94cba6b4ccf78e0db28d25a852ea9ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzNTYyYWVhYjYzN2VjZWIxMmVmNmM0YjU0MTA4OGVhODg3NDdmZDFhMDQyMDM0MTg1MDg2ZjhkMjRjZWM0MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzOWU1N2Y5MDE4YTNjYmY5YjgzOTZkN2RjMzcyMzA0NDUzNTE5NWQ3MDM2ZDQ4ZDc4NGU1MjZiM2EyYzI0NTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkN2ViZmM3MjBmNmIzMjgxZDUyNjZhNjUwMmY4OTQwOGEyY2RlMmVhYmI3MGJmZmExNGFkNWMwYzcwMmNkYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4ZWMyNzg4ZjAzOTM1ZDA5YjYzMGM2ZGY4N2RlZTAwYTI0MzdiODAxYTczZWZlZTEyZTlhYTdlNzJhMGI0ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_608e509ab92acea8a2730832113fbd4b",
+      "statement": "Projects remembers the chosen view. Cards can move between groups but not between status columns. New Tab requires the server capability.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects-area/views.test.tsx",
+          "version": "repo-file-v1:sha256:65dc6b3899de9d8a66d612046a6db9bb71d415b2f55e5356b6c14ecad41b3b23"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx",
+          "version": "repo-file-v1:sha256:1e643b9a7501a98be6cb09d9e0702ca31d220006dbb2af177820f2de33e3ae39"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a85dc4b7b2816c5e9a226cbbfa384b7",
+      "statement": "Only eligible placements are returned. Losing project or team access clears a personal layout, and Capy threads are checked against their project.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area-refs.ts",
+          "version": "repo-file-v1:sha256:fd9bf4c875fe0595b15586a15ab916b50ac949b66e38973f2222a72041a556c2"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/projects/area.mongo.test.ts",
+          "version": "repo-file-v1:sha256:6d6bf250488656cff6d62c8c352336ea37657410ce19d6b80f7e7e2194012625"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
+          "version": "repo-file-v1:sha256:51214c7aa8c736024be6f7b8c75bc9990750c4bc7b54ef9efa0e9b475492ced8"
         }
       ]
     }
