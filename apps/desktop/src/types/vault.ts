@@ -3,6 +3,7 @@ export type VaultDevice = {
   id: string
   name: string
   state: 'pending' | 'enrolled'
+  computer?: boolean
   /** Compared on both screens before a device is approved. */
   fingerprint: string
 }
