@@ -66,14 +66,23 @@ class VaultRestartTest {
         assertEquals("This account does not sign in this way.", NuphosApi.Failure.Http(400, "x", "vault_restart_method").message)
     }
 
+    /** [events] is what happened to the Vault key and trust; [log] adds the held key, all in order. */
     private class Keys : RestartKeys {
         val events = mutableListOf<String>()
+        val log = mutableListOf<String>()
         var failKeep = 0
-        override fun forgetOld() { events += "forget" }
+        var holding: Pair<String, ByteArray>? = null
+        var unlocks = true
+        override fun forgetOld() { events += "forget"; log += "forget" }
         override fun keep(deviceId: String, publicKey: String, privateKey: ByteArray) {
             if (failKeep-- > 0) throw IllegalStateException("locked")
-            events += "keep $deviceId $publicKey ${privateKey.size == 32 && privateKey.any { it != 0.toByte() }}"
+            val kept = "keep $deviceId $publicKey ${privateKey.size == 32 && privateKey.any { it != 0.toByte() }}"
+            events += kept; log += kept
         }
+        override fun hold(publicKey: String, privateKey: ByteArray) { holding = publicKey to privateKey.copyOf(); log += "hold $publicKey" }
+        override fun held() = holding?.first
+        override suspend fun heldKey() = holding?.second?.copyOf()?.takeIf { unlocks }
+        override fun dropHeld() { holding = null; log += "drop" }
     }
 
     /** A stand-in server: each answer is taken in order; every call is written down. */
@@ -84,6 +93,8 @@ class VaultRestartTest {
         var restartError: Exception? = null,
         var challengeError: Exception? = null,
         var notice: String = "notice",
+        var devices: List<VaultDevice> = emptyList(),
+        var onRestart: () -> Unit = {},
     ) : VaultRestartRoutes {
         val calls = mutableListOf<String>()
         val keys = mutableListOf<String>()
@@ -101,10 +112,12 @@ class VaultRestartTest {
         override suspend fun restart(receipt: String, name: String, publicKey: String, endOtherSessions: Boolean): Restarted {
             calls += "restart $name $endOtherSessions"
             keys += publicKey
+            onRestart()
             restartError?.let { throw it }
             return Http.json.decodeFromString(example("restart"))
         }
         override suspend fun notice(): RestartNotice { calls += "notice"; return Http.json.decodeFromString(example(notice)) }
+        override suspend fun devices(): List<VaultDevice> { calls += "devices"; return devices }
     }
 
     private fun flow(server: Server, keys: Keys = Keys()) = VaultRestartFlow(server, keys, "Pixel (Android)")
@@ -124,7 +137,8 @@ class VaultRestartTest {
         flow.finish()
         assertEquals(Stage.Done(generation = 1, sessionsEnded = 2), flow.stage)
         assertEquals(listOf("challenge password", "answer password=fictional-password", "restart Pixel (Android) true"), server.calls)
-        assertEquals(listOf("forget", "keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys.single()} true"), keys.events)
+        assertEquals(listOf("keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys.single()} true", "forget"), keys.events)
+        assertNull(keys.holding)
         assertEquals(32, VaultCrypto.fromB64(server.keys.single()).size)
     }
 
@@ -274,6 +288,7 @@ class VaultRestartTest {
         flow.accept(); flow.choose("password"); flow.answer(password = "p")
         assertThrows(NuphosApi.Failure.Http::class.java) { runBlocking { flow.finish() } }
         assertEquals(emptyList<String>(), keys.events)
+        assertNull(keys.holding)
         assertTrue(flow.stage is Stage.Ready)
 
         server.restartError = NuphosApi.Failure.Http(403, null, "vault_restart_proof_invalid")
@@ -285,11 +300,13 @@ class VaultRestartTest {
         keys.failKeep = 1
         flow.choose("password"); flow.answer(password = "p")
         assertThrows(IllegalStateException::class.java) { runBlocking { flow.finish() } }
-        assertEquals(listOf("forget"), keys.events)
+        assertEquals(emptyList<String>(), keys.events)
+        assertEquals(server.keys.last(), keys.held())
         assertTrue(flow.stage is Stage.Keeping)
         flow.keep()
         assertEquals(Stage.Done(1, 2), flow.stage)
-        assertEquals(listOf("forget", "keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys.last()} true"), keys.events)
+        assertEquals(listOf("keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys.last()} true", "forget"), keys.events)
+        assertNull(keys.holding)
     }
 
     /** The server's refusal while an item opens only on a Box (MEP-733), as the contract shows it. */
@@ -326,6 +343,7 @@ class VaultRestartTest {
         assertEquals(boxReaderText, error.message)
         assertEquals(ready, flow.stage)
         assertEquals(emptyList<String>(), keys.events)
+        assertEquals(listOf("hold ${server.keys.single()}", "drop"), keys.log)
         assertEquals(listOf("challenge password", "answer password=p", "restart Pixel (Android) true"), server.calls)
         val seen = mutableListOf<String>()
         val refused = examples.getValue("refusedBoxReader").jsonObject
@@ -334,6 +352,105 @@ class VaultRestartTest {
         } }
         assertEquals("vault_restart_box_reader", viaHttp.errorCode)
         assertEquals(boxReaderText, viaHttp.message)
+    }
+
+    private suspend fun ready(server: Server, keys: Keys) = flow(server, keys).apply { accept(); choose("password"); answer(password = "p") }
+
+    @Test fun `the new key is held before it is sent, and the Vault key is untouched until the 201`() = runTest {
+        val keys = Keys()
+        val server = Server()
+        server.onRestart = {
+            assertEquals(server.keys.single(), keys.held())
+            assertEquals(emptyList<String>(), keys.events)
+        }
+        val flow = ready(server, keys)
+        flow.finish()
+        val sent = server.keys.single()
+        assertEquals(listOf("hold $sent", "keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 $sent true", "drop", "forget"), keys.log)
+        assertNull(keys.held())
+    }
+
+    @Test fun `a refusal from the server drops the held key and keeps the Vault key`() = runTest {
+        listOf(NuphosApi.Failure.Http(400, null, "vault_restart_invalid"), NuphosApi.Failure.Http(429, null, "vault_restart_rate_limited"),
+            boxReader(), NuphosApi.Failure.Http(500, null), NuphosApi.Failure.Unauthorized).forEach { refusal ->
+            val keys = Keys()
+            val server = Server(restartError = refusal)
+            val flow = ready(server, keys)
+            assertThrows(refusal::class.java) { runBlocking { flow.finish() } }
+            assertEquals(emptyList<String>(), keys.events)
+            assertNull(keys.held())
+            assertEquals(listOf("hold ${server.keys.single()}", "drop"), keys.log)
+        }
+    }
+
+    @Test fun `no answer at all keeps the held key`() = runTest {
+        listOf(java.io.IOException("offline"), java.net.SocketTimeoutException("timeout"), NuphosApi.Failure.InvalidResponse).forEach { lost ->
+            val keys = Keys()
+            val server = Server(restartError = lost)
+            val flow = ready(server, keys)
+            assertThrows(lost::class.java) { runBlocking { flow.finish() } }
+            assertEquals(emptyList<String>(), keys.events)
+            assertEquals(server.keys.single(), keys.held())
+            assertEquals(listOf("hold ${server.keys.single()}"), keys.log)
+            assertTrue(flow.stage is Stage.Ready)
+        }
+    }
+
+    @Test fun `a new start replaces the held key`() = runTest {
+        val keys = Keys()
+        val server = Server(answers = mutableListOf("answerDone", "answerDone"), restartError = java.io.IOException("offline"))
+        val flow = ready(server, keys)
+        assertThrows(java.io.IOException::class.java) { runBlocking { flow.finish() } }
+        server.restartError = null
+        flow.finish()
+        assertNotEquals(server.keys[0], server.keys[1])
+        assertEquals(listOf("hold ${server.keys[0]}", "hold ${server.keys[1]}", "keep 8b3e4c1a-3d6f-4e50-9c91-4f7a0d3e2c33 ${server.keys[1]} true", "drop", "forget"), keys.log)
+    }
+
+    private fun held(keys: Keys): String = VaultCrypto.b64(VaultCrypto.generateDeviceKey().also { keys.hold(VaultCrypto.b64(it.publicKey), it.privateKey) }.publicKey)
+        .also { keys.log.clear() }
+
+    @Test fun `reconciling promotes only the device with the exact public key`() = runTest {
+        val keys = Keys()
+        val publicKey = held(keys)
+        val server = Server(devices = listOf(
+            VaultDevice("first", "Pixel (Android)", "b3RoZXI=", "enrolled"),
+            VaultDevice("waiting", "Pixel (Android)", publicKey, "pending"),
+            VaultDevice("mine", "Another name", publicKey, "enrolled"),
+        ))
+        assertTrue(VaultRestartFlow.reconcile(server, keys))
+        assertEquals(listOf("capabilities", "devices"), server.calls)
+        assertEquals(listOf("keep mine $publicKey true", "drop", "forget"), keys.log)
+        assertNull(keys.held())
+        assertFalse(flow(Server(), keys).reconcile())
+    }
+
+    @Test fun `reconciling without a match changes nothing`() = runTest {
+        val keys = Keys()
+        val publicKey = held(keys)
+        val unmatched = Server(devices = listOf(VaultDevice("same-name", "Pixel (Android)", "b3RoZXI=", "enrolled"),
+            VaultDevice("waiting", "Pixel (Android)", publicKey, "pending")))
+        assertFalse(VaultRestartFlow.reconcile(unmatched, keys))
+        val quiet = Server(announce = false, devices = listOf(VaultDevice("mine", "Pixel", publicKey, "enrolled")))
+        assertFalse(VaultRestartFlow.reconcile(quiet, keys))
+        assertEquals(listOf("capabilities"), quiet.calls)
+        keys.unlocks = false
+        assertFalse(VaultRestartFlow.reconcile(Server(devices = listOf(VaultDevice("mine", "Pixel", publicKey, "enrolled"))), keys))
+        val failing = object : VaultRestartRoutes by Server() { override suspend fun devices(): List<VaultDevice> = throw java.io.IOException("offline") }
+        assertThrows(java.io.IOException::class.java) { runBlocking { VaultRestartFlow.reconcile(failing, keys) } }
+        assertFalse(reconcileOnOpen(failing, keys))
+        assertEquals(publicKey, keys.held())
+        assertEquals(emptyList<String>(), keys.log)
+        val nothingHeld = Server(devices = listOf(VaultDevice("mine", "Pixel", publicKey, "enrolled")))
+        assertFalse(VaultRestartFlow.reconcile(nothingHeld, Keys()))
+        assertEquals(emptyList<String>(), nothingHeld.calls)
+    }
+
+    @Test fun `the devices route reads the server's list`() = runTest {
+        val seen = mutableListOf<String>()
+        val devices = api(mapOf("/vault/devices" to (200 to """{"devices":[{"id":"d1","name":"Pixel","publicKey":"k","state":"enrolled"}]}""")), seen).devices()
+        assertEquals(listOf(VaultDevice("d1", "Pixel", "k", "enrolled")), devices)
+        assertEquals(listOf("GET /vault/devices"), seen)
     }
 
     @Test fun `every language has the new texts`() {

@@ -5,18 +5,30 @@ import ai.nuphos.android.vault.VaultCrypto
 
 /** Where this phone keeps its Vault key, as starting the Vault again sees it. */
 interface RestartKeys {
-    /** Drops this phone's earlier Vault key and the devices it trusted. */
+    /** Drops the devices this phone trusted; [keep] already replaced the earlier key. */
     fun forgetOld()
 
-    /** Keeps [privateKey] for [deviceId] where this phone keeps its Vault key. */
+    /** Keeps [privateKey] for [deviceId] where this phone keeps its Vault key, in place of the earlier one. */
     fun keep(deviceId: String, publicKey: String, privateKey: ByteArray)
+
+    /** Holds the new key apart from the Vault key until the server confirms it; the Vault key stays as it is. */
+    fun hold(publicKey: String, privateKey: ByteArray)
+
+    /** The public half of the held key, or null when none is held. */
+    fun held(): String?
+
+    /** The held private key, after unlocking; null when the person did not unlock or it cannot be read. */
+    suspend fun heldKey(): ByteArray?
+
+    fun dropHeld()
 }
 
 /**
  * Starting the Vault again from this phone (MEP-731), as Desktop and the CLI do: the person accepts what it
  * means, proves who they are with a fresh challenge, and this phone makes a new X25519 key, sends only its
- * public half, and keeps the private half where the Vault key lives. The earlier key and trust are dropped
- * only after the server answered 201; a failure before that leaves this phone as it was.
+ * public half, and keeps the private half where the Vault key lives. The new key is held apart before it is
+ * sent; the earlier key and trust are replaced only after the server answered 201. A refusal drops the held
+ * key; an answer that never came keeps it, and [reconcile] finds it later in the server's devices.
  */
 class VaultRestartFlow(
     private val routes: VaultRestartRoutes,
@@ -74,19 +86,20 @@ class VaultRestartFlow(
         stage = proving.copy(emailSent = true)
     }
 
-    /** Makes the new key and sends its public half; this phone keeps it only once the server said 201. */
+    /** Makes the new key, holds it apart and sends its public half; it becomes the Vault key only once the server said 201. */
     suspend fun finish() {
         val ready = stage as? Stage.Ready ?: return
         val key = generate()
         val publicKey = VaultCrypto.b64(key.publicKey)
         val restarted = try {
+            keys.hold(publicKey, key.privateKey)
             routes.restart(ready.receipt, deviceName, publicKey, endOtherSessions)
         } catch (e: Exception) {
             key.privateKey.fill(0)
+            if (refused(e)) keys.dropHeld()
             if (e is NuphosApi.Failure.Http && e.errorCode in START_OVER) stage = Stage.Method
             throw e
         }
-        keys.forgetOld()
         stage = Stage.Keeping(restarted, publicKey, key.privateKey)
         keep()
     }
@@ -94,10 +107,14 @@ class VaultRestartFlow(
     /** Keeps the new key; called again if keeping it failed the first time. */
     fun keep() {
         val keeping = stage as? Stage.Keeping ?: return
-        keys.keep(keeping.restarted.device.id, keeping.publicKey, keeping.privateKey)
-        keeping.privateKey.fill(0)
+        promote(keeping.restarted.device.id, keeping.publicKey, keeping.privateKey)
         stage = Stage.Done(keeping.restarted.generation, keeping.restarted.sessionsEnded)
     }
+
+    /** A held key whose answer never came, found in the server's devices by its exact public key. */
+    suspend fun reconcile(): Boolean = reconcile(routes, keys)
+
+    private fun promote(deviceId: String, publicKey: String, privateKey: ByteArray) = promote(keys, deviceId, publicKey, privateKey)
 
     private fun Stage.Proving.settled(): Stage = if (steps.isEmpty()) Stage.Method else this
 
@@ -114,5 +131,28 @@ class VaultRestartFlow(
         const val MFA = "mfa"
         /** The challenge or its receipt is spent or expired: the person starts the proof again. */
         val START_OVER = setOf("vault_restart_challenge_invalid", "vault_restart_proof_invalid")
+
+        /** The server answered and refused: the key it was sent is not in the Vault. */
+        fun refused(e: Throwable) = e is NuphosApi.Failure.Http || e is NuphosApi.Failure.Unauthorized
+
+        private fun promote(keys: RestartKeys, deviceId: String, publicKey: String, privateKey: ByteArray) {
+            keys.keep(deviceId, publicKey, privateKey)
+            privateKey.fill(0)
+            keys.dropHeld()
+            keys.forgetOld()
+        }
+
+        /**
+         * With a held key and a server that announces starting again, the device enrolled with exactly that public key
+         * becomes this phone's; never by name or order. Without one, the held key stays until a new start replaces it.
+         */
+        suspend fun reconcile(routes: VaultRestartRoutes, keys: RestartKeys): Boolean {
+            val publicKey = keys.held() ?: return false
+            if (!routes.announced()) return false
+            val device = routes.devices().firstOrNull { it.enrolled && it.publicKey == publicKey } ?: return false
+            val privateKey = keys.heldKey() ?: return false
+            try { promote(keys, device.id, publicKey, privateKey) } finally { privateKey.fill(0) }
+            return true
+        }
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +47,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+/** [VaultRestartFlow.reconcile] when a page opens: a failure leaves the held key for the next time. */
+suspend fun reconcileOnOpen(routes: VaultRestartRoutes, keys: RestartKeys): Boolean =
+    try { VaultRestartFlow.reconcile(routes, keys) } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
 
 /** Whether the Vault page offers starting again: the server announces it and this phone is not in the Vault. */
 fun restartOffered(announced: Boolean, mine: VaultDevice?) = announced && mine?.enrolled != true
@@ -73,6 +78,11 @@ fun VaultRestartPage(flow: VaultRestartFlow, secure: Boolean, onClose: (done: Bo
     var busy by remember(flow) { mutableStateOf(false) }
     var error by remember(flow) { mutableStateOf<String?>(null) }
     var inBrowser by remember(flow) { mutableStateOf(false) }
+
+    LaunchedEffect(flow) {
+        val found = try { flow.reconcile() } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+        if (found) onClose(true)
+    }
 
     fun run(block: suspend () -> Unit) {
         busy = true; error = null
