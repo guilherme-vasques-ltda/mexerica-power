@@ -18,6 +18,8 @@ export type TrustRecord = {
   trusted?: string[]
   /** Per device left out, what it missed: `item:<name>` or `entry:<id>`. */
   waiting?: Record<string, string[]>
+  /** Per device, the fingerprints compared for it here, so a removal drops what was compared. */
+  bound?: Record<string, string[]>
 }
 
 export const printOf = (publicKey: string) => fingerprint(Buffer.from(publicKey, 'base64'))
@@ -80,11 +82,17 @@ export async function trustedPrints(): Promise<Set<string>> {
   return new Set(((await readYaml<TrustRecord>(await file())) ?? {}).trusted ?? [])
 }
 
-export const trustPrint = (print: string) =>
-  update((now) => ({
-    next: { ...now, trusted: [...new Set([...(now.trusted ?? []), print])] },
-    out: undefined,
-  }))
+export const trustPrint = (print: string, deviceId?: string) =>
+  update((now) => {
+    const bound = { ...now.bound }
+
+    if (deviceId) bound[deviceId] = [...new Set([...(bound[deviceId] ?? []), print])]
+
+    return {
+      next: { ...now, trusted: [...new Set([...(now.trusted ?? []), print])], bound },
+      out: undefined,
+    }
+  })
 
 /** What `deviceId` missed while it was not confirmed here, taken off the list. */
 export const takeWaiting = (deviceId: string) =>
@@ -156,8 +164,8 @@ export async function keysFor<D extends Listed & { state: string }>(
 }
 
 /**
- * Removing a device here takes back the trust in its key and what it was waiting for: listed
- * again later, it is not trusted until compared again. A device that is offline stays listed and
+ * Removing a device here takes back the trust in the keys compared for it and what it was waiting
+ * for, whatever key the list shows then: listed again later, it is not trusted until compared again. A device that is offline stays listed and
  * keeps its trust; only a removal made on this device drops it.
  */
 export async function untrust(deviceId: string, listed: Listed[]) {
@@ -165,8 +173,10 @@ export async function untrust(deviceId: string, listed: Listed[]) {
 
   await update((now) => {
     const { [deviceId]: _dropped, ...waiting } = now.waiting ?? {}
-    const trusted = (now.trusted ?? []).filter((p) => !device || p !== printOf(device.publicKey))
+    const { [deviceId]: compared = [], ...bound } = now.bound ?? {}
+    const gone = new Set([...compared, ...(device ? [printOf(device.publicKey)] : [])])
+    const trusted = (now.trusted ?? []).filter((p) => !gone.has(p))
 
-    return { next: { ...now, trusted, waiting }, out: undefined }
+    return { next: { ...now, trusted, waiting, bound }, out: undefined }
   })
 }

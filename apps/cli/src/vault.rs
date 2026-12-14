@@ -293,7 +293,7 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
         }
     }
     let approved = ctx.api.vault_approve_device(wanted).await?;
-    vault_trust::trust(&ctx.me_id, &print)?;
+    vault_trust::trust(&ctx.me_id, &print, wanted)?;
     if ctx.json {
         ctx.print_json(&approved);
     } else {
@@ -312,6 +312,7 @@ pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
     }
     if !ctx.json {
         println!("Removed {} from your vault.", clean(wanted));
+        println!("Remove it on your other devices too: each one stops trusting it only when it is removed there.");
     }
     Ok(())
 }

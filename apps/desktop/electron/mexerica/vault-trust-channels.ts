@@ -19,7 +19,7 @@ export async function confirmDevice(deviceId: string, confirmed: string, deps: P
 
   if (target?.state !== 'enrolled' || printOf(target.publicKey) !== confirmed)
     throw fail('That device’s key changed since you compared it. Nothing was confirmed.')
-  await trustPrint(confirmed)
+  await trustPrint(confirmed, deviceId)
   const missed = await takeWaiting(deviceId)
   const items = missed.some((ref) => ref.startsWith('item:')) ? await d.allItems() : []
   let handed = 0
