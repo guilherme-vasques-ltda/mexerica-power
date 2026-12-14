@@ -6,4 +6,12 @@
     <string name="vault_confirm_body">%1$s で保管庫を開き、同じコードが表示されているか確認してください:\n\n%2$s\n\n一致する場合のみ確認してください。以後、ここで保存したものはそちらでも開けます。</string>
     <string name="vault_confirm_match">一致しています</string>
     <string name="vault_remove_elsewhere">ほかのデバイスは保管庫を開いたときにこのデバイスを信頼しなくなります。紛失・盗難の場合は、そのセッションも終了してください。</string>
+    <string name="vault_removed_session_ended">%1$s は保管庫から外れ、そのセッションは終了しました。別の方法でサインインしていた場合は、「サインイン中のデバイス」でそのセッションを終了してください。</string>
+    <string name="vault_removed_session_kept">%1$s は保管庫から外れましたが、セッションは終了していません。紛失・盗難の場合は、「サインイン中のデバイス」でセッションを終了してください。</string>
+    <string name="vault_removed_this_device">このデバイスは保管庫から外れました。このアカウントにはサインインしたままです。</string>
+    <string name="vault_error_approver_required">保管庫にすでにある別のデバイスから操作してください</string>
+    <string name="vault_error_proof_failed">このデバイスを確認できませんでした。もう一度お試しください</string>
+    <string name="vault_error_proof_limit">試行回数が多すぎます。数分後にもう一度お試しください</string>
+    <string name="vault_error_last_enrolled">これは保管庫に残っている最後のデバイスのため、外せません</string>
+    <string name="vault_error_session_required">この操作を行うには、このデバイスでサインインしてください</string>
 </resources>

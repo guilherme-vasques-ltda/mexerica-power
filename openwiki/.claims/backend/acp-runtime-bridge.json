@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:aa23c6de1adc6922095c68070726d6f32f9e07efbb90cb789b7cb2c5d764e668",
+  "pageVersion": "sha256:6a2109895a4613e771bf164f962e4acf3c70daa4cd759a76508220f5c142af65",
   "claims": [
     {
       "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts",
-          "version": "repo-file-v1:sha256:16e36a8e19453b8fb7db541b92c9d9101118a5c529c33ea55108f997a8d56481"
+          "version": "repo-file-v1:sha256:7a63dfbce611e40554614821cf9a2559f8652ccd73709ec9a14251216ccbacff"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts",
@@ -169,6 +169,20 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-timers.ts",
           "version": "repo-file-v1:sha256:2a77d4a1f7950c103d4efc374aea6ab1262cdf1b1bf13af93becbdce59648268"
+        }
+      ]
+    },
+    {
+      "id": "claim_1111f7105bdac44b6009dec9de167e71",
+      "statement": "The watchdog stops counting a tool on cancellation, stop or terminal exit and restores normal stall handling when no tool or decision remains.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts",
+          "version": "repo-file-v1:sha256:7a63dfbce611e40554614821cf9a2559f8652ccd73709ec9a14251216ccbacff"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts",
+          "version": "repo-file-v1:sha256:88227b897fb1694323143f23a6ae6cf7078247097b2b6bf090afddfb5ee8fdf2"
         }
       ]
     }

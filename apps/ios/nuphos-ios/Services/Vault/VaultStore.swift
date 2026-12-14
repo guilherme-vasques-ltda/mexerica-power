@@ -99,20 +99,39 @@ final class VaultStore {
         guard VaultFormat.fingerprint(Data(base64Encoded: current?.publicKey ?? "") ?? Data()) == confirmed else {
             throw Failure(String(localized: "That device’s key changed since you compared it. Nothing was approved."))
         }
-        try await VaultAPI.approve(token: token, deviceId: device.id)
+        try await approver().approve(device.id)
         trust.trust(confirmed, deviceId: device.id)
         await load()
     }
 
     /// Items are not re-keyed: a removed device that kept a copy of a key can still open that copy.
-    func remove(_ device: VaultAPI.Device) async throws {
+    /// Mexerica: returns what the removal did to the device's session, nil on an older server (MEP-539).
+    @discardableResult
+    func remove(_ device: VaultAPI.Device) async throws -> String? {
         trust.untrust(device)
-        try await VaultAPI.removeDevice(token: token, deviceId: device.id)
+        let removal = try await approver().remove(device.id)
         if device.id == mine?.deviceId {
             VaultDeviceKey.delete(for: userId)
             mine = nil
         }
         await load()
+        return removal.text(name: device.name)
+    }
+
+    /// Mexerica: approving and removing prove this iPhone's key when the server asks (MEP-539).
+    private func approver() -> VaultApprover {
+        let token = token, userId = userId
+        let enrolled = canOpenItems ? mine?.deviceId : nil
+        return VaultApprover(
+            routes: VaultApprovalAPI(token: token), userId: userId,
+            approvalVersion: { await EntryAPI(token: token).approvalVersion() },
+            enrolledDevice: { enrolled },
+            privateKey: {
+                try await Task.detached {
+                    try VaultDeviceKey.load(for: userId, reason: String(localized: "Unlock your Vault to confirm this device."))
+                }.value
+            }
+        )
     }
 
     func delete(_ name: String) async throws {
