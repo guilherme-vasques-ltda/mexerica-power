@@ -1,6 +1,6 @@
 // The real ACP client with its default windows, on a simulated clock: hours go
 // by with no frame at all from a runtime whose connection is still open.
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { connect, update } from './scripted-runtime'
 
@@ -9,6 +9,52 @@ import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/openab-acp-cl
 
 const HOURS = 3 * 60 * 60_000
 
+// A hand-rolled clock: the module-registry guard keeps `jest` out of the suite.
+type Pending = { at: number; fn: () => void }
+const real = { setTimeout, clearTimeout, now: Date.now }
+let clock: { now: number; next: number; timers: Map<number, Pending> } | undefined
+
+function useSimulatedClock() {
+  const state = { now: real.now(), next: 1, timers: new Map<number, Pending>() }
+
+  clock = state
+  globalThis.setTimeout = ((fn: () => void, ms = 0) => {
+    const id = state.next++
+
+    state.timers.set(id, { at: state.now + ms, fn })
+
+    return id
+  }) as unknown as typeof setTimeout
+  globalThis.clearTimeout = ((id: unknown) => {
+    state.timers.delete(id as number)
+  }) as typeof clearTimeout
+  Date.now = () => state.now
+}
+
+function useRealClock() {
+  globalThis.setTimeout = real.setTimeout
+  globalThis.clearTimeout = real.clearTimeout
+  Date.now = real.now
+  clock = undefined
+}
+
+function tick(ms: number) {
+  const state = clock!
+  const until = state.now + ms
+
+  for (;;) {
+    const due = [...state.timers.entries()]
+      .filter(([, timer]) => timer.at <= until)
+      .sort(([, a], [, b]) => a.at - b.at)[0]
+
+    if (!due) break
+    state.timers.delete(due[0])
+    state.now = due[1].at
+    due[1].fn()
+  }
+  state.now = until
+}
+
 async function flush() {
   for (let i = 0; i < 10; i++) await Promise.resolve()
 }
@@ -16,7 +62,7 @@ async function flush() {
 async function advance(ms: number) {
   // In steps, so every re-armed deadline gets its turn.
   for (let left = ms; left > 0; left -= 30_000) {
-    jest.advanceTimersByTime(Math.min(30_000, left))
+    tick(Math.min(30_000, left))
     await flush()
   }
 }
@@ -26,7 +72,7 @@ const cancels = (socket: ScriptedSocket) =>
 
 async function start(sessionId: string, permission?: () => Promise<unknown>) {
   // Faked before the prompt, so its very first deadline runs on the simulated clock.
-  jest.useFakeTimers()
+  useSimulatedClock()
   const { client, socket } = await connect({})
   const updates: PreviewAgentUpdate[] = []
   const state = { settled: false, error: undefined as unknown }
@@ -53,9 +99,7 @@ async function start(sessionId: string, permission?: () => Promise<unknown>) {
 
 const quiet = (updates: PreviewAgentUpdate[]) => updates.filter((u) => u.kind === 'turn-quiet')
 
-afterEach(() => {
-  jest.useRealTimers()
-})
+afterEach(useRealClock)
 
 describe('turn watchdog on a simulated clock', () => {
   test('a decision pending for hours with no frame keeps the session, then resumes normally', async () => {
