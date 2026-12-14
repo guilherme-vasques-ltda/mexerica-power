@@ -128,6 +128,10 @@ export async function approveAppForComputerUse(
 // call through its dispatcher, so the permission bridge decides those. Any other runtime
 // runs a call as soon as its agent makes it.
 const RUNTIMES_THAT_ASK = new Set<OpenAbProvider>(['claude-code', 'codex', 'antigravity'])
+const APPROVAL_TITLES: Partial<Record<string, string>> = {
+  local_cua: 'Screen control',
+  local_browser: 'Browser control',
+}
 
 /** Why this call may not run, or undefined once it may: the bridge's rules, decided here. */
 async function refusal(
@@ -137,12 +141,8 @@ async function refusal(
   deps: AppApprovalDeps,
 ): Promise<string | undefined> {
   if (await fullAccess(ctx, deps)) return undefined
-  const title =
-    name === 'local_cua'
-      ? 'Screen control'
-      : name === 'local_browser'
-        ? 'Browser control'
-        : 'This action'
+  const title = APPROVAL_TITLES[name] ?? 'This action'
+
   // Nobody is there to answer an automatic turn's card, except in the owner's own Bot chat.
   if (ctx.turnOrigin === 'trigger' && !(await deps.ownerBotChat(ctx)))
     return unattendedDeniedText(title)

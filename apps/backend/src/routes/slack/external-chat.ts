@@ -80,7 +80,7 @@ async function postFromSlack(
   const id = slackPostId(slackChannelId, ts)
 
   // A redelivered message is on the record already: its files are not fetched again.
-  if (await hasChannelPost(chat, id)) return false
+  if (await hasChannelPost(chat.sessionId, chat.userId, id)) return false
   const metadata = await resolveSlackSender({
     botToken: bot.botToken,
     slackWorkspaceId,
