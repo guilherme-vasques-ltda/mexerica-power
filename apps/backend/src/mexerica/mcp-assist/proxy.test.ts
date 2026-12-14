@@ -2,8 +2,9 @@ import { randomBytes, randomUUID } from 'node:crypto'
 
 import { expect, mock, test } from 'bun:test'
 
+import { grantSchema } from './contract'
 import { assistedCall, toolFingerprint } from './proxy'
-import { reviewedProfiles } from './read-profile'
+import { resolveRead, reviewedProfiles } from './read-profile'
 import { pageProfile } from './read.fixture'
 
 import type { Challenge, Grant, Use } from './proxy'
@@ -82,6 +83,18 @@ function fixture() {
     run: (args = use) => assistedCall(args, grant, JSON.stringify(call), deps),
   }
 }
+
+test('read scopes are equal as sets, never by repeating one to fill a missing scope', () => {
+  const policy = { ...pageProfile(grant.fingerprint), scopes: ['catalog:read', 'blog:read'] }
+  const repeated = { ...grant, scopes: ['catalog:read', 'catalog:read'] }
+
+  expect(grantSchema.safeParse(repeated).success).toBe(false)
+  expect(resolveRead(repeated, 'list', [policy])).toBeUndefined()
+  expect(resolveRead(repeated, 'list', [{ ...policy, scopes: repeated.scopes }])).toBeUndefined()
+  expect(resolveRead({ ...grant, scopes: [...policy.scopes].reverse() }, 'list', [policy])).toBe(
+    policy,
+  )
+})
 
 test('the production catalog is immutable and does not authorize the fixture', async () => {
   const f = fixture()
