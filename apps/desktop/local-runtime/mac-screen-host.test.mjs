@@ -253,7 +253,7 @@ test(
 )
 
 /** What the host's permission checks, as they ship, say on a Mac that has granted only `granted`. */
-function permissionFailure(granted) {
+function permissionFailure(granted, ownPermissions = false) {
   const dir = mkdtempSync(path.join(tmpdir(), 'mac-screen-host-'))
   const program = path.join(dir, 'main.swift')
 
@@ -262,19 +262,20 @@ function permissionFailure(granted) {
     [
       'import Foundation',
       source.slice(source.indexOf('func fail('), source.indexOf('let arguments')),
+      'let parentKey = "NUPHOS_MAC_SCREEN_PARENT"',
       `func CGPreflightScreenCaptureAccess() -> Bool { ${String(granted.includes('screen'))} }`,
       '@discardableResult func CGRequestScreenCaptureAccess() -> Bool { false }',
       'let kAXTrustedCheckOptionPrompt = Unmanaged.passUnretained("AXTrustedCheckOptionPrompt" as CFString)',
       `func AXIsProcessTrustedWithOptions(_ options: CFDictionary?) -> Bool { ${String(granted.includes('input'))} }`,
-      source.slice(
-        source.indexOf('if !CGPreflightScreenCaptureAccess()'),
-        source.indexOf('// MARK: - Socket'),
-      ),
+      source.slice(source.indexOf('let permissionHolder'), source.indexOf('// MARK: - Socket')),
     ].join('\n'),
   )
   execFileSync('xcrun', ['swiftc', '-o', path.join(dir, 'check'), program], { stdio: 'inherit' })
 
-  const run = spawnSync(path.join(dir, 'check'), { encoding: 'utf8' })
+  const run = spawnSync(path.join(dir, 'check'), {
+    encoding: 'utf8',
+    env: ownPermissions ? { NUPHOS_MAC_SCREEN_PARENT: '1' } : {},
+  })
 
   return { status: run.status, message: run.stderr.trim() }
 }
@@ -286,12 +287,17 @@ test(
     assert.deepEqual(permissionFailure([]), {
       status: 20,
       message:
-        'mac-screen-host: Allow Screen Recording under System Settings > Privacy & Security.',
+        'mac-screen-host: Screen Recording is not allowed for Mexerica yet. Allow it in System Settings > Privacy & Security > Screen & System Audio Recording. If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica.',
     })
     assert.deepEqual(permissionFailure(['screen']), {
       status: 21,
       message: 'mac-screen-host: Allow Accessibility under System Settings > Privacy & Security.',
     })
     assert.deepEqual(permissionFailure(['screen', 'input']), { status: 0, message: '' })
+    assert.deepEqual(permissionFailure([], true), {
+      status: 20,
+      message:
+        'mac-screen-host: Screen Recording is not allowed for mac-screen-host yet. Allow it in System Settings > Privacy & Security > Screen & System Audio Recording.',
+    })
   },
 )

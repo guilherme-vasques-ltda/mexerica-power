@@ -97,9 +97,11 @@ func leave() -> Never {
 // Nuphos went before the watch above began.
 if kill(parent, 0) != 0 { exit(0) }
 
+let permissionHolder = ProcessInfo.processInfo.environment[parentKey] == nil ? "Mexerica" : "mac-screen-host"
+let screenRecordingFallback = permissionHolder == "Mexerica" ? " If Mexerica is not in the list, click + to add it and turn it on, then quit and reopen Mexerica." : ""
 if !CGPreflightScreenCaptureAccess() {
     CGRequestScreenCaptureAccess()
-    fail("Allow Screen Recording under System Settings > Privacy & Security.", code: 20)
+    fail("Screen Recording is not allowed for \(permissionHolder) yet. Allow it in System Settings > Privacy & Security > Screen & System Audio Recording.\(screenRecordingFallback)", code: 20)
 }
 // Without it macOS drops every event the viewer sends, silently: a screen nobody can use.
 if !AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) {

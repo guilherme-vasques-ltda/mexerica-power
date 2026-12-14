@@ -72,7 +72,7 @@ export function CopyMessageButton({
       type="button"
       data-copy-latest={shortcut ? '' : undefined}
       onClick={handleCopy}
-      className="flex h-7 w-7 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-state-hover hover:text-main outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus"
+      className="flex h-7 w-7 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-state-hover hover:text-main outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
       title={copied ? t('Copied') : idleTitle}
       aria-label={copied ? t('Copied') : label}
     >
@@ -93,7 +93,7 @@ export function EditMessageButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex h-7 w-7 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-state-hover hover:text-main outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus"
+      className="flex h-7 w-7 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-state-hover hover:text-main outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus"
       title={t('Edit and run in a new task')}
       aria-label={t('Edit and run in a new task')}
     >
@@ -132,7 +132,7 @@ export function AssistantMessageActions({
         type="button"
         onClick={() => onSelectRating?.(selected ? null : rating)}
         className={clsx(
-          'flex h-7 w-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus',
+          'flex h-7 w-7 items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-line-focus',
           selected
             ? 'bg-state-selected text-main'
             : 'text-tertiary hover:bg-state-hover hover:text-main',

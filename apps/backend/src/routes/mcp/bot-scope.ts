@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { getTeamMembership, signNuphosToken } from '@/lib/identity'
@@ -54,8 +55,8 @@ export const actsForPerson = (ctx: McpCallContext) =>
 
 /**
  * As over REST, such an agent answers none of its person's questions or tool
- * approvals and leaves Full Access to them, also on a session it starts; the
- * rest it does as they would.
+ * approvals and leaves Full Access and a session's credentials to them, also on
+ * a session it starts; the rest it does as they would.
  */
 export function agentTools(tools: Record<string, ToolHandler>): Record<string, ToolHandler> {
   const { nuphos_ask: ask, nuphos_update_session: update } = tools as Record<
@@ -79,6 +80,8 @@ export function agentTools(tools: Record<string, ToolHandler>): Record<string, T
       typeof args.full_access === 'boolean'
         ? toolError('Only its person changes Full Access, not a task or agent token.')
         : update(args),
+    nuphos_update_credentials: async () =>
+      toolError('Only its person changes a session’s credentials, not a task or agent token.'),
   }
 }
 

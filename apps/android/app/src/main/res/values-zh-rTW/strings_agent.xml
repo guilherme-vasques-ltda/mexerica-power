@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <resources>
     <string name="agent_choose_available_runtime">請選擇可用的執行環境</string>
     <string name="agent_choose_runtime">選擇執行環境</string>
@@ -103,6 +104,9 @@
     <string name="agent_resets_in_minutes">%1$d 分鐘後重設</string>
     <string name="agent_resets_in_hours">%1$d 小時 %2$d 分鐘後重設</string>
     <string name="agent_resets_in_days">%1$d 天 %2$d 小時後重設</string>
+    <string name="agent_duration_minutes">%1$d 分</string>
+    <string name="agent_duration_hours">%1$d 小時 %2$d 分</string>
+    <string name="agent_duration_days">%1$d 天 %2$d 小時</string>
     <string name="agent_usage_unavailable">無法取得用量</string>
     <string name="agent_sign_in">登入</string>
     <string name="agent_runtime_unavailable">執行環境無法使用</string>
