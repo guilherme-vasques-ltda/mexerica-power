@@ -122,6 +122,7 @@ export function conversationBridge(call: {
   teamId?: string
 }): ChatBridge {
   const { userId, sessionId, teamId } = call
+  /** Runs of queued requests already tied to an answer in this call. */
   const told = new Set<string>()
   const history = async (tail?: number) =>
     (await getConversationWithMessages(sessionId, userId, teamId, { tail }))?.messages ?? []
@@ -162,16 +163,8 @@ export function conversationBridge(call: {
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'approved' } }),
     denyOnce: (waitId) =>
       resolvePreviewDecision({ userId, sessionId, waitId, payload: { decision: 'rejected' } }),
-    send: (text, over) => sendToBot(call, text, history, over),
-    // One turn may answer two requests of the call: its answer is told once.
-    reply: async (runId) => {
-      if (told.has(runId)) return null
-      const answer = runReply(await history(REPLY_TAIL), runId)
-
-      if (answer) told.add(runId)
-
-      return answer
-    },
+    send: (text, over) => sendToBot(call, text, history, over, told),
+    reply: async (runId) => runReply(await history(REPLY_TAIL), runId),
   }
 }
 
@@ -197,6 +190,7 @@ async function sendToBot(
   text: string,
   history: (tail?: number) => Promise<{ messageId: string; role: string; parts: unknown[] }[]>,
   over?: () => boolean,
+  told = new Set<string>(),
 ): Promise<Sent | null> {
   const { userId, sessionId, teamId } = call
   const metadata = await createMessageMetadata(userId, 'nuphos')
@@ -218,13 +212,20 @@ async function sendToBot(
 
       return asked >= 0 && ids.indexOf(`assistant:${runId}`) > asked
     }
-    const done = queuedRun({ userId, sessionId, messageId: pending.id, taken, over }).catch(
-      (error: unknown) => {
+    // One turn may take two requests of the call: only the first is tied to its answer.
+    const once = (runId: string | null) => {
+      if (!runId || told.has(runId)) return null
+      told.add(runId)
+
+      return runId
+    }
+    const done = queuedRun({ userId, sessionId, messageId: pending.id, taken, over })
+      .then(once)
+      .catch((error: unknown) => {
         logError('mexerica.voice.relay.queue_follow_failed', error, { session_id: sessionId })
 
         return null
-      },
-    )
+      })
 
     return { id: pending.id, done, queued: true }
   }

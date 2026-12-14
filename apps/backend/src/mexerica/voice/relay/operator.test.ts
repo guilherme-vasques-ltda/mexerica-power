@@ -821,7 +821,7 @@ describe('the operator and the Bot', () => {
     expect(h.operator.busy()).toBe(false)
   })
 
-  test('a queued request whose run is not known is told as finished in the chat, with no answer read', async () => {
+  test('a queued request whose run is not known is followed in the chat: nothing says the Bot finished', async () => {
     const h = harness({ cards: [], proposal: { name: 'send_to_bot', text: 'run the tests' } })
 
     h.state.queued = true
@@ -830,7 +830,9 @@ describe('the operator and the Bot', () => {
     await h.say('roda os testes')
     await h.turnOver(null)
     expect(h.replyReads).toEqual([])
-    expect(h.told.at(-1)?.text).toContain('without an answer to say')
+    expect(h.told.at(-1)).toMatchObject({ how: 'commentary', delegation: 'del-1' })
+    expect(h.told.at(-1)?.text).toBe('Tell the person to follow this request in the chat.')
+    expect(JSON.stringify(h.told)).not.toContain('without an answer')
     expect(JSON.stringify(h.told)).not.toContain('BUSY TURN')
   })
 
@@ -843,7 +845,7 @@ describe('the operator and the Bot', () => {
     await h.turnOver(null)
     expect(h.replyReads).toEqual([])
     expect(h.told).toHaveLength(before + 1)
-    expect(h.told.at(-1)?.text).toContain('without an answer to say')
+    expect(h.told.at(-1)?.text).toContain('follow this request in the chat')
     expect(JSON.stringify(h.told)).not.toContain('BY POSITION')
   })
 

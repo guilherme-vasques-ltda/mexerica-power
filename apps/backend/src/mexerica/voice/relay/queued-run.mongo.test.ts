@@ -177,9 +177,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a request said while the Bot is 
     await Bun.sleep(700)
     await store([says('run-typed', 'PX-4471, ordered by the test account.')])
     over()
-    expect([await first?.done, await second?.done]).toEqual(['run-typed', 'run-typed'])
+    const runs = [await first?.done, await second?.done]
+
+    expect(runs.filter((runId) => runId === 'run-typed')).toHaveLength(1)
+    expect(runs.filter((runId) => runId === null)).toHaveLength(1)
     expect(await bridge.reply('run-typed')).toBe('PX-4471, ordered by the test account.')
-    expect(await bridge.reply('run-typed')).toBeNull()
   }, 30_000)
 
   test("a teammate's turn that took the request is never read to the caller", async () => {

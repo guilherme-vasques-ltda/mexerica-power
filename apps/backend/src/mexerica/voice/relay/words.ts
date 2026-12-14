@@ -13,6 +13,7 @@ export const SAID = {
     'The request is now with the Bot, which answers with the conversation and its tools. Say in a few words that you are checking; the answer comes next.',
   ),
   working: fixedText(`${UPDATE_PREFIX}The Bot is still working on the request.`),
+  followInChat: fixedText('Tell the person to follow this request in the chat.'),
   noAnswer: fixedText(
     'The Bot finished without an answer to say. Tell the person the result is in the chat.',
   ),

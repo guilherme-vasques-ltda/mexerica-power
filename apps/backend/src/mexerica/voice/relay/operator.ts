@@ -295,6 +295,6 @@ export class LiveOperator {
 
     if (this.done) return
     if (answer) this.sayData(await forProvider(`${UPDATE_PREFIX}${answer}`, 'update'), task)
-    else this.say(SAID.noAnswer, 'commentary', task)
+    else this.say(runId ? SAID.noAnswer : SAID.followInChat, 'commentary', task)
   }
 }
