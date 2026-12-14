@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">已儲存到保險庫。</string>
     <string name="mexerica_vault_card_dismissed">已關閉，會在沒有回答的情況下繼續。</string>
     <string name="mexerica_vault_card_closed">此請求已關閉。請在對話中重新請求這個密鑰。</string>
+    <string name="mexerica_vault_card_confirm_first">要儲存，請在此手機的保險庫中確認 %1$s，然後再試一次。</string>
 </resources>

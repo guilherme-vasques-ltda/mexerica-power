@@ -19,4 +19,5 @@
     <string name="mexerica_vault_card_saved">บันทึกลงห้องนิรภัยแล้ว</string>
     <string name="mexerica_vault_card_dismissed">ปิดแล้ว ดำเนินการต่อโดยไม่มีคำตอบ</string>
     <string name="mexerica_vault_card_closed">คำขอนี้ปิดแล้ว ขอความลับนี้อีกครั้งในแชท</string>
+    <string name="mexerica_vault_card_confirm_first">หากต้องการบันทึก ให้เปิดตู้นิรภัยบนโทรศัพท์นี้และยืนยัน %1$s ที่นั่น แล้วลองอีกครั้ง</string>
 </resources>

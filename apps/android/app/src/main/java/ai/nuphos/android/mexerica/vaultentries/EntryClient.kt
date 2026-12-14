@@ -24,6 +24,8 @@ class EntryClient(
     private val devices: suspend () -> List<VaultDevice>,
     private val today: () -> String,
     private val newId: () -> String = { UUID.randomUUID().toString() },
+    /** The listed devices a new key for `entry:ID` may go to: the ones confirmed on this phone (MEP-658). */
+    private val confirmed: (List<VaultDevice>, String) -> List<VaultDevice>,
 ) {
     class Refused(val errors: List<EntrySchema.Error>) : Exception("This entry is not valid.")
     class Unavailable(message: String) : Exception(message)
@@ -86,7 +88,7 @@ class EntryClient(
         val next = (revision ?: 0) + 1
         val key = EntrySeal.newKey()
         val wanted = setOf(deviceId) + deviceIds
-        val keys = devices().filter { it.enrolled && it.id in wanted }.map {
+        val keys = confirmed(devices().filter { it.enrolled && it.id in wanted }, "entry:$target").map {
             VaultKey(it.id, EntrySeal.wrapKey(key, bound(target), Base64.getDecoder().decode(it.publicKey)))
         }
         val summaryJson = "{\"v\":${EntrySchema.VERSION},\"type\":${Json.encodeToString(ok.type)},\"title\":${Json.encodeToString(ok.title)}}"

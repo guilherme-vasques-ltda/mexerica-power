@@ -99,8 +99,17 @@ export function VaultDevices({
             }
           : {
               title: t('Remove {name} from your vault?', { name: confirming?.device.name ?? '' }),
-              description: t(
-                'Items are not re-encrypted: a copy that device already kept stays readable to it.',
+              description: (
+                <>
+                  {t(
+                    'Items are not re-encrypted: a copy that device already kept stays readable to it.',
+                  )}
+                  <span className="mt-2 block">
+                    {t(
+                      'Remove it on your other devices too: each one stops trusting it only when it is removed there.',
+                    )}
+                  </span>
+                </>
               ),
               confirmLabel: t('Remove'),
               destructive: true,

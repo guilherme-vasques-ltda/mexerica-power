@@ -14,6 +14,7 @@ extension ChatPart.ToolPart {
 /// plain view state and is never kept, logged or restored.
 struct MexericaVaultSecretCard: View {
     @Environment(AgentStore.self) private var store
+    @Environment(AuthSession.self) private var auth
     let part: ChatPart.ToolPart
     /// The first reply after the question, once there is one.
     var reply: String?
@@ -21,7 +22,7 @@ struct MexericaVaultSecretCard: View {
     var onSaved: (() -> Void)?
 
     private enum Phase: Equatable { case idle, saving, saved, cancelling, dismissed, failed(String) }
-    private enum Lookup: Equatable { case loading, found(MexericaVaultCard.Target), missing, failed(String) }
+    private enum Lookup: Equatable { case loading, found(MexericaVaultCard.Target), missing, unconfirmed(String), failed(String) }
 
     @State private var value = ""
     @State private var revealed = false
@@ -131,6 +132,9 @@ struct MexericaVaultSecretCard: View {
         case .missing:
             Text(verbatim: MexericaVaultCardVault.noComputer).foregroundStyle(Theme.warning)
                 .accessibilityIdentifier("vaultSecret.noComputer")
+        case .unconfirmed(let device):
+            Text(verbatim: MexericaVaultCardVault.confirmFirst(device)).foregroundStyle(Theme.warning)
+                .accessibilityIdentifier("vaultSecret.confirmFirst")
         case .failed(let message):
             Text(verbatim: message).foregroundStyle(.red)
         }
@@ -175,8 +179,8 @@ struct MexericaVaultSecretCard: View {
 
     private func find() async {
         do {
-            let found = try await MexericaVaultCardVault.target(token: store.token, name: name, runtimeId: session.runtimeId)
-            lookup = found.map(Lookup.found) ?? .missing
+            let found = try await MexericaVaultCardVault.target(token: store.token, userId: auth.user?.id, name: name, runtimeId: session.runtimeId)
+            lookup = found.target.map(Lookup.found) ?? found.unconfirmed.map(Lookup.unconfirmed) ?? .missing
         } catch {
             guard !Task.isCancelled else { return }
             lookup = .failed(String(localized: "Could not save it to the Vault: \(error.localizedDescription)"))
@@ -189,7 +193,7 @@ struct MexericaVaultSecretCard: View {
         phase = .saving
         Task {
             do {
-                try await MexericaVaultCardVault.save(token: store.token, name: name, value: secret, runtimeId: session.runtimeId)
+                try await MexericaVaultCardVault.save(token: store.token, userId: auth.user?.id, name: name, value: secret, runtimeId: session.runtimeId)
             } catch {
                 phase = .failed(String(localized: "Could not save it to the Vault: \(error.localizedDescription)"))
                 await find()

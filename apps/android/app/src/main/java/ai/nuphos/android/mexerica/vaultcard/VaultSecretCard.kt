@@ -4,12 +4,15 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.VaultApi
 import ai.nuphos.android.mexerica.privateroom.PrivateRoomApi
+import ai.nuphos.android.mexerica.vaulttrust.PrefsTrustStore
+import ai.nuphos.android.mexerica.vaulttrust.VaultTrust
 import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.ui.LocalAuthSession
 import ai.nuphos.android.ui.theme.LocalDarkTheme
 import ai.nuphos.android.ui.theme.WarningDark
 import ai.nuphos.android.ui.theme.WarningLight
+import ai.nuphos.android.vault.VaultKeys
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.BorderStroke
@@ -62,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -71,14 +75,15 @@ import kotlinx.coroutines.withContext
 /** What the card knows of the Vault: names and device keys only, never a value. */
 internal sealed interface VaultView {
     data object Loading : VaultView
-    data class Ready(val target: VaultSecretModel.Target?) : VaultView
+    /** [unconfirmed] names the device to confirm on this phone first, when [target] would go to no one. */
+    data class Ready(val target: VaultSecretModel.Target?, val unconfirmed: String? = null) : VaultView
     data class Failed(val message: String) : VaultView
 }
 
 /**
  * Desktop's `VaultSecretCard` (MEP-529): the secret is sealed on this phone for the computer the Bot runs on
  * (or the devices an item of that name is already shared with) and saved to the person's Vault. The server
- * gets only ciphertext; the chat gets only the name. The phone needs no Vault key of its own. The value is
+ * gets only ciphertext; the chat gets only the name. It seals only for devices confirmed on this phone (MEP-658). The value is
  * held in plain `remember` state, so it is never saved with the screen's state.
  */
 @Composable
@@ -98,13 +103,21 @@ internal fun VaultSecretCard(part: ChatPart.Tool, reply: String?, session: ChatS
     var view by remember(token, name) { mutableStateOf<VaultView>(VaultView.Loading) }
 
     fun message(e: Exception) = e.message ?: resources.getString(R.string.composer_unknown_error)
-    suspend fun readTarget(token: String) = VaultSecretModel.target(
-        PrivateRoomApi(token).vaultDevices(), VaultApi(token).items(), name, session.runtimeId)
+    val context = LocalContext.current
+    val userId = LocalAuthSession.current.user?.id
+    suspend fun readView(token: String): VaultView.Ready {
+        val raw = VaultSecretModel.target(PrivateRoomApi(token).vaultDevices(), VaultApi(token).items(), name, session.runtimeId)
+            ?: return VaultView.Ready(null)
+        val me = userId?.let { VaultKeys(context, it).device() }
+        val trust = VaultTrust(PrefsTrustStore(context, userId ?: ""))
+        val usable = VaultSecretModel.confirmed(raw, me, trust, name)
+        return VaultView.Ready(usable, if (usable == null) raw.devices.first().name else null)
+    }
 
     val open = !sent && !dismissed && reply == null
     LaunchedEffect(token, name, session.runtimeId, open) {
         if (token == null || !open) return@LaunchedEffect
-        view = try { VaultView.Ready(readTarget(token)) } catch (e: CancellationException) { throw e } catch (e: Exception) { VaultView.Failed(message(e)) }
+        view = try { readView(token) } catch (e: CancellationException) { throw e } catch (e: Exception) { VaultView.Failed(message(e)) }
     }
 
     if (sent || reply?.startsWith(ChatPart.Tool.SecretRequest.savedReply(name)) == true)
@@ -129,7 +142,10 @@ internal fun VaultSecretCard(part: ChatPart.Tool, reply: String?, session: ChatS
         scope.launch {
             try {
                 // Read again at save time, as Desktop does: the item may have changed since the card opened.
-                val fresh = readTarget(token) ?: throw IllegalStateException(resources.getString(R.string.mexerica_vault_card_no_target))
+                val read = readView(token).also { view = it }
+                val fresh = read.target ?: throw IllegalStateException(
+                    read.unconfirmed?.let { resources.getString(R.string.mexerica_vault_card_confirm_first, it) }
+                        ?: resources.getString(R.string.mexerica_vault_card_no_target))
                 val (ciphertext, keys) = withContext(Dispatchers.Default) { VaultSecretModel.seal(name, secret, fresh) }
                 VaultApi(token).put(name, ciphertext, keys, fresh.updatedAt)
                 value = ""
@@ -259,6 +275,8 @@ internal fun VaultSecretCardBody(
                 }
                 if (target?.replaces == true) Text(stringResource(R.string.mexerica_vault_card_exists), style = small, color = warning)
                 when {
+                    view is VaultView.Ready && target == null && view.unconfirmed != null ->
+                        Text(stringResource(R.string.mexerica_vault_card_confirm_first, view.unconfirmed), style = small, color = warning)
                     view is VaultView.Ready && target == null ->
                         Text(stringResource(R.string.mexerica_vault_card_no_target), style = small, color = MaterialTheme.colorScheme.error)
                     view is VaultView.Failed ->
