@@ -1,0 +1,246 @@
+// The Mexerica guard in front of every agent `local_cua` call (MEP-712).
+// It runs on this computer, after the standing-access switches, and decides
+// from what the call does, never from what the model says it does:
+// - observe (the default) only reads; any input or JavaScript is refused;
+// - control lets input through, as the existing switches and cards allowed;
+// - password, keychain and sign-in apps are refused in both modes;
+// - with allowedApps on, only those apps are reachable and the whole screen is not.
+import { execFile } from 'node:child_process'
+
+import { appNameFromPath, isSensitiveApp, normalizeAppName } from './cua-sensitive-apps.ts'
+
+import type { AppIdentity } from './cua-sensitive-apps.ts'
+
+export type CuaMode = 'observe' | 'control'
+
+export type CuaPolicyCall = {
+  tool?: string
+  code?: string
+  arguments?: Record<string, unknown>
+  computerAccess?: unknown
+  /** The allowed apps the server sends with the call, from its own configuration. */
+  allowedApps?: unknown
+}
+
+export type CuaPolicyContext = {
+  mode: CuaMode
+  /** Apps this session may reach; empty or absent means the list is off. */
+  allowedApps?: readonly string[]
+  /** The app the call's `pid` belongs to; null when the lookup failed. */
+  target?: AppIdentity | null
+  /** The apps of every `pid` in a batch; null where the lookup failed. */
+  targets?: readonly (AppIdentity | null)[]
+  /** The app in front, for a capture with no target. */
+  frontmost?: AppIdentity | null
+}
+
+export type CuaVerdict = { allow: true } | { allow: false; reason: string }
+
+/** Tools that only read. Anything else, known or new, counts as input. */
+const READ_ONLY = new Set([
+  'get_guide',
+  'list_apps',
+  'get_window_state',
+  'screenshot',
+  'capture',
+  'get_state',
+  'list_windows',
+  'read',
+])
+/** Read-only tools that show no window content. */
+const NO_SCREEN = new Set(['get_guide', 'list_apps'])
+const APP_ARGUMENTS = ['bundle_id', 'bundleId', 'app', 'app_name', 'appName', 'application', 'name']
+
+const refuse = (reason: string): CuaVerdict => ({ allow: false, reason })
+
+const SENSITIVE =
+  'Computer Use never reads or controls password, keychain or system sign-in apps, so nothing ran.'
+const OBSERVE =
+  'This call needs app control, but Computer Use is in observe mode here (read only), so nothing ran. The owner can switch on app control for this computer.'
+const OUTSIDE_ALLOWED = 'This app is not in the apps allowed for this session, so nothing ran.'
+const WHOLE_SCREEN =
+  'Only the allowed apps may be seen in this session, so a whole-screen capture is refused. Capture one window of an allowed app instead.'
+const UNPROVEN =
+  'The app this call would reach could not be identified on this computer, so nothing ran. Name a process (pid) of an ordinary app, or try again.'
+const CODE_SCOPED =
+  'JavaScript cannot be limited to the allowed apps of this session, so nothing ran. Use a Cua Driver tool on an allowed app.'
+
+/** Control only when the server classified the call as app control; anything else observes. */
+export function cuaModeOf(call: CuaPolicyCall): CuaMode {
+  return call.computerAccess === 'apps' ? 'control' : 'observe'
+}
+
+export function isInputCall(call: CuaPolicyCall): boolean {
+  return call.code !== undefined || !call.tool || !READ_ONLY.has(call.tool)
+}
+
+/** Every object in the arguments, nested steps included, so a batch is judged as a whole. */
+function argumentObjects(value: unknown, depth = 0): Record<string, unknown>[] {
+  if (depth > 8 || value === null || typeof value !== 'object') return []
+  if (Array.isArray(value)) return value.flatMap((item) => argumentObjects(item, depth + 1))
+  const record = value as Record<string, unknown>
+
+  return [record, ...Object.values(record).flatMap((item) => argumentObjects(item, depth + 1))]
+}
+
+function namedApps(args: Record<string, unknown> | undefined): AppIdentity[] {
+  return argumentObjects(args).flatMap((record) =>
+    APP_ARGUMENTS.flatMap((key): AppIdentity[] => {
+      const value = record[key]
+
+      if (typeof value !== 'string' || value.trim() === '') return []
+
+      return key.toLowerCase().includes('bundle') ? [{ bundleId: value }] : [{ name: value }]
+    }),
+  )
+}
+
+/** The process ids the call acts on, in every step. */
+export function targetPids(args: Record<string, unknown> | undefined): number[] {
+  const pids = argumentObjects(args)
+    .map((record) => record.pid)
+    .filter((pid): pid is number => typeof pid === 'number' && Number.isInteger(pid))
+
+  return [...new Set(pids)]
+}
+
+/** A window named without its process: the server cannot tell whose it is, and neither can this computer. */
+function windowWithoutProcess(args: Record<string, unknown> | undefined): boolean {
+  return argumentObjects(args).some(
+    (record) => record.window_id !== undefined && record.pid === undefined,
+  )
+}
+
+function hasTarget(args: Record<string, unknown> | undefined): boolean {
+  return (
+    targetPids(args).length > 0 ||
+    argumentObjects(args).some((record) => record.window_id !== undefined) ||
+    namedApps(args).length > 0
+  )
+}
+
+function inAllowed(app: AppIdentity, allowed: readonly string[]): boolean {
+  const keys = new Set(allowed.map(normalizeAppName))
+  const ids = [app.bundleId, app.name, app.path && appNameFromPath(app.path)].filter(
+    (value): value is string => typeof value === 'string' && value.trim() !== '',
+  )
+
+  return ids.some((id) => keys.has(normalizeAppName(id)))
+}
+
+export function evaluateCuaCall(call: CuaPolicyCall, ctx: CuaPolicyContext): CuaVerdict {
+  const input = isInputCall(call)
+  const named = namedApps(call.arguments)
+  const resolved = [...(ctx.target === undefined ? [] : [ctx.target]), ...(ctx.targets ?? [])]
+  const unresolved = resolved.some((app) => app === null)
+  const known = [...named, ...resolved.filter((app): app is AppIdentity => app !== null)]
+  const scoped = (ctx.allowedApps?.length ?? 0) > 0
+
+  if (known.some(isSensitiveApp)) return refuse(SENSITIVE)
+  if (input && ctx.mode !== 'control') return refuse(OBSERVE)
+  if (call.code !== undefined && scoped) return refuse(CODE_SCOPED)
+
+  const targeted = hasTarget(call.arguments)
+  const capturesScreen = !input && !NO_SCREEN.has(call.tool ?? '')
+
+  // Fail closed: a target whose app is not proven never runs.
+  if (unresolved || windowWithoutProcess(call.arguments)) return refuse(UNPROVEN)
+  if (!targeted && !NO_SCREEN.has(call.tool ?? '')) {
+    // Untargeted input and JavaScript land on the app in front, and a capture shows it.
+    if (!ctx.frontmost) return refuse(UNPROVEN)
+    if (isSensitiveApp(ctx.frontmost)) return refuse(SENSITIVE)
+    if (scoped && capturesScreen) return refuse(WHOLE_SCREEN)
+  }
+  if (scoped && (targeted || input) && call.code === undefined) {
+    if (
+      unresolved ||
+      known.length === 0 ||
+      !known.every((app) => inAllowed(app, ctx.allowedApps ?? []))
+    )
+      return refuse(OUTSIDE_ALLOWED)
+  }
+
+  return { allow: true }
+}
+
+export type CuaPolicyDeps = {
+  /** The apps this session may reach; absent or empty leaves the list off. */
+  allowedApps?: () => readonly string[] | undefined
+  resolvePid?: (pid: number) => Promise<AppIdentity | null>
+  frontmost?: () => Promise<AppIdentity | null>
+}
+
+/** A list the server sent; entries that are not names never widen it. */
+function sentAllowedApps(value: unknown): readonly string[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined
+  const names = value.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
+
+  return names.length ? names : ['\u0000']
+}
+
+export type CuaCallPolicy = (call: CuaPolicyCall) => Promise<CuaVerdict>
+
+const settle = <T>(work: () => Promise<T | null>): Promise<T | null> =>
+  work().then(
+    (value) => value ?? null,
+    () => null,
+  )
+
+/** The gate the agent's Computer Use host runs before a call reaches the driver. */
+export function cuaCallPolicy(deps: CuaPolicyDeps = {}): CuaCallPolicy {
+  const resolvePid = deps.resolvePid ?? appOfPid
+  const frontmost = deps.frontmost ?? frontmostApp
+
+  return async (call) => {
+    const pids = targetPids(call.arguments)
+    const targets = await Promise.all(pids.map((pid) => settle(() => resolvePid(pid))))
+    const front = !hasTarget(call.arguments) ? await settle(frontmost) : undefined
+
+    return evaluateCuaCall(call, {
+      mode: cuaModeOf(call),
+      allowedApps: deps.allowedApps?.() ?? sentAllowedApps(call.allowedApps),
+      targets,
+      frontmost: front,
+    })
+  }
+}
+
+function run(command: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, { timeout: 2_000, encoding: 'utf8' }, (error, stdout) => {
+      if (error) reject(new Error(error.message))
+      else resolve(stdout)
+    })
+  })
+}
+
+/** The executable behind a process id, read from the system's process list. */
+export async function appOfPid(
+  pid: number,
+  platform: NodeJS.Platform = process.platform,
+): Promise<AppIdentity | null> {
+  if (platform === 'win32') {
+    const line = (await run('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'])).trim()
+    const image = /^"([^"]+)"/.exec(line)?.[1]
+
+    return image ? { path: image } : null
+  }
+  const path = (await run('ps', ['-p', String(pid), '-o', 'comm='])).trim()
+
+  return path ? { path } : null
+}
+
+/** The app in front on a Mac, with its localised name; unknown elsewhere. */
+export async function frontmostApp(
+  platform: NodeJS.Platform = process.platform,
+): Promise<AppIdentity | null> {
+  if (platform !== 'darwin') return null
+  const front = (await run('lsappinfo', ['front'])).trim()
+
+  if (!front) return null
+  const info = await run('lsappinfo', ['info', '-only', 'bundleid', '-only', 'name', front])
+  const bundleId = /"CFBundleIdentifier"="([^"]*)"/.exec(info)?.[1]
+  const name = /"(?:LSDisplayName|CFBundleName)"="([^"]*)"/.exec(info)?.[1]
+
+  return bundleId || name ? { bundleId, name } : null
+}

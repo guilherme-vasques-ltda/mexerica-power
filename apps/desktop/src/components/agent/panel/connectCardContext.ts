@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createContext } from 'react'
 
 import type { CredentialSelectorControl } from './credentialSections'
@@ -38,4 +39,5 @@ export const CardConversationContext = createContext<{
   teamId: string
   sessionId: string
   name?: string
+  isTeamAdmin?: boolean
 } | null>(null)

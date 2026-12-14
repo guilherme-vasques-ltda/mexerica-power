@@ -8,6 +8,12 @@ import type { TeamMember } from '../../types/team.ts'
 
 type ReadMembers = (teamId: string, includeRemoved?: boolean) => Promise<TeamMember[]>
 
+export const architectureDiagramsQuery = (teamId: string) =>
+  queryOptions({
+    queryKey: queryKeys.architectureDiagrams(teamId),
+    queryFn: () => api.archListDiagrams(teamId),
+  })
+
 /** A team's members, read once for every view showing them. */
 export const teamMembersQuery = (
   teamId: string,

@@ -68,7 +68,7 @@ export async function ownedComposioConnection(teamId: string, userId: string, id
     : null
 }
 
-export async function activeComposioAccount(request: Request, connection: ComposioConnection) {
+export async function catalogAccountStatus(request: Request, connection: ComposioConnection) {
   const account = await request<{
     id?: unknown
     alias?: unknown
@@ -78,12 +78,16 @@ export async function activeComposioAccount(request: Request, connection: Compos
     auth_config?: { id?: string }
   }>('GET', `/connected_accounts/${encodeURIComponent(connection.composioAccountId)}`)
 
-  return (
-    account?.status === 'ACTIVE' &&
+  return account &&
     account.user_id === connection.composioUserId &&
     account.toolkit?.slug === connection.toolkit &&
     account.auth_config?.id === connection.authConfigId
-  )
+    ? (account.status ?? null)
+    : null
+}
+
+export async function activeComposioAccount(request: Request, connection: ComposioConnection) {
+  return (await catalogAccountStatus(request, connection)) === 'ACTIVE'
 }
 
 let indexes: Promise<unknown> | undefined

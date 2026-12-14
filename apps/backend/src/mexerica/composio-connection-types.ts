@@ -62,6 +62,7 @@ export type PendingConnection = {
   genericKey?: true
   genericCodeHash?: string
   reconnectOf?: ObjectId
+  reconnectRevision?: Date
   /** An administrator's attempt for the team; only the team completion adopts it. */
   space?: 'team'
   teamCodeHash?: string

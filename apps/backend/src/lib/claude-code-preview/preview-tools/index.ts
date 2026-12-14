@@ -151,6 +151,7 @@ async function memoryTools(ctx: PreviewToolContext): Promise<Record<string, unkn
     () => memoryAudience(ctx),
     () => Promise.all(pendingActivity).then(() => {}),
     ctx.turnKey,
+    { origin: ctx.turnOrigin, human: ctx.turnHuman },
   )
 }
 

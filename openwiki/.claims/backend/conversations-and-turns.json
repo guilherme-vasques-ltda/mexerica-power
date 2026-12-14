@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d37602f41bc049a49f8b5c4094a1fd4009bb9128e8462450b58e94020ff292b9",
+  "pageVersion": "sha256:b4cdc3136faf2b92c51cb03d16182cc62d17597839404720481d09756a3fc054",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:54dd5bee6c2521d1855d365e0b4171d252ef4871a1d06c3b2456e6fa84f4b67c"
+          "version": "repo-file-v1:sha256:8603e0164c2fe5fb48b82f4b9f983f43160da5818fefebce387b3f1b625dbeb4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -178,7 +178,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b9b1bf69c873034c3407438c4f9d1bf124ba5a9e19e6e4d900e2e3907c8e3098"
+          "version": "repo-file-v1:sha256:4eb1fd1385cb36907ec3433ab0cd44ac2cd910f7cb865e6c3d10c40f03eba9c4"
         }
       ]
     },
@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b85a673d85bbfe5edc24804ab6eb1b24e404ba447996edd08a2d973d01f46b8d"
+          "version": "repo-file-v1:sha256:304b5b1d24f8d8965e99882103f5c6aae6720277458860a08d66f3c329c518b9"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
@@ -304,7 +304,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
-          "version": "repo-file-v1:sha256:e3fac4d3333bc9ea69b164935d7e31c9fac82b7e2eb063864b574e91e0a95be2"
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
         }
       ]
     },
@@ -322,11 +322,29 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/held-delivery.ts",
-          "version": "repo-file-v1:sha256:55b309f34a97f681a99f884768e1b930dd2fb65d0bc660cfb7d02d95d1b8afc2"
+          "version": "repo-file-v1:sha256:b348909f85b5c5a71649f85c98d6b2d0c2d562a8505e3a5d84e96e8adcec3ae2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:419ddd6cd093921bb8f028058449acd9593801873a9b5b4ec556ae519f24f57d"
+          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
+        }
+      ]
+    },
+    {
+      "id": "claim_5662c71a2c23c71b0afb309fda26c7c1",
+      "statement": "A report retains the voice restriction recorded with the Task's result when delivered later to its parent, even after an intervening typed message.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-reports.ts#L124-L137",
+          "version": "repo-lines-v1:sha256:30cf64b2be643965ce27dc832a3ccf8c4d7a4d450ae5f2976f4f0a6e16b31733:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OTljOWQ5M2U3MDU3NTJhYWQwMWY3N2JmYzc3NWQ0MzUwZTQ0MzhiOTg4ZTE3NWE2OWU2NDY3NjFiN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjODg2OWIxOTM0OWFiNDAzYmZhOGY2ZTkwODMwZjE0YTU0ODk0NTkzNDFjMzkzMDFhNzAxZjY2YjRhYjlmZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ODY1MTllNWFjNDdmYjc4ZjE5NTI3MGYwZWQyNDcwZjk5NDkyNmU4YjYzMWRlMDY2Y2Y2NzA1MTBjM2Q5M2YifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/task-report-delivery.ts#L46-L66",
+          "version": "repo-lines-v1:sha256:b1a828e3cc5994e9e8b8eb72bf50fc891f38f319c40e1d0b011d9cd58704aec7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDE3NDA5ZmIzOTYxM2E3OWU1ODYyZjA0NTI2NjY1MTkwNzEzNzVmMWUzNGU0NWQ2MWM0ODBhNDY5NzExYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmZjY1YzMzMjdlNmMyYzdlZTBkMjQ5ZmI4MDhmOWMxZGRhNGY3ZWFiYjM5ZjhlMGQ5Y2YwODM5MDk5YTZlYzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2ZjNmNzY3YzM0NjhlODA3NjViMGYyNGNmYWFmNTNjZTk4MmFiOTk4ZmRjMzI1NmQyYzEzNDllNmQxZTk0MTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzOWM3M2NiNmRkZDczOWNlMDNjNjJiMjkyMDk4YmIwYWJhNWVmN2EwMDE5ODY5NDc4OGI0ZDQzNmIxMmVhMTkifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
         }
       ]
     }

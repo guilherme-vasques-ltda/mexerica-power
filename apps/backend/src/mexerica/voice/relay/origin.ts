@@ -1,3 +1,4 @@
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
@@ -78,6 +79,13 @@ export async function bornMark(opened: { parentSessionId?: string; bot?: { chang
  */
 export async function bornUnder(fromSessionId: string, sessionId: string): Promise<boolean> {
   if (!(await voiceMarked(fromSessionId))) return false
+  await holdAsVoiceBorn(sessionId)
+
+  return true
+}
+
+/** Marks a conversation as holding work a live call started. A mark that cannot be written stops it. */
+export async function holdAsVoiceBorn(sessionId: string) {
   const written = await agentConversations().updateOne(
     { sessionId },
     markedAgain({ voiceBorn: true }),
@@ -85,8 +93,17 @@ export async function bornUnder(fromSessionId: string, sessionId: string): Promi
 
   if (written.matchedCount !== 1)
     throw new AppError(409, 'voice_turn_unmarked', 'This request could not start; send it again')
+}
 
-  return true
+/**
+ * The mark work done in a conversation carries from the moment it is recorded: a Task's report is
+ * written while its Task is still held, and is delivered later, when the Task may no longer be.
+ * What it was when the work was done is what counts.
+ */
+export async function workMark(sessionId: string) {
+  const source = (await credentialSourceOf(sessionId))?.sessionId
+
+  return (await voiceMarked(sessionId, source)) ? saidByVoice({}, DELEGATED) : {}
 }
 
 /**

@@ -28,7 +28,7 @@ import { completeConnection } from './composio-connection-complete'
 import { genericKeyConfigFor, genericKeyToolkit, genericKeysEnabled } from './composio-generic-keys'
 import { retireOrigins } from './composio-google-migrated'
 import { googleToolkitOpen } from './composio-google-toolkits'
-import { reconnectComposioId } from './composio-reconnect'
+import { reconnectComposioTarget } from './composio-reconnect'
 import { departureRevoker, queueRevocation } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
@@ -101,7 +101,7 @@ export function createComposioConnectionStore(
     }
     await ready()
 
-    const reconnectOf = await reconnectComposioId(args)
+    const reconnectTarget = await reconnectComposioTarget(args)
 
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -137,7 +137,7 @@ export function createComposioConnectionStore(
       ...(personalKey || projectCandidate
         ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
-      ...(reconnectOf ? { reconnectOf } : {}),
+      ...reconnectTarget,
       // An earlier build never mints a code for it, so only a team completion adopts it.
       ...(args.space ? { space: args.space, codeHash: '' } : {}),
       openedAt,

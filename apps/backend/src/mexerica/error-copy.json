@@ -65,6 +65,19 @@
       "zh-Hans": "你不是此团队的成员。",
       "zh-Hant": "你不是此團隊的成員。"
     },
+    "diagram_revision_required": {
+      "match": "exact",
+      "en": "Update the app to edit this map. Changes were not saved.",
+      "pt-BR": "Atualize o aplicativo para editar este mapa. As alterações não foram salvas.",
+      "es": "Actualiza la aplicación para editar este mapa. Los cambios no se guardaron.",
+      "fr": "Mets l’application à jour pour modifier cette carte. Les modifications n’ont pas été enregistrées.",
+      "id": "Perbarui aplikasi untuk mengedit peta ini. Perubahan tidak disimpan.",
+      "ja": "このマップを編集するにはアプリを更新してください。変更は保存されませんでした。",
+      "ko": "이 지도를 편집하려면 앱을 업데이트하세요. 변경 사항은 저장되지 않았습니다.",
+      "th": "อัปเดตแอปเพื่อแก้ไขแผนผังนี้ ระบบไม่ได้บันทึกการเปลี่ยนแปลง",
+      "zh-Hans": "请更新应用以编辑此地图。更改未保存。",
+      "zh-Hant": "請更新應用程式以編輯此地圖。變更尚未儲存。"
+    },
     "validation_error": {
       "match": "exact",
       "en": "Invalid input",
