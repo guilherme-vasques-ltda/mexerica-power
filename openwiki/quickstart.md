@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/schema.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
+  - id: openwiki-source-43cf441ea9f589da72bc88b5
+    resource: repo://apps/backend/src/mexerica/visual-work.ts
   - id: openwiki-source-7823bdf9a19b658ecd583028
     resource: repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx
   - id: openwiki-source-8e9d383c7d0e6cd3f0a8d1b8
@@ -96,6 +98,9 @@ For refreshes and evidence checks see [Maintaining the code wiki](../docs/mexeri
   cites the files behind each statement.
 
 ## Mexerica feature map
+
+Use [Maps and Screens](desktop/agent-chat-ui.md#maps-and-screens) to
+describe a process or try a simulated journey directly from chat.
 
 For the optional [embedded engine](desktop/local-runtime.md#embedded-engine),
 see [per-Bot selection](backend/bots.md#choosing-an-engine),

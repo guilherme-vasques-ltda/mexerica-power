@@ -19,8 +19,18 @@ sources:
     resource: repo://apps/desktop/electron/main/channels-agent.ts
   - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
     resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
+  - id: openwiki-source-2244d0526570d160ca63aa56
+    resource: repo://apps/desktop/src/activeCanvas.test.ts
+  - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
+    resource: repo://apps/desktop/src/app/workspace/linkNavigation.test.ts
+  - id: openwiki-source-7a3f92f5c32d058e04b54d5d
+    resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
+  - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
+    resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
     resource: repo://apps/desktop/src/i18n/languages.ts
+  - id: openwiki-source-a488f0fd6bbd628af202fee4
+    resource: repo://apps/desktop/src/lib/atlasLinkMention.test.ts
   - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
     resource: repo://apps/desktop/src/lib/query/client.ts
   - id: openwiki-source-59dabadd2d214f52b944d88c
@@ -156,6 +166,18 @@ per account (`workspacePersistence.ts`).
 - **i18n** (`src/i18n/`): English plus Traditional and Simplified Chinese,
   Japanese, Korean, Thai, Indonesian, Spanish, Brazilian Portuguese and French. The mobile apps reuse these
   translations.
+
+## Maps and Screens
+
+Maps describe process steps, owners, decisions and handoffs. Screens let
+the team try a journey with fictional data. A mention and its corresponding
+link open the same team document. Select a step or screen before sending a
+request: Desktop captures the selection from the active tab before upload,
+so switching tabs does not change a [queued request](../backend/conversations-and-turns.md#visual-context).
+
+Screen simulations handle clicks locally. They do not open browser tabs,
+submit real orders or activate services. These restrictions apply to
+simulations, not to every [live artifact](electron-architecture.md#live-artifacts).
 
 ## Live cards in channel posts
 
