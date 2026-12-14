@@ -5,5 +5,5 @@
     <string name="vault_confirm_title">Confirmer %1$s</string>
     <string name="vault_confirm_body">Ouvrez le Coffre sur %1$s et vérifiez qu’il affiche ce même code :\n\n%2$s\n\nConfirmez seulement s’ils correspondent : ensuite, ce que vous enregistrez ici pourra aussi s’ouvrir là-bas.</string>
     <string name="vault_confirm_match">Ils correspondent</string>
-    <string name="vault_remove_elsewhere">Retirez-le aussi sur vos autres appareils : chacun ne cesse de lui faire confiance que lorsqu’il y est retiré.</string>
+    <string name="vault_remove_elsewhere">Vos autres appareils cessent de lui faire confiance quand ils ouvrent le Coffre. S’il a été perdu ou volé, fermez aussi ses sessions.</string>
 </resources>

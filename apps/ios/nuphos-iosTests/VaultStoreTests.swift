@@ -52,7 +52,7 @@ enum VaultStoreTests {
         let meta = VaultDeviceKey.Meta(deviceId: "phone", publicKey: phone.publicKey.rawRepresentation)
         // The person compared the Mac's code on this phone (MEP-658).
         let trust = VaultTrust(userId: userId, defaults: UserDefaults(suiteName: "vault-store-\(UUID().uuidString)")!)
-        trust.trust(VaultFormat.fingerprint(other.publicKey.rawRepresentation))
+        trust.trust(VaultFormat.fingerprint(other.publicKey.rawRepresentation), deviceId: "mac")
         let store = VaultStore(token: "test", userId: userId, loadMeta: { _ in meta }, trust: trust)
         await store.load()
 

@@ -96,7 +96,9 @@ final class MexericaVaultSecretCardUITests: XCTestCase {
 
     /// The fixture's devices share one key; this iPhone is "vault-phone", and it confirmed that key (MEP-658).
     private static let fixtureKey = "KfEKSDv4ory6uq1oyRHiabWkgKrj856gju07QfOcJEo="
-    private var trusted: [String] = [fixtureKey]
+    private var trusted: [[String: String]] = [
+        ["id": "vault-mac", "publicKey": fixtureKey], ["id": "vault-phone", "publicKey": fixtureKey],
+    ]
 
     func testAComputerNotConfirmedOnThisPhoneGetsNothingAndThePersonIsToldWhatToDo() throws {
         trusted = []
