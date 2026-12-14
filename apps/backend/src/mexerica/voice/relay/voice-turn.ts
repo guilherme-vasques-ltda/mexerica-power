@@ -1,8 +1,11 @@
+import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
+import { pendingKey } from '@/lib/agent/pending-messages'
 import { agentRuns } from '@/lib/agent/run-admission'
-import { getActiveAgentRunForSession } from '@/lib/agent/run-store'
+import { activeRunKey } from '@/lib/agent/run-store/shared'
 import { AppError } from '@/lib/errors'
+import { withRedis } from '@/lib/redis'
 
 import { markedAgain, voiceOriginOf } from './origin'
 
@@ -14,8 +17,9 @@ import { markedAgain, voiceOriginOf } from './origin'
  * be written does not start.
  *
  * Only a request the owner typed in the signed-in app takes the marks away, and only once nothing
- * else runs in the conversation and no work from a live call waits in its queue: a trigger, a Task's report or a wakeup never does, and typing
- * while what was said is still being worked on leaves it held.
+ * else runs in the conversation and no work from a live call waits in its queue, both known for
+ * certain (a shared store that does not answer is not "nothing there"). A trigger, a Task's report
+ * or a wakeup never does, and typing while what was said is still being worked on leaves it held.
  */
 export async function settleVoiceTurn(
   turn: { sessionId: string; userId: string; streamId?: string; typedByOwner: boolean },
@@ -41,25 +45,46 @@ export async function settleVoiceTurn(
   )) as { voiceSeq?: number } | null
   const voiceSeq = doc?.voiceSeq ?? { $exists: false }
 
-  if ((await otherRunActive(turn)) || (await voiceWaits(turn))) return
+  if (!(await nothingElseHere(turn))) return
   await agentConversations().updateOne(
     { sessionId, voiceSeq },
     { $unset: { voiceTurn: '', voiceBorn: '' } },
   )
 }
 
-/** Whether work that came from a live call still waits in this conversation's queue. */
-async function voiceWaits(turn: { sessionId: string; userId: string }) {
+type Turn = { sessionId: string; userId: string; streamId?: string }
+
+/**
+ * Whether it is known that nothing but this turn runs in the conversation and no work from a live
+ * call waits in its queue. Known, not assumed: the store all replicas share is asked here, by
+ * commands that always answer with a list, so one that did not answer (off line, timed out) is
+ * told from one with nothing in it. Not answered is "not known", and the marks stay. Without that
+ * store there is one process, and what it holds is all there is.
+ */
+async function nothingElseHere(turn: Turn): Promise<boolean> {
+  for (const run of agentRuns.values())
+    if (run.sessionId === turn.sessionId && !run.done && run.streamId !== turn.streamId)
+      return false
   const waiting = await listPendingUserMessages(turn.userId, turn.sessionId)
 
-  return waiting.some((message) => voiceOriginOf(message.metadata))
+  if (waiting.some((message) => voiceOriginOf(message.metadata))) return false
+  if (!config.redis.enabled) return true
+  const [run, queue] = await Promise.all([
+    withRedis((client) => client.hmget(activeRunKey(turn.userId, turn.sessionId), 'streamId')),
+    withRedis((client) => client.lrange(pendingKey(turn.userId, turn.sessionId), 0, -1)),
+  ])
+
+  if (!Array.isArray(run) || !Array.isArray(queue)) return false
+  const [streamId] = run
+
+  return (!streamId || streamId === turn.streamId) && !queue.some(saidInQueue)
 }
 
-/** Whether anything but this turn's own run is active in the conversation, here or on another replica. */
-async function otherRunActive(turn: { sessionId: string; userId: string; streamId?: string }) {
-  for (const run of agentRuns.values())
-    if (run.sessionId === turn.sessionId && !run.done && run.streamId !== turn.streamId) return true
-  const shared = await getActiveAgentRunForSession(turn.userId, turn.sessionId)
-
-  return Boolean(shared && shared.streamId !== turn.streamId)
+/** Whether a message as the shared queue keeps it carries the mark; one that cannot be read counts. */
+function saidInQueue(raw: string) {
+  try {
+    return Boolean(voiceOriginOf((JSON.parse(raw) as { metadata?: unknown }).metadata))
+  } catch {
+    return true
+  }
 }

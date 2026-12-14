@@ -1,6 +1,10 @@
 import { agentConversations } from '@/lib/agent/db/shared'
 import { AppError } from '@/lib/errors'
 
+import { saidByVoice } from './voice-mark'
+
+import type { VoiceOrigin } from './voice-mark'
+
 /**
  * Where a request said in a live call differs from one its owner typed. The server marks the
  * message when the relay sends it: that it was said, through which provider, and whether the
@@ -12,24 +16,8 @@ import { AppError } from '@/lib/errors'
  * time, and nothing is allowed by it.
  */
 
-export type VoiceOrigin = { provider: string; proven: boolean }
-
-const MARK = 'voice'
-
-export const saidByVoice = <T extends object>(metadata: T, origin: VoiceOrigin) => ({
-  ...metadata,
-  [MARK]: { provider: origin.provider, proven: origin.proven },
-})
-
-/** The mark on a message's metadata, read as stored: only a whole one counts. */
-export function voiceOriginOf(metadata: unknown): VoiceOrigin | undefined {
-  const mark = (metadata as Record<string, unknown> | null | undefined)?.[MARK] as
-    Partial<VoiceOrigin> | undefined
-
-  return typeof mark?.provider === 'string' && typeof mark.proven === 'boolean'
-    ? { provider: mark.provider, proven: mark.proven }
-    : undefined
-}
+export { saidByVoice, voiceOriginOf } from './voice-mark'
+export type { VoiceOrigin } from './voice-mark'
 
 type Marked = {
   parentSessionId?: string

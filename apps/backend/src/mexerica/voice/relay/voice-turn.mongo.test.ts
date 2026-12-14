@@ -5,6 +5,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Collection, ObjectId } from 'mongodb'
 
+import { config } from '@/config'
+
 import {
   getSessionBypass,
   initializeSessionBypass,
@@ -13,20 +15,26 @@ import {
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
-import { createMessageMetadata } from '@/lib/agent/message-attribution'
+import { attributeAppMessages, createMessageMetadata } from '@/lib/agent/message-attribution'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
   buildPendingUserMessage,
   clearPendingUserMessages,
   enqueuePendingUserMessage,
+  pendingKey,
 } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { startQueuedTurn } from '@/lib/agent/queued-turn'
+import * as pendingQueue from '@/lib/agent/pending-queue'
 import * as runStore from '@/lib/agent/run-store'
+import { startAgentRunOwnership } from '@/lib/agent/run-store'
+import { activeRunKey } from '@/lib/agent/run-store/shared'
+import * as redis from '@/lib/redis'
 import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
+import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
 
 import { conversationBridge } from './chat'
@@ -42,6 +50,7 @@ const TEAM = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
 const OTHER = new ObjectId().toHexString()
 const scope = { teamId: TEAM, userId: OWNER }
+const MARK = { provider: 'delegated', proven: false }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)(
   'a turn started by words said in a live call',
@@ -86,13 +95,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await closeDb()
     })
 
+    // Through the conversion every stored message goes through.
     const stored = (messages: UIMessage[]) =>
       appendTranscriptMessages({
         sessionId: BOT,
         ...scope,
         title: '',
         firstMessage: '',
-        messages: messages as never,
+        messages: uiMessagesToTranscript(messages) as never,
         preserveTitle: true,
       })
     /** One turn as the server prepares it, with a runtime that asks mid-turn whether it may act unasked. */
@@ -231,13 +241,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
     test('the mark is the server’s: a client cannot send one, and a typed message has none', async () => {
       const typed = await typedMessage('typed-3')
-      const forged = parseMessageMetadata({
-        ...(typed.metadata as object),
-        voice: { provider: 'openai', proven: true },
-      })
+      // What the app sends is not where a message's metadata comes from: the server writes its own.
+      const forged: UIMessage = {
+        ...typed,
+        id: 'typed-forged',
+        metadata: { ...(typed.metadata as object), voice: { provider: 'openai', proven: true } },
+      }
+      const sent = [forged]
 
-      expect(forged).toBeDefined()
-      expect(voiceOriginOf(forged)).toBeUndefined()
+      await attributeAppMessages(sent, BOT, OWNER, OWNER, false)
+      expect(parseMessageMetadata(sent[0]?.metadata)).toBeDefined()
+      expect(voiceOriginOf(sent[0]?.metadata)).toBeUndefined()
       expect(voiceOriginOf(typed.metadata)).toBeUndefined()
       for (const broken of [
         { voice: true },
@@ -704,11 +718,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       await say()
       await handOn()
       // Between that turn's read of the conversation and its write, more work is handed on.
-      const between = spyOn(runStore, 'getActiveAgentRunForSession').mockImplementation(
+      const between = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementation(
         async () => {
           await handOn()
 
-          return null
+          return []
         },
       )
 
@@ -724,10 +738,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         { sessionId: OTHER },
         { $unset: { voiceTurn: '', voiceBorn: '', voiceSeq: '' } },
       )
-      const first = spyOn(runStore, 'getActiveAgentRunForSession').mockImplementation(async () => {
+      const first = spyOn(pendingQueue, 'listPendingUserMessages').mockImplementation(async () => {
         await handOn()
 
-        return null
+        return []
       })
 
       try {
@@ -818,26 +832,164 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       ).toBe(0)
     }, 30_000)
 
-    test('a run only the store all replicas share knows of keeps the mark when the owner types', async () => {
+    /** The store all replicas share, switched on for one test. */
+    const sharedStore = () => {
+      const was = config.redis.enabled
+
+      config.redis.enabled = true
+
+      return () => {
+        config.redis.enabled = was
+      }
+    }
+
+    test('a shared store that does not answer is not "nothing runs": the owner typing lifts nothing until it answers', async () => {
       await say()
       await handOn()
-      // Not in this process's runs: what the shared store answers for a run another replica holds.
-      const elsewhere = spyOn(runStore, 'getActiveAgentRunForSession').mockResolvedValue({
-        streamId: 'stream-elsewhere',
-      } as never)
+      const off = sharedStore()
+      // As the real adapter does on an error or a timeout: no exception, just null, for every read.
+      const silent = spyOn(redis, 'withRedis').mockResolvedValue(null)
 
       try {
         await typeIn(OTHER)
         expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
-        // The store cannot be read: nothing is lifted either.
-        elsewhere.mockRejectedValue(new Error('store unavailable'))
-        await expect(typeIn(OTHER)).rejects.toThrow('store unavailable')
+        // It answers, and what it says counts: a run another replica holds, then marked work waiting.
+        const answers = (run: (string | null)[], queue: string[]) =>
+          silent.mockImplementation(((op: (client: unknown) => unknown) =>
+            op({ hmget: async () => run, lrange: async () => queue })) as never)
+
+        answers(['stream-elsewhere'], [])
+        await typeIn(OTHER)
         expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        answers([null], [JSON.stringify({ renderedText: 'x', metadata: { voice: MARK } })])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        answers([null], ['not a message'])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        // It answers that nothing runs and nothing waits (its own run does not count): lifted.
+        answers(['typed'], [JSON.stringify({ renderedText: 'typed by a teammate' })])
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
       } finally {
-        elsewhere.mockRestore()
+        silent.mockRestore()
+        off()
       }
-      await typeIn(OTHER)
+    }, 20_000)
+
+    test('with no shared store there is one process: nothing else running here lifts the mark', async () => {
+      expect(config.redis.enabled).toBe(false)
+      await say()
+      await handOn()
+      const calls = spyOn(redis, 'withRedis')
+
+      try {
+        await typeIn(OTHER)
+      } finally {
+        calls.mockRestore()
+      }
       expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+    }, 20_000)
+
+    // With a real Redis behind a real Sentinel, when ATLAS_REDIS_SENTINELS points at one.
+    test.skipIf(config.redis.sentinels.length === 0)(
+      'on the real shared store: a run another replica holds and marked work in the queue keep the mark, an empty store lifts it',
+      async () => {
+        await say()
+        await handOn()
+        const off = sharedStore()
+        // Not in this process's runs: only the store knows of it.
+        const release = startAgentRunOwnership(OWNER, OTHER, 'stream-elsewhere')
+        const active = () => redis.withRedis((c) => c.hget(activeRunKey(OWNER, OTHER), 'streamId'))
+
+        try {
+          for (let i = 0; i < 50 && (await active()) !== 'stream-elsewhere'; i++)
+            await Bun.sleep(20)
+          expect(await active()).toBe('stream-elsewhere')
+          await typeIn(OTHER)
+          expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        } finally {
+          release()
+        }
+        for (let i = 0; i < 50 && (await active()) !== null; i++) await Bun.sleep(20)
+        expect(await active()).toBeNull()
+        // Marked work waits in the queue all replicas read.
+        const waiting = buildPendingUserMessage({
+          renderedText: 'do the work',
+          metadata: { voice: MARK } as never,
+          source: 'agent.thread',
+          actorUserId: OWNER,
+        })
+
+        await enqueuePendingUserMessage(OWNER, OTHER, waiting)
+        try {
+          expect(await redis.withRedis((c) => c.llen(pendingKey(OWNER, OTHER)))).toBe(1)
+          await typeIn(OTHER)
+          expect(await getSessionBypass(OTHER, OWNER)).toBe(false)
+        } finally {
+          await clearPendingUserMessages(OWNER, OTHER)
+        }
+        // The store answers, and has nothing: the owner typing lifts the mark.
+        await typeIn(OTHER)
+        expect(await getSessionBypass(OTHER, OWNER)).toBe(true)
+        off()
+      },
+      30_000,
+    )
+
+    test('the mark is kept by the real conversion that stores a message, said or handed on, and read back on a retry', async () => {
+      for (const [id, source, mark] of [
+        ['said-stored', 'nuphos', { provider: 'google', proven: false }],
+        ['handed-stored', 'agent.thread', MARK],
+        ['typed-stored', 'nuphos', undefined],
+      ] as const) {
+        const metadata = {
+          ...(source === 'nuphos'
+            ? await createMessageMetadata(OWNER, 'nuphos')
+            : {
+                version: 1 as const,
+                sender: { type: 'agent' as const, id: OTHER, displayName: 'Other' },
+                source,
+                sourceSessionId: OTHER,
+                sentAt: new Date().toISOString(),
+              }),
+          ...(mark ? { voice: mark } : {}),
+        }
+
+        // As a turn is accepted: stored through the conversion before it is prepared.
+        await persistAcceptedConversationTurn({
+          sessionId: BOT,
+          ...scope,
+          messages: [{ id, role: 'user', metadata, parts: [{ type: 'text', text: 'work' }] }],
+          firstMessage: '',
+          locale: 'pt-BR',
+          credentialAccess: undefined,
+        })
+        const kept = await agentMessages().findOne({ sessionId: BOT, messageId: id })
+
+        expect(kept?.metadata).toBeDefined()
+        expect(voiceOriginOf(kept?.metadata)).toEqual(mark)
+        // Read back as a retry or a resumed turn reads it, with the conversation's own mark gone.
+        const again = parseMessageMetadata(JSON.parse(JSON.stringify(kept?.metadata)))
+
+        expect(voiceOriginOf(again)).toEqual(mark)
+        await agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { voiceTurn: '', voiceBorn: '' } },
+        )
+        await settleVoiceTurn({ sessionId: BOT, userId: OWNER, typedByOwner: false }, [
+          { metadata: again },
+        ])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(!mark)
+      }
+      // A mark that is not whole is not kept as one.
+      const broken = parseMessageMetadata({
+        ...(await createMessageMetadata(OWNER, 'nuphos')),
+        voice: { provider: 'google' },
+      })
+
+      expect(broken).toBeDefined()
+      expect(broken).not.toHaveProperty('voice')
     }, 20_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {
