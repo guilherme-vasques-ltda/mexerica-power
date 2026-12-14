@@ -9,6 +9,7 @@ const installerArt = (file) =>
   fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 const includeWorkspace = false
+const includeEditor = false
 
 const engineResource = {
   from: 'build/local-runtime/.cache/mexerica-engine',
@@ -38,6 +39,7 @@ export default {
         electronPlatformName,
         arch,
         `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
+        includeEditor,
       )
       if (electronPlatformName === 'linux') {
         const { verifyInstalled } =
@@ -46,6 +48,7 @@ export default {
         await verifyInstalled({
           resources,
           archives: `${packager.projectDir}/build/local-runtime/.cache/search-inputs`,
+          editor: includeEditor,
         })
       }
     }

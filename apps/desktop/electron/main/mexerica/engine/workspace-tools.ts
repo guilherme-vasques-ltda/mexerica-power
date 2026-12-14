@@ -10,10 +10,22 @@ import type { Identity } from './profile.ts'
 import type { EngineTool } from './turn.ts'
 
 export const workspaceNames = ['read', 'ls', 'find', 'grep'] as const
+export const editNames = [...workspaceNames, 'edit', 'write'] as const
 export type WorkspaceName = (typeof workspaceNames)[number]
+export type WorkspaceAction = (typeof editNames)[number]
+export type EditCall = {
+  scope: { owner: string; team: string; device: string; chat: string; folder: string }
+  operation: 'edit' | 'write'
+  args: Record<string, unknown>
+  hash: string
+  turn: string
+  signal: AbortSignal
+  recheck: () => Promise<void>
+}
 export type Workspace = {
   folder: string
   run: (name: WorkspaceName, args: unknown, signal: AbortSignal) => Promise<string>
+  change?: (call: EditCall) => Promise<void>
 }
 type Context = {
   identity: Identity
@@ -29,31 +41,45 @@ const descriptions = {
   ls: 'List entries in the selected directory.',
   find: 'Find files by pattern in the selected directory.',
   grep: 'Look for literal text in the selected directory.',
+  edit: 'Replace a unique text fragment in one authorized project file.',
+  write: 'Create or replace one authorized project text file.',
 }
+
+function requiredFields(name: WorkspaceAction) {
+  if (name === 'edit') return ['path', 'oldText', 'newText']
+  if (name === 'write') return ['path', 'content']
+
+  return name === 'grep' || name === 'find' ? ['path', 'pattern'] : ['path']
+}
+
+const limit = (key: string) => (key === 'path' || key === 'pattern' ? 512 : 32768)
 
 export function workspaceTools(encoded: unknown, context: Context) {
   if (typeof encoded !== 'string' || encoded.length > 1024) throw unavailable()
   const offer = fields(JSON.parse(encoded))
   const { identity, instance, team, chat, workspace, token } = context
   const { owner, device, server } = identity
-  const { turn, folder } = offer
+  const { turn, folder, version } = offer
   const ids = [owner, device, team, chat, instance, turn]
 
   if (
+    (version !== 1 && version !== 2) ||
+    typeof turn !== 'string' ||
     !ids.every((id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/u.test(id)) ||
     typeof folder !== 'string' ||
     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(folder) ||
-    workspace?.()?.folder !== folder
+    workspace?.()?.folder !== folder ||
+    (version === 2 && !workspace?.()?.change)
   )
     throw unavailable()
   const runtimeId = `local_${owner}_${device}_mexerica-engine_${instance}`
-  const input = JSON.stringify([1, owner, team, chat, turn, runtimeId, folder, workspaceNames])
+  const names: readonly WorkspaceAction[] = version === 2 ? editNames : workspaceNames
+  const input = JSON.stringify([version, owner, team, chat, turn, runtimeId, folder, names])
   const hash = createHash('sha256').update(input).digest('hex')
 
-  if (!isDeepStrictEqual(offer, { version: 1, turn, folder, tools: workspaceNames, hash }))
-    throw unavailable()
+  if (!isDeepStrictEqual(offer, { version, turn, folder, tools: names, hash })) throw unavailable()
   const url = `${compatibleBaseUrl(server)}/agent-sessions/${chat}/teams/${team}/mcp-tools`
-  const authorize = async (action: WorkspaceName, signal: AbortSignal) => {
+  const authorize = async (action: WorkspaceAction, signal: AbortSignal) => {
     signal.throwIfAborted()
     const response = await fetch(url, {
       method: 'POST',
@@ -89,10 +115,10 @@ export function workspaceTools(encoded: unknown, context: Context) {
     return current
   }
 
-  const tools = workspaceNames.map<EngineTool>((name) => {
-    const required = name === 'grep' || name === 'find' ? ['path', 'pattern'] : ['path']
+  const tools = names.map<EngineTool>((name) => {
+    const required = requiredFields(name)
     const properties = Object.fromEntries(
-      required.map((key) => [key, { type: 'string', maxLength: 512 }]),
+      required.map((key) => [key, { type: 'string', maxLength: limit(key) }]),
     )
 
     return {
@@ -110,13 +136,30 @@ export function workspaceTools(encoded: unknown, context: Context) {
             return (
               Object.hasOwn(args, key) &&
               typeof value === 'string' &&
-              value.length > 0 &&
-              value.length <= 512
+              (value.length > 0 || key === 'newText' || key === 'content') &&
+              Buffer.byteLength(value) <= limit(key)
             )
           })
         )
           throw unavailable()
         const current = await authorize(name, signal)
+
+        if (name === 'edit' || name === 'write') {
+          if (!current.change) throw unavailable()
+          await current.change({
+            scope: { owner, team, device, chat, folder },
+            operation: name,
+            args,
+            hash,
+            turn,
+            signal,
+            recheck: async () => {
+              if (!(await authorize(name, signal)).change) throw unavailable()
+            },
+          })
+
+          return JSON.stringify({ applied: true })
+        }
         const text = await current.run(name, args, signal)
 
         await authorize(name, signal)
@@ -127,5 +170,5 @@ export function workspaceTools(encoded: unknown, context: Context) {
     }
   })
 
-  return { tools, hash }
+  return { tools, hash, version }
 }

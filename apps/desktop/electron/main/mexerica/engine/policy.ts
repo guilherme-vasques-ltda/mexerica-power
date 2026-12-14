@@ -2,7 +2,7 @@ import { lstatSync } from 'node:fs'
 import path from 'node:path'
 
 import { engineProvider } from './inventory.ts'
-import { workspaceNames } from './workspace-tools.ts'
+import { editNames, workspaceNames } from './workspace-tools.ts'
 
 import type { EngineTool } from './turn.ts'
 import type { CompatibleProtocol } from '../../../../src/mexerica/compatible-provider-types.ts'
@@ -59,8 +59,10 @@ export function checkedTools(tools: readonly EngineTool[], workspaceHash?: strin
   if (workspaceHash !== undefined) {
     if (
       !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
-      names.length !== workspaceNames.length ||
-      names.some((name, index) => name !== workspaceNames[index])
+      ![workspaceNames, editNames].some(
+        (allowed) =>
+          names.length === allowed.length && names.every((name, index) => name === allowed[index]),
+      )
     )
       throw invalid()
   } else if (

@@ -104,11 +104,10 @@ export function chatTurn(
         })
       : undefined
 
-  if (
-    Boolean(workspace) !==
-    (typeof systemPrompt === 'string' && systemPrompt.startsWith('[Mexerica workspace v1]\n'))
-  )
-    throw unavailable()
+  const marker =
+    typeof systemPrompt === 'string' && /^\[Mexerica workspace v(\d+)\]\n/u.exec(systemPrompt)
+
+  if (workspace ? !marker || marker[1] !== String(workspace.version) : marker) throw unavailable()
   const grant = runtime.managed ? managedTurn(identity, instanceId, session.id, meta) : undefined
 
   const cancel = () => {

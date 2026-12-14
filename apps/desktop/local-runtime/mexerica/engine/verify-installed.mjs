@@ -19,7 +19,7 @@ export function requireComplete({ tests, passed, skipped = 0, failed = 0, cancel
     throw new Error('Incomplete installed workspace checks')
 }
 
-export async function verifyInstalled({ resources, archives }) {
+export async function verifyInstalled({ resources, archives, editor = false }) {
   if (!resources || !path.isAbsolute(resources)) throw new Error('Expected installed resources')
   if (!archives || !path.isAbsolute(archives)) throw new Error('Expected pinned search archives')
   if (process.platform !== 'linux') throw new Error('Linux network isolation required')
@@ -27,7 +27,7 @@ export async function verifyInstalled({ resources, archives }) {
 
   checkDesktopEngine(directory, 'linux')
   await verifiedWorkspace(path.join(directory, 'mexerica-workspace'))
-  const tests = ['search-prepare.test.mjs', 'workspace-session.test.mjs'].map((file) =>
+  const tests = ['search-prepare.test.mjs', 'workspace-session.test.mjs', ...(editor ? ['edit-session.test.mjs'] : [])].map((file) =>
     fileURLToPath(new URL(file, import.meta.url)),
   )
   const report = execFileSync(
@@ -54,6 +54,7 @@ export async function verifyInstalled({ resources, archives }) {
         PATH: '/usr/sbin:/usr/bin:/sbin:/bin',
         LANG: 'C',
         MEXERICA_TEST_WORKSPACE_RESOURCES: directory,
+        ...(editor && { MEXERICA_TEST_EDIT_RESOURCES: path.join(directory, 'mexerica-workspace') }),
         MEXERICA_SEARCH_TEST_ARCHIVES: await realpath(archives),
       },
     },
@@ -68,14 +69,16 @@ export async function verifyInstalled({ resources, archives }) {
   }
 
   requireComplete(result)
+  if (editor && result.passed < 9) throw new Error('Missing editor checks')
   return result
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [resources, archives] = process.argv.slice(2)
+  const [resources, archives, flag, ...extra] = process.argv.slice(2)
 
   try {
-    console.log(await verifyInstalled({ resources, archives }))
+    if (extra.length || (flag !== undefined && flag !== '--editor')) throw new Error('Invalid gate options')
+    console.log(await verifyInstalled({ resources, archives, editor: flag === '--editor' }))
   } catch {
     console.error('Installed workspace verification failed')
     process.exitCode = 1
