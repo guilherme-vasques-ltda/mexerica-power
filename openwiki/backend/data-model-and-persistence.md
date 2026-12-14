@@ -221,11 +221,12 @@ If any step fails, none of these changes are committed.
 Desktop, Android, iOS and the CLI distinguish enrollment from local trust. Before
 sharing new keys with another enrolled device, compare its fingerprint and
 confirm it on the sending device. Approving a device here also confirms it
-here. A newly listed or re-keyed device waits for confirmation. Removing it
-locally clears all keys previously confirmed for that device, even if its
-listed key changed. Repeat removal on the other devices that trusted it:
-an offline device retains its local choice. Desktop does not add a recipient just because the
-server lists it during rotation.
+here. Trust binds the device ID and the compared key. Reusing the same key
+under a different ID requires another comparison. Removing a device clears
+its local confirmations. Other clients forget it when a complete, valid list
+for the same account no longer includes it. An offline device still listed
+is not removed. Failed or partial reads do not clear trust. Desktop does
+not add a recipient just because the server lists it during rotation.
 
 ### Typed entries
 

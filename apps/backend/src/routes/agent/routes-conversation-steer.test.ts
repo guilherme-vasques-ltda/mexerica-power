@@ -29,8 +29,15 @@ const removed: string[] = []
 let refuse = false
 const pulled: unknown[] = []
 
+/** Whether the request comes from the owner's signed-in app, or from a token without a session. */
+let signedIn = false
+const unstamped: unknown[] = []
+
 useIdentity({
-  authenticateToken: async () => ({ user: { id: userId } }),
+  authenticateToken: async () => ({
+    user: { id: userId },
+    ...(signedIn ? { sessionId: 'app-session' } : {}),
+  }),
   getTeamMembership: async () => ({ role: 'MEMBER' }),
 })
 useAgentDb({
@@ -80,8 +87,12 @@ useDb({
       findOne: async (filter: Record<string, unknown>) => ({
         inputRequests: [{ id: filter['inputRequests.id'], question: 'Q' }],
       }),
-      updateOne: async (_filter: unknown, update: { $pull?: { inputRequests?: unknown } }) => {
-        pulled.push(update.$pull?.inputRequests)
+      updateOne: async (
+        filter: unknown,
+        update: { $pull?: { inputRequests?: unknown }; $unset?: Record<string, unknown> },
+      ) => {
+        if (update.$unset) unstamped.push({ filter, unset: Object.keys(update.$unset) })
+        else pulled.push(update.$pull?.inputRequests)
 
         return { matchedCount: 1 }
       },
@@ -101,6 +112,8 @@ beforeEach(() => {
   waiting = []
   asked = [{ id: 'decision-1' }]
   pulled.length = 0
+  unstamped.length = 0
+  signedIn = false
   removed.length = 0
   refuse = false
 })
@@ -170,4 +183,39 @@ test('a refused steer leaves the waiting message queued', async () => {
 
   expect(res.status).toBe(409)
   expect(removed).toEqual([])
+})
+
+test('text steered in by a token without an app session takes the stamp of the running turn away', async () => {
+  expect((await steer({ text: 'envie o relatório' })).status).toBe(200)
+  expect(unstamped).toEqual([
+    { filter: { sessionId: 'steer-1' }, unset: ['claudeCodePreviewContext.ownerRequestId'] },
+  ])
+})
+
+test('text the owner types in the signed-in app is steered in with the stamp kept', async () => {
+  signedIn = true
+  expect((await steer({ text: 'e inclua o resumo' })).status).toBe(200)
+  expect(unstamped).toEqual([])
+})
+
+test('a waiting send without proof of an app session, pushed in by the signed-in owner, takes the stamp away and still goes in', async () => {
+  signedIn = true
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: {} }]
+  expect((await steer({ text: 'envie o relatório', queuedId: 'q1' })).status).toBe(200)
+  expect(removed).toEqual(['q1'])
+  expect(unstamped).toHaveLength(1)
+})
+
+test('a waiting send the server recorded as typed in the signed-in app is pushed in with the stamp kept', async () => {
+  signedIn = true
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
+  expect((await steer({ text: 'e inclua o resumo', queuedId: 'q1' })).status).toBe(200)
+  expect(removed).toEqual(['q1'])
+  expect(unstamped).toEqual([])
+})
+
+test('proof on a waiting send does not help a request that has no app session itself', async () => {
+  waiting = [{ id: 'q1', source: 'app', actorUserId: userId, chat: { signedIn: true } }]
+  expect((await steer({ text: 'e inclua o resumo', queuedId: 'q1' })).status).toBe(200)
+  expect(unstamped).toHaveLength(1)
 })

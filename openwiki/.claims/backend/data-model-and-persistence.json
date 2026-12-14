@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b5848c23063d8ad560142faad2753288f493574bc2baabf2db3f6e4209b4fe07",
+  "pageVersion": "sha256:bcd0fb7b930b83b1c9394d91fcf7950efb20948c49f740c8988e1ea02f6b8723",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -144,7 +144,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
@@ -188,7 +188,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         }
       ]
     },
@@ -244,7 +244,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:2a4769ca9f27649cdd2215f1ce65c9bdf84bf0000a4447f969ffc3ebc011e0cd"
+          "version": "repo-file-v1:sha256:5c0c092d05fc4af24781015b714526b2c96dc8171d0eddca963474478f86c38d"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -258,7 +258,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:a8b12933ab3a378b67bd0f59ae0d08535e49dfa6432cbc8b117443990f84b8f5"
+          "version": "repo-file-v1:sha256:f4118c0cd58e83b9486cad246899755e5fb5a57fee18d6f72cc0239a3186a75e"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -290,19 +290,19 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
-          "version": "repo-file-v1:sha256:58d2dfe7a00fbdbba0458c69444e2c3d6b1babbba5fc86db70805a1025cfa32e"
+          "version": "repo-file-v1:sha256:933586252c965c45c2888116213d8cea1b13de0162b1f998483e01ce89f51a6a"
         },
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
+          "version": "repo-file-v1:sha256:6fa91edf28f76ece8c0159ae89f0836e741e4ba9d46b7a66fb5784498c9e0cca"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:1442c68e59ecfe50b0ef0ddce419cc34c1d4fce1f085aa4a48efa0ae871393f0"
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
         }
       ]
     },
@@ -340,23 +340,23 @@
     },
     {
       "id": "claim_2ea978ba185f50f70b42b973a06a1461",
-      "statement": "Removing a device drops all its locally confirmed keys, not just the currently listed one. Other devices maintain their own trust decisions.",
+      "statement": "Trust binds the device ID to the compared key. Removing a device drops its local confirmations; other clients forget absent devices after a complete list for the same account, not on a failed or partial read.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
+          "version": "repo-file-v1:sha256:6fa91edf28f76ece8c0159ae89f0836e741e4ba9d46b7a66fb5784498c9e0cca"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:1442c68e59ecfe50b0ef0ddce419cc34c1d4fce1f085aa4a48efa0ae871393f0"
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
-          "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
+          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
         }
       ]
     }

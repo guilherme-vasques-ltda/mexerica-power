@@ -23,6 +23,8 @@ sources:
     resource: repo://apps/backend/src/lib/personal-credentials/index.ts
   - id: openwiki-source-56edacab63e847f0b1517cfa
     resource: repo://apps/backend/src/lib/slack/external-chats.ts
+  - id: openwiki-source-474db89add113588d9c7d0bc
+    resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-1d65ef14163e6c296c856800
@@ -65,6 +67,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/store.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
+  - id: openwiki-source-fcdd29398e3379c7207ad23c
+    resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
   - id: openwiki-source-89290b260ab4041d24103880
     resource: repo://apps/backend/src/mexerica/plugins/workflow.mongo.test.ts
   - id: openwiki-source-d1d866cd553e724c5238e4b8
@@ -334,7 +338,8 @@ After reading project data, the turn may read, present a review card and
 reply privately to the owner. It cannot write that data to shared memory,
 documents, Bot instructions or another chat. Review cards flag the external
 context and highlight links outside GitHub. Read markers for the turn and its
-conversations expire after seven days. Until the owner writes again, a later
+conversations expire after seven days. Until the owner sends a standalone
+typed request from a signed-in app, a later
 runtime-initiated turn in a marked conversation also requires
 [confirmation for native and MCP calls](acp-runtime-bridge.md#permission-requests).
 
