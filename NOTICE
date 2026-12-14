@@ -1618,6 +1618,13 @@ Modified paths for starting the Vault again after losing every device in it:
 - apps/backend/src/routes/auth-social.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for starting the Vault again from Desktop and the CLI:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
