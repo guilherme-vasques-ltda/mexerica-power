@@ -6,6 +6,7 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { closeDb, connectDb } from '@/lib/db'
 import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import { addVaultDevice, approveVaultDevice, linkVaultDevice } from '@/lib/vault'
+import { desktopKey } from '@/lib/vault-computer'
 
 import { devices, tieAddedDevice } from './approval'
 
@@ -97,7 +98,9 @@ test.skipIf(!on)(
       { userId: v.userId, deviceId: joined },
       { $unset: { credentialHash: '' } },
     )
-    await expect(linkVaultDevice(v.userId, v.phone.id, joined)).rejects.toMatchObject(refused)
+    await expect(linkVaultDevice(v.userId, v.phone.id, joined)).rejects.toMatchObject({
+      code: 'vault_computer_has_key',
+    })
     expect(await doc(reader.id)).toMatchObject({ computer: { userId: v.userId, deviceId: joined } })
   },
 )
@@ -127,6 +130,35 @@ test.skipIf(!on)(
     expect((await doc(v.phone.id))?.computer).toBeUndefined()
   },
 )
+
+test.skipIf(!on)(
+  'a computer whose CLI added its own key keeps it; Desktop is told how to take over without losing it',
+  async () => {
+    const v = await vault()
+    const own = await computer(v.userId)
+    const cli = await addVaultDevice(v.userId, 'CLI', key(), { userId: v.userId, deviceId: own })
+
+    await expect(linkVaultDevice(v.userId, v.phone.id, own)).rejects.toMatchObject({
+      code: 'vault_computer_has_key',
+    })
+    expect(await doc(cli.id)).toMatchObject({ computer: { userId: v.userId, deviceId: own } })
+    expect((await doc(cli.id))?.desktop).toBeUndefined()
+    expect((await doc(v.phone.id))?.computer).toBeUndefined()
+    // Once the person removed that key themselves, the link goes through.
+    await devices().deleteOne({ _id: cli.id })
+    await linkVaultDevice(v.userId, v.phone.id, own)
+    expect(await doc(v.phone.id)).toMatchObject({ desktop: true })
+  },
+)
+
+test.skipIf(!on)('Desktop linked first: the CLI on that computer reuses its key', async () => {
+  const v = await vault()
+
+  await linkVaultDevice(v.userId, v.phone.id, v.own)
+  expect(await desktopKey({ userId: v.userId, deviceId: v.own })).toBe(
+    (await doc(v.phone.id))!.publicKey,
+  )
+})
 
 test.skipIf(!on)('with the switch off, the link behaves as before', async () => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'

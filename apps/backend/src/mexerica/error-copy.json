@@ -519,6 +519,19 @@
       "th": "เชื่อมโยงอุปกรณ์นี้ได้เฉพาะกับคอมพิวเตอร์ของคุณเองเท่านั้น",
       "zh-Hans": "只有你自己的电脑可以关联到此设备。",
       "zh-Hant": "只有你自己的電腦可以連結到此裝置。"
+    },
+    "vault_computer_has_key": {
+      "match": "any",
+      "en": "This computer already has its own Vault key, added through its CLI. To link this device instead, first share what only that key opens with another device, then remove that key from your Vault devices.",
+      "pt-BR": "Este computador já tem uma chave própria do Cofre, adicionada pela CLI. Para vincular este aparelho no lugar dela, primeiro compartilhe com outro aparelho o que só essa chave abre e depois remova essa chave dos aparelhos do Cofre.",
+      "es": "Este ordenador ya tiene su propia clave de la Bóveda, añadida desde su CLI. Para vincular este dispositivo en su lugar, primero comparte con otro dispositivo lo que solo esa clave abre y luego quita esa clave de los dispositivos de la Bóveda.",
+      "fr": "Cet ordinateur a déjà sa propre clé du Coffre, ajoutée par sa CLI. Pour associer cet appareil à sa place, partagez d’abord avec un autre appareil ce que seule cette clé ouvre, puis retirez cette clé des appareils du Coffre.",
+      "id": "Komputer ini sudah memiliki kunci Brankas sendiri, ditambahkan melalui CLI-nya. Untuk menautkan perangkat ini sebagai gantinya, bagikan dulu ke perangkat lain apa yang hanya bisa dibuka kunci itu, lalu hapus kunci itu dari perangkat Brankas.",
+      "ja": "このコンピューターには CLI で追加した専用の保管庫キーがすでにあります。代わりにこのデバイスをリンクするには、まずそのキーでしか開けない項目を別のデバイスと共有し、その後、保管庫のデバイスからそのキーを削除してください。",
+      "ko": "이 컴퓨터에는 CLI로 추가한 자체 보관함 키가 이미 있습니다. 대신 이 기기를 연결하려면 먼저 그 키로만 열 수 있는 항목을 다른 기기와 공유한 다음, 보관함 기기에서 그 키를 제거하세요.",
+      "th": "คอมพิวเตอร์เครื่องนี้มีกุญแจตู้นิรภัยของตัวเองอยู่แล้ว ซึ่งเพิ่มผ่าน CLI หากต้องการเชื่อมโยงอุปกรณ์นี้แทน ให้แชร์สิ่งที่เปิดได้ด้วยกุญแจนั้นเท่านั้นกับอุปกรณ์อื่นก่อน แล้วจึงลบกุญแจนั้นออกจากอุปกรณ์ของตู้นิรภัย",
+      "zh-Hans": "这台电脑已经有通过其 CLI 添加的专属保险库密钥。要改为关联此设备，请先把只有该密钥能打开的内容共享给另一台设备，然后从保险库设备中移除该密钥。",
+      "zh-Hant": "這台電腦已經有透過其 CLI 新增的專屬保險庫金鑰。若要改為連結此裝置，請先把只有該金鑰能開啟的內容分享給另一台裝置，然後從保險庫裝置中移除該金鑰。"
     }
   },
   "forbiddenRoles": {

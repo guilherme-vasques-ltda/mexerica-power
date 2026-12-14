@@ -20,6 +20,11 @@ export async function assertLinkable(userId: string, id: string, deviceId: strin
   const computer = await agentDevices().findOne({ userId, deviceId })
 
   if (!computer || computer.box || computer.credentialHash) throw refused()
+  // Its own key, added through the CLI on it: it stays the reader it is, never replaced here.
   if (await devices().findOne({ userId, computer: { userId, deviceId }, desktop: { $ne: true } }))
-    throw refused()
+    throw new AppError(
+      409,
+      'vault_computer_has_key',
+      'This computer already has its own Vault key, added through its CLI. To link this device instead, first share what only that key opens with another device, then remove that key from your Vault devices.',
+    )
 }
