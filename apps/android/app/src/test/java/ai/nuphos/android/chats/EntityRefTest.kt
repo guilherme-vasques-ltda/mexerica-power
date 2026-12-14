@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.chats
 
 import ai.nuphos.android.data.Http
@@ -35,7 +36,8 @@ class EntityRefTest {
 
     @Test fun readsChipLinks() {
         assertEquals(EntityRef(Kind.decision, "call_42"), EntityRef.from("nuphos://decision/call_42"))
-        assertEquals("nuphos://trigger/abc", EntityRef(Kind.trigger, "abc").url)
+        assertEquals(EntityRef(Kind.decision, "call_42"), EntityRef.from("mexerica://decision/call_42"))
+        assertEquals("mexerica://trigger/abc", EntityRef(Kind.trigger, "abc").url)
         // Not an object: a sign-in hand-off, another kind, a path, an id resolve refuses.
         for (link in listOf("nuphos://open?url=x", "nuphos://board/b1", "nuphos://todo/a/b", "nuphos://todo/", "https://todo/t1")) {
             assertNull(link, EntityRef.from(link))
@@ -43,7 +45,7 @@ class EntityRefTest {
     }
 
     @Test fun findsLinkedObjectsOnceWithTheirFirstWords() {
-        val text = "Ship [notes](nuphos://todo/t1), ask [Ops](nuphos://thread/s-1) and [later](nuphos://todo/t1). `[x](nuphos://board/b)`"
+        val text = "Ship [notes](mexerica://todo/t1), ask [Ops](nuphos://thread/s-1) and [later](nuphos://todo/t1). `[x](nuphos://board/b)`"
         assertEquals(mapOf(EntityRef(Kind.todo, "t1") to "notes", EntityRef(Kind.thread, "s-1") to "Ops"), EntityRef.links(text))
         assertEquals(listOf(EntityRef(Kind.todo, "t1"), EntityRef(Kind.thread, "s-1")), EntityRef.linked(text))
         assertTrue(EntityRef.linked("no links").isEmpty())
