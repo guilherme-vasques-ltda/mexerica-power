@@ -23,16 +23,24 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
-  - id: openwiki-source-d27618a5d9a03a99152b3e44
-    resource: repo://apps/desktop/local-runtime/prepare.mjs
-  - id: openwiki-source-e0630785f01ee1df340a94fc
-    resource: repo://apps/desktop/local-runtime/skills-sync.mjs
-  - id: openwiki-source-67805057d6901175c74f9b78
-    resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-c22740e303d3810ecef5ed9c
     resource: repo://apps/desktop/local-runtime/mac-screen-host.swift
   - id: openwiki-source-aef1e7a047bf614d0f724ba3
     resource: repo://apps/desktop/local-runtime/mac-screen-host.test.mjs
+  - id: openwiki-source-d27618a5d9a03a99152b3e44
+    resource: repo://apps/desktop/local-runtime/prepare.mjs
+  - id: openwiki-source-e0630785f01ee1df340a94fc
+    resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-98c7bba24485f13345d6e20a
+    resource: repo://apps/desktop/src/mexerica/device-apps/DestinationList.tsx
+  - id: openwiki-source-4f346cbd743b8841c50465ef
+    resource: repo://apps/desktop/src/mexerica/device-apps/DeviceAppsSection.tsx
+  - id: openwiki-source-19ef12f26f83b6f520f76bfe
+    resource: repo://apps/desktop/src/mexerica/device-apps/destinations.test.ts
+  - id: openwiki-source-903e885ebb11d31eed81f3a4
+    resource: repo://apps/desktop/src/mexerica/device-apps/model.test.ts
+  - id: openwiki-source-67805057d6901175c74f9b78
+    resource: repo://docs/mexerica/engine-desktop.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -148,6 +156,18 @@ relayed by Desktop over the tunnel:
 The macOS screen host drains pending encoder frames on a separate queue
 before ending an encoder session. Closing a viewer does not hold that viewer
 alive while frames are in flight.
+
+## Device apps on Mac
+
+**Device apps → This Mac** appears only when a supported Mac responds and
+the server enables the feature. Select a Bot to see its access on this Mac.
+Changing the selection does not change grants. System permission, the Bot's
+grant and current availability are separate.
+
+For Calendar, Reminders and Notes, write destinations are a shared setting,
+not an additional grant for the selected Bot. Only Bots with **View and
+create** can write to them. The expanded list explains this distinction.
+A shared calendar or list can expose new items to its other participants.
 
 ## Box desktops
 

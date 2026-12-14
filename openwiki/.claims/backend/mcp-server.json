@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f4b4ef8387d764f8f409ef12c96a71d3be4461be68e5765e7e4ee8ae33aea099",
+  "pageVersion": "sha256:e078f2b529d1607ec618eabc4a13e1139048f6eb16d2bfed3d423ae44858ca03",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -128,7 +128,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
-          "version": "repo-file-v1:sha256:61b19fc7a78b2ce2873fe9bfc94392a12bdcd30ed43833c2c46ce67150b3440e"
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
         },
         {
           "resource": "repo://apps/backend/src/lib/agent/decision-answer.test.ts",
@@ -155,6 +155,16 @@
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
           "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
+        }
+      ]
+    },
+    {
+      "id": "claim_796c8a7e73c547aeadd8cf31bb8d48b4",
+      "statement": "The card's explicit MCP selection survives session assembly and proxy access with All credentials enabled.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e5a92a48edbaf6dde4c7cd3b39400293e9c7045ecb0fa94dec4ff2a0473ad768"
         }
       ]
     }
