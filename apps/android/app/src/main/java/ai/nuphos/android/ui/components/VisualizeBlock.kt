@@ -55,7 +55,7 @@ internal object Visualize {
     const val MAX_HEIGHT = 900
 
     private val CDNS = "https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com"
-    private val CSP = listOf(
+    internal val CSP = listOf(
         "default-src 'none'",
         "script-src 'unsafe-inline' 'unsafe-eval' $CDNS",
         "style-src 'unsafe-inline' $CDNS",
