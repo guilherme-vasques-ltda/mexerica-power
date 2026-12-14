@@ -9,6 +9,7 @@ import { refuseRetiredComputer } from '@/lib/agent/devices/forgotten-devices'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { exclusive } from '@/lib/vault-lock'
+import * as approval from '@/mexerica/vault-approval/approval'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
@@ -124,7 +125,7 @@ export function addVaultDevice(
     if (linked) throw new AppError(409, 'vault_computer_exists', 'This computer has a key here')
     if ((await devices().countDocuments({ userId })) >= MAX_DEVICES)
       throw new AppError(409, 'vault_device_limit', `A vault holds at most ${MAX_DEVICES} devices`)
-    const first = (await enrolled(userId)).length === 0
+    const first = (await enrolled(userId)).length === 0 && (await approval.firstAllowed(userId))
 
     if (first && computer)
       throw new AppError(409, 'vault_not_enrolled', 'Add this device to your vault first')
@@ -166,9 +167,9 @@ export function linkVaultDevice(userId: string, id: string, deviceId: string) {
 }
 
 /** Approval wraps nothing: a device gets only the items shared with it later. */
-export function approveVaultDevice(userId: string, deviceId: string) {
+export function approveVaultDevice(userId: string, deviceId: string, caller?: approval.Caller) {
   return exclusive(userId, async () => {
-    const device = await devices().findOne({ _id: deviceId, userId })
+    const device = await approval.approvable(userId, deviceId, caller)
 
     if (!device) throw new AppError(404, 'not_found', 'Device not found')
     if (device.state !== 'pending') {
@@ -186,10 +187,10 @@ export function approveVaultDevice(userId: string, deviceId: string) {
 }
 
 /** Drops a device and its wraps, unless it is the only one an item is shared with. */
-export function removeVaultDevice(userId: string, deviceId: string): Promise<void> {
+export function removeVaultDevice(userId: string, deviceId: string, caller?: approval.Caller) {
   return exclusive(userId, () =>
     withTransaction(async (session) => {
-      const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
+      const removed = await approval.removeChecked(userId, deviceId, caller, session)
 
       if (!removed.deletedCount) throw new AppError(404, 'not_found', 'Device not found')
       const others = (await enrolled(userId, session)).map((doc) => doc._id)

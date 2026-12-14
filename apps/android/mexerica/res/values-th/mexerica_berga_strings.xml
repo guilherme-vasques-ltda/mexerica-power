@@ -28,4 +28,27 @@
     <plurals name="mexerica_berga_waiting">
         <item quantity="other">มี %1$d คำขอรอการตัดสินใจของคุณ</item>
     </plurals>
+    <string name="mexerica_berga_orders">คำขอ</string>
+    <string name="mexerica_berga_delegated">คำขอที่มอบหมาย</string>
+    <string name="mexerica_berga_permissions">ขั้นตอนถัดไปใช้สิทธิ์ปัจจุบันของแต่ละ Bot การดำเนินการต่อไม่ได้อนุมัติการกระทำใด ๆ</string>
+    <string name="mexerica_berga_final">การยกเลิกมีผลถาวร งานที่เสร็จแล้วจะยังคงอยู่</string>
+    <string name="mexerica_berga_progress">กำลังดำเนินการ</string>
+    <string name="mexerica_berga_pausing">กำลังหยุดชั่วคราว</string>
+    <string name="mexerica_berga_paused">หยุดชั่วคราว</string>
+    <string name="mexerica_berga_steps">ขั้นตอน</string>
+    <string name="mexerica_berga_pending">รอดำเนินการ</string>
+    <string name="mexerica_berga_starting">กำลังเริ่ม</string>
+    <string name="mexerica_berga_running">กำลังทำงาน</string>
+    <string name="mexerica_berga_waiting_step">กำลังรอ</string>
+    <string name="mexerica_berga_uncertain">รอยืนยันสถานะ</string>
+    <string name="mexerica_berga_hold">พักขั้นตอนถัดไปไว้ ขั้นตอนที่ส่งไปแล้วอาจดำเนินการต่อ</string>
+    <string name="mexerica_berga_saved">บันทึกความคืบหน้าแล้ว</string>
+    <string name="mexerica_berga_result">ดำเนินการต่อเพื่อรับผลลัพธ์</string>
+    <string name="mexerica_berga_sent">ส่งทุกขั้นตอนไปแล้ว</string>
+    <string name="mexerica_berga_pause">พักขั้นตอนถัดไป</string>
+    <string name="mexerica_berga_resume">ดำเนินคำขอต่อ</string>
+    <string name="mexerica_berga_stop">ยกเลิกคำขอ</string>
+    <string name="mexerica_berga_back">ย้อนกลับ</string>
+    <string name="mexerica_berga_update_failed">อัปเดตคำขอไม่ได้</string>
+    <string name="mexerica_berga_full">ไม่มีที่ว่าง คำขอยังพักอยู่ โปรดลองอีกครั้งภายหลัง</string>
 </resources>

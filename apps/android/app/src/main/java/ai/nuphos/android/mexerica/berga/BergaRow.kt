@@ -62,7 +62,7 @@ fun bergaItem(scope: LazyListScope, berga: BergaState, openSession: (String) -> 
     if (!berga.enabled) return
     scope.item(key = "berga-row") {
         val launch = rememberCoroutineScope()
-        BergaRow(pending = berga.waiting.count, needsComputer = berga.needsComputer, opening = berga.opening,
+        BergaRow(pending = berga.waiting.count, needsComputer = berga.needsComputer, opening = berga.opening, hasRequests = berga.waiting.requests.isNotEmpty(),
             onOpen = { launch.launch { berga.open()?.let(openSession) } }, onOpenRequests = { berga.requestsOpen = true })
     }
 }
@@ -79,7 +79,7 @@ private fun supportText(pending: Int, needsComputer: Boolean): String = when {
  * Tapping opens the person's conversation; the count opens what waits on their decision.
  */
 @Composable
-fun BergaRow(pending: Int, needsComputer: Boolean, opening: Boolean, onOpen: () -> Unit, onOpenRequests: () -> Unit) {
+fun BergaRow(pending: Int, needsComputer: Boolean, opening: Boolean, onOpen: () -> Unit, onOpenRequests: () -> Unit, hasRequests: Boolean = false) {
     val colors = MaterialTheme.colorScheme
     val brand = colors.primary
     val waiting = pending > 0
@@ -109,7 +109,9 @@ fun BergaRow(pending: Int, needsComputer: Boolean, opening: Boolean, onOpen: () 
                 }
                 if (opening) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 1.5.dp, color = LocalMuted.current)
             }
-            if (waiting) Box(
+            if (!waiting && hasRequests) TextButton(onClick = onOpenRequests, modifier = Modifier.testTag("berga-orders")) {
+                Text(stringResource(R.string.mexerica_berga_orders))
+            } else if (waiting) Box(
                 Modifier.padding(end = 12.dp).sizeIn(minWidth = 44.dp, minHeight = 44.dp).clip(CircleShape)
                     .clickable(role = Role.Button, onClick = onOpenRequests)
                     .semantics { contentDescription = support }
@@ -141,7 +143,8 @@ fun BergaOverlays(berga: BergaState, openSession: (String) -> Unit, showNotice: 
         berga.notice = null
     }
     if (berga.requestsOpen) ModalBottomSheet(onDismissRequest = { berga.requestsOpen = false }) {
-        BergaRequests(berga.waiting, berga.answering,
+        BergaRequests(berga.waiting, berga.answering, changing = berga.changing,
+            change = { request, action -> scope.launch { berga.change(request, action) } },
             answer = { proposal, accept ->
                 if (accept && !proposal.handoff) berga.confirming = proposal
                 else scope.launch { berga.answer(proposal, accept) }
@@ -161,11 +164,14 @@ fun BergaOverlays(berga: BergaState, openSession: (String) -> Unit, showNotice: 
     }
     berga.failure?.let { failure ->
         val title = when (failure) {
+            BergaState.Failure.Change -> stringResource(R.string.mexerica_berga_update_failed)
+            BergaState.Failure.NoSlot -> stringResource(R.string.mexerica_berga_full)
             BergaState.Failure.NeedsComputer -> stringResource(R.string.mexerica_berga_needs_computer_title)
             is BergaState.Failure.Open -> stringResource(R.string.mexerica_berga_open_failed)
             is BergaState.Failure.Answer -> stringResource(R.string.mexerica_berga_answer_failed)
         }
         val detail = when (failure) {
+            BergaState.Failure.Change, BergaState.Failure.NoSlot -> null
             BergaState.Failure.NeedsComputer -> stringResource(R.string.mexerica_berga_needs_computer)
             is BergaState.Failure.Open -> failure.message
             is BergaState.Failure.Answer -> failure.message
@@ -186,6 +192,8 @@ internal fun BergaRequests(
     answering: String?,
     answer: (BergaProposal, Boolean) -> Unit,
     open: (String) -> Unit,
+    changing: Boolean = false,
+    change: (BergaRequest, BergaAction) -> Unit = { _, _ -> },
 ) {
     val muted = LocalMuted.current
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)
@@ -195,7 +203,7 @@ internal fun BergaRequests(
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(BERGA_NAME, style = IosText.headline, color = MaterialTheme.colorScheme.onSurface)
-                Text(pluralStringResource(R.plurals.mexerica_berga_waiting, waiting.count, waiting.count), style = IosText.footnote, color = muted)
+                if (waiting.count > 0) Text(pluralStringResource(R.plurals.mexerica_berga_waiting, waiting.count, waiting.count), style = IosText.footnote, color = muted)
             }
         }
         if (waiting.proposals.isNotEmpty()) Text(stringResource(R.string.mexerica_berga_proposals), style = IosText.footnote,
@@ -232,6 +240,12 @@ internal fun BergaRequests(
                     color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.mexerica_berga_open), style = IosText.subheadline, fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        if (waiting.requests.isNotEmpty()) {
+            Text(stringResource(R.string.mexerica_berga_delegated), style = IosText.footnote, fontWeight = FontWeight.SemiBold, color = muted)
+            waiting.requests.forEach { request ->
+                androidx.compose.runtime.key(request.id) { BergaRequestCard(request, changing, change) }
             }
         }
     }

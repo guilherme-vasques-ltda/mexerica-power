@@ -1,9 +1,15 @@
 import Foundation
 
 /// `/teams/:teamId/berga`, the routes Desktop uses, over the app's own transport (MEP-657).
-struct MexericaBergaAPI: BergaSource {
+@MainActor final class MexericaBergaAPI: BergaSource {
     let token: String
     let teamId: String
+    private var allowPause = false
+
+    init(token: String, teamId: String) {
+        self.token = token
+        self.teamId = teamId
+    }
 
     private func path(_ route: String) -> String { "teams/\(teamId)/berga/\(route)" }
 
@@ -17,11 +23,23 @@ struct MexericaBergaAPI: BergaSource {
 
     /// Any failure, a 404 from an older server included, hides Berga.
     func supported() async -> Bool {
-        BergaContract.supported(try? await send("GET", "capabilities"))
+        let data = try? await send("GET", "capabilities")
+        allowPause = data.map(BergaContract.supportsPause) ?? false
+        return BergaContract.supported(data)
     }
 
     func waiting() async throws -> BergaWaiting {
-        try BergaContract.waiting(await send("GET", "tower"))
+        try BergaContract.waiting(await send("GET", "tower"), allowPause: allowPause)
+    }
+
+    func change(_ request: BergaRequest, action: BergaAction) async throws -> Bool {
+        guard allowPause, BergaContract.validId(request.id), request.allows(action) else { throw BergaContract.Invalid() }
+        let body: JSONValue = action == .stop ? .object([:]) : .object(["expectedRevision": .number(Double(request.revision))])
+        let data = try await send("POST", "requests/\(request.id)/\(action.rawValue)", body)
+        guard let result = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              result["id"] as? String == request.id,
+              let state = result[action == .stop ? "status" : "state"] as? String else { throw BergaContract.Invalid() }
+        return state != "no_slot"
     }
 
     func openChat(locale: String) async throws -> String {
