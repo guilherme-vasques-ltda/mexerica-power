@@ -11,7 +11,7 @@
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:fa883151b68986024b4a86d649505246c76ab09a0aabff9895fa2b667aee0e32",
-      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
+      "gitHead": "3ea2b2e920db2155d08cc89c1782eab630adfa15"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
@@ -19,7 +19,7 @@
     },
     "/openwiki/backend/bots.md": {
       "pageVersion": "sha256:33d300602a3a8c0c2d432379edccbc39975ad81f4498a32630f06b170bf8c9ed",
-      "gitHead": "39e15a41d42ea560d9e08836861c48c3907aec87"
+      "gitHead": "3ea2b2e920db2155d08cc89c1782eab630adfa15"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",

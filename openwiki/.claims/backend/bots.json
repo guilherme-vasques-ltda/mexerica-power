@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:e6bc9ccae77b04b6302d0477d5ea59036bf47a9397b31ba508ae3a951a83a965"
+          "version": "repo-file-v1:sha256:3b8c795eb64028ccd2a12c3cc1f6847a21f4065a51e85d4ee89a5bd51bf10341"
         }
       ]
     },

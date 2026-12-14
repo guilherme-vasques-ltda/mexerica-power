@@ -136,7 +136,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",
-          "version": "repo-file-v1:sha256:4cbf8384aaf31e6dd0535b07b6b1bd6d0627e7dbc15d860695121d788b48ccb7"
+          "version": "repo-file-v1:sha256:ffa83dab9f21d85a9dc6e60d82b35326ee2a66e0f04ebd2dc6547cf18913e65e"
         }
       ]
     }
