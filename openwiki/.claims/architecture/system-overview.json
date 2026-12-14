@@ -60,7 +60,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:388723db78fe94fc8827418e0d5b18fe476195d27e6f5dd4884234f5925338b2"
+          "version": "repo-file-v1:sha256:baa50a8e00d5e9bbb96d02aea890d33f7b9f8b0ede5a955be72df26e538f7cfd"
         }
       ]
     },
