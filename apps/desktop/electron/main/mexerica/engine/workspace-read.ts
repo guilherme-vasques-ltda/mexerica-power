@@ -1,13 +1,7 @@
-import {
-  listFrom,
-  readFrom,
-  refuse,
-  scopeParts,
-  withEntry,
-  withWorkspaceScope,
-} from './workspace-read-scope.ts'
+import { contents, entries, regular, withChild, withRoot } from './workspace-native.ts'
+import { refuse, scopeParts } from './workspace-read-scope.ts'
 
-import type { Pinned } from './workspace-read-scope.ts'
+import type { Entry, NativeReader } from './workspace-native.ts'
 
 type Tool = 'read' | 'ls' | 'find' | 'grep'
 
@@ -130,7 +124,7 @@ function narrow(line: string) {
   return line.slice(0, length) + truncated
 }
 
-async function search(node: Pinned, start: string, tool: Exclude<Tool, 'read'>, pattern: string) {
+async function search(node: Entry, start: string, tool: Exclude<Tool, 'read'>, pattern: string) {
   const match = tool === 'find' ? glob(pattern) : undefined
   const results: string[] = []
   const status = { partial: false, full: false }
@@ -153,20 +147,20 @@ async function search(node: Pinned, start: string, tool: Exclude<Tool, 'read'>, 
     outputBytes += size
   }
 
-  async function grep(file: Pinned, relative: string) {
-    if (file.stat.size > BigInt(maxOutput)) {
+  async function grep(file: Entry, relative: string) {
+    if ('stat' in file && file.stat.size > BigInt(maxOutput)) {
       status.partial = true
 
       return
     }
-    inputBytes += Number(file.stat.size)
+    inputBytes += 'stat' in file ? Number(file.stat.size) : maxOutput
     if (inputBytes > maxSearchBytes) {
       status.full = true
       status.partial = true
 
       return
     }
-    const bytes = await readFrom(file, maxOutput)
+    const bytes = await contents(file, maxOutput)
     let value: string
 
     try {
@@ -185,16 +179,16 @@ async function search(node: Pinned, start: string, tool: Exclude<Tool, 'read'>, 
     }
   }
 
-  async function visit(current: Pinned, relative: string, depth: number) {
-    if (tool === 'grep' && current.stat.isFile()) return grep(current, relative)
-    if (!current.stat.isDirectory()) return refuse()
+  async function visit(current: Entry, relative: string, depth: number) {
+    if (tool === 'grep' && regular(current)) return grep(current, relative)
+    if (regular(current)) return refuse()
     if (depth >= maxDepth || nodes >= maxNodes) {
       status.partial = true
 
       return
     }
     const width = Math.min(maxWidth, maxNodes - nodes)
-    const { names, visited } = await listFrom(current, width)
+    const { names, visited } = await entries(current, width)
 
     nodes += visited
     if (visited > width) status.partial = true
@@ -202,12 +196,12 @@ async function search(node: Pinned, start: string, tool: Exclude<Tool, 'read'>, 
       if (status.full) break
       const childPath = relative ? `${relative}/${name}` : name
 
-      await withEntry(current, name, async (child) => {
-        if (tool === 'ls') add(child.stat.isDirectory() ? `${name}/` : name)
+      await withChild(current, name, async (child) => {
+        if (tool === 'ls') add(regular(child) ? name : `${name}/`)
         else if (match?.(start ? childPath.slice(start.length + 1) : childPath)) {
-          add(child.stat.isDirectory() ? `${childPath}/` : childPath)
+          add(regular(child) ? childPath : `${childPath}/`)
         }
-        if (tool !== 'ls' && !status.full && (child.stat.isDirectory() || tool === 'grep')) {
+        if (tool !== 'ls' && !status.full && (!regular(child) || tool === 'grep')) {
           await visit(child, childPath, depth + 1)
         }
       })
@@ -220,14 +214,19 @@ async function search(node: Pinned, start: string, tool: Exclude<Tool, 'read'>, 
   return results.join('\n')
 }
 
-export async function workspaceRead(root: string, tool: Tool, args: unknown): Promise<string> {
+export async function workspaceRead(
+  root: string,
+  tool: Tool,
+  args: unknown,
+  api?: NativeReader,
+): Promise<string> {
   try {
     if (typeof root !== 'string') return refuse()
     const { parts, pattern } = request(tool, args)
 
-    return await withWorkspaceScope(root, parts, async (node, relative) =>
+    return await withRoot(root, parts, api, async (node, relative) =>
       tool === 'read'
-        ? text(await readFrom(node, maxOutput))
+        ? text(await contents(node, maxOutput))
         : search(node, relative, tool, pattern),
     )
   } catch {

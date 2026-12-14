@@ -18,7 +18,7 @@ export async function compileWorkspace() {
 
   try {
     await prepareReader(root)
-    for (const file of ['workspace-read.ts', 'workspace-read-scope.ts'])
+    for (const file of ['workspace-read.ts', 'workspace-read-scope.ts', 'workspace-native.ts'])
       await copyFile(
         new URL('../../../electron/main/mexerica/engine/' + file, import.meta.url),
         path.join(root, file),

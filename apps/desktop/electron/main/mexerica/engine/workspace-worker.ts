@@ -13,6 +13,7 @@ import type { EngineTool, runTurn } from './turn.ts'
 import type { Workspace } from './workspace-tools.ts'
 
 export type DesktopSelection = {
+  nativeReaderSha256?: string
   root: string
   file: string
   identity: () => Identity | null
@@ -33,7 +34,10 @@ export function hostWorkspace(options: DesktopSelection & Sources, id: string) {
   return (team: string, chat: string) => {
     const selected = options.workspace?.(id, team, chat)
 
-    return selected && desktopWorkspace(directory, selected.root, selected.folder)
+    return (
+      selected &&
+      desktopWorkspace(directory, selected.root, selected.folder, options.nativeReaderSha256)
+    )
   }
 }
 
@@ -56,9 +60,26 @@ export async function verifiedWorkspace(
   return bytes
 }
 
-export function desktopWorkspace(directory: string, root: string, folder: string): Workspace {
-  if (process.platform !== 'linux' || !path.isAbsolute(root) || !path.isAbsolute(directory))
+export function desktopWorkspace(
+  directory: string,
+  root: string,
+  folder: string,
+  nativeHash?: string,
+): Workspace {
+  const linux = process.platform === 'linux'
+  const native = path.join(
+    directory,
+    process.platform === 'darwin' ? 'mac-read.node' : 'win-read.node',
+  )
+
+  if (
+    !linux &&
+    (!['win32', 'darwin'].includes(process.platform) ||
+      !nativeHash ||
+      !/^[a-f0-9]{64}$/u.test(nativeHash))
+  )
     throw refused()
+  if (!path.isAbsolute(root) || !path.isAbsolute(directory)) throw refused()
 
   return {
     folder,
@@ -69,27 +90,32 @@ export function desktopWorkspace(directory: string, root: string, folder: string
 
       stop.throwIfAborted()
 
-      return withWorkspaceScope(root, [], async (node) => {
+      async function runWorker(fd?: number) {
+        const permissions =
+          fd === undefined
+            ? ['--allow-addons', `--allow-fs-read=${native}`]
+            : ['--allow-fs-read=/proc/self/fd', '--allow-fs-read=/proc/self/fdinfo']
+        const cwd = path.parse(process.execPath).root
         const child = spawn(
           process.execPath,
           [
             '--permission',
-            '--allow-fs-read=/proc/self/fd',
-            '--allow-fs-read=/proc/self/fdinfo',
+            ...permissions,
             '--input-type=module',
             '-',
+            ...(fd === undefined ? [native, nativeHash ?? ''] : []),
           ],
           {
-            cwd: '/',
+            cwd,
             env: {
-              HOME: '/',
+              HOME: cwd,
               PATH: '',
               LANG: 'C',
               TERM: 'dumb',
               PI_OFFLINE: '1',
               ELECTRON_RUN_AS_NODE: '1',
             },
-            stdio: ['pipe', 'ignore', 'ignore', 'ipc', node.handle.fd],
+            stdio: ['pipe', 'ignore', 'ignore', 'ipc', fd ?? 'ignore'],
             signal: stop,
             killSignal: 'SIGKILL',
           },
@@ -123,7 +149,9 @@ export function desktopWorkspace(directory: string, root: string, folder: string
         } finally {
           child.kill('SIGKILL')
         }
-      })
+      }
+
+      return linux ? withWorkspaceScope(root, [], (node) => runWorker(node.handle.fd)) : runWorker()
     },
   }
 }

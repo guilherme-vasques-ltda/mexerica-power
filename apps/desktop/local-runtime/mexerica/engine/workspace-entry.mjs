@@ -1,29 +1,57 @@
+import { createHash } from 'node:crypto'
+import { lstatSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 
 import { createReader } from './reader.mjs'
 import { workspaceRead } from './workspace-read.ts'
+
+function nativeReader() {
+  if (process.platform === 'linux') return
+  const [file, hash] = process.argv.slice(2)
+  const name = process.platform === 'darwin' ? 'mac-read.node' : 'win-read.node'
+  const stat = lstatSync(file)
+
+  if (
+    !stat.isFile() ||
+    stat.nlink !== 1 ||
+    stat.size > 2 ** 22 ||
+    path.basename(file) !== name ||
+    realpathSync(file) !== file ||
+    createHash('sha256').update(readFileSync(file)).digest('hex') !== hash
+  )
+    throw new Error('Invalid native reader')
+  const binding = { exports: {} }
+
+  process.dlopen(binding, file)
+  process.permission.drop('addons')
+  process.permission.drop('fs.read')
+
+  return binding.exports
+}
+
+const native = nativeReader()
 
 if (
   !process.permission ||
   process.permission.has('child') ||
   process.permission.has('worker') ||
   process.permission.has('fs.write') ||
-  process.permission.has('fs.read', '/') ||
+  process.permission.has('fs.read', path.parse(process.execPath).root) ||
   process.permission.has('addons')
 )
   throw new Error('Invalid workspace permissions')
 
 async function inspect({ root, name, args }) {
-  const load = () => workspaceRead(root, name, args)
+  const load = () => workspaceRead(root, name, args, native)
 
   if (name === 'grep') return load()
-  const cwd = '/view'
+  const cwd = path.resolve('/view')
   const directories = new Set([cwd])
   const tools = createReader({
     cwd,
     read: {
       access(file) {
-        if (file !== '/view/document') throw new Error('Invalid request')
+        if (file !== path.join(cwd, 'document')) throw new Error('Invalid request')
       },
       readFile: async () => Buffer.from(await load()),
     },
