@@ -6,8 +6,8 @@
       "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:d3d321289ed8352006cadd972d17893f16e6389714e5aaf901b92acd68c877df",
-      "gitHead": "6486f07709ab1da7315ec00c0bfa5d8f2c488246"
+      "pageVersion": "sha256:b8236dd98f754bb0ce145ce6c05aaf3e1caea95a58a657a273d808ee7fe82bd3",
+      "gitHead": "fa8754fa15e97557c660845dd5af2b6001ec70ef"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:e48578ceed3cad91376c9af9a623769f385bdf87c10d5c51e3f0fcde190b673d",
@@ -78,8 +78,8 @@
       "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:b255ea027fca40900c3934c6ca5e5a040307c2cb259a53508652bca6386f7fc2",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "pageVersion": "sha256:788a6eeb712efabc513d2b090801e3d9780cb0b4a3cf52252aba9cfdfaab0d15",
+      "gitHead": "11f50928faa47cd663a8fb95c7fc15ed05c1d098"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",

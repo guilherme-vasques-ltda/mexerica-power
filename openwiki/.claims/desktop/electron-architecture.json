@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b255ea027fca40900c3934c6ca5e5a040307c2cb259a53508652bca6386f7fc2",
+  "pageVersion": "sha256:788a6eeb712efabc513d2b090801e3d9780cb0b4a3cf52252aba9cfdfaab0d15",
   "claims": [
     {
       "id": "claim_f10980301d224d42ac925478ef4dde00",
@@ -195,6 +195,38 @@
         {
           "resource": "repo://apps/desktop/electron/main/mexerica/engine/image-cards.test.ts",
           "version": "repo-file-v1:sha256:bd2a15db0639218379aa041630c64a7dbb9362707128177949e9838c3421ae4d"
+        }
+      ]
+    },
+    {
+      "id": "claim_403f74586ab52b57150206a1f20d8c6a",
+      "statement": "Desktop separates call consent from provider terms. Bot participation requires a supported explicit yes; a missing choice does not block the call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx",
+          "version": "repo-file-v1:sha256:7aeb7c8d504e18d48b5a60ce24efaadc42f8bea1c87acb1b8d54c7bd855533c7"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/relay-contract.test.ts",
+          "version": "repo-file-v1:sha256:4964dbe0d803baa2376f57af37ca89f72b50c50207095ce31d38c59dd9891ed2"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/voice-relay.test.ts",
+          "version": "repo-file-v1:sha256:0e1da4fef98f35c9e6a579c06e8d83df302edd3c8b11edd5334d5a551087c241"
+        }
+      ]
+    },
+    {
+      "id": "claim_abfa8a36460f15a5d257164a8c203b03",
+      "statement": "Desktop enables microphone echo cancellation and warns about nearby voices.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/audio.test.ts",
+          "version": "repo-file-v1:sha256:e2133f995dbb7157746b6ce76fa8000689aeb2fe039d8a5a79a5887b6be65de5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/voice/live-call/GeminiBot.test.tsx",
+          "version": "repo-file-v1:sha256:7aeb7c8d504e18d48b5a60ce24efaadc42f8bea1c87acb1b8d54c7bd855533c7"
         }
       ]
     }
