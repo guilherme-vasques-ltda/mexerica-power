@@ -11,6 +11,8 @@ const id = z
   .regex(/^[a-zA-Z0-9_-]{1,128}$/u)
   .refine((k) => !Object.hasOwn(Object.prototype, k))
 const uuid = z.string().uuid()
+
+export const threadId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,190}$/u)
 const field = z.string().trim().min(1).max(512).regex(/^\S+$/u)
 
 export const projectName = z
@@ -73,6 +75,9 @@ export const operation = z.discriminatedUnion('kind', [
     .object({ kind: z.literal('reauthorize'), id: uuid, endpoint: field, token: credential })
     .strict(),
   z.object({ kind: z.literal('access'), id: uuid, grants }).strict(),
+  z.object({ kind: z.literal('overview'), id: uuid, bots: z.array(id).max(100) }).strict(),
+  z.object({ kind: z.literal('projectOverview'), id: uuid }).strict(),
+  z.object({ kind: z.literal('projectThread'), id: uuid, thread: threadId }).strict(),
   z.object({ kind: z.literal('disconnect'), id: uuid }).strict(),
   z.object({ kind: z.literal('revise'), ...version, steps: instructions }).strict(),
   z.object({ kind: z.literal('confirm'), ...version }).strict(),
@@ -93,6 +98,8 @@ export type Destination = {
   detail: string
   grants: Record<string, Grant>
   actions: ('followUp' | 'stop')[]
+  /** Bots that may read everything running in the project, not only their own tasks. */
+  overview?: string[]
 }
 export type Connection = Destination & { version: string; permits?: Record<string, string> }
 export const permit = (connection: Connection, botId: string) =>
@@ -114,8 +121,18 @@ export type Plan = {
   steps: Step[]
   createdAt: string
   action?: 'followUp' | 'stop'
+  /** Proposed in a turn that had read conversations of a project. */
+  readOverview?: true
 }
-export type Snapshot = { destinations: Destination[]; plans: Plan[]; providers: Provider[] }
+export type Snapshot = {
+  destinations: Destination[]
+  plans: Plan[]
+  providers: Provider[]
+  /** What this server supports beyond the first version; an older app ignores it. */
+  features?: 'overview'[]
+  /** Providers whose whole project can be read (`overview`). */
+  overviewProviders?: Provider[]
+}
 export type RecordPlan = Plan & {
   turnKey?: string
   versions: string[]
@@ -129,6 +146,8 @@ export const missing = () =>
   new AppError(404, 'plugin_not_found', 'Destino ou tarefa indisponível.')
 export const conflict = () =>
   new AppError(409, 'plugin_stale', 'A tarefa ou o acesso mudou. Confira a versão atual.')
+export const tooMany = () =>
+  new AppError(429, 'plugin_rate', 'Limite de consultas. Tente de novo em alguns minutos.')
 export const sharedBot = (external: boolean) =>
   external
     ? new AppError(409, 'plugin_external_bot', 'Este Bot está ligado a um canal externo.')
@@ -145,6 +164,7 @@ export const publicPlan = ({
   steps,
   createdAt,
   action,
+  readOverview,
 }: RecordPlan): Plan => ({
   id,
   revision,
@@ -155,6 +175,7 @@ export const publicPlan = ({
   steps,
   createdAt,
   ...(action ? { action } : {}),
+  ...(readOverview ? { readOverview } : {}),
 })
 export const publicDestination = ({
   id,
@@ -163,7 +184,16 @@ export const publicDestination = ({
   detail,
   grants,
   actions,
-}: Connection): Destination => ({ id, name, target, detail, grants, actions })
+  overview,
+}: Connection): Destination => ({
+  id,
+  name,
+  target,
+  detail,
+  grants,
+  actions,
+  ...(overview?.length ? { overview } : {}),
+})
 export const equalProject = (a: string, b: string) =>
   a.normalize().toLowerCase() === b.normalize().toLowerCase()
 export const day = 86_400_000
