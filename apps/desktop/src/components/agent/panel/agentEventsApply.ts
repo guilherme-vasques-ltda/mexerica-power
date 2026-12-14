@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { runtimeStateOf } from '../../../lib/agentRuntimeStates'
+import { interruptionText } from '../../../mexerica/turn-failure/interruption'
 import { trackError } from '../../../lib/analytics'
 import { toast } from '../../ui/toast'
 
@@ -109,7 +111,7 @@ export function applyStreamEvent(
             typeof ev.waitingFor === 'string'
               ? waitingForSignIn(ev.waitingFor)
               : WAITING_FOR_APPROVAL,
-            ev.message,
+            interruptionText(ev.message) ?? ev.message,
           )
         }
         const nextTab = showTurnQueued(t, dispatchedDraft(streamId))

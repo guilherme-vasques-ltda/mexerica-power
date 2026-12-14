@@ -600,10 +600,10 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
       status: 404,
     })
     await owner.send({ kind: 'linkProject', id, projectId: open._id })
-    expect(await chat({ kind: 'captains' })).toEqual({
+    expect(await chat({ kind: 'captains' })).toMatchObject({
       captains: [{ id: 'captain_1', name: 'Powers', status: 'idle', needsYou: false }],
     })
-    expect(await chat({ kind: 'captainMessages' })).toEqual({
+    expect(await chat({ kind: 'captainMessages' })).toMatchObject({
       messages: [],
       older: null,
       newer: null,

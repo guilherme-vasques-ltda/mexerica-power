@@ -16,5 +16,13 @@ test('the server’s lines for a turn without an answer are said in the app’s 
     interruptionText('The agent failed before it could answer.'),
     'Parou com um erro antes de responder. Tente de novo ou escolha outro ambiente.',
   )
+  assert.equal(
+    interruptionText('The turn was stopped before the agent finished.'),
+    'Foi parado antes de terminar.',
+  )
+  assert.equal(
+    interruptionText('Loading the session…'),
+    'A sessão ainda está abrindo. A mensagem espera e sai em seguida.',
+  )
   assert.equal(interruptionText('Some other runtime line'), undefined)
 })

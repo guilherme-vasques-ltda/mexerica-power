@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test, setSystemTime } from 'bun:test'
 
 import { config } from '@/config'
 import { EXTRA_MODULES, previewAiSdkToolSets } from '@/lib/claude-code-preview/preview-tools'
@@ -52,6 +52,7 @@ function harness() {
   const who: Audience = { ...owner, botId: 'bento', sessionId: 'chat' }
   const calls: string[] = []
   const audience: { value: BotAudience } = { value: 'owner' }
+  const broken = { value: false }
   const adapter: Adapter = {
     validate() {},
     verify: async () => 'Verified',
@@ -63,6 +64,7 @@ function harness() {
     status: async (_, __, remote) => remote,
     async overview(_, secret) {
       calls.push(secret === token ? 'overview' : 'bad token')
+      if (broken.value) throw new Error('service down')
 
       return {
         threads: [
@@ -127,7 +129,7 @@ function harness() {
   const ctx = { ...owner, sessionId: 'bento', locale: 'pt-BR', turnKey: turn } as PreviewToolContext
   const tools = () => pluginTools(ctx, deps, async () => who)
 
-  return { owner, who, deps, calls, audience, user, connect, ask, turn, ctx, tools }
+  return { owner, who, deps, calls, audience, broken, user, connect, ask, turn, ctx, tools }
 }
 
 describe.skipIf(!database)('Plugins • project overview', () => {
@@ -289,6 +291,44 @@ describe.skipIf(!database)('Plugins • project overview', () => {
     expect(() => requirePerson({ sessionId: 's', cliToken: 'cli' } as never)).toThrow()
     expect(() => requirePerson({ sessionId: 's', agentRun: {} } as never)).toThrow()
     expect(() => requirePerson({} as never)).toThrow()
+  })
+
+  test('reloading the page many times never drops the work: kept reads, then the last one marked', async () => {
+    const h = harness()
+    const id = await h.connect()
+    const read = () =>
+      respond(h.deps, h.owner, { kind: 'projectOverview', id }) as Promise<{
+        overview: { threads: unknown[] }
+        readAt: string
+        stale?: true
+      }>
+    const start = Date.now()
+
+    try {
+      for (let i = 0; i < 20; i++) expect((await read()).overview.threads).toHaveLength(1)
+      // One request to the service for twenty reloads within the fresh window.
+      expect(h.calls.filter((c) => c === 'overview')).toHaveLength(1)
+      // Later, past the per-minute limit and with the service failing, the work stays.
+      for (let minute = 1; minute <= 3; minute++) {
+        setSystemTime(new Date(start + minute * 31_000))
+        h.broken.value = minute === 3
+        for (let i = 0; i < 10; i++) {
+          const shown = await read()
+
+          expect(shown.overview.threads).toHaveLength(1)
+          if (minute === 3) expect(shown.stale).toBe(true)
+        }
+      }
+      // A Bot's read is never served from the person's kept one.
+      h.broken.value = false
+      await h.user({ kind: 'overview', id, bots: ['bento'] })
+      const before = h.calls.filter((c) => c === 'overview').length
+
+      await h.ask('plugin_project_overview', { destination: id })
+      expect(h.calls.filter((c) => c === 'overview')).toHaveLength(before + 1)
+    } finally {
+      setSystemTime()
+    }
   })
 
   test('after a read, only reads, the card and the private reply pass, real tools included', async () => {

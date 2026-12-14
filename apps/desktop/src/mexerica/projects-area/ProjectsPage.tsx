@@ -12,7 +12,7 @@ import { CaptainChat } from './CaptainChat'
 import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
-import { groupTasks } from './model'
+import { groupTasks, sinceLabel } from './model'
 import { NativeTaskDialog } from './NativeTaskDialog'
 import { ProjectListView } from './ProjectListView'
 import { linkedConnections, useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
@@ -124,15 +124,29 @@ function ProjectsArea({
     />
   )
 
+  // Work from Capy read a while ago stays on screen, said discreetly, never dropped.
+  const behind = external.behindSince !== undefined && (
+    <p className="projects-note" role="status">
+      {external.behindSince
+        ? t('Capy: last read {when}. Trying again soon.', {
+            when: sinceLabel(external.behindSince, now),
+          })
+        : t('Capy: showing the last read. Trying again soon.')}
+    </p>
+  )
+
   if (!project)
     return (
-      <ProjectListView
-        teamId={teamId}
-        projects={projects}
-        tasksOf={tasksOf}
-        externalFailed={external.failed}
-        onNavigate={onFilterChange}
-      />
+      <>
+        <ProjectListView
+          teamId={teamId}
+          projects={projects}
+          tasksOf={tasksOf}
+          externalFailed={external.failed}
+          onNavigate={onFilterChange}
+        />
+        {behind}
+      </>
     )
   const views = groupTasks(tasksOf(project.id), area)
   const move = (task: AreaTask, groupId: string | null) =>
@@ -169,6 +183,7 @@ function ProjectsArea({
         />
         {detail}
         {sideChat}
+        {behind}
       </>
     )
 
@@ -190,6 +205,7 @@ function ProjectsArea({
       />
       {detail}
       {sideChat}
+      {behind}
     </>
   )
 }
