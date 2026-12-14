@@ -1336,6 +1336,8 @@
   "POST /vault/computer/devices": "user",
   "POST /vault/devices": "user",
   "POST /vault/devices/:id/approve": "user",
+  "POST /vault/devices/:id/challenge": "user",
+  "POST /vault/devices/proof": "user",
   "PUT /vault/devices/:id/computer": "user",
   "PUT /vault/items/:name": "user",
   "GET /agent/devices/:deviceId/agents/vault-tokens": "user",

@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-c38df3a6392516d0de5314fd
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
+  - id: openwiki-source-cd33831be349447f1bc31be1
+    resource: repo://apps/backend/src/config/mexerica-voice.ts
   - id: openwiki-source-334a9e1e084819ffeef1a85e
     resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
   - id: openwiki-source-f808c2c534684e4739c1e7e9
@@ -37,10 +39,22 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/chat.test.ts
   - id: openwiki-source-ed461e33d0b94c698306362b
     resource: repo://apps/backend/src/mexerica/engine/turn-check.test.ts
+  - id: openwiki-source-474db89add113588d9c7d0bc
+    resource: repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts
+  - id: openwiki-source-0e90cb5755d9ea6a13f9ca6d
+    resource: repo://apps/backend/src/mexerica/owner-typed.test.ts
+  - id: openwiki-source-946b414b8587974a89a10665
+    resource: repo://apps/backend/src/mexerica/owner-typed.ts
   - id: openwiki-source-52b1d646b0f1e0f74c41a0db
     resource: repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts
   - id: openwiki-source-f258d9b59103ea1f1bc8dba0
     resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
+  - id: openwiki-source-227e5dc63a74148971627593
+    resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
+  - id: openwiki-source-5244a61e60e54b1ff479b6a3
+    resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
+  - id: openwiki-source-418af34ec702262504d89057
+    resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
   - id: openwiki-source-5630e924b1c8c2bcd654374f
     resource: repo://apps/backend/src/mexerica/voice/relay/operator.ts
   - id: openwiki-source-b977f2e6b2f2d055b039a60f
@@ -53,8 +67,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
   - id: openwiki-source-6ff0554fe167d48059379cc3
     resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
+  - id: openwiki-source-3611d22886b362c25373c6e0
+    resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
+  - id: openwiki-source-b02e261721d64654fb1453c9
+    resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
+  - id: openwiki-source-0afb4a13a5b102a92aea9a63
+    resource: repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts
   - id: openwiki-source-baee66008cd0f76c2b37f676
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
@@ -67,18 +87,6 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
-  - id: openwiki-source-a1f02cdbeec051274e6d3ba9
-    resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
-  - id: openwiki-source-b1c14b69070f5b9df989624c
-    resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
-  - id: openwiki-source-830df99c4ccda18101ae6293
-    resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
-  - id: openwiki-source-515aece280f5aeb915562688
-    resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
-  - id: openwiki-source-caaab1c99de2418d8534be0e
-    resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
-  - id: openwiki-source-5d3bdd09857aad6c2311d963
-    resource: repo://apps/backend/src/config/mexerica-voice.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -124,6 +132,13 @@ A channel has no computer, so posting follows its members and it may keep
 team-wide `reply`. A Bot is its owner's alone: nobody else is invited to it.
 
 ## From message to turn
+
+Message authorship is distinct from a verified owner request. Only the
+conversation owner's own typed send from a signed-in app qualifies. A voice,
+MCP or CLI message cannot substitute for it. Joining queued work removes
+that status. A queued message can steer a running turn only with server-side
+proof of an authenticated app send. A later standalone typed request can
+establish owner intent again.
 
 `POST /agent/chat` (`routes/agent/routes-chat-post.ts`) is the single entry for
 clients. In order it:

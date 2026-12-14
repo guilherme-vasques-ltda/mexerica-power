@@ -28,4 +28,27 @@
     <plurals name="mexerica_berga_waiting">
         <item quantity="other">有 %1$d 個請求等待你決定</item>
     </plurals>
+    <string name="mexerica_berga_orders">請求</string>
+    <string name="mexerica_berga_delegated">已委派的請求</string>
+    <string name="mexerica_berga_permissions">後續步驟將使用各 Bot 目前的權限。繼續不會核准任何操作。</string>
+    <string name="mexerica_berga_final">取消後無法復原。已完成的工作會保留。</string>
+    <string name="mexerica_berga_progress">進行中</string>
+    <string name="mexerica_berga_pausing">正在暫停</string>
+    <string name="mexerica_berga_paused">已暫停</string>
+    <string name="mexerica_berga_steps">步驟</string>
+    <string name="mexerica_berga_pending">等待中</string>
+    <string name="mexerica_berga_starting">啟動中</string>
+    <string name="mexerica_berga_running">執行中</string>
+    <string name="mexerica_berga_waiting_step">等待中</string>
+    <string name="mexerica_berga_uncertain">狀態待確認</string>
+    <string name="mexerica_berga_hold">後續步驟已暫停，已指派的步驟仍可能繼續執行。</string>
+    <string name="mexerica_berga_saved">進度已儲存。</string>
+    <string name="mexerica_berga_result">繼續後即可收到結果。</string>
+    <string name="mexerica_berga_sent">所有步驟都已指派。</string>
+    <string name="mexerica_berga_pause">暫停後續步驟</string>
+    <string name="mexerica_berga_resume">繼續請求</string>
+    <string name="mexerica_berga_stop">取消請求</string>
+    <string name="mexerica_berga_back">上一頁</string>
+    <string name="mexerica_berga_update_failed">無法更新請求</string>
+    <string name="mexerica_berga_full">目前沒有空位。請求仍暫停，請稍後重試。</string>
 </resources>

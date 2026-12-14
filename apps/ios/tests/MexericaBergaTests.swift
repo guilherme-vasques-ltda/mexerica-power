@@ -30,6 +30,7 @@ struct MexericaBergaTests {
     static func main() async {
         capabilities()
         count()
+        await requests()
         await store()
         print("MexericaBergaTests passed")
     }
@@ -56,6 +57,11 @@ struct MexericaBergaTests {
     }
 
     final class Fake: BergaSource, @unchecked Sendable {
+        var changes: [BergaAction] = []
+        func change(_ request: BergaRequest, action: BergaAction) async throws -> Bool {
+            changes.append(action)
+            return false
+        }
         var supports = true
         var waitingNow = BergaWaiting.none
         var chat: Result<String, BergaSourceError> = .success("berga-chat")
@@ -71,6 +77,36 @@ struct MexericaBergaTests {
             answers.append((proposalId, accept))
             waitingNow.proposals.removeAll { $0.id == proposalId }
         }
+    }
+
+    @MainActor
+    static func requests() async {
+        let data = Data(#"{"requestPause":1,"items":[],"requests":[{"id":"r1","title":"Report","status":"running","canStop":true,"steps":[{"status":"done"},{"status":"pending"}],"pause":{"id":"r1","revision":1,"state":"paused","pendingCount":1,"startingCount":0,"runningCount":0,"waitingCount":0,"uncertainCount":0}}]}"#.utf8)
+        check(try! BergaContract.waiting(data).requests.isEmpty, "legacy capabilities hide controls")
+        check(!BergaContract.supportsPause(Data(#"{"berga":1,"requestPause":true}"#.utf8)), "boolean is not a pause version")
+        let list = try! BergaContract.waiting(data, allowPause: true)
+        let item = list.requests[0]
+        check(item.state == .paused && item.done == 1 && list.count == 0, "paused work is not a decision")
+        for (field, replacement) in [("\"requestPause\":1", "\"requestPause\":2"), ("\"revision\":1", "\"revision\":true"),
+                                     ("\"canStop\":true", "\"canStop\":false"), ("\"runningCount\":0", "\"runningCount\":1")] {
+            let malformed = String(decoding: data, as: UTF8.self).replacingOccurrences(of: field, with: replacement)
+            check(try! BergaContract.waiting(Data(malformed.utf8), allowPause: true).requests.isEmpty, "invalid or unsupported counts and controls are hidden")
+        }
+        let fake = Fake()
+        fake.waitingNow = list
+        fake.waitingNow.proposals = [try! BergaContract.waiting(tower).proposals[0]]
+        let state = MexericaBergaStore()
+        state.use(fake, scope: "a")
+        await state.refresh()
+        state.requestsOpen = true
+        await state.answer(state.waiting.proposals[0], accept: false)
+        check(state.requestsOpen && state.waiting.count == 0, "last decision leaves paused work accessible")
+        await state.change(item, action: .pause)
+        await state.change(item, action: .resume)
+        check(fake.changes == [.resume] && state.failure == .noSlot, "no slot does not queue a retry")
+        state.use(Fake(), scope: "b")
+        await state.change(item, action: .stop)
+        check(!state.requestsOpen && state.waiting.requests.isEmpty && fake.changes == [.resume], "scope change discards request actions")
     }
 
     @MainActor

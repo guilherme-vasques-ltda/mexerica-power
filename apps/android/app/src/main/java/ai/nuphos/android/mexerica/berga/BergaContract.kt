@@ -17,9 +17,11 @@ data class BergaProposal(
 data class BergaAttention(val key: String, val title: String, val sessionId: String)
 
 /** What the Bots list shows of Berga: the proposals to answer and the work that needs the person. */
-data class BergaWaiting(val proposals: List<BergaProposal>, val attention: List<BergaAttention>) {
+data class BergaWaiting(val proposals: List<BergaProposal>, val attention: List<BergaAttention>,
+                        val requests: List<BergaRequest> = emptyList()) {
     /** The count Desktop's Berga row shows: proposals, plus work and requests that need the person. */
     val count: Int get() = proposals.size + attention.size
+    val hasContent: Boolean get() = count > 0 || requests.isNotEmpty()
 
     companion object {
         val None = BergaWaiting(emptyList(), emptyList())
@@ -40,7 +42,7 @@ object BergaContract {
 
     private fun JsonValue.text(key: String): String? = this[key]?.stringValue?.takeIf { it.isNotEmpty() }
 
-    fun parseTower(json: JsonValue?): BergaWaiting {
+    fun parseTower(json: JsonValue?, allowPause: Boolean = false): BergaWaiting {
         if (json?.get("items")?.arrayValue == null) throw IllegalStateException("Invalid tower")
         val proposals = json["proposals"]?.arrayValue.orEmpty().mapNotNull { raw ->
             val proposalId = raw.text("id")?.takeIf(::validId) ?: return@mapNotNull null
@@ -66,7 +68,9 @@ object BergaContract {
                 ?: return@mapNotNull null
             BergaAttention("request:$requestId", raw.text("title").orEmpty(), open)
         }
-        return BergaWaiting(proposals, items + waitingRequests)
+        val controlled = if (allowPause && json["requestPause"]?.numberValue == 1.0)
+            requests.mapNotNull(::parseBergaRequest) else emptyList()
+        return BergaWaiting(proposals, items + waitingRequests, controlled)
     }
 
     fun parseChat(json: JsonValue?): String = json?.text("sessionId") ?: throw IllegalStateException("No session")

@@ -18,6 +18,7 @@ import { isEmptyCredentialAccess } from '@/routes/agent/credential-access'
 
 import { BERGA_TEAM_DATA } from '../team-data/berga-data'
 
+import { recoverBergaDispatch } from './dispatch'
 import { refuseExecution } from './permission'
 import { listBergaProposals, proposeBerga } from './proposals'
 import { createBergaRoutes } from './routes'
@@ -28,6 +29,7 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 
 const team = new ObjectId()
 const owner = new ObjectId()
+const teammate = new ObjectId()
 const scope = { teamId: team.toHexString(), userId: owner.toHexString() }
 const actor = { ...scope, sessionId: randomUUID(), locale: 'pt-BR' }
 const other = { ...scope, userId: new ObjectId().toHexString() }
@@ -42,7 +44,10 @@ const row = (title: string) => ({
   messageCount: 1,
 })
 
-function appFor(auth: Partial<TeamAuthVariables> = {}, requestPause = false) {
+function appFor(
+  auth: Partial<TeamAuthVariables> = {},
+  requestPause: boolean | 'resume-only' = false,
+) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
@@ -64,6 +69,13 @@ const post = (body: unknown) => ({
   body: JSON.stringify(body),
 })
 
+const requestPath = (id: string) => `/berga/requests/${id}`
+const towerControls = async (client: typeof app) =>
+  (await (await client.request('/berga/tower')).json()) as {
+    requestPause?: number
+    requests: { id: string; pause?: { state: string; revision: number } }[]
+  }
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native stores', () => {
   // The team provider alone cannot place a new conversation without a signed-in computer.
   useConversationChatRoute({
@@ -82,7 +94,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
         createdAt: now,
         name: 'Test',
         agentRuntime: 'codex',
-        members: [{ userId: owner, role: 'ADMINISTRATOR' }],
+        members: [
+          { userId: owner, role: 'ADMINISTRATOR' },
+          { userId: teammate, role: 'EDITOR' },
+        ],
       })
   })
 
@@ -194,6 +209,137 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
           ]),
         })
       }
+    } finally {
+      await collection.deleteMany({ originSessionId: origin.sessionId })
+      await agentConversations().deleteOne({ sessionId: origin.sessionId })
+    }
+  })
+
+  test('maintenance keeps paused requests available without permitting new pauses or resuming on rollback', async () => {
+    const enabled = appFor({}, true)
+    const maintenance = appFor({}, 'resume-only')
+    const origin = row('Origin')
+    const collection = db().collection<{ _id: string; originSessionId: string }>(
+      'mexerica_berga_requests',
+    )
+    const request = (slot: number) => ({
+      ...scope,
+      _id: randomUUID(),
+      originSessionId: origin.sessionId,
+      title: 'Review',
+      status: 'running',
+      slot,
+      createdAt: now,
+      updatedAt: now,
+      deadlineAt: new Date(Date.now() + 60000),
+      steps: [
+        {
+          index: 0,
+          botId: 'bot',
+          status: 'starting',
+          dependsOn: [],
+          startingAt: new Date(),
+          title: 'Check',
+        },
+        { index: 1, botId: 'bot', status: 'pending', dependsOn: [0], title: 'Review' },
+      ],
+    })
+    const live = request(0)
+    const parked = request(1)
+    const otherWork = request(2)
+
+    parked.steps[0]!.status = 'done'
+    await agentConversations().insertOne({ ...origin, metadata: { source: 'agent.berga' } })
+    await collection.insertMany([live, parked, otherWork])
+    try {
+      for (const doc of [live, parked]) {
+        const response = await enabled.request(
+          `${requestPath(doc._id)}/pause`,
+          post({ expectedRevision: 0 }),
+        )
+
+        expect(response.status).toBe(200)
+      }
+      expect(await (await maintenance.request('/berga/capabilities')).json()).toMatchObject({
+        requestPause: 1,
+      })
+      const page = await towerControls(maintenance)
+
+      expect(page.requestPause).toBe(1)
+      expect(page.requests.find((r) => r.id === live._id)?.pause).toMatchObject({
+        state: 'pausing',
+        revision: 1,
+      })
+      expect(page.requests.find((r) => r.id === parked._id)?.pause).toMatchObject({
+        state: 'paused',
+        revision: 1,
+      })
+      expect(page.requests.find((r) => r.id === otherWork._id)).not.toHaveProperty('pause')
+      expect(
+        (
+          await maintenance.request(
+            `${requestPath(otherWork._id)}/pause`,
+            post({ expectedRevision: 0 }),
+          )
+        ).status,
+      ).toBe(404)
+      for (const action of ['resume', 'stop']) {
+        const foreign = appFor({ userId: teammate.toHexString() }, 'resume-only')
+
+        expect(
+          (
+            await foreign.request(
+              `${requestPath(live._id)}/${action}`,
+              post(action === 'stop' ? {} : { expectedRevision: 1 }),
+            )
+          ).status,
+        ).toBe(404)
+      }
+      expect(
+        (
+          await appFor({ agentRun: true }, 'resume-only').request(
+            `${requestPath(live._id)}/resume`,
+            post({ expectedRevision: 1 }),
+          )
+        ).status,
+      ).toBe(403)
+      expect((await towerControls(app)).requestPause).toBeUndefined()
+      expect(
+        (await app.request(`${requestPath(live._id)}/resume`, post({ expectedRevision: 1 })))
+          .status,
+      ).toBe(404)
+      await recoverBergaDispatch()
+      for (const client of [enabled, maintenance]) {
+        const restored = await towerControls(client)
+
+        expect(restored.requests.filter((r) => r.pause?.revision === 1)).toHaveLength(2)
+      }
+      const resume = `${requestPath(live._id)}/resume`
+
+      expect(
+        await (await maintenance.request(resume, post({ expectedRevision: 0 }))).json(),
+      ).toMatchObject({ state: 'pausing' })
+      expect(
+        await (await maintenance.request(resume, post({ expectedRevision: 1 }))).json(),
+      ).toMatchObject({ state: 'running', revision: 2 })
+      expect(
+        (await towerControls(maintenance)).requests.find((r) => r.id === live._id),
+      ).not.toHaveProperty('pause')
+      const stopped = await maintenance.request(`${requestPath(parked._id)}/stop`, post({}))
+
+      expect(await stopped.json()).toMatchObject({ status: 'stopped' })
+      expect(
+        await (
+          await maintenance.request(
+            `${requestPath(parked._id)}/resume`,
+            post({ expectedRevision: 1 }),
+          )
+        ).json(),
+      ).toMatchObject({ state: 'stopped' })
+      expect((await towerControls(maintenance)).requests.every((r) => !r.pause)).toBe(true)
+      expect(
+        (await towerControls(enabled)).requests.find((r) => r.id === otherWork._id)?.pause,
+      ).toMatchObject({ state: 'running', revision: 0 })
     } finally {
       await collection.deleteMany({ originSessionId: origin.sessionId })
       await agentConversations().deleteOne({ sessionId: origin.sessionId })
