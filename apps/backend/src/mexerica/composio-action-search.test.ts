@@ -135,7 +135,7 @@ test('the execute route returns a safe localized diagnosis instead of raw failed
   } as ComposioConnection
   const execute = mock(async () => ({
     connection,
-    action: tool('NOTION_SEARCH', 'Search'),
+    action: { slug: 'NOTION_SEARCH', name: 'Search', toolkit: { slug: 'notion' } },
     effects: ['read'] as ConnectionEffect[],
     result: { successful: false, error: 'private-marker', data: { value: 'private-marker' } },
   }))
