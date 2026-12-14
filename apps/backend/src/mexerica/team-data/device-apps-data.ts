@@ -13,6 +13,15 @@ const PERSONAL = 'A permission or a device of one person, valid only on this ser
 
 export const DEVICE_APPS_TEAM_DATA: TeamDataEntry[] = [
   {
+    collection: 'mexerica_mcp_device_grants',
+    holds: 'Device-bound MCP consent, approved Bot, effective scopes and tool fingerprint',
+    exported: false,
+    why: 'Consent belongs to one person and device on this server',
+    eraseTeam: (teamId) =>
+      collection('mexerica_mcp_device_grants').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => collection('mexerica_mcp_device_grants').deleteMany({ userId }),
+  },
+  {
     collection: 'mexerica_device_app_grants',
     holds: 'Which apps on a person’s own Mac or iPhone each of their bots may use',
     exported: false,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { credentialSource } from '@/lib/agent/db'
 
 import { getAgentCredentialOptions } from './credential-options'
@@ -88,6 +89,14 @@ export function expandAllCredentialAccess<T extends Partial<AgentCredentialAcces
     deviceIds: _deviceIds,
     ...credentials
   } = allCredentialAccessFromOptions(options, '', true)
+
+  if (access.allCredentials && Array.isArray(access.mcpServerIds)) {
+    const selected = new Set(access.mcpServerIds)
+
+    credentials.mcpServerIds = (options.mcpServers ?? [])
+      .filter((server) => selected.has(server.id))
+      .map((server) => server.id)
+  }
 
   return {
     ...access,

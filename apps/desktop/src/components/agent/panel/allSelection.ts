@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { allCredentialAccess } from './credentialAccess.ts'
 import { usableDeviceIds } from './credentialSections.ts'
 
@@ -11,7 +12,7 @@ export function expandAll(
   options: AgentCredentialOptions,
 ): AgentCredentialSelection {
   if (!value.allCredentials && !value.allDevices) return value
-  const { deviceIds: _devices, ...credentials } = allCredentialAccess(options)
+  const { deviceIds: _devices, mcpServerIds: _mcp, ...credentials } = allCredentialAccess(options)
 
   return {
     ...value,
