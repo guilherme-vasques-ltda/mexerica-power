@@ -41,7 +41,7 @@ export function CaptainChat({
       await sendToCaptain(teamId, connectionId, review.captain, review.text, review.key)
       setDrafts({ ...drafts, [review.captain]: '' })
       setReview(null)
-      await chat.refresh()
+      chat.nudge()
     } catch {
       setProblem(t('Could not send. Try again: it will not be sent twice.'))
     } finally {
@@ -55,7 +55,7 @@ export function CaptainChat({
     try {
       await stopCaptain(teamId, connectionId, captain.id)
       setStopping(false)
-      await chat.refetchCaptains()
+      chat.nudge()
     } catch {
       setProblem(t('Could not stop the reply. It may still be working.'))
     } finally {
@@ -120,7 +120,7 @@ export function CaptainChat({
             ))}
             {chat.failed && <p role="alert">{t('Could not read the conversation right now.')}</p>}
           </div>
-          {captain.status === 'working' &&
+          {(captain.status === 'working' || chat.lines.at(-1)?.from === 'person') &&
             (stopping ? (
               <div className="projects-confirm" role="group" aria-label={t('Stop the reply')}>
                 <p>{t('Stop the captain’s current reply? Its crew keeps working.')}</p>

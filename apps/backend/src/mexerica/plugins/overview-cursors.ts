@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { forgetReads } from './read-cache'
+
 import type { Scope } from './contract'
 
 const TTL = 60 * 60_000
@@ -25,6 +27,7 @@ export function remember(scope: Scope, connection: string, thread: string, from?
 
 /** Drops resume points of a connection: on disconnect, revocation or a new credential. */
 export function forgetConnection(scope: Scope, connection: string) {
+  forgetReads(scope, connection)
   const prefix = JSON.stringify([scope.userId, connection]).slice(0, -1) + ','
 
   for (const id of cursors.keys()) if (id.startsWith(prefix)) cursors.delete(id)
