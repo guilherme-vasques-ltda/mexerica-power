@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8b99abef1f1cec05f867eb34811c61fadb3e2e71b48ed8ef3a3bd79a56143b9c",
+  "pageVersion": "sha256:8dc5f16b8a18a176bdcf3c8cc97355f92d26880e0b5a686788747fadf220b1b2",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://docs/mcp.md",
-          "version": "repo-file-v1:sha256:60ff60b375520a9ce7016864f747a60609e9dbc451ca246acbb4bbf92cbb74ef"
+          "version": "repo-file-v1:sha256:0771abf5e91f5803577db197386d7368831b79b27f8c3808f7da6ffd82d1d16f"
         }
       ]
     },
@@ -58,11 +58,11 @@
     },
     {
       "id": "claim_398ba21d199d4b5a80b48aaf5640ab82",
-      "statement": "assembleConversationMcpServers converts selected team MCP servers into ACP HTTP entries, dropping undecryptable, egress-blocked or over-budget servers with notices, and when proxying gives the runtime a backend proxy URL and conversation bearer instead of the upstream URL and headers.",
+      "statement": "assembleConversationMcpServers converts selected team MCP servers into ACP HTTP entries, providing notices for undecryptable, egress-blocked or over-budget servers, and when proxying gives the runtime a backend proxy URL and conversation bearer instead of the upstream URL and headers.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts",
-          "version": "repo-file-v1:sha256:0cce0d44a13443a876878d7002c3ca79b9de03d016de92c7b7c15ab0737b4194"
+          "version": "repo-file-v1:sha256:3f352f1c1c93cd639c98cad593e4374f1fb80174011d82f5b67c8536db7e23e2"
         }
       ]
     },
@@ -72,17 +72,17 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
+          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
         }
       ]
     },
     {
       "id": "claim_eef20c542c2749fba0e20f3b01d7ad2a",
-      "statement": "Antigravity has a per-session byte budget for MCP tool declarations; Mexerica reserves a ceiling under a 32 KiB guard for its own servers and only attaches custom servers that fit in the remainder.",
+      "statement": "Antigravity has a per-session byte budget for MCP tool declarations; Mexerica reserves a ceiling under a 32 KiB guard for its own servers and only attaches custom servers directly when they fit in the remainder.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts#L1-L20",
-          "version": "repo-lines-v1:sha256:f9014171577efda9954c4fa8d2a6e63a5e9b474caaa1a0c8618d1de4722b0431:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MjQ4NTljMTFjNDZmZDRhNzI0OGUyNDI4ODNkZjc5NjllYmI0Njc0ZGYwOWEwOTBmYzBhZTdhYmUxNWQ3MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMDA1ZGU2NmNmNDIxMjIzZDFiMDk5OWMyNzdmZjUzMmNhM2YxNThkZWEyY2IxNWI3YmNiZmVhOWNiNTZkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhOTQwNmUxNjhjNTQzZjVjZmUyMWU4NmE0YjZiZGE3NDUzMjEzODZlNDZjOGM2MTI2MmNiZTlmNWE1NWU4NWMifQ"
+          "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts",
+          "version": "repo-file-v1:sha256:940ee876d4a0a7edd659937e834beb3701653c0ee6ff759d181058b90a8bb015"
         }
       ]
     },
@@ -154,7 +154,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:f18b2cf3aa274150adace6e098e75fc8a1a6782a876d766e244146f643749d33"
+          "version": "repo-file-v1:sha256:feb045eec8b260ab704b8054995b1f05afef13e463e357b8c0845cba7ef1ae9a"
         }
       ]
     },
@@ -342,7 +342,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
+          "version": "repo-file-v1:sha256:3d62054cae2f0748bb06425475277e676308b27b5aa42f1f2e3d1bf46e139065"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
@@ -355,6 +355,40 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
           "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
+        }
+      ]
+    },
+    {
+      "id": "claim_13f74bae3caa04f863c0735f27d40d0d",
+      "statement": "On the local development stack, eligible Electron/Linux conversations get a two-tool catalog for selected MCP overflow. Ordinary calls require the exact one-use card, keep connection policy, revalidate after DNS and mark external data before responding.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/budget.ts",
+          "version": "repo-file-v1:sha256:49e8392ac6de8466598cbd8c450e1da5a05dd6e86f5101805838b323a9a17bdd"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/dispatch.ts",
+          "version": "repo-file-v1:sha256:98a6304e4c604a1e2baa0a1589aef6753a2ff59646c71045b6737814b45cfc00"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-turn.ts",
+          "version": "repo-file-v1:sha256:2468b9eb311b6a94cdd17f4be9d3e1cb8fb806b716e3a3e5925725cfd8fd94e9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts",
+          "version": "repo-file-v1:sha256:b9541ec7bff2f0925defad4d228a2c23af8eb6f231f0064de16220bf756eb922"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/ordinary-transport.ts",
+          "version": "repo-file-v1:sha256:57017d9a91b45ef1ee252abeba35564db515010c309db9aa82e43674797f6bad"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts",
+          "version": "repo-file-v1:sha256:812ffb238931a2e92599dd682a304d9bb7c6138010343b35b69207461cb2dbe0"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx",
+          "version": "repo-file-v1:sha256:fdf10873ccf0a0a766adde7ae64a74e4c1938db51adf37a525de562021bd4479"
         }
       ]
     }
