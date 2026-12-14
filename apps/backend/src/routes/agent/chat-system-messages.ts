@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { MODEL_OUTPUT_BUDGET_TOKENS } from './constants'
 import { BRAND_NAME } from '@/mexerica/brand'
 import { WEB_APP_URL } from '@/mexerica/product-urls'
+
+import { MODEL_OUTPUT_BUDGET_TOKENS } from './constants'
 
 import type { AgentChatBody } from './types'
 
@@ -16,26 +17,11 @@ export function buildKubeContextMessage(kubeContext: string | undefined): string
     : null
 }
 
-/**
- * When the user has an architecture diagram open, the arch_* tools are
- * available. The agent must BUILD the diagram with those atomic tools,
- * step by step — never reply with a Mermaid/DOT/ASCII diagram.
- */
-export function buildDiagramMessage(
-  diagramId: string | undefined,
-  options?: { nativeClaudeSkills?: boolean },
-): string | null {
-  const skillInstruction = options?.nativeClaudeSkills
-    ? 'Before drawing, use Claude Code’s native `architecture-diagram` skill FIRST and follow its design conventions.'
-    : 'Before drawing, LOAD THE DESIGN CONVENTIONS: call the skill tool with "architecture-diagram" — it teaches how to group related resources together, use containers for boundaries, colour by kind, draw sparse directional edges, and position nodes near what they connect to. Follow it; a good diagram depends on these decisions, not just the tools.'
+/** Older desktop versions only send the diagram id. */
+export function buildDiagramMessage(diagramId?: string): string | null {
+  if (!diagramId || !/^[a-zA-Z0-9_.:-]{1,128}$/.test(diagramId)) return null
 
-  if (!diagramId) return null
-
-  if (options?.nativeClaudeSkills) {
-    return `The user has architecture diagram ${diagramId} open in the desktop app. Edit this exact diagram through the canonical REST API using the native \`architecture-diagram\` skill and its bundled script. Read the current diagram first, then persist incremental node/view updates so the canvas reflects the work. NEVER reply with Mermaid, DOT, or ASCII; the canvas is the only correct output surface.\n\n${skillInstruction}`
-  }
-
-  return `The user has an architecture diagram open in the desktop app. You can edit it DIRECTLY with the arch_* tools (arch_get_diagram, arch_add_node, arch_add_edge, arch_update_node, arch_update_edge, arch_delete_edge, arch_set_node_style, arch_create_view, arch_delete_view, arch_delete_node, arch_rename_diagram). When the user asks you to draw, build, or update an architecture/system diagram you MUST construct it incrementally with these tools — one node per arch_add_node call, then connect them with arch_add_edge — so the user watches it appear on their canvas. NEVER reply with a Mermaid, DOT, or ASCII diagram; the canvas is the only correct output surface.\n\n${skillInstruction} Then call arch_get_diagram to see existing nodes/views and their ids, and build.`
+  return `The user has architecture diagram ${diagramId} open. For a relevant request use Claude Code’s native \`architecture-diagram\` skill FIRST and read the current diagram via its bundled API script. Edit only when requested.`
 }
 
 /** The language a turn's user-facing words are in, named at the end of each turn's prompt. */

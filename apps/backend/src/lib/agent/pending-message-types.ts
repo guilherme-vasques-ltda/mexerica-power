@@ -16,6 +16,7 @@ export type QueuedChatTurn = {
   /** The question this message answers, resolved when the queued turn is admitted. */
   decisionReplyTo?: string
   kubeContext?: string
+  canvasContext?: string
   diagramId?: string
   currentUrl?: string | null
   credentialAccess?: AgentCredentialAccess

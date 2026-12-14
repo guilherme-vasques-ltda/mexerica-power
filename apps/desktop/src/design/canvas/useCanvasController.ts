@@ -48,7 +48,12 @@ export function useCanvasController(a: Args) {
   }, [page, graph])
 
   const fitAll = useCallback(
-    () => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 200 }),
+    () =>
+      void flow.fitView({
+        padding: { top: '90px', bottom: '66px', left: '32px', right: '32px' },
+        maxZoom: 1,
+        duration: 200,
+      }),
     [flow],
   )
   const fitSelection = useCallback(() => {

@@ -33,6 +33,26 @@ export function usePanelSlashCommands(c: PanelViewCtx): SlashCommand[] {
       ...(teamId && onOpenNuphosLink
         ? [
             {
+              id: 'mapa',
+              aliases: ['arquitetura', 'map'],
+              title: t('Architecture'),
+              description: t('Create a process map'),
+              run: () =>
+                onOpenNuphosLink(
+                  `${ATLAS_WEB_BASE_URL}/teams/${encodeURIComponent(teamId)}/architecture`,
+                ),
+            },
+            {
+              id: 'tela',
+              aliases: ['design', 'screen'],
+              title: t('Designs'),
+              description: t('Create a clickable prototype'),
+              run: () =>
+                onOpenNuphosLink(
+                  `${ATLAS_WEB_BASE_URL}/teams/${encodeURIComponent(teamId)}/designs`,
+                ),
+            },
+            {
               id: 'memories',
               title: t('Memories'),
               description: t("Open your team's memories"),

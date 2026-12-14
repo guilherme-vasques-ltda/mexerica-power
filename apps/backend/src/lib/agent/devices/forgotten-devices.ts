@@ -5,7 +5,9 @@ import { db } from '@/lib/db'
 import type { AgentDevice } from './store'
 import type { Collection } from 'mongodb'
 
-type ForgottenDevice = Pick<AgentDevice, 'userId' | 'deviceId' | 'signIns' | 'pendingResets'>
+type ForgottenDevice = Pick<AgentDevice, 'userId' | 'deviceId' | 'signIns' | 'pendingResets'> & {
+  vaultRetired?: true
+}
 
 const forgottenDevices = (): Collection<ForgottenDevice> =>
   db().collection<ForgottenDevice>('agent_devices_forgotten')
@@ -23,9 +25,9 @@ export async function keep(device: AgentDevice | null): Promise<boolean> {
   const { userId, deviceId, box, signIns = [], pendingResets = [] } = device
 
   if (!box && (signIns.length || pendingResets.length))
-    await forgottenDevices().replaceOne(
+    await forgottenDevices().updateOne(
       { userId, deviceId },
-      { userId, deviceId, signIns, pendingResets },
+      { $set: { signIns, pendingResets } },
       { upsert: true },
     )
 
@@ -44,5 +46,5 @@ export async function kept(userId: string, deviceId: string) {
 
 /** Once it registered again with them. */
 export async function drop(userId: string, deviceId: string): Promise<void> {
-  await forgottenDevices().deleteOne({ userId, deviceId })
+  await forgottenDevices().deleteOne({ userId, deviceId, vaultRetired: { $ne: true } })
 }

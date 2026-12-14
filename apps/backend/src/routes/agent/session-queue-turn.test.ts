@@ -930,3 +930,12 @@ test('an answer to a question this conversation does not list, or no longer list
     done()
   }
 })
+
+test('queued messages keep the selection from the sending tab', () => {
+  const canvasContext = JSON.stringify({ kind: 'map', diagramId: 'one', viewId: 'work' })
+  const c = {
+    req: { header: (key: string) => (key === 'X-Atlas-Canvas' ? canvasContext : undefined) },
+  } as unknown as Parameters<typeof queuedChatContext>[0]
+
+  expect(queuedChatContext(c, 'pt-BR', {}, undefined).canvasContext).toBe(canvasContext)
+})
