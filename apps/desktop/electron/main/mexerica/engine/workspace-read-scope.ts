@@ -97,13 +97,21 @@ type Pinned = {
   parent: Pinned | null
   source: string
   mount: string
+  ancestor: boolean
 }
 
-function same(snapshot: BigIntStats, current: BigIntStats) {
+function same(snapshot: BigIntStats, current: BigIntStats, ancestor = false) {
+  if (
+    snapshot.dev !== current.dev ||
+    snapshot.ino !== current.ino ||
+    snapshot.mode !== current.mode ||
+    snapshot.uid !== current.uid ||
+    snapshot.gid !== current.gid
+  )
+    return false
+  if (ancestor) return snapshot.isDirectory()
+
   return (
-    snapshot.dev === current.dev &&
-    snapshot.ino === current.ino &&
-    snapshot.mode === current.mode &&
     snapshot.nlink === current.nlink &&
     snapshot.size === current.size &&
     snapshot.ctimeNs === current.ctimeNs &&
@@ -128,7 +136,7 @@ async function mountId(handle: FileHandle) {
 async function verifyCurrent(node: Pinned) {
   if (
     (await fs.readlink(descriptor(node.handle))) !== node.path ||
-    !same(node.stat, await fs.lstat(node.source, { bigint: true }))
+    !same(node.stat, await fs.lstat(node.source, { bigint: true }), node.ancestor)
   )
     refuse()
 }
@@ -144,6 +152,7 @@ async function pin(
   name: string,
   scanning: boolean,
   selected?: string,
+  ancestor = false,
 ): Promise<Pinned | null> {
   const base = selected ? `${procFds}/4/.` : '/'
   const source = parent ? `${descriptor(parent.handle)}/${name}` : base
@@ -157,11 +166,11 @@ async function pin(
   try {
     const stat = await handle.stat({ bigint: true })
 
-    if (!same(before, stat) || !allowed(stat)) return refuse()
+    if (!same(before, stat, ancestor) || !allowed(stat)) return refuse()
     const mount = await mountId(handle)
 
     if (parent && (mount !== parent.mount || stat.dev !== parent.stat.dev)) return refuse()
-    const node = { handle, stat, path, parent, source, mount }
+    const node = { handle, stat, path, parent, source, mount, ancestor }
 
     await verifyCurrent(node)
 
@@ -189,12 +198,13 @@ export async function withWorkspaceScope<T>(
   const handles: Pinned[] = []
 
   try {
-    let node = (await pin(null, '', false, selected)) ?? refuse()
+    let node = (await pin(null, '', false, selected, rootParts.length > 0)) ?? refuse()
 
     handles.push(node)
     for (const name of [...rootParts, ...parts]) {
       if (!node.stat.isDirectory()) return refuse()
-      node = (await pin(node, name, false)) ?? refuse()
+      node =
+        (await pin(node, name, false, undefined, handles.length < rootParts.length)) ?? refuse()
       handles.push(node)
       if (handles.length <= rootParts.length + 1 && !node.stat.isDirectory()) return refuse()
     }

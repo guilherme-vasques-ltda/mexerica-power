@@ -241,6 +241,21 @@ test(
   },
 )
 
+test('work in a sibling folder does not invalidate a pinned workspace', { skip }, async (t) => {
+  const { base, root } = await fixture(t)
+  const opendir = fs.opendir
+
+  await fs.writeFile(join(root, 'note.txt'), 'inside')
+  t.mock.method(fs, 'opendir', async (...args: Parameters<typeof fs.opendir>) => {
+    const handle = await opendir(...args)
+
+    await fs.mkdir(join(base, 'other'))
+
+    return handle
+  })
+  assert.equal(await workspaceRead(root, 'find', { path: '.', pattern: '*' }), 'note.txt')
+})
+
 test(
   'discards any listing if the directory is replaced during enumeration',
   { skip },
