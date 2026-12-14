@@ -3,12 +3,14 @@ import { X as XIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { IconButton } from '../../components/ui/icon-button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { refreshMcpServers } from '../../lib/query/mcp-servers'
+import { invalidMcpField } from '../../mexerica/mcp-editor-validation'
 import { Field } from '../settings/shared'
 import { inputClasses } from '../settings/styles'
 
@@ -124,25 +126,48 @@ export function McpServerEditorDialog({
   const originalUrl = target && target !== 'new' ? target.url : undefined
 
   async function save() {
-    const input = inputOf(draft, originalUrl)
+    const invalid = invalidMcpField(draft)
 
-    if (!input.name || !/^https?:\/\//i.test(input.url)) {
-      toast.error(t('Missing details'), t('Give the MCP server a name and a valid URL.'))
+    if (invalid) {
+      const messages = {
+        name: t(
+          'Name: start with A-Z, a-z or 0-9. Use only these characters, - or _ (up to 64). Example: my-mcp.',
+        ),
+        reserved: t('This name is reserved. Choose another name.'),
+        url: t(
+          'Use the HTTPS MCP endpoint, not the login page. Remove credentials, query parameters and fragments.',
+        ),
+        headers: t(
+          'Check the headers. Use unique, allowed names and fill in new values or remove incomplete rows.',
+        ),
+      }
+
+      toast.error(t('Couldn’t save the MCP server'), messages[invalid])
 
       return
     }
+    const input = inputOf(draft, originalUrl)
+
     setSaving(true)
     const opened = session
 
     try {
-      if (target === 'new') onCreated?.(await api.atlasCreateMcpServer(teamId, input))
-      else if (target) await api.atlasUpdateMcpServer(teamId, target.id, input)
+      if (target === 'new') {
+        const server = await api.atlasCreateMcpServer(teamId, input)
+
+        if (latestSession.current === opened) onCreated?.(server)
+      } else if (target) await api.atlasUpdateMcpServer(teamId, target.id, input)
       toast.success(t('MCP server saved'))
       refreshMcpServers(teamId)
       onSaved?.()
       if (latestSession.current === opened) onClose()
     } catch (err) {
-      toast.apiError(t('Couldn’t save the MCP server'), err)
+      toast.apiError(
+        parseAtlasError(err).code === 'validation_error'
+          ? t('Check that the MCP URL uses HTTPS and is allowed by your server.')
+          : t('Couldn’t save the MCP server'),
+        err,
+      )
     } finally {
       setSaving(false)
     }
@@ -154,7 +179,7 @@ export function McpServerEditorDialog({
       onClose={onClose}
       title={target === 'new' ? t('New MCP server') : t('Edit MCP server')}
       description={t(
-        'Remote MCP servers registered here can be selected in a conversation’s connector menu.',
+        'Enter the HTTPS MCP endpoint, not the login page. Saving does not sign you in with OAuth.',
       )}
       width={600}
       footer={
@@ -180,7 +205,7 @@ export function McpServerEditorDialog({
             value={draft.name}
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             maxLength={64}
-            placeholder={t('e.g. Homelab MCP')}
+            placeholder="my-mcp"
             className={inputClasses}
             autoFocus
           />
