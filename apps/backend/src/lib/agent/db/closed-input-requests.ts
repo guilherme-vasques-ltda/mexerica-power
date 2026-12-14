@@ -25,7 +25,7 @@ export async function closeInputRequest(
 ): Promise<boolean> {
   const open = await agentConversations().findOne(filter, {
     projection: { inputRequests: 1 },
-    session,
+    ...(session && { session }),
   })
   const request = open?.inputRequests?.find((entry) => entry.id === id)
 
@@ -37,7 +37,7 @@ export async function closeInputRequest(
       $pull: { inputRequests: { id } },
       $push: { closedInputRequests: { $each: [closed], $slice: -CLOSED_KEPT } },
     },
-    { session },
+    ...(session ? [{ session }] : []),
   )
 
   return result.matchedCount > 0
