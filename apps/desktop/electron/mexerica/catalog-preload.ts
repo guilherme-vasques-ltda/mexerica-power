@@ -12,8 +12,12 @@ export const catalogPreloadApi = {
     ipcRenderer.invoke('atlas:catalogConnections', teamId),
   atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
     ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
-  atlasConnectCatalogInWindow: (teamId: string, toolkit: string, reconnect?: string) =>
-    ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit, reconnect),
+  atlasConnectCatalogInWindow: (
+    teamId: string,
+    toolkit: string,
+    reconnect?: string,
+    space?: 'team',
+  ) => ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit, reconnect, space),
   atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
     ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
   atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>

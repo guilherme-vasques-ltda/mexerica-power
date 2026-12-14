@@ -17,6 +17,7 @@ export type ConnectorDiagnostic = {
   probeAt: string
   retryable: boolean
   reconnectable: boolean
+  shared: boolean
 }
 
 function objectOf(value: unknown): Record<string, unknown> | undefined {
@@ -33,12 +34,19 @@ function objectOf(value: unknown): Record<string, unknown> | undefined {
 
 export function readConnectorDiagnostic(output: unknown): ConnectorDiagnostic | null {
   const outer = objectOf(output)
-  const value = objectOf(outer?.structuredContent) ?? outer
+  const envelope = objectOf(outer?.result) ?? outer
+  const items = envelope?.content
+  const single = Array.isArray(items) && items.length === 1 ? objectOf(items[0]) : undefined
+  const value =
+    objectOf(envelope?.structuredContent) ??
+    (single?.type === 'text' ? objectOf(single.text) : undefined) ??
+    envelope
   const details = objectOf(objectOf(value?.error)?.details)
   const data = objectOf(value?.connectorDiagnostic ?? details?.connectorDiagnostic)
 
   if (data?.version !== 1) return null
   const { appName, provider, httpStatus, connectionId, probeAt, retryable, reconnectable } = data
+  const shared = data.shared === true
   const category = categories.find((entry) => entry === data.category)
 
   if (
@@ -58,9 +66,10 @@ export function readConnectorDiagnostic(output: unknown): ConnectorDiagnostic | 
     provider,
     appName,
     probeAt,
-    retryable: retryable === true,
-    reconnectable: provider === 'mexerica_plugins' && reconnectable === true,
-    ...(typeof connectionId === 'string' && /^[a-f0-9]{24}$/u.test(connectionId)
+    shared,
+    retryable: !shared && retryable === true,
+    reconnectable: !shared && provider === 'mexerica_plugins' && reconnectable === true,
+    ...(!shared && typeof connectionId === 'string' && /^[a-f0-9]{24}$/u.test(connectionId)
       ? { connectionId }
       : {}),
     ...(typeof httpStatus === 'number' &&
@@ -70,10 +79,6 @@ export function readConnectorDiagnostic(output: unknown): ConnectorDiagnostic | 
       ? { httpStatus }
       : {}),
   }
-}
-
-export function isConnectorCheck(toolName: string) {
-  return /(?:^|[._])check_mcp_connection$/u.test(toolName)
 }
 
 export function isCatalogExecution(command: string | null) {

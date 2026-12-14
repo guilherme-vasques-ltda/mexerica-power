@@ -172,11 +172,14 @@ export async function pinnedPost(
   return await readMcpHttpResponse(response)
 }
 
-export async function readMcpHttpResponse(response: Response): Promise<McpHttpResponse> {
+export async function readMcpHttpResponse(
+  response: Response,
+  maxBytes = MAX_DECLARATION_RESPONSE_BYTES,
+): Promise<McpHttpResponse> {
   return {
     status: response.status,
     contentType: response.headers.get('content-type') ?? '',
-    text: await readBoundedText(response, MAX_DECLARATION_RESPONSE_BYTES),
+    text: await readBoundedText(response, maxBytes),
     sessionId: response.headers.get('mcp-session-id') ?? undefined,
   }
 }

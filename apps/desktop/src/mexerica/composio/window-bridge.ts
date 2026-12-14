@@ -24,6 +24,7 @@ export type CatalogWindowApi = {
     teamId: string,
     toolkit: string,
     reconnect?: string,
+    space?: 'team',
   ): Promise<CatalogConnectionResult>
   atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>

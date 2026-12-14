@@ -8,7 +8,6 @@ import { t } from '../../../i18n'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
 import {
   isCatalogExecution,
-  isConnectorCheck,
   readConnectorDiagnostic,
 } from '../../../mexerica/chat-connect/connector-diagnostic'
 
@@ -42,13 +41,13 @@ export function ToolPartView({
   const label = getToolLabel(part)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
-  const check = done && isConnectorCheck(part.toolName)
   const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
-  const diagnosis = check
-    ? readConnectorDiagnostic(part.output)
-    : catalog
-      ? (readConnectorDiagnostic(part.output) ??
-        readConnectorDiagnostic(extractCommandOutput(part.output).stdout || part.errorText))
+  const payload = catalog
+    ? extractCommandOutput(part.output).stdout || part.errorText
+    : part.errorText
+  const diagnosis =
+    done && (!commandTool || catalog)
+      ? (readConnectorDiagnostic(part.output) ?? readConnectorDiagnostic(payload))
       : null
 
   const [openedFor, setOpenedFor] = useState({
@@ -78,7 +77,7 @@ export function ToolPartView({
     else if (commandTool && hasLiveOutput && !openedFor.hasLiveOutput) setOpen(true)
   }
 
-  if (diagnosis?.provider === (check ? 'mcp' : 'mexerica_plugins'))
+  if (diagnosis && diagnosis.provider === (catalog ? 'mexerica_plugins' : 'mcp'))
     return <ConnectorDiagnostic key={part.toolCallId} initial={diagnosis} />
 
   return (

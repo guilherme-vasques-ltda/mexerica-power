@@ -1,7 +1,6 @@
 import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
-import { PLUGINS_BRAND_NAME, pluginsBrandText } from './brand'
 import { catalogAccountStatus } from './composio-connections'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { upstreamStatusOf } from './composio-personal-key'
@@ -22,12 +21,11 @@ export function catalogDiagnostic(
   options: Pick<ConnectorFailureDiagnostic, 'category'> | { httpStatus: number } | undefined,
   locale?: string,
 ) {
-  const appName = pluginsBrandText(connection.serviceName)
-
   return connectorDiagnostic({
     provider: 'mexerica_plugins',
-    appName: /^[\p{L}\p{N} ._+&()-]{1,100}$/u.test(appName) ? appName : PLUGINS_BRAND_NAME,
+    appName: connection.serviceName,
     connectionId: connection._id.toHexString(),
+    ...(connection.space === 'team' ? { shared: true } : {}),
     locale,
     mayProbe: canProbeCatalog(connection),
     ...options,

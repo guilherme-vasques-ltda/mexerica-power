@@ -29,6 +29,7 @@ export const chatConnectChannels = {
     teamId: string,
     toolkit: string,
     reconnect?: string,
+    space?: 'team',
   ) =>
     connectCatalogInWindow(
       teamId,
@@ -40,6 +41,7 @@ export const chatConnectChannels = {
       },
       openExternal,
       reconnect,
+      space === 'team' ? space : undefined,
     ),
   'atlas:startCatalogKeyConnection': (
     _e: unknown,

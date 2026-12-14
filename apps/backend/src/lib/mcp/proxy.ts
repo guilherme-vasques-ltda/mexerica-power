@@ -4,6 +4,12 @@ import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
+import { resolveLanguage } from '@/mexerica/error-copy'
+import {
+  checkedMcpCallId,
+  checkedMcpFailure,
+  checkedMcpReply,
+} from '@/mexerica/mcp-call-diagnostic'
 import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
 import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
@@ -167,7 +173,19 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
 
     await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
 
-    return forward(headers, body)
+    const callId = checkedMcpCallId(body)
+
+    if (callId === undefined) return forward(headers, body)
+    const locale = resolveLanguage({
+      atlasLocale: c.req.header('X-Atlas-Locale'),
+      acceptLanguage: c.req.header('Accept-Language'),
+    })
+
+    try {
+      return await checkedMcpReply(await forward(headers, body), callId, server, locale)
+    } catch (error) {
+      return c.json(checkedMcpFailure(callId, server, locale, error))
+    }
   }
 }
 

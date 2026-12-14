@@ -10,6 +10,7 @@ import { catalogStartRoute } from '../composio/contract'
 import { refreshCatalog } from '../composio/use-catalog'
 
 import { readConnectorDiagnostic } from './connector-diagnostic'
+import { SharedConnectorReconnect } from './SharedConnectorReconnect'
 
 import type { ConnectorDiagnostic as Diagnostic } from './connector-diagnostic'
 
@@ -103,6 +104,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
     queryClient,
   )
   const success = status === 'available' || status === 'no_tools'
+  const canProbe = current.provider !== 'mcp' || conversation?.isTeamAdmin === true
   const reason =
     status === 'available'
       ? t('Connected')
@@ -124,6 +126,9 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
           .join(' · ')}
       </div>
       {initial.category === 'outcome_unknown' && success && <div>{cause(initial.category)}</div>}
+      {current.shared && current.category === 'auth_expired' && conversation && (
+        <SharedConnectorReconnect teamId={conversation.teamId} appName={current.appName} />
+      )}
       {status === null && !reconnected && (
         <details>
           <summary className="w-fit cursor-pointer">{t('Details')}</summary>
@@ -136,7 +141,7 @@ export function ConnectorDiagnostic({ initial }: { initial: Diagnostic }) {
       )}
       {conversation && (
         <div className="flex flex-wrap gap-2">
-          {current.connectionId && current.retryable && !success && (
+          {canProbe && current.connectionId && current.retryable && !success && (
             <Button
               type="button"
               size="sm"

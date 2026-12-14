@@ -1,3 +1,4 @@
+import { PLUGINS_BRAND_NAME, pluginsBrandText } from './brand'
 import { normalizeLanguage } from './error-copy'
 
 import type { SupportedLanguage } from './error-copy'
@@ -116,6 +117,7 @@ export type ConnectorFailureDiagnostic = {
   provider: 'mcp' | 'mexerica_plugins'
   appName: string
   connectionId?: string
+  shared?: true
   httpStatus?: number
   category: Category
   userMessage: string
@@ -133,10 +135,21 @@ function categoryFor(httpStatus?: number): Category {
   return 'misconfigured'
 }
 
+export function connectorAppName(provider: ConnectorFailureDiagnostic['provider'], value: string) {
+  const name = pluginsBrandText(value)
+
+  return /^[\p{L}\p{N} ._+&()-]{1,100}$/u.test(name) && name.trim()
+    ? name
+    : provider === 'mcp'
+      ? 'MCP'
+      : PLUGINS_BRAND_NAME
+}
+
 export function connectorDiagnostic(input: {
   provider: ConnectorFailureDiagnostic['provider']
   appName: string
   connectionId?: string
+  shared?: true
   httpStatus?: number
   locale?: string | null
   category?: Category
@@ -150,8 +163,9 @@ export function connectorDiagnostic(input: {
   return {
     version: 1,
     provider: input.provider,
-    appName: input.appName,
-    ...(input.connectionId ? { connectionId: input.connectionId } : {}),
+    appName: connectorAppName(input.provider, input.appName),
+    ...(input.connectionId && !input.shared ? { connectionId: input.connectionId } : {}),
+    ...(input.shared ? { shared: true } : {}),
     ...(input.httpStatus ? { httpStatus: input.httpStatus } : {}),
     category,
     userMessage: messages[language][index]!,

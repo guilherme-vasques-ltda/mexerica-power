@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
 
-import { probeCatalogAccount } from './composio-diagnostics'
+import { catalogDiagnostic, probeCatalogAccount } from './composio-diagnostics'
 
 import type { ComposioConnection, Request } from './composio-connections'
 
@@ -45,4 +45,18 @@ test('a verified inactive own account can reconnect in place', async () => {
     toolkit: 'notion',
     connectorDiagnostic: { category: 'auth_expired', reconnectable: true },
   })
+})
+
+test('a shared failure names the app and category without handing out its id or offering a probe', () => {
+  const shared = { ...row, space: 'team' as const, status: 'needs_reconnect' as const }
+  const diagnostic = catalogDiagnostic(shared, { category: 'auth_expired' }, 'pt-BR')
+
+  expect(diagnostic).toMatchObject({
+    appName: 'Notion',
+    shared: true,
+    category: 'auth_expired',
+    reconnectable: false,
+    retryable: false,
+  })
+  expect(diagnostic).not.toHaveProperty('connectionId')
 })

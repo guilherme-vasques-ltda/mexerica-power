@@ -70,7 +70,10 @@ export async function beginCatalogConnection(
 ) {
   const account = await signedIn()
   const team = space ? await readCatalogCapabilities(account) : undefined
-  const again = space && !team?.teamReconnect ? undefined : reconnect
+
+  if (space && reconnect && !team?.teamReconnect)
+    throw new Error('This server cannot reconnect a team connection in place.')
+  const again = reconnect
   const route = space
     ? catalogStartRoute(toolkit) === 'start' && team?.teamConnections && 'team/start'
     : by === 'key'

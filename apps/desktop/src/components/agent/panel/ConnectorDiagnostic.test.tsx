@@ -19,7 +19,9 @@ const diagnostic = {
 
 test('shows the safe cause and retest in the conversation without exposing provider output', () => {
   const markup = renderToStaticMarkup(
-    <CardConversationContext.Provider value={{ teamId: 'team', sessionId: 'conversation' }}>
+    <CardConversationContext.Provider
+      value={{ teamId: 'team', sessionId: 'conversation', isTeamAdmin: true }}
+    >
       <ToolPartView
         now={0}
         initiallyOpen
@@ -73,4 +75,36 @@ test('prefers a sanitized catalog diagnosis to the command source or its raw fai
   expect(markup).toContain('Outcome unknown')
   expect(markup).not.toContain('private-marker')
   expect(markup).not.toContain('catalog.sh')
+})
+
+test('renders the MCP tool error envelope even when the runtime used its human-readable tool title', () => {
+  const markup = renderToStaticMarkup(
+    <ToolPartView
+      now={0}
+      initiallyOpen
+      part={{
+        type: 'tool',
+        toolCallId: 'remote-call',
+        toolName: 'example-tools: sample_operation',
+        state: 'output-error',
+        input: { private: 'fictional-private-marker' },
+        errorText: JSON.stringify({
+          result: {
+            isError: true,
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({ connectorDiagnostic: diagnostic }),
+              },
+            ],
+          },
+        }),
+      }}
+    />,
+  )
+
+  expect(markup).toContain('Example Tools')
+  expect(markup).toContain('HTTP 503')
+  expect(markup).not.toContain('fictional-private-marker')
+  expect(markup).not.toContain('sample_operation')
 })

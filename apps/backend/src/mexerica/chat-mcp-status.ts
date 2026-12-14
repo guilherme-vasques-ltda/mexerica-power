@@ -11,7 +11,7 @@ import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 import { chatConnectAvailable } from './chat-connect'
 import { decideConnectionAction } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
-import { connectorDiagnostic } from './connector-diagnostics'
+import { connectorAppName, connectorDiagnostic } from './connector-diagnostics'
 import { queryServerBoundary } from './mcp-query-profile'
 import { botAudience } from './plugins/audience'
 import { createMcpTransport } from './plugins/mcp-transport'
@@ -111,7 +111,7 @@ async function verify(
   const [server] = found
 
   if (!server) return { status: 'not_registered' }
-  const result = (status: string) => ({ status, name: server.name })
+  const result = (status: string) => ({ status, name: connectorAppName('mcp', server.name) })
 
   const boundary = queryServerBoundary(server)
 
@@ -187,7 +187,7 @@ async function verify(
 }
 
 export async function retestChatMcp(ctx: PreviewToolContext, id: string, deps = defaults) {
-  if ((ctx.conversationOwnerUserId ?? ctx.userId) !== ctx.userId || !(await deps.allowed(ctx))) {
+  if (!(await deps.allowed(ctx))) {
     return { status: 'denied' }
   }
 
