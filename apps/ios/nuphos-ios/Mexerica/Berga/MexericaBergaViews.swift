@@ -67,6 +67,12 @@ struct MexericaBergaRow: View {
                 .padding(.trailing, 8)
                 .accessibilityLabel(Text(support))
                 .accessibilityIdentifier("berga.count")
+            } else if !berga.waiting.requests.isEmpty {
+                Button("Requests") { berga.requestsOpen = true }
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: 44)
+                    .padding(.trailing, 12)
+                    .accessibilityIdentifier("berga.orders")
             }
         }
         .frame(minHeight: 76)
@@ -107,15 +113,24 @@ struct MexericaBergaRequests: View {
                         }
                     }
                 }
+                if !berga.waiting.requests.isEmpty {
+                    Section("Delegated requests") {
+                        ForEach(berga.waiting.requests) { request in
+                            BergaRequestCard(request: request, berga: berga)
+                        }
+                    }
+                }
             }
             .navigationTitle(Text(verbatim: bergaName))
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .top) {
-                Text(waitingText(berga.waiting.count))
+                if berga.waiting.count > 0 {
+                    Text(waitingText(berga.waiting.count))
                     .font(.footnote)
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 4)
+                }
             }
         }
     }
@@ -152,6 +167,85 @@ struct MexericaBergaRequests: View {
             }
         }
         .padding(.vertical, 6)
+    }
+}
+
+private struct BergaRequestCard: View {
+    let request: BergaRequest
+    let berga: MexericaBergaStore
+    @State private var confirming: BergaAction?
+
+    private var title: String { request.title.isEmpty ? String(localized: "Untitled") : request.title }
+
+    private var status: String {
+        switch request.state {
+        case .running: String(localized: "In progress")
+        case .pausing: String(localized: "Pausing")
+        case .paused: String(localized: "Paused")
+        }
+    }
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 8) {
+                count("Pending", request.pending)
+                count("Starting", request.starting)
+                count("Running", request.running)
+                count("Waiting", request.waiting)
+                count("Status to confirm", request.uncertain)
+                switch request.state {
+                case .pausing: Text("Next steps are on hold. Steps already dispatched may continue.")
+                case .paused:
+                    if request.pending > 0 { Text("Progress saved.") } else { Text("Resume to receive the result.") }
+                case .running:
+                    if request.pending == 0 { Text("All steps have already been dispatched.") }
+                }
+                if request.allows(.pause) {
+                    Button("Pause next steps") { change(.pause) }.buttonStyle(.borderedProminent)
+                }
+                if request.allows(.resume) {
+                    Button("Resume request") { confirming = .resume }.buttonStyle(.borderedProminent)
+                }
+                Button("Cancel request", role: .destructive) { confirming = .stop }.buttonStyle(.borderless)
+            }
+            .font(.subheadline)
+            .disabled(berga.changing)
+            .padding(.vertical, 6)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: title).font(.headline)
+                Text(verbatim: "\(status) · \(String(localized: "Steps")): \(request.done)/\(request.total)")
+                    .font(.footnote).foregroundStyle(Theme.muted)
+            }
+            .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("berga.request.\(request.id)")
+        .onChange(of: request) { _, _ in confirming = nil }
+        .alert(title, isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming) { action in
+            Button("Back", role: .cancel) { confirming = nil }
+            if action == .stop {
+                Button("Cancel request", role: .destructive) { change(.stop) }
+            } else {
+                Button("Resume request") { change(.resume) }
+            }
+        } message: { action in
+            if action == .stop {
+                Text("Cancellation is final. Completed work is kept.")
+            } else {
+                Text("Next steps use each Bot’s current permissions. Resuming does not approve any actions.")
+            }
+        }
+    }
+
+    @ViewBuilder private func count(_ label: LocalizedStringKey, _ number: Int) -> some View {
+        if number > 0 {
+            HStack { Text(label); Spacer(); Text(verbatim: String(number)).monospacedDigit() }
+        }
+    }
+
+    private func change(_ action: BergaAction) {
+        let target = request
+        Task { await berga.change(target, action: action) }
     }
 }
 
@@ -196,6 +290,8 @@ struct MexericaBergaOverlays: ViewModifier {
 
     private var failureTitle: String {
         switch berga.failure {
+        case .change: String(localized: "Could not update request")
+        case .noSlot: String(localized: "No slot available. Still paused. Try again later.")
         case .needsComputer: String(localized: "Berga needs a computer")
         case .answer: String(localized: "Could not answer the proposal")
         case .open, .none: String(localized: "Could not open Berga")
@@ -219,6 +315,7 @@ private struct FailureAlert: ViewModifier {
             Button("OK", role: .cancel) { berga.failure = nil }
         } message: { failure in
             switch failure {
+            case .change, .noSlot: EmptyView()
             case .needsComputer: Text("Needs a computer to chat")
             case .open(let message), .answer(let message): Text(message)
             }

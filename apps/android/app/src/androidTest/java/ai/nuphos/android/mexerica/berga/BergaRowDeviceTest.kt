@@ -5,7 +5,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.platform.app.InstrumentationRegistry
+import ai.nuphos.android.R
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,6 +40,31 @@ class BergaRowDeviceTest {
         compose.setContent { Column { BergaRow(pending = 0, needsComputer = false, opening = false, onOpen = {}, onOpenRequests = {}) } }
         compose.onNodeWithTag("berga-name").assertIsDisplayed()
         assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasTestTag("berga-count")).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test fun aPausedRequestWithoutDecisionsOpensAndResumesOnlyAfterConfirmation() {
+        val request = BergaRequest("r1", "Report", RequestState.Paused, 3, 1, 2, 1, 0, 0, 0, 0)
+        val actions = mutableListOf<BergaAction>()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var listed = false
+        compose.setContent {
+            Column {
+                BergaRow(0, false, false, onOpen = {}, onOpenRequests = { listed = true }, hasRequests = true)
+                BergaRequestCard(request, false) { _, action -> actions += action }
+            }
+        }
+        compose.onNodeWithTag("berga-orders").performClick()
+        assertTrue(listed)
+        compose.onNodeWithTag("berga-request:r1").performClick()
+        val resume = context.getString(R.string.mexerica_berga_resume)
+        compose.onNodeWithText(resume).performClick()
+        compose.onNodeWithText(context.getString(R.string.mexerica_berga_permissions), substring = true).assertIsDisplayed()
+        assertTrue(actions.isEmpty())
+        compose.onNodeWithText(context.getString(R.string.mexerica_berga_back)).performClick()
+        assertTrue(actions.isEmpty())
+        compose.onNodeWithText(resume).performClick()
+        compose.onNodeWithTag("berga-confirm-request").performClick()
+        assertEquals(listOf(BergaAction.Resume), actions)
     }
 
     @Test fun eachProposalIsApprovedOrDeclinedAndWorkOpensItsConversation() {
