@@ -24,6 +24,8 @@ import kotlinx.coroutines.delay
 class BergaState(private val source: BergaSource?, private val locale: () -> String = { java.util.Locale.getDefault().toLanguageTag() }) {
     sealed interface Failure {
         data object NeedsComputer : Failure
+        data object Change : Failure
+        data object NoSlot : Failure
         data class Open(val message: String?) : Failure
         data class Answer(val message: String?) : Failure
     }
@@ -42,6 +44,9 @@ class BergaState(private val source: BergaSource?, private val locale: () -> Str
     var answering by mutableStateOf<String?>(null)
         private set
     var requestsOpen by mutableStateOf(false)
+    var changing by mutableStateOf(false)
+        private set
+    private var generation = 0L
     /** A new specialist asks a confirmation first, as on Desktop. */
     var confirming by mutableStateOf<BergaProposal?>(null)
     var failure by mutableStateOf<Failure?>(null)
@@ -49,18 +54,49 @@ class BergaState(private val source: BergaSource?, private val locale: () -> Str
 
     /** Asks whether the server offers Berga until it does, then reads what waits; a failed read keeps what is shown. */
     suspend fun refresh() {
+        if (changing) return
+        readWaiting()
+    }
+
+    private suspend fun readWaiting() {
         val api = source ?: return
+        val read = ++generation
         if (!enabled) enabled = api.supported()
-        if (!enabled) return
+        if (!enabled || read != generation) return
         try {
-            waiting = api.waiting()
+            val next = api.waiting()
+            if (read != generation) return
+            waiting = next
         } catch (e: CancellationException) {
             throw e
         } catch (e: AgentChatApi.Conflict.Other) {
+            if (read != generation) return
             if (e.status == 404 || e.status == 403) { enabled = false; waiting = BergaWaiting.None }
+            else waiting = waiting.copy(requests = emptyList())
         } catch (_: Exception) {
+            if (read != generation) return
+            waiting = waiting.copy(requests = emptyList())
         }
-        if (waiting.count == 0) requestsOpen = false
+        if (!waiting.hasContent) requestsOpen = false
+    }
+
+    suspend fun change(request: BergaRequest, action: BergaAction) {
+        val api = source ?: return
+        if (!enabled || changing || request !in waiting.requests || !request.allows(action)) return
+        generation++
+        changing = true
+        try {
+            try {
+                if (!api.change(request, action)) failure = Failure.NoSlot
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failure = Failure.Change
+            }
+            readWaiting()
+        } finally {
+            changing = false
+        }
     }
 
     /** The conversation's id, or null with [failure] set; a 409 says no computer can run Berga yet. */

@@ -28,6 +28,15 @@ export async function reserveForSteer(
 ) {
   const { userId: owner, sessionId } = conversation
   const waiting = await ownQueued(conversation, userId, queuedId)
+
+  // Only a send made in the app joins a running turn; what came in any other way (a live call,
+  // MCP) waits for a turn of its own.
+  if (waiting.source !== 'app')
+    throw new AppError(
+      409,
+      'runtime_steering_unavailable',
+      'This message runs after the current turn',
+    )
   const messageId = UUID.test(waiting.id) && !groupId ? waiting.id : steeringMessageId(groupId)
   const holder = randomUUID()
   const message = await claimQueued(owner, sessionId, waiting.id, holder, messageId)

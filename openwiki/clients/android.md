@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-2e48d2a691415dbe13d7e212
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRequestCard.kt
   - id: openwiki-source-d753c7db3575b909b2710af5
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt
   - id: openwiki-source-7501f606bbb733e44f625786
@@ -156,6 +158,11 @@ and disappears at zero. The person can approve or decline a proposal or
 open a task at the step awaiting a reply. A refused answer leaves the
 proposal visible. Older servers do not receive follow-up requests.
 
+With `requestPause: 1`, the owner can [pause future steps](../architecture/system-overview.md#pausing-berga-dispatch)
+and confirm a resume. Paused requests remain accessible even with no open
+decisions. Each change carries the current revision. Stopping is separate
+from pausing, and switching accounts clears the previous request list.
+
 ## Channel attachments
 
 Android renders images inside channel Markdown, preserving neighboring text
@@ -178,7 +185,8 @@ See the [iOS counterpart](ios.md#live-artifacts).
 
 Open the Vault from the account page. Compare the device code on this phone
 before sharing new keys. The chat's Vault card also uses only locally
-confirmed recipients. A changed key requires a new comparison. See
+confirmed recipients. A changed key or device ID requires a new comparison.
+A complete list clears trust for devices no longer present. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The Android Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)

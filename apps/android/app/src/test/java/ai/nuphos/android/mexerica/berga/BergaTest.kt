@@ -100,6 +100,11 @@ class BergaTest {
     }
 
     private class Fake(var waiting: BergaWaiting, var chat: () -> String = { "berga-chat" }) : BergaSource {
+        val changes = mutableListOf<BergaAction>()
+        override suspend fun change(request: BergaRequest, action: BergaAction): Boolean {
+            changes += action
+            return false
+        }
         val answers = mutableListOf<Pair<String, Boolean>>()
         var failAnswer = false
         override suspend fun supported() = true
@@ -114,6 +119,67 @@ class BergaTest {
     }
 
     private val waiting = BergaContract.parseTower(json(tower))
+    private val paused = """{"requestPause":1,"items":[],"requests":[{"id":"r1","title":"Report","status":"running","canStop":true,"steps":[{"status":"done"},{"status":"pending"}],"pause":{"id":"r1","revision":1,"state":"paused","pendingCount":1,"startingCount":0,"runningCount":0,"waitingCount":0,"uncertainCount":0}}]}"""
+
+    @Test fun lastDecisionKeepsPausedWorkAccessibleUntilAccountChanges() = runTest {
+        val list = BergaContract.parseTower(json(paused), allowPause = true)
+        val item = list.requests.single()
+        val fake = Fake(list.copy(proposals = waiting.proposals.take(1)))
+        val state = BergaState(fake)
+        state.refresh()
+        state.requestsOpen = true
+        state.answer(waiting.proposals.first(), false)
+        assertTrue(state.requestsOpen)
+        assertEquals(0, state.waiting.count)
+        assertEquals(1, item.done)
+        state.change(item, BergaAction.Pause)
+        state.change(item, BergaAction.Resume)
+        assertEquals(listOf(BergaAction.Resume), fake.changes)
+        assertEquals(BergaState.Failure.NoSlot, state.failure)
+        val next = BergaState(Fake(BergaWaiting.None))
+        next.refresh()
+        next.change(item, BergaAction.Stop)
+        assertFalse(next.requestsOpen)
+        assertTrue(next.waiting.requests.isEmpty())
+        assertEquals(listOf(BergaAction.Resume), fake.changes)
+    }
+
+    @Test fun onlyMatchingVersionsOfferControlsAndWritesCarryTheRevision() = runTest {
+        assertTrue(BergaContract.parseTower(json(paused)).requests.isEmpty())
+        assertTrue(BergaContract.parseTower(json(paused.replace("\"requestPause\":1", "\"requestPause\":true")), true).requests.isEmpty())
+        assertTrue(BergaContract.parseTower(json(paused.replace("\"revision\":1", "\"revision\":-1")), true).requests.isEmpty())
+        assertTrue(BergaContract.parseTower(json(paused.replace("\"canStop\":true", "\"canStop\":false")), true).requests.isEmpty())
+        assertTrue(BergaContract.parseTower(json(paused.replace("\"runningCount\":0", "\"runningCount\":1")), true).requests.isEmpty())
+        val calls = mutableListOf<Call>()
+        val api = api(calls) { call -> when {
+            call.path.endsWith("capabilities") -> """{"berga":1,"requestPause":1}"""
+            call.path.endsWith("tower") -> paused
+            else -> """{"id":"r1","state":"no_slot"}"""
+        } }
+        assertTrue(api.supported())
+        val item = api.waiting().requests.single()
+        assertFalse(api.change(item, BergaAction.Resume))
+        assertEquals("teams/team1/berga/requests/r1/resume", calls.last().path)
+        assertTrue(calls.last().body!!.contains("expectedRevision"))
+    }
+
+    @Test fun pausingAndStoppingAreSeparateOperations() = runTest {
+        val calls = mutableListOf<Call>()
+        val api = api(calls) { call -> when {
+            call.path.endsWith("capabilities") -> """{"berga":1,"requestPause":1}"""
+            call.path.endsWith("tower") -> paused.replace("\"paused\"", "\"running\"")
+            call.path.endsWith("pause") -> """{"id":"r1","state":"paused"}"""
+            else -> """{"id":"r1","status":"stopped"}"""
+        } }
+        assertTrue(api.supported())
+        val item = api.waiting().requests.single()
+        assertTrue(api.change(item, BergaAction.Pause))
+        assertEquals("teams/team1/berga/requests/r1/pause", calls.last().path)
+        assertTrue(calls.last().body!!.contains("expectedRevision"))
+        assertTrue(api.change(item, BergaAction.Stop))
+        assertEquals("teams/team1/berga/requests/r1/stop", calls.last().path)
+        assertEquals(JsonValue.obj().toString(), calls.last().body)
+    }
 
     @Test fun approvingAHandoffAnswersTheServerAndLeavesTheCount() = runTest {
         val fake = Fake(waiting)
