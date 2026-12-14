@@ -37,6 +37,14 @@ export type Caller = {
 
 export const devices = (): Collection<DeviceDoc> => db().collection('vault_devices')
 
+/**
+ * A device that may approve and remove others: one of the person's own. A computer that reads on
+ * their behalf (a Box) never does; Desktop's link on the person's own device still does.
+ */
+const APPROVER = { $or: [{ computer: { $exists: false } }, { desktop: true as const }] }
+
+const approves = (device: Partial<DeviceDoc>) => !device.computer || device.desktop === true
+
 /** An enrolled device of this person, other than `target`, tied to the calling session. */
 async function enrolledHere(userId: string, sessionId: string | undefined, target: DeviceTie) {
   if (!sessionId || target.sessionId === sessionId) return false
@@ -46,6 +54,7 @@ async function enrolledHere(userId: string, sessionId: string | undefined, targe
     state: 'enrolled',
     sessionId,
     _id: { $ne: target._id },
+    ...APPROVER,
   }))
 }
 
@@ -62,20 +71,24 @@ export async function assertApprover(
 }
 
 /**
- * Removing takes another enrolled device, or the device itself (its own session). The last
- * enrolled device is never removed: a vault with none would take anyone's next device as its first.
+ * Removing takes another enrolled device of the person's own, or the device itself (its own
+ * session). The last enrolled device, and the last one that can approve, are never removed: a vault
+ * with none would take anyone's next device as its first, and one of computers alone is stuck.
  */
 export async function assertRemover(
   userId: string,
   sessionId: string | undefined,
   target: DeviceTie,
-  enrolledCount: number,
+  enrolled: { all: number; approvers: number },
 ) {
   if (!approvalEnabled()) return
   const itself = !!target.sessionId && target.sessionId === sessionId
+  // The last device that can approve stays, even with a computer still enrolled: a Vault of
+  // computers alone could never let a new device in.
+  const lastApprover = approves(target) && enrolled.approvers <= 1
 
   if (!itself && !(await enrolledHere(userId, sessionId, target))) throw notAllowed()
-  if (target.state === 'enrolled' && enrolledCount <= 1)
+  if (target.state === 'enrolled' && (enrolled.all <= 1 || lastApprover))
     throw new AppError(
       409,
       'vault_last_enrolled',
@@ -142,9 +155,15 @@ export async function removeChecked(
   const target = await devices().findOne({ _id: deviceId, userId }, { session })
 
   if (!target) return { deletedCount: 0 }
-  const enrolledCount = await devices().countDocuments({ userId, state: 'enrolled' }, { session })
+  const enrolled = {
+    all: await devices().countDocuments({ userId, state: 'enrolled' }, { session }),
+    approvers: await devices().countDocuments(
+      { userId, state: 'enrolled', ...APPROVER },
+      { session },
+    ),
+  }
 
-  await assertRemover(userId, caller?.sessionId, target, enrolledCount)
+  await assertRemover(userId, caller?.sessionId, target, enrolled)
   const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
   if (caller && removed.deletedCount === 1) {
