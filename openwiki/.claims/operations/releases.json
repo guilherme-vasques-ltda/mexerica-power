@@ -82,7 +82,7 @@
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:fc923e9fc402588352cfbc1f9421667f6b071c4195fc8e22a845d3b9e1d7fafc"
+          "version": "repo-file-v1:sha256:7b68b3594f358287a65150043b4ce6766d64e610090f533e71f6285e2d7425e4"
         },
         {
           "resource": "repo://apps/runtime/package.json",
