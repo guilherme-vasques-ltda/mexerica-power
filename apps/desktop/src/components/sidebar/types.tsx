@@ -64,6 +64,7 @@ export type Item = {
   channel?: boolean
   /** A Bot's sub-agent repeated under its chat in Bots (the tree status style). */
   botNested?: boolean
+  botOrigin?: string
   /** Replaces the preview line while a Bot works (its live status). */
   previewNode?: ReactNode
   /** A Bot's chat while the Bot types in it: a pinned face shows the dots in place of its row. */
