@@ -67,6 +67,7 @@ export type BergaRequestDoc = {
   originSessionId: string
   originChannelId?: string
   slot?: number
+  parkedSlot?: number
   turnKey: string
   stepsHash: string
   locale: string
@@ -103,6 +104,7 @@ export const activeDispatch = (doc: BergaRequestDoc) => ({
 export const LIMITS = {
   steps: 6,
   openRequests: 5,
+  parkedRequests: 5,
   title: 120,
   prompt: 6000,
   turnKey: 200,
@@ -142,6 +144,11 @@ export async function setupBergaDispatch(): Promise<void> {
       key: { teamId: 1, userId: 1, slot: 1 },
       unique: true,
       partialFilterExpression: { status: 'running', slot: { $exists: true } },
+    },
+    {
+      key: { teamId: 1, userId: 1, parkedSlot: 1 },
+      unique: true,
+      partialFilterExpression: { status: 'running', parkedSlot: { $exists: true } },
     },
   ])
 }

@@ -3,6 +3,7 @@ import { agentConversations } from '@/lib/agent/db/shared'
 import { setStep } from './dispatch-claims'
 import { deliverResult, finalStatus } from './dispatch-deliver'
 import { stopTask } from './dispatch-deps'
+import { parkPaused } from './dispatch-slots'
 import { checkProgress, dependenciesOf, startStep } from './dispatch-step'
 import {
   activeDispatch,
@@ -110,7 +111,7 @@ export async function advance(id: string, opts: { inline?: boolean } = {}) {
 
     if (!doc) return
     if (doc.status !== 'running') return deliverResult(doc, opts)
-    if (doc.pausedAt) return
+    if (doc.pausedAt) return parkPaused(doc)
     if (await settle(doc)) continue
     if (doc.expiringAt) {
       if (Date.now() - doc.expiringAt.getTime() < LIMITS.startLeaseMs) return
