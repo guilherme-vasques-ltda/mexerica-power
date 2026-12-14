@@ -1,5 +1,6 @@
 import { setupAutonomy } from './autonomy-store'
 import { setupAutopilotAudit } from './autopilot-audit'
+import { setupAutopilotRules } from './autopilot-rules-store'
 import { setupAutopilotSettings } from './autopilot-settings'
 import { setupAutopilot } from './autopilot-store'
 import { setupBriefIndexes } from './brief-store'
@@ -14,6 +15,7 @@ export async function setupBergaIndexes() {
     setupAutonomy(),
     setupAutopilot(),
     setupAutopilotAudit(),
+    setupAutopilotRules(),
     setupAutopilotSettings(),
     setupBergaDispatch(),
     setupBergaProposals(),

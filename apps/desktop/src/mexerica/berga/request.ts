@@ -1,22 +1,7 @@
-import {
-  AUTONOMY_ID,
-  AUTOPILOT_COOLDOWN_OPTIONS,
-  AUTOPILOT_INTERVAL_OPTIONS,
-  AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT,
-  AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
-  AUTOPILOT_MAX_REPLY_CHARS,
-  AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
-  AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
-  AUTOPILOT_PROPOSAL_ID,
-  isMinute,
-} from './types.ts'
+import { autopilotRequest } from './request-autopilot.ts'
+import { AUTONOMY_ID, isMinute } from './types.ts'
 
-import type {
-  AutopilotSettingsPatch,
-  BergaHttpRequest,
-  BergaOperation,
-  BriefPreferences,
-} from './types.ts'
+import type { BergaHttpRequest, BergaOperation, BriefPreferences } from './types.ts'
 
 const ID = /^[\w.:-]{1,128}$/u
 const NOTICE_ID = /^[\w.:-]{1,200}$/u
@@ -113,137 +98,6 @@ function chatRequest(base: string, op: Op<'chat'>): BergaHttpRequest {
   return { method: 'POST', path: `${base}/chat`, body }
 }
 
-function diagnoseRequest(base: string, op: Op<'autopilotDiagnose'>): BergaHttpRequest {
-  const body = typeof op.locale === 'string' ? { locale: op.locale.slice(0, 35) } : {}
-
-  return { method: 'POST', path: `${base}/autopilot/diagnose`, body }
-}
-
-function sendAutopilotRequest(base: string, op: Op<'autopilotSend'>): BergaHttpRequest {
-  const id = checked(op.id, AUTOPILOT_PROPOSAL_ID)
-  const body: { reply?: string; locale?: string } = {}
-
-  if (op.reply !== undefined) {
-    if (
-      typeof op.reply !== 'string' ||
-      !op.reply.trim() ||
-      op.reply.trim().length > AUTOPILOT_MAX_REPLY_CHARS
-    )
-      throw new Error('Invalid autopilot reply')
-    body.reply = op.reply.trim()
-  }
-  if (typeof op.locale === 'string') body.locale = op.locale.slice(0, 35)
-
-  return { method: 'POST', path: `${base}/autopilot/proposals/${id}/send`, body }
-}
-
-const LOCALE_ID = /^[a-zA-Z0-9_-]{1,35}$/u
-const INVALID_AUTOPILOT_SETTINGS = 'Invalid autopilot settings'
-
-function boundedInt(value: unknown, min: number, max: number): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max)
-    throw new Error(INVALID_AUTOPILOT_SETTINGS)
-
-  return value
-}
-
-function assignSettingsCadence(raw: Record<string, unknown>, out: AutopilotSettingsPatch): boolean {
-  let changed = false
-
-  if (raw.intervalMinutes !== undefined) {
-    const interval = AUTOPILOT_INTERVAL_OPTIONS.find((entry) => entry === raw.intervalMinutes)
-
-    if (!interval) throw new Error(INVALID_AUTOPILOT_SETTINGS)
-    out.intervalMinutes = interval
-    changed = true
-  }
-  if (raw.dailyScanLimit !== undefined) {
-    out.dailyScanLimit = boundedInt(
-      raw.dailyScanLimit,
-      AUTOPILOT_MIN_DAILY_SCAN_LIMIT,
-      AUTOPILOT_MAX_DAILY_SCAN_LIMIT,
-    )
-    changed = true
-  }
-  if (raw.dailyAutoSendLimit !== undefined) {
-    out.dailyAutoSendLimit = boundedInt(
-      raw.dailyAutoSendLimit,
-      AUTOPILOT_MIN_DAILY_AUTO_SEND_LIMIT,
-      AUTOPILOT_MAX_DAILY_AUTO_SEND_LIMIT,
-    )
-    changed = true
-  }
-  if (raw.cooldownMinutes !== undefined) {
-    const cooldown = AUTOPILOT_COOLDOWN_OPTIONS.find((entry) => entry === raw.cooldownMinutes)
-
-    if (!cooldown) throw new Error(INVALID_AUTOPILOT_SETTINGS)
-    out.cooldownMinutes = cooldown
-    changed = true
-  }
-
-  return changed
-}
-
-function autopilotSettingsBody(input: unknown): AutopilotSettingsPatch {
-  if (!input || typeof input !== 'object' || Array.isArray(input))
-    throw new Error(INVALID_AUTOPILOT_SETTINGS)
-  const raw = input as Record<string, unknown>
-  const { revision } = raw
-
-  if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
-    throw new Error(INVALID_AUTOPILOT_SETTINGS)
-  const out: AutopilotSettingsPatch = { revision }
-  let changed = assignSettingsCadence(raw, out)
-
-  for (const key of ['scheduleEnabled', 'paused', 'autonomousEnabled'] as const) {
-    if (raw[key] === undefined) continue
-    if (typeof raw[key] !== 'boolean') throw new Error(INVALID_AUTOPILOT_SETTINGS)
-    out[key] = raw[key]
-    changed = true
-  }
-  if (raw.locale !== undefined) {
-    if (typeof raw.locale !== 'string' || !LOCALE_ID.test(raw.locale))
-      throw new Error(INVALID_AUTOPILOT_SETTINGS)
-    out.locale = raw.locale
-    changed = true
-  }
-  if (!changed) throw new Error(INVALID_AUTOPILOT_SETTINGS)
-
-  return out
-}
-
-function autopilotRequest(
-  base: string,
-  op: Op<
-    | 'autopilotProposals'
-    | 'autopilotDiagnose'
-    | 'autopilotDismiss'
-    | 'autopilotSend'
-    | 'autopilotAudit'
-    | 'autopilotSettings'
-    | 'autopilotSetSettings'
-  >,
-): BergaHttpRequest {
-  if (op.kind === 'autopilotProposals')
-    return { method: 'GET', path: `${base}/autopilot/proposals` }
-  if (op.kind === 'autopilotAudit') return { method: 'GET', path: `${base}/autopilot/audit` }
-  if (op.kind === 'autopilotSettings') return { method: 'GET', path: `${base}/autopilot/settings` }
-  if (op.kind === 'autopilotSetSettings')
-    return {
-      method: 'PUT',
-      path: `${base}/autopilot/settings`,
-      body: autopilotSettingsBody(op.settings),
-    }
-  if (op.kind === 'autopilotDiagnose') return diagnoseRequest(base, op)
-  if (op.kind === 'autopilotSend') return sendAutopilotRequest(base, op)
-
-  return {
-    method: 'POST',
-    path: `${base}/autopilot/proposals/${checked(op.id, AUTOPILOT_PROPOSAL_ID)}/dismiss`,
-    body: {},
-  }
-}
-
 const HANDLERS: {
   [K in BergaOperation['kind']]: (base: string, op: Op<K>) => BergaHttpRequest
 } = {
@@ -271,6 +125,9 @@ const HANDLERS: {
   autopilotAudit: autopilotRequest,
   autopilotSettings: autopilotRequest,
   autopilotSetSettings: autopilotRequest,
+  autopilotRules: autopilotRequest,
+  autopilotSuggestRules: autopilotRequest,
+  autopilotAnswerRule: autopilotRequest,
 }
 
 /** Main's only way from an operation to an authenticated route; anything else throws. */

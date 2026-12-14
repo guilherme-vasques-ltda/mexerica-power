@@ -18,34 +18,54 @@ const sensitive = [
   /\b(?:senhas?|passwords?|tokens?|chaves?|segredo|secret)\b/iu,
   /\b(?:health|medical|sexual\p{L}*|race|ethnic\p{L}*|diagn[oó]s\p{L}*)\b/iu,
   /\b(?:cpf|cnpj|passport|endere[cç]o|address|conta banc[aá]ria|bank|credit card|cart[aã]o)\b/iu,
-  /[\p{Cf}\p{Cc}<>@]|\d{7}|:\/\//u,
+  /[\p{Cf}\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point}<>@]|\d{7}|:\/\//u,
+  /\p{Nd}(?:[ ().+-]*\p{Nd}){9}/u,
 ]
+
+function attestedOwner(row: AgentMessage, userId: string): boolean {
+  const raw = row.metadata
+  const meta = parseMessageMetadata(raw)
+
+  if (!raw || meta?.source !== 'nuphos' || meta.sender.type !== 'user' || meta.sender.id !== userId)
+    return false
+
+  // Parsing can omit malformed attribution fields. Reject them even on the raw record.
+  return (
+    !raw.unattested &&
+    !raw.cliTokenId &&
+    !raw.sourceSessionId &&
+    !raw.sender.onBehalfOf &&
+    !raw.requestId &&
+    !raw.replyTo
+  )
+}
+
+async function safeQuoteText(text: string): Promise<boolean> {
+  if (text.length < 8 || text.length > 400) return false
+  const normalized = text.normalize('NFKC')
+
+  if (
+    sensitive.some((pattern) => pattern.test(normalized)) ||
+    /^(?:[/"'“`#]|https?)/iu.test(normalized) ||
+    normalized.endsWith('?') ||
+    (await redactSecrets(text)).matches.length
+  )
+    return false
+
+  return text === normalized || !(await redactSecrets(normalized)).matches.length
+}
 
 /** A short, complete utterance. Do not turn a quoted passage, a synthetic turn,
  * an imported claim or the contents of a file into a person's statement. */
 async function quote(row: AgentMessage, userId: string): Promise<Quote | undefined> {
-  const meta = parseMessageMetadata(row.metadata)
-
   if (
     !row._id ||
-    row.metadata?.unattested ||
-    row.metadata?.cliTokenId ||
-    row.metadata?.sourceSessionId ||
-    row.metadata?.sender?.onBehalfOf ||
     row.userId !== userId ||
     row.role !== 'user' ||
     row.origin ||
     row.turnKind ||
     row.turnOrigin ||
-    meta?.source !== 'nuphos' ||
-    meta.sender.type !== 'user' ||
-    meta.sender.id !== userId ||
-    meta.sender.onBehalfOf ||
-    meta.cliTokenId ||
-    meta.unattested ||
-    meta.requestId ||
-    meta.sourceSessionId ||
-    meta.replyTo ||
+    !attestedOwner(row, userId) ||
     row.parts.length !== 1
   )
     return
@@ -54,15 +74,7 @@ async function quote(row: AgentMessage, userId: string): Promise<Quote | undefin
   if (p?.type !== 'text' || typeof p.text !== 'string') return
   const text = p.text.trim()
 
-  if (
-    text.length < 8 ||
-    text.length > 400 ||
-    sensitive.some((pattern) => pattern.test(text)) ||
-    /^(?:[/"'“`#]|https?)/iu.test(text) ||
-    text.endsWith('?') ||
-    (await redactSecrets(text)).matches.length
-  )
-    return
+  if (!(await safeQuoteText(text))) return
 
   return {
     pointer: { id: row._id, hash: digest(row.messageId, row.sessionId, row.createdAt, text) },
@@ -123,7 +135,7 @@ export async function verifiedQuotes(
       return
     const item = await quote(row, owner.userId)
 
-    if (!item || item.pointer.hash !== ref.hash) return
+    if (item?.pointer.hash !== ref.hash) return
     out.push(item)
   }
 
