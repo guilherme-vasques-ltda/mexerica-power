@@ -53,6 +53,17 @@ export function parseAtlasLink(rawUrl: string): MentionTarget | null {
   const teamId = segs[1]
   const rest = segs.slice(2)
 
+  if (
+    rest.length === 2 &&
+    rest[1] &&
+    /^[a-f0-9]{24}$/i.test(rest[1]) &&
+    /^[a-f0-9]{24}$/i.test(teamId) &&
+    isAtlasUrl(rawUrl)
+  ) {
+    if (rest[0] === 'architecture') return { type: 'map', teamId, id: rest[1] }
+    if (rest[0] === 'designs') return { type: 'design', teamId, id: rest[1] }
+  }
+
   // /teams/T/connectors/<parent>/... (legacy: /teams/T/settings/integrations/…)
   const connectorSegs =
     rest[0] === 'connectors'

@@ -7,6 +7,7 @@ import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
 import type { ProjectMemoryGrant } from './private-task'
 import type { OpenAbProvider } from './runtime-provider'
+import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
 export const ACP_INITIALIZE_PARAMS = {
   protocolVersion: 1,
@@ -26,6 +27,8 @@ export type PendingCall = {
   onPermissionRequest?: OpenAbPermissionHandler
   onAccepted?: () => void
   accepted?: boolean
+  /** Mexerica: tells a person's wait and a silent tool apart from a stuck turn. */
+  watchdog?: TurnWatchdog
 }
 
 type SocketEvent = {
@@ -287,5 +290,11 @@ export function acceptRuntimePrompt(pendingCalls: Map<number, PendingCall>, raw:
 
 export type PendingCallContext = Pick<
   PendingCall,
-  'sessionId' | 'onTextDelta' | 'onAgentUpdate' | 'onPermissionRequest' | 'onAccepted' | 'accepted'
+  | 'sessionId'
+  | 'onTextDelta'
+  | 'onAgentUpdate'
+  | 'onPermissionRequest'
+  | 'onAccepted'
+  | 'accepted'
+  | 'watchdog'
 >

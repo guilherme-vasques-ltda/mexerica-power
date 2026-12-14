@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:285cfc2645615dc741c704239a22c7cd3b0c897aa4228cc655095d4978515926",
+  "pageVersion": "sha256:8b99abef1f1cec05f867eb34811c61fadb3e2e71b48ed8ef3a3bd79a56143b9c",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
-          "version": "repo-file-v1:sha256:aa8d04aa4f6294d12c072e312f776badf20fa840f0e3f9ae303550ac8f10f6c9"
+          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
         }
       ]
     },
@@ -146,15 +146,15 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
-          "version": "repo-file-v1:sha256:27490069ff7978f13c1982c5dc7f4e4c3f63031dbb4c193ca78e000676667908"
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
-          "version": "repo-file-v1:sha256:5159cb502ae2f3cddf97c32b1b8b530be6727bee6c6c8c867597611af2099426"
+          "version": "repo-file-v1:sha256:d0b472b59e82977c9f97f85dfc6c4e748c4f4a900e2762f6fa9e4f501c4ab119"
         },
         {
           "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
-          "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
+          "version": "repo-file-v1:sha256:f18b2cf3aa274150adace6e098e75fc8a1a6782a876d766e244146f643749d33"
         }
       ]
     },
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
-          "version": "repo-file-v1:sha256:5aa6c3720f04dc1a5d168ffaf05ae5ef1c5c9846c1042356b2c139f1c8a7b07b"
+          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
         }
       ]
     },
@@ -313,10 +313,54 @@
           "version": "repo-file-v1:sha256:3c503ee49a2ba3cd522c07ff66aad2c4dd12f464f16c02031959394c1ed4b0bf"
         }
       ]
+    },
+    {
+      "id": "claim_92ebc3431d184cafaaca6c2bc3837753",
+      "statement": "An authorized Desktop retest addresses the already registered server by id. The private-chat check rejects private DNS answers even on deployments that permit private proxy routes. It bounds negotiation to five seconds and returns a localized diagnosis, not the destination, raw provider errors or tool output. Retesting lists tools without calling them and does not start the experimental MCP login.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/team-mcp-servers.ts",
+          "version": "repo-file-v1:sha256:511c5f29ed218cb0aa7b3a2470304b8c2fb585736f22b1f74c7faccc68ad56c0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:116ca4827d4fecc2938b04dd638db2172d420dd264eba7f9924f847f9a4d5699"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/plugins/mcp-transport.ts",
+          "version": "repo-file-v1:sha256:44cf1edc2e30814edf49065bf87756a773fe6b745848116875c9a6d047218a9a"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/connector-diagnostics.ts",
+          "version": "repo-file-v1:sha256:b65682bcb63d642f039cb6f716b649f5277a398ed6ef5301d88fed121494d034"
+        }
+      ]
+    },
+    {
+      "id": "claim_dcde249b42d54630b5e5f905b9e92a91",
+      "statement": "For a registered MCP server, a single ordinary tools/call transports an upstream failure as a sanitized tool error. HTTP codes remain in the diagnosis; the tool-error response does not echo the upstream body. JSON and streamable HTTP error replies are handled without repeating the action. Discovery and experimental login are not changed. For an expired shared Mexerica Plugins account, only an administrator can select a team connection to reconnect. The repaired connection keeps its id, but members and bot grants are not restored automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts",
+          "version": "repo-file-v1:sha256:14ac4be5388ed230591ee3f83c9328ecbea11c2d8427a8c6377270f977df5984"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts",
+          "version": "repo-file-v1:sha256:ed6ac5ab5956eaea78162200fa79d8998d15e1750f2f54dd993f81f78d9cde47"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/composio-team-reconnect.ts",
+          "version": "repo-file-v1:sha256:5c4bde85aff6785f88af78a90576b60c42879aaeece4183372399224dd93dd41"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx",
+          "version": "repo-file-v1:sha256:39128c62385087aaecb879c4b704bc50d6fc7663dfb6190d8901c9ae444974c6"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-01T18:49:58.420Z"
+    "at": "2026-12-14T21:54:51.560Z"
   }
 }

@@ -67,7 +67,7 @@ export function iconNameForType(target: MentionTarget): string {
     case 'aws-ecs-cluster':
       return 'container'
     case 'aws-s3': {
-      const t = target as Extract<MentionTarget, { type: 'aws-s3' }>
+      const t = target
 
       return t.kind === 'prefix' ? 'folder' : t.kind === 'object' ? 'file' : 'database'
     }
@@ -104,6 +104,9 @@ export function iconNameForType(target: MentionTarget): string {
       return 'bell'
     case 'monitoring-item':
       return 'bell'
+    case 'map':
+      return 'network'
+    case 'design':
     case 'plan':
       return 'layers'
     case 'agent-session':

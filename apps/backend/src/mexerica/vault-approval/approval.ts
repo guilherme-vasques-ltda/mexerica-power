@@ -10,10 +10,21 @@ import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { userSessions } from '@/lib/identity/sessions'
 import { closeSessionTunnels } from '@/mexerica/session-tunnels'
+import {
+  beforeHistory,
+  everRestarted,
+  markVaultUsed,
+  restartEnabled,
+  vaultEverUsed,
+} from '@/mexerica/vault-restart/generation'
 
 import type { ClientSession, Collection } from 'mongodb'
 
-export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false)
+/**
+ * On only with the restart on too: approval asks for an enrolled device, and someone who lost
+ * every device, or whose account predates the marks, has no other way back into their Vault.
+ */
+export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false) && restartEnabled()
 
 /** The device as these checks need it: its id, state, key and the session tied to it. */
 export type DeviceTie = { _id: string; state: string; publicKey: string; sessionId?: string }
@@ -166,6 +177,8 @@ export async function removeChecked(
   await assertRemover(userId, caller?.sessionId, target, enrolled)
   const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
+  if (removed.deletedCount === 1) await markVaultUsed(userId, session)
+
   if (caller && removed.deletedCount === 1) {
     caller.removed = target
     if (approvalEnabled())
@@ -192,10 +205,13 @@ export async function afterRemoval(userId: string, caller: Caller) {
 
 /**
  * Whether a device added now may be the vault's first, enrolled on its own: only an account that
- * never had a vault (no item, no entry). Another starts over only by the restart (RC4).
+ * never had a vault: no device ever, no item, no entry, never started again. Another starts over
+ * only by the restart (RC4); a Vault started again, whichever switch is on.
  */
 export async function firstAllowed(userId: string) {
+  if (await everRestarted(userId)) return false
   if (!approvalEnabled()) return true
+  if ((await vaultEverUsed(userId)) || (await beforeHistory(userId))) return false
   const [item, entry] = await Promise.all([
     db()
       .collection('vault_items')

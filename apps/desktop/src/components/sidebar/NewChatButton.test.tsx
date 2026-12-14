@@ -537,3 +537,80 @@ test('a VPS must be picked for this Bot and a changed model cannot silently repl
     mock.restore()
   }
 })
+
+test('Back from Connect your AI with no AI left says why and waits, instead of reopening the step', async () => {
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: dom.requestAnimationFrame.bind(dom),
+    cancelAnimationFrame: dom.cancelAnimationFrame.bind(dom),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const { createRoot } = await import('react-dom/client')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const buttons = (label: string) =>
+    [...container.querySelectorAll('button')].filter((one) => one.textContent === label)
+  const submit = () =>
+    act(async () => {
+      container
+        .querySelector('form')!
+        .dispatchEvent(new dom.Event('submit', { bubbles: true, cancelable: true }))
+    })
+
+  runtime = null
+  created.length = 0
+  try {
+    await act(() =>
+      root.render(createElement(NewChatButton, { teamId: 'team', onCreated: () => {} })),
+    )
+    const item = [...container.querySelectorAll('[role="menuitem"]')].find((one) =>
+      one.textContent?.includes('New Bot'),
+    ) as unknown as HTMLElement
+
+    await act(() => item.click())
+    const input = container.querySelector('input')!
+
+    await act(() => {
+      Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Helper',
+      )
+      input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+    })
+    await submit()
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'), 'the first try opens it')
+    await act(() => buttons('Back')[0]!.click())
+    assert.equal(container.querySelector('[data-modal="Connect your AI"]'), null)
+    await submit()
+    assert.equal(
+      container.querySelector('[data-modal="Connect your AI"]'),
+      null,
+      'a second Create does not reopen the same step on its own',
+    )
+    assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('needs an AI'))
+    await act(() => buttons('Connect your AI')[0]!.click())
+    assert.ok(container.querySelector('[data-modal="Connect your AI"]'), 'the person can reopen it')
+    assert.deepEqual(created, [])
+  } finally {
+    await act(() => root.unmount())
+    await dom.happyDOM.close()
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+    mock.restore()
+  }
+})

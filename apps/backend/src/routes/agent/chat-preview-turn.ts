@@ -24,6 +24,7 @@ import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostic
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
 import { brandPreparedTurn, brandSystemPrompt } from '@/mexerica/model-brand'
+import { createTurnRepeatGuard, turnQuietFrame } from '@/mexerica/turn-guards/frames'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -74,6 +75,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
   const handOff = queuedHandOff(args, state)
+  const repeats = createTurnRepeatGuard(state.emit)
 
   appendAgentRunPhase(run, 'connecting-model')
   const [prepared, desktops] = await Promise.all([
@@ -113,6 +115,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   })
 
   const handleTool = (update: Parameters<typeof handlePreviewToolUpdate>[2]) => {
+    repeats.tool(update)
     handlePreviewToolUpdate(state.emit, toolLog, update)
     if (toolLog.list().some((step) => step.toolCallId === update.toolCallId)) {
       orderedParts.appendTool(update.toolCallId)
@@ -152,6 +155,12 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         state.emit({ type: 'text-delta', delta })
       },
       onAgentUpdate: (update) => {
+        if (update.kind === 'turn-quiet') {
+          // A paused turn's stream already ended; its card owns the wait.
+          if (!state.current().done) state.emit(turnQuietFrame(update))
+
+          return
+        }
         if (update.kind === 'runtime-state') {
           diagnostic.observe()
           state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
@@ -209,6 +218,8 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       provider: args.endpoint.provider ?? 'claude-code',
     })
   const prompt = promptOnce()
+
+  void prompt.then(repeats.clear, repeats.clear)
 
   try {
     if ((await Promise.race([prompt, handedOff(state.signal)])) === HANDED_OFF) {
