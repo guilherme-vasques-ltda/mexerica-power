@@ -46,6 +46,8 @@ export type Adapter = {
     id: string,
     from?: string,
   ): Promise<{ detail: ThreadDetail; from?: string }>
+  // Whether a work item belongs to the target project; reads its header only.
+  owns?(target: Target, token: string, id: string): Promise<boolean>
 }
 export type ProjectThread = {
   id: string

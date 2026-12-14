@@ -15,13 +15,15 @@ const MINUTE = 60_000
 const LIMITS = {
   list: { count: 6, window: MINUTE },
   thread: { count: 20, window: 10 * MINUTE },
+  file: { count: 30, window: MINUTE },
 }
-const TURN_LIMITS = { list: 3, thread: 6 }
+// Filing is the person's own move in the app, never a Bot turn.
+const TURN_LIMITS = { list: 3, thread: 6, file: 0 }
 const TURN_MAX = 2000
 
 // Per replica: a cost guard, never the authorization.
 const windows = new Map<string, number[]>()
-const turns = new Map<string, { list: number; thread: number }>()
+const turns = new Map<string, Record<keyof typeof LIMITS, number>>()
 
 function take(scope: Scope, connection: string, kind: keyof typeof LIMITS, turnKey?: string) {
   const now = Date.now()
@@ -33,7 +35,7 @@ function take(scope: Scope, connection: string, kind: keyof typeof LIMITS, turnK
     throw tooMany()
   }
   if (turnKey) {
-    const used = turns.get(turnKey) ?? { list: 0, thread: 0 }
+    const used = turns.get(turnKey) ?? { list: 0, thread: 0, file: 0 }
 
     if (used[kind] >= TURN_LIMITS[kind]) throw tooMany()
     used[kind]++
@@ -128,4 +130,16 @@ export async function grantOverview(deps: Services, scope: Scope, id: string, bo
   forgetConnection(scope, connection.id)
   await deps.store.overview(scope, connection.id, bots)
   await markBots(scope, bots)
+}
+
+/** Whether a work item is of the project the person's connection points to, before it is filed. */
+export async function ownsProjectThread(deps: Services, scope: Scope, id: string, thread: string) {
+  const { connection, adapter } = await readable(deps, scope, id)
+  const owns = adapter.owns?.bind(adapter)
+
+  if (!owns) return false
+  take(scope, id, 'file')
+  const { token } = await deps.store.credentials(scope, id)
+
+  return call(() => owns(connection.target, token, thread))
 }

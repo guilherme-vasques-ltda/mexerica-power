@@ -1,7 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronRight, GripVertical } from 'lucide-react'
 
+import { ChatIcon } from '../../components/channels/channelParts'
 import { AppSelect } from '../../components/ui/select'
+import { ProviderMark } from '../plugins/ProviderMark'
 import { t } from '../../i18n'
 
 import { countText, tasksText } from './labels'
@@ -59,6 +61,37 @@ export function GroupRow({ group, onOpen }: { group: AreaGroupView; onOpen: () =
   )
 }
 
+/** Who does it: the person's Bot with its face, a captain with the service's mark, or the agent. */
+export function WhoCell({ task }: { task: AreaTask }) {
+  return (
+    <span
+      className="projects-who"
+      title={task.runtime && task.runtime !== task.who ? task.runtime : undefined}
+    >
+      {task.bot ? (
+        <ChatIcon
+          size={22}
+          title={task.who}
+          faces={[
+            {
+              id: task.bot.id,
+              name: task.who,
+              agent: {
+                ...(task.bot.avatar && { avatar: task.bot.avatar }),
+                ...(task.bot.avatarBackground && { avatarBackground: task.bot.avatarBackground }),
+              },
+            },
+          ]}
+        />
+      ) : (
+        task.source === 'capy' && <ProviderMark provider="capy" />
+      )}
+      <span className="projects-who-name">{task.who}</span>
+      {task.bot && task.runtime && <span className="projects-who-runtime">{task.runtime}</span>}
+    </span>
+  )
+}
+
 export function TaskRow({
   task,
   groups,
@@ -79,7 +112,7 @@ export function TaskRow({
       <GripVertical aria-hidden className="size-3.5 shrink-0 text-tertiary" />
       <span className="projects-task-title">{task.title || t('Untitled task')}</span>
       <StateWord state={task.state} />
-      <span className="projects-task-who">{task.who}</span>
+      <WhoCell task={task} />
       <span className="projects-task-when">{sinceLabel(task.lastActivityAt, now)}</span>
       <AppSelect
         size="sm"

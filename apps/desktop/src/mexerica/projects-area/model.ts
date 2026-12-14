@@ -12,8 +12,12 @@ export type AreaTask = {
   ref: string
   title: string
   state: TaskState
-  /** Who does the work, by name: an agent here, or the service (its captain when known). */
+  /** Who does the work, by name: the person's Bot, its captain in a service, else the agent. */
   who: string
+  /** The Mexerica Bot the task belongs to, shown with its face. */
+  bot?: { id: string; avatar?: string; avatarBackground?: string }
+  /** The agent that runs it (Claude Code, Codex…), a detail beside the Bot. */
+  runtime?: string
   lastActivityAt: string | null
   source: 'native' | 'capy'
   sessionId?: string
@@ -88,6 +92,7 @@ export function externalTask(connectionId: string, thread: ExternalThread): Area
     title: thread.title || t('Untitled task'),
     state: externalState(thread),
     who: thread.captain ?? 'Capy',
+    runtime: 'Capy',
     lastActivityAt: thread.lastActivityAt,
     source: 'capy',
     connectionId,

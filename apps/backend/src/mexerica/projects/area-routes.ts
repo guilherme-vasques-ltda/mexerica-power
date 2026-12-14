@@ -19,6 +19,7 @@ import {
 import { PROJECT_ID } from './schema'
 import { readProject } from './service'
 
+import type { OwnsThread } from './area-refs'
 import type { ProjectDeps } from './service'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
@@ -31,7 +32,7 @@ const group = zv(
   z.object({ projectId: z.string().regex(PROJECT_ID), groupId: z.string().regex(PROJECT_ID) }),
 )
 
-export function createAreaRoutes(live: ProjectDeps, on: () => boolean) {
+export function createAreaRoutes(live: ProjectDeps, on: () => boolean, owns: OwnsThread) {
   // A person's own layout: no CLI token either.
   const areaOnly = async (c: Context<Env>, next: () => Promise<void>) => {
     if (!on()) throw new AppError(404, 'not_found', 'Not found')
@@ -83,7 +84,7 @@ export function createAreaRoutes(live: ProjectDeps, on: () => boolean) {
     async (c) => {
       const { ref, groupId } = c.req.valid('json')
 
-      await place(await owner(c, c.req.valid('param').projectId), ref, groupId)
+      await place(await owner(c, c.req.valid('param').projectId), ref, groupId, owns)
 
       return c.body(null, 204)
     },

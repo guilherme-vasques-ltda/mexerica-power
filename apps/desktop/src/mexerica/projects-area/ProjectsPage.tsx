@@ -6,11 +6,13 @@ import { t } from '../../i18n'
 import { placeTask } from '../projects/client'
 import { useProjectsAreaEnabled, useServerProjects } from '../projects/queries'
 
+import { ExternalTaskDialog } from './ExternalTaskDialog'
 import { GroupListView } from './GroupListView'
 import { GroupView } from './GroupView'
 import { groupTasks } from './model'
 import { ProjectListView } from './ProjectListView'
 import { useExternalTasks, useNativeTasks, useProjectArea } from './useAreaData'
+import { useAreaView } from './view-state'
 import '../plugins/plugins.css'
 import './projects-area.css'
 
@@ -54,6 +56,8 @@ function ProjectsArea({
   const project = projects.find((item) => item.id === projectId)
   const { area, refetch } = useProjectArea(teamId, project?.id)
   const [now, setNow] = useState(() => Date.now())
+  const [view, setView] = useAreaView()
+  const [opened, setOpened] = useState<AreaTask | null>(null)
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000)
@@ -66,6 +70,21 @@ function ProjectsArea({
     ...(external.byProject.get(id) ?? []),
   ]
 
+  // A task here opens its conversation; a Capy one opens a read-only panel.
+  const act = (task: AreaTask) => {
+    if (task.source === 'native' && task.sessionId) onOpenConversation(task.sessionId)
+    else setOpened(task)
+  }
+  const detail = opened?.connectionId && opened.threadId && (
+    <ExternalTaskDialog
+      teamId={teamId}
+      connectionId={opened.connectionId}
+      threadId={opened.threadId}
+      title={opened.title}
+      onClose={() => setOpened(null)}
+    />
+  )
+
   if (!project)
     return (
       <ProjectListView
@@ -77,35 +96,48 @@ function ProjectsArea({
       />
     )
   const views = groupTasks(tasksOf(project.id), area)
+  const move = (task: AreaTask, groupId: string | null) =>
+    void placeTask(teamId, project.id, task.ref, groupId)
+      .then(() => refetch())
+      .catch((error: unknown) => toast.apiError(t('Could not move the task'), error))
   const group = groupKey ? views.find((view) => (view.id ?? 'loose') === groupKey) : undefined
 
   if (!group)
     return (
-      <GroupListView
-        teamId={teamId}
-        project={project}
-        views={views}
-        onChanged={refetch}
-        onNavigate={onFilterChange}
-      />
+      <>
+        <GroupListView
+          teamId={teamId}
+          project={project}
+          views={views}
+          view={view}
+          onView={setView}
+          now={now}
+          onAct={act}
+          onMove={move}
+          onChanged={refetch}
+          onNavigate={onFilterChange}
+        />
+        {detail}
+      </>
     )
 
   return (
-    <GroupView
-      teamId={teamId}
-      project={project}
-      group={group}
-      views={views}
-      now={now}
-      onChanged={refetch}
-      onNavigate={onFilterChange}
-      onMove={(task, groupId) =>
-        void placeTask(teamId, project.id, task.ref, groupId)
-          .then(() => refetch())
-          .catch((error: unknown) => toast.apiError(t('Could not move the task'), error))
-      }
-      onOpenConversation={onOpenConversation}
-      onOpenAgentChat={onOpenAgentChat}
-    />
+    <>
+      <GroupView
+        teamId={teamId}
+        project={project}
+        group={group}
+        views={views}
+        view={view}
+        onView={setView}
+        now={now}
+        onAct={act}
+        onChanged={refetch}
+        onNavigate={onFilterChange}
+        onMove={move}
+        onOpenAgentChat={onOpenAgentChat}
+      />
+      {detail}
+    </>
   )
 }

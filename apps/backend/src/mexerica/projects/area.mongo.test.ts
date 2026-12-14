@@ -17,6 +17,7 @@ import { PROJECT_AREA_TEAM_DATA } from '../team-data/projects-data'
 import { AREA_LIMITS, projectGroups, projectPlacements } from './area'
 import { placeNewTask } from './conversation'
 import { createProjectRoutes } from './routes'
+import { dropAreaOnDeparture } from './sealed-departure'
 import { mongoProjectStore, projects } from './store'
 
 import type { ProjectDoc } from './schema'
@@ -93,6 +94,7 @@ function harness() {
       now: () => at,
       notes: () => false,
       area: () => config.projectsArea,
+      owns: async (_scope, _connection, thread) => thread !== 'thread_elsewhere',
     }),
   )
   const call = (method: string, path: string, body?: unknown) =>
@@ -325,6 +327,23 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect(await placements()).toEqual([])
   })
 
+  test('the area answers only with refs the person may still file there', async () => {
+    const { call } = harness()
+    const base = `/${open._id}/area`
+    const a = await json(await call('POST', `${base}/groups`, { name: 'Kept' }))
+    const task = await conversation({ mexericaProjectId: open._id })
+    const ref = `task:${task}`
+
+    expect((await call('PUT', `${base}/placements`, { ref, groupId: a.id })).status).toBe(204)
+    expect((await json(await call('GET', base))).placements).toEqual([{ ref, groupId: a.id }])
+    // The task left the project: its old placement is not handed back.
+    await agentConversations().updateOne(
+      { sessionId: task },
+      { $set: { mexericaProjectId: randomUUID() } },
+    )
+    expect((await json(await call('GET', base))).placements).toEqual([])
+  })
+
   test('only refs of this person, team and project are filed', async () => {
     const { call } = harness()
     const base = `/${open._id}/area`
@@ -367,6 +386,8 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     expect((await put(`capy:${capy}:thread_1`)).status).toBe(404)
     await owner.send({ kind: 'linkProject', id: capy, projectId: open._id })
     expect((await put(`capy:${capy}:thread_1`)).status).toBe(204)
+    // A conversation the service says is of another project is refused.
+    expect((await put(`capy:${capy}:thread_elsewhere`)).status).toBe(404)
     // Another person's connection, even linked to the same project, is not.
     const theirs = plugins(bia)
     const biaCapy = await theirs.connect()
@@ -518,6 +539,29 @@ describe.skipIf(!database)('Projects • personal area (MEP-620)', () => {
     )
     await owner.send({ kind: 'disconnect', id: keep })
     expect(await refs()).toEqual([`task:${task}`])
+  })
+
+  test('who stops seeing a project, or leaves the team, loses their layout of it', async () => {
+    const h = harness()
+    const shared = project()
+
+    await mongoProjectStore.insert(shared)
+    const base = `/${shared._id}/area`
+
+    await h.call('POST', `${base}/groups`, { name: 'Ana' })
+    h.as({ userId: bia })
+    await h.call('POST', `${base}/groups`, { name: 'Bia' })
+    h.as({ userId: ana })
+    const narrowed = await h.call('PATCH', `/${shared._id}`, {
+      visibility: 'members',
+      memberIds: [],
+      expectedRevision: shared.revision,
+    })
+
+    expect(narrowed.status).toBe(200)
+    expect(await projectGroups().distinct('userId', { projectId: shared._id })).toEqual([ana])
+    await dropAreaOnDeparture(team, ana)
+    expect(await projectGroups().countDocuments({ projectId: shared._id })).toBe(0)
   })
 
   test('the registry erases the area by account and by team', async () => {
