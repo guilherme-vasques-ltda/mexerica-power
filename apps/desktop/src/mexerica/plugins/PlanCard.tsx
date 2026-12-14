@@ -14,6 +14,7 @@ import {
   statusText,
 } from './model'
 import { PlanApproval, PlanHeader } from './PlanApproval'
+import { ReadOverviewNotice } from './ReadOverviewNotice'
 import './plugins.css'
 
 import type { Destination, Plan, PluginOp, StepInput } from './contract'
@@ -49,6 +50,7 @@ export function PluginPlanCard({
   return (
     <article className="plugin-plan" aria-label={t('Development plan')} data-plugin-plan={plan.id}>
       <PlanHeader plan={plan} busy={busy} run={run} />
+      {draft && plan.readOverview && <ReadOverviewNotice steps={steps} />}
       <ol className="space-y-4">
         {steps.map((step, index) => {
           const saved = plan.steps[index]
