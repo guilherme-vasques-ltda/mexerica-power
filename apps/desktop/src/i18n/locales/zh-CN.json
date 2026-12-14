@@ -3102,6 +3102,7 @@
   "Imports": "进口",
   "In Secureframe: Company Settings → API keys → Create API Key. This is the key id.": "在 Secureframe 中：Company Settings → API keys → Create API Key。这就是密钥 ID。",
   "In Vanta: Settings → Developer Console → Create a “Manage Vanta” app. The client ID starts with vci_.": "在 Vanta 中：Settings → Developer Console → 创建“Manage Vanta”应用。Client ID 以 vci_ 开头。",
+  "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.": "通话中，Bot 说出的回答会发送给您密钥对应的语音提供商。回答可能引用对话、文件和工具结果。",
   "In a terminal, run": "在终端中运行",
   "In each Notion page or database you want Nuphos to reach, open {menu} and add this integration — Notion only exposes pages that have been shared with it.": "在每个你希望 Nuphos 访问的 Notion 页面或数据库中，打开 {menu} 并添加此集成。Notion 只会开放已与它共享的页面。",
   "In parallel (independent work)": "In parallel (independent work)",

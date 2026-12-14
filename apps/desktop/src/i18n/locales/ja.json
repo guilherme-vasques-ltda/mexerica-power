@@ -3102,6 +3102,7 @@
   "Imports": "輸入",
   "In Secureframe: Company Settings → API keys → Create API Key. This is the key id.": "Secureframe で Company Settings → API keys → Create API Key を開きます。これがキー ID です。",
   "In Vanta: Settings → Developer Console → Create a “Manage Vanta” app. The client ID starts with vci_.": "Vanta で Settings → Developer Console →「Manage Vanta」アプリを作成します。クライアント ID は vci_ で始まります。",
+  "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.": "通話中、Botが話す回答は、あなたのキーの音声プロバイダーに送信されます。回答には会話、ファイル、ツールの結果が含まれることがあります。",
   "In a terminal, run": "ターミナルで実行：",
   "In each Notion page or database you want Nuphos to reach, open {menu} and add this integration — Notion only exposes pages that have been shared with it.": "Nuphos にアクセスさせたい Notion のページやデータベースごとに {menu} を開き、このインテグレーションを追加します。Notion は共有されたページしか公開しません。",
   "In parallel (independent work)": "In parallel (independent work)",
