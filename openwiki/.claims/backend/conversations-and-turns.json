@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8316768ea2524c7d7991f03a081319bc79a68ab0923091c2d282290c2159fa06",
+  "pageVersion": "sha256:f1895de2ca61abe770674200b4bf6a45d2d051d6ee782aa7d99b233bb185ae91",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L261-L270",
-          "version": "repo-lines-v1:sha256:02361d38f0ee09e14f5e246befddf02abe3387d97df23dccf21369f21a4225fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYmFkZGRmOWI4Y2IxNjM0ZmJiZWU3MDMwOGUxMTAxMTNiMmVlMzVkZjA3YzM5NTFiOWVmNjNkM2EwMGU1NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlM2Y3MjI0NWU2ZjQ4NTc3MjBkMDMxMzY3NjIxN2EyZDg2ZTY2MTFlYWI4NDA3NzYyZGZiNTVhZmVkM2YwNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkMTIxMmE5NmNiMTU5MDU0ZTRiODRkZTkzNzAyOTkzNTUzNDg5MDVkOTlmZTVjZTZmYjE4MzFlNWJkNGJmZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyMjAyMDYwZjE1YTM3NzU4OWE1ZTY1ODc5Mzg5MzRjOTc1YjJiZWM5OTA4OWQyMmNmM2ZmMzA1ODkyZDNmMzkifQ"
+          "version": "repo-lines-v1:sha256:887ea36116b3a356912cbc400e54b8f0cd1fcb2854557aeebc60af195e3a54cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjI4NzkwNzMyYjc0NGVmMzY5NjIwZTBmZjYyODhlNzg5YTI5NWJlNWFkZTcyYjAzM2NkNTkwNzgyZjhiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4MGQxNmJhNTljMDZkNTYwYzFiMDZhNWQ0NGMzOGVjNGI4M2VmNWUzNTM4YmMxZDI3M2FmZGFhNmRlNGIxMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA1NGI4ZjYyMTliZTM1Y2ZlZjUzMzc1OTI3NWU5NTYxNDQ3Nzc2NWFhYzliNzY5NDhmOTA4MWQzYmZhYWU5NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlhOWRlZDYxODA4NmQxZTIyOTEzYWUwZWE4MzQ3NmVkZDE5Y2IyNGI0NDJmOThmYzU3ZGYyODdkYThkNmQ3MDYifQ"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/db/shared.ts",
-          "version": "repo-file-v1:sha256:1fcac4d4a0e9a9cb9d2a4b84ea75316bab935ff372f25a8193750dd9593481b1"
+          "version": "repo-file-v1:sha256:40375529f12895cfaaa512ccbdb9488ef12f171261829005301ace5b13bd4af4"
         }
       ]
     },
@@ -127,6 +127,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts",
           "version": "repo-file-v1:sha256:786a560456a7ae4ee7260ccbb5c7b6bbe5b91dfe3ec9c5835edd64f1075efcf2"
+        }
+      ]
+    },
+    {
+      "id": "claim_67e737651e20a74eed80057a6b821628",
+      "statement": "Embedded actions are scoped to live turns and checked against the Bot and membership. Managed execution and chat grants are distinct.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/chat.test.ts",
+          "version": "repo-file-v1:sha256:6180f2a619aeeb728558ca279cec8b6096ecd1f501947704faeb3750acaf9c18"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/actions.test.ts",
+          "version": "repo-file-v1:sha256:aca7169d3bc4e9596d14c0f832aa3ad8076d15ce31705308e2bb96b4c5e0b39c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/turn-check.test.ts",
+          "version": "repo-file-v1:sha256:8751ea1e53336f3c2bf80b3290618d8560632633470e018afddd661ea1b15ac6"
         }
       ]
     }

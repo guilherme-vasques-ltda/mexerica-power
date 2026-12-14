@@ -72,6 +72,50 @@ export function consentPage(
   </script></body></html>`
 }
 
+function signInAgainUrl(params: AuthorizeParams): string {
+  return `/oauth/authorize?${new URLSearchParams({
+    response_type: 'code',
+    client_id: params.clientId,
+    redirect_uri: params.redirectUri,
+    state: params.state,
+    scope: params.scope,
+    code_challenge: params.codeChallenge,
+    code_challenge_method: 'S256',
+    resource: params.resource,
+    prompt: 'login',
+  }).toString()}`
+}
+
+export function mfaPage(
+  params: AuthorizeParams,
+  opts: { clientName: string | null; mfaToken: string; error?: string },
+): string {
+  const hidden = (name: string, value: string) =>
+    `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
+  const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
+  const errorHtml = opts.error ? `<p class="error">${escapeHtml(opts.error)}</p>` : ''
+
+  return browserPage({
+    lang: browserLanguage,
+    title: browserCopy.oauth.title,
+    heading: browserCopy.oauth.heading,
+    body: `<p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>${redirectNotice(params.redirectUri)}<div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div><p>${browserCopy.oauth.mfaInstructions}</p>${errorHtml}<form method="post" action="/oauth/authorize">
+    ${hidden('response_type', 'code')}
+    ${hidden('client_id', params.clientId)}
+    ${hidden('redirect_uri', params.redirectUri)}
+    ${hidden('state', params.state)}
+    ${hidden('scope', params.scope)}
+    ${hidden('code_challenge', params.codeChallenge)}
+    ${hidden('code_challenge_method', 'S256')}
+    ${hidden('resource', params.resource)}
+    ${hidden('mfa_token', opts.mfaToken)}
+    <label for="mfa_code">${browserCopy.oauth.mfaCode}</label>
+    <input id="mfa_code" name="mfa_code" type="text" autocomplete="one-time-code" autofocus required />
+    <button type="submit">${browserCopy.oauth.authorize}</button>
+  </form><a class="switch" href="${escapeHtml(signInAgainUrl(params))}">${browserCopy.oauth.signInAgain}</a>`,
+  })
+}
+
 // Consent page for a browser that already has a valid Nuphos session cookie:
 // no OTP, just an Authorize button. The hidden consent_token is the CSRF guard
 // — see signConsentToken.
@@ -82,17 +126,6 @@ export function oneClickConsentPage(
   const hidden = (name: string, value: string) =>
     `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
   const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
-  const switchParams = new URLSearchParams({
-    response_type: 'code',
-    client_id: params.clientId,
-    redirect_uri: params.redirectUri,
-    state: params.state,
-    scope: params.scope,
-    code_challenge: params.codeChallenge,
-    code_challenge_method: 'S256',
-    resource: params.resource,
-    prompt: 'login',
-  })
 
   return browserPage({
     lang: browserLanguage,
@@ -109,7 +142,7 @@ export function oneClickConsentPage(
     ${hidden('resource', params.resource)}
     ${hidden('consent_token', opts.consentToken)}
     <button type="submit">${browserCopy.oauth.authorize}</button>
-  </form><a class="switch" href="/oauth/authorize?${switchParams.toString()}">${browserCopy.oauth.switchAccount}</a>`,
+  </form><a class="switch" href="${signInAgainUrl(params)}">${browserCopy.oauth.switchAccount}</a>`,
   })
 }
 

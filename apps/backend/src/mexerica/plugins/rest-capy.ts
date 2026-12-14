@@ -129,14 +129,16 @@ export function createCapy(request: ApiRequest): Adapter {
 
         for (let page = 0; page < 3; page++) {
           const after = cursor ? `&after=${encodeURIComponent(cursor)}` : ''
-          const response: { items: { source: string; text?: string }[]; cursor: string | null } =
-            parse(
-              z.object({
-                items: z.array(z.object({ source: state, text: text.optional() })).max(200),
-                cursor: z.string().max(512).nullable(),
-              }),
-              await request('capy', token, `/threads/${remote.id}/messages?limit=200${after}`),
-            )
+          const response: {
+            items: { source: string; text?: string | null }[]
+            cursor: string | null
+          } = parse(
+            z.object({
+              items: z.array(z.object({ source: state, text: text.nullish() })).max(200),
+              cursor: z.string().max(512).nullable(),
+            }),
+            await request('capy', token, `/threads/${remote.id}/messages?limit=200${after}`),
+          )
 
           for (const message of response.items)
             if (message.source === 'assistant' && message.text)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:33d300602a3a8c0c2d432379edccbc39975ad81f4498a32630f06b170bf8c9ed",
+  "pageVersion": "sha256:a1171e22bd9cf5c611cc004cdd8847ba9a6e9cb91e21759fc38a69f58287cc9c",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/bots.ts",
-          "version": "repo-file-v1:sha256:2f3b73ca10daee73fd88478705be82779be9734c0851f4e0f878b1e02e56889d"
+          "version": "repo-file-v1:sha256:72d151fcb1a076569992fedec90372ed5abf7562d844c9fe69a4abbf2d7bc2cf"
         }
       ]
     },
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:0e23f76609bcf2dedab688f308f0808fecd3a6252a2a2942cd01fd1472e474b9"
+          "version": "repo-file-v1:sha256:3b8c795eb64028ccd2a12c3cc1f6847a21f4065a51e85d4ee89a5bd51bf10341"
         }
       ]
     },
@@ -105,6 +105,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
           "version": "repo-file-v1:sha256:fa4cbb20037dac7f53775848a3ea50357a16438620375ef46421227c5db150b9"
+        }
+      ]
+    },
+    {
+      "id": "claim_94b54e550ed579ca3726ac51ea750375",
+      "statement": "An explicit idle Bot switch preserves the transcript and previous selection. Recovery checks the replacement and cannot substitute an offline profile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/switch.test.ts",
+          "version": "repo-file-v1:sha256:e15ef3614a34884690d7351127676ffbbdd18a0fe3020b14e38491e58e2082e0"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/recovery.test.ts",
+          "version": "repo-file-v1:sha256:f51bc327f78fadbc82e23ff8f5d8e3552fd85c0994a7763f67cf54c910c00b72"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
+          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
         }
       ]
     }

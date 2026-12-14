@@ -21,6 +21,12 @@ sources:
     resource: repo://apps/backend/src/lib/agent/channel-wake.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-c17568425f77cb1ecee29ff2
+    resource: repo://apps/backend/src/mexerica/engine/recovery.test.ts
+  - id: openwiki-source-6741a7ecee321c57d5da471f
+    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
+  - id: openwiki-source-b215886f407eca9a35f4591a
+    resource: repo://apps/backend/src/mexerica/engine/switch.test.ts
   - id: openwiki-source-928dfae6aa05d9bd25cdc117
     resource: repo://apps/backend/src/mexerica/home/automation-runs.ts
   - id: openwiki-source-71a1793910d6fc8db67e934d
@@ -91,6 +97,19 @@ Bot that a Task created greet its owner in their first private chat.
 manifest schema with hard limits (100 MB upload, 500 MB expanded, 25 MB per file,
 10 000 entries, a maximum compression ratio), with keys, names, instructions
 and memories length-bounded. Routes are in `routes/agent/routes-bot-imports.ts`.
+
+## Choosing an engine
+
+The Bot editor can bind an eligible Bot to a verified profile on the owner's
+computer. A switch requires explicit confirmation, checks the current owner,
+device, connection and revision, and refuses work in progress, queued work
+or pending approvals. Only that Bot changes. Its transcript stays intact
+and the previous connection is retained for an explicit return.
+
+If a profile was removed, recovery requires a live, verified replacement.
+A temporarily offline computer alone is not grounds for replacing it.
+Recovery does not silently select another provider. See
+[embedded engine](../desktop/local-runtime.md#embedded-engine).
 
 ## Presence
 

@@ -47,6 +47,13 @@ export const browserCopy = {
     disposable: 'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
     sessionError: 'Não foi possível verificar sua sessão. Entre com seu e-mail para continuar.',
     codeError: 'Código incorreto ou expirado. Peça um novo código e tente de novo.',
+    mfaInstructions: 'Use o código do autenticador ou um código de recuperação.',
+    mfaCode: 'Código de autenticação',
+    mfaError: (code: string) =>
+      code === 'mfa_challenge_expired'
+        ? 'Esta entrada expirou. Entre novamente.'
+        : 'Não foi possível confirmar o código de autenticação.',
+    signInAgain: 'Entrar novamente',
     requestError: 'Não foi possível autorizar o acesso no Mexerica. Volte ao app e tente de novo.',
     signedInAs: (email: string) => `Você entrou como <b>${email}</b>`,
     switchAccount: 'Usar outra conta',
