@@ -20,6 +20,8 @@ export type PreviewToolContext = {
   bergaRole?: 'leader' | 'specialist'
   /** Who started the active turn: a live user, or a trigger/automation/alert. */
   turnOrigin?: AgentSessionOrigin
+  /** Mexerica (MEP-716): the active turn is a person's own, not a delegation or automation. */
+  turnHuman?: boolean
   locale: string
   /** The agent the conversation runs on (`antigravity`, `codex`, …), when pinned. */
   agentRuntime?: string

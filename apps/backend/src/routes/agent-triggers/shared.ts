@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { agentCallerOf } from '@/mexerica/trigger-guard'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { AppError } from '@/lib/errors'
 import { resolveVerifiedTeamId } from '@/routes/agent'
@@ -36,9 +38,15 @@ export async function triggerActor(
   }
   const candidate = pathTeamId ?? requested
   const conversationAgent = variables.get('conversationAgent')
+  // Mexerica (MEP-713): a Bot or a task acting through its own token is never the person.
+  const agent = agentCallerOf(c as never)
 
   if (!candidate) {
-    return { userId, ...(conversationAgent ? { sessionId: conversationAgent.sessionId } : {}) }
+    return {
+      userId,
+      ...agent,
+      ...(conversationAgent ? { sessionId: conversationAgent.sessionId } : {}),
+    }
   }
   const teamId = await resolveVerifiedTeamId(c, candidate)
 
@@ -49,6 +57,7 @@ export async function triggerActor(
   return {
     userId,
     teamId,
+    ...agent,
     ...(conversationAgent ? { sessionId: conversationAgent.sessionId } : {}),
   }
 }
