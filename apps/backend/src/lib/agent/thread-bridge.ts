@@ -19,6 +19,7 @@ import {
 } from './db'
 import { isChannel } from './db/channels'
 import { relatedQuestionsNote } from './db/pending-decision'
+import { entityLink } from './entity-link'
 import { prepareThread } from './thread-delegation'
 
 import type { AgentConversation } from './db'
@@ -76,6 +77,7 @@ function receipt(
   return {
     status,
     threadId: target.sessionId,
+    ...entityLink('thread', target.sessionId),
     messageId,
     // Where this message runs, which the chat shows on its card.
     ...(target.agentRuntime ? { agentRuntime: target.agentRuntime } : {}),
@@ -222,9 +224,7 @@ async function assertTargetCanRun(target: AgentConversation): Promise<void> {
   }
 }
 
-// An idle target starts its turn in this process. A busy one queues the message,
-// which runs once that turn releases the session. Returns which happened; a
-// message that then does not run is reported to its sender by runTurn.
+// Start the turn in this process if idle; otherwise queue it and report failures to its sender.
 export async function startThreadTurn(data: ThreadTurn) {
   const { source, target: delivered } = await authorizeThreadDelivery(data)
   // A thread's turn acts as its owner.

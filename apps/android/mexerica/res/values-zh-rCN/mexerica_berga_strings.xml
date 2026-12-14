@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
+<resources>
+    <string name="mexerica_berga_needs_computer">需要一台电脑才能聊天</string>
+    <string name="mexerica_berga_delegates">把工作委派给你的 Bot</string>
+    <string name="mexerica_berga_chat">与 Berga 聊天</string>
+    <string name="mexerica_berga_handoff_approved">已批准转交</string>
+    <string name="mexerica_berga_bot_created">已创建 Bot</string>
+    <string name="mexerica_berga_create_title">创建 %1$s？</string>
+    <string name="mexerica_berga_create_body">Bot 将在没有连接的情况下创建。之后可在其设置中选择它可访问的内容。</string>
+    <string name="mexerica_berga_cancel">取消</string>
+    <string name="mexerica_berga_create_bot">创建 Bot</string>
+    <string name="mexerica_berga_needs_computer_title">Berga 需要一台电脑</string>
+    <string name="mexerica_berga_open_failed">无法打开 Berga</string>
+    <string name="mexerica_berga_answer_failed">无法回复提议</string>
+    <string name="mexerica_berga_ok">确定</string>
+    <string name="mexerica_berga_proposals">提议</string>
+    <string name="mexerica_berga_handoff_kind">Bot 之间的转交</string>
+    <string name="mexerica_berga_specialist_kind">新专家</string>
+    <string name="mexerica_berga_pass_to">转交给 %1$s</string>
+    <string name="mexerica_berga_approve_handoff">批准转交</string>
+    <string name="mexerica_berga_create_without">不带连接创建</string>
+    <string name="mexerica_berga_not_now">以后再说</string>
+    <string name="mexerica_berga_open_origin">打开来源对话</string>
+    <string name="mexerica_berga_needs_you">需要你</string>
+    <string name="mexerica_berga_untitled">未命名</string>
+    <string name="mexerica_berga_open">打开</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="other">有 %1$d 个请求等待你决定</item>
+    </plurals>
+</resources>

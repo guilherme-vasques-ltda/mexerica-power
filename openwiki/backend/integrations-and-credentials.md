@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-56a7bc552b4733125090a028
     resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
+  - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
+    resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-61d2d8bf8c85f66809435d28
     resource: repo://apps/backend/src/mexerica/plugins/overview.ts
   - id: openwiki-source-786e324c4ecd773c55b6843e
@@ -292,6 +294,12 @@ destination. Review each step and its instructions before confirming. Edits
 require a fresh review, and cancelling a draft sends nothing. Status and
 receipts return to the chat; reading results requires separate permission.
 
+For Capy plans, status-only checks do not fetch messages. An authorized
+result lookup starts at the end of the conversation and searches up to three
+pages for the latest assistant reply. If the service refuses reverse paging,
+the adapter reads forward instead. It withholds a summary when that fallback
+cannot reach the end, rather than presenting an older reply as final.
+
 `plugin_result` rechecks every chat the Bot participates in on each read.
 Only the connection owner may be in the audience. Another person, another
 person's Bot, an external channel or an uncertain audience blocks the read.
@@ -325,8 +333,11 @@ runtime-initiated turn in a marked conversation also requires
 
 The Projects area must be enabled. Side chat uses the person's own linked
 Capy connection, not a Bot grant. Only active Captains belonging to that
-project can be read or contacted. History pages follow the service's cursors;
-the initial search for the newest messages is bounded. Each send carries
+project can be read or contacted. Desktop opens the newest messages first
+and requests older pages on demand. If the service cannot start at the end,
+the adapter walks forward from the beginning within a bound. It treats null
+optional fields as absent and can resume from the last valid event ID when
+the service omits the next cursor. Each send carries
 a message-specific key so a retry does not submit the same instruction twice.
 
 The backend reuses the person's project overview, Captain list and first

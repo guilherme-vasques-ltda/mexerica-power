@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a1171e22bd9cf5c611cc004cdd8847ba9a6e9cb91e21759fc38a69f58287cc9c",
+  "pageVersion": "sha256:ffc7b95cec4074bfeb3356476a9237b1d1575eec7051a47cd7c2b8b809154d4c",
   "claims": [
     {
       "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:0e23f76609bcf2dedab688f308f0808fecd3a6252a2a2942cd01fd1472e474b9"
+          "version": "repo-file-v1:sha256:3b8c795eb64028ccd2a12c3cc1f6847a21f4065a51e85d4ee89a5bd51bf10341"
         }
       ]
     },
@@ -123,6 +123,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
           "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+        }
+      ]
+    },
+    {
+      "id": "claim_d3014ac6e9adda39e85cb030d7cf8e",
+      "statement": "Tools can return typed references and inline links for channel posts; clients resolve object access for the viewer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/entity-link.ts",
+          "version": "repo-file-v1:sha256:d60d0435cc65babef8d3d73748f0ee6c0a5fba2424ba2148df53ab9bfcbaec69"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/entity-refs.ts",
+          "version": "repo-file-v1:sha256:139dc54c38ccd27010c56891e3368c5b5e9800f271d72b464bcbb83d76c39251"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
+          "version": "repo-file-v1:sha256:310386916b4c484f67c1b2828702e19490054a9c461686b3f037c6d4e9cc4712"
         }
       ]
     }

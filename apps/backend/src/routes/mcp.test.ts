@@ -112,6 +112,25 @@ test('a personal CLI token acts as its person', async () => {
   expect(await teamIds(await listTeams(PERSONAL))).toEqual(['t1', 't2'])
 })
 
+test('an OAuth access token acts as its person only while the account stands', async () => {
+  const accessToken = (userId: string) =>
+    signAccessToken({
+      userId,
+      clientId: 'mcp_client',
+      resource: mcpResourceUrl(config.auth.publicBaseUrl),
+      issuer: config.auth.publicBaseUrl,
+      ttlSec: 60,
+    })
+
+  expect(await teamIds(await listTeams(accessToken(USER.id)))).toEqual(['t1', 't2'])
+
+  // Deleted, or signed out everywhere since the token was issued.
+  const response = await listTeams(accessToken('507f1f77bcf86cd799439012'))
+
+  expect(response.status).toBe(401)
+  expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
+})
+
 test('an unknown or revoked CLI token gets the OAuth challenge', async () => {
   store.rows.cli_tokens = []
   const response = await listTeams(BOT)

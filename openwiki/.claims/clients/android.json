@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4214798dccdbdd1d289286a6d6965f952407536ffc84607832ec2b1970d4f3f8",
+  "pageVersion": "sha256:818c671a2f04ebf6db690ee496cd7955bb8715e36a3df9a265fe77d60e6f3301",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -171,6 +171,42 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/VisualizeTest.kt",
           "version": "repo-file-v1:sha256:b42984ed2e2443d58180250b1d0c719b5de965b41b482124bc7b55337d906c8b"
+        }
+      ]
+    },
+    {
+      "id": "claim_afaded39cb076eebe7a1bd60eeefd991",
+      "statement": "Android displays Berga only for version 1, counts proposals and waiting tasks, and keeps a refused answer visible.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/berga/BergaRow.kt",
+          "version": "repo-file-v1:sha256:82a37079123c6b2773dc0a9199df59a11ac056e5bdbe33746ce5139806d91635"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt",
+          "version": "repo-file-v1:sha256:834dcf29a669c0b8e4a5cb83b8ac0a11403ac9082840a8181b6f97a0109ca033"
+        },
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt",
+          "version": "repo-file-v1:sha256:34180b8ad34e4a72991412479308ab175f3145abb264ce4bbc9d0ae4e755f38a"
+        }
+      ]
+    },
+    {
+      "id": "claim_627b2cf96b1fe96ad072fd89639ef09f",
+      "statement": "Android channel posts preserve Markdown around images and avoid duplicating standalone Bot file citations.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt",
+          "version": "repo-file-v1:sha256:f825904feff69c4f687ad26f0d923b679132c0fe1177c944e65c9111218d2372"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt",
+          "version": "repo-file-v1:sha256:746a8d0f38c75453e6c39ba09b880f7f868eaeaf3586deb0184c359a74c6c63b"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt",
+          "version": "repo-file-v1:sha256:99b100a5ebcde2869c74a989c483f6c7286863eb7cc7a2db3b5acb9862ab1a23"
         }
       ]
     }

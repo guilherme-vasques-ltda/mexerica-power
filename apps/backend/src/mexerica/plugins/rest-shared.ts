@@ -19,7 +19,7 @@ export const capyThread = z.object({
   id,
   projectId: id.nullable(),
   status: state,
-  needsYou: z.boolean().optional(),
+  needsYou: z.boolean().nullish(),
 })
 export const receipt = z.object({ id, deduped: z.boolean() })
 export const devinSession = z.object({

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2b778d0a0135452f69a33226d9f6b5b06710bf35f2fb08c8a46eab21963bc782",
+  "pageVersion": "sha256:e34c5808f06a11e32f8e1be8a7379883fd4233daf3bd6d4383da9d4f61a5507d",
   "claims": [
     {
       "id": "claim_9fab3849569446589d00c31317f4c904",
@@ -106,7 +106,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa.ts",
-          "version": "repo-file-v1:sha256:167e1beef59224c26a94c4e965baf54cc669fb95fb1942788cba051c522bedef"
+          "version": "repo-file-v1:sha256:003e215dea2d77efddedf3710f6ea68ffa2390c5edc78e9d4079a5dc2789e70f"
         },
         {
           "resource": "repo://apps/backend/src/lib/identity/mfa-codes.ts",
@@ -165,6 +165,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/private-bots.mongo.test.ts",
           "version": "repo-file-v1:sha256:f9193ce624ed121ce6f9f4f8d40ec8e855a4454537dbaec3dfefb81cfaa0bb5a"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ee76601bf89eaf6946650506bdb38b4",
+      "statement": "Desktop displays a role capability list verified against backend route and handler restrictions, including database queries, credential use and membership management.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/types/team-role-capabilities.ts",
+          "version": "repo-file-v1:sha256:1469e57b3912a1e9780d17a1d738864352776f75c3c87ce7f77a2b57146a8db6"
+        },
+        {
+          "resource": "repo://apps/desktop/src/views/members/memberRows.test.ts",
+          "version": "repo-file-v1:sha256:c0334980377906f178c966cc0236c33db63436ed5e9e1a8de621233ce0144b36"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/team-role-capabilities.test.ts",
+          "version": "repo-file-v1:sha256:42a745667153a788f93d1295845258b02a13ee34ee00f3e5a52364ee0fdcf4b1"
         }
       ]
     }

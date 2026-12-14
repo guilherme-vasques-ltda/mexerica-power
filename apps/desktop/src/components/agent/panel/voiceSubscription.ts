@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 import { parseAtlasError } from '../../../api/errors'
 import { openInApp } from '../../../app/workspace/openInApp'
@@ -56,7 +57,7 @@ export function isSubscriptionRequired(err: unknown): boolean {
  */
 export function voiceSubscriptionToast(teamId: string, canSubscribe: boolean) {
   if (!canSubscribe) {
-    toast.info(t('Voice input needs a subscription'), t('Ask a team admin to subscribe.'))
+    toast.info(t('Voice input needs a subscription'), t('Ask a team administrator to subscribe.'))
 
     return
   }

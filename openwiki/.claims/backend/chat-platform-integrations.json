@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8e969bc0b684678f314b29888b780e1003106976edc0de3e2857a0f95291c4a1",
+  "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",
   "claims": [
     {
       "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
@@ -111,6 +111,20 @@
         {
           "resource": "repo://apps/backend/src/mexerica/whatsapp/wake-worker.ts",
           "version": "repo-file-v1:sha256:bd0d8cfae046127ba7cdd56a5cdc2fedcbf3262161c657f091689ff769f88cd3"
+        }
+      ]
+    },
+    {
+      "id": "claim_98b7e9daba29cae7a4d0ba501c7315",
+      "statement": "Slack history lists file references by default and resolves requested content through the integration without returning private Slack URLs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/slack/history-files.ts",
+          "version": "repo-file-v1:sha256:5b162cd39816bce34385ddc6d52e24f150138cfb351b7aee4a6e2e37683622ef"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/slack/agent-outbound/read.ts",
+          "version": "repo-file-v1:sha256:b6538bff2b546f2c6f8e79e8b0321bd919102f09d23c7d43189ea20a14674e52"
         }
       ]
     }

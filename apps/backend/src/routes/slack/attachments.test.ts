@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { useSlackApi } from '@/lib/test/doubles/slack-api'
@@ -17,8 +18,9 @@ useSlackApi({
   slackApiGet: async () => ({ ok: true }),
 })
 
-const { ingestSlackAttachments, placeSlackHistoryFiles } =
-  await import('@/routes/slack/attachments')
+const { ingestSlackAttachments } = await import('@/routes/slack/attachments')
+const { listSlackHistoryFiles, placeSlackHistoryFiles } =
+  await import('@/routes/slack/history-files')
 
 const BASE = {
   runtime: { botToken: 'xoxb-1' },
@@ -81,6 +83,53 @@ describe('ingestSlackAttachments', () => {
   })
 })
 
+// A message shared into the channel carries the original's files in attachments[].
+const shared = {
+  ts: '3.1',
+  attachments: [
+    { text: 'unfurl without files' },
+    {
+      text: 'forwarded',
+      files: [
+        {
+          id: 'F9',
+          name: 'quoted.png',
+          mimetype: 'image/png',
+          size: 10,
+          url_private: 'https://files.slack.com/quoted.png?size=10',
+          url_private_download: 'https://files.slack.com/download/quoted.png',
+        },
+      ],
+    },
+  ],
+}
+const sharedListed = {
+  ts: '3.1',
+  attachments: [
+    { text: 'unfurl without files' },
+    {
+      text: 'forwarded',
+      files: [{ id: 'F9', name: 'quoted.png', mimetype: 'image/png', size: 10 }],
+    },
+  ],
+}
+
+describe('listSlackHistoryFiles', () => {
+  test('leaves a page without files as it is, with no note', () => {
+    const messages = [{ ts: '1.1', text: 'hi', attachments: [{ text: 'unfurl' }] }]
+
+    expect(listSlackHistoryFiles(messages)).toEqual({ messages })
+  })
+
+  test('lists the files of a shared message without their Slack URLs', () => {
+    const { messages, note } = listSlackHistoryFiles([shared])
+
+    expect(messages).toEqual([sharedListed])
+    expect(JSON.stringify(messages)).not.toContain('files.slack.com')
+    expect(note).toContain('files: true')
+  })
+})
+
 describe('placeSlackHistoryFiles', () => {
   const place = (files: { fileName: string }[]) =>
     Promise.resolve(files.map((file) => `/work/attachments/${file.fileName}`))
@@ -115,6 +164,10 @@ describe('placeSlackHistoryFiles', () => {
     })
   })
 
+  test("drops the Slack URLs of a shared message's files too", async () => {
+    expect(await placeSlackHistoryFiles('xoxb-1', [shared], place)).toEqual([sharedListed])
+  })
+
   test('says why a file is missing instead of failing the page', async () => {
     const [message] = await placeSlackHistoryFiles(
       'xoxb-1',
@@ -132,7 +185,11 @@ describe('placeSlackHistoryFiles', () => {
     )
 
     expect(message!.files).toEqual([
-      { id: 'F1', name: 'hidden.pdf', error: 'Slack did not share this file with the Nuphos app.' },
+      {
+        id: 'F1',
+        name: 'hidden.pdf',
+        error: 'Slack did not share this file with the Mexerica app.',
+      },
       { id: 'F2', name: 'gone.pdf', error: 'Could not be fetched, or is too large.' },
       { id: 'F3', name: 'ok.png', path: '/work/attachments/ok.png' },
     ])
