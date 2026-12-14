@@ -15,7 +15,6 @@ const SIDE_OFFSET = 6
 const EDGE = 8
 // The transcript keeps at least this much beside the panel, else the panel floats.
 const BESIDE_MIN = { list: 600, reply: 800 }
-// Long enough for a diagonal move from the toggle to the popover.
 const LEAVE_GRACE_MS = 300
 let lastNarrow: boolean | undefined
 
