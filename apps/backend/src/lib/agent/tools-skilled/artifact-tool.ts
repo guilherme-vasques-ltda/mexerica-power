@@ -22,8 +22,10 @@ export function createArtifactTool() {
       'each call adds a version. Do not paste the content into your reply as well. After the call, say ' +
       'in one or two sentences what it is or what changed. ' +
       'html: one complete document with inline <style> and <script>. It runs in a sandbox with no ' +
-      "access to Nuphos, the user's session, cookies or storage, so it cannot call Nuphos APIs. It may " +
-      "load libraries from public https CDNs, and its links open in the user's browser. " +
+      "access to Nuphos, the user's session, cookies or storage, so it cannot call Nuphos APIs. It has " +
+      'no network: scripts, stylesheets and fonts may load only from https://cdn.jsdelivr.net, ' +
+      'https://unpkg.com or https://cdnjs.cloudflare.com; everything else, including images, media and ' +
+      "data, must be inline (data: URLs or inline SVG), and fetch is blocked. Its links open in the user's browser. " +
       'markdown: a document. svg: a single <svg> element with a viewBox. code: one file; set language. ' +
       'People open artifacts in a narrow side panel, on phones, tablets and foldables, so write HTML ' +
       'mobile-first and fluid: include <meta name="viewport" content="width=device-width, initial-scale=1">, ' +

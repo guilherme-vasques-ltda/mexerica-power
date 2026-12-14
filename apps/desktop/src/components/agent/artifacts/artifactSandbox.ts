@@ -1,7 +1,9 @@
+import { SANDBOX_CDNS } from './sandboxCdns.ts'
+
 // The document an HTML artifact runs as. The frame is sandboxed without
 // allow-same-origin, so the page gets an opaque origin: no app storage, no
-// cookies, no reach into the window around it. What we add runs first: the
-// policy the downloaded file carries, so the page never reaches the network,
+// cookies, no reach into the window around it. What we add runs first: a
+// policy that lets it load libraries only from a few CDNs and nothing else,
 // links leave for the user's browser instead of replacing the frame, in-page
 // anchors still move the page's hash, and script errors are reported so the
 // agent can be asked to fix them. The main process refuses the frame's own
@@ -12,13 +14,19 @@ export const ARTIFACT_FRAME_SANDBOX = 'allow-scripts allow-popups allow-forms al
 /** A card's thumbnail runs the page so it draws, but nothing it does can reach the user. */
 export const ARTIFACT_THUMBNAIL_SANDBOX = 'allow-scripts'
 
-/** Nothing a live or downloaded artifact runs can reach the network: all it needs is inline. */
+const CDNS = SANDBOX_CDNS.join(' ')
+
+/**
+ * The downloaded file's policy (artifactExport.ts), except that libraries,
+ * styles and fonts may come from the visualization's CDNs: nothing a page runs
+ * can send anything out, and the file inlines those CDN files instead.
+ */
 export const ARTIFACT_POLICY = [
   "default-src 'none'",
-  "script-src 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'unsafe-inline'",
+  `script-src 'unsafe-inline' 'unsafe-eval' ${CDNS}`,
+  `style-src 'unsafe-inline' ${CDNS}`,
   'img-src data: blob:',
-  'font-src data:',
+  `font-src data: ${CDNS}`,
   'media-src data: blob:',
   'worker-src blob:',
   "connect-src 'none'",

@@ -13,6 +13,7 @@ import {
   readArtifactFrameMessage,
   withArtifactHead,
 } from './artifactSandbox.ts'
+import { SANDBOX_CDNS } from './sandboxCdns.ts'
 
 const bootstrapAt = (doc: string) => doc.indexOf('<base target="_blank">')
 
@@ -119,13 +120,21 @@ test('an arrow key the page left alone is reported, outside fields only', () => 
   assert.ok(doc.includes('input,textarea,select'))
 })
 
-test('a live page carries the downloaded file’s policy, ahead of everything else', () => {
+const directives = (policy: string) =>
+  new Map(
+    policy.split('; ').map((part) => {
+      const [name, ...values] = part.split(' ')
+
+      return [name, values] as const
+    }),
+  )
+
+test('a live page carries its policy ahead of everything else', () => {
   const page =
     '<!doctype html><html><head><script src="https://cdn.example/x.js"></script></head><body></body></html>'
   const doc = artifactSrcDoc(page, 'c')
   const document = new Window().document
 
-  assert.equal(ARTIFACT_POLICY, EXPORT_POLICY)
   document.write(doc)
   const first = document.head.firstElementChild
   const policy = document.head.querySelector('meta[http-equiv="Content-Security-Policy"]')
@@ -136,25 +145,39 @@ test('a live page carries the downloaded file’s policy, ahead of everything el
   assert.ok(doc.indexOf(ARTIFACT_POLICY) < doc.indexOf('cdn.example'))
 })
 
-test('the policy keeps a page off the network', () => {
-  const directives = new Map(
-    ARTIFACT_POLICY.split('; ').map((part) => {
-      const [name, ...values] = part.split(' ')
+test('the live policy is the downloaded file’s, plus the CDNs for libraries, styles and fonts', () => {
+  const live = directives(ARTIFACT_POLICY)
+  const offline = directives(EXPORT_POLICY)
 
-      return [name, values.join(' ')] as const
-    }),
-  )
+  assert.deepEqual([...live.keys()], [...offline.keys()])
+  for (const [name, values] of offline) {
+    const extra = ['script-src', 'style-src', 'font-src'].includes(name) ? SANDBOX_CDNS : []
 
-  assert.equal(directives.get('default-src'), "'none'")
-  assert.equal(directives.get('connect-src'), "'none'")
-  assert.equal(directives.get('img-src'), 'data: blob:')
-  assert.equal(directives.get('media-src'), 'data: blob:')
-  assert.equal(directives.get('font-src'), 'data:')
-  assert.equal(directives.get('frame-src'), "'none'")
-  assert.equal(directives.get('form-action'), "'none'")
-  assert.equal(directives.get('base-uri'), "'none'")
-  assert.doesNotMatch(directives.get('script-src') ?? '', /https?:|\*/)
-  assert.doesNotMatch(directives.get('style-src') ?? '', /https?:|\*/)
+    assert.deepEqual(live.get(name), [...values, ...extra], name)
+  }
+})
+
+test('a library from a listed CDN loads; any other origin does not', () => {
+  const live = directives(ARTIFACT_POLICY)
+
+  assert.deepEqual(SANDBOX_CDNS, [
+    'https://cdn.jsdelivr.net',
+    'https://unpkg.com',
+    'https://cdnjs.cloudflare.com',
+  ])
+  for (const name of ['script-src', 'style-src', 'font-src']) {
+    const origins = (live.get(name) ?? []).filter((value) => /^https?:/.test(value))
+
+    assert.deepEqual(origins, [...SANDBOX_CDNS], name)
+  }
+  assert.deepEqual(live.get('default-src'), ["'none'"])
+  assert.deepEqual(live.get('connect-src'), ["'none'"])
+  assert.deepEqual(live.get('img-src'), ['data:', 'blob:'])
+  assert.deepEqual(live.get('media-src'), ['data:', 'blob:'])
+  assert.deepEqual(live.get('frame-src'), ["'none'"])
+  assert.deepEqual(live.get('form-action'), ["'none'"])
+  assert.deepEqual(live.get('base-uri'), ["'none'"])
+  assert.ok(!ARTIFACT_POLICY.includes('*'))
 })
 
 test('neither frame may navigate the app window', () => {

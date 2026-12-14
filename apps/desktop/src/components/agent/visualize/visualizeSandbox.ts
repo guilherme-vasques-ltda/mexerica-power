@@ -8,6 +8,7 @@
 // (electron/main/visualize-frame-guard.ts).
 
 import { artifactBootstrap, withArtifactHead } from '../artifacts/artifactSandbox.ts'
+import { SANDBOX_CDNS } from '../artifacts/sandboxCdns.ts'
 
 /** Scripts only: no popups, forms, same-origin or top navigation. */
 export const VISUALIZE_FRAME_SANDBOX = 'allow-scripts'
@@ -22,11 +23,7 @@ export const VISUALIZE_HTML_MAX = 300_000
 export const VISUALIZE_MIN_HEIGHT = 48
 export const VISUALIZE_MAX_HEIGHT = 900
 
-export const VISUALIZE_CDNS = [
-  'https://cdn.jsdelivr.net',
-  'https://unpkg.com',
-  'https://cdnjs.cloudflare.com',
-]
+export const VISUALIZE_CDNS = SANDBOX_CDNS
 
 const CSP = [
   "default-src 'none'",
