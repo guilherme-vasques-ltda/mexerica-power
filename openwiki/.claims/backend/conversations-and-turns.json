@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b4cdc3136faf2b92c51cb03d16182cc62d17597839404720481d09756a3fc054",
+  "pageVersion": "sha256:7d15ef75f6ef04a515dfc25a7a660b7b477e5697c0fd08f0414d3cf7ae050a30",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -150,7 +150,7 @@
     },
     {
       "id": "claim_88ee61496b698a08ed35bc272337f35f",
-      "statement": "In a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
+      "statement": "With an eligible engine in a GPT-Live call the voice model is only the Bot's voice: each question or request the person says goes to the Bot as their own chat message in the same conversation, and only the Bot's answer to that message is told back, redacted. The chat history is never copied to the voice provider, approvals stay with the server, and a long turn or one without text is told by a fixed note. A message queued behind a busy turn is followed by its own id to a turn that started after it for the same person; the turn already running and a teammate's turn are never read.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
@@ -206,7 +206,7 @@
     },
     {
       "id": "claim_a497ca9d768c533792587eb22a15d2c9",
-      "statement": "Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
+      "statement": "With an eligible engine, Berga can report team activity in a call, but a spoken turn does not inherit the owner's typed-message authorization for forwarding, stopping or proposing a Bot.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/berga-call.mongo.test.ts#L130-L187",
@@ -216,7 +216,7 @@
     },
     {
       "id": "claim_46543b0ec838ca7989ddb168f545ccd7",
-      "statement": "Behind a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
+      "statement": "With an eligible engine and a server switch that is off by default, a Gemini Live call reaches the Bot only for a person who allowed it at the current version of a choice of its own, checked by the server; otherwise it only talks. With it, Gemini calls a function without arguments and the server takes the request from the person's words; no card is answered by voice.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts",
@@ -314,7 +314,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts",
-          "version": "repo-file-v1:sha256:cffacc9a7ae0f52fa5052ccce152a0f50138cf6dd380de7bc72f7e6443644bb7"
+          "version": "repo-file-v1:sha256:0cfadea8a3451f586a2be1c544e88a0e6f84b6979c5796473bf2d6048c82f09f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-mark.ts",
@@ -326,7 +326,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
+          "version": "repo-file-v1:sha256:e17b0dd52a64f2e3d842d3cd2aa523006febf59fccb56ac784a16a82b4826fee"
         }
       ]
     },
@@ -344,7 +344,25 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
-          "version": "repo-file-v1:sha256:740d2fcb90c936ea6b91a492cb07dccd4f28feda35b869ad9fa30c1f18280174"
+          "version": "repo-file-v1:sha256:e17b0dd52a64f2e3d842d3cd2aa523006febf59fccb56ac784a16a82b4826fee"
+        }
+      ]
+    },
+    {
+      "id": "claim_25e08448ade921119b82639defc0c7ef",
+      "statement": "The shipped voice engine list is empty. Voice requests cannot start Bot turns, including queued or delegated work. A refused input is closed rather than reused in a typed turn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
+          "version": "repo-file-v1:sha256:30ba290f104ec3e5a6d0fb3eccc38a2d1694f4d2b8b2cc2b8460cc02a6880fdf"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engines.ts",
+          "version": "repo-file-v1:sha256:cc2acbaaba206ac85421846fd2f361c53d585832bfc46d1683b5bca7514fb86c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e17b0dd52a64f2e3d842d3cd2aa523006febf59fccb56ac784a16a82b4826fee"
         }
       ]
     }
