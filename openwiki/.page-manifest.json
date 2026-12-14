@@ -38,8 +38,8 @@
       "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "pageVersion": "sha256:26426f073b171d2b1c6f334b4c72e16c359f46f8950b155e6dd4c0f42c663d8a",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "pageVersion": "sha256:d78ea622ab31fecdbc18a13e29dc3029849929b149eb308120a4025ffc2550de",
+      "gitHead": "748da2ac191d727f723d45a25197567c73cbf586"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:1514eee44b126075a902cb2cbe0ea7c6f590d24bf587b1b9ea1b7d51c1363818",
@@ -47,7 +47,7 @@
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:26ddbc8012d691ee20b25066709405e8f3a602af61d7e7ac5a9072f1cf08f4b6",
-      "gitHead": "5eafe45ecfba49947813ba8af9ec74182cc78368"
+      "gitHead": "748da2ac191d727f723d45a25197567c73cbf586"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",

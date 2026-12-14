@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/controls.test.ts
   - id: openwiki-source-56a7bc552b4733125090a028
     resource: repo://apps/backend/src/mexerica/plugins/overview.mongo.test.ts
+  - id: openwiki-source-91fedd9a1ef84d695ab3fa4b
+    resource: repo://apps/backend/src/mexerica/plugins/overview.test.ts
   - id: openwiki-source-61d2d8bf8c85f66809435d28
     resource: repo://apps/backend/src/mexerica/plugins/overview.ts
   - id: openwiki-source-786e324c4ecd773c55b6843e
@@ -325,8 +327,11 @@ runtime-initiated turn in a marked conversation also requires
 
 The Projects area must be enabled. Side chat uses the person's own linked
 Capy connection, not a Bot grant. Only active Captains belonging to that
-project can be read or contacted. History pages follow the service's cursors;
-the initial search for the newest messages is bounded. Each send carries
+project can be read or contacted. Desktop opens the newest messages first
+and requests older pages on demand. If the service cannot start at the end,
+the adapter walks forward from the beginning within a bound. It treats null
+optional fields as absent and can resume from the last valid event ID when
+the service omits the next cursor. Each send carries
 a message-specific key so a retry does not submit the same instruction twice.
 
 The backend reuses the person's project overview, Captain list and first

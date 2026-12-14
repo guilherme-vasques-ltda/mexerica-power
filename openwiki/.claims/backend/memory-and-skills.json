@@ -302,7 +302,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/overview.test.ts",
-          "version": "repo-file-v1:sha256:51214c7aa8c736024be6f7b8c75bc9990750c4bc7b54ef9efa0e9b475492ced8"
+          "version": "repo-file-v1:sha256:7af45236592b17697b13bee78dd444715157fd185b618e691b0e8c69a6d34aac"
         }
       ]
     },
