@@ -335,6 +335,12 @@ fails, a result less than five minutes old can be returned with its original
 read time and a stale marker. A failed refresh delays retries for 15 seconds.
 Cursor-based chat pages and Bot overview reads bypass this cache.
 
+The cache limits serialized results to 4 MiB per person and 32 MiB per
+replica. Larger individual results are returned without caching. Reads
+trigger cleanup of expired entries at most once every 30 seconds. Clearing
+a connection's cache also prevents an earlier in-flight request from
+repopulating it with outdated data.
+
 ### Keeping plugin Bots private
 
 The audience check also applies when access changes later. The backend
