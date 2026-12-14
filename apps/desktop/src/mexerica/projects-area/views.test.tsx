@@ -230,3 +230,50 @@ test('the list opens first and the chosen view is kept', async () => {
     await view.close()
   }
 })
+
+test('the group board shows the grip, says how to drag until the first move, and folds long columns', async () => {
+  localStorage.removeItem('mexerica.projects.dragHint')
+  const moves: unknown[][] = []
+  const many = Array.from({ length: 11 }, (_, i) => task(`task:${String(i)}`, 'done'))
+  const views = [
+    { id: G, name: 'Front end', tasks: many },
+    { id: null, name: 'Loose', tasks: [task('task:x', 'working')] },
+  ]
+  const board = () =>
+    createElement(GroupBoard, {
+      views,
+      now: 0,
+      onAct: () => {},
+      onMove: (t: AreaTask, to: string | null) => moves.push([t.ref, to]),
+    })
+  const view = await render(board())
+
+  try {
+    assert.match(view.container.textContent ?? '', /Drag a task to change its group\./)
+    assert.equal(view.container.querySelectorAll('.projects-grip').length, 9)
+    const more = [...view.container.querySelectorAll('button')].find(
+      (b) => b.textContent === 'See 3 more',
+    )!
+
+    await act(() => more.click())
+    assert.equal(view.container.querySelectorAll('article').length, 12)
+    const [front] = [...view.container.querySelectorAll('section')]
+    const drop = new dom.Event('drop', { bubbles: true }) as unknown as {
+      dataTransfer: { getData: () => string }
+    }
+
+    drop.dataTransfer = { getData: () => 'task:x' }
+    await act(() => front!.dispatchEvent(drop as never))
+    assert.deepEqual(moves, [['task:x', G]])
+    assert.doesNotMatch(view.container.textContent ?? '', /Drag a task/)
+  } finally {
+    await view.close()
+  }
+  const again = await render(board())
+
+  try {
+    assert.doesNotMatch(again.container.textContent ?? '', /Drag a task/)
+  } finally {
+    await again.close()
+  }
+})

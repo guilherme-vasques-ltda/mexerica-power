@@ -61,7 +61,7 @@ test("each project folds its tasks; tasks in none go under No project, a task's 
   assert.equal(byKey.get('mexerica-project:p2')?.description, 'Site:true')
 })
 
-test('a project takes a task from its folder group, and an emptied No project row goes', () => {
+test('a project takes a task from its folder group; emptied folder and No project rows go', () => {
   const out = withServerProjects(
     [
       task('project:/Users/me/Mexerica/loja', { project: true }),
@@ -77,9 +77,24 @@ test('a project takes a task from its folder group, and an emptied No project ro
     out.map((item) => [item.key, item.parentKey]),
     [
       ['mexerica-project:p1', undefined],
-      ['project:/Users/me/Mexerica/loja', undefined],
       ['a', 'mexerica-project:p1'],
       ['b', 'mexerica-project:p1'],
     ],
+  )
+})
+
+test('a folder the person added stays, even when its tasks went to their project', () => {
+  const out = withServerProjects(
+    [
+      task('project:/Users/me/Mexerica/loja', { project: true, actions: 'remove' }),
+      task('a', { parentKey: 'project:/Users/me/Mexerica/loja', mexericaProjectId: 'p1' }),
+    ],
+    [loja],
+    props,
+  )
+
+  assert.deepEqual(
+    out.map((item) => item.key),
+    ['mexerica-project:p1', 'project:/Users/me/Mexerica/loja', 'a'],
   )
 })
