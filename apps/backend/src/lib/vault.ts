@@ -5,11 +5,16 @@
 // least one device, so it can always be shared again or rotated.
 import { randomUUID } from 'node:crypto'
 
-import { refuseRetiredComputer } from '@/lib/agent/devices/forgotten-devices'
 import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { exclusive } from '@/lib/vault-lock'
+import {
+  checkComputerLink,
+  requirePersonalReader,
+  requireRemainingReader,
+} from '@/mexerica/vault-readers'
 import * as approval from '@/mexerica/vault-approval/approval'
+import { assertLinkable } from '@/mexerica/vault-approval/computer-link'
 import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { refuseDeletingKept } from '@/mexerica/vault-kept'
 
@@ -100,7 +105,7 @@ export function distinctWithin(given: string[], allowed: string[]): boolean {
 /** Now, or just after `previous`: a write always moves `updatedAt`, which `seen` compares. */
 const later = (previous?: Date) => new Date(Math.max(Date.now(), (previous?.getTime() ?? 0) + 1))
 
-export async function enrolled(userId: string, session?: ClientSession) {
+async function enrolled(userId: string, session?: ClientSession) {
   return devices().find({ userId, state: 'enrolled' }, { session }).toArray()
 }
 
@@ -118,7 +123,7 @@ export function addVaultDevice(
   computer?: Computer,
 ) {
   return exclusive(userId, async () => {
-    if (computer) await refuseRetiredComputer(computer)
+    if (computer) await checkComputerLink(computer)
     const linked = computer && (await devices().findOne({ userId, computer }))
 
     if (linked?.publicKey === publicKey) return deviceView(linked)
@@ -155,9 +160,7 @@ export function linkVaultDevice(userId: string, id: string, deviceId: string) {
   const computer: Computer = { userId, deviceId }
 
   return exclusive(userId, async () => {
-    await refuseRetiredComputer(computer)
-    if (!(await devices().findOne({ _id: id, userId })))
-      throw new AppError(404, 'not_found', 'Device not found')
+    await assertLinkable(userId, id, deviceId)
     await devices().updateMany(
       { userId, computer, _id: { $ne: id } },
       { $unset: { computer: '', desktop: '' } },
@@ -193,11 +196,22 @@ export function removeVaultDevice(userId: string, deviceId: string, caller?: app
       const removed = await approval.removeChecked(userId, deviceId, caller, session)
 
       if (!removed.deletedCount) throw new AppError(404, 'not_found', 'Device not found')
-      const others = (await enrolled(userId, session)).map((doc) => doc._id)
+      const remaining = await enrolled(userId, session)
+      const others = remaining.map((doc) => doc._id)
 
-      if (await items().findOne({ userId, 'keys.deviceId': { $nin: others } }, { session }))
-        throw new AppError(409, 'vault_last_device', 'Share or delete what only it can open')
-      await entries.refuseLastReader(userId, others, session)
+      if (
+        await items().findOne(
+          { userId, 'keys.deviceId': { $in: [deviceId], $nin: others } },
+          { session },
+        )
+      )
+        throw new AppError(
+          409,
+          'vault_last_device',
+          'Keep a readable copy on another personal device before removing this device.',
+        )
+      await entries.refuseLastReader(userId, deviceId, others, session)
+      await requireRemainingReader(userId, [deviceId], remaining, session)
       await items().updateMany({ userId }, { $pull: { keys: { deviceId } } }, { session })
       await entries.dropEntryKeys(userId, deviceId, session)
     }),
@@ -236,11 +250,13 @@ export function putVaultItem(
 ) {
   return exclusive(userId, async () => {
     const ids = keys.map((key) => key.deviceId)
-    const enrolledIds = (await enrolled(userId)).map((doc) => doc._id)
+    const readers = await enrolled(userId)
+    const enrolledIds = readers.map((doc) => doc._id)
 
     if (!distinctWithin(ids, enrolledIds)) {
       throw new AppError(409, 'vault_devices_changed', 'Wrap for enrolled devices, once each')
     }
+    await requirePersonalReader(keys, readers)
     const current = await items().findOne({ userId, name }, { projection: { updatedAt: 1 } })
 
     if ((current?.updatedAt.toISOString() ?? null) !== seen) {

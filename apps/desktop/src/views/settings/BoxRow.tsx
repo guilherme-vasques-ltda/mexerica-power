@@ -24,7 +24,7 @@ import { BoxAccessDialog } from './BoxAccessDialog'
 import { BoxAgentSetup } from './BoxAgentSetup'
 import { askToAdd, canAddAgent } from './boxAgentSlots'
 import { copyUid } from './boxCopyUid'
-import { deleteBox } from './boxDelete'
+import { deleteBox, showReaderBlock } from './boxDelete'
 import { BoxHostUpdate } from './BoxHostUpdate'
 import { AccessHint, MachineLine, OwnerLine, ResumeButton, ShareButton } from './BoxParts'
 import { openBoxPaywall } from './boxPaywallStore'
@@ -99,7 +99,7 @@ export function BoxRow({
       await action()
       changed()
     } catch (error) {
-      // A Resume the plan has no room for: the paywall offers one, then resumes.
+      if (cloud && showReaderBlock(error, () => setConfirmDelete(true))) return
       if (!openBoxPaywall(teamId, error, () => void run(title, action, fallback)))
         toast.apiError(title, error, fallback === undefined ? undefined : { fallback })
     } finally {
