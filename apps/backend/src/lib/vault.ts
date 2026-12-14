@@ -152,7 +152,7 @@ export function addVaultDevice(
     if (linked) throw new AppError(409, 'vault_computer_exists', 'This computer has a key here')
     if ((await devices().countDocuments({ userId })) >= MAX_DEVICES)
       throw new AppError(409, 'vault_device_limit', `A vault holds at most ${MAX_DEVICES} devices`)
-    const first = (await enrolled(userId)).length === 0
+    const first = (await enrolled(userId)).length === 0 && (await approval.firstAllowed(userId))
 
     if (first && computer)
       throw new AppError(409, 'vault_not_enrolled', 'Add this device to your vault first')

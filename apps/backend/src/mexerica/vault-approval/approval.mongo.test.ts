@@ -6,9 +6,11 @@ import {
   randomUUID,
 } from 'node:crypto'
 
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { closeDb, connectDb, db } from '@/lib/db'
+import * as tunnels from '@/mexerica/session-tunnels'
+import * as entries from '@/mexerica/vault-entries/legacy-link'
 import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import {
   addVaultDevice as addDevice,
@@ -17,15 +19,8 @@ import {
   removeVaultDevice as removeDevice,
 } from '@/lib/vault'
 
-import {
-  challengeDevice,
-  proofAnswer,
-  proofs,
-  proveDevice,
-  PROOFS_PER_WINDOW,
-  afterRemoval,
-  tieAddedDevice,
-} from './approval'
+import { afterRemoval, tieAddedDevice } from './approval'
+import { challengeDevice, proofAnswer, proofs, proveDevice, PROOFS_PER_WINDOW } from './proof'
 
 /** As the routes call them: the caller's session, and the answer of a removal. */
 const approveVaultDevice = (userId: string, id: string, sessionId?: string) =>
@@ -301,3 +296,87 @@ test.skipIf(!on)('with the switch off, the server keeps its earlier behavior', a
     status: 404,
   })
 })
+
+test.skipIf(!on)(
+  'the removed device and its session go together: a failure mid-removal keeps both',
+  async () => {
+    const v = await vault()
+
+    await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)
+    const drop = spyOn(entries, 'dropEntryKeys').mockImplementationOnce(async () => {
+      throw new Error('cancel before commit')
+    })
+
+    try {
+      await expect(removeVaultDevice(v.userId, v.phone.id, v.laptopSession)).rejects.toThrow(
+        'cancel before commit',
+      )
+    } finally {
+      drop.mockRestore()
+    }
+    expect(await sessionsLeft(v.userId)).toContain(v.phoneSession)
+    expect(await db().collection('vault_devices').countDocuments({ userId: v.userId })).toBe(2)
+  },
+)
+
+test.skipIf(!on)(
+  'after the commit, a tunnel that does not close leaves the session ended all the same',
+  async () => {
+    const v = await vault()
+
+    await approveVaultDevice(v.userId, v.phone.id, v.laptopSession)
+    const close = spyOn(tunnels, 'closeSessionTunnels').mockImplementationOnce(async () => {
+      throw new Error('tunnel service down')
+    })
+
+    try {
+      expect(await removeVaultDevice(v.userId, v.phone.id, v.laptopSession)).toEqual({
+        sessionEnded: true,
+      })
+    } finally {
+      close.mockRestore()
+    }
+    expect(await sessionsLeft(v.userId)).toEqual(
+      [v.laptopSession, v.otherSession].sort((a, b) => a.localeCompare(b)),
+    )
+    // Asked again, nothing else goes: the device is gone and no other session is touched.
+    await expect(removeVaultDevice(v.userId, v.phone.id, v.laptopSession)).rejects.toMatchObject({
+      status: 404,
+    })
+    expect(await sessionsLeft(v.userId)).toHaveLength(2)
+  },
+)
+
+/** An item an earlier vault left: its devices are gone. */
+const leftBehind = (userId: string) =>
+  db()
+    .collection('vault_items')
+    .insertOne({
+      _id: randomUUID() as never,
+      userId,
+      name: 'left-behind',
+      ciphertext: 'fixture',
+      keys: [{ deviceId: randomUUID(), wrapped: 'fixture' }],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+test.skipIf(!on)(
+  'an account that had a vault never gets a first device on its own again',
+  async () => {
+    const fresh = randomUUID()
+
+    expect((await addVaultDevice(fresh, 'First', deviceKey().publicKey)).state).toBe('enrolled')
+    const used = randomUUID()
+
+    await leftBehind(used)
+    expect((await addVaultDevice(used, 'New phone', deviceKey().publicKey)).state).toBe('pending')
+    process.env.MEXERICA_VAULT_APPROVAL_V2 = 'false'
+    const before = randomUUID()
+
+    await leftBehind(before)
+    expect((await addVaultDevice(before, 'New phone', deviceKey().publicKey)).state).toBe(
+      'enrolled',
+    )
+  },
+)

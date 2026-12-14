@@ -2,48 +2,21 @@
 // one ends only its own sign-in session (MEP-539). Off unless MEXERICA_VAULT_APPROVAL_V2: with it
 // off the server keeps its earlier behavior. A device is tied to a session in two ways only: the
 // session that added it, or one that proves it holds the device's key (`proveDevice`).
-import {
-  createHash,
-  createHmac,
-  createPublicKey,
-  diffieHellman,
-  generateKeyPairSync,
-  randomBytes,
-  randomUUID,
-  timingSafeEqual,
-} from 'node:crypto'
+import { ObjectId } from 'mongodb'
 
 import { bool } from '@/config/env'
+import { recheckTunnels } from '@/lib/agent/devices/local-runtime/recheck'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
-import { revokeUserSession } from '@/lib/identity/sessions'
+import { userSessions } from '@/lib/identity/sessions'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 
 import type { ClientSession, Collection } from 'mongodb'
-
-export const PROOF_TTL_MS = 5 * 60 * 1000
-export const PROOF_WINDOW_MS = 10 * 60 * 1000
-export const PROOFS_PER_WINDOW = 5
-const PROOF_LABEL = 'mexerica-vault-proof-v1'
-const X25519_SPKI = Buffer.from('302a300506032b656e032100', 'hex')
 
 export const approvalEnabled = () => bool('MEXERICA_VAULT_APPROVAL_V2', false)
 
 /** The device as these checks need it: its id, state, key and the session tied to it. */
 export type DeviceTie = { _id: string; state: string; publicKey: string; sessionId?: string }
-
-type ProofDoc = {
-  _id: string
-  userId: string
-  sessionId: string
-  deviceId: string
-  /** SHA-256 of the expected answer; the answer itself is never kept. */
-  expected: string
-  createdAt: Date
-  expiresAt: Date
-  /** Answered or tried once: never again. Kept until `purgeAt` so attempts are counted. */
-  used?: true
-  purgeAt: Date
-}
 
 type DeviceDoc = DeviceTie & {
   userId: string
@@ -55,133 +28,14 @@ type DeviceDoc = DeviceTie & {
 }
 
 /** Who asks, as the routes pass it: their session, and the device a removal took out. */
-export type Caller = { sessionId?: string; removed?: DeviceTie }
-
-export const proofs = (): Collection<ProofDoc> => db().collection('mexerica_vault_proofs')
-const devices = (): Collection<DeviceDoc> => db().collection('vault_devices')
-
-export async function setupVaultApprovalIndexes(): Promise<void> {
-  await Promise.all([
-    proofs().createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 }),
-    proofs().createIndex({ sessionId: 1, createdAt: 1 }),
-  ])
+export type Caller = {
+  sessionId?: string
+  removed?: DeviceTie
+  /** The removed device's session, deleted in the removal's own transaction. */
+  sessionEnded?: boolean
 }
 
-export async function eraseVaultProofs(userId: string) {
-  return proofs().deleteMany({ userId })
-}
-
-const field = (value: string | Buffer) => {
-  const bytes = typeof value === 'string' ? Buffer.from(value) : value
-  const length = Buffer.alloc(4)
-
-  length.writeUInt32BE(bytes.length)
-
-  return Buffer.concat([length, bytes])
-}
-
-/** The answer a device that holds the key computes: HMAC over the call, keyed by X25519 ECDH. */
-export function proofAnswer(
-  shared: Buffer,
-  at: { userId: string; sessionId: string; deviceId: string; nonce: Buffer },
-) {
-  return createHmac('sha256', shared)
-    .update(
-      Buffer.concat([
-        field(PROOF_LABEL),
-        field(at.userId),
-        field(at.sessionId),
-        field(at.deviceId),
-        field(at.nonce),
-      ]),
-    )
-    .digest()
-}
-
-const sha256 = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
-
-/** A challenge for an enrolled device: only its key opens `ephemeral`, and answers for this session. */
-export async function challengeDevice(
-  userId: string,
-  sessionId: string | undefined,
-  deviceId: string,
-) {
-  if (!approvalEnabled()) throw new AppError(404, 'not_found', 'Not found')
-  if (!sessionId)
-    throw new AppError(403, 'vault_session_required', 'Sign in on this device to do this')
-  const device = await devices().findOne({ _id: deviceId, userId, state: 'enrolled' })
-
-  if (!device) throw new AppError(404, 'not_found', 'Device not found')
-  const since = new Date(Date.now() - PROOF_WINDOW_MS)
-
-  if (
-    (await proofs().countDocuments({ sessionId, createdAt: { $gte: since } })) >= PROOFS_PER_WINDOW
-  )
-    throw new AppError(429, 'vault_proof_limit', 'Too many attempts; try again in a few minutes')
-  const pair = generateKeyPairSync('x25519')
-  const nonce = randomBytes(32)
-  const shared = diffieHellman({
-    privateKey: pair.privateKey,
-    publicKey: createPublicKey({
-      key: Buffer.concat([X25519_SPKI, Buffer.from(device.publicKey, 'base64')]),
-      format: 'der',
-      type: 'spki',
-    }),
-  })
-  const now = new Date()
-  const doc: ProofDoc = {
-    _id: randomUUID(),
-    userId,
-    sessionId,
-    deviceId,
-    expected: sha256(proofAnswer(shared, { userId, sessionId, deviceId, nonce })),
-    createdAt: now,
-    expiresAt: new Date(now.getTime() + PROOF_TTL_MS),
-    purgeAt: new Date(now.getTime() + PROOF_WINDOW_MS),
-  }
-
-  await proofs().insertOne(doc)
-
-  return {
-    challengeId: doc._id,
-    ephemeral: pair.publicKey
-      .export({ format: 'der', type: 'spki' })
-      .subarray(-32)
-      .toString('base64'),
-    nonce: nonce.toString('base64'),
-    expiresAt: doc.expiresAt.toISOString(),
-  }
-}
-
-/** Ties this session to the device whose key answered; once, while fresh, for this session only. */
-export async function proveDevice(
-  userId: string,
-  sessionId: string | undefined,
-  challengeId: string,
-  answer: string,
-) {
-  if (!approvalEnabled()) throw new AppError(404, 'not_found', 'Not found')
-  if (!sessionId)
-    throw new AppError(403, 'vault_session_required', 'Sign in on this device to do this')
-  const proof = await proofs().findOneAndUpdate(
-    { _id: challengeId, userId, sessionId, used: { $exists: false } },
-    { $set: { used: true } },
-  )
-  const given = Buffer.from(answer, 'base64')
-  const expected = proof ? Buffer.from(proof.expected, 'hex') : Buffer.alloc(32)
-  const matches = timingSafeEqual(Buffer.from(sha256(given), 'hex'), expected)
-
-  if (!proof || proof.expiresAt.getTime() < Date.now() || !matches)
-    throw new AppError(403, 'vault_proof_failed', 'This device could not be confirmed; try again')
-  const tied = await devices().updateOne(
-    { _id: proof.deviceId, userId, state: 'enrolled' },
-    { $set: { sessionId } },
-  )
-
-  if (tied.matchedCount !== 1) throw new AppError(404, 'not_found', 'Device not found')
-
-  return { deviceId: proof.deviceId }
-}
+export const devices = (): Collection<DeviceDoc> => db().collection('vault_devices')
 
 /** An enrolled device of this person, other than `target`, tied to the calling session. */
 async function enrolledHere(userId: string, sessionId: string | undefined, target: DeviceTie) {
@@ -230,17 +84,27 @@ export async function assertRemover(
 }
 
 /**
- * After the device is gone: ends the one session tied to it, never the caller's and never any
- * other. `false` when there is none, when it is the caller's, or when ending it failed.
+ * Inside the removal's transaction: deletes the one session tied to the removed device, never the
+ * caller's and never any other, so the device and its session go together or not at all.
  */
-export async function endRemovedSession(
+async function endTiedSession(
   userId: string,
   removed: DeviceTie,
   callerSession: string | undefined,
+  session: ClientSession,
 ) {
-  if (!removed.sessionId || removed.sessionId === callerSession) return false
+  if (
+    !removed.sessionId ||
+    removed.sessionId === callerSession ||
+    !ObjectId.isValid(removed.sessionId)
+  )
+    return false
+  const ended = await userSessions().deleteOne(
+    { _id: new ObjectId(removed.sessionId), userId },
+    { session },
+  )
 
-  return revokeUserSession(userId, removed.sessionId).catch(() => false)
+  return ended.deletedCount === 1
 }
 
 /** The session that added a device is tied to it; another session adding the same key never moves it. */
@@ -283,14 +147,44 @@ export async function removeChecked(
   await assertRemover(userId, caller?.sessionId, target, enrolledCount)
   const removed = await devices().deleteOne({ _id: deviceId, userId }, { session })
 
-  if (caller && removed.deletedCount === 1) caller.removed = target
+  if (caller && removed.deletedCount === 1) {
+    caller.removed = target
+    if (approvalEnabled())
+      caller.sessionEnded = await endTiedSession(userId, target, caller.sessionId, session)
+  }
 
   return removed
 }
 
-/** What the removal answers: nothing with the switch off, else whether the device's session ended. */
+/**
+ * What the removal answers, after its commit: nothing with the switch off, else whether the
+ * device's session was ended with it. Its tunnels close here; failing that, the session is
+ * already gone, and they close at the next recheck.
+ */
 export async function afterRemoval(userId: string, caller: Caller) {
   if (!approvalEnabled() || !caller.removed) return {}
+  const id = caller.removed.sessionId
 
-  return { sessionEnded: await endRemovedSession(userId, caller.removed, caller.sessionId) }
+  if (caller.sessionEnded && id)
+    await Promise.all([closeSessionTunnels(userId, [id]), recheckTunnels(userId)]).catch(() => null)
+
+  return { sessionEnded: caller.sessionEnded === true }
+}
+
+/**
+ * Whether a device added now may be the vault's first, enrolled on its own: only an account that
+ * never had a vault (no item, no entry). Another starts over only by the restart (RC4).
+ */
+export async function firstAllowed(userId: string) {
+  if (!approvalEnabled()) return true
+  const [item, entry] = await Promise.all([
+    db()
+      .collection('vault_items')
+      .findOne({ userId }, { projection: { _id: 1 } }),
+    db()
+      .collection('mexerica_vault_entries')
+      .findOne({ userId }, { projection: { _id: 1 } }),
+  ])
+
+  return !item && !entry
 }

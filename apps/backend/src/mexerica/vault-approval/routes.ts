@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { zv } from '@/lib/validate'
 
-import { challengeDevice, proveDevice } from './approval'
+import { challengeDevice, proveDevice } from './proof'
 
 import type { AuthVariables } from '@/middleware/auth'
 
