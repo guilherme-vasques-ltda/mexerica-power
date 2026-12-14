@@ -14,6 +14,8 @@ swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swif
 # The Vault card: which card saves to the Vault, the reply, and the devices it is wrapped for (MEP-529).
 swiftc -parse-as-library nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Mexerica/VaultCard/MexericaVaultCard.swift tests/MexericaVaultCardTests.swift -o "$test_dir/mexerica-vault-card-tests"
 "$test_dir/mexerica-vault-card-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/McpDeviceBinding.swift tests/McpDeviceBindingTests.swift -o "$test_dir/mcp-device-binding"
+"$test_dir/mcp-device-binding" ../desktop/electron/mexerica/mcp-login/binding-vectors.json
 # A Bot's failed reply in its chat: the capability and the reasons, with and without it (MEP-430).
 swiftc -parse-as-library tests/support/LinuxLocalized.swift nuphos-ios/Mexerica/ReplyFailure/MexericaReplyFailure.swift tests/MexericaReplyFailureTests.swift -o "$test_dir/reply-failure-tests"
 "$test_dir/reply-failure-tests"

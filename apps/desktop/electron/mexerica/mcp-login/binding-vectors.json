@@ -1,0 +1,29 @@
+{
+  "expected": {
+    "deviceId": "local",
+    "enrolled": true,
+    "ownKey": true,
+    "unlocked": true,
+    "ttl": 900,
+    "approved": ["catalog:read", "blog:read"],
+    "granted": ["blog:read", "catalog:read"]
+  },
+  "cases": [
+    { "change": {}, "allowed": true },
+    { "change": { "ttl": 1 }, "allowed": true },
+    { "change": { "ttl": 0 }, "allowed": false },
+    { "change": { "ttl": 901 }, "allowed": false },
+    { "change": { "ttl": null }, "allowed": false },
+    { "change": { "deviceId": "other" }, "allowed": false },
+    { "change": { "ownKey": false }, "allowed": false },
+    { "change": { "enrolled": false }, "allowed": false },
+    { "change": { "unlocked": false }, "allowed": false },
+    { "change": { "granted": [] }, "allowed": false },
+    { "change": { "granted": ["catalog:read"] }, "allowed": false },
+    { "change": { "granted": ["catalog:read", "catalog:read"] }, "allowed": false },
+    { "change": { "granted": ["catalog:read", "blog:read", "blog:publish"] }, "allowed": false },
+    { "change": { "approved": ["all"], "granted": ["all"] }, "allowed": false },
+    { "change": { "approved": ["write:read\n"], "granted": ["write:read\n"] }, "allowed": false },
+    { "change": { "approved": ["read"], "granted": ["read"] }, "allowed": true }
+  ]
+}
