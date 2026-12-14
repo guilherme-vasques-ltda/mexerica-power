@@ -104,7 +104,7 @@
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vps_tests.rs",
-          "version": "repo-file-v1:sha256:b66fc4f853339d0d3bbdb0a086ec05a787924b0239575c7df2e3ebff48e520be"
+          "version": "repo-file-v1:sha256:0fb77c03814e8c3a86548bfbc30774538ad13cfff8d23490d293fa1edfd9bc9f"
         }
       ]
     },
