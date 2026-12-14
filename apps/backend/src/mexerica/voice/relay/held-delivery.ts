@@ -1,7 +1,7 @@
 import { executeConversationTurn, startConversationTurn } from '@/lib/agent/conversation-turn'
 import { AppError } from '@/lib/errors'
 
-import { passVoiceMark } from './origin'
+import { holdAsVoiceBorn, passVoiceMark, voiceOriginOf } from './origin'
 
 /**
  * Starts the turn for work one conversation hands to another, as `startConversationTurn` does, with
@@ -24,10 +24,15 @@ async function held<T extends Parameters<typeof startConversationTurn>>(args: T)
   const from = metadata.sourceSessionId
 
   if (!from) throw new AppError(409, 'voice_turn_unmarked', 'This request could not start')
-  const { voice } = await passVoiceMark({
-    source: { sessionId: from },
-    target: { sessionId: data.targetSessionId },
-  })
+  const to = { sessionId: data.targetSessionId }
+
+  // Marked when it was recorded (a Task's report): held whatever its sender is by now.
+  if (voiceOriginOf(metadata)) {
+    await holdAsVoiceBorn(to.sessionId)
+
+    return args
+  }
+  const { voice } = await passVoiceMark({ source: { sessionId: from }, target: to })
 
   return [data, target, text, source, { ...metadata, ...voice }] as T
 }
