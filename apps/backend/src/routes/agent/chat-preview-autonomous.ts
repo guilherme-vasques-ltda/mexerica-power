@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Turns emitted by Claude Code itself after session/prompt has returned (for
 // example a ScheduleWakeup firing) still belong to the attached conversation.
 // Give them the same resumable run stream and durable assistant transcript as
@@ -7,13 +8,13 @@ import { randomUUID } from 'node:crypto'
 import { appendAutonomousConversationTurn } from '@/lib/agent/db'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
 import { withoutEmptyTurnSentinel } from '@/lib/claude-code-preview/empty-turn'
-import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import {
   createPreviewAssistantPartAccumulator,
   interruptToolSteps,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
 import { logError } from '@/lib/observability'
+import { permissionAfterPluginRead } from '@/mexerica/plugins/turn-guard'
 
 import { CONNECTION_LOST_TOOL_ERROR } from './chat-preview-handoff'
 
@@ -23,6 +24,7 @@ import type {
   ClaudeCodeAutonomousUpdate,
 } from '@/lib/claude-code-preview/agent-chat-runtime'
 import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
+import type { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-permission-bridge'
 import type { PreviewAgentUpdate } from '@/lib/claude-code-preview/preview-agent-update'
 import type { PreviewToolStep } from '@/lib/claude-code-preview/preview-transcript'
 import type { UIMessage } from 'ai'
@@ -221,7 +223,8 @@ export function createClaudeCodeAutonomousUpdateHandler(deps: AutonomousTurnDeps
     permission: (permission: ClaudeCodeAutonomousPermission): Promise<OpenAbPermissionOutcome> => {
       const turn = openTurn(permission)
 
-      return (deps.authorize ?? handleOpenAbPermissionRequest)({
+      // Mexerica: after a plugin read, native and MCP calls ask the person here too (MEP-593).
+      return (deps.authorize ?? permissionAfterPluginRead)({
         userId: permission.userId,
         conversationOwnerUserId: permission.conversationOwnerUserId,
         conversationId: permission.conversationId,

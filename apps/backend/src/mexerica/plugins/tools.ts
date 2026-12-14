@@ -187,7 +187,7 @@ export async function botRequest(
 
   if (audience !== 'owner') throw sharedBot(audience === 'external')
   await markBots(who, [who.botId])
-  if (turnKey) await deps.store.markRead(who, turnKey)
+  if (turnKey) await deps.store.markRead(who, turnKey, [who.botId, who.sessionId])
 
   return {
     untrustedExternalData: { summary: step.remote?.summary ?? null, pr: step.remote?.pr ?? null },
