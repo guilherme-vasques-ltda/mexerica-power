@@ -179,13 +179,12 @@ mod tests {
     use base64::Engine;
     use hpke::kem::X25519HkdfSha256;
     use hpke::{Kem, Serializable};
-    use rand::rngs::OsRng;
     use serde_json::json;
 
     use super::*;
 
     fn listed(id: &str) -> (Value, <X25519HkdfSha256 as Kem>::PrivateKey) {
-        let (key, public) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+        let (key, public) = X25519HkdfSha256::gen_keypair();
         (json!({ "id": id, "state": "enrolled", "publicKey": B64.encode(public.to_bytes()) }), key)
     }
 

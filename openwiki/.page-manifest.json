@@ -3,7 +3,7 @@
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
       "pageVersion": "sha256:ca0bbba1436faabbb336519a300960a6c9fc166d5b576000459a1b74576d30ec",
-      "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
+      "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/architecture/system-overview.md": {
       "pageVersion": "sha256:b8236dd98f754bb0ce145ce6c05aaf3e1caea95a58a657a273d808ee7fe82bd3",
@@ -31,11 +31,11 @@
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "pageVersion": "sha256:b5848c23063d8ad560142faad2753288f493574bc2baabf2db3f6e4209b4fe07",
-      "gitHead": "c2e2e8706feb71ff34d3963006d3ef2b32b7da9a"
+      "gitHead": "a6848921a48f26d383436a86410811330a95e740"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
-      "pageVersion": "sha256:707cca5af72483ed478d6bc8052c6a3ee88e104d28135ec6ae1a4e75ca5fabc2",
-      "gitHead": "c1266b6dfc9f73d5e1c24dfc4d34ad6da7ef2f5d"
+      "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
+      "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "pageVersion": "sha256:419c6c0d7182ec385817790a707c59ab4fde924ea72832fbdbf6f1e10b551412",
@@ -91,11 +91,11 @@
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:b045e3a7eb2bbff3ecc42c7ea603d04a4e252c6be12a9cc92c8eb481da2ebdf1",
-      "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
+      "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/operations/releases.md": {
       "pageVersion": "sha256:b6f274f425ccfd0647e58daa2bceb9b09d75a971791d7936724bf4c02799ff2d",
-      "gitHead": "ff93c5bec6497458c949ee7403235fa20d0c2569"
+      "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:e3167266040b7f243a4e1fab0ef5639b29f0ae86456485b8a2c49acfe04ee988",

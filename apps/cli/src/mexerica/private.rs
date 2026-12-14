@@ -20,8 +20,8 @@ use hpke::aead::AesGcm256;
 use hpke::kdf::HkdfSha256;
 use hpke::kem::X25519HkdfSha256;
 use hpke::{Deserializable, Kem, OpModeR, OpModeS, Serializable};
-use rand::rngs::OsRng;
-use rand::RngCore;
+use rand::rngs::SysRng;
+use rand::TryRng;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -254,13 +254,12 @@ const ROOM_WRAP_INFO: &str = "nuphos-vault/v1 item-key:";
 /// associated data is empty. The vault's item wrap keeps its own format.
 fn room_wrap(key: &[u8], room_id: &str, to: &PublicKey) -> Result<String> {
     let info = format!("{ROOM_WRAP_INFO}{room_id}");
-    let (encapped, sealed) = hpke::single_shot_seal::<AesGcm256, HkdfSha256, X25519HkdfSha256, _>(
+    let (encapped, sealed) = hpke::single_shot_seal::<AesGcm256, HkdfSha256, X25519HkdfSha256>(
         &OpModeS::Base,
         to,
         info.as_bytes(),
         key,
         b"",
-        &mut OsRng,
     )
     .map_err(|e| anyhow!(lang::tr("wrapping the room key: {error}", &[("error", &clean(&e.to_string()))])))?;
     Ok(base64::engine::general_purpose::STANDARD.encode([encapped.to_bytes().as_slice(), &sealed].concat()))
@@ -292,7 +291,7 @@ fn room_unwrap(wrapped: &str, room_id: &str, key: &PrivateKey) -> Result<Vec<u8>
 async fn create_room(api: &Api, bot_session: &str, me: &Device, bot: &Value) -> Result<Room> {
     let room_id = new_room_id();
     let mut key = vec![0u8; 32];
-    OsRng.fill_bytes(&mut key);
+    SysRng.try_fill_bytes(&mut key)?;
     let keys = json!([
         { "deviceId": me.id, "wrapped": room_wrap(&key, &room_id, &X25519HkdfSha256::sk_to_pk(&me.key))? },
         { "deviceId": bot["id"], "wrapped": room_wrap(&key, &room_id, &vault::public_key_of(bot)?)? },
@@ -579,7 +578,7 @@ mod tests {
     use crate::vault::{PrivateKey, PublicKey};
 
     fn device(id: &str) -> (Device, PublicKey) {
-        let (key, public) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+        let (key, public) = X25519HkdfSha256::gen_keypair();
         (Device { id: id.into(), key }, public)
     }
 

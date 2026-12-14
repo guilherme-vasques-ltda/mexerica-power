@@ -54,7 +54,7 @@ impl Fixture {
         let rng = ring::rand::SystemRandom::new();
         let pair = Ed25519KeyPair::from_pkcs8(Ed25519KeyPair::generate_pkcs8(&rng).unwrap().as_ref()).unwrap();
         let key = pair.public_key().as_ref().to_vec();
-        let checksum = format!("{:x}  {TARGET}\n", Sha256::digest(&archive)).into_bytes();
+        let checksum = format!("{}  {TARGET}\n", crate::mexerica::hex(&Sha256::digest(&archive))).into_bytes();
         let header = format!("mexerica-release:cli/v{VERSION}/{TARGET}.sha256\n");
         let message = [header.as_bytes(), &checksum].concat();
         let signature = base64::engine::general_purpose::STANDARD.encode(pair.sign(&message)).into_bytes();
