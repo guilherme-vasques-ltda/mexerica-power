@@ -17,6 +17,12 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
   - id: openwiki-source-3162dbde573470f88ac4b489
     resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
+  - id: openwiki-source-a42479162e4d737adea1dbcc
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
+  - id: openwiki-source-e5369ad460c69ff24412dd72
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
+  - id: openwiki-source-e824a34d7041338b89c22485
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-d377c76cdf0361df7b6e3dcf
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
@@ -31,12 +37,6 @@ sources:
     resource: repo://apps/backend/src/routes/agent/chat-preview-autonomous.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
-  - id: openwiki-source-a42479162e4d737adea1dbcc
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-browser.ts
-  - id: openwiki-source-e824a34d7041338b89c22485
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
-  - id: openwiki-source-e5369ad460c69ff24412dd72
-    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -119,7 +119,8 @@ After a [plugin read](integrations-and-credentials.md#project-progress-in-capy),
 `permissionAfterPluginRead` requires a human decision for native and MCP
 calls even under Full Access. This also applies to scheduled wake-ups and
 resumed background tasks while a read marker is active and the owner has
-not written again. Mexerica tools use their own allowlist.
+not sent a [standalone typed request](conversations-and-turns.md#from-message-to-turn)
+from a signed-in app. Mexerica tools use their own allowlist.
 
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
 agent's ordinary tool-permission request is answered outside that exception:

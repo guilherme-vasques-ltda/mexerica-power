@@ -1,5 +1,25 @@
 import Foundation
+import CoreFoundation
 import Observation
+
+enum BergaAction: String, Sendable { case pause, resume, stop }
+
+struct BergaRequest: Identifiable, Equatable, Sendable {
+    enum State: String, Sendable { case running, pausing, paused }
+    let id: String
+    let title: String
+    let state: State
+    let revision: Int
+    let done, total, pending, starting, running, waiting, uncertain: Int
+
+    func allows(_ action: BergaAction) -> Bool {
+        switch action {
+        case .pause: state == .running && pending > 0
+        case .resume: state != .running
+        case .stop: true
+        }
+    }
+}
 
 /// A proposal from Berga that waits on the person: a new specialist, or a handoff between Bots.
 struct BergaProposal: Equatable, Identifiable, Sendable {
@@ -23,6 +43,8 @@ struct BergaAttention: Equatable, Identifiable, Sendable {
 struct BergaWaiting: Equatable, Sendable {
     var proposals: [BergaProposal] = []
     var attention: [BergaAttention] = []
+    var requests: [BergaRequest] = []
+    var hasContent: Bool { count > 0 || !requests.isEmpty }
 
     /// The count Desktop's Berga row shows: proposals, plus work and requests that need the person.
     var count: Int { proposals.count + attention.count }
@@ -60,7 +82,36 @@ enum BergaContract {
 
     private static func rows(_ value: Any?) -> [[String: Any]] { (value as? [Any])?.compactMap { $0 as? [String: Any] } ?? [] }
 
-    static func waiting(_ data: Data) throws -> BergaWaiting {
+    private static func count(_ raw: Any?) -> Int? {
+        guard let number = raw as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let n = Int(exactly: number.doubleValue), (0...9_007_199_254_740_991).contains(n) else { return nil }
+        return n
+    }
+
+    static func supportsPause(_ data: Data) -> Bool {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
+        return supported(data) && count(json["requestPause"]) == 1
+    }
+
+    private static func request(_ raw: [String: Any]) -> BergaRequest? {
+        guard let id = text(raw, "id"), validId(id), id != ".", id != "..", raw["status"] as? String == "running",
+              let canStop = raw["canStop"] as? NSNumber, CFGetTypeID(canStop) == CFBooleanGetTypeID(), canStop.boolValue,
+              let p = raw["pause"] as? [String: Any], text(p, "id") == id,
+              let state = BergaRequest.State(rawValue: text(p, "state") ?? ""),
+              let revision = count(p["revision"]), let pending = count(p["pendingCount"]),
+              let starting = count(p["startingCount"]), let running = count(p["runningCount"]),
+              let waiting = count(p["waitingCount"]), let uncertain = count(p["uncertainCount"]) else { return nil }
+        let steps = rows(raw["steps"])
+        let done = steps.filter { ["ready", "done"].contains(text($0, "status") ?? "") }.count
+        let live = starting + running + waiting + uncertain
+        guard !steps.isEmpty, done + live + pending <= steps.count,
+              state != .paused || live == 0, state != .pausing || live > 0 else { return nil }
+        return BergaRequest(id: id, title: text(raw, "title") ?? "", state: state, revision: revision,
+                            done: done, total: steps.count, pending: pending, starting: starting,
+                            running: running, waiting: waiting, uncertain: uncertain)
+    }
+
+    static func waiting(_ data: Data, allowPause: Bool = false) throws -> BergaWaiting {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any], json["items"] is [Any] else { throw Invalid() }
         let proposals = rows(json["proposals"]).compactMap { raw -> BergaProposal? in
             guard let id = text(raw, "id"), validId(id) else { return nil }
@@ -83,7 +134,8 @@ enum BergaContract {
                 ?? text(raw, "originSessionId") else { return nil }
             return BergaAttention(id: "request:\(id)", title: text(raw, "title") ?? "", sessionId: open)
         }
-        return BergaWaiting(proposals: proposals, attention: items + waitingRequests)
+        let controlled = allowPause && count(json["requestPause"]) == 1 ? requests.compactMap(request) : []
+        return BergaWaiting(proposals: proposals, attention: items + waitingRequests, requests: controlled)
     }
 
     static func sessionId(_ data: Data) -> String? {
@@ -100,6 +152,7 @@ protocol BergaSource: Sendable {
     /// The person's private Berga conversation, made on the first open.
     func openChat(locale: String) async throws -> String
     func answer(_ proposalId: String, accept: Bool) async throws
+    func change(_ request: BergaRequest, action: BergaAction) async throws -> Bool
 }
 
 enum BergaSourceError: Error, Equatable {
@@ -118,6 +171,7 @@ final class MexericaBergaStore {
         case needsComputer
         case open(String)
         case answer(String)
+        case noSlot, change
     }
 
     enum Notice: Equatable { case handoffApproved, botCreated }
@@ -128,6 +182,8 @@ final class MexericaBergaStore {
     private(set) var opening = false
     /// The proposal being answered, so its buttons wait.
     private(set) var answering: String?
+    private(set) var changing = false
+    @ObservationIgnored private var generation = 0
     var requestsOpen = false
     /// A new specialist asks a confirmation first, as on Desktop.
     var confirming: BergaProposal?
@@ -142,6 +198,8 @@ final class MexericaBergaStore {
         guard scope != self.scope else { return }
         self.scope = scope
         self.source = source
+        generation += 1
+        changing = false
         enabled = false
         waiting = .none
         needsComputer = false
@@ -155,24 +213,51 @@ final class MexericaBergaStore {
 
     /// Asks whether the server offers Berga until it does, then reads what waits; a failed read keeps what is shown.
     func refresh() async {
+        guard !changing else { return }
+        await readWaiting()
+    }
+
+    private func readWaiting() async {
         guard let source else { return }
-        let asked = scope
+        generation += 1
+        let readGeneration = generation
         if !enabled {
             let supported = await source.supported()
-            guard asked == scope else { return }
+            guard readGeneration == generation else { return }
             enabled = supported
         }
         guard enabled else { return }
         do {
             let read = try await source.waiting()
-            guard asked == scope else { return }
+            guard readGeneration == generation else { return }
             waiting = read
         } catch BergaSourceError.unavailable {
-            guard asked == scope else { return }
+            guard readGeneration == generation else { return }
             enabled = false
             waiting = .none
-        } catch {}
-        if waiting.count == 0 { requestsOpen = false }
+        } catch {
+            guard readGeneration == generation else { return }
+            waiting.requests = []
+        }
+        if !waiting.hasContent { requestsOpen = false }
+    }
+
+    func change(_ request: BergaRequest, action: BergaAction) async {
+        guard let source, enabled, !changing, waiting.requests.contains(request), request.allows(action) else { return }
+        generation += 1
+        let writeGeneration = generation
+        changing = true
+        do {
+            let available = try await source.change(request, action: action)
+            guard writeGeneration == generation else { return }
+            if !available { failure = .noSlot }
+        } catch {
+            guard writeGeneration == generation else { return }
+            failure = .change
+        }
+        let current = scope
+        await readWaiting()
+        if current == scope { changing = false }
     }
 
     /// The conversation's id, or nil with `failure` set.

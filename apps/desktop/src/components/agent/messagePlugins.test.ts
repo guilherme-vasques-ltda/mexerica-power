@@ -21,3 +21,31 @@ test('hasMermaidFence detects mermaid fenced diagrams case-insensitively', () =>
   assert.equal(hasMermaidFence('```mermaid\ngraph TD\n  A-->B\n```'), true)
   assert.equal(hasMermaidFence('~~~  Mermaid\nsequenceDiagram\n~~~'), true)
 })
+
+test('the code plugin highlights a streaming TypeScript fence in the app themes', async () => {
+  const { createCodePlugin } = await import('@streamdown/code')
+  const plugin = createCodePlugin({ themes: ['github-light', 'night-owl'] })
+  const source = 'const value = 42'
+
+  for (const isIncomplete of [true, false]) {
+    const result = await new Promise<NonNullable<ReturnType<typeof plugin.highlight>>>(
+      (resolve) => {
+        const cached = plugin.highlight(
+          { code: source, language: 'typescript', themes: plugin.getThemes(), isIncomplete },
+          resolve,
+        )
+
+        if (cached) resolve(cached)
+      },
+    )
+
+    assert.equal(
+      result.tokens
+        .flat()
+        .map((token) => token.content)
+        .join(''),
+      source,
+    )
+    assert.ok(result.tokens[0].length > 1, 'the fence is tokenized rather than plain text')
+  }
+})
