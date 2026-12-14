@@ -57,12 +57,12 @@
       "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L109-L129",
-          "version": "repo-lines-v1:sha256:66446fa3f9fddd01d3f716f6380f57898948cbc994aaacd2c51749dfdbf334fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L107-L125",
+          "version": "repo-lines-v1:sha256:00a492dc5c8ee32fa250e4e52ebd0386c27eab19d8c41513c997aacfb0bed84b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts",
-          "version": "repo-file-v1:sha256:14d269aa387434a7c1eb09f3c2c728dd8b14ba77c60b2fd7c4f0b2e20a23ba29"
+          "version": "repo-file-v1:sha256:7fb409fc154b4d4c3186ed27ac0cd2f83bd6098cde1e544c2eb3b05829b49948"
         }
       ]
     },
@@ -301,6 +301,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T22:02:57.762Z"
+    "at": "2026-12-14T22:07:43.748Z"
   }
 }
