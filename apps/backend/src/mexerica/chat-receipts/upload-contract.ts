@@ -153,7 +153,7 @@ export function uploadDecision(existing: UploadPart, call: UploadCall) {
 }
 
 type TicketReservation = { attempts: number; ticketUntil: number }
-type Claim = (
+export type UploadTicketClaim = (
   expected: {
     'scope.account': string
     'scope.owner': string
@@ -171,7 +171,11 @@ type Claim = (
   next: TicketReservation,
 ) => Promise<UploadPart | null>
 
-export async function reserveUploadTicket(existing: UploadPart, call: UploadCall, claim: Claim) {
+export async function reserveUploadTicket(
+  existing: UploadPart,
+  call: UploadCall,
+  claim: UploadTicketClaim,
+) {
   const decision = uploadDecision(existing, call)
 
   if (decision.status !== 'sign_once' || existing.messageAccepted) return null

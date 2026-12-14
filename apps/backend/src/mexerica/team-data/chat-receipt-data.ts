@@ -1,4 +1,6 @@
 import { chatReceipts } from '../chat-receipts/acceptance'
+import { eraseLabUploads } from '../chat-receipts/upload-lab-store'
+import { eraseLabQuota } from '../chat-receipts/upload-lab-window'
 
 import type { TeamDataEntry } from './registry'
 
@@ -13,5 +15,19 @@ export const CHAT_RECEIPT_TEAM_DATA: TeamDataEntry[] = [
       chatReceipts().deleteMany({
         $or: [{ ownerUserId: userId }, { actorUserId: userId }],
       }),
+  },
+  {
+    collection: 'mexerica_upload_lab_receipts',
+    holds: 'Scoped attachment transfer receipts and ticket reservations in local laboratory runs',
+    exported: false,
+    why: 'A transfer reservation only belongs to the server and storage that created it',
+    eraseTeam: async (teamId) => {
+      await eraseLabUploads({ 'scope.team': teamId })
+      await eraseLabQuota({ team: teamId })
+    },
+    eraseAccount: async (userId) => {
+      await eraseLabUploads({ $or: [{ 'scope.account': userId }, { 'scope.owner': userId }] })
+      await eraseLabQuota({ account: userId })
+    },
   },
 ]
