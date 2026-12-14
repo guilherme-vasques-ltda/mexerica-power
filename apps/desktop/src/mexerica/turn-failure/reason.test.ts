@@ -35,6 +35,8 @@ test('each known error is told apart by what the provider or the runtime said', 
     ['The agent did not respond in time.', 'timeout'],
     ['Request timed out', 'timeout'],
     ['runtime_offline', 'offline'],
+    ['AgentNotFound: Agent Not Found', 'no_agent'],
+    ['The agent failed before it could answer.', 'agent_failed'],
     ['Internal error', 'unknown'],
     ['', 'unknown'],
   ]
@@ -72,6 +74,8 @@ test('every language says every reason, and none shows a raw error', () => {
     'timeout',
     'opencode_config',
     'no_model',
+    'no_agent',
+    'agent_failed',
     'unknown',
   ] as const
   const source = readFileSync(join(import.meta.dirname, 'reason.ts'), 'utf8')

@@ -90,6 +90,7 @@ export type StartChatArgs = {
   initialSessionConfig?: SessionConfigPick
   workspace?: { kind: 'folder'; path: string }
   mexericaProjectId?: string
+  mexericaProjectGroupId?: string
 }
 
 export type ChatStreamState = {

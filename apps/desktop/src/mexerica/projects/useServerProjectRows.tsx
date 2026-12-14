@@ -12,7 +12,7 @@ import { localProjectFolder } from './client'
 import { openProjectDialog, useOpenProjectDialog } from './dialog-store'
 import { ProjectDialog } from './ProjectDialog'
 import { useProjectsAreaEnabled, useServerProjects } from './queries'
-import { withServerProjects } from './sidebar'
+import { PROJECTS_AREA_ROW, withServerProjects } from './sidebar'
 
 import type { ServerProject } from './contract'
 import type { Item } from '../../components/sidebar/types'
@@ -90,7 +90,7 @@ export function useServerProjectRows(
       return area && projects.length
         ? [
             {
-              key: 'mexerica-projects:area',
+              key: PROJECTS_AREA_ROW,
               label: t('Projects'),
               icon: FolderKanban,
               enabled: true,

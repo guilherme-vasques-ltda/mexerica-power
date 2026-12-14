@@ -172,7 +172,7 @@
   border: 1px solid rgb(var(--color-border));
   background: rgb(var(--color-surface-sheet));
   border-radius: 14px;
-  padding: 8px 8px 8px 16px;
+  padding: 8px 8px 8px 12px;
 }
 .projects-ask:focus-within {
   border-color: rgb(var(--color-text-tertiary));
@@ -417,4 +417,15 @@
   border: 1px solid rgb(var(--color-border));
   border-radius: 12px;
   padding: 12px 14px;
+}
+.projects-grip {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: rgb(var(--color-text-tertiary));
+  cursor: grab;
+}
+.projects-hint {
+  font-size: 13px;
+  color: rgb(var(--color-text-tertiary));
 }
