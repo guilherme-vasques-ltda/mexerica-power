@@ -6,11 +6,11 @@
       "pageVersion": "sha256:ca0bbba1436faabbb336519a300960a6c9fc166d5b576000459a1b74576d30ec"
     },
     "/openwiki/architecture/system-overview.md": {
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239",
+      "gitHead": "94f6395162ec15874202d6b6dfd2d7e9952150fb",
       "pageVersion": "sha256:c974de49e6a5c53d0348f926d535843ab9e8f49ed23a3217f9c7750f5d7a5251"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239",
+      "gitHead": "d1a822c0bcdb1a20e91fb268eb0f222b01fc7685",
       "pageVersion": "sha256:6a2109895a4613e771bf164f962e4acf3c70daa4cd759a76508220f5c142af65"
     },
     "/openwiki/backend/auth-and-identity.md": {
@@ -26,7 +26,7 @@
       "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239",
+      "gitHead": "cc907106c3c8eb6e4faf8ab9cebaa4534176f51b",
       "pageVersion": "sha256:b4cdc3136faf2b92c51cb03d16182cc62d17597839404720481d09756a3fc054"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
@@ -38,11 +38,11 @@
       "pageVersion": "sha256:f21d6b80e5afdb3a368ccda108a222fee38c456782ff6d9d5ea6c0f6df2b3848"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239",
+      "gitHead": "80d01ce0b832d202b4641df950a4310709ccd655",
       "pageVersion": "sha256:4fd20e07797b91f650d8bc8871a4a56e8c4810c1f4379aefd506e3571f2e8b69"
     },
     "/openwiki/backend/mcp-server.md": {
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239",
+      "gitHead": "80d01ce0b832d202b4641df950a4310709ccd655",
       "pageVersion": "sha256:8dc5f16b8a18a176bdcf3c8cc97355f92d26880e0b5a686788747fadf220b1b2"
     },
     "/openwiki/backend/memory-and-skills.md": {
@@ -71,7 +71,7 @@
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "pageVersion": "sha256:f0097e9f298f2f4744b5cd06d0d9e7146c9eb1ca54ea607ad502aa69430de1d6",
-      "gitHead": "c5203c1ead0cdfc176f5f20a312ec7f725830239"
+      "gitHead": "80d01ce0b832d202b4641df950a4310709ccd655"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb",
