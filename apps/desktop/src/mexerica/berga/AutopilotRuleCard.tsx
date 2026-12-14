@@ -32,24 +32,30 @@ function RuleCard({
           {ruleKindLabel(rule.kind)}
         </span>
       </div>
-      <div className="flex flex-col gap-1">
-        {rule.evidence.map((quote, index) => (
-          <div
-            key={`${rule.id}-ev-${String(index)}`}
-            className="flex items-start justify-between gap-2 rounded bg-surface-raised/80 px-2 py-1 text-[11.5px] text-secondary"
-          >
-            <span className="min-w-0 flex-1 italic">“{quote.text}”</span>
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-label={`${t('Open task')}: ${t('Based on your task')}`}
-              onClick={() => onOpenSession(quote.sessionId)}
+      {rule.evidence.length > 0 && (
+        <div className="flex flex-col gap-1">
+          {rule.evidence.map((quote, index) => (
+            <div
+              key={`${rule.id}-ev-${String(index)}`}
+              className="flex items-start justify-between gap-2 rounded bg-surface-raised/80 px-2 py-1 text-[11.5px] text-secondary"
             >
-              {t('Open task')}
-            </Button>
-          </div>
-        ))}
-      </div>
+              <span className="min-w-0 flex-1 italic">“{quote.text}”</span>
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label={
+                  rule.evidence.length > 1
+                    ? `${t('Open task')}: ${rule.title} (${String(index + 1)})`
+                    : `${t('Open task')}: ${rule.title}`
+                }
+                onClick={() => onOpenSession(quote.sessionId)}
+              >
+                {t('Open task')}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="flex items-center justify-end gap-1.5 pt-0.5">
         {isSuggested ? (
           <>

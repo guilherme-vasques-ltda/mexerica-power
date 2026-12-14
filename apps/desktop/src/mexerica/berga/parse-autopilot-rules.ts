@@ -23,6 +23,10 @@ function nonNegativeInt(value: unknown): number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
 }
 
+function positiveInt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
+}
+
 function parseEvidence(raw: Raw): AutopilotRuleEvidence | null {
   const sessionId = nonEmpty(raw.sessionId)
   const at = nonEmpty(raw.at)
@@ -41,21 +45,14 @@ export function parseAutopilotRule(raw: Raw): AutopilotRule | null {
   const instruction = nonEmpty(raw.instruction)
   const createdAt = nonEmpty(raw.createdAt)
   const updatedAt = nonEmpty(raw.updatedAt)
-  const { revision } = raw
+  const revision = positiveInt(raw.revision)
 
   if (!id || !AUTOPILOT_PROPOSAL_ID.test(id) || !kind || !status || !title || !instruction)
     return null
-  if (
-    !createdAt ||
-    !updatedAt ||
-    typeof revision !== 'number' ||
-    !Number.isSafeInteger(revision) ||
-    revision <= 0
-  )
-    return null
+  if (!createdAt || !updatedAt || revision === null) return null
   const evidence = list(raw.evidence).map(parseEvidence).filter(present)
 
-  if (!evidence.length) return null
+  if (status === 'suggested' && !evidence.length) return null
   const enabledAt = nonEmpty(raw.enabledAt)
   const revokedAt = nonEmpty(raw.revokedAt)
 

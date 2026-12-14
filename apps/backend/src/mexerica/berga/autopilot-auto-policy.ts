@@ -65,7 +65,10 @@ export type AutoEligibilityOptions = {
   locale?: string
 }
 
-function validateAutoDraft(raw: string | undefined, summary: string | undefined): string | null {
+export function validateAutoDraft(
+  raw: string | undefined,
+  summary: string | undefined,
+): string | null {
   if (
     typeof raw !== 'string' ||
     DISALLOWED_CHARS.test(raw) ||

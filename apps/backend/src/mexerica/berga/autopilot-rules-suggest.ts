@@ -7,6 +7,7 @@ import {
   MAX_RULE_EVIDENCE,
   MAX_RULE_INSTRUCTION_CHARS,
   MAX_RULE_TITLE_CHARS,
+  safeJsonPayload,
   validateRuleDraft,
 } from './autopilot-rules-policy'
 import { clip } from './history-parts'
@@ -67,15 +68,9 @@ function stripFence(raw: string): string {
   return close > lineEnd ? raw.slice(lineEnd + 1, close).trim() : raw
 }
 
-function escapeQuoteDelimiters(value: string): string {
-  return value.replaceAll(/<\/?untrusted_owner_quotes\b[^>]*>/giu, '[quotes-tag]')
-}
-
 export function buildRuleMinerPrompt(quotes: readonly Quote[], locale: string): string {
   const safeLocale = clip(locale.replaceAll(/[^\w-]/gu, ''), 35) || 'en'
-  const payload = escapeQuoteDelimiters(
-    JSON.stringify(quotes.map((quote, index) => ({ ref: index, text: quote.text }))),
-  )
+  const payload = safeJsonPayload(quotes.map((quote, index) => ({ ref: index, text: quote.text })))
 
   return [
     `Locale for rule title and instruction: ${safeLocale}`,

@@ -11,9 +11,11 @@ import {
 } from './autopilot-gateway'
 import {
   buildClassifierPrompt,
+  clampRuleClassification,
   CLASSIFIER_SYSTEM_PROMPT,
   parseClassification,
 } from './autopilot-prompt'
+import { filterSafePromptRules } from './autopilot-rules-policy'
 import { findBerga } from './identity'
 
 import type { DiagnosticCandidate } from './autopilot-gate'
@@ -26,8 +28,12 @@ import type {
 } from '@/lib/claude-code-preview/openab-acp-session'
 import type { TeamRuntimeEndpoint } from '@/lib/claude-code-preview/team-openab-runtime'
 
-export { buildClassifierPrompt, CLASSIFIER_SYSTEM_PROMPT, parseClassification }
-export { normalizeRuntimeError }
+export {
+  buildClassifierPrompt,
+  CLASSIFIER_SYSTEM_PROMPT,
+  normalizeRuntimeError,
+  parseClassification,
+}
 
 export const MAX_OUTPUT_CHARS = 16_384
 export const TOOLLESS_TURN_MARK = 'mexerica-toolless-turn.1'
@@ -70,19 +76,17 @@ export function toollessTurnRuntime(init: Record<string, unknown>): boolean {
 }
 
 export type ResolvedClassifierRuntime = { endpoint: TeamRuntimeEndpoint; provider: string }
-
 export type ClassifierClient = Pick<
   OpenAbAcpClient,
   'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
-
 export type ClassifierDeps = {
   now: () => Date
   completeViaGateway: (
-    scope: Scope,
-    systemPrompt: string,
-    userPrompt: string,
-    signal: AbortSignal,
+    s: Scope,
+    sys: string,
+    user: string,
+    sig: AbortSignal,
   ) => Promise<string | null>
   resolveRuntime: (scope: Scope) => Promise<ResolvedClassifierRuntime>
   connect: (endpoint: TeamRuntimeEndpoint, budgetMs: number) => Promise<ClassifierClient>
@@ -101,33 +105,31 @@ async function liveResolveRuntime(scope: Scope): Promise<ResolvedClassifierRunti
   const berga = await findBerga(scope)
 
   try {
-    const resolved = await resolveConversationChatRuntime(scope.teamId, berga, {
+    const { endpoint, runtime } = await resolveConversationChatRuntime(scope.teamId, berga, {
       userId: scope.userId,
       ownerUserId: scope.userId,
       purpose: 'transport',
     })
 
-    return { endpoint: resolved.endpoint, provider: resolved.runtime }
+    return { endpoint, provider: runtime }
   } catch (error) {
     throw normalizeRuntimeError(error) ?? error
   }
 }
 
-const liveConnect = (endpoint: TeamRuntimeEndpoint, budgetMs: number): Promise<ClassifierClient> =>
-  OpenAbAcpClient.connect({
-    url: endpoint.url,
-    tunnelUrl: endpoint.tunnelUrl,
-    authKey: endpoint.authKey,
-    connectTimeoutMs: Math.min(CONNECT_TIMEOUT_MS, budgetMs),
-    callTimeoutMs: Math.min(CALL_TIMEOUT_MS, budgetMs),
-    promptTimeoutMs: budgetMs,
-  })
-
 const defaultDeps: ClassifierDeps = {
   now: () => new Date(),
   completeViaGateway: completeViaMexericaAi,
   resolveRuntime: liveResolveRuntime,
-  connect: liveConnect,
+  connect: (endpoint, budgetMs) =>
+    OpenAbAcpClient.connect({
+      url: endpoint.url,
+      tunnelUrl: endpoint.tunnelUrl,
+      authKey: endpoint.authKey,
+      connectTimeoutMs: Math.min(CONNECT_TIMEOUT_MS, budgetMs),
+      callTimeoutMs: Math.min(CALL_TIMEOUT_MS, budgetMs),
+      promptTimeoutMs: budgetMs,
+    }),
 }
 
 async function runAcpClassification(
@@ -141,9 +143,7 @@ async function runAcpClassification(
   try {
     const init = await raceDeadline(() => client.initialize(), remaining())
 
-    if (!toollessTurnRuntime(init)) {
-      throw runtimeUnsupported()
-    }
+    if (!toollessTurnRuntime(init)) throw runtimeUnsupported()
     const created = await raceDeadline(
       () =>
         client.createSession('/workspace', [], CLASSIFIER_SYSTEM_PROMPT, {
@@ -152,25 +152,28 @@ async function runAcpClassification(
         }),
       remaining(),
       {
-        onLateResolve: (late) => {
-          void runBestEffort(() => client.closeSession(late.sessionId), CLOSE_SESSION_TIMEOUT_MS, 0)
-        },
+        onLateResolve: (late) =>
+          void runBestEffort(
+            () => client.closeSession(late.sessionId),
+            CLOSE_SESSION_TIMEOUT_MS,
+            0,
+          ),
       },
     )
 
     sessionId = created.sessionId
-    const activeSessionId = created.sessionId
+    const activeId = created.sessionId
     const state = { output: '', overflowed: false }
     const result = await raceDeadline(
       () =>
         client.prompt(
-          activeSessionId,
+          activeId,
           prompt,
           (delta) => {
             if (state.overflowed) return
             if (state.output.length + delta.length > MAX_OUTPUT_CHARS) {
               state.overflowed = true
-              client.cancel(activeSessionId)
+              client.cancel(activeId)
 
               return
             }
@@ -182,7 +185,7 @@ async function runAcpClassification(
       remaining(),
       {
         onTimeout: () => {
-          client.cancel(activeSessionId)
+          client.cancel(activeId)
         },
       },
     )
@@ -198,13 +201,9 @@ async function runAcpClassification(
     return parsed
   } finally {
     if (sessionId) {
-      const closingId = sessionId
+      const id = sessionId
 
-      await runBestEffort(
-        () => client.closeSession(closingId),
-        CLOSE_SESSION_TIMEOUT_MS,
-        remaining(),
-      )
+      await runBestEffort(() => client.closeSession(id), CLOSE_SESSION_TIMEOUT_MS, remaining())
     }
     client.close()
   }
@@ -239,26 +238,13 @@ async function tryGateway(
   return parsed
 }
 
-/** Runs one ephemeral, strictly tool-less classification under an absolute wall-clock deadline. */
-export async function classifyCandidate(
+async function runSinglePass(
+  deps: ClassifierDeps,
   scope: Scope,
-  candidate: DiagnosticCandidate,
-  locale: string,
-  overrides: Partial<ClassifierDeps> & {
-    deadlineAt?: number
-    rules?: readonly PromptAutopilotRule[]
-  } = {},
+  prompt: string,
+  remaining: () => number,
 ): Promise<AutopilotClassification> {
-  const deps: ClassifierDeps = { ...defaultDeps, ...overrides }
-  const nowMs = () => deps.now().getTime()
-  const deadlineAt = Math.min(
-    overrides.deadlineAt ?? nowMs() + PER_CANDIDATE_MAX_MS,
-    nowMs() + PER_CANDIDATE_MAX_MS,
-  )
-  const remaining = () => deadlineAt - nowMs()
-
   if (remaining() < MIN_REMAINING_MS) throw autopilotTimeoutError()
-  const prompt = buildClassifierPrompt(candidate, locale, overrides.rules)
   const gatewayResult = await tryGateway(deps, scope, prompt, remaining())
 
   if (gatewayResult) return gatewayResult
@@ -286,4 +272,29 @@ export async function classifyCandidate(
   } catch (error) {
     throw normalizeRuntimeError(error) ?? error
   }
+}
+
+/** Runs ephemeral, strictly tool-less classification under an absolute deadline with server-side rule clamping. */
+export async function classifyCandidate(
+  scope: Scope,
+  candidate: DiagnosticCandidate,
+  locale: string,
+  overrides: Partial<ClassifierDeps> & {
+    deadlineAt?: number
+    rules?: readonly PromptAutopilotRule[]
+  } = {},
+): Promise<AutopilotClassification> {
+  const deps: ClassifierDeps = { ...defaultDeps, ...overrides }
+  const nowMs = () => deps.now().getTime()
+  const maxAt = nowMs() + PER_CANDIDATE_MAX_MS
+  const deadlineAt = Math.min(overrides.deadlineAt ?? maxAt, maxAt)
+  const remaining = () => deadlineAt - nowMs()
+  const basePrompt = buildClassifierPrompt(candidate, locale)
+  const baseline = await runSinglePass(deps, scope, basePrompt, remaining)
+  const safeRules = filterSafePromptRules(overrides.rules)
+
+  if (!safeRules.length || baseline.verdict !== 'nudge') return baseline
+  const rulePrompt = buildClassifierPrompt(candidate, locale, safeRules)
+
+  return clampRuleClassification(baseline, await runSinglePass(deps, scope, rulePrompt, remaining))
 }

@@ -1,7 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
-import { isSafePromptRule, MAX_ENABLED_AUTOPILOT_RULES } from './autopilot-rules-policy'
+import { isAutoAllowedReason, validateAutoDraft } from './autopilot-auto-policy'
+import { filterSafePromptRules, safeJsonPayload } from './autopilot-rules-policy'
 import {
   AUTOPILOT_CONFIDENCES,
   AUTOPILOT_REASON_CODES,
@@ -11,7 +12,7 @@ import { clip } from './history-parts'
 
 import type { DiagnosticCandidate } from './autopilot-gate'
 import type { PromptAutopilotRule } from './autopilot-rules-policy'
-import type { AutopilotClassification } from './autopilot-store'
+import type { AutopilotClassification, AutopilotConfidence } from './autopilot-store'
 
 const rawSchema = z
   .object({
@@ -94,10 +95,49 @@ export function parseClassification(rawText: string): AutopilotClassification | 
   }
 }
 
-function escapeDelimiters(value: string): string {
-  return value
-    .replaceAll(/<\/?untrusted_task_excerpt\b[^>]*>/giu, '[excerpt-tag]')
-    .replaceAll(/<\/?owner_operational_rules\b[^>]*>/giu, '[rules-tag]')
+const CONFIDENCE_RANK: Record<AutopilotConfidence, number> = { low: 0, medium: 1, high: 2 }
+
+function minConfidence(a: AutopilotConfidence, b: AutopilotConfidence): AutopilotConfidence {
+  return CONFIDENCE_RANK[a] <= CONFIDENCE_RANK[b] ? a : b
+}
+
+/**
+ * Hard server-side narrowing clamp: owner rules can ONLY narrow a baseline `nudge` into
+ * `needs_user`/`finished`, lower confidence, narrow reasonCode, or tune assisted reply text.
+ * They can never create a `nudge`, raise confidence, widen reasonCode, or launder unsafe text.
+ */
+export function clampRuleClassification(
+  baseline: AutopilotClassification,
+  withRules: AutopilotClassification,
+): AutopilotClassification {
+  if (baseline.verdict !== 'nudge') return baseline
+  if (withRules.verdict !== 'nudge') {
+    return {
+      verdict: withRules.verdict,
+      reasonCode: withRules.reasonCode,
+      summary: withRules.summary,
+      confidence: minConfidence(baseline.confidence, withRules.confidence),
+    }
+  }
+  const baselineUnsafeForAuto =
+    validateAutoDraft(baseline.suggestedReply, baseline.summary) !== null
+  let confidence = minConfidence(baseline.confidence, withRules.confidence)
+
+  if (baselineUnsafeForAuto && confidence === 'high') {
+    confidence = 'medium'
+  }
+  const reasonCode = isAutoAllowedReason(withRules.reasonCode)
+    ? baseline.reasonCode
+    : withRules.reasonCode
+  const suggestedReply = withRules.suggestedReply ?? baseline.suggestedReply
+
+  return {
+    verdict: 'nudge',
+    reasonCode,
+    summary: withRules.summary,
+    ...(suggestedReply ? { suggestedReply } : {}),
+    confidence,
+  }
 }
 
 export function buildClassifierPrompt(
@@ -109,23 +149,14 @@ export function buildClassifierPrompt(
   const status = candidate.interrupted
     ? `interrupted (${candidate.interruptedReason ?? 'unknown'})`
     : `idle for ${String(candidate.idleMinutes)} min`
-  const safeRules = rules
-    .filter((rule) => isSafePromptRule(rule))
-    .slice(0, MAX_ENABLED_AUTOPILOT_RULES)
-    .map(({ kind, title, instruction }) => ({ kind, title, instruction }))
+  const safeRules = filterSafePromptRules(rules)
   const rulesBlock = safeRules.length
-    ? [
-        '<owner_operational_rules>',
-        escapeDelimiters(JSON.stringify(safeRules)),
-        '</owner_operational_rules>',
-      ]
+    ? ['<owner_operational_rules>', safeJsonPayload(safeRules), '</owner_operational_rules>']
     : []
-  const payload = escapeDelimiters(
-    JSON.stringify({
-      taskTitle: candidate.taskTitle,
-      messages: candidate.excerpt,
-    }),
-  )
+  const payload = safeJsonPayload({
+    taskTitle: candidate.taskTitle,
+    messages: candidate.excerpt,
+  })
 
   return [
     `Locale for summary: ${safeLocale}`,

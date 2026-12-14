@@ -241,6 +241,9 @@ export function ruleErrorMessage(error: unknown, fallback: string): string {
         'The evidence for this rule is no longer eligible. Refresh suggestions and try again.',
       )
     }
+    if (error.code === 'berga_autopilot_rules_cooldown') {
+      return t('Wait a moment before learning new operational rules again.')
+    }
   }
 
   return fallback

@@ -749,12 +749,18 @@ test('operational rule requests and parsers enforce strict ids, revisions, decis
     updatedAt: '2026-12-13T12:00:00Z',
   }
   const parsedList = parseAutopilotRules({
-    rules: [rule, { ...rule, id: 'ee'.repeat(32), evidence: [] }],
+    rules: [
+      rule,
+      { ...rule, id: 'ee'.repeat(32), evidence: [] },
+      { ...rule, id: 'ff'.repeat(32), status: 'enabled', evidence: [] },
+    ],
     maxEnabled: 12,
     memoryPaused: true,
   })
 
-  assert.equal(parsedList.rules.length, 1)
+  assert.equal(parsedList.rules.length, 2)
+  assert.equal(parsedList.rules[1]?.id, 'ff'.repeat(32))
+  assert.deepEqual(parsedList.rules[1]?.evidence, [])
   assert.equal(parsedList.maxEnabled, 12)
   assert.equal(parsedList.memoryPaused, true)
 
