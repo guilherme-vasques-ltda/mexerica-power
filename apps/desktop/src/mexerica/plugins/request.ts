@@ -97,6 +97,10 @@ export function pluginRequest(teamId: string, operation: PluginOp) {
     case 'access':
       body = { kind: op.kind, id: id(op.id), grants: grants(op.grants) }
       break
+    case 'overview':
+      if (!Array.isArray(op.bots) || op.bots.length > 100) throw new Error('Invalid plugin bots')
+      body = { kind: op.kind, id: id(op.id), bots: op.bots.map(id) }
+      break
     case 'disconnect':
     case 'refresh':
       body = { kind: op.kind, id: id(op.id) }

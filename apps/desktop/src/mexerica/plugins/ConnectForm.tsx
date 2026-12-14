@@ -22,11 +22,14 @@ export function BotGrants({
   grants,
   onChange,
   disabled,
+  overview,
 }: {
   bots: OwnedBot[]
   grants: Record<string, Grant>
   onChange: (grants: Record<string, Grant>) => void
   disabled: boolean
+  /** Only where the server and the service support reading the whole project. */
+  overview?: { bots: string[]; onChange: (bots: string[]) => void }
 }) {
   return (
     <fieldset className="space-y-3" disabled={disabled}>
@@ -35,28 +38,54 @@ export function BotGrants({
         <p className="text-sm text-secondary">{t('You have no Bots in this team yet.')}</p>
       )}
       {bots.map((bot) => (
-        <label key={bot.sessionId} className="flex items-center justify-between gap-3 text-sm">
-          <span>{bot.title}</span>
-          <AppSelect
-            ariaLabel={t('Access for {bot}', { bot: bot.title })}
-            value={grants[bot.sessionId] ?? 'none'}
-            disabled={disabled}
-            onValueChange={(value) => {
-              const next = { ...grants }
+        <div key={bot.sessionId} className="space-y-2">
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>{bot.title}</span>
+            <AppSelect
+              ariaLabel={t('Access for {bot}', { bot: bot.title })}
+              value={grants[bot.sessionId] ?? 'none'}
+              disabled={disabled}
+              onValueChange={(value) => {
+                const next = { ...grants }
 
-              if (value === 'status' || value === 'approve') next[bot.sessionId] = value
-              else delete next[bot.sessionId]
-              onChange(next)
-            }}
-            className="min-w-0"
-            options={[
-              { value: 'none', label: t('No access') },
-              { value: 'status', label: t('Status only') },
-              { value: 'approve', label: t('Send after my confirmation') },
-            ]}
-          />
-        </label>
+                if (value === 'status' || value === 'approve') next[bot.sessionId] = value
+                else delete next[bot.sessionId]
+                onChange(next)
+              }}
+              className="min-w-0"
+              options={[
+                { value: 'none', label: t('No access') },
+                { value: 'status', label: t('Status only') },
+                { value: 'approve', label: t('Send after my confirmation') },
+              ]}
+            />
+          </label>
+          {overview && (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={overview.bots.includes(bot.sessionId)}
+                disabled={disabled}
+                onChange={(event) =>
+                  overview.onChange(
+                    event.target.checked
+                      ? [...overview.bots, bot.sessionId]
+                      : overview.bots.filter((id) => id !== bot.sessionId),
+                  )
+                }
+              />
+              {t('View project progress in the service')}
+            </label>
+          )}
+        </div>
       ))}
+      {overview && (
+        <p className="text-sm text-secondary">
+          {t(
+            'The Bot can read titles, states and the latest reply of every conversation in this project in the service, including ones you did not send through it. It works only while nobody else is in the Bot’s chats, and it sends nothing without your confirmation.',
+          )}
+        </p>
+      )}
     </fieldset>
   )
 }
