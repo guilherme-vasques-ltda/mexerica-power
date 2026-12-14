@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Task's to-do list against a real MongoDB: the open filter and the per-Task scope of done are
 // query semantics a fake collection would only echo. Runs when TEST_MONGODB_URI is set.
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
@@ -97,13 +98,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a Task to-do list', () => {
 
   test('lists what is open, oldest first, and drops what is done', async () => {
     const first = await run(taskId, { action: 'add', title: 'first' })
+    const second = await run(taskId, { action: 'add', title: 'second' })
 
-    await run(taskId, { action: 'add', title: 'second' })
     await run(taskId, { action: 'done', id: first.id })
 
     expect((await openTodos(teamId, taskId)).map((todo) => todo.title)).toEqual(['second'])
+    // Each note names itself, so a post can show it live (#6602).
+    const named = (id: unknown) => ({
+      id,
+      ref: { kind: 'todo', id },
+      uri: `mexerica://todo/${String(id)}`,
+    })
+
+    expect(second).toEqual(named(second.id))
     expect(await run(taskId, { action: 'list' })).toMatchObject({
-      todos: [{ title: 'second' }],
+      todos: [{ title: 'second', ...named(second.id) }],
     })
   })
 

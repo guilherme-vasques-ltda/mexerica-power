@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Berga on the Bots list (MEP-657). Same words as Desktop. -->
+<resources>
+    <string name="mexerica_berga_needs_computer">ต้องใช้คอมพิวเตอร์เพื่อแชต</string>
+    <string name="mexerica_berga_delegates">มอบหมายงานให้ Bot ของคุณ</string>
+    <string name="mexerica_berga_chat">แชตกับ Berga</string>
+    <string name="mexerica_berga_handoff_approved">อนุมัติการส่งต่อแล้ว</string>
+    <string name="mexerica_berga_bot_created">สร้าง Bot แล้ว</string>
+    <string name="mexerica_berga_create_title">สร้าง %1$s หรือไม่</string>
+    <string name="mexerica_berga_create_body">Bot จะถูกสร้างโดยไม่มีการเชื่อมต่อ คุณเลือกสิ่งที่เข้าถึงได้ภายหลังในการตั้งค่า</string>
+    <string name="mexerica_berga_cancel">ยกเลิก</string>
+    <string name="mexerica_berga_create_bot">สร้าง Bot</string>
+    <string name="mexerica_berga_needs_computer_title">Berga ต้องใช้คอมพิวเตอร์</string>
+    <string name="mexerica_berga_open_failed">เปิด Berga ไม่ได้</string>
+    <string name="mexerica_berga_answer_failed">ตอบข้อเสนอไม่ได้</string>
+    <string name="mexerica_berga_ok">ตกลง</string>
+    <string name="mexerica_berga_proposals">ข้อเสนอ</string>
+    <string name="mexerica_berga_handoff_kind">การส่งต่อระหว่าง Bot</string>
+    <string name="mexerica_berga_specialist_kind">ผู้เชี่ยวชาญใหม่</string>
+    <string name="mexerica_berga_pass_to">ส่งต่อให้ %1$s</string>
+    <string name="mexerica_berga_approve_handoff">อนุมัติการส่งต่อ</string>
+    <string name="mexerica_berga_create_without">สร้างโดยไม่มีการเชื่อมต่อ</string>
+    <string name="mexerica_berga_not_now">ไว้ทีหลัง</string>
+    <string name="mexerica_berga_open_origin">เปิดการสนทนาต้นทาง</string>
+    <string name="mexerica_berga_needs_you">รอคุณ</string>
+    <string name="mexerica_berga_untitled">ไม่มีชื่อ</string>
+    <string name="mexerica_berga_open">เปิด</string>
+    <plurals name="mexerica_berga_waiting">
+        <item quantity="other">มี %1$d คำขอรอการตัดสินใจของคุณ</item>
+    </plurals>
+</resources>
