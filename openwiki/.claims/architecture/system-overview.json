@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d105d9a786384fcdb0ba72d8cf3f44077e5e7005550617671b9bcd3aae542f73",
+  "pageVersion": "sha256:558bb64bef324e917c4c286ef83392dfb7f4cb8286dd6a4b5df8d1f708023d9a",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -419,6 +419,16 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
           "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
+        }
+      ]
+    },
+    {
+      "id": "claim_c1e73e8d7ccdae41c7f77ce200df42e8",
+      "statement": "Rollout requires compatible workers and the parking index. Before rollback, block new pauses and keep owner resume available until no paused requests remain.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/mexerica/producao.md#L267-L293",
+          "version": "repo-lines-v1:sha256:f7582240f7a78d603328aeaf14385beaac05088a389d7476da7570eaa032da7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk4NTQ5OWY2ZGZkMDcyYWE2NzUzZDc2NTYyOTM2OWJjZTI2M2FlZGIzNmEwNjc3MTU2MTRlNDY2ZTc4ZmNhMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3Zjg2OWFkMmQ5MjM5NGI0MTMyODY4YmFjN2JjNDhmNjI2NmQ0NjA3YmZiYjY2ZTMyZDQ2YzkxMWQxNGY4NzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhOWFlY2YyNTI5MzMwMTNiNjZjNjQzYWQxNjhkNjZhMjU4YzRmOTcwZGJiNmI0MjUwMzM3OWZhZmRiYzEwNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3NGQ0MDRkMmRlYmNlNGU1ZWE2ZWNiNmEzZGEyODVkYjY5ZmM2ODI4ZmY0YjlkNDMwYzY4YzdhY2RlZDIyZTcifQ"
         }
       ]
     }

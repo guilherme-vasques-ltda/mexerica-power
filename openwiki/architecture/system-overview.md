@@ -119,6 +119,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/name.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
+  - id: openwiki-source-e0b7c93db4c6cce84aa6f856
+    resource: repo://deploy/mexerica/producao.md
   - id: openwiki-source-ab73246066bbd4ccb1990a80
     resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -319,6 +321,13 @@ its active slot. Up to five requests can be parked per person and team;
 when that space is full, the paused request retains its slot. A parked
 request never resumes automatically. Explicit resume competes with new
 requests for active capacity and returns `no_slot` if none is available.
+
+Before enabling pause, verify compatibility across API replicas, queue
+consumers and recovery workers, including the unique parking index.
+Before rollback, block new pauses while keeping status and owner resume
+available. Wait for pending writes and verify that no paused requests remain
+immediately before the switch. Do not force a resume or cancellation to
+clear the queue. See the [deployment guide](../../deploy/mexerica/producao.md).
 
 ### Berga stalled tasks
 
