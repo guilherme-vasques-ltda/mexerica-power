@@ -7,6 +7,8 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-dd585fac04b577a955b69bc3
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt
   - id: openwiki-source-faf9b23d544f7b940f16665f
     resource: repo://apps/backend/Dockerfile
   - id: openwiki-source-5a9f133fa13f1ee2fffaf711
@@ -25,16 +27,22 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-6741a7ecee321c57d5da471f
+    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
     resource: repo://apps/backend/src/mexerica/plugins/README.md
   - id: openwiki-source-ba4f6469bddeb1486b57063e
     resource: repo://apps/backend/src/mexerica/projects/area-routes.ts
   - id: openwiki-source-69a6e30980a90a1f4a31bfbd
     resource: repo://apps/backend/src/mexerica/vault-entries/routes.ts
+  - id: openwiki-source-e5d71bc94f9bd1b7e8522396
+    resource: repo://apps/desktop/src/mexerica/availability.ts
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-427e168d21c81dd04e69d77b
+    resource: repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift
   - id: openwiki-source-6d4ab0fc8f2abf77837bd0d8
     resource: repo://deploy/compose/README.md
   - id: openwiki-source-e90c01a336ac6b199c016e6b
@@ -47,6 +55,8 @@ sources:
     resource: repo://deploy/mexerica/env.exemplo
   - id: openwiki-source-17b8000b91e4fbc4d5feb938
     resource: repo://deploy/railway/README.md
+  - id: openwiki-source-67805057d6901175c74f9b78
+    resource: repo://docs/mexerica/engine-desktop.md
   - id: openwiki-source-95cfeea9cbda7d8e0c657428
     resource: repo://scripts/mexerica/receita-flags.sh
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -160,6 +170,18 @@ feature; a self-hosted deployment serves one team.
 For image versions and signature verification, see [Releases](releases.md).
 
 ## Mexerica deployment settings
+
+### Embedded engine availability
+
+`MEXERICA_ENGINE_ENABLED` defaults to false. Enabling it advertises
+`mexericaEngine: 1` and supported platforms. Desktop has a separate build
+switch: setting a runtime environment variable cannot change an installed
+build. Mobile catalog support and the CLI build feature are also off by
+default. Return trial Bots to their prior connection before disabling the
+server feature: existing embedded sessions will be refused, not migrated.
+See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-separate-from-installation).
+
+### Feature settings
 
 `MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
 the [project area](../backend/memory-and-skills.md#personal-project-groups)

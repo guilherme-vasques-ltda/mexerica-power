@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b6f361f90666687df6bc096b3a0d5e106ab8c78604db47a6198463a93c154258",
+  "pageVersion": "sha256:251a90aa5ba37f542f2764316160e20c071b01d78fd94be9587f8752e48dab9f",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -86,7 +86,25 @@
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
-          "version": "repo-file-v1:sha256:efd062b46c8ed635da87f82e1d129c6972ddfc5adc69a08e331aee2dd584507f"
+          "version": "repo-file-v1:sha256:cf3c7abdcdc8c57180ed79d6e014f37d0b1311b24f8ccd73409ac8375dabf5e3"
+        }
+      ]
+    },
+    {
+      "id": "claim_0fc47ad75e180dcd48a155b5fcdf6f81",
+      "statement": "The optional Linux host requires an unlocked Secret Service and separate Vault enrollment. CLI installation display does not grant Bot binding.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-vps.md",
+          "version": "repo-file-v1:sha256:5714c1fdcff3cbccaa222b9188a6b63010edef0efa347e7df11dfec2c56956cc"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/engine.rs",
+          "version": "repo-file-v1:sha256:0fe09f3ee1bfc9dc58a1f580a00a77da32848d2efa5045b0588277acd646941e"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vps_tests.rs",
+          "version": "repo-file-v1:sha256:b66fc4f853339d0d3bbdb0a086ec05a787924b0239575c7df2e3ebff48e520be"
         }
       ]
     }

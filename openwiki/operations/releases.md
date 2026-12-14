@@ -13,10 +13,14 @@ sources:
     resource: repo://apps/backend/package.json
   - id: openwiki-source-61b70127d256bcefaa5382c7
     resource: repo://apps/cli/Cargo.toml
+  - id: openwiki-source-b6f8c3a2eaea9bbe5cd881c7
+    resource: repo://apps/desktop/local-runtime/engine-package.test.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
   - id: openwiki-source-9c844a9300bc4b496cfc2bb9
     resource: repo://apps/runtime/package.json
+  - id: openwiki-source-e6734493837e8ada14310365
+    resource: repo://docs/mexerica/engine-upgrades.md
   - id: openwiki-source-850ce4df05017c059ef1c57e
     resource: repo://docs/releases.md
   - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
@@ -109,6 +113,11 @@ release objects. External pull requests never run release workflows.
   by **immutable digest**, never by tag. See [Runtime image](../runtime/runtime-image.md).
 
 ## Checking an import
+
+For [embedded engine upgrades](../../docs/mexerica/engine-upgrades.md),
+compare two distinct pinned builds with the same workload and verify the
+packaged module and notices for each target. The embedded module ships with
+the application; it does not use an external CLI updater.
 
 A source import is not a release. For example, the Desktop 0.167 import was
 followed by 0.168.0 in the source tree. Read each component's own version

@@ -15,12 +15,20 @@ sources:
     resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
   - id: openwiki-source-100c177aac075b38fe5e8795
     resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
+  - id: openwiki-source-8b38cc7e3923515434a0ac92
+    resource: repo://apps/desktop/electron/main/mexerica/engine/platform.test.ts
+  - id: openwiki-source-e09c2f82a1807f6c8856e778
+    resource: repo://apps/desktop/electron/main/mexerica/engine/updates.test.ts
+  - id: openwiki-source-b21430e910cb7a01048d5093
+    resource: repo://apps/desktop/electron/mexerica/engine-choice.test.ts
   - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
     resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
   - id: openwiki-source-d27618a5d9a03a99152b3e44
     resource: repo://apps/desktop/local-runtime/prepare.mjs
   - id: openwiki-source-e0630785f01ee1df340a94fc
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-67805057d6901175c74f9b78
+    resource: repo://docs/mexerica/engine-desktop.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -57,6 +65,26 @@ reply-image helpers, …). The stamp digests these and the OpenAB tree, so a
 changed source produces a new bundle. Check the staged bundle for missing
 files, `runtime-guard.sh` and the inlined session-home helpers when changing shared sources
 (see [Runtime image](../runtime/runtime-image.md#shared-with-the-desktop-local-runtime)).
+
+## Embedded engine
+
+Mexerica Engine is an optional local profile, not an update to an installed
+CLI. Desktop runs a verified JavaScript module with its bundled Electron.
+The module and notices have separate integrity checks. A missing or modified
+module makes the engine unavailable. External CLI updates, profiles and
+sign-out are independent. Do not put the embedded directory on `PATH`.
+
+Installation alone does not activate the feature. Both the Desktop build
+and the [backend](../operations/self-hosting-deployment.md#embedded-engine-availability)
+must support it. A compatible saved connection or managed selection can
+then be used for a [specific Bot](../backend/bots.md#choosing-an-engine).
+An older server or an unavailable offer leaves the normal connection flow
+in place. Existing Bots are not migrated automatically.
+
+See the [packaging guide](../../docs/mexerica/engine-desktop.md) for macOS,
+Windows and Linux on x64 and ARM64. x64 requires AVX2; Linux requires
+glibc 2.36 or later, not musl. The private Linux host uses Node instead of
+Electron and has [separate requirements](../clients/cli.md#private-linux-engine-host).
 
 ## Running it
 
