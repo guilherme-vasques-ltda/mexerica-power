@@ -67,6 +67,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/identity.ts
   - id: openwiki-source-c7704238691b9619ef6ce1ec
     resource: repo://apps/backend/src/mexerica/berga/name.test.ts
+  - id: openwiki-source-0ab25c812af094f9ce241fc3
+    resource: repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts
+  - id: openwiki-source-adb038859565fbb78a246d4c
+    resource: repo://apps/backend/src/mexerica/berga/routes.ts
   - id: openwiki-source-2a4f0f6c66e18bbd9e8a8d71
     resource: repo://apps/backend/src/mexerica/drive/access.ts
   - id: openwiki-source-59d66e6315250f88e44a91b6
@@ -107,6 +111,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
+  - id: openwiki-source-a8bd2bf9ec943f3f69a6d905
+    resource: repo://apps/desktop/src/mexerica/berga/RequestActions.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
     resource: repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx
   - id: openwiki-source-e02d393e8b5c239ef7e5bc5c
@@ -294,6 +300,12 @@ identity index to rename only Berga chats with the former all-caps title.
 Unrelated chats with the same title are left alone.
 
 ### Pausing Berga dispatch
+
+Desktop shows **Pause next steps** and **Resume request** in the Tower only
+for a signed-in owner on a server advertising `requestPause: 1`. The server
+route option defaults to off. Older deployments omit the controls. Resuming
+requires confirmation; if the Tower is full, the request remains paused.
+Cancellation is separate and final.
 
 The backend can pause the next steps of a running request. A step reserved
 before the pause may finish; the request reports `pausing` until outstanding

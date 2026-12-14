@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b8236dd98f754bb0ce145ce6c05aaf3e1caea95a58a657a273d808ee7fe82bd3",
+  "pageVersion": "sha256:d105d9a786384fcdb0ba72d8cf3f44077e5e7005550617671b9bcd3aae542f73",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -208,7 +208,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
+          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
         },
         {
           "resource": "repo://docs/mexerica/berga.md",
@@ -360,7 +360,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
-          "version": "repo-file-v1:sha256:5ea957b7f89edcf95985b967dc0db81b38ba668a2bd35061b0d3b9a539d448b9"
+          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
         }
       ]
     },
@@ -370,7 +370,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-pause.ts",
-          "version": "repo-file-v1:sha256:411f4dc1507c63c8eecaca07068099c4d1a17390d1192fabd87c7b92af7c158e"
+          "version": "repo-file-v1:sha256:21b907f4ed132ad3f0860f767ebd64f6ba5b0b6c1ad71b8a7b4c08b82c7c5073"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-claims.ts",
@@ -397,6 +397,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
           "version": "repo-file-v1:sha256:f1a7e9d0ce8c30dcfdc9e984b503aca84910c64af2a1fc4b4dddf83a8bf74129"
+        }
+      ]
+    },
+    {
+      "id": "claim_97244b81921799f822e5f605789629ea",
+      "statement": "Tower pause and resume are available only to the signed-in owner when requestPause version 1 is advertised. Resume requires confirmation and a full Tower leaves the request paused.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routes.ts",
+          "version": "repo-file-v1:sha256:84974a052858753216b2a4cb412635f9fa244ebff9a810207f47113a728a7f88"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/routes.mongo.test.ts",
+          "version": "repo-file-v1:sha256:21e2f0b728e0cfcf73b20309fa48fefaa4a6e676fd5dc607526c993ffcf49472"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/RequestActions.tsx",
+          "version": "repo-file-v1:sha256:0faafa43094f8e7d6723bc28255f04a591cf0e5d500e11151ad9d2f38c5a53c5"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/berga/TowerView.test.tsx",
+          "version": "repo-file-v1:sha256:55b7e5ba608978e4fd894fc9f4c862c33d12e5fd712536aaf94b24fb5c92d0bc"
         }
       ]
     }
