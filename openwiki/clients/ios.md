@@ -9,10 +9,20 @@ verified:
 sources:
   - id: openwiki-source-fbe1892c082dc24e373f7a11
     resource: repo://.github/workflows/ios-ui.yml
+  - id: openwiki-source-4d3e58cde7e1e8db60b3cc3e
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntrySchema.kt
+  - id: openwiki-source-a3bf6397ebf82117e7d4f82d
+    resource: repo://apps/desktop/electron/mexerica/vault-entries/vectors.json
   - id: openwiki-source-af57edfde5ffcf1fb188015a
     resource: repo://apps/ios/README.md
   - id: openwiki-source-7738677d2179426bbb6a3d01
     resource: repo://apps/ios/nuphos-ios/Mexerica/TwoFactor/MexericaTwoFactorAvailability.swift
+  - id: openwiki-source-58093c6e880ba79d16780652
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryAPI.swift
+  - id: openwiki-source-d1becf5113ba718aaab6e110
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntrySchema.swift
+  - id: openwiki-source-ab84ae67c7b231f227423c3e
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
@@ -21,6 +31,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
+  - id: openwiki-source-7ad53bb2ef26a6c208257e4e
+    resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -99,6 +111,15 @@ token and is on the built-in backend sends a curated set of PostHog events
 Desktop. Builds without a token, Debug builds, signed-out sessions and other
 endpoints capture nothing, and no prompts, message text, attachment data, tokens
 or backend URLs are recorded.
+
+## Typed Vault entries
+
+The iPhone Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
+using the shared Desktop format. `EntryAPI` uses an ephemeral session to
+avoid caching Vault responses on disk and sends the current consent version.
+The detail view reveals masked fields individually and asks for confirmation
+before saving an unencrypted document copy outside the Vault. Both phone apps
+reject date fields with years below 100 to match Desktop validation.
 
 ## Tests
 
