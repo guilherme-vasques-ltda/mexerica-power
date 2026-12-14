@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2b02fe84e5b4fa02df8e2924172db182a97bfa800bbf3bb494a85277fe8e1dc5",
+  "pageVersion": "sha256:d83241ecec5db1cbcd0944dfd1b9ec57a0ce1d57c04603c05dae36ddc136e02e",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -225,6 +225,20 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
           "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa4d859b5f2a3ae2d30f25108e116ca1",
+      "statement": "Before a Gemini call, when the server announces the Bot choice in the version the app shows, Android asks once whether the call may reach the Bot; an older server, another version or a failed read places the call without asking.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt",
+          "version": "repo-file-v1:sha256:6992ca968ec90d065bcc63c3ea8423f8524dd1fd19503afcf7031b85c54a4890"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt",
+          "version": "repo-file-v1:sha256:37d00a88cc709c1413a4e281cff5f3a7e4e7a73108638f8a4801199c53cfaa1c"
         }
       ]
     }

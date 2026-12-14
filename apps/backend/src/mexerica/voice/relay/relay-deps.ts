@@ -8,12 +8,14 @@ import { guardSessionTunnel, sessionIsLive } from '@/mexerica/session-tunnels'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { conversationBridge } from './chat'
+import { mongoGeminiBotStore } from './gemini-bot'
 import { mongoGeminiTermsStore } from './gemini-terms'
 import { sameTeam } from './requests'
 
 import type { VoiceProvider } from '../capabilities'
 import type { CallSummary } from './call'
 import type { ChatBridge } from './chat'
+import type { GeminiBotStore } from './gemini-bot'
 import type { GeminiTermsStore } from './gemini-terms'
 import type { CallTicket, RelaySlots } from './limits'
 import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
@@ -51,6 +53,8 @@ export type RelayDeps = {
   tunnel: { bus?: TunnelBus; recheckMs?: number; maxUnverifiedMs?: number }
   /** Each person's acceptance of Google's terms, asked before a Gemini call. */
   terms: GeminiTermsStore
+  /** Each person's choice to let a Gemini call reach their Bot. */
+  geminiBot: GeminiBotStore
 }
 
 export const defaultRelayDeps: RelayDeps = {
@@ -71,6 +75,7 @@ export const defaultRelayDeps: RelayDeps = {
   signedIn: sessionIsLive,
   tunnel: {},
   terms: mongoGeminiTermsStore(),
+  geminiBot: mongoGeminiBotStore(),
   log: (entry) => {
     logEvent('info', 'mexerica.voice.relay.call_ended', entry)
   },

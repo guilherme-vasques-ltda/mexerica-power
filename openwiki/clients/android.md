@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/EntryClient.kt
   - id: openwiki-source-10ac3211c0b3917d2e94840a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt
+  - id: openwiki-source-70834fc3f3079b3b22599df1
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
@@ -37,6 +39,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-63881aefede9fcf4a58e27a4
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
+  - id: openwiki-source-a4e3f09791f9f94c68c563dd
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/LiveCallGeminiBotTest.kt
   - id: openwiki-source-65c3d1a3f5b22516818518a0
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/berga/BergaTest.kt
   - id: openwiki-source-c294195a6e728765312fdaf8
@@ -186,6 +190,15 @@ Document attachments require the server's separate document capability.
 Before opening the system file picker, Android asks for confirmation because
 the saved copy is readable outside the Vault, including on a cloud drive.
 Cancelling the warning leaves the picker closed.
+
+## Gemini calls and the Bot
+
+When the server announces `voice.relay.geminiBot` in the version the app shows,
+a Gemini call asks once, after Google's terms, whether it may reach the
+person's Bot. Either answer is saved on the server and the call starts; "Not
+now" keeps the call that only talks. Settings > Voice shows the same choice
+with a button to change it. An older server, an unknown version or a failed
+read places the call without asking, and never counts as a yes.
 
 ## Translations
 

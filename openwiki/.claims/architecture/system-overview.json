@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d3d321289ed8352006cadd972d17893f16e6389714e5aaf901b92acd68c877df",
+  "pageVersion": "sha256:b8236dd98f754bb0ce145ce6c05aaf3e1caea95a58a657a273d808ee7fe82bd3",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -370,7 +370,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-pause.ts",
-          "version": "repo-file-v1:sha256:e42673ee3941518dbd8a0edc2c1eb6b38467f10ad686f1a1265d55cfd09322a6"
+          "version": "repo-file-v1:sha256:411f4dc1507c63c8eecaca07068099c4d1a17390d1192fabd87c7b92af7c158e"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch-claims.ts",
@@ -378,7 +378,25 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
-          "version": "repo-file-v1:sha256:20c38bed3d92b27ce83f14df92b5ceba9bfaa9a50737bc44d8d42d07af01dd27"
+          "version": "repo-file-v1:sha256:f1a7e9d0ce8c30dcfdc9e984b503aca84910c64af2a1fc4b4dddf83a8bf74129"
+        }
+      ]
+    },
+    {
+      "id": "claim_02a20e072b1a23dfd7f724adaf8d009f",
+      "statement": "A fully paused request releases active capacity only if a parking slot is available. Explicit resume competes with new requests and does not run automatically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-slots.ts",
+          "version": "repo-file-v1:sha256:c95187d2c9dd36bbc4bdcf08fe697ecb279600823da437fa8d4044b94938c474"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch-store.ts",
+          "version": "repo-file-v1:sha256:d9a0b2f9ba2b19e4257ee139aae7764ce38f5cd676eb5d539f4c835935684585"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f1a7e9d0ce8c30dcfdc9e984b503aca84910c64af2a1fc4b4dddf83a8bf74129"
         }
       ]
     }

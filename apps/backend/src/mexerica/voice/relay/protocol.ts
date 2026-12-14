@@ -9,6 +9,8 @@ export const TEXT_MAX_BYTES = 1024
 export const SILENCE_CHOICES = [30, 60, 120, 300] as const
 /** The version of Google's terms a Gemini call needs accepted (gemini-terms.ts). */
 export const GEMINI_TERMS_VERSION = 1
+/** The version of the choice to let a Gemini call reach the Bot (gemini-bot.ts). */
+export const GEMINI_BOT_VERSION = 1
 
 /** Every way a call ends; the apps translate the code, the server never sends text. */
 export type EndReason =

@@ -34,7 +34,8 @@ private struct LiveCallHost: ViewModifier {
                 guard call == nil, let token = auth.token,
                       let provider = LiveCallChoice.provider(for: userID, offered: providers) else { return }
                 let silence = LiveCallModel.silence(saved: LiveCallChoice.silence(for: userID), offer: offer?.relay)
-                call = LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence)
+                call = LiveCall(chat: chat, token: token, provider: provider, userID: userID, silenceSeconds: silence,
+                                readsBot: LiveCallModel.readsGeminiBot(provider: provider, offer: offer?.relay))
             })
             .task(id: "\(auth.token ?? "")|\(auth.aiConsentAccepted)") {
                 await VoiceOffer.shared.refresh(token: auth.token, consent: auth.aiConsentAccepted)
@@ -151,6 +152,10 @@ struct LiveCallScreen: View {
         .background(Theme.canvas)
         .sheet(isPresented: Binding(get: { call.needsTerms }, set: { _ in })) {
             GeminiTermsSheet(accept: call.acceptTerms, decline: { call.hangUp(); dismiss() })
+                .interactiveDismissDisabled()
+        }
+        .sheet(isPresented: Binding(get: { call.asksBot }, set: { _ in })) {
+            GeminiBotSheet(answer: call.answerBot)
                 .interactiveDismissDisabled()
         }
         .onAppear {
