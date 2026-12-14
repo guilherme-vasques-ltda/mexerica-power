@@ -1,7 +1,7 @@
-import { startConversationTurn } from '@/lib/agent/conversation-turn'
+import { executeConversationTurn, startConversationTurn } from '@/lib/agent/conversation-turn'
 import { AppError } from '@/lib/errors'
 
-import { passVoiceMark } from './origin'
+import { holdAsVoiceBorn, passVoiceMark, voiceOriginOf } from './origin'
 
 /**
  * Starts the turn for work one conversation hands to another, as `startConversationTurn` does, with
@@ -10,16 +10,29 @@ import { passVoiceMark } from './origin'
  * or run. A delivery whose sender cannot be told, or whose mark cannot be read or written, does not
  * start.
  */
-export async function startHeldTurn(
-  ...[data, target, text, source, metadata]: Parameters<typeof startConversationTurn>
-) {
+export async function startHeldTurn(...args: Parameters<typeof startConversationTurn>) {
+  return startConversationTurn(...(await held(args)))
+}
+
+/** The same for a delivery that is waited for to its end: a Task's report to the conversation above it. */
+export async function executeHeldTurn(...args: Parameters<typeof executeConversationTurn>) {
+  await executeConversationTurn(...(await held(args)))
+}
+
+async function held<T extends Parameters<typeof startConversationTurn>>(args: T): Promise<T> {
+  const [data, target, text, source, metadata] = args
   const from = metadata.sourceSessionId
 
   if (!from) throw new AppError(409, 'voice_turn_unmarked', 'This request could not start')
-  const { voice } = await passVoiceMark({
-    source: { sessionId: from },
-    target: { sessionId: data.targetSessionId },
-  })
+  const to = { sessionId: data.targetSessionId }
 
-  return startConversationTurn(data, target, text, source, { ...metadata, ...voice })
+  // Marked when it was recorded (a Task's report): held whatever its sender is by now.
+  if (voiceOriginOf(metadata)) {
+    await holdAsVoiceBorn(to.sessionId)
+
+    return args
+  }
+  const { voice } = await passVoiceMark({ source: { sessionId: from }, target: to })
+
+  return [data, target, text, source, { ...metadata, ...voice }] as T
 }
