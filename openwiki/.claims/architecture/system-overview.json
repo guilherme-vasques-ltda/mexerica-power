@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:efac16ff606596b8e0f4fa67624b3b56a6e2fe695c92359f46badc1e4afda330",
+  "pageVersion": "sha256:ff1101598c979782c4e7def9f92216571113dbe980ac269863d444871ca2c845",
   "claims": [
     {
       "id": "claim_9b0657f913614fda8ab215b8ac2634e7",
@@ -222,7 +222,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts",
-          "version": "repo-file-v1:sha256:dbaa7f448fa8d1fc55cc6dddcfb7eb109c2fbddd9f0153edcbbf0304e1b2de25"
+          "version": "repo-file-v1:sha256:56212093786b089bc88d080efe63e3f58005fe696e9d7a0760cae648ea28c84f"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-deliver.test.ts",
@@ -262,7 +262,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-policy.ts",
-          "version": "repo-file-v1:sha256:206286f29fba8ec1c5ec67b6b96b713deda147093e663b2916ee531441a8b3e8"
+          "version": "repo-file-v1:sha256:12cd03aa02881379354d18b078ae051921f96e0d4a2baab99846bda0b98e6441"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
@@ -289,6 +289,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
           "version": "repo-file-v1:sha256:2b246c6236212e3b08ad30eb06a57792ea1287d27e3fec8955f582820a063100"
+        }
+      ]
+    },
+    {
+      "id": "claim_15e1051491d54896b3000b6b39a21b2e",
+      "statement": "Automatic delivery checks the question and declines turns with attachments or external content. The automatic-only check does not apply to a person sending an assisted reply.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.ts",
+          "version": "repo-file-v1:sha256:693aefc5ff4eddce2f9748246ed505f8a2776db37076df87c66202b391e4cba1"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto-question.test.ts",
+          "version": "repo-file-v1:sha256:378c686035a3ee7e65fd13dc93d2ed63cf7fc933da53db516f8f1b576ca03a72"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/berga/autopilot-turn-tools.ts",
+          "version": "repo-file-v1:sha256:c4faa0a64f5b05c2598733ebbe9506a39cabd27b5e1cefb572036d0f9db4d385"
         }
       ]
     }

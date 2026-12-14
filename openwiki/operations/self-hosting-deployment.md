@@ -159,8 +159,10 @@ For image versions and signature verification, see [Releases](releases.md).
 [Berga scheduler](../architecture/system-overview.md#berga-stalled-tasks)
 to run, but automatic checks remain off until a person opts in for a team.
 Set the switch to false to prevent the backend from starting the timer.
-`MEXERICA_BERGA_AUTOPILOT_AUTO` also defaults to true. Set it to false to
-disable limited automatic replies globally while keeping scheduled proposals.
+The Mexerica deployment recipe sets `MEXERICA_BERGA_AUTOPILOT_AUTO` to
+false by default, so scheduled proposals can run without automatic replies.
+The backend alone defaults to true when this setting is absent. Check the
+effective configuration rather than assuming the two defaults match.
 Enabling both switches does not replace individual consent.
 
 For [development plugins](../backend/integrations-and-credentials.md#development-plugins),

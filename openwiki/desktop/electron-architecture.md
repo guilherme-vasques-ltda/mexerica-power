@@ -31,8 +31,12 @@ sources:
     resource: repo://apps/desktop/electron/preload.ts
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-e2c679277ca2dfd665874b17
+    resource: repo://apps/desktop/src/App.tsx
   - id: openwiki-source-14937bb3719ca781e165de09
     resource: repo://apps/desktop/src/lib/analytics.test.tsx
+  - id: openwiki-source-9357cb173aab298bc6da6c64
+    resource: repo://apps/desktop/src/mexerica/startup-chunk.test.ts
   - id: openwiki-source-1be69a3e0436f2e6efcdd7dc
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
@@ -111,6 +115,13 @@ main to renderer use `webContents.send` on named channels (for example
 subscribed through the preload.
 
 ## Startup
+
+The renderer loads `Workspace` as a separate chunk so the first screen does
+not need to parse the chat panels, Markdown renderer and integration dialogs.
+When `startupAuth()` confirms a signed-in session, `src/App.tsx` starts
+fetching the chunk before React requests it. The splash covers the wait.
+`src/mexerica/startup-chunk.test.ts` checks that no static import path from
+the entry point pulls the workspace back into the initial bundle.
 
 `electron/main.ts`:
 

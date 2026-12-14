@@ -444,6 +444,18 @@ else
   echo "ok   - receita: lista exigida que o backend nao le fica de fora"
 fi
 
+ligada="$work/receita-ligada"
+mkdir -p "$ligada/apps/backend/src" "$ligada/deploy/mexerica" "$ligada/deploy/compose"
+printf "const a = bool('MEXERICA_BERGA_AUTOPILOT_AUTO', true)\n" >"$ligada/apps/backend/src/c.ts"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-true}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
+printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=true\n' >"$ligada/deploy/mexerica/env.exemplo"
+: >"$ligada/deploy/compose/docker-compose.yml"
+expect 1 "receita: uma flag que a receita deve subir desligada e vem ligada falha" bash "$flags" "$ligada"
+expect_output "receita: diz qual vem ligada" "receita liga por padrao: MEXERICA_BERGA_AUTOPILOT_AUTO"
+printf 'services:\n  backend:\n    environment:\n      MEXERICA_BERGA_AUTOPILOT_AUTO: ${MEXERICA_BERGA_AUTOPILOT_AUTO:-false}\n' >"$ligada/deploy/mexerica/docker-compose.override.yml"
+printf 'MEXERICA_BERGA_AUTOPILOT_AUTO=false\n' >"$ligada/deploy/mexerica/env.exemplo"
+expect 0 "receita: desligada no override e no env.exemplo passa" bash "$flags" "$ligada"
+
 admin="$work/receita-admin"
 mkdir -p "$admin/apps/backend/src" "$admin/apps/backend/scripts" "$admin/deploy/mexerica" "$admin/deploy/compose"
 printf "const a = bool('MEXERICA_ADMIN_OK', false)\n" >"$admin/apps/backend/src/c.ts"
