@@ -5,6 +5,7 @@ import { Rejected, viewsProjects } from './adapter'
 import { invalid, missing, sharedBot, tooMany } from './contract'
 import { forgetConnection, remember, resumePoint } from './overview-cursors'
 import { markBots } from './private-bots'
+import { cachedRead } from './read-cache'
 import { allowed, checkGrants } from './service'
 
 import type { ProjectOverview, ThreadDetail } from './adapter'
@@ -95,18 +96,23 @@ export async function projectOverview(
   scope: Scope,
   id: string,
   bot?: Audience & { turnKey: string },
-): Promise<{ destination: string; overview: ProjectOverview }> {
+): Promise<{ destination: string; overview: ProjectOverview; readAt?: string; stale?: true }> {
   const { connection, adapter } = await readable(deps, scope, id, bot)
+  const read = async () => {
+    take(scope, id, 'list', bot?.turnKey)
+    if (bot) await markBots(scope, [bot.botId])
+    const { token } = await deps.store.credentials(scope, id)
 
-  take(scope, id, 'list', bot?.turnKey)
-  if (bot) await markBots(scope, [bot.botId])
-  const { token } = await deps.store.credentials(scope, id)
+    // Marked before the read: a turn that got data never runs unguarded.
+    if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
 
-  // Marked before the read: a turn that got data never runs unguarded.
-  if (bot) await deps.store.markRead(scope, bot.turnKey, [bot.botId, bot.sessionId])
-  const overview = await call(() => adapter.overview!(connection.target, token))
+    return { overview: await call(() => adapter.overview!(connection.target, token)) }
+  }
 
-  return { destination: connection.id, overview }
+  // The person's own page keeps its last read; a Bot always reads afresh, under its turn's guard.
+  if (bot) return { destination: connection.id, ...(await read()) }
+
+  return { destination: connection.id, ...(await cachedRead(scope, id, 'overview', read)) }
 }
 
 export async function projectThread(
