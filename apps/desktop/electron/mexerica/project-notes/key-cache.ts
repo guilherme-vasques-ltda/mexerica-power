@@ -91,13 +91,15 @@ export function keepKeyring(
     const carried = before?.current === ring.current ? (before.readers ?? []) : []
     const readers = [...new Set([...carried, ...(ring.readers ?? [])])]
     const keys = { ...before?.keys, ...ring.keys }
+    // Retired checks only accumulate, so a write-back still answers for every key ever seen.
+    const retired = { ...before?.retired, ...ring.retired }
 
-    // A retired key opens no note any more: the copy lets it go too.
-    for (const id of Object.keys(ring.retired ?? {})) if (id !== ring.current) delete keys[id]
+    // A retired key opens no note any more: the copy keeps its check and lets the key go.
+    for (const id of Object.keys(retired)) if (id !== ring.current) delete keys[id]
     const kept: Kept = {
       current: ring.current,
       keys,
-      ...(ring.retired ? { retired: ring.retired } : {}),
+      ...(Object.keys(retired).length ? { retired } : {}),
       ...(readers.length ? { readers } : {}),
       ...(mode !== 'replace' && Object.keys(archived).length ? { archived } : {}),
     }

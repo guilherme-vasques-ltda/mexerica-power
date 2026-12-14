@@ -836,3 +836,42 @@ test('a forged start over accepted without comparing still loses nothing on this
   assert.equal(kept[TEAM]?.current, forged.current)
   assert.ok(kept[TEAM]?.archived?.[original])
 })
+
+test('C2 twice: a key retired by the first rotation stays answered for after the second', async () => {
+  const phone = addDevice({ name: 'phone' })
+  const tablet = addDevice({ name: 'tablet' })
+
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'um' })
+  await trust(phone.device)
+  await trust(tablet.device)
+  backend.devices = backend.devices.filter((d) => d.id !== phone.device.id)
+  await notes.listPrivate(TEAM, PROJECT)
+  const first = backend.epoch
+
+  backend.devices = backend.devices.filter((d) => d.id !== tablet.device.id)
+  const listed = await notes.listPrivate(TEAM, PROJECT)
+
+  assert.notEqual(backend.epoch, first)
+  assert.equal(listed.key, 'ready')
+  assert.deepEqual(
+    listed.items.map((n) => n.text),
+    ['um'],
+  )
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+  await notes.addPrivate(TEAM, PROJECT, { kind: 'note', text: 'dois' })
+  // And with the keyring overwritten, the kept copy still answers for the first retired key.
+  const name = keyringName(TEAM)
+  const itemKey = randomBytes(32)
+
+  backend.items.set(name, {
+    ciphertext: seal(itemKey, name, Buffer.from('typed over by mistake')),
+    keys: [
+      {
+        deviceId: self.device.id,
+        wrapped: wrap(itemKey, name, Buffer.from(self.device.publicKey, 'base64')),
+      },
+    ],
+    updatedAt: 'overwritten',
+  })
+  assert.equal((await notes.listPrivate(TEAM, PROJECT)).key, 'ready')
+})
