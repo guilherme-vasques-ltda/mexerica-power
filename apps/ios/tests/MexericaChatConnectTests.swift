@@ -289,6 +289,14 @@ enum MexericaChatConnectTests {
             Connect.McpDraft(name: " Homelab ", url: url, headers: headers.map { Connect.McpHeader(name: $0.0, value: $0.1) })
         }
         check(draft().input?.name == "Homelab", "the name is trimmed")
+        for name in ["Example Tools", "_start", "-start", "my.mcp", "á", "a\nb", "nuphos-tools",
+                     "NUPHOS-CREDENTIALS_main", String(repeating: "a", count: 65)] {
+            check(Connect.McpDraft(name: name, url: draft().url).input == nil, "invalid or reserved server name")
+        }
+        for name in ["example-tools", "3_my-tools", String(repeating: "a", count: 64)] {
+            check(Connect.McpDraft(name: name, url: draft().url).input?.headers.isEmpty == true,
+                  "valid server name without headers")
+        }
         for url in ["http://mcp.example.com/mcp", "https://", "mcp.example.com", "https://u:p@mcp.example.com/mcp",
                     "https://mcp.example.com/mcp?token=x", "https://mcp.example.com/mcp#x", "ftp://mcp.example.com"] {
             check(draft(url).input == nil, "refuses \(url)")
@@ -300,6 +308,7 @@ enum MexericaChatConnectTests {
         check(draft(headers: [("X-Key", "a\r\nb")]).input == nil, "a value with a newline is refused")
         check(draft(headers: [("X Key", "v")]).input == nil, "a bad header name is refused")
         check(draft(headers: [("X-Key", "")]).input == nil, "a header without a value is refused")
+        check(draft(headers: [("X-Key", String(repeating: "🟠", count: 2049))]).input == nil, "header limit uses UTF-16")
         check(draft(headers: [("X-Key", "a"), ("x-key", "b")]).input == nil, "a duplicate header is refused")
         check(draft(headers: [("", ""), ("X-Key", "a")]).input?.headers.map(\.name) == ["X-Key"], "an empty row is left out")
 

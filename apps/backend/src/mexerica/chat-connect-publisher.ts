@@ -9,7 +9,9 @@ import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
+import { chatConnectOf } from './chat-connect'
 import { releaseSettingsCard } from './chat-settings/release'
+import { say } from './chat-settings/words'
 
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type * as ConversationTurn from '@/lib/agent/conversation-turn'
@@ -29,6 +31,34 @@ export type VerifiedChatConnect = (
 type Publish = ChatAnswerDeps['publish']
 
 export { releaseSettingsCard }
+
+export function channelAnswer(
+  request: InputRequest,
+  answer: DecisionAnswer,
+  locale?: string,
+): DecisionAnswer {
+  const card = chatConnectOf(request).mexericaConnect
+
+  if (!card || card.service) return answer
+
+  return {
+    text: say(
+      {
+        en: 'Selection saved. Access to the MCP server has not been verified yet.',
+        pt: 'Escolha registrada. O acesso ao servidor MCP ainda não foi verificado.',
+        es: 'Selección guardada. Aún no se ha verificado el acceso al servidor MCP.',
+        fr: 'Choix enregistré. L’accès au serveur MCP n’a pas encore été vérifié.',
+        id: 'Pilihan disimpan. Akses ke server MCP belum diverifikasi.',
+        ja: '選択を保存しました。MCP サーバーへのアクセスはまだ確認されていません。',
+        ko: '선택을 저장했습니다. MCP 서버 접근은 아직 확인되지 않았습니다.',
+        th: 'บันทึกตัวเลือกแล้ว ยังไม่ได้ตรวจสอบการเข้าถึงเซิร์ฟเวอร์ MCP',
+        zhCN: '已保存选择，尚未验证 MCP 服务器访问权限。',
+        zhTW: '已儲存選擇，尚未驗證 MCP 伺服器存取權限。',
+      },
+      locale,
+    ),
+  }
+}
 
 let publisher: Publish | null = null
 
@@ -113,7 +143,7 @@ export async function deliver(
   const { conversation, requestId, teamId } = args
   const { sessionId } = conversation
   const taken = await agentConversations().findOneAndUpdate(
-    { sessionId, 'waitingAnswers.requestId': requestId },
+    { sessionId, teamId, userId: conversation.userId, 'waitingAnswers.requestId': requestId },
     { $pull: { waitingAnswers: { requestId } } },
     { projection: { waitingAnswers: { $elemMatch: { requestId } } } },
   )

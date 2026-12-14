@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { getConversation } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { answerDecision } from '@/lib/agent/decision-answer'
+import { resolveEntityRefs } from '@/lib/agent/entity-refs'
 import { AppError } from '@/lib/errors'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
@@ -129,6 +130,9 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       )
 
       expect(answered).toEqual({ connection, bots: [sessionId], forThisBot: true })
+      expect(
+        await resolveEntityRefs([{ kind: 'decision', id: 'card' }], { userId, teamId }),
+      ).toMatchObject([{ accessible: true, status: 'answered', title: 'Connect your MCP server?' }])
       expect(published).toHaveLength(1)
       expect(published[0]).toContain('homelab')
       // The Bot the person enabled now loads it: the runtime reads the selection, not the policy.
