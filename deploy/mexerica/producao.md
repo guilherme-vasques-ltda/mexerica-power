@@ -262,6 +262,16 @@ O computador na nuvem (Box), e qualquer `mexerica agent` sem o runtime do Deskto
 
 ## Caminho de volta
 
+**Pedidos delegados do Berga.**
+
+A pausa de próximas etapas é interna e não está disponível nos clientes. Não anuncie a
+capacidade antes de atualizar e conferir **todas** as réplicas e executores. Uma versão
+antiga ignora a pausa. Antes de voltar a uma versão sem suporte, bloqueie novas pausas
+e confira em `mexerica_berga_requests` se há documentos com `status: 'running'` e
+`pausedAt` presente. Se houver, não prossiga: aguarde o titular retomar ou cancelar
+explicitamente no produto e confira outra vez. Não limpe a marca diretamente no banco.
+Sem capacidade dos dois lados, não ofereça a ação nem use cancelamento como substituto.
+
 Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
 
 Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power/deploy/compose && . ~/troca/receita` (passo 2 de [No dia](#no-dia)).
