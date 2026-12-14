@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
-import { mapEdits } from '../mapEdits'
+import { mapPatch, mapWriteMode, readMapUpdate } from '../mapProtocol'
 
 import type { Snapshot } from './helpers'
 import type { Diagram } from '../schema'
@@ -45,9 +45,12 @@ export function useDiagramSync({
   // Serialize writes. An edit made in flight is diffed against the last acknowledged snapshot.
   useEffect(() => {
     if (saving.current || diagram === baseline.current) return
-    const ops = mapEdits(baseline.current, diagram)
+    const base = baseline.current
 
-    if (!ops.length) {
+    if (mapWriteMode(base) === 'read-only') return
+    const patch = mapPatch(base, diagram)
+
+    if (!patch) {
       // Undo before the debounce can restore the same contents with a new object.
       setDiagram(baseline.current)
       setSaveState('idle')
@@ -58,9 +61,13 @@ export function useDiagramSync({
     const timer = setTimeout(() => {
       saving.current = true
       api
-        .archSaveDiagram(teamId, diagram.id, { updatedAt: baseline.current.updatedAt, ops })
+        .archSaveDiagram(teamId, diagram.id, patch)
         .then((saved) => {
-          baseline.current = { ...diagram, updatedAt: saved.updatedAt }
+          baseline.current = {
+            ...diagram,
+            updatedAt: saved.updatedAt,
+            capabilities: saved.capabilities,
+          }
           setDiagram((local) => (local === diagram ? saved : local))
           if (diagramRef.current === diagram) baseline.current = saved
           setSaveState('saved')
@@ -94,12 +101,9 @@ export function useDiagramSync({
       if (reading || !clean()) return
       reading = true
       try {
-        const stamp = await api.archStamp(teamId, base.id)
+        const remote = await readMapUpdate(base, api)
 
-        if (!clean() || stamp.updatedAt === base.updatedAt) return
-        const remote = await api.archGetDiagram(teamId, base.id)
-
-        if (!clean()) return
+        if (!remote || !clean()) return
         baseline.current = remote
         setPast([])
         setFuture([])

@@ -69,7 +69,10 @@ export type Diagram = {
   views: DiagramView[]
   createdAt: string
   updatedAt: string
+  capabilities?: MapCapabilities
 }
+
+export type MapCapabilities = { mapOps?: boolean; conditionalPut?: boolean }
 
 /** Lightweight shape for the diagram list view. */
 export type DiagramSummary = {
@@ -81,10 +84,12 @@ export type DiagramSummary = {
 }
 
 export type MapContents = Pick<Diagram, 'nodes' | 'views'>
+export type MapList = { diagrams: DiagramSummary[]; capabilities?: MapCapabilities }
 export type MapEdit =
   | { type: 'rename'; name: string }
   | { type: 'deleteNodes'; ids: string[] }
   | { type: 'upsertNodes'; nodes: DiagramNode[] }
   | { type: 'deleteView'; viewId: string }
   | { type: 'upsertView'; view: DiagramView }
-export type MapPatch = { updatedAt: string; ops: MapEdit[] }
+export type MapPatch =
+  { updatedAt: string; ops: MapEdit[] } | ({ updatedAt: string; name: string } & MapContents)

@@ -23,6 +23,7 @@ import type { Dispatch, SetStateAction } from 'react'
 type ToolbarProps = {
   diagram: Diagram
   editing: boolean
+  readOnly: boolean
   threeD: boolean
   mode: 'browse' | 'edit'
   saveState: 'idle' | 'saving' | 'saved' | 'error'
@@ -42,6 +43,7 @@ type ToolbarProps = {
 export function Toolbar({
   diagram,
   editing,
+  readOnly,
   threeD,
   mode,
   saveState,
@@ -78,9 +80,11 @@ export function Toolbar({
           <Button size="sm" onClick={retry}>
             {t('Try again')}
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => onCopy?.(diagram)}>
-            {t('Save a copy')}
-          </Button>
+          {onCopy && (
+            <Button size="sm" variant="secondary" onClick={() => onCopy(diagram)}>
+              {t('Save a copy')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -96,6 +100,7 @@ export function Toolbar({
       >
         <input
           value={diagram.name}
+          readOnly={readOnly}
           onChange={(e) => onNameChange(e.target.value)}
           className="rounded focus:ring-1 focus:ring-line-focus"
           style={{
@@ -140,7 +145,7 @@ export function Toolbar({
           </>
         )}
         {/* Browse / Edit — editing only exists in 2D. */}
-        {!threeD && (
+        {!threeD && !readOnly && (
           <div style={segGroup}>
             {(['browse', 'edit'] as const).map((m) => (
               <button key={m} onClick={() => onSetMode(m)} style={segBtn(mode === m)}>
@@ -148,6 +153,9 @@ export function Toolbar({
               </button>
             ))}
           </div>
+        )}
+        {readOnly && (
+          <span role="status">{t('Update the server to edit maps. Maps are read-only.')}</span>
         )}
         <div style={segGroup}>
           {(['2D', '3D'] as const).map((m) => (

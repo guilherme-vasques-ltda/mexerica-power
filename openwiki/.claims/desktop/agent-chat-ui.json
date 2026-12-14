@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fbeaacb24f2cbec55e8c7d372e22e0b36cc3fd91e2342d675e91c7d9d515bd64",
+  "pageVersion": "sha256:f0097e9f298f2f4744b5cd06d0d9e7146c9eb1ca54ea607ad502aa69430de1d6",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -251,6 +251,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/turnGuards.test.ts",
           "version": "repo-file-v1:sha256:e1b7d7e54e2d0a9959dd932aa181c116716101d348c2395096c93bccbf1d4455"
+        }
+      ]
+    },
+    {
+      "id": "claim_19ccb0124b8ac9ee01de30a59f718abd",
+      "statement": "Desktop negotiates map writes, preferring operations and requiring explicit support for conditional snapshots. Unsupported servers remain read-only.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/architecture/mapProtocol.ts",
+          "version": "repo-file-v1:sha256:0191ebfbe9b296d225e149062203dc9b66bbd47ce7c58f5b925d8121686b816a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/architecture/mapProtocol.test.ts",
+          "version": "repo-file-v1:sha256:b1c8c3a89ce5d5ee808f404a54e6a772883a541f1395e60d859b4ca9b85a6292"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/architecture-diagrams.test.ts",
+          "version": "repo-file-v1:sha256:0cb15392184df11ed5199dbb3a78f139c9dfeb839fd6fefadf9b7a1fd02e600b"
         }
       ]
     }

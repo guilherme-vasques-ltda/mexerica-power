@@ -58,8 +58,7 @@ function prune() {
 }
 
 /**
- * `by: 'key'` is the member's own key on the hosted page; `space: 'team'` an announced team one,
- * which names the stopped connection it reconnects only on a server that reconnects in place.
+ * A team reconnect names the stopped connection only on a server that reconnects in place.
  */
 export async function beginCatalogConnection(
   teamId: string,
@@ -67,9 +66,13 @@ export async function beginCatalogConnection(
   reconnect?: string,
   by?: 'key',
   space?: 'team',
+  requireReplacement?: true,
 ) {
   const account = await signedIn()
   const team = space ? await readCatalogCapabilities(account) : undefined
+
+  if (requireReplacement && space && reconnect && !team?.teamReconnect)
+    throw new Error('This server cannot reconnect a team connection in place.')
   const again = space && !team?.teamReconnect ? undefined : reconnect
   const route = space
     ? catalogStartRoute(toolkit) === 'start' && team?.teamConnections && 'team/start'

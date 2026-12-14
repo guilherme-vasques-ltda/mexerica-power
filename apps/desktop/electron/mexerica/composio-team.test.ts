@@ -131,6 +131,34 @@ test('a Reconnect names the stopped connection only on a server that reconnects 
   capabilitiesReply = undefined
 })
 
+test('the inline team reconnect never creates another connection on an older server', async () => {
+  server = 'new'
+  capabilitiesReply = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioTeamConnections: 1,
+  }
+  const { connectCatalogInWindow } = await import('./catalog-in-window.ts')
+  const before = calls.filter((call) => call.method === 'POST').length
+
+  try {
+    await assert.rejects(
+      connectCatalogInWindow(
+        'team1',
+        'gmail',
+        async () => assert.fail('unexpected window'),
+        async () => {},
+        'c9',
+        'team',
+      ),
+      /cannot reconnect a team connection in place/,
+    )
+    assert.equal(calls.filter((call) => call.method === 'POST').length, before)
+  } finally {
+    capabilitiesReply = undefined
+  }
+})
+
 test('the member list is saved against the revision read; a changed one is refused', async () => {
   server = 'new'
   await team.setTeamConnectionMembers('team1', 'c1', ['u1'], 2)

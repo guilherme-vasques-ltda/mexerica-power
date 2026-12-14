@@ -28,7 +28,7 @@ import type {
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from './plan-types.ts'
-import type { MapPatch, MapContents, Diagram, DiagramSummary } from '../architecture/schema'
+import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
 import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
@@ -164,7 +164,7 @@ export type WindowAppApi = MexericaWindowApi &
     changelogGetState(): Promise<ChangelogState>
     onChangelogStatus(cb: (state: ChangelogState) => void): () => void
     atlasListTeams(): Promise<AtlasTeam[]>
-    archListDiagrams(teamId: string): Promise<DiagramSummary[]>
+    archListDiagrams(teamId: string): Promise<MapList>
     archGetDiagram(teamId: string, diagramId: string): Promise<Diagram>
     archStamp(teamId: string, id: string): Promise<{ updatedAt: string }>
     archCreateDiagram(teamId: string, name: string, contents?: MapContents): Promise<Diagram>

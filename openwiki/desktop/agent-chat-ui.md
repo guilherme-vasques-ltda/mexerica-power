@@ -11,6 +11,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
+  - id: openwiki-source-838650e62104cee8d5d4401d
+    resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
@@ -25,6 +27,10 @@ sources:
     resource: repo://apps/desktop/src/activeCanvas.test.ts
   - id: openwiki-source-24e3fa90942cb1ec3cd8ae68
     resource: repo://apps/desktop/src/app/workspace/linkNavigation.test.ts
+  - id: openwiki-source-07dbd6791b121d85f4520908
+    resource: repo://apps/desktop/src/architecture/mapProtocol.test.ts
+  - id: openwiki-source-ea755fc47240f79905146660
+    resource: repo://apps/desktop/src/architecture/mapProtocol.ts
   - id: openwiki-source-7a3f92f5c32d058e04b54d5d
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
@@ -188,6 +194,12 @@ the team try a journey with fictional data. A mention and its corresponding
 link open the same team document. Select a step or screen before sending a
 request: Desktop captures the selection from the active tab before upload,
 so switching tabs does not change a [queued request](../backend/conversations-and-turns.md#visual-context).
+
+Desktop prefers `mapOps` and uses a full snapshot only when the server
+explicitly advertises `conditionalPut`. Both require the loaded `updatedAt`
+revision. Without either capability the map is read-only. If a server rolls
+back and its revision endpoint disappears, Desktop falls back to reading the
+map, never to an unconditional write.
 
 Screen simulations handle clicks locally. They do not open browser tabs,
 submit real orders or activate services. These restrictions apply to
