@@ -310,6 +310,8 @@ describe('a message sent by voice', () => {
       const sent = await conversationBridge({ userId: USER, sessionId: 's1' }).send('hello')
 
       expect(sent?.id).toBe(queued[0]?.id)
+      expect(sent?.queued).toBe(true)
+      expect(sent?.done).toBeInstanceOf(Promise)
       expect(queued).toHaveLength(1)
       expect((TRANSCRIPT_SOURCES as readonly string[]).includes(queued[0]?.source ?? '')).toBe(true)
     } finally {

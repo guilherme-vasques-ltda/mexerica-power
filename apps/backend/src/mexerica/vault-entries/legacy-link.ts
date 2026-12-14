@@ -3,6 +3,7 @@
 // vault leaves both.
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { forgetDeviceGrant } from '@/mexerica/mcp-assist/grants'
 
 type EntryKeys = { userId: string; keys: { deviceId: string }[]; rekey?: boolean }
 
@@ -23,8 +24,11 @@ export async function refuseLastReader(userId: string, others: string[]): Promis
  * Drops a leaving device's wraps. The entries it held are marked `rekey`: it had their keys, so
  * the next device that opens one seals it again under a new key (as the notes keyring rotates).
  */
-export const dropEntryKeys = (userId: string, deviceId: string) =>
-  entries().updateMany(
+export const dropEntryKeys = async (userId: string, deviceId: string) => {
+  await forgetDeviceGrant({ userId, deviceId })
+
+  return entries().updateMany(
     { userId, 'keys.deviceId': deviceId },
     { $pull: { keys: { deviceId } }, $set: { rekey: true } },
   )
+}

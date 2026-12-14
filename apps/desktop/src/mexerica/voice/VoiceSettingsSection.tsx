@@ -57,6 +57,11 @@ function VoiceIntro({ voice }: { voice: VoiceCapabilities }) {
           </p>
           <p>
             {t(
+              "In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.",
+            )}
+          </p>
+          <p>
+            {t(
               'Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.',
             )}
           </p>

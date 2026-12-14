@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9aa197e52d0aa5752b430567a15f084f2fb083f19b36b623418186482fff26b8",
+  "pageVersion": "sha256:b243f98a22d3ab67b6a8a7ed14b8f7426c837ededbeb365b6455b91df3c6a88e",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -140,11 +140,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:9e7876da49f4e2ca8d1c645e1554433b0d9e323bb39576b14ddfdfa4e43be3fe"
+          "version": "repo-file-v1:sha256:c255e0bfb1bf1adf13c1bbb38bf23161bc24afd283a02dd57404528b2bd11616"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:2d4397ccab32fa4fc7107ac78a670a342ca5c03abe5894c037bbd3f79d197ea2"
+          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
@@ -184,11 +184,11 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.ts",
-          "version": "repo-file-v1:sha256:9e7876da49f4e2ca8d1c645e1554433b0d9e323bb39576b14ddfdfa4e43be3fe"
+          "version": "repo-file-v1:sha256:c255e0bfb1bf1adf13c1bbb38bf23161bc24afd283a02dd57404528b2bd11616"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:2d4397ccab32fa4fc7107ac78a670a342ca5c03abe5894c037bbd3f79d197ea2"
+          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
         }
       ]
     },
@@ -281,6 +281,28 @@
         {
           "resource": "repo://apps/backend/src/lib/file-transfer/release.test.ts",
           "version": "repo-file-v1:sha256:262c3924fd255dabd5a536dee4c50ea1838f5de78565735e01467196dd5ab839"
+        }
+      ]
+    },
+    {
+      "id": "claim_9441f50b92109c91096024e862873987",
+      "statement": "Desktop accepts only locally confirmed recipients for new keys and rotation; device removal drops trust and a changed key requires confirmation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
+          "version": "repo-file-v1:sha256:7fc18f68c81677ac614582dc18bd777e2f1dd4a755f9667b6b902165ed8e19e6"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
+          "version": "repo-file-v1:sha256:97954b0485c029869c241835f160c8145513dd0f316b0382ccb9f44fa3f6b3f3"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
+          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
+          "version": "repo-file-v1:sha256:cc602f5134055bec64465282d80d747698c76cc2ffd70e291999f929a3b4ba17"
         }
       ]
     }

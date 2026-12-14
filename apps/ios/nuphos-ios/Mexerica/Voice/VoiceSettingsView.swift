@@ -58,7 +58,10 @@ struct VoiceSettingsView: View {
                 Text("Calls end after \(max(1, voice.maxCallSeconds / 60)) min, or after \(voice.silenceSeconds) s of silence.")
                     .foregroundStyle(.secondary)
             } footer: {
-                Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
+                    Text("In a call, the Bot's spoken answers go to the voice provider of your key. They may quote the conversation, files and tool results.")
+                }
             }
             .listRowBackground(Theme.surface)
 

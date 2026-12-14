@@ -131,6 +131,10 @@ Ambiguous matches are not guessed. If the server is not selected, use the
 connection card. A provider authorization challenge requires sign-in, not
 another selection. The check revalidates access before each request.
 
+Selecting a server through the card also works with **All credentials**.
+The conversation keeps its explicit list through session assembly and proxy
+access; other available servers are not added automatically.
+
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
 `routes/team-mcp-servers.ts`, collection `team_mcp_servers`):
 

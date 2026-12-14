@@ -23,6 +23,7 @@ use sha2::{Digest, Sha256};
 
 use crate::cli::Ctx;
 use crate::config;
+use crate::mexerica::vault_trust;
 use crate::render::clean;
 use crate::secret;
 
@@ -245,13 +246,14 @@ pub async fn devices(ctx: &Ctx) -> Result<()> {
         ctx.print_json(&Value::Array(devices));
         return Ok(());
     }
-    let mine = load_device(&ctx.me_id)?.map(|d| d.id);
+    let local = load_device(&ctx.me_id)?;
+    let mine = local.as_ref().map(|d| d.id.clone());
     if devices.is_empty() {
         println!("No devices: run `mexerica vault enroll`.");
     }
     for d in &devices {
         let id = d["id"].as_str().unwrap_or_default();
-        let print = fingerprint(&B64.decode(d["publicKey"].as_str().unwrap_or_default())?);
+        let print = vault_trust::shown_print(d, local.as_ref())?;
         crate::cli::row(
             mine.as_deref() == Some(id),
             &[id, d["state"].as_str().unwrap_or_default(), &print, d["name"].as_str().unwrap_or_default()],
@@ -291,6 +293,7 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
         }
     }
     let approved = ctx.api.vault_approve_device(wanted).await?;
+    vault_trust::trust(&ctx.me_id, &print)?;
     if ctx.json {
         ctx.print_json(&approved);
     } else {
@@ -302,6 +305,7 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
 /// `nuphos vault remove-device DEVICE`. Items are not re-keyed: a removed
 /// device that kept a copy of a key can still open that copy.
 pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
+    vault_trust::untrust(&ctx.me_id, wanted, &ctx.api.vault_devices().await?)?;
     ctx.api.vault_remove_device(wanted).await?;
     if load_device(&ctx.me_id)?.is_some_and(|d| d.id == wanted) {
         forget_device(&ctx.me_id)?;
@@ -345,9 +349,17 @@ pub async fn set(ctx: &Ctx, name: &str) -> Result<()> {
     let devices = ctx.api.vault_devices().await?;
     let listed = ctx.api.vault_items().await?;
     let existing = listed.iter().find(|i| i["name"].as_str() == Some(name));
+    let trusted = vault_trust::trusted(&ctx.me_id)?;
+    let (to, left) = vault_trust::split(recipients(&devices, existing, &device.id), &device, &trusted)?;
     let mut keys = Vec::new();
-    for d in recipients(&devices, existing, &device.id) {
+    for d in to {
         keys.push(json!({ "deviceId": d["id"], "wrapped": wrap(&item_key, name, &public_key_of(d)?)? }));
+    }
+    for d in left {
+        eprintln!(
+            "Not saved for {0}: check its fingerprint with `mexerica vault confirm {0}`, then save again.",
+            clean(d["id"].as_str().unwrap_or_default())
+        );
     }
     let ciphertext = seal(&item_key, name, &value)?;
     let seen = existing.and_then(|i| i["updatedAt"].as_str());

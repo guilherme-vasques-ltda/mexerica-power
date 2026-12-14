@@ -17,8 +17,12 @@ sources:
     resource: repo://apps/cli/src/main.rs
   - id: openwiki-source-26b252ba7274a55180612aea
     resource: repo://apps/cli/src/mexerica/engine.rs
+  - id: openwiki-source-430b64bffadde9227a0d74f2
+    resource: repo://apps/cli/src/mexerica/vault_trust.rs
   - id: openwiki-source-6476a1c8ab3ab6ed22020223
     resource: repo://apps/cli/src/mexerica/vps_tests.rs
+  - id: openwiki-source-478436e2b70499e237c5aac9
+    resource: repo://apps/cli/src/vault.rs
   - id: openwiki-source-c1f096ce20d76084096af459
     resource: repo://docs/mexerica/engine-vps.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -118,6 +122,11 @@ connection cards are not copied. Follow the [Linux guide](../../docs/mexerica/en
 for enrollment, rotation and recovery.
 
 ## Vault
+
+Use `mexerica vault confirm <device>` after comparing the fingerprint of
+an enrolled device. The CLI derives this computer's code from its own key.
+Confirmation is local, not a blanket approval on every device. See
+[device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 `mexerica vault` manages the end-to-end encrypted vault: `enroll` this device,
 `devices`, `approve`, `remove-device`, `set` (value from stdin), `get`, `list`,
