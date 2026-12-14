@@ -6,8 +6,8 @@
       "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:a14d0d20eac38c4c00972fbecfdf6b4902bdee51f8b658dcca4812f58829a49e",
-      "gitHead": "0bbfda9c433c1d563d74cca063910d5b31d8a072"
+      "pageVersion": "sha256:efac16ff606596b8e0f4fa67624b3b56a6e2fe695c92359f46badc1e4afda330",
+      "gitHead": "b6256c06ea790740139d93035e183ea5cca17dfc"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:2c505b805e1355603949f998a6e8f29303c8a8231caa653279b0bdf95332f6c6",
@@ -51,7 +51,7 @@
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",
-      "gitHead": "0bbfda9c433c1d563d74cca063910d5b31d8a072"
+      "gitHead": "b6256c06ea790740139d93035e183ea5cca17dfc"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
       "pageVersion": "sha256:51f2ff53554ddbd5155d52291221f98c7224c2596fb5b410e4f8deed4a43e8b6",
@@ -98,8 +98,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
-      "pageVersion": "sha256:689af40227cfc02b6a3aaa7291b1a9d47e2ec5ff44314a2c117f1838011a650d",
-      "gitHead": "545c17f0a435ffe28ee7e8d23c31769dd65cbefd"
+      "pageVersion": "sha256:f5eeb3ae71c75f75d02cfed88930c6ff993412c315c5939caf87d82ff8ea946d",
+      "gitHead": "b6256c06ea790740139d93035e183ea5cca17dfc"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:d0e3d083088a70e1b863fa6fa03f54543d9fa47a265314b2956ed530c8c75ca9",
