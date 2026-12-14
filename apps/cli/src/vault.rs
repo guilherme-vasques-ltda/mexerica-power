@@ -246,13 +246,14 @@ pub async fn devices(ctx: &Ctx) -> Result<()> {
         ctx.print_json(&Value::Array(devices));
         return Ok(());
     }
-    let mine = load_device(&ctx.me_id)?.map(|d| d.id);
+    let local = load_device(&ctx.me_id)?;
+    let mine = local.as_ref().map(|d| d.id.clone());
     if devices.is_empty() {
         println!("No devices: run `mexerica vault enroll`.");
     }
     for d in &devices {
         let id = d["id"].as_str().unwrap_or_default();
-        let print = fingerprint(&B64.decode(d["publicKey"].as_str().unwrap_or_default())?);
+        let print = vault_trust::shown_print(d, local.as_ref())?;
         crate::cli::row(
             mine.as_deref() == Some(id),
             &[id, d["state"].as_str().unwrap_or_default(), &print, d["name"].as_str().unwrap_or_default()],
@@ -304,6 +305,7 @@ pub async fn approve(ctx: &Ctx, wanted: &str, yes: bool) -> Result<()> {
 /// `nuphos vault remove-device DEVICE`. Items are not re-keyed: a removed
 /// device that kept a copy of a key can still open that copy.
 pub async fn remove_device(ctx: &Ctx, wanted: &str) -> Result<()> {
+    vault_trust::untrust(&ctx.me_id, wanted, &ctx.api.vault_devices().await?)?;
     ctx.api.vault_remove_device(wanted).await?;
     if load_device(&ctx.me_id)?.is_some_and(|d| d.id == wanted) {
         forget_device(&ctx.me_id)?;

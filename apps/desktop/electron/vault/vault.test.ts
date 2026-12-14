@@ -336,3 +336,19 @@ test('a list that gives this device a key it does not hold is refused', async ()
   await assert.rejects(vault.setItem('token', 'secret', [mine], null), /key it does not hold/)
   assert.equal(backend.items.size, 0)
 })
+
+test('removing a device here drops its trust: listed again, it waits for a new comparison', async () => {
+  const mine = (await vault.enroll()).thisDeviceId as string
+  const phone = otherDevice('enrolled')
+  const laptop = otherDevice('enrolled')
+
+  await confirmHere(phone.device)
+  await confirmHere(laptop.device)
+  await vault.removeDevice(phone.device.id)
+  // The server lists the removed phone again, same key, as enrolled.
+  backend.devices.push(phone.device)
+  await vault.setItem('token', 'secret', [mine, phone.device.id, laptop.device.id], null)
+  assert.deepEqual(holders('token'), [mine, laptop.device.id])
+  // The laptop, offline or not, is still listed and still trusted: only a removal drops trust.
+  assert.deepEqual(await confirmedDeviceIds(), [mine, laptop.device.id])
+})

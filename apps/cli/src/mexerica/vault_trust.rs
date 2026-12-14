@@ -34,6 +34,31 @@ pub(crate) fn trust(user: &str, print: &str) -> Result<()> {
     if !prints.iter().any(|p| p == print) {
         prints.push(print.to_string());
     }
+    save(user, prints)
+}
+
+/// The fingerprint `vault devices` shows: this device's from the key it holds, never from the list
+/// the server returns, so a swapped key cannot show a matching code on both screens.
+pub(crate) fn shown_print(device: &Value, own: Option<&Device>) -> Result<String> {
+    match own {
+        Some(own) if device["id"].as_str() == Some(own.id.as_str()) => {
+            Ok(fingerprint(&X25519HkdfSha256::sk_to_pk(&own.key).to_bytes()))
+        }
+        _ => Ok(fingerprint(&public_key_of(device)?.to_bytes())),
+    }
+}
+
+/// Removing a device here takes back the trust in its key: listed again later, it is not trusted
+/// until compared again. A device that is offline stays listed and keeps its trust.
+pub(crate) fn untrust(user: &str, wanted: &str, devices: &[Value]) -> Result<()> {
+    let Some(device) = devices.iter().find(|d| d["id"].as_str() == Some(wanted)) else { return Ok(()) };
+    let Ok(public) = public_key_of(device) else { return Ok(()) };
+    let print = fingerprint(&public.to_bytes());
+    let prints: Vec<String> = trusted(user)?.into_iter().filter(|p| *p != print).collect();
+    save(user, prints)
+}
+
+fn save(user: &str, mut prints: Vec<String>) -> Result<()> {
     prints.sort();
     config::write_private(&trust_file(user)?, json!({ "trusted": prints }).to_string().as_bytes())
 }
@@ -138,6 +163,36 @@ mod tests {
         let (_, key) = listed("laptop");
         let own = Device { id: "laptop".into(), key };
         assert!(split(vec![&laptop], &own, &HashSet::new()).is_err());
+    }
+
+    #[test]
+    fn this_device_shows_the_code_of_the_key_it_holds_not_the_listed_one() {
+        let (listed_me, _) = listed("laptop");
+        let (_, key) = listed("laptop");
+        let own = Device { id: "laptop".into(), key };
+        let local = fingerprint(&X25519HkdfSha256::sk_to_pk(&own.key).to_bytes());
+        assert_eq!(shown_print(&listed_me, Some(&own)).unwrap(), local);
+        assert_ne!(shown_print(&listed_me, None).unwrap(), local);
+        let (phone, _) = listed("phone");
+        assert_eq!(shown_print(&phone, Some(&own)).unwrap(), fingerprint(&public_key_of(&phone).unwrap().to_bytes()));
+    }
+
+    #[test]
+    fn removing_a_device_drops_its_trust_and_keeps_the_others() {
+        let user = format!("trust-test-{}", std::process::id());
+        let (phone, _) = listed("phone");
+        let (laptop, key) = listed("laptop");
+        let (offline, _) = listed("tablet");
+        let own = Device { id: "laptop".into(), key };
+        let print = |d: &Value| fingerprint(&public_key_of(d).unwrap().to_bytes());
+        trust(&user, &print(&phone)).unwrap();
+        trust(&user, &print(&offline)).unwrap();
+        untrust(&user, "phone", &[laptop.clone(), phone.clone(), offline.clone()]).unwrap();
+        // Listed again, same key: not trusted until compared again. The tablet was never removed.
+        let (to, left) = split(vec![&laptop, &phone, &offline], &own, &trusted(&user).unwrap()).unwrap();
+        let ids = |v: &Vec<&Value>| v.iter().map(|d| d["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!((ids(&to), ids(&left)), (vec!["laptop".to_string(), "tablet".into()], vec!["phone".to_string()]));
+        let _ = std::fs::remove_file(trust_file(&user).unwrap());
     }
 
     fn trusted_with(device: &Value) -> HashSet<String> {

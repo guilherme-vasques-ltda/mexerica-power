@@ -117,25 +117,27 @@ export async function confirmedFor<D extends Listed>(listed: D[], own: Own, ref:
 }
 
 /**
- * The wraps for each of \`deviceIds\` that is enrolled: the one \`kept\` has, or a \`fresh\` one for a
- * device confirmed here. \`own\` is this device as stored, its private key in base64.
+ * The wraps for each of `deviceIds` that is enrolled: the one `kept` has, or a `fresh` one for a
+ * device confirmed here. `own` reads this device as stored, its private key in base64.
  */
 export async function keysFor<D extends Listed & { state: string }>(
   listed: D[],
   at: {
     deviceIds: string[]
     kept: Key[]
-    own: { deviceId: string; privateKey: string } | null
+    own: () => Promise<{ deviceId: string; privateKey: string } | null>
     fresh: (device: D) => string
     ref: string
   },
 ): Promise<Key[]> {
-  if (!at.own)
+  const stored = await at.own()
+
+  if (!stored)
     throw buildAtlasError(
       'Approve this device from a device already in your vault first.',
       'vault_desktop',
     )
-  const own = { deviceId: at.own.deviceId, privateKey: Buffer.from(at.own.privateKey, 'base64') }
+  const own = { deviceId: stored.deviceId, privateKey: Buffer.from(stored.privateKey, 'base64') }
   const asked = listed.filter((d) => d.state === 'enrolled' && at.deviceIds.includes(d.id))
   const keptFor = (d: D) => at.kept.find((k) => k.deviceId === d.id)
   const confirmed = await confirmedFor(
@@ -150,5 +152,21 @@ export async function keysFor<D extends Listed & { state: string }>(
     if (kept) return [kept]
 
     return confirmed.includes(d) ? [{ deviceId: d.id, wrapped: at.fresh(d) }] : []
+  })
+}
+
+/**
+ * Removing a device here takes back the trust in its key and what it was waiting for: listed
+ * again later, it is not trusted until compared again. A device that is offline stays listed and
+ * keeps its trust; only a removal made on this device drops it.
+ */
+export async function untrust(deviceId: string, listed: Listed[]) {
+  const device = listed.find((d) => d.id === deviceId)
+
+  await update((now) => {
+    const { [deviceId]: _dropped, ...waiting } = now.waiting ?? {}
+    const trusted = (now.trusted ?? []).filter((p) => !device || p !== printOf(device.publicKey))
+
+    return { next: { ...now, trusted, waiting }, out: undefined }
   })
 }
