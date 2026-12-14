@@ -62,4 +62,7 @@
     <string name="mexerica_vault_entries_error_phone">電話番号を入力してください。</string>
     <string name="mexerica_vault_entries_error_too_large">この項目は大きすぎます。</string>
     <string name="mexerica_vault_entries_error_check">この項目を確認してください。</string>
+    <string name="mexerica_vault_entries_copy_title">このファイルの読めるコピーを保存しますか?</string>
+    <string name="mexerica_vault_entries_copy_body">コピーは暗号化されません。保存先のフォルダーを開ける人は誰でも読めます。</string>
+    <string name="mexerica_vault_entries_copy_confirm">コピーを保存</string>
 </resources>
