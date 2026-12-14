@@ -96,8 +96,14 @@ export async function boxAgentBusy(teamId: string, runtimeId: string, actorId: s
   return endpoint ? endpointHasActiveTurn(endpoint) : false
 }
 
+export async function canUpdateBox({ userId, deviceId }: LocalRuntimeRef) {
+  const box = (await getAgentDevice(userId, deviceId))?.box
+
+  return Boolean(box && box.credentialScope !== 'engine-restricted')
+}
+
 const defaultDeps: BoxUpdateDeps = {
-  isBox: async ({ userId, deviceId }) => Boolean((await getAgentDevice(userId, deviceId))?.box),
+  isBox: canUpdateBox,
   canManage: async (actorId, teamId, { userId, deviceId }) => {
     const device = await requireDeviceAccess(actorId, teamId, deviceId, 'manage')
 

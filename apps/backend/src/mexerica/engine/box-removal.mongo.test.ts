@@ -1,0 +1,180 @@
+import { randomUUID } from 'node:crypto'
+
+import { Sandbox } from '@insforge/instabox-sdk'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { MongoServerError } from 'mongodb'
+
+import { config } from '@/config'
+import { createBox, destroyBox, killBox } from '@/lib/agent/devices/box-instabox'
+import { getAgentDevice, insertBoxAgentDevice } from '@/lib/agent/devices/store'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
+import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
+import { useInstaboxMachines } from '@/lib/test/doubles/instabox-machines'
+import { useJoinTokens } from '@/lib/test/doubles/join-tokens'
+import { addVaultDevice, approveVaultDevice, devices, items, putVaultItem } from '@/lib/vault'
+import * as grants from '@/mexerica/mcp-assist/grants'
+import { departureId, killDepartedBox } from '@/mexerica/team-data/origin/box-departures'
+import * as entries from '@/mexerica/vault-entries/legacy-link'
+import { getVaultEntry, putVaultEntry } from '@/mexerica/vault-entries/store'
+
+type Computer = { userId: string; deviceId: string }
+type Options = Parameters<typeof Sandbox.create>[1]
+const publicKey = Buffer.alloc(32, 1).toString('base64')
+const grantRows = () => db().collection('mexerica_mcp_device_grants')
+const retired = () => db().collection('agent_devices_forgotten')
+
+useBoxInstaboxAccount({
+  boxConnection: () =>
+    Promise.resolve({ apiKey: 'test', requestTimeoutMs: 1, operationTimeoutMs: 1 }),
+  findInstaboxAccount: () => Promise.resolve({} as never),
+})
+useBoxInstaboxLimit({
+  boxSize: () => Promise.resolve({ vcpus: 2, memMiB: 4096 }),
+  teamBoxUsage: () => Promise.reject(new Error('no billing in fixture')),
+})
+useInstaboxMachines({ listMachines: () => Promise.resolve([{ sandboxId: 'fixture' }] as never) })
+useJoinTokens({ deleteDeviceJoinTokens: () => Promise.resolve() })
+
+async function seed(computer: Computer, userId: string) {
+  const other = await addVaultDevice(userId, 'Desktop', publicKey)
+  const pending = await addVaultDevice(userId, 'Box', publicKey)
+  const linked = await approveVaultDevice(userId, pending.id)
+  const keys = [other.id, linked.id].map((deviceId) => ({ deviceId, wrapped: 'fixture' }))
+  const id = randomUUID()
+
+  await devices().updateOne({ _id: linked.id, userId }, { $set: { computer } })
+  await putVaultItem(userId, 'classic', 'fixture', keys, null)
+  await putVaultEntry(userId, id, { summary: 'fixture', body: 'fixture', keys, revision: null })
+  await grantRows().insertMany(keys.map(({ deviceId }) => ({ userId, deviceId })))
+
+  return async (removed: boolean) => {
+    const expected = removed ? keys.slice(0, 1) : keys
+
+    expect((await items().findOne({ userId }))?.keys).toEqual(expected)
+    expect(await getVaultEntry(userId, id)).toMatchObject({ keys: expected, rekey: removed })
+    expect(await devices().countDocuments({ userId })).toBe(expected.length)
+    expect(await grantRows().countDocuments({ userId })).toBe(expected.length)
+    for (const { deviceId } of expected) {
+      expect(await devices().findOne({ userId, _id: deviceId })).not.toBeNull()
+      expect(await grantRows().findOne({ userId, deviceId })).not.toBeNull()
+    }
+  }
+}
+
+describe.skipIf(!process.env.TEST_MONGODB_URI)('Box removal transaction', () => {
+  beforeAll(connectDb)
+  afterAll(closeDb)
+
+  test.each(['kill', 'destroy', 'discard', 'departed', 'discard-retry'])(
+    '%s rolls back both accounts before any machine cleanup',
+    async (path) => {
+      const userId = randomUUID()
+      const teamId = randomUUID()
+      const computer: Computer = { userId, deviceId: randomUUID() }
+      const discard = path === 'discard' || path === 'discard-retry'
+      const retryOrder = path === 'discard-retry'
+      const box = {
+        provider: 'instabox' as const,
+        teamId,
+        sandboxId: 'fixture',
+        accountId: 'fixture',
+      }
+      const previous = config.box.instabox
+      const previousUrl = config.agent.publicBackendUrl
+      const kill = spyOn(Sandbox, 'kill').mockResolvedValue(true)
+      const checks: Awaited<ReturnType<typeof seed>>[] = []
+      const prepare = async () => {
+        checks.push(await seed(computer, userId), await seed(computer, randomUUID()))
+      }
+      const order = spyOn(Sandbox, 'create').mockImplementation(
+        async (template?: string | Options, options?: Options) => {
+          const metadata = (typeof template === 'string' ? options : template)?.metadata
+
+          computer.deviceId = metadata!.deviceId!
+          await prepare()
+          throw new Error('interrupted order')
+        },
+      )
+      const revoke = spyOn(grants, 'forgetDeviceGrant').mockImplementation(
+        async (filter, session) => {
+          await grantRows().deleteMany(filter, { session })
+        },
+      )
+      const real = entries.dropEntryKeys
+      let failure: 'abort' | 'retry' | 'none' = retryOrder ? 'retry' : 'abort'
+      const drop = spyOn(entries, 'dropEntryKeys').mockImplementation(
+        async (owner, id, session) => {
+          const result = await real(owner, id, session)
+
+          if (owner === userId && failure === 'abort') throw new Error('abort typed write')
+          if (owner === userId && failure === 'retry') {
+            failure = 'none'
+            throw new MongoServerError({
+              message: 'retry',
+              errorLabels: ['TransientTransactionError'],
+            })
+          }
+
+          return result
+        },
+      )
+      const remove = () => {
+        if (path === 'kill') return killBox(userId, computer.deviceId)
+        if (path === 'departed')
+          return killDepartedBox({
+            ...computer,
+            box,
+            teamId,
+            recordedAt: new Date(),
+            _id: departureId(userId, computer.deviceId),
+          })
+
+        return destroyBox(userId, computer.deviceId)
+      }
+
+      try {
+        config.box.instabox = { apiKey: 'fixture' }
+        config.agent.publicBackendUrl = 'https://api.example.test'
+        if (discard) {
+          await expect(
+            createBox(userId, teamId, 'Box', { accountId: 'fixture' }),
+          ).rejects.toMatchObject({ code: 'box_unavailable' })
+        } else {
+          await insertBoxAgentDevice(userId, {
+            deviceId: computer.deviceId,
+            box,
+            label: 'Box',
+            platform: 'linux',
+            allowLocalExec: true,
+          })
+          await prepare()
+          await expect(remove()).rejects.toThrow('abort typed write')
+        }
+        expect(checks).toHaveLength(2)
+        if (!retryOrder) {
+          expect(drop).toHaveBeenCalledTimes(2)
+          expect(kill).not.toHaveBeenCalled()
+          expect(await retired().findOne(computer)).toBeNull()
+          expect(await getAgentDevice(userId, computer.deviceId)).not.toBeNull()
+          for (const check of checks) await check(false)
+          failure = 'retry'
+          await remove()
+        }
+        expect(drop).toHaveBeenCalledTimes(retryOrder ? 4 : 6)
+        expect(revoke).toHaveBeenCalledTimes(retryOrder ? 4 : 6)
+        expect(kill).toHaveBeenCalledTimes(1)
+        expect(order).toHaveBeenCalledTimes(discard ? 1 : 0)
+        expect(await retired().findOne(computer)).toMatchObject({ vaultRetired: true })
+        for (const check of checks) await check(true)
+      } finally {
+        order.mockRestore()
+        kill.mockRestore()
+        revoke.mockRestore()
+        drop.mockRestore()
+        config.box.instabox = previous
+        config.agent.publicBackendUrl = previousUrl
+      }
+    },
+  )
+})

@@ -3,7 +3,25 @@ import { randomBytes } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { test } from 'node:test'
 
-import { boxWorkerJoin } from './box-join.ts'
+import { boxWorkerJoin, imageOnlyUpdates } from './box-join.ts'
+
+test('an isolated worker neither advertises nor forwards individual agent updates', async () => {
+  const calls: unknown[] = []
+  const [status, handle] = imageOnlyUpdates.wrap(
+    () => ({ cliVersion: 'fixture', agentUpdate: { updating: 'codex' } }),
+    (request) => {
+      calls.push(request)
+
+      return Promise.resolve('ok')
+    },
+  )
+
+  assert.deepEqual(status(), { cliVersion: 'fixture' })
+  await assert.rejects(handle({ method: 'agentUpdate', provider: 'codex' }))
+  assert.deepEqual(calls, [])
+  assert.equal(await handle({ method: 'list' }), 'ok')
+  assert.deepEqual(calls, [{ method: 'list' }])
+})
 
 test('a worker accepts a single bounded join line and no host credential', async () => {
   const join = `nbj_${randomBytes(32).toString('base64url')}`
