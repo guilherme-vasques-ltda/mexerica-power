@@ -37,6 +37,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
   - id: openwiki-source-5185149be998070a26545712
     resource: repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts
+  - id: openwiki-source-03a50c21d94f339ace4b31ed
+    resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts
   - id: openwiki-source-41f4ffbaf2619c87ef238125
     resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.ts
   - id: openwiki-source-30565ae0a2a5b08c8f9ed890
@@ -92,8 +94,10 @@ Default time limits:
 
 The prompt watchdog distinguishes silence from a disconnected runtime.
 It keeps a turn alive while a person decides or a tool is still running.
-A long silent tool can be marked quiet without being cancelled. With neither
-condition, the ordinary deadlines still apply. Stop, a real disconnect or
+A long silent tool can be marked quiet without being cancelled. A cancellation,
+stop or terminal exit reported by the adapter removes that tool from the
+running count. Once no tool or human decision remains, the ordinary stall
+deadlines apply again. Stop, a real disconnect or
 an agent error still ends the turn and clears the watchdog.
 
 ## The client
