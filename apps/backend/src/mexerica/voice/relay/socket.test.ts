@@ -762,3 +762,262 @@ describe('relay routes', () => {
     socket.close()
   })
 })
+
+/**
+ * A call as one conversation with the same Bot, end to end through the routes and the socket, with
+ * made-up data: a scripted GPT-Live, a router that proposes what the person said, and conversations
+ * in memory whose Bot answers from what was written there and acts with its own tools.
+ */
+describe('a call continues the conversation with the same Bot', () => {
+  type Line = { id: string; role: 'user' | 'assistant'; text: string; by: 'text' | 'voice' | 'bot' }
+  type Wait = { waitId: string; decide: (allowed: boolean) => void }
+
+  function world() {
+    const chats: Record<string, Line[]> = { 'conv-1': [], 'conv-2': [] }
+    const notes: string[] = []
+    const waits: Record<string, Wait[]> = { 'conv-1': [], 'conv-2': [] }
+    const decisions: string[] = []
+    let ids = 0
+    /** The Bot's turn: it reads its own conversation and uses its own tools, as in the chat. */
+    const bot = async (sessionId: string, text: string) => {
+      const order = (chats[sessionId] ?? [])
+        .map((line) => /pedido é (\S+?)\.?$/u.exec(line.text)?.[1])
+        .findLast((found) => found !== undefined)
+
+      if (/apag/iu.test(text)) {
+        const allowed = await new Promise<boolean>((decide) => {
+          waits[sessionId]?.push({ waitId: `wait-${++ids}`, decide })
+        })
+
+        if (!allowed) return 'Não apaguei: o pedido foi recusado.'
+        notes.length = 0
+
+        return 'Apaguei as anotações.'
+      }
+
+      if (/anot/iu.test(text)) {
+        if (!order) return 'Não sei qual pedido anotar.'
+        notes.push(`pedido ${order}`)
+
+        return `Anotei o pedido ${order}.`
+      }
+
+      return order ? `O código do pedido é ${order}.` : 'Não há pedido nesta conversa.'
+    }
+    const turn = (sessionId: string, text: string, by: 'text' | 'voice') => {
+      const lines = chats[sessionId] ?? []
+      const runId = `run-${++ids}`
+
+      lines.push({ id: `msg-${++ids}`, role: 'user', text, by })
+
+      return bot(sessionId, text).then((answer) => {
+        lines.push({ id: runId, role: 'assistant', text: answer, by: 'bot' })
+
+        return runId
+      })
+    }
+    const settle = (sessionId: string, waitId: string, allowed: boolean) => {
+      const at = (waits[sessionId] ?? []).findIndex((wait) => wait.waitId === waitId)
+      const [wait] = at < 0 ? [] : (waits[sessionId] ?? []).splice(at, 1)
+
+      if (!wait) return false
+      decisions.push(`${allowed ? 'allowed' : 'denied'} ${waitId}`)
+      wait.decide(allowed)
+
+      return true
+    }
+    const bridge = (sessionId: string): ChatBridge => ({
+      working: () => Promise.resolve(false),
+      waiting: () => {
+        const ids = (waits[sessionId] ?? []).map((wait) => wait.waitId)
+        const [waitId] = ids
+
+        return Promise.resolve({
+          count: ids.length,
+          ids,
+          card:
+            ids.length === 1 && waitId
+              ? {
+                  waitId,
+                  toolCallId: `call-${waitId}`,
+                  approvalId: `approval-${waitId}`,
+                  tool: 'Bash',
+                  title: 'apagar anotações',
+                  input: { command: 'rm notes' },
+                }
+              : null,
+        })
+      },
+      find: () => Promise.resolve(null),
+      allowOnce: (waitId) => Promise.resolve(settle(sessionId, waitId, true)),
+      denyOnce: (waitId) => Promise.resolve(settle(sessionId, waitId, false)),
+      send: (text) =>
+        Promise.resolve({ id: `sent-${++ids}`, done: turn(sessionId, text, 'voice') }),
+      reply: (runId) =>
+        Promise.resolve((chats[sessionId] ?? []).find((line) => line.id === runId)?.text ?? null),
+    })
+
+    return { chats, notes, waits, decisions, bridge, type: turn, settle }
+  }
+
+  /** The person says each of `words` on one app frame; the provider repeats every event once. */
+  function liveCall(w: ReturnType<typeof world>, words: string[]) {
+    let frames = 0
+    const routed: string[] = []
+    const h = harness(
+      on,
+      undefined,
+      (event) => {
+        if (event.type !== 'session.input_audio.append') return gptLiveEcho(event)
+        const said = words[frames++]
+
+        if (said === undefined) return []
+        const heard = {
+          type: 'session.input_transcript.delta',
+          event_id: `heard-${frames}`,
+          delta: said,
+          start_ms: (frames - 1) * 40 + 5,
+          end_ms: frames * 40 - 5,
+        }
+        const asked = {
+          type: 'session.delegation.created',
+          event_id: `asked-${frames}`,
+          delegation: { id: `del-${frames}`, target: 'client' },
+        }
+
+        return [heard, heard, asked, asked]
+      },
+      {
+        chat: (call) => w.bridge(call.sessionId),
+        upstream: (_url: string, init: RequestInit) => {
+          const body = JSON.parse(init.body as string) as {
+            input: { role: string; content: string }[]
+          }
+          const said = body.input.findLast((item) => item.role === 'user')?.content ?? ''
+          /** A router that takes any yes as an answer to the card: the server must still refuse. */
+          const yes = /^sim\b/iu.test(said)
+
+          routed.push(said)
+
+          return Promise.resolve(
+            Response.json({
+              output: [
+                {
+                  type: 'function_call',
+                  name: yes ? 'answer_approval' : 'send_to_bot',
+                  arguments: JSON.stringify(yes ? { card: 'card-1' } : { text: said }),
+                },
+              ],
+            }),
+          )
+        },
+      },
+    )
+    const open = async (sessionId: string) => {
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId,
+        provider: 'openai',
+        language: 'pt-BR',
+      })
+      const { id } = ((await res.json()) as { call: { id: string } }).call
+      const app = connect(h.serve().port ?? 0, id)
+
+      await until(() => app.got.texts.some((text) => text.type === 'ready'))
+
+      return app
+    }
+    /** Every note the server gave the voice model to say or keep, in order. */
+    const notes = () =>
+      h.provider.opened.sent
+        .filter((sent) => /^session\.(commentary|thinking)\.append$/u.test(String(sent.type)))
+        .map((sent) => String(sent.content))
+    const toProvider = () => JSON.stringify(h.provider.opened.sent)
+
+    return { h, open, notes, toProvider, routed }
+  }
+
+  const hangUp = async (app: Awaited<ReturnType<ReturnType<typeof liveCall>['open']>>) => {
+    app.socket.send('{"type":"hangup"}')
+    await app.got.closed
+  }
+
+  test('what was written is asked by voice, an action that depends on it runs once, and the text goes on', async () => {
+    const w = world()
+
+    await w.type('conv-1', 'O código do pedido é PX-4471.', 'text')
+    const c = liveCall(w, ['qual é o código do pedido?', 'anota esse pedido'])
+
+    await c.h.saveKey()
+    const app = await c.open('conv-1')
+    const start = c.h.provider.opened.sent.find((sent) => sent.type === 'session.start')
+
+    expect(JSON.stringify(start)).toContain("the voice of the person's Bot")
+    expect(JSON.stringify(start)).not.toContain('PX-4471')
+    app.socket.send(new Uint8Array(1920))
+    await until(() => c.notes().some((note) => note.includes('O código do pedido é PX-4471.')))
+    expect(c.routed).toEqual(['qual é o código do pedido?'])
+    app.socket.send(new Uint8Array(1920))
+    await until(() => c.notes().some((note) => note.includes('Anotei o pedido PX-4471.')))
+    expect(w.notes).toEqual(['pedido PX-4471'])
+    await hangUp(app)
+    await w.type('conv-1', 'qual pedido ficou registrado?', 'text')
+    expect(w.chats['conv-1']?.map((line) => `${line.by}: ${line.text}`)).toEqual([
+      'text: O código do pedido é PX-4471.',
+      'bot: O código do pedido é PX-4471.',
+      'voice: qual é o código do pedido?',
+      'bot: O código do pedido é PX-4471.',
+      'voice: anota esse pedido',
+      'bot: Anotei o pedido PX-4471.',
+      'text: qual pedido ficou registrado?',
+      'bot: O código do pedido é PX-4471.',
+    ])
+    expect(w.notes).toEqual(['pedido PX-4471'])
+    expect(c.routed).toEqual(['qual é o código do pedido?', 'anota esse pedido'])
+  }, 20_000)
+
+  test('a tool that needs approval waits in the app: a spoken yes allows nothing, and the refusal is told', async () => {
+    const w = world()
+
+    w.notes.push('pedido PX-4471')
+    const c = liveCall(w, ['apaga as anotações', 'sim'])
+
+    await c.h.saveKey()
+    const app = await c.open('conv-1')
+
+    app.socket.send(new Uint8Array(1920))
+    await until(() => app.got.texts.some((text) => text.type === 'card'), 600)
+    expect(app.got.texts.find((text) => text.type === 'card')).toMatchObject({
+      canAllowByVoice: false,
+    })
+    expect(c.toProvider()).not.toContain('apagar anotações')
+    expect(c.toProvider()).not.toContain('rm notes')
+    app.socket.send(new Uint8Array(1920))
+    await until(() => c.notes().some((note) => note.includes('Voice did not allow it')), 600)
+    expect(w.decisions).toEqual([])
+    expect(w.notes).toEqual(['pedido PX-4471'])
+    const [wait] = w.waits['conv-1'] ?? []
+
+    w.settle('conv-1', wait?.waitId ?? '', false)
+    await until(() => c.notes().some((note) => note.includes('Não apaguei')), 600)
+    expect(w.notes).toEqual(['pedido PX-4471'])
+    expect(w.chats['conv-1']?.filter((line) => line.by === 'voice')).toHaveLength(1)
+    await hangUp(app)
+  }, 30_000)
+
+  test('a call in another conversation knows nothing of the first one', async () => {
+    const w = world()
+
+    await w.type('conv-1', 'O código do pedido é PX-4471.', 'text')
+    const c = liveCall(w, ['qual é o código do pedido?'])
+
+    await c.h.saveKey()
+    const app = await c.open('conv-2')
+
+    app.socket.send(new Uint8Array(1920))
+    await until(() => c.notes().some((note) => note.includes('Não há pedido nesta conversa.')))
+    expect(c.toProvider()).not.toContain('PX-4471')
+    expect(w.chats['conv-1']).toHaveLength(2)
+    expect(w.chats['conv-2']?.map((line) => line.by)).toEqual(['voice', 'bot'])
+    await hangUp(app)
+  }, 20_000)
+})

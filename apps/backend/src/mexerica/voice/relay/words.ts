@@ -7,7 +7,13 @@ export const APP_ONLY_WHAT = 'a request the person must answer in the app'
 
 export const SAID = {
   received: fixedText('Request received; the result is not known yet. Do not say it is done.'),
-  sent: fixedText('The request is now with the Bot. Its answer comes later.'),
+  sent: fixedText(
+    'The request is now with the Bot, which answers with the conversation and its tools. Say in a few words that you are checking; the answer comes next.',
+  ),
+  working: fixedText(`${UPDATE_PREFIX}The Bot is still working on the request.`),
+  noAnswer: fixedText(
+    'The Bot finished without an answer to say. Tell the person the result is in the chat.',
+  ),
   queued: fixedText('The request is with the Bot, which is busy. Its answer will be in the app.'),
   notSent: fixedText(
     'The request could not reach the Bot. Ask the person to try again in the app.',
