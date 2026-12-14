@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9a3194d6cd33746a4bb0b811dfeb44d4453df5023991eddf5cd4cb0350bc7023",
+  "pageVersion": "sha256:50ea46563941365ce0e3123bb0f89506f3c576012c0a2bb57886dac3e2f4ccc7",
   "claims": [
     {
       "id": "claim_188855954f38460bacb50f2b60dbc1af",
@@ -118,7 +118,7 @@
         },
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
+          "version": "repo-file-v1:sha256:12107a769f6cdd2b7fca92d015745caac82964f2e9f082d7bd66bb87caadd616"
         },
         {
           "resource": "repo://apps/cli/src/main.rs",
@@ -132,7 +132,17 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/vault.rs",
-          "version": "repo-file-v1:sha256:0211da35dfe68075a56d5cf5f3b40fd1c06cca8de0dcc193a13545d026461771"
+          "version": "repo-file-v1:sha256:12107a769f6cdd2b7fca92d015745caac82964f2e9f082d7bd66bb87caadd616"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c07e947c920d10fc6aff4d39ad18836",
+      "statement": "The CLI supports optional device proof and distinguishes the session outcome of a Vault removal.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_approval.rs",
+          "version": "repo-file-v1:sha256:2d931f3d8a77335bb4db6ee7712f3ad4c5ef7bf7d187b8fe874cf8ef4b1274bd"
         }
       ]
     }
