@@ -56,6 +56,8 @@ export type ConversationPreviewContext = {
   /** Origin of that active turn; conversation-principal writes that must come
    * from a live user (e.g. Instructions) require `user`. */
   activeTurnOrigin?: AgentSessionOrigin
+  /** Mexerica (MEP-716): that turn is a person's own; absent for delegations and automations. */
+  activeTurnHuman?: true
   activeScheduledTriggerId?: string
   /** Server-stamped delivery of local plugin work or a receipt, bound to the active stream. */
   pluginWake?: { streamId: string; messageId: string }

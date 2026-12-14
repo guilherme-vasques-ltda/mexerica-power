@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
 import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { TriggerCredentialMode } from './trigger-credential-access'
@@ -107,6 +108,14 @@ export type AgentTrigger = {
    * Unset by a turn that runs and by the pause it leads to.
    */
   failedRunCount?: number
+  /** Mexerica (MEP-713): `draft` when a Bot created it; absent or `armed` is read only for Bots. */
+  lifecycle?: 'draft' | 'armed'
+  /** Mexerica (MEP-713): failed fires in a row, any cause; the fifth pauses the Trigger. */
+  consecutiveFailures?: number
+  /** When the current run of failures began; a run that ran after it ends the streak. */
+  failingSince?: Date
+  autoPausedAt?: Date
+  autoPauseReason?: string
   createdAt: Date
   updatedAt: Date
 }
