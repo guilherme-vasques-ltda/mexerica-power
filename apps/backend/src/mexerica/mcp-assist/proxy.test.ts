@@ -91,6 +91,11 @@ test('read scopes are equal as sets, never by repeating one to fill a missing sc
   expect(grantSchema.safeParse(repeated).success).toBe(false)
   expect(resolveRead(repeated, 'list', [policy])).toBeUndefined()
   expect(resolveRead(repeated, 'list', [{ ...policy, scopes: repeated.scopes }])).toBeUndefined()
+  expect(
+    resolveRead({ ...grant, scopes: policy.scopes }, 'list', [
+      { ...policy, scopes: repeated.scopes },
+    ]),
+  ).toBeUndefined()
   expect(resolveRead({ ...grant, scopes: [...policy.scopes].reverse() }, 'list', [policy])).toBe(
     policy,
   )
