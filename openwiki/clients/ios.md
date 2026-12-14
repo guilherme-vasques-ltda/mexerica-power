@@ -47,10 +47,14 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
     resource: repo://apps/ios/nuphos-ios/Views/Chat/VisualizeBlock.swift
+  - id: openwiki-source-e4813fd58263f6e94c21021a
+    resource: repo://apps/ios/nuphos-ios/Views/Home/BoxSoftwareSheet.swift
   - id: openwiki-source-3a6765cd804a1480d15f4133
     resource: repo://apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
   - id: openwiki-source-7466087b7adf95b4c87f3abd
     resource: repo://apps/ios/nuphos-ios/Views/TwoFactorView.swift
+  - id: openwiki-source-e0d1be43bda3b7e37ebdf639
+    resource: repo://apps/ios/nuphos-iosTests/BoxUpdateTests.swift
   - id: openwiki-source-23428d2cdd0224980dacb4fb
     resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
@@ -159,6 +163,13 @@ person review proposals and open the relevant conversation. Like
 [Android](android.md#berga-in-the-bots-list), it requires `berga: 1`;
 an absent or unsupported version hides the row.
 
+## Box software updates
+
+The Box software sheet lists the runtime separately from individually
+updatable agent CLIs on [supported hosts](../backend/devices-and-runtimes.md#boxes).
+It displays the component currently updating and any reported error.
+Self-updating agents do not need a separate update row.
+
 ## Live artifacts
 
 `ArtifactPage` puts the HTML in a sandboxed frame without same-origin access
@@ -182,8 +193,8 @@ the choice and lets the person change it. Desktop follows the same rule.
 
 The account page opens the Vault. New keys, including those for secrets
 saved through a chat card, go only to devices confirmed on this iPhone.
-Removing a device clears local trust; repeat the removal on other devices
-that confirmed it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
+The iPhone forgets a device removed elsewhere after receiving a complete
+list without it. See [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The iPhone Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)
 using the shared Desktop format. `EntryAPI` uses an ephemeral session to

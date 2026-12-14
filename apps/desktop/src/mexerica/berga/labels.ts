@@ -6,10 +6,18 @@ import type {
   AutonomyRule,
   AutopilotReasonCode,
   AutopilotVerdict,
+  BergaRequest,
   BergaStep,
   ReportDelivery,
   TowerStatus,
 } from './types.ts'
+
+export function pauseLabel(request: BergaRequest) {
+  if (request.pause?.state === 'pausing') return t('Pausing')
+  if (request.pause?.state === 'paused') return t('Paused')
+
+  return null
+}
 
 export function statusLabel(status: TowerStatus): string {
   switch (status) {

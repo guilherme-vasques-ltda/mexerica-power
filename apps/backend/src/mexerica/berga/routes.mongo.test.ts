@@ -42,7 +42,7 @@ const row = (title: string) => ({
   messageCount: 1,
 })
 
-function appFor(auth: Partial<TeamAuthVariables> = {}) {
+function appFor(auth: Partial<TeamAuthVariables> = {}, requestPause = false) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
@@ -53,7 +53,7 @@ function appFor(auth: Partial<TeamAuthVariables> = {}) {
     for (const [k, v] of Object.entries(auth)) c.set(k as keyof TeamAuthVariables, v)
     await next()
   })
-  app.route('/berga', createBergaRoutes())
+  app.route('/berga', createBergaRoutes({ requestPause }))
 
   return app
 }
@@ -94,6 +94,110 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA team routes on the native 
     await agentMessages().deleteMany({ userId: scope.userId })
     await db().collection('auto_mode_authorizations').deleteMany({ userId: scope.userId })
     await closeDb()
+  })
+
+  test('only a signed-in owner on a compatible deployment may pause and resume a request', async () => {
+    const origin = row('Origin')
+    const key = randomUUID()
+    const path = `/berga/requests/${key}`
+    const enabled = appFor({}, true)
+    const collection = db().collection<{ _id: string; originSessionId: string }>(
+      'mexerica_berga_requests',
+    )
+    const doc = {
+      ...scope,
+      _id: key,
+      originSessionId: origin.sessionId,
+      title: 'Review',
+      status: 'running',
+      slot: 0,
+      createdAt: new Date(1),
+      updatedAt: now,
+      deadlineAt: new Date(Date.now() + 60000),
+      steps: [
+        {
+          index: 0,
+          botId: 'bot',
+          status: 'starting',
+          dependsOn: [],
+          startingAt: new Date(),
+          title: 'Check',
+        },
+        { index: 1, botId: 'bot', status: 'pending', dependsOn: [0], title: 'Review' },
+      ],
+    }
+
+    await agentConversations().insertOne({ ...origin, metadata: { source: 'agent.berga' } })
+    await collection.insertOne(doc)
+    await collection.insertMany(
+      Array.from({ length: 51 }, () => ({
+        ...doc,
+        _id: randomUUID(),
+        createdAt: now,
+        status: 'done',
+      })),
+    )
+    try {
+      expect(await (await enabled.request('/berga/capabilities')).json()).toMatchObject({
+        requestPause: 1,
+      })
+      expect(await (await app.request('/berga/tower')).json()).not.toHaveProperty('requestPause')
+      expect((await app.request(`${path}/pause`, post({ expectedRevision: 0 }))).status).toBe(404)
+      expect((await app.request(`${path}/resume`, post({ expectedRevision: 1 }))).status).toBe(404)
+      for (const auth of [
+        { sessionId: undefined },
+        { agentRun: true as const },
+        { previewConversationOwnerUserId: owner.toHexString() },
+        { cliToken: {} as TeamAuthVariables['cliToken'] },
+      ])
+        expect(
+          (await appFor(auth, true).request(`${path}/pause`, post({ expectedRevision: 0 }))).status,
+        ).toBe(403)
+      for (const bad of [
+        {},
+        { expectedRevision: -1 },
+        { expectedRevision: 0, userId: scope.userId },
+      ])
+        expect((await enabled.request(`${path}/pause`, post(bad))).status).toBe(400)
+      for (const [action, revision] of [
+        ['pause', 0],
+        ['resume', 1],
+      ] as const) {
+        for (const auth of [other, { teamId: new ObjectId().toHexString() }])
+          expect(
+            (
+              await appFor(auth, true).request(
+                `${path}/${action}`,
+                post({ expectedRevision: revision }),
+              )
+            ).status,
+          ).toBe(404)
+        const result = await enabled.request(
+          `${path}/${action}`,
+          post({ expectedRevision: revision }),
+        )
+
+        expect(result.status).toBe(200)
+        expect(await result.json()).toMatchObject({
+          revision: revision + 1,
+          state: revision === 0 ? 'pausing' : 'running',
+        })
+        const page = await (await enabled.request('/berga/tower')).json()
+
+        expect(page).toMatchObject({
+          requestPause: 1,
+          requests: expect.arrayContaining([
+            expect.objectContaining({
+              id: key,
+              pause: expect.objectContaining({ revision: revision + 1 }),
+            }),
+          ]),
+        })
+      }
+    } finally {
+      await collection.deleteMany({ originSessionId: origin.sessionId })
+      await agentConversations().deleteOne({ sessionId: origin.sessionId })
+    }
   })
 
   test('signed-in members only, no overrides or malformed cursors', async () => {

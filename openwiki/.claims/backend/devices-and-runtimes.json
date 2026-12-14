@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:707cca5af72483ed478d6bc8052c6a3ee88e104d28135ec6ae1a4e75ca5fabc2",
+  "pageVersion": "sha256:f1020306596c8aa8d1ea600357b4d53cff1ab11bf6c67b330146c468b03a4d84",
   "claims": [
     {
       "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
@@ -47,7 +47,7 @@
       "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L28-L33",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L29-L34",
           "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
         },
         {
@@ -61,7 +61,7 @@
       "statement": "Local device presence exists exactly while a tunnel socket is open, kept alive by the device answering pings.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L12-L15",
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L13-L16",
           "version": "repo-lines-v1:sha256:73f62c5e84df9654796aa57e7ee1a310eb3db963eeabf624a85097ca60ccf302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzYzY2NkNjdhMGU0NjUyOTgxZDEyNjBkNDA1ZTM0NGM3OTFlMDcxMmY1M2I1M2YzMWFkODRmZDNlOTRkYThiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViY2M2YmI3ZGVjNzA1MDhhMTVmYzZmM2E5NmI3NmVhZmQ4NTdlMDY1NDgwMGVhOTY2NmE4NjFlN2M0ZWIyYSJ9"
         }
       ]
@@ -125,6 +125,24 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts",
           "version": "repo-file-v1:sha256:f9de658a6a7e385f392718b21e839395b6d056c870addca1009a7b4cff67a1b5"
+        }
+      ]
+    },
+    {
+      "id": "claim_5c2417e53268160a8b6b175328a6fa",
+      "statement": "A Box can update an advertised agent CLI independently, while an update of the Mexerica runtime still uses the configured signed installer and does not install agent CLIs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox-client.ts",
+          "version": "repo-file-v1:sha256:a97bb95d96349d926b375dbe5f8e0f6ee8c2580bb5fbec6719aa679258a6ed60"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.ts",
+          "version": "repo-file-v1:sha256:221cba3b86772341fb6d14fe6a9f8636944031129bcca91d86e79ac674c42de4"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts",
+          "version": "repo-file-v1:sha256:6b9997b969461faf2b04945e1b9f82978b5ff76bcd270dd91ff65c0043c21799"
         }
       ]
     }

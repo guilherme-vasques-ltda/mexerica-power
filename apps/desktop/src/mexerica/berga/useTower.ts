@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
 import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
@@ -7,7 +7,7 @@ import { queryClient } from '../../lib/query/client'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { useInboxQuestions } from '../../views/inbox/useInboxQuestions'
 
-import { towerQuery } from './queries'
+import { bergaCapabilitiesQuery, towerQuery } from './queries'
 import {
   EMPTY_FILTER,
   filtered,
@@ -15,6 +15,7 @@ import {
   grouped,
   inTab,
   mergePages,
+  requestPaused,
   tabCounts,
   towerRows,
   towerStatusOf,
@@ -39,7 +40,16 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   const runtimes = useAgentRuntimeStates()
   const questions = useInboxQuestions(teamId)
   const [filter, setFilter] = useState<TowerFilter>(EMPTY_FILTER)
-  const merged = useMemo(() => mergePages(tower.data?.pages ?? []), [tower.data])
+  const capabilities = useQuery(bergaCapabilitiesQuery(teamId, userId), queryClient)
+  const enabled =
+    !tower.isError && !capabilities.isError && capabilities.data?.requestPause === true
+  const merged = useMemo(() => {
+    const result = mergePages(tower.data?.pages ?? [])
+
+    if (!result || enabled) return result
+
+    return { ...result, requests: result.requests.map(({ pause: _pause, ...request }) => request) }
+  }, [tower.data, enabled])
   const waitingOnYou = useMemo(
     () => new Set((questions ?? []).map((row) => row.conversation.sessionId)),
     [questions],
@@ -59,7 +69,9 @@ export function useTower(teamId: string, userId: string, onOpenInbox: () => void
   const requests = useMemo(
     () =>
       matching.filter(
-        (request) => filter.tab === 'all' || inTab(towerStatusOf(request.status), filter.tab),
+        (request) =>
+          filter.tab === 'all' ||
+          (!requestPaused(request) && inTab(towerStatusOf(request.status), filter.tab)),
       ),
     [matching, filter.tab],
   )

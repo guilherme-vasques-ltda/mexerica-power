@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b5848c23063d8ad560142faad2753288f493574bc2baabf2db3f6e4209b4fe07",
+  "pageVersion": "sha256:bcd0fb7b930b83b1c9394d91fcf7950efb20948c49f740c8988e1ea02f6b8723",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -47,15 +47,15 @@
       "statement": "Redis is optional and reached through Sentinel; withRedis returns null when Redis is disabled or an operation fails, each replica has a stable replica id, and a socket silent 5 s after a command is treated as dead.",
       "evidence": [
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L141-L160",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L147-L166",
           "version": "repo-lines-v1:sha256:fdd65a9d529d3c304bb1c5512f1413810a09cb7e882ab1b9a01ba372c7e90cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MGMxYzkwZjI3OWFkNTEyNmVhMzNiNjU3ZTUzOWUxMjFiMmFjYjE3YjA5ZGY4ZWM3MGNhYmMxMGY1M2FiYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YjQzMmQxZjEwYjFkYjZhNzMyM2M4ZjJlMmI1NmZhYmE5OTY5M2Q3ODEwNmVmMGNjYTJhNmYyZWE5MjY3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTUwY2JhZTZmNWVhOGRlZTQwOTQwZWZjYTE1OGNjZDc3ZjI1ZjcxODJhNWE4Mjc5OTM5N2NkZGNhOWJmZmQifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L16-L60",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L17-L61",
           "version": "repo-lines-v1:sha256:6683b0203d31f7fa1ec350a24c63f7931a381087e15f21e83cd58a9fe53206ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNDBjZjg4Y2IzY2IyMGFmZTgyYjZkMDZjYWQ5ZDBmNWIzNzE0YTc2NzkzY2JlMmIyODExMDUwYmUzMGNhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZDg4NmM5MzJkM2VkMjViMmQ3NzA3YjJlNmEzOWFhMDFhMjBmMjU2YmY3Mjg5ZDBkY2E5MDU1ZTlkOGJhOWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MWQ5NjFlNGMyNDNmZDE1ZDhmZTBkMmI4ZmU0ZTViZTc5MmQ1N2RjZWNlYzEzMTg3ZTRkNGVjNzQ5ZDAyMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZGFhZDk0YWJlNGViOWM1NzU5MGZlOThkOGZmZjQ3NjQ3Yzk5MjQxOGM0ZDVlOTIyZTlhMDcyMjBkYTJmMTEifQ"
         },
         {
-          "resource": "repo://apps/backend/src/lib/redis.ts#L80-L82",
+          "resource": "repo://apps/backend/src/lib/redis.ts#L86-L88",
           "version": "repo-lines-v1:sha256:251d383ba42fc1bee9e03dd46871ae21af0a724cce308725b4b5baf8642d17dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E2YTMwZDYzNjY0MWQ0YTkwMWZjNmFlODAzZjU2ZWVhOWM2ZWZhZmUzZmEyOTVmNjU4ZTA2ZWE2ZjNhZmM5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NiNzY0NGE0ZWY1NjgwNjIzNTVmZDBiMzVhMzExMmE4NjI2MWFhMDg3YjMyMTNiYzg1NjU5OGEyYTZjNGI5NiJ9"
         }
       ]
@@ -144,7 +144,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-entries/store.ts",
@@ -188,7 +188,7 @@
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         }
       ]
     },
@@ -244,7 +244,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:2a4769ca9f27649cdd2215f1ce65c9bdf84bf0000a4447f969ffc3ebc011e0cd"
+          "version": "repo-file-v1:sha256:5c0c092d05fc4af24781015b714526b2c96dc8171d0eddca963474478f86c38d"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -258,7 +258,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:a8b12933ab3a378b67bd0f59ae0d08535e49dfa6432cbc8b117443990f84b8f5"
+          "version": "repo-file-v1:sha256:f4118c0cd58e83b9486cad246899755e5fb5a57fee18d6f72cc0239a3186a75e"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -290,19 +290,19 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-trust.ts",
-          "version": "repo-file-v1:sha256:58d2dfe7a00fbdbba0458c69444e2c3d6b1babbba5fc86db70805a1025cfa32e"
+          "version": "repo-file-v1:sha256:933586252c965c45c2888116213d8cea1b13de0162b1f998483e01ce89f51a6a"
         },
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
+          "version": "repo-file-v1:sha256:6fa91edf28f76ece8c0159ae89f0836e741e4ba9d46b7a66fb5784498c9e0cca"
         },
         {
           "resource": "repo://apps/desktop/electron/mexerica/vault-entries/client.test.ts",
-          "version": "repo-file-v1:sha256:4e1c4c5a3f90946ce303e87bd819db619b4f8b9b546f30449effa276658d3aac"
+          "version": "repo-file-v1:sha256:9a646739a1d4b3454c6ea74f779f95c8a648851a4b68713f4deae9bddddf0436"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:347617a3dd2f4e44db732793aaeaaf32b985ab3ed50a6e6883e65acca0bca2b0"
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
         }
       ]
     },
@@ -340,23 +340,23 @@
     },
     {
       "id": "claim_2ea978ba185f50f70b42b973a06a1461",
-      "statement": "Removing a device drops all its locally confirmed keys, not just the currently listed one. Other devices maintain their own trust decisions.",
+      "statement": "Trust binds the device ID to the compared key. Removing a device drops its local confirmations; other clients forget absent devices after a complete list for the same account, not on a failed or partial read.",
       "evidence": [
         {
           "resource": "repo://apps/desktop/electron/vault/vault.test.ts",
-          "version": "repo-file-v1:sha256:bb23301d3513d5323e511efd626612121a4d65ab46740602f1af6a64ad0377b8"
+          "version": "repo-file-v1:sha256:6fa91edf28f76ece8c0159ae89f0836e741e4ba9d46b7a66fb5784498c9e0cca"
         },
         {
           "resource": "repo://apps/cli/src/mexerica/vault_trust.rs",
-          "version": "repo-file-v1:sha256:347617a3dd2f4e44db732793aaeaaf32b985ab3ed50a6e6883e65acca0bca2b0"
+          "version": "repo-file-v1:sha256:30b718de842b4440d17ce1142cf77b193a91baf0f319cb188f011fb7814427f7"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
-          "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
         },
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift",
-          "version": "repo-file-v1:sha256:f47040d19aa0a5ddbf0fca4e1158fc9a06895f2238885afe1d0643380554c77f"
+          "version": "repo-file-v1:sha256:06646b94bea2efd2f9ccd1609a5657e46568beea91ffb523e3c376c86f566bbc"
         }
       ]
     }

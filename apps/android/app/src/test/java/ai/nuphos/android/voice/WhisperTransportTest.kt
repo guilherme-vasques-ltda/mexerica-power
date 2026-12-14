@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
 
 import java.io.File
+import kotlin.reflect.KClass
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -32,6 +34,11 @@ class WhisperTransportTest {
                 override fun isExecuted() = true
                 override fun timeout() = Timeout.NONE
                 override fun clone(): Call = throw UnsupportedOperationException()
+                override fun addEventListener(eventListener: EventListener): Unit = throw UnsupportedOperationException()
+                override fun <T : Any> tag(type: KClass<T>): T? = throw UnsupportedOperationException()
+                override fun <T> tag(type: Class<out T>): T? = throw UnsupportedOperationException()
+                override fun <T : Any> tag(type: KClass<T>, computeIfAbsent: () -> T): T = throw UnsupportedOperationException()
+                override fun <T : Any> tag(type: Class<T>, computeIfAbsent: () -> T): T = throw UnsupportedOperationException()
             }
         }
     }

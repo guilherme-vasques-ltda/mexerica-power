@@ -178,7 +178,8 @@ See the [iOS counterpart](ios.md#live-artifacts).
 
 Open the Vault from the account page. Compare the device code on this phone
 before sharing new keys. The chat's Vault card also uses only locally
-confirmed recipients. A changed key requires a new comparison. See
+confirmed recipients. A changed key or device ID requires a new comparison.
+A complete list clears trust for devices no longer present. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 The Android Vault reads and writes [typed entries](../backend/data-model-and-persistence.md#typed-entries)

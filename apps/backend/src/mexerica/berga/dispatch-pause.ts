@@ -3,9 +3,9 @@ import { AppError } from '@/lib/errors'
 import { liveOrigin } from './dispatch-deliver'
 import { advance } from './dispatch-run'
 import { parkPaused, reserveResume } from './dispatch-slots'
-import { activeDispatch, bergaRequests, LIMITS } from './dispatch-store'
+import { activeDispatch, bergaRequests, LIMITS, requestView } from './dispatch-store'
 
-import type { BergaRequestDoc, BergaScope } from './dispatch-store'
+import type { BergaRequestDoc, BergaRequestView, BergaScope } from './dispatch-store'
 
 async function owned(scope: BergaScope, requestId: string) {
   const doc = await bergaRequests().findOne({
@@ -54,6 +54,23 @@ function snapshot(doc: BergaRequestDoc, pausing = false) {
 
 export async function readBergaPause(scope: BergaScope, requestId: string) {
   return snapshot(await owned(scope, requestId))
+}
+
+export async function towerPauseRequests(scope: BergaScope, recent: BergaRequestView[]) {
+  const open = await bergaRequests()
+    .find({ userId: scope.userId, teamId: scope.teamId, status: 'running' })
+    .sort({ createdAt: -1 })
+    .limit(LIMITS.openRequests + LIMITS.parkedRequests)
+    .toArray()
+  const controls = await Promise.all(
+    open.map(async (doc) => ({
+      ...requestView(doc),
+      ...(!doc.expiringAt && (await liveOrigin(doc)) ? { pause: snapshot(doc) } : {}),
+    })),
+  )
+  const ids = new Set(controls.map((entry) => entry.id))
+
+  return [...controls, ...recent.filter((entry) => !ids.has(entry.id))]
 }
 
 export async function pauseBerga(scope: BergaScope, requestId: string, expectedRevision: number) {

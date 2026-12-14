@@ -1,6 +1,5 @@
 use super::*;
 use hpke::{kem::X25519HkdfSha256, Kem};
-use rand::rngs::OsRng;
 
 fn request() -> Request {
     Request {
@@ -37,7 +36,7 @@ fn rejects_owner_device_server_and_box_changes_before_opening_any_item() {
 }
 
 fn sealed(value: Value) -> (Value, vault::Device) {
-    let (key, public) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+    let (key, public) = X25519HkdfSha256::gen_keypair();
     let known = [17; 32];
     let ciphertext = vault::seal(&known, ITEM, &serde_json::to_vec(&value).unwrap()).unwrap();
     let wrapped = vault::wrap(&known, ITEM, &public).unwrap();

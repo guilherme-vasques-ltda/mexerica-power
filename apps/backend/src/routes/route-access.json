@@ -1028,6 +1028,8 @@
   "POST /teams/:teamId/berga/autopilot/rules/suggest": "member",
   "POST /teams/:teamId/berga/chat": "member",
   "POST /teams/:teamId/berga/proposals/:id/answer": "member",
+  "POST /teams/:teamId/berga/requests/:id/pause": "member",
+  "POST /teams/:teamId/berga/requests/:id/resume": "member",
   "POST /teams/:teamId/berga/requests/:id/stop": "member",
   "POST /teams/:teamId/betterstack-integrations": "admin",
   "POST /teams/:teamId/betterstack-integrations/:integrationId/uptime/monitors": "editor",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d83241ecec5db1cbcd0944dfd1b9ec57a0ce1d57c04603c05dae36ddc136e02e",
+  "pageVersion": "sha256:3307485e0841fae03722870fbb6b13858109d7d653fc57c46c27627517b43552",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:c72140f401f330c0b035433af5ea6600208afc94464ac06889327bbc9be52646"
+          "version": "repo-file-v1:sha256:85c8c968635661d152b77871aab8d2245ed8db530d24c70b712e5178ac961fa3"
         }
       ]
     },
@@ -220,11 +220,11 @@
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultcard/VaultSecretModelTest.kt",
-          "version": "repo-file-v1:sha256:555b25ae8ecb659613ce7dd9fede75e5bdb7e341c874f448469fb8970385d172"
+          "version": "repo-file-v1:sha256:d5b6ad12bc502b9ecefa136aa3fcc65d65e162ab87449ccbfe65bde2e2f21128"
         },
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt",
-          "version": "repo-file-v1:sha256:aabf3a342f53ff1a346dfb83d0d86c122af071b1e8a1a9cfca472c877c1810f3"
+          "version": "repo-file-v1:sha256:57b855109464c8a685b441842759156f9521482d4599ae48105c0ca88d9161e4"
         }
       ]
     },

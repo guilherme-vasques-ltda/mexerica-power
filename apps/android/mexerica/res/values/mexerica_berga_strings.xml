@@ -29,4 +29,27 @@
         <item quantity="one">%1$d request waiting for your decision</item>
         <item quantity="other">%1$d requests waiting for your decision</item>
     </plurals>
+    <string name="mexerica_berga_orders">Requests</string>
+    <string name="mexerica_berga_delegated">Delegated requests</string>
+    <string name="mexerica_berga_permissions">Next steps use each Bot’s current permissions. Resuming does not approve any actions.</string>
+    <string name="mexerica_berga_final">Cancellation is final. Completed work is kept.</string>
+    <string name="mexerica_berga_progress">In progress</string>
+    <string name="mexerica_berga_pausing">Pausing</string>
+    <string name="mexerica_berga_paused">Paused</string>
+    <string name="mexerica_berga_steps">Steps</string>
+    <string name="mexerica_berga_pending">Pending</string>
+    <string name="mexerica_berga_starting">Starting</string>
+    <string name="mexerica_berga_running">Running</string>
+    <string name="mexerica_berga_waiting_step">Waiting</string>
+    <string name="mexerica_berga_uncertain">Status to confirm</string>
+    <string name="mexerica_berga_hold">Next steps are on hold. Steps already dispatched may continue.</string>
+    <string name="mexerica_berga_saved">Progress saved.</string>
+    <string name="mexerica_berga_result">Resume to receive the result.</string>
+    <string name="mexerica_berga_sent">All steps have already been dispatched.</string>
+    <string name="mexerica_berga_pause">Pause next steps</string>
+    <string name="mexerica_berga_resume">Resume request</string>
+    <string name="mexerica_berga_stop">Cancel request</string>
+    <string name="mexerica_berga_back">Back</string>
+    <string name="mexerica_berga_update_failed">Could not update request</string>
+    <string name="mexerica_berga_full">No slot available. Still paused. Try again later.</string>
 </resources>

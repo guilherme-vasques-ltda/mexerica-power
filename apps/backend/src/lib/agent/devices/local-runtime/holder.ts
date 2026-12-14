@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 /* eslint-disable max-lines -- the file was at the limit; the fix re-checks the current permission when a stream opens */
 
@@ -6,7 +7,7 @@ import { logEvent } from '@/lib/observability'
 import { reportedAgentsKey } from '../agent-registry'
 
 import { heldTunnels } from './held-tunnels'
-import { RUNTIME_PRESENCE_HEARTBEAT_MS, modelCatalogRecovered } from './presence'
+import { RUNTIME_PRESENCE_HEARTBEAT_MS, publishAtOnce } from './presence'
 import { desktopFrameSchema, holderChannel, parseJson, revokeAckChannel } from './protocol'
 import { signInCheck } from './sign-in-check'
 import { streamRelay } from './stream-relay'
@@ -331,10 +332,10 @@ export async function attachRuntimeTunnel(
           break
         case 'status': {
           const reported = frame.status
-          const recoveredModels = modelCatalogRecovered(status, reported)
+          const atOnce = publishAtOnce(status, reported)
 
           status = reported
-          // Publish a recovered catalog before the picker reads it back.
+          // Publish a recovered catalog or an agent update before it is read back.
           const agents = reportedAgentsKey(reported)
 
           if (deps.recordAgents && agents !== recorded) {
@@ -348,7 +349,7 @@ export async function attachRuntimeTunnel(
                 recorded = undefined
               })
           } else {
-            if (recoveredModels) void refreshPresence()
+            if (atOnce) void refreshPresence()
             deps.settlePending?.(userId, deviceId, reported)
           }
           break
