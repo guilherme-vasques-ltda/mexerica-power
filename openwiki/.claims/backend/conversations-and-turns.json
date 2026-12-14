@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
-          "version": "repo-file-v1:sha256:54dd5bee6c2521d1855d365e0b4171d252ef4871a1d06c3b2456e6fa84f4b67c"
+          "version": "repo-file-v1:sha256:8603e0164c2fe5fb48b82f4b9f983f43160da5818fefebce387b3f1b625dbeb4"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/requests.ts",
@@ -178,7 +178,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b9b1bf69c873034c3407438c4f9d1bf124ba5a9e19e6e4d900e2e3907c8e3098"
+          "version": "repo-file-v1:sha256:4eb1fd1385cb36907ec3433ab0cd44ac2cd910f7cb865e6c3d10c40f03eba9c4"
         }
       ]
     },
@@ -268,7 +268,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/owner-typed.mongo.test.ts",
-          "version": "repo-file-v1:sha256:b85a673d85bbfe5edc24804ab6eb1b24e404ba447996edd08a2d973d01f46b8d"
+          "version": "repo-file-v1:sha256:304b5b1d24f8d8965e99882103f5c6aae6720277458860a08d66f3c329c518b9"
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/routes-conversation-steer.test.ts",
