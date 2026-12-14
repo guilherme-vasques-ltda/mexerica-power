@@ -1,7 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /* eslint-disable max-lines -- the file was at the limit; the upstream update adds its lines */
-import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
-import type { MexericaWindowApi } from '../mexerica/window-api'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -30,9 +28,11 @@ import type {
   TeamSkillObject,
   TeamSkillObjectDetail,
 } from './plan-types.ts'
-import type { Diagram, DiagramSummary } from '../architecture/schema.ts'
+import type { MapPatch, MapContents, Diagram, MapList } from '../architecture/schema'
 import type { DashboardViewRange } from '../dashboards/schema'
 import type { Design, DesignOp, DesignPage, DesignSummary } from '../design/schema.ts'
+import type { EngineUpdatesWindowApi } from '../mexerica/engine-updates/contract'
+import type { MexericaWindowApi } from '../mexerica/window-api'
 import type { SocialOption } from '../types/app-misc.ts'
 import type {
   AccountSummary,
@@ -164,14 +164,11 @@ export type WindowAppApi = MexericaWindowApi &
     changelogGetState(): Promise<ChangelogState>
     onChangelogStatus(cb: (state: ChangelogState) => void): () => void
     atlasListTeams(): Promise<AtlasTeam[]>
-    archListDiagrams(teamId: string): Promise<DiagramSummary[]>
+    archListDiagrams(teamId: string): Promise<MapList>
     archGetDiagram(teamId: string, diagramId: string): Promise<Diagram>
-    archCreateDiagram(teamId: string, name: string): Promise<Diagram>
-    archSaveDiagram(
-      teamId: string,
-      diagramId: string,
-      patch: { name?: string; nodes?: Diagram['nodes']; views?: Diagram['views'] },
-    ): Promise<Diagram>
+    archStamp(teamId: string, id: string): Promise<{ updatedAt: string }>
+    archCreateDiagram(teamId: string, name: string, contents?: MapContents): Promise<Diagram>
+    archSaveDiagram(teamId: string, diagramId: string, patch: MapPatch): Promise<Diagram>
     archDeleteDiagram(teamId: string, diagramId: string): Promise<void>
     designsList(teamId: string): Promise<DesignSummary[]>
     designsStamp(teamId: string, designId: string): Promise<{ updatedAt: string }>

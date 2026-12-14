@@ -14,6 +14,7 @@
 export type DiagramNode = {
   id: string
   label: string
+  owner?: string
   /** Freeform category for the renderer, NOT an enum. Defaults to 'abstract'. */
   kind?: string // 'cloud' | 'code' | 'abstract' | ...
   /** Absolute position (top-left). All nodes are flat — no parent nesting. */
@@ -68,7 +69,10 @@ export type Diagram = {
   views: DiagramView[]
   createdAt: string
   updatedAt: string
+  capabilities?: MapCapabilities
 }
+
+export type MapCapabilities = { mapOps?: boolean; conditionalPut?: boolean }
 
 /** Lightweight shape for the diagram list view. */
 export type DiagramSummary = {
@@ -78,3 +82,14 @@ export type DiagramSummary = {
   viewCount: number
   updatedAt: string
 }
+
+export type MapContents = Pick<Diagram, 'nodes' | 'views'>
+export type MapList = { diagrams: DiagramSummary[]; capabilities?: MapCapabilities }
+export type MapEdit =
+  | { type: 'rename'; name: string }
+  | { type: 'deleteNodes'; ids: string[] }
+  | { type: 'upsertNodes'; nodes: DiagramNode[] }
+  | { type: 'deleteView'; viewId: string }
+  | { type: 'upsertView'; view: DiagramView }
+export type MapPatch =
+  { updatedAt: string; ops: MapEdit[] } | ({ updatedAt: string; name: string } & MapContents)

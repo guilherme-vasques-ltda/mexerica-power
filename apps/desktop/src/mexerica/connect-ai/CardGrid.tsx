@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { t } from '../../i18n'
 
 import { cardName } from './cardName'
+import { OPENCODE } from './managedReadiness'
 import { ProviderLogo } from './logos/ProviderLogo'
 
 import type { CardId } from './connectAiDraft'
@@ -14,6 +15,7 @@ export function CardGrid({
   selected,
   connected,
   offered,
+  needsOpenCode = false,
   onPick,
 }: {
   selected: CardId | null
@@ -21,10 +23,13 @@ export function CardGrid({
   connected: readonly CardId[]
   /** IA do Mexerica shows only once the server offers it. */
   offered: boolean
+  /** IA do Mexerica is offered but the OpenCode it runs through is not on this computer. */
+  needsOpenCode?: boolean
   onPick: (id: CardId) => void
 }) {
   const cardState = (id: CardId) => {
-    if (id === 'mexerica') return t('Ready with your account')
+    if (id === 'mexerica')
+      return needsOpenCode ? t('Needs {name}', { name: OPENCODE }) : t('Ready with your account')
     if (connected.includes(id)) return t('Key set')
 
     return t('Needs a key')

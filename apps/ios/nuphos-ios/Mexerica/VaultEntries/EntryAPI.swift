@@ -48,6 +48,13 @@ struct EntryAPI: EntryTransport {
         return reply?.vaultEntries
     }
 
+    /// The server's `vaultApproval` (MEP-539); nil on a server that does not announce it.
+    func approvalVersion() async -> Int? {
+        struct Reply: Decodable { let vaultApproval: Int? }
+        let reply: Reply? = try? await json("GET", "mexerica-vault/capabilities")
+        return reply?.vaultApproval
+    }
+
     func list() async throws -> [Listed] {
         struct Reply: Decodable { let entries: [Listed] }
         let reply: Reply = try await json("GET", "mexerica-vault/entries")

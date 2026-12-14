@@ -8,6 +8,8 @@ import { createUserSession, findLiveSession } from '@/lib/identity/sessions'
 import { addVaultDevice, approveVaultDevice, linkVaultDevice } from '@/lib/vault'
 import { desktopKey } from '@/lib/vault-computer'
 
+import { MARKS_BEGAN, vaultAccount } from '@/mexerica/vault-restart/test-account'
+
 import { devices, tieAddedDevice } from './approval'
 
 // Fictional people, computers and devices in a throwaway database (MEP-539).
@@ -24,10 +26,14 @@ beforeAll(async () => {
 })
 afterAll(async () => {
   delete process.env.MEXERICA_VAULT_APPROVAL_V2
+  delete process.env.MEXERICA_VAULT_RESTART
+  delete process.env.MEXERICA_VAULT_HISTORY_SINCE
   if (on) await closeDb()
 })
 beforeEach(() => {
   process.env.MEXERICA_VAULT_APPROVAL_V2 = 'true'
+  process.env.MEXERICA_VAULT_RESTART = 'true'
+  process.env.MEXERICA_VAULT_HISTORY_SINCE = MARKS_BEGAN
 })
 
 async function computer(userId: string, extra: Record<string, unknown> = {}) {
@@ -50,7 +56,7 @@ async function computer(userId: string, extra: Record<string, unknown> = {}) {
 
 /** A phone (enrolled), the person's own computer, and a Box that reads with its own key. */
 async function vault() {
-  const userId = randomUUID()
+  const userId = await vaultAccount()
   const phone = await addVaultDevice(userId, 'Phone', key())
   const session = (await findLiveSession(await createUserSession(userId), false))!._id.toString()
 

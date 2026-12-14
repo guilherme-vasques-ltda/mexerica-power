@@ -59,6 +59,10 @@ export function NewChatButton({
   const [connecting, setConnecting] = useState(() => empty && wantsConnectOnLanding())
   // Counts the AIs that became ready while connecting, so the form goes on with the Bot it held.
   const [connected, setConnected] = useState(0)
+  // Set when Back leaves "Connect your AI" with no AI: Create then explains and waits for the
+  // person to reopen the step, rather than opening the same step again by itself.
+  const [declined, setDeclined] = useState(false)
+  const [needsAi, setNeedsAi] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
@@ -118,7 +122,12 @@ export function NewChatButton({
           title={connecting ? t('Connect your AI') : t('New Bot')}
           appearance="prompt"
           width={connecting ? 600 : 440}
-          onClose={() => (connecting ? setConnecting(false) : setOpen(false))}
+          onClose={() => {
+            if (connecting) return setConnecting(false)
+            setOpen(false)
+            setDeclined(false)
+            setNeedsAi(false)
+          }}
         >
           <div className="titlebar-no-drag px-5 pt-1 pb-5">
             {connecting && (
@@ -127,11 +136,19 @@ export function NewChatButton({
                   teamId={teamId}
                   onReady={() => {
                     setConnecting(false)
+                    setDeclined(false)
+                    setNeedsAi(false)
                     setConnected((count) => count + 1)
                   }}
                 />
                 <div className="flex justify-end">
-                  <Button variant="secondary" onClick={() => setConnecting(false)}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setDeclined(true)
+                      setConnecting(false)
+                    }}
+                  >
                     {t('Back')}
                   </Button>
                 </div>
@@ -141,9 +158,23 @@ export function NewChatButton({
               <NewBotForm
                 teamId={teamId}
                 onCreated={created}
-                onNeedRuntime={() => setConnecting(true)}
+                onNeedRuntime={() => (declined ? setNeedsAi(true) : setConnecting(true))}
                 connected={connected}
               />
+              {needsAi && (
+                <div role="alert" className="mt-3 space-y-2 text-[13px] text-secondary">
+                  <p>{t('Your Bot needs an AI to think with before it can be created.')}</p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setNeedsAi(false)
+                      setConnecting(true)
+                    }}
+                  >
+                    {t('Connect your AI')}
+                  </Button>
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap gap-1">
                 <Button
                   variant="ghost"
