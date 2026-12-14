@@ -1584,6 +1584,7 @@ Modified paths for Desktop attachment controls and the local outbox:
 - apps/backend/src/lib/agent/db/conversations.ts
 - apps/backend/src/lib/agent/db/shared.ts
 - apps/backend/src/lib/agent/db/transcript.ts
+- apps/backend/src/routes/agent/chat-validate.ts
 - apps/backend/src/routes/agent/routes-chat-post.ts
 - apps/backend/src/routes/agent/types.ts
 - apps/desktop/electron/agent/chat.ts

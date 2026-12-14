@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentChatBody } from './types'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { CliTokenPrincipal } from '@/lib/identity/cli-tokens'
+import type { AuthVariables } from '@/middleware/auth'
 import type { UIMessage } from 'ai'
+import type { Context } from 'hono'
 
 import { getConversationMessagesHead } from '@/lib/agent/db'
 import { attributeAppMessages } from '@/lib/agent/message-attribution'
@@ -11,6 +14,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-routing'
 import { sessionConfigPickSchema } from '@/lib/claude-code-preview/session-config-options'
 import { AppError } from '@/lib/errors'
+import { appReceiptReplay } from '@/mexerica/chat-receipts/chat-gate'
 
 // POSIX or Windows absolute; the runtime checks the folder itself when it spawns.
 export function isFolderWorkspace(value: unknown): value is { kind: 'folder'; path: string } {
@@ -74,6 +78,16 @@ export function validateChatBody(body: AgentChatBody): void {
   ) {
     throw new AppError(400, 'invalid_request', 'invalid resumeReason')
   }
+}
+
+export async function validateChatAdmission(
+  c: Context<{ Variables: AuthVariables }>,
+  body: AgentChatBody,
+  teamId: string | undefined,
+) {
+  validateChatBody(body)
+
+  return await appReceiptReplay(c, body, teamId)
 }
 
 function transcriptOutOfSync(stored: number, claimed: number): AppError {

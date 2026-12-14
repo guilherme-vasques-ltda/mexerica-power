@@ -9,6 +9,8 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { errorHandler } from '@/lib/errors'
 import { teams } from '@/lib/identity/shared'
 
+import { validReceiptId } from './acceptance'
+
 import type { ClientSession } from 'mongodb'
 import type { AuthVariables } from '@/middleware/auth'
 import type { AgentChatBody } from '@/routes/agent/types'
@@ -31,6 +33,12 @@ const request = {
   mode: 'auto',
 }
 const fixture = () => db().collection('chat_receipt_test_fixture')
+
+test('a receipt accepts UUIDv4 identifiers, not legacy ids or malformed scope input', () => {
+  expect(validReceiptId(randomUUID())).toBe(true)
+  expect(validReceiptId({ $ne: null })).toBe(false)
+  expect(validReceiptId('legacy-id')).toBe(false)
+})
 
 beforeAll(async () => {
   if (process.env.TEST_MONGODB_URI) await connectDb()
@@ -244,7 +252,8 @@ mongoTest(
 )
 
 mongoTest('the HTTP replay gate returns before any new-turn authority logic', async () => {
-  const { appReceiptReplay, receiptKey } = await import('./chat-gate')
+  const { receiptKey } = await import('./chat-gate')
+  const { validateChatAdmission } = await import('@/routes/agent/chat-validate')
   const { acceptChatReceipt } = await implementation()
   const { persistReceiptedTurn, reloadReceiptedIntent } = await import('./transcript')
   const team = new ObjectId()
@@ -306,7 +315,7 @@ mongoTest('the HTTP replay gate returns before any new-turn authority logic', as
       await next()
     })
     app.post('/', async (c) => {
-      const reply = await appReceiptReplay(c, await c.req.json<AgentChatBody>(), scope.teamId)
+      const reply = await validateChatAdmission(c, await c.req.json<AgentChatBody>(), scope.teamId)
 
       if (reply) return reply
       fresh++
@@ -334,6 +343,9 @@ mongoTest('the HTTP replay gate returns before any new-turn authority logic', as
     expect(await repeated.json()).toMatchObject({ messageReceipt: { id: accepted.id } })
     expect((await post(body, other.toHexString())).status).toBe(409)
     expect((await post({ ...body, clientMessageId: randomUUID() })).status).toBe(409)
+    expect(
+      (await post({ ...body, messages: [{ id: scope.clientMessageId, role: 'user' }] })).status,
+    ).toBe(409)
     expect(fresh).toBe(0)
     expect(await agentConversations().findOne(where)).toMatchObject({ ownerTypedAt: new Date(0) })
     expect(await (await post({ ...body, clientMessageId: undefined })).json()).toEqual({
