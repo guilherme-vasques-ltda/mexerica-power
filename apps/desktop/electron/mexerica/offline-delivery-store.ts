@@ -73,20 +73,19 @@ export function offlineDeliveryStore(
   }
 
   async function read(scope: DeliveryScope, cipher: Cipher) {
-    let bytes: Buffer
+    const result = await readFile(target(scope)).then(
+      (bytes) => ({ status: 'ok' as const, bytes }),
+      (error: NodeJS.ErrnoException) => ({
+        status: error.code === 'ENOENT' ? ('missing' as const) : ('failed' as const),
+      }),
+    )
 
-    try {
-      bytes = await readFile(target(scope))
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code
-
-      if (code === 'ENOENT') return []
-      throw new Error('Offline delivery could not be read', {
-        cause: code === 'EACCES' ? 'not_readable' : 'io_failure',
-      })
+    if (result.status !== 'ok') {
+      if (result.status === 'missing') return []
+      throw new Error('Offline delivery could not be read')
     }
     try {
-      const rows = JSON.parse(cipher.decryptString(bytes)) as DeliveryDraft[]
+      const rows = JSON.parse(cipher.decryptString(result.bytes)) as DeliveryDraft[]
 
       if (
         !Array.isArray(rows) ||
