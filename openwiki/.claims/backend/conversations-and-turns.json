@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b0473c537ead1b3aa2094d12860880aa515de4aa35ecde2e30396538d7779f64",
+  "pageVersion": "sha256:49d8e0da985dcfd91ba84b9da2aca51b24ec25de0b8e8cc53437e5f6a3a08de1",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -154,7 +154,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.ts",
-          "version": "repo-file-v1:sha256:a746aec6e60e600d83363e2f961a4eb7351de73431a9887d04c9da64120f0fb2"
+          "version": "repo-file-v1:sha256:63d100ef953ea9ca2b72e1473d4f1de00ab8f72a420d96ff8a76dbde2350e940"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/chat.ts",
@@ -170,7 +170,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:a65512013a5bf30709be184cbaa1a43e34034a1895c9eb5f59a02d0d37b4f8d3"
+          "version": "repo-file-v1:sha256:4ef39ad1071908009926e1e8fb1df39dfd69c2fb0693810b8378b6b2f35fdba6"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/queued-run.ts",
@@ -218,7 +218,25 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/socket.test.ts",
-          "version": "repo-file-v1:sha256:a65512013a5bf30709be184cbaa1a43e34034a1895c9eb5f59a02d0d37b4f8d3"
+          "version": "repo-file-v1:sha256:4ef39ad1071908009926e1e8fb1df39dfd69c2fb0693810b8378b6b2f35fdba6"
+        }
+      ]
+    },
+    {
+      "id": "claim_34dbe5cd9ef2353fffc957691894967c",
+      "statement": "Words without a time that arrive just after the Bot's voice stopped are not sent, as a possible late echo, and a bare yes or no while a card waits never becomes a message to the Bot.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/turns.ts",
+          "version": "repo-file-v1:sha256:9a246224df16e041d6647aff287971b83d2978d9ed84b7efe6be0347b5aee88c"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/consent.ts",
+          "version": "repo-file-v1:sha256:64f93ada52cad3cf51cb8c4490ec426a30fc93b8aa394f3d830195482ebd47a4"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/operator.test.ts",
+          "version": "repo-file-v1:sha256:38872ebc2375336382bad4d33d4cad3ca742e32e7d8bbe2f23b4f90b8551f717"
         }
       ]
     }

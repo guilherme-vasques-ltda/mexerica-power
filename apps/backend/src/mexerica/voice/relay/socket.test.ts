@@ -1098,7 +1098,11 @@ describe('a Gemini call and the Bot', () => {
       { chat: () => bridge },
     )
     const open = async () => {
-      const res = await h.send('POST', '/relay/calls', { sessionId: 'conv-1', provider: 'google' })
+      const res = await h.send('POST', '/relay/calls', {
+        sessionId: 'conv-1',
+        provider: 'google',
+        language: 'pt-BR',
+      })
       const { id } = ((await res.json()) as { call: { id: string } }).call
       const app = connect(h.serve().port ?? 0, id)
 
@@ -1188,7 +1192,7 @@ describe('a Gemini call and the Bot', () => {
     app.socket.close()
   }, 20_000)
 
-  test('a card is only for the app: voice is never told its title and can allow nothing', async () => {
+  test('a card is only for the app: its title never goes out, and a bare yes neither allows it nor becomes a message', async () => {
     const c = geminiCall(['apaga o arquivo', 'sim'])
 
     c.h.botChoices.set(person, { version: GEMINI_BOT_VERSION, allowed: true })
@@ -1203,8 +1207,8 @@ describe('a Gemini call and the Bot', () => {
     expect(JSON.stringify(c.toGoogle())).toContain('a request the person must answer in the app')
     expect(JSON.stringify(c.toGoogle())).not.toContain('notes.txt')
     app.socket.send(new Uint8Array(1920))
-    await until(() => c.chat.sent.length === 2, 800)
-    expect(c.chat.sent[1]).toBe('sim')
+    await until(() => JSON.stringify(c.toGoogle()).includes('Voice did not allow it'), 800)
+    expect(c.chat.sent).toEqual(['apaga o arquivo'])
     app.socket.close()
   }, 30_000)
 

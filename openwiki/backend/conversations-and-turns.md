@@ -69,6 +69,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/gemini-bot.ts
   - id: openwiki-source-b1c14b69070f5b9df989624c
     resource: repo://apps/backend/src/mexerica/voice/relay/upstream/gemini-live-messages.ts
+  - id: openwiki-source-830df99c4ccda18101ae6293
+    resource: repo://apps/backend/src/mexerica/voice/relay/turns.ts
+  - id: openwiki-source-515aece280f5aeb915562688
+    resource: repo://apps/backend/src/mexerica/voice/relay/consent.ts
+  - id: openwiki-source-caaab1c99de2418d8534be0e
+    resource: repo://apps/backend/src/mexerica/voice/relay/operator.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -269,3 +275,9 @@ a function without arguments; the server takes the request from what the
 person said, never from what the voice model wrote. Gemini gives no word
 times, so no card is read to it or answered by voice, and it cannot end the
 call. Taking the choice back ends a call that was using it.
+
+Two more things never become a message of the person, on any provider. Words
+without a time that arrive within a short margin after the Bot's voice stopped
+are taken as its own voice transcribed late, and the person is asked to say
+them again. A bare yes or no while a card waits is not sent to the Bot: it
+answers nothing, and the voice says the card is answered in the app.

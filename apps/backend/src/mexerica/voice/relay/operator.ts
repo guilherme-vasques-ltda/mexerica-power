@@ -1,6 +1,6 @@
 import { consumeAnnounced } from './approval-consume'
 import { cardSignature, sensitive } from './approval-policy'
-import { saidNo, saidYes } from './consent'
+import { heldBack, saidNo, saidYes } from './consent'
 import { afterGoodbye, whileWorking } from './ending'
 import { fixedText, forProvider } from './redact'
 import { TurnLedger, systemClock } from './turns'
@@ -179,14 +179,10 @@ export class LiveOperator {
     const { chat } = this.options
 
     if (proposal.name === 'send_to_bot') {
-      if (!(utterance.endProven || this.options.wordTimes === false) || utterance.overlapped) {
-        this.say(SAID.unclear, 'commentary', task)
+      const held = heldBack(utterance, this.options, this.cardSet !== '')
+      const sent = held ? null : await chat.send(proposal.text, () => this.done)
 
-        return
-      }
-      const sent = await chat.send(proposal.text, () => this.done)
-
-      this.say(sentNote(sent), 'commentary', task)
+      this.say(held ?? sentNote(sent), 'commentary', task)
       if (sent?.done) void this.botAnswered(sent.done, task).catch(() => undefined)
     } else if (proposal.name === 'bot_status') {
       const [working, waiting] = await Promise.all([chat.working(), chat.waiting()])

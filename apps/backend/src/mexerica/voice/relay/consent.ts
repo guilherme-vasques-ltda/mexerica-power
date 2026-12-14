@@ -1,5 +1,8 @@
 import policy from './approval-policy.json'
 import { voiceNormalize } from './approval-policy'
+import { SAID } from './words'
+
+import type { Redacted } from './redact'
 
 /**
  * Whether what the person said is, on its own, a plain "yes" or a plain "no" in the call's
@@ -42,3 +45,24 @@ export const saidYes = (text: string, language: string) => oneOf(policy.yes, tex
 
 /** A plain no, nothing more, in the call's language. */
 export const saidNo = (text: string, language: string) => oneOf(policy.no, text, language)
+
+/**
+ * Why a request the person said stays out of the chat, as the fixed note for the voice model, or
+ * nothing when it may go: words whose end is not proven where the provider gives word times, words
+ * said over the operator's voice, and a bare yes or no while a card waits, which answers nothing
+ * and must never reach the Bot as a message.
+ */
+export function heldBack(
+  utterance: { text: string; endProven: boolean; overlapped: boolean },
+  call: { wordTimes?: false },
+  cardWaits: boolean,
+): Redacted | undefined {
+  if (!(utterance.endProven || call.wordTimes === false) || utterance.overlapped)
+    return SAID.unclear
+  // In any language the apps speak, not only the call's: the person may answer in another.
+  const bare = Object.keys(policy.yes).some(
+    (language) => saidYes(utterance.text, language) || saidNo(utterance.text, language),
+  )
+
+  return cardWaits && bare ? SAID.appOnly : undefined
+}
