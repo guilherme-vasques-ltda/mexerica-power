@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:512e40cb112a5c68e9dee6322a84cd83fbbffb6a8f1eb66e5ff055b94a18e0fb",
+  "pageVersion": "sha256:19c969c8bb797bb2375e5689c856b94b9f5ffa7f46a6f25c7a04af693af40532",
   "claims": [
     {
       "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
@@ -137,6 +137,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx",
           "version": "repo-file-v1:sha256:8cbdeed7aeeaf6d6567d57518e84cb65a2508f675a1c7744d78bad4365930a89"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab171a9bed5d8aa0a8362da56ecb4d5a",
+      "statement": "Private chat can verify a selected MCP server by listing tools without executing an action. The check distinguishes provider authorization from selection and rechecks access during negotiation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.ts",
+          "version": "repo-file-v1:sha256:27490069ff7978f13c1982c5dc7f4e4c3f63031dbb4c193ca78e000676667908"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/chat-mcp-status.test.ts",
+          "version": "repo-file-v1:sha256:5159cb502ae2f3cddf97c32b1b8b530be6727bee6c6c8c867597611af2099426"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/remote-declaration.ts",
+          "version": "repo-file-v1:sha256:a562e0d50a83a40b3106ad9c1a765422fcf6270524cad63c13fb942990ac7fca"
         }
       ]
     },

@@ -15,12 +15,18 @@ sources:
     resource: repo://apps/backend/src/lib/mcp/protocol.ts
   - id: openwiki-source-95d8f06cf98bbf13a2ca7fbe
     resource: repo://apps/backend/src/lib/mcp/proxy.ts
+  - id: openwiki-source-65d4d4c448ad6c3546e9b5a6
+    resource: repo://apps/backend/src/lib/mcp/remote-declaration.ts
   - id: openwiki-source-17c0714df2ac0c7d6d07d46c
     resource: repo://apps/backend/src/lib/mcp/session-servers.ts
   - id: openwiki-source-670e8031318a0098d64afee2
     resource: repo://apps/backend/src/lib/mcp/team-servers.ts
   - id: openwiki-source-d2a94b9aed3dba2ae82594b4
     resource: repo://apps/backend/src/mexerica/chat-connect-mcp.mongo.test.ts
+  - id: openwiki-source-c2e50bf095134506181bc967
+    resource: repo://apps/backend/src/mexerica/chat-mcp-status.test.ts
+  - id: openwiki-source-d362ad5092a79ab93cf161ef
+    resource: repo://apps/backend/src/mexerica/chat-mcp-status.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-56ab63cd81096d9812d770a2
@@ -117,6 +123,13 @@ validates the form before submission. When a conversation resumes, the
 answered card keeps its status in history. A saved selection does not prove
 access: Desktop distinguishes an unverified selection from a verified
 connection. The Bot's resume instruction is not posted to the private chat.
+
+In private chat, `check_mcp_connection` checks a registered server by name
+or exact public endpoint. It reuses the conversation's selection and verifies
+that tools can be listed, without granting access or executing an action.
+Ambiguous matches are not guessed. If the server is not selected, use the
+connection card. A provider authorization challenge requires sign-in, not
+another selection. The check revalidates access before each request.
 
 A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
 `routes/team-mcp-servers.ts`, collection `team_mcp_servers`):

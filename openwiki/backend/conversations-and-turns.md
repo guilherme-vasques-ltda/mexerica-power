@@ -43,6 +43,16 @@ sources:
     resource: repo://apps/desktop/src/lib/permissionMode.ts
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
+  - id: openwiki-source-910f05bf6943a5267df25ff0
+    resource: repo://apps/backend/src/mexerica/voice/relay/operator.ts
+  - id: openwiki-source-5f7145d7cb1560caa074e2fe
+    resource: repo://apps/backend/src/mexerica/voice/relay/chat.ts
+  - id: openwiki-source-82c423c56af8f38e28a302cc
+    resource: repo://apps/backend/src/mexerica/voice/relay/requests.ts
+  - id: openwiki-source-3617b3907e8e3a56434af847
+    resource: repo://apps/backend/src/mexerica/voice/relay/router.ts
+  - id: openwiki-source-3d4f33a9622352f0f2549148
+    resource: repo://apps/backend/src/mexerica/voice/relay/socket.test.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -200,3 +210,26 @@ the turn and declines repeated attempts on the same computer while cached.
 The process keeps at most 500 requests, evicting the oldest first and dropping
 entries older than 30 minutes during lookup.
 In a user-initiated turn, the person can ask again after a timeout.
+
+## Live calls
+
+A live call ("Call the Bot" beside the composer) continues the open conversation
+with the same Bot. In a GPT-Live call the voice model is only the Bot's voice: it
+holds no chat history and no tool. Whatever the person asks or requests is
+delegated to the server, which sends it to the Bot as the person's own chat
+message in that conversation (`relay/chat.ts`), through the same turn admission
+as any other message. The Bot therefore answers with the conversation, its
+memory, its tools and the conversation's mode and approvals, and the message and
+its answer stay in the chat for the text to go on.
+
+The voice provider receives only what the person said and the Bot's answer to a
+message this call sent, found by that run's id and redacted first; the chat
+history is never copied to it. While the turn runs, a fixed note says the Bot is
+still working, and a run that left no text is told as finished. A message taken
+while the Bot is busy is queued, and its answer shows in the chat only.
+
+Approval cards stay with the server (`relay/operator.ts`): only a card whose
+tool is known to read, announced in full and answered by the person's own plain
+yes or no, may be decided by voice; every other card waits in the app. Words
+said over the Bot's voice, cut off, or repeated by the provider never start a
+second request. A Gemini Live call does not reach the conversation yet.
