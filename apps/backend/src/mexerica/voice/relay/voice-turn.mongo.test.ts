@@ -39,6 +39,7 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
+import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1407,6 +1408,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await refused(BOT, 'create_bot', { name: 'x' })).toBe(true)
       expect(await refused(BOT, 'list_tasks')).toBe(false)
       expect(await agentConversations().countDocuments({ teamId: TEAM })).toBe(before)
+      // Every tool the real modules bring that is not on the read list is refused, whoever added it.
+      const all = await toolsOf(BOT)
+      const acting = Object.keys(all).filter((name) => !Object.hasOwn(AFTER_READ, name))
+
+      expect(acting.length).toBeGreaterThan(20)
+      for (const name of acting) {
+        const result = await all[name]!({})
+
+        expect([
+          name,
+          Boolean(result.isError),
+          JSON.stringify(result.content).includes('live call'),
+        ]).toEqual([name, true, true])
+      }
       // A Task under the held Bot, with no mark of its own.
       const task = new ObjectId().toHexString()
 
