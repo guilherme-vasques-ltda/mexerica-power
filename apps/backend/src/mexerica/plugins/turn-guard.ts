@@ -11,6 +11,8 @@ import { handleOpenAbPermissionRequest } from '@/lib/claude-code-preview/openab-
 import { toolError } from '@/lib/mcp/protocol'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { ownerTypedSince } from '@/mexerica/owner-typed'
+import { onceOnly } from '@/mexerica/turn-guards/once-only'
+import { heldByVoice } from '@/mexerica/voice/relay/origin'
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 
 import { mongoStore } from './store'
@@ -145,29 +147,37 @@ const bridgeDeps: PermissionDeps = {
 }
 
 /**
- * The permission bridge, except that after a plugin read the person decides every native or MCP
- * call in any access mode, with the reason on the card. Mexerica tools keep their own allowlist.
+ * The permission bridge, except where the person decides every call themselves, in any access mode:
+ * after a plugin read (native and MCP calls, with the reason on the card; Mexerica tools keep their
+ * own allowlist), and in a conversation held as started from a live call (every call). There the
+ * card offers no standing answer: allow once, or refuse (turn-guards/once-only.ts). A conversation
+ * that cannot be told to be held or not is held.
  */
 export async function permissionAfterPluginRead(
   input: PermissionInput,
-  deps: { turnRead?: (conversationId: string) => Promise<boolean>; bridge?: PermissionDeps } = {},
+  deps: {
+    turnRead?: (conversationId: string) => Promise<boolean>
+    held?: (conversationId: string) => Promise<boolean>
+    bridge?: PermissionDeps
+  } = {},
 ) {
   const turnRead = deps.turnRead ?? pluginTurnRead
   const read =
     !mexericaToolCall(input.request.toolCall, input.knownTool) &&
     (await turnRead(input.conversationId).catch(() => true))
-
+  const held = await (deps.held ?? heldByVoice)(input.conversationId).catch(() => true)
   const bridge = deps.bridge ?? bridgeDeps
 
-  if (!read) return handleOpenAbPermissionRequest(input, bridge)
+  if (!read && !held) return handleOpenAbPermissionRequest(input, bridge)
   const { reads: _reads, ...rest } = input
 
   return handleOpenAbPermissionRequest(
     {
       ...rest,
+      request: { ...input.request, options: onceOnly(input.request.options) },
       emit: (frame) =>
         input.emit(
-          frame.type === 'authorization-decision' && frame.decision === 'require_auth'
+          read && frame.type === 'authorization-decision' && frame.decision === 'require_auth'
             ? { ...frame, reason: 'after_plugin_read' }
             : frame,
         ),
