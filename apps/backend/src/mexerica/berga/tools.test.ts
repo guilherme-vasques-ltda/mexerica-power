@@ -1,16 +1,17 @@
-import { expect, test } from 'bun:test'
-
-import { useVoiceOrigin } from '@/lib/test/doubles/voice-origin'
+import { afterAll, expect, spyOn, test } from 'bun:test'
 
 import { nuphosToolsMcp } from '@/lib/claude-code-preview/nuphos-tools-mcp'
 import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
+import * as voiceOrigin from '@/mexerica/voice/relay/origin'
 
 import { bergaInstructions, withoutQuestionIds } from './prompt'
 import { coordinatorRole } from './role'
 import { leaderTools, specialistTools, withoutRequestId } from './tools'
 
 // No conversation here is held as started from a live call (voice/relay/tool-guard.ts).
-useVoiceOrigin({ heldByVoice: async () => false })
+const held = spyOn(voiceOrigin, 'heldByVoice').mockResolvedValue(false)
+
+afterAll(() => held.mockRestore())
 
 const ctx = { teamId: 'team', userId: 'owner', sessionId: 'session', locale: 'pt-BR' }
 const row = {
