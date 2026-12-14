@@ -6,8 +6,8 @@
       "gitHead": "9cfc345083e7f6e23e6890618b20b30767a32575"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:ff1101598c979782c4e7def9f92216571113dbe980ac269863d444871ca2c845",
-      "gitHead": "c0ec9ba083d44d1ed427a9e3cbaefa762eb24640"
+      "pageVersion": "sha256:3088e3a2ef8b679349867936e0b5b2d86da3ca9cc1c6cebaefede1a2f51b1fdd",
+      "gitHead": "ad2fec198ee47409672bcce3709486af664ef65b"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:85a736bffb21ddf0bccef4c2ab21312aca15770c03cb0355bf535d97f96a4a28",
@@ -46,8 +46,8 @@
       "gitHead": "e7219b5e3ed6e8ee73c8df48dce213d0e6318f75"
     },
     "/openwiki/backend/memory-and-skills.md": {
-      "pageVersion": "sha256:e2e8c1fbcf7acadb6ee474127fcf394d7c7d7152b1348e3109926dd5d9083114",
-      "gitHead": "929f54105fb34c71721d06b35db155a19cb80943"
+      "pageVersion": "sha256:16f9230b18faf712cb7417021964eb1d729741a95d1114ae04f5d35188c9ed9b",
+      "gitHead": "ad2fec198ee47409672bcce3709486af664ef65b"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:de1b49424a21c609a3112330844ff04712967971cc549de2e003ab44eaa8a9bb",

@@ -33,6 +33,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-deliver.ts
   - id: openwiki-source-c48168728306e4d92e81adac
     resource: repo://apps/backend/src/mexerica/berga/autopilot-gate.ts
+  - id: openwiki-source-546f1a0c5a4f69c6485ca451
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules-policy.ts
+  - id: openwiki-source-a647869fd7b99a922a06aa05
+    resource: repo://apps/backend/src/mexerica/berga/autopilot-rules.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
   - id: openwiki-source-5e50cd6287a3b25f5a9a0d33
@@ -87,6 +91,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotPanel.tsx
   - id: openwiki-source-1eae681f151e810a4e9817b4
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotProposalCard.tsx
+  - id: openwiki-source-ecf99b054c63127f94d4ada1
+    resource: repo://apps/desktop/src/mexerica/berga/AutopilotRulesPanel.tsx
   - id: openwiki-source-8c0e8b085faa7196700e8985
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotScheduleSettings.tsx
   - id: openwiki-source-a3643c9835646026eb0a5199
@@ -315,3 +321,9 @@ Each send requires a short-lived, single-use authorization and respects the
 task cooldown and daily reply limit. Activity records the automated sender;
 its reply is not a new human turn. Turning off scheduled checks revokes
 automatic replies. See [Berga](../../docs/mexerica/berga.md).
+
+When `autopilotRules: 1` is advertised, **Stalled tasks → Rules** lets the
+person review [suggestions from private tasks](../backend/memory-and-skills.md#berga-operational-rules).
+Berga first classifies without rules. Only a `nudge` can enter the second
+pass. Rules can narrow eligibility, never raise confidence, turn a decision
+into a continuation or make an unsafe draft eligible for automatic delivery.
