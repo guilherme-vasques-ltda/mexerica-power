@@ -29,6 +29,10 @@ sources:
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
   - id: openwiki-source-67805057d6901175c74f9b78
     resource: repo://docs/mexerica/engine-desktop.md
+  - id: openwiki-source-c22740e303d3810ecef5ed9c
+    resource: repo://apps/desktop/local-runtime/mac-screen-host.swift
+  - id: openwiki-source-aef1e7a047bf614d0f724ba3
+    resource: repo://apps/desktop/local-runtime/mac-screen-host.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -140,6 +144,10 @@ relayed by Desktop over the tunnel:
 - **Screens**: `mac-screen.ts`, `windows-screen.ts` and `vnc-stream.ts` let
   Desktop and the mobile apps open the computer's screen as a conversation's
   desktop.
+
+The macOS screen host drains pending encoder frames on a separate queue
+before ending an encoder session. Closing a viewer does not hold that viewer
+alive while frames are in flight.
 
 ## Box desktops
 
