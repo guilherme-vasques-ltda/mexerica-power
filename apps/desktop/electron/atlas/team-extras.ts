@@ -20,6 +20,14 @@ export async function designsGet(teamId: string, designId: string): Promise<unkn
   return call('GET', `/teams/${teamId}/designs/${designId}`)
 }
 
+export async function designsReview(
+  teamId: string,
+  designId: string,
+  input: unknown,
+): Promise<unknown> {
+  return call('POST', `/teams/${teamId}/designs/${designId}/review`, input, { retry: false })
+}
+
 export async function designsCreate(teamId: string, input: unknown): Promise<unknown> {
   return call('POST', `/teams/${teamId}/designs`, input, { retry: false })
 }
