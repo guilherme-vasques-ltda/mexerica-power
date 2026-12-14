@@ -70,16 +70,16 @@
       "gitHead": "05bcaf3f4a4da53a5482eb933ffc103c8ce5a6bc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:2181ac08f24c55f5edeaaf35bef79228abc47b403992d041ad917d867116586c",
-      "gitHead": "4c00366af97e7fbe26c3186c5781c245f89b8907"
+      "pageVersion": "sha256:b4f63e9a3c324b59c5b2c6ba72b1107d4b816091f9d64a3a5749472c0d1c0d8f",
+      "gitHead": "14f925a930cba2aab44583f0d1e09bbea5c729c4"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:b654ba3119cfe22fed55a6245c4ac20c67ee6996402ddf6a924851784a7ab51f",
       "gitHead": "665cde278718191f99ecc822b28e04b460a0f7bb"
     },
     "/openwiki/desktop/electron-architecture.md": {
-      "pageVersion": "sha256:01b53d302413627a596456732754d3804d1fa19b29e69593c03743c36595f478",
-      "gitHead": "1e5fe481e1c6b42c5910983917b6a0e54e9ca90b"
+      "pageVersion": "sha256:4aef11f8a449ae912f162669b5315d9a6e634f3a8f0ee220c832c297eae061b9",
+      "gitHead": "14f925a930cba2aab44583f0d1e09bbea5c729c4"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
