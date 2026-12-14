@@ -21,6 +21,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
   - id: openwiki-source-a8e45670913cbdbfd8b232bb
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
+  - id: openwiki-source-6741a7ecee321c57d5da471f
+    resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
   - id: openwiki-source-fcdd29398e3379c7207ad23c
@@ -51,6 +53,11 @@ see [Conversations, messages and turns](conversations-and-turns.md) for how a
 turn is admitted.
 
 ## Supported providers
+
+`mexerica-engine` is a separate local provider, not a runtime image or
+team default. Only a matching owner device and reported installation can
+offer it. The generic runtime move is not a substitute for the
+[Bot editor's switch and recovery flow](bots.md#choosing-an-engine).
 
 `runtime-provider.ts` lists the agent kinds a runtime can host
 (`OPENAB_PROVIDERS`): `claude-code`, `codex`, `grok`, `antigravity`, `opencode`,

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3e0ee1d7a1621586de3fa68f4f033c25f1079c4e263a891f50a39276ab212dd8",
+  "pageVersion": "sha256:88919cd353a0f5c4fe92cea381cee036b414ea9ce22a6777e6a8786287066850",
   "claims": [
     {
       "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
@@ -90,11 +90,11 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:b5cb9024a8e61bdc7a52b04388a3e08db37d1a04f26ae1b7f014ba9722af722b"
+          "version": "repo-file-v1:sha256:83e4b2419ca9d791701f205b6e652d3c26b446f192d2875efa5f5a8f51dbc6be"
         }
       ]
     },
@@ -108,7 +108,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
         }
       ]
     },
@@ -118,15 +118,15 @@
       "evidence": [
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
         },
         {
           "resource": "repo://deploy/mexerica/env.exemplo",
-          "version": "repo-file-v1:sha256:b5cb9024a8e61bdc7a52b04388a3e08db37d1a04f26ae1b7f014ba9722af722b"
+          "version": "repo-file-v1:sha256:83e4b2419ca9d791701f205b6e652d3c26b446f192d2875efa5f5a8f51dbc6be"
         },
         {
           "resource": "repo://apps/backend/src/config.ts",
-          "version": "repo-file-v1:sha256:0a328f7312f4d23fd2b8c7221595fd8f47010f8cd497f493314aa878f57f13be"
+          "version": "repo-file-v1:sha256:c4ff6720d7c8282052a0eec4426f9e395df098368ecf2c862b5230018fec4827"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/README.md",
@@ -134,7 +134,7 @@
         },
         {
           "resource": "repo://scripts/mexerica/receita-flags.sh",
-          "version": "repo-file-v1:sha256:1124533f415623278f02581201f806ca2ff9063157a0987e521ac8504dd6bf36"
+          "version": "repo-file-v1:sha256:80cf36d259a4bf5cf63e2ddc0fda0d94a74d5b0300d87715c74f0b5069373f4e"
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts",
@@ -190,7 +190,7 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts",
@@ -226,7 +226,33 @@
         },
         {
           "resource": "repo://deploy/mexerica/docker-compose.override.yml",
-          "version": "repo-file-v1:sha256:6f002310e385eec6aa15f2287fbbf49707725aeb34546e565c8c1961d85ebe8f"
+          "version": "repo-file-v1:sha256:31a57f5156eec6c8c20c709e4cf54b2ebf6ff987222bf64bde82209168856853"
+        }
+      ]
+    },
+    {
+      "id": "claim_68449193af78ecfc2fc6e227e39245ec",
+      "statement": "The engine is disabled by default and requires both client and server support. Turning it off does not migrate existing sessions.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mexerica/engine-desktop.md",
+          "version": "repo-file-v1:sha256:5588acc285d32eaeca7a733cd20cdeda7caad31752dba7aa9d4363b43adccbf9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/engine/routes.test.ts",
+          "version": "repo-file-v1:sha256:8a94e24585bde8c0e27bff9f7045e713cb94c952c8988756789e559b2d644399"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/availability.ts",
+          "version": "repo-file-v1:sha256:3f40d8913a3e4a33cf282cc21cb035961d7b2dd03f9fa84f970d0bf1c25a1a57"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/RuntimeEngine.swift",
+          "version": "repo-file-v1:sha256:8804e6b30ad05b81bbef7340a0c24717e432699a56176f6fe03c80ed644136e9"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/RuntimeEngine.kt",
+          "version": "repo-file-v1:sha256:6b3294f6f89d947184b2dc64cd611808fee5757fbb59d7051a667e46e41b6cb2"
         }
       ]
     }
