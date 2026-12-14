@@ -38,6 +38,110 @@ const scope = { ...ctx, ...grant, folder: 'ce70af35-0880-43df-bf7f-49fa8aa411ff'
 const revision = 'selection-revision'
 const nonce = 'turn-nonce'
 
+test('the isolated resource audience binds catalog, actor and revision and exposes no general tool', async () => {
+  const { engineWorkspaceTest, engineTerminalTest, engineResourcesTest } = config.agent
+  const signal = new AbortController().signal
+
+  try {
+    config.agent.engineWorkspaceTest = true
+    config.agent.engineTerminalTest = true
+    config.agent.engineResourcesTest = false
+    const digest = 'e'.repeat(64)
+
+    expect(() => workspaceOffer(scope, 4, digest)).toThrow()
+    config.agent.engineResourcesTest = true
+    expect(() => workspaceOffer(scope, 4)).toThrow()
+    const workspace = workspaceOffer(scope, 4, digest)
+    const engine = { ...grant, workspace, workspaceStamp: `${revision}:${nonce}` }
+    const route = 'engine_resource'
+
+    expect(workspace.hash).not.toBe(workspaceOffer(scope, 4, 'f'.repeat(64)).hash)
+    expect(engineChat(ctx, engine, route, signal).tools[route]).toBeFunction()
+    expect(engineChat(ctx, engine, route).tools).toEqual({})
+    expect(
+      engineChat(
+        ctx,
+        { ...engine, workspace: { ...workspace, catalog: 'f'.repeat(64) } },
+        route,
+        signal,
+      ).tools,
+    ).toEqual({})
+    for (const action of [
+      'update_self',
+      'bash',
+      'get_credential',
+      'channel_post',
+      'read',
+      'send_message_to_thread',
+    ]) {
+      expect(engineChat(ctx, engine, action, signal).tools).toEqual({})
+    }
+    for (const change of [
+      { turnOrigin: 'trigger' as const },
+      { turnKey: 'changed' },
+      { conversationOwnerUserId: 'guest' },
+    ])
+      expect(engineChat({ ...ctx, ...change }, engine, route, signal).tools).toEqual({})
+    const args = { runtimeId: runtime, hash: workspace.hash, action: 'list_resources' }
+    const authorize = engineChat(ctx, engine, 'engine_authorize', signal).tools.engine_authorize!
+
+    expect((await authorize(args)).isError).toBeTrue()
+    conversations({
+      getConversationBySessionId: async () => ({
+        ...bot,
+        mexericaEngineWorkspace: { ...bot.mexericaEngineWorkspace, version: 4 },
+      }),
+    })
+    expect((await authorize(args)).structuredContent).toMatchObject({ authorized: true })
+    expect((await authorize({ ...args, action: 'bash' })).isError).toBeTrue()
+    const { resourceCatalog } = await import('./resource-access')
+    const snapshot = await resourceCatalog(ctx, signal)
+    const offered = workspaceOffer(scope, 4, snapshot.hash)
+    const token = await mintPreviewMcpToken({
+      ...ctx,
+      engine: { ...engine, workspace: offered },
+      apiOrigin: 'https://example.invalid',
+    })
+    const read = async (request: object) => {
+      const response = await agentSessions.request(`/bot/teams/${ctx.teamId}/mcp-tools`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          id: 1,
+          jsonrpc: '2.0',
+          method: 'tools/call',
+          params: { name: route, arguments: { runtimeId: runtime, hash: offered.hash, request } },
+        }),
+      })
+
+      return response.json()
+    }
+
+    expect(await read({ action: 'list_resources' })).toMatchObject({
+      result: {
+        structuredContent: {
+          hash: offered.hash,
+          action: 'list_resources',
+          value: snapshot.catalog,
+        },
+      },
+    })
+    expect(await read({ action: 'list_resources', headers: {} })).toMatchObject({
+      result: { isError: true },
+    })
+    expect(
+      await read({ action: 'call_connector', id: digest, hash: digest, args: {} }),
+    ).toMatchObject({ result: { isError: true } })
+    config.agent.engineResourcesTest = false
+    expect(await read({ action: 'list_resources' })).toMatchObject({ result: { isError: true } })
+    expect((await authorize(args)).isError).toBeTrue()
+    expect(engineChat(ctx, engine, route, signal).tools).toEqual({})
+  } finally {
+    conversations()
+    Object.assign(config.agent, { engineWorkspaceTest, engineTerminalTest, engineResourcesTest })
+  }
+})
+
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 useTokenRevocation({ isTokenRevoked: async () => false, waitPastSessionCutoffs: async () => {} })
 useAgentsIdentity({ verifyAgentForActor: async () => ctx })

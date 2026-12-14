@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -79,6 +79,30 @@ test('real Pi asks before local Git and a replay cannot run twice', linux, async
   await assert.rejects(workspaceCommands(host).run('git --version', 10000, signal))
   assert.deepEqual(events, ['ask', 'running', 'completed'])
 })
+
+test(
+  'the script worker checks the exact immutable copy before showing the execution card',
+  linux,
+  async (t) => {
+    const { host, events } = await setup(t)
+    const commands = workspaceCommands(host)
+    const source = '#!/bin/bash\ngit diff\n'
+    const hash = createHash('sha256').update(source).digest('hex')
+
+    await assert.rejects(commands.run('git diff', 10000, signal, { source: source + 'pwd', hash }))
+    assert.deepEqual(events, [])
+    assert.equal((await commands.run('git init -q .', 10000, signal)).exitCode, 0)
+    const prior = host.approve
+
+    host.approve = (card, stop) => {
+      assert.equal(card.scriptHash, hash)
+
+      return prior(card, stop)
+    }
+    assert.equal((await commands.run('git diff', 10000, signal, { source, hash })).exitCode, 0)
+    assert.equal(events.filter((event) => event === 'ask').length, 2)
+  },
+)
 
 test('local Git stages only the approved test file and shows its diff', linux, async (t) => {
   const { host, events } = await setup(t)

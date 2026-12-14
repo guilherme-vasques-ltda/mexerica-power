@@ -21,7 +21,7 @@ import type { PreviewChatTurnArgs } from '@/routes/agent/chat-preview-run'
 import type { Filter } from 'mongodb'
 
 type Binding = { userId: string; teamId: string; sessionId: string; runtimeId: string }
-type Selection = { folder: string | null; version: 1 | 2 | 3 }
+type Selection = { folder: string | null; version: 1 | 2 | 3 | 4 }
 
 export function signedInApp(auth: AuthVariables) {
   return Boolean(
@@ -98,6 +98,7 @@ export async function workspaceForTurn(
 
   if (
     !selection ||
+    (selection.version === 4 && !config.agent.engineResourcesTest) ||
     (selection.version === 3 && !config.agent.engineTerminalTest) ||
     !runtimeId ||
     selection.runtimeId !== runtimeId ||
@@ -127,10 +128,33 @@ export async function workspaceForTurn(
 
   if (!workspaceBot(conversation, binding) || !(await workspaceAvailable(binding))) return undefined
 
+  const catalog =
+    selection.version === 4
+      ? await import('./resource-access').then(({ resourceCatalog }) =>
+          resourceCatalog(
+            {
+              userId,
+              teamId,
+              sessionId,
+              turnKey: turn,
+              turnOrigin: 'user',
+              agentRuntime: ENGINE,
+              conversationOwnerUserId: userId,
+              ownerRequestId: last.id,
+              locale: args.locale ?? 'en',
+            },
+            AbortSignal.timeout(15000),
+          ),
+        )
+      : undefined
+
+  if (catalog && catalog.connectorDigest !== selection.connectorDigest) throw unavailable()
+
   return {
     workspace: workspaceOffer(
       { userId, teamId, sessionId, turn, runtime: runtimeId, folder: selection.folder },
       selection.version,
+      catalog?.hash,
     ),
     workspaceStamp: workspaceStamp(selection.revision, active.engineWorkspaceNonce),
   }
@@ -150,11 +174,23 @@ export async function saveWorkspace(binding: Binding, selection: Selection) {
     throw new AppError(404, 'not_found', 'Bot not found.')
   const { folder, version } = selection
 
+  if (folder && version === 4 && !config.agent.engineResourcesTest) throw unavailable()
   if (folder && version === 3 && !config.agent.engineTerminalTest) throw unavailable()
 
   const revoking = folder === null && bot.mexericaEngineWorkspace?.runtimeId === binding.runtimeId
 
   if (!revoking && !(await workspaceAvailable(binding))) throw unavailable()
+  const connectorDigest =
+    folder && version === 4
+      ? await import('./resource-mcp').then(async (mcp) => {
+          const tools = await mcp.resourceMcpList(
+            { ...binding, locale: 'en', conversationOwnerUserId: binding.userId },
+            AbortSignal.timeout(8000),
+          )
+
+          return mcp.connectorDigest(tools)
+        })
+      : undefined
   const result = await agentConversations().updateOne(
     { ...filter, avatar: bot.avatar, settingsRevision: bot.settingsRevision ?? { $exists: false } },
     folder === null
@@ -165,6 +201,7 @@ export async function saveWorkspace(binding: Binding, selection: Selection) {
               runtimeId: binding.runtimeId,
               folder,
               version,
+              ...(connectorDigest && { connectorDigest }),
               revision: randomUUID(),
             },
           },

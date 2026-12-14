@@ -8,6 +8,7 @@ import { t } from '../main/i18n.ts'
 import { engineCatalog, workspaceTrial } from '../main/local-runtime/index.ts'
 import { unavailable } from '../main/mexerica/engine/bindings.ts'
 import {
+  resourceTestBuild,
   terminalTestBuild,
   workspaceTestBuild,
 } from '../main/mexerica/engine/workspace-test-build.ts'
@@ -30,7 +31,10 @@ async function choose(event: IpcMainInvokeEvent, input: WorkspaceChoice) {
     ![teamId, sessionId, runtimeId].every(
       (id) => typeof id === 'string' && /^[\w-]{1,200}$/u.test(id),
     ) ||
-    (version !== 1 && version !== 2 && !(terminalTestBuild && version === 3)) ||
+    (version !== 1 &&
+      version !== 2 &&
+      !(terminalTestBuild && version === 3) &&
+      !(resourceTestBuild && version === 4)) ||
     (action !== 'select' && action !== 'disconnect')
   )
     throw unavailable()
@@ -73,7 +77,12 @@ async function choose(event: IpcMainInvokeEvent, input: WorkspaceChoice) {
     parent,
     {
       title: t('Choose folder'),
-      message: { 1: t('Read only'), 2: t('Edit'), 3: t('Terminal') }[version],
+      message: {
+        1: t('Read only'),
+        2: t('Edit'),
+        3: t('Terminal'),
+        4: `${t('MCP servers')} · ${t('Skills')}`,
+      }[version],
       detail: `${root}\n\n${t('Using an agent sends your prompts, conversation history, uploaded images and files, and relevant results from connected tools to the providers needed to carry out your request.')}`,
       confirmLabel: t('Allow'),
       cancelLabel: t('Decline'),

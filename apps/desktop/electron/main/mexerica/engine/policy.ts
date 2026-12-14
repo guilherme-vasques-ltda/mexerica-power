@@ -2,6 +2,7 @@ import { lstatSync } from 'node:fs'
 import path from 'node:path'
 
 import { engineProvider } from './inventory.ts'
+import { resourceNames } from './resource-tools.ts'
 import { editNames, terminalNames, workspaceNames } from './workspace-tools.ts'
 
 import type { EngineTool } from './turn.ts'
@@ -59,7 +60,7 @@ export function checkedTools(tools: readonly EngineTool[], workspaceHash?: strin
   if (workspaceHash !== undefined) {
     if (
       !/^[a-f0-9]{64}$/u.test(workspaceHash) ||
-      ![workspaceNames, editNames, terminalNames].some(
+      ![workspaceNames, editNames, terminalNames, resourceNames].some(
         (allowed) =>
           names.length === allowed.length && names.every((name, index) => name === allowed[index]),
       )

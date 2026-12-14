@@ -13,13 +13,18 @@ import { engineActions } from './actions'
 import { checkTurn } from './turn-check'
 import { validWorkspace } from './workspace-offer'
 
+import type { ChatGrant } from './actions'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
-import type { ChatGrant } from './actions'
 
-export function chatTools(ctx: PreviewToolContext, payload: unknown, grant?: ChatGrant) {
+export function chatTools(
+  ctx: PreviewToolContext,
+  payload: unknown,
+  grant?: ChatGrant,
+  signal?: AbortSignal,
+) {
   if (grant || ctx.agentRuntime === 'mexerica-engine')
-    return engineChat(ctx, grant, calledToolName(payload))
+    return engineChat(ctx, grant, calledToolName(payload), signal)
 
   return usesTools(payload)
     ? nuphosToolsMcp(ctx)
@@ -43,6 +48,7 @@ export function engineChat(
   ctx: PreviewToolContext,
   grant: ChatGrant | undefined,
   call?: string,
+  signal?: AbortSignal,
 ): { surface: McpSurface; tools: Record<string, ToolHandler> } {
   const surface = {
     serverName: 'mexerica-engine',
@@ -57,6 +63,22 @@ export function engineChat(
     ctx.bergaRole
   )
     return { surface, tools: {} }
+  if (
+    grant.workspace?.version === 4 &&
+    call === 'engine_resource' &&
+    signal &&
+    validWorkspace(ctx, grant)
+  )
+    return {
+      surface,
+      tools: {
+        engine_resource: async (args) => {
+          const { resourceAccess } = await import('./resource-access')
+
+          return resourceAccess(ctx, grant, signal, checkTurn(ctx, grant))(args)
+        },
+      },
+    }
   if (grant.workspace !== undefined && (call !== 'engine_authorize' || !validWorkspace(ctx, grant)))
     return { surface, tools: {} }
 

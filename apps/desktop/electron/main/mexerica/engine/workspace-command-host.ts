@@ -13,9 +13,11 @@ import { nativePins } from './workspace-test-build.ts'
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { WorkspaceCommandInput } from './workspace-command-policy.ts'
+import type { CommandCall } from './workspace-tools.ts'
 
 type Authority = { scope: Omit<WorkspaceCommandInput['scope'], 'requestId'>; readExternal: boolean }
 export type CommandCard = {
+  scriptHash?: string
   hash: string
   owner: string
   device: string
@@ -77,7 +79,12 @@ export function workspaceCommands(host: CommandHost) {
   scopeParts(root, true)
   const folder = binding(root)
 
-  async function run(command: string, timeoutMs: number, signal: AbortSignal) {
+  async function run(
+    command: string,
+    timeoutMs: number,
+    signal: AbortSignal,
+    script?: CommandCall['script'],
+  ) {
     signal.throwIfAborted()
     const initial = structuredClone(host.authority())
 
@@ -97,6 +104,7 @@ export function workspaceCommands(host: CommandHost) {
           'bash',
           command,
           timeoutMs,
+          ...(script ? [script.hash] : []),
         ]),
       )
       .digest('hex')
@@ -111,7 +119,16 @@ export function workspaceCommands(host: CommandHost) {
 
     if (decision.decision === 'refuse' || pending.has(requestId)) return refuse()
     if (process.platform === 'darwin') macGitArgs(command)
-    const card = { hash: decision.hash, owner, device, root, command, timeoutMs, git: decision.git }
+    const card = {
+      hash: decision.hash,
+      owner,
+      device,
+      root,
+      command,
+      timeoutMs,
+      git: decision.git,
+      ...(script && { scriptHash: script.hash }),
+    }
     const journal = workspaceUndoStore(appRoot, owner, team, chat)
     const key = `command-v1-${requestId}`
     const check = async (stop: AbortSignal) => {
@@ -129,7 +146,7 @@ export function workspaceCommands(host: CommandHost) {
     try {
       if ((await journal.get(key)) !== null) return refuse()
 
-      return await planWorkspaceCommand(directory, request, signal, async (stop) => {
+      return await planWorkspaceCommand(directory, { ...request, script }, signal, async (stop) => {
         await check(stop)
         if (decision.decision === 'ask') {
           const timeout = AbortSignal.any([stop, AbortSignal.timeout(45000)])

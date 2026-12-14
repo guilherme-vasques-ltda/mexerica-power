@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { terminalPackage } from './terminal-inventory.ts'
 
 import type { WorkspaceCommandInput } from './workspace-command-policy.ts'
+import type { CommandCall } from './workspace-tools.ts'
 
 type Result = { output: string; exitCode: number; truncated: boolean }
 const refused = () => new Error('Command planner unavailable.')
@@ -34,7 +35,7 @@ async function verifiedPlanner(directory: string) {
 
 export async function planWorkspaceCommand(
   directory: string,
-  request: WorkspaceCommandInput,
+  request: WorkspaceCommandInput & Pick<CommandCall, 'script'>,
   signal: AbortSignal,
   execute: (stop: AbortSignal) => Promise<Result>,
 ) {
@@ -45,7 +46,12 @@ export async function planWorkspaceCommand(
     signal,
     AbortSignal.timeout(request.timeoutMs + 55000),
   ])
-  const plan = { shell: request.shell, command: request.command, timeout: request.timeoutMs / 1000 }
+  const plan = {
+    shell: request.shell,
+    command: request.command,
+    timeout: request.timeoutMs / 1000,
+    ...(request.script && { scriptHash: request.script.hash }),
+  }
 
   deadline.throwIfAborted()
   const child = spawn(process.execPath, ['--permission', '--input-type=module', '-'], {
@@ -100,7 +106,7 @@ export async function planWorkspaceCommand(
         resolve({ output: message.text, exitCode: replied.exitCode, truncated: message.truncated })
       })
       child.stdin.end(program)
-      send({ type: 'plan', ...plan })
+      send({ type: 'plan', ...plan, ...(request.script && { source: request.script.source }) })
     })
   } finally {
     stop.abort()

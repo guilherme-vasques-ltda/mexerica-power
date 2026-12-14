@@ -49,6 +49,8 @@ async function calculate(request) {
   if (!isolated() || !request) return refused
   const keys = ['type', 'shell', 'command']
   if (Object.hasOwn(request, 'timeout')) keys.push('timeout')
+  const script = Object.hasOwn(request, 'source')
+  if (script) keys.push('source', 'scriptHash')
   if (!hasKeys(request, keys)) return refused
   const { type, shell, command, timeout } = request
 
@@ -60,9 +62,23 @@ async function calculate(request) {
     !command.isWellFormed() ||
     command.includes('\0') ||
     !command.trim() ||
-    (keys.length === 4 && (!Number.isFinite(timeout) || timeout <= 0 || timeout > 2147483.647))
+    (Object.hasOwn(request, 'timeout') &&
+      (!Number.isFinite(timeout) || timeout <= 0 || timeout > 2147483.647))
   )
     return refused
+  if (script) {
+    const { source, scriptHash } = request
+    if (
+      shell !== 'bash' ||
+      typeof source !== 'string' ||
+      Buffer.byteLength(source) > 1024 ||
+      !/^git diff(?: --cached)?(?: -- [\w./-]+)?$/u.test(command) ||
+      source.replace(/^#!\/bin\/bash\n/u, '').replace(/\n$/u, '') !== command
+    )
+      return refused
+    const bytes = await crypto.subtle.digest('SHA-256', Buffer.from(source))
+    if (Buffer.from(bytes).toString('hex') !== scriptHash) return refused
+  }
 
   let asked = false
   let upstreamTruncated = false
@@ -82,6 +98,7 @@ async function calculate(request) {
           type: 'authorize-and-execute',
           shell,
           command: plannedCommand,
+          ...(script && { scriptHash: request.scriptHash }),
           ...(timeout === undefined ? {} : { timeout }),
         })
         if (

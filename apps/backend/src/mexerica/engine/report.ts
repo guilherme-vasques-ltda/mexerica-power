@@ -14,6 +14,7 @@ export const engineCapabilities = {
 }
 export const botEngineCapabilities = () => ({
   ...engineCapabilities,
+  ...(config.agent.engineResourcesTest && { mexericaEngineResources: 1 }),
   ...(config.agent.engineWorkspaceTest
     ? { mexericaEngineWorkspace: config.agent.engineTerminalTest ? 3 : 2 }
     : {}),

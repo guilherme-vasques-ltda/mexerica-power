@@ -4,8 +4,8 @@ import { isDeepStrictEqual } from 'node:util'
 import { config } from '@/config'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 
-import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 import type { ChatGrant } from './actions'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
 
 type Scope = {
   userId: string
@@ -16,12 +16,21 @@ type Scope = {
   folder: string
 }
 
-export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 = 1) {
+export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 | 4 = 1, catalog?: string) {
   const { userId, teamId, sessionId, turn, runtime, folder } = scope
   const ref = parseLocalRuntimeId(runtime)
 
   if (
-    (version !== 1 && version !== 2 && !(version === 3 && config.agent.engineTerminalTest)) ||
+    (version !== 1 &&
+      version !== 2 &&
+      !(version === 3 && config.agent.engineTerminalTest) &&
+      !(
+        version === 4 &&
+        config.agent.engineResourcesTest &&
+        config.agent.engineTerminalTest &&
+        typeof catalog === 'string' &&
+        /^[a-f0-9]{64}$/u.test(catalog)
+      )) ||
     ref?.provider !== 'mexerica-engine' ||
     ref.userId !== userId ||
     !teamId ||
@@ -30,13 +39,33 @@ export function workspaceOffer(scope: Scope, version: 1 | 2 | 3 = 1) {
     !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/u.test(folder)
   )
     throw new Error('Invalid workspace scope')
-  const tools = ['read', 'ls', 'find', 'grep']
+  const tools =
+    version === 4
+      ? ['list_resources', 'call_connector', 'read_skill', 'run_skill_script']
+      : ['read', 'ls', 'find', 'grep']
 
-  if (version >= 2) tools.push('edit', 'write')
+  if (version === 2 || version === 3) tools.push('edit', 'write')
   if (version === 3) tools.push('bash')
-  const input = JSON.stringify([version, userId, teamId, sessionId, turn, runtime, folder, tools])
+  const input = JSON.stringify([
+    version,
+    userId,
+    teamId,
+    sessionId,
+    turn,
+    runtime,
+    folder,
+    tools,
+    ...(version === 4 ? [catalog] : []),
+  ])
 
-  return { version, turn, folder, tools, hash: createHash('sha256').update(input).digest('hex') }
+  return {
+    version,
+    turn,
+    folder,
+    tools,
+    ...(version === 4 && { catalog }),
+    hash: createHash('sha256').update(input).digest('hex'),
+  }
 }
 
 export type WorkspaceOffer = ReturnType<typeof workspaceOffer>
@@ -53,6 +82,7 @@ export function validWorkspace(ctx: PreviewToolContext, grant: ChatGrant) {
     const offer = workspaceOffer(
       { ...ctx, ...grant, folder: grant.workspace.folder },
       grant.workspace.version,
+      grant.workspace.catalog,
     )
 
     return isDeepStrictEqual(offer, grant.workspace)

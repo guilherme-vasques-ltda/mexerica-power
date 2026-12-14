@@ -1,12 +1,13 @@
 import path from 'node:path'
 
+import { approveResource } from './resource-dialog.ts'
 import { terminalForTrial } from './workspace-command-dialog.ts'
 import { workspaceDialogs } from './workspace-dialog.ts'
 import { desktopEditor } from './workspace-edit-host.ts'
 import { isWorkspaceEditPathAllowed } from './workspace-edit-policy.ts'
 import { commandHistory } from './workspace-history.ts'
 import { workspaceLinks } from './workspace-links.ts'
-import { terminalTestBuild, workspaceTestBuild } from './workspace-test-build.ts'
+import { resourceTestBuild, terminalTestBuild, workspaceTestBuild } from './workspace-test-build.ts'
 import { workspaceUndoStore } from './workspace-undo.ts'
 
 import type { Identity } from './profile.ts'
@@ -89,8 +90,12 @@ export function createWorkspaceTrial(
     return {
       root,
       folder,
-      ...(version >= 2 && { change }),
-      ...(version === 3 &&
+      ...((version === 2 || version === 3) && { change }),
+      ...(version === 4 &&
+        resourceTestBuild && {
+          approveResource: approveResource({ directory, root, parent, active, current }),
+        }),
+      ...((version === 3 || (version === 4 && resourceTestBuild)) &&
         terminalTestBuild && {
           command: terminalForTrial({
             root,
@@ -129,7 +134,7 @@ export function createWorkspaceTrial(
     async prepare(
       target: WorkspaceTarget,
       root: string,
-      version: 1 | 2 | 3,
+      version: 1 | 2 | 3 | 4,
       parent: BrowserWindow,
     ) {
       const choice = await links.prepare(target, root, version)

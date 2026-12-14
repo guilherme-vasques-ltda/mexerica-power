@@ -171,6 +171,52 @@ test('approves only the displayed hash after a full second, never on Enter', asy
   assert.deepEqual(await result, { hash: request.hash, user: owner })
 })
 
+test('the resource card binds its arguments to one owner decision, invalidated on logout', async (t) => {
+  const { approveResource } = await import('./resource-dialog.ts')
+  const now = t.mock.method(performance, 'now', () => 0)
+  const { parent } = setup()
+  const ask = approveResource({
+    parent: parent as unknown as BrowserWindow,
+    directory: '/test',
+    root: '/project',
+    active: () => true,
+    current: () => ({ owner, device: 'computer', server: 'https://example.invalid' }),
+  })
+  const request = {
+    name: 'example',
+    hash: 'e'.repeat(64),
+    details: '<script>ignored</script>',
+    signal: new AbortController().signal,
+    script: false,
+  }
+  const pending = ask(request)
+  const dialog = modal()
+
+  dialog.emit('ready-to-show')
+  now.mock.mockImplementation(() => 1000)
+  assert.ok(dialog.html.includes(request.hash))
+  assert.ok(dialog.html.includes('&lt;script&gt;ignored&lt;/script&gt;'))
+  dialog.action('/confirm')
+  if (process.platform === 'darwin') {
+    await assert.rejects(pending)
+
+    return
+  }
+  const consume = await pending
+
+  consume()
+  assert.throws(consume)
+  const revoked = ask(request)
+
+  modal().emit('ready-to-show')
+  now.mock.mockImplementation(() => 2000)
+  modal().action('/confirm')
+  const verify = await revoked
+
+  authSession.set(null, null)
+  assert.throws(verify)
+})
+
 test('hidden, early and refocused actions do not approve', async (t) => {
   const now = t.mock.method(performance, 'now', () => 0)
   const { approve } = setup()
