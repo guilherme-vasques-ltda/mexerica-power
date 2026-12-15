@@ -37,6 +37,26 @@ export type TriggerSourceContext = {
   sessionId?: string
 }
 
+/** Why a run went wrong: it never started, or a restart cut it off after it ran a tool. */
+export type TriggerRunAnomalyReason = 'did-not-run' | 'cut-off-after-tools'
+
+/**
+ * Mexerica (MEP-781): one run of a cron Trigger that went wrong, kept after the next good run.
+ * `id` is stable per occurrence: `scheduled:<due time>` for a scheduled time, so the sweep and a
+ * redelivered fire share it, and `manual:fire:<message>` for a Run now, which never takes a
+ * scheduled slot.
+ */
+export type TriggerRunAnomaly = {
+  id: string
+  kind: 'scheduled' | 'manual'
+  /** When it was due; for a Run now, when it was fired. */
+  at: Date
+  /** When the fire reached the worker, if it did. */
+  firedAt?: Date
+  /** Absent only on entries whose cause was not known when recorded. */
+  reason?: TriggerRunAnomalyReason
+}
+
 export type AgentTrigger = {
   _id?: ObjectId
   /**
@@ -103,6 +123,11 @@ export type AgentTrigger = {
   lastFiredAt?: Date
   /** Time of the latest fire that never ran; unset by the next turn that runs. */
   missedRunAt?: Date
+  /**
+   * Mexerica (MEP-781): the latest runs that went wrong, oldest first, at most
+   * MAX_RUN_ANOMALIES. Not cleared by a run, so the Agenda keeps each one and why.
+   */
+  runAnomalies?: TriggerRunAnomaly[]
   /**
    * Fires in a row whose turn failed for a reason that cannot pass with time.
    * Unset by a turn that runs and by the pause it leads to.
