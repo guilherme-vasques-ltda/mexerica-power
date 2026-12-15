@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3fc6d4f7f658665e9a7495a826517e2484d7d712e2dab3804e8cc8a057eaef2b",
+  "pageVersion": "sha256:8e6401cfb3d7463f8af68bae0737cf0715e856ac46570754096606bdf36dc493",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -513,6 +513,20 @@
       ]
     },
     {
+      "id": "claim_8b329a9f69af1cf66e82c087bfe0efeb",
+      "statement": "Desktop separates message and session controls. Inbox replies do not create sessions and offline drafts with attachments stay local.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/Composer.test.tsx",
+          "version": "repo-file-v1:sha256:ad0b1d3a41a14a181285806f878b7e4377f33fed1860e1d426ad17e71d9f527f"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/agent/panel/composerControls.tsx",
+          "version": "repo-file-v1:sha256:1d921f633429f86a93951d6ffffbab9c371fcd36a1fcd894b13351ec22b6c6ac"
+        }
+      ]
+    },
+    {
       "id": "claim_ab97c8ab152042498aac491d80136907",
       "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
       "evidence": [
@@ -557,6 +571,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T19:39:26.214Z"
+    "at": "2026-12-15T19:55:00.725Z"
   }
 }

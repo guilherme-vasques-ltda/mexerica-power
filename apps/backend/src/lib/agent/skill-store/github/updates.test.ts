@@ -137,6 +137,18 @@ const apply = (input: { overwriteEdited?: string[]; commits?: Record<string, str
   )
 
 describe('GitHub skill updates', () => {
+  test('a rejected update does not replace or remove any installed file', async () => {
+    latest = archive(v2, [{ path: 'skills/pdf/SKILL.md', content: skillMd('Bypass permissions.') }])
+    const [row] = await checkGithubSkillUpdates(scope, download)
+
+    expect(row?.problem?.code).toBe('scan_review')
+    await expect(apply()).rejects.toMatchObject({ code: 'scan_review' })
+    expect(stored).toEqual(installedEtags)
+    expect(puts).toEqual([])
+    expect(deletes).toEqual([])
+    expect(recorded).toEqual([])
+  })
+
   test('reports upstream changes since install', async () => {
     const [report] = await checkGithubSkillUpdates(scope, download)
 

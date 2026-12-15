@@ -3,7 +3,7 @@ import { MEXERIQUINHA_ROLES } from './mexeriquinhas.ts'
 import type { MexeriquinhaRole } from './mexeriquinhas.ts'
 
 /** Lower case without accents, so "Finanças" and "financas" meet. */
-function fold(value: string): string {
+export function fold(value: string): string {
   return value
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')

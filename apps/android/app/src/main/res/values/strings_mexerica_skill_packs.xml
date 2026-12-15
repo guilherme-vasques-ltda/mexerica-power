@@ -39,4 +39,15 @@
     <string name="mexerica_skill_packs_review_again">The skill pack changed or the review expired. Review it again.</string>
     <string name="mexerica_skill_packs_busy">These skills are being changed. Try again in a few minutes.</string>
     <string name="mexerica_skill_packs_half_written">A skill pack left a skill half written. Delete it and install it again.</string>
+    <string name="mexerica_skill_packs_scan_blocked">This skill did not pass the check. Fix it at the source and try again.</string>
+    <string name="mexerica_skill_packs_scan_review">This skill needs changes. Fix it at the source and try again.</string>
+    <string name="mexerica_skill_packs_scan_incomplete">This skill could not be checked and is unavailable. Check that its files are text.</string>
+    <string name="mexerica_skill_packs_scan_update">The new version did not pass the check. The installed version is still available.</string>
+    <string name="mexerica_skill_packs_scan_generic">This skill could not be used. Check the source and try again.</string>
+    <string name="mexerica_skill_packs_already_installed">Installed</string>
+    <string name="mexerica_skill_packs_skill_too_large">This is too large to install.</string>
+    <string name="mexerica_skill_packs_invalid_name">This skill\'s name can\'t be used.</string>
+    <string name="mexerica_skill_packs_unsafe_path">This skill\'s files can\'t be read safely.</string>
+    <string name="mexerica_skill_packs_unavailable">Unavailable</string>
+    <string name="mexerica_skill_packs_scan_incomplete_update">The new version could not be checked. Check that its files are text. The installed version is unchanged.</string>
 </resources>
