@@ -18,6 +18,7 @@ import { toast } from './components/ui/toast'
 import { CurrentUserContext } from './hooks/useCurrentUser'
 import { t } from './i18n'
 import { identifyUser, track } from './lib/analytics'
+import { LocalPressureNotice } from './mexerica/computers/LocalPressureNotice'
 import { AgentSetupHost } from './views/onboarding/setup/AgentSetupHost'
 import { BoxPaywallHost } from './views/settings/BoxPaywall'
 
@@ -176,6 +177,7 @@ function SignedInApp() {
         <BoxPaywallHost />
         <AgentSetupHost />
         <ChangeBotAvatarHost />
+        <LocalPressureNotice active={adding === null} />
         <StepUpPrompt />
       </div>
       {/* Over the workspace, which stays mounted: Cancel returns to it as it was. */}

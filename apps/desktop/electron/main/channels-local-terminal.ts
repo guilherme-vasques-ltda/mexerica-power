@@ -1,35 +1,14 @@
-import { BrowserWindow } from 'electron'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { acceptDockTerminal } from '../agent/dock-terminal'
 import { localTerminals } from '../local-terminal'
 import { runtimeDesktops } from '../runtime-desktop'
 import { runtimeTerminals } from '../runtime-terminal'
 
+import { owner } from './local-ipc-owner.ts'
 import { sshHosts, sshJoin, sshJoinCancel } from './ssh-join'
 
 import type { DesktopTarget, TerminalTarget } from '../../src/api/local-terminal-types'
 import type { IpcMainInvokeEvent } from 'electron'
-
-function owner(event: IpcMainInvokeEvent) {
-  const contents = event.sender
-  const expected = process.env.VITE_DEV_SERVER_URL || 'app://./index.html'
-  const expectedUrl = new URL(expected)
-  const frame = event.senderFrame
-  const actual = frame ? new URL(frame.url) : null
-
-  if (
-    contents.getType() !== 'window' ||
-    !BrowserWindow.fromWebContents(contents) ||
-    frame !== contents.mainFrame ||
-    actual?.protocol !== expectedUrl.protocol ||
-    actual.host !== expectedUrl.host ||
-    (actual.protocol === 'app:' && actual.pathname !== expectedUrl.pathname)
-  ) {
-    throw new Error('Only the desktop app can run local processes.')
-  }
-
-  return contents
-}
 
 const terminals = (event: IpcMainInvokeEvent, id: string) =>
   runtimeTerminals.describe(owner(event), id) ? runtimeTerminals : localTerminals

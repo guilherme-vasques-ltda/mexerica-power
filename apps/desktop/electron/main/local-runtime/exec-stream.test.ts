@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -91,4 +92,27 @@ test('a terminal dispatch without a gate installed is refused (MEP-393)', async 
   assert.deepEqual(results, [
     { stdout: '', stderr: 'Terminal access is off on this computer, so nothing ran.', exitCode: 1 },
   ])
+})
+
+test('runtime exec forwards its stream session without inheriting a window owner', async () => {
+  const calls: unknown[][] = []
+  const stream = new LocalExecStream({
+    runLocalCommand: (...args) => {
+      calls.push(args)
+
+      return Promise.resolve({ stdout: '', stderr: '', exitCode: 0 })
+    },
+    abortClientTools: () => undefined,
+  })
+
+  // Exercise the same command entry point used for a runtime stream.
+  await tick()
+  stream.send('echo ok')
+  await tick()
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0][0], 'echo ok')
+  const options = calls[0][1] as { sessionId: string }
+
+  assert.deepEqual(Object.keys(options), ['sessionId'])
+  assert.ok(options.sessionId)
 })

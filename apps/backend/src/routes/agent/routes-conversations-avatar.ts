@@ -22,7 +22,7 @@ import {
 } from '@/lib/agent/db'
 import { leaveChats, setBotPublic } from '@/lib/agent/db/bot-membership'
 import { systemSender } from '@/lib/agent/message-metadata'
-import { isMexeriquinha } from '@/lib/agent/mexeriquinhas'
+import { AVATAR_FEATURES, isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import {
   validateRequestedAgentRuntime,
   validateRequestedRuntimeId,
@@ -176,6 +176,7 @@ const createBotBody = z
     teamId: z.string().optional(),
     onboarding: z.boolean().optional(),
     starter: z.literal('coordinate').optional(),
+    visualOnlyAvatar: z.literal(true).optional(),
     locale: z.string().min(2).max(35).optional(),
     title: z.string().trim().min(1).max(120).optional(),
     // Exactly the names isBotAvatar takes; an enum, so the API schema lists them.
@@ -190,7 +191,7 @@ const createBotBody = z
 
 agent.route('/bots', consultations.app)
 agent.get('/bots/capabilities', (c) =>
-  c.json({ roleAvatars: true, ...botCapabilities(), ...replyFailureCapabilities() }),
+  c.json({ ...AVATAR_FEATURES, ...botCapabilities(), ...replyFailureCapabilities() }),
 )
 
 agent.post('/bots/:sessionId/engine', changeBotEngine)
@@ -217,6 +218,7 @@ agent.post('/bots', async (c) => {
       source: { via: 'new_bot' },
       onboarding: body.data.onboarding,
       starter: body.data.starter,
+      visualOnlyAvatar: body.data.visualOnlyAvatar,
       locale: body.data.locale,
       title: body.data.title,
       avatar: body.data.avatar,

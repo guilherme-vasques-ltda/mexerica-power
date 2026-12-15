@@ -70,8 +70,23 @@ class SkillPacksTest {
         assertEquals("MIT", read.license)
         assertFalse(read.licenseMatches)
         assertEquals(listOf("tdd"), SkillPacksContract.defaultSelection(read))
-        assertEquals(listOf(null, null, "Too large", ""), read.skills.map { it.problem })
+        assertEquals(listOf(null, null, "too_large", "exists"), read.skills.map { it.problem })
+        val future = SkillPacksContract.parsePreview(json(preview.replace("\"too_large\"", "\"unknown_problem\"")))!!
+        assertEquals("unknown_problem", future.skills[2].problem)
+        assertEquals(
+            json("""{"commitSha":"$sha2","names":["tdd"],"reviewId":"r1"}"""),
+            SkillPacksContract.installBody(future, listOf("bad", "tdd")),
+        )
         assertEquals(json("""{"commitSha":"$sha2","names":["tdd"],"reviewId":"r1"}"""), SkillPacksContract.installBody(read, listOf("tdd")))
+    }
+
+    @Test fun knownPreviewOutcomesHaveDistinctLocalLabels() {
+        assertEquals(R.string.mexerica_skill_packs_already_installed, SkillPacksModel.reason("exists"))
+        assertEquals(R.string.mexerica_skill_packs_skill_too_large, SkillPacksModel.reason("too_large"))
+        assertEquals(R.string.mexerica_skill_packs_invalid_name, SkillPacksModel.reason("invalid_name"))
+        assertEquals(R.string.mexerica_skill_packs_unsafe_path, SkillPacksModel.reason("unsafe_path"))
+        assertEquals(R.string.mexerica_skill_packs_scan_incomplete, SkillPacksModel.reason("scan_incomplete"))
+        assertEquals(R.string.mexerica_skill_packs_scan_incomplete_update, SkillPacksModel.reason("scan_incomplete", updating = true))
     }
 
     // A skill edited here is local content: it is never updatable and the update never overwrites edits.
