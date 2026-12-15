@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a20cdb7eef40415f07b51f3ace64c93cf4d127d66a3b0b3fdabf6fa17721a19",
+  "pageVersion": "sha256:e93ff885e38c32243e49995e4039e8b94745ef4e03f7e71456b4db352771dcbf",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -429,6 +429,20 @@
         {
           "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
           "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
+        }
+      ]
+    },
+    {
+      "id": "claim_672ac7605c6da22681f68711f6ff7c9a",
+      "statement": "Channel renders and resizes preserve an upward scroll before its event while still following live posts at the bottom.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.ts",
+          "version": "repo-file-v1:sha256:427312b49ab7b2c30f55f8d3a795a7e7eb7c48b9773d96cc90712b064fb4b719"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useStickToBottom.test.tsx",
+          "version": "repo-file-v1:sha256:0b9e1bcb0e982b1fd5ea0496475a3b17952cc789ca25f4eb5c84375799190024"
         }
       ]
     }

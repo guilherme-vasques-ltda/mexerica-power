@@ -45,14 +45,16 @@ export const ownerDecision = z
 export async function askOwner(
   ctx: PreviewToolContext,
   decision: z.infer<typeof ownerDecision>,
-  files: string[] = [],
+  parts: readonly { groupId: string }[] = [],
 ): Promise<unknown> {
   const { request_user_decision: ask } = decisionToolModule().handlers(ctx)
   const result = ask
     ? await ask({
         label: decision.question,
         ...decision,
-        ...(files.length && decisionFilesEnabled() ? { files } : {}),
+        ...(parts.length && decisionFilesEnabled()
+          ? { files: parts.map(({ groupId }) => groupId) }
+          : {}),
       }).catch((err: unknown) => toolError(err instanceof Error ? err.message : String(err)))
     : toolError('No decision card here.')
 

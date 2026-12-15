@@ -150,6 +150,7 @@ export async function postAsAgent(
   via?: string,
   /** Posted by the Bot's guest turn, the only one that speaks where it is only a guest (MEP-207). */
   asGuest = false,
+  inThread = false,
 ): Promise<string | undefined> {
   const channel = await getConversationBySessionId(channelId)
 
@@ -170,7 +171,7 @@ export async function postAsAgent(
   const shown = quote && (channel.external || (await agentMessages().findOne(later)))
   // An external chat's people are in Slack or Telegram: the post is a message there, or nothing.
   const { id, telegramThreadId } = channel.external
-    ? await externalPost(channel, agent, text, files, quote)
+    ? await externalPost(channel, agent, text, files, quote, inThread)
     : { id: randomUUID() }
   const createdTriggers = await takeCreatedTriggers(channel.sessionId, agent.sessionId)
 

@@ -75,6 +75,10 @@ const post = z
       .describe(
         'The index of the one message you answer: your post quotes it, as in its thread, unless it is the newest message.',
       ),
+    inThread: z
+      .boolean()
+      .optional()
+      .describe('In Slack, answer inside a thread under the message identified by replyTo.'),
     refs: z
       .array(entityRef)
       .max(10)
@@ -186,7 +190,8 @@ export function channelToolModule(): PreviewToolModule {
           'of a next step ("Want me to also run the tests?"), goes in a request_user_decision ' +
           'card, with at most one short post pointing to it, never a post that ends on the ' +
           'question: pass it here as `decision` to post and open the card in one call. Ask ' +
-          'other members in a post.',
+          'other members in a post. In Slack, pass inThread with replyTo to answer in a thread ' +
+          'instead of posting in the channel.',
         inputSchema: toolInputJsonSchema(post),
       },
       {
@@ -239,13 +244,7 @@ export function channelToolModule(): PreviewToolModule {
             // The files are the ones this session pushed, whoever it speaks as.
             const parts = await agentFileParts(self, files)
             // Before the post, so it carries the card; the post goes out even if the card fails.
-            const asked =
-              decision &&
-              (await askOwner(
-                ctx,
-                decision,
-                channel.external ? [] : parts.map((part) => part.groupId),
-              ))
+            const asked = decision && (await askOwner(ctx, decision, channel.external ? [] : parts))
             const requestId = (asked as { requestId?: unknown } | undefined)?.requestId
             const cards =
               typeof requestId === 'string' ? [{ kind: 'decision' as const, id: requestId }] : []
@@ -262,6 +261,8 @@ export function channelToolModule(): PreviewToolModule {
               replyTo,
               undefined,
               self.sessionId,
+              false,
+              parsed.data.inThread === true,
             ).catch(async (err: unknown) => {
               // A card whose post never went out points at nothing.
               if (typeof requestId === 'string')

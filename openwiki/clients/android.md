@@ -9,10 +9,14 @@ verified:
 sources:
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-a3a047cd4c268cad03582d3c
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
   - id: openwiki-source-9b8dfedee15797de942567cf
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/ProfileVaultDeviceTest.kt
+  - id: openwiki-source-b5a8fe984c1d788d02591e5e
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt
   - id: openwiki-source-df5693628a5ff04cd72247b4
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/TaskMarkdownChartParityDeviceTest.kt
   - id: openwiki-source-3352e55b397557840032bac4
@@ -41,14 +45,22 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
   - id: openwiki-source-5970e35c2d22f5f5b16ac2db
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
+  - id: openwiki-source-91dd0976305a6a47c40ce555
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/session/AgentStore.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-1abf0f2cb8d5ce8be0e4a98b
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+  - id: openwiki-source-52a67523f1bc4d2fe3205897
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-80a3ed2294ee86e228f158fc
+    resource: repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml
+  - id: openwiki-source-1153cc0febfcf5e704e58f2d
+    resource: repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml
   - id: openwiki-source-63881aefede9fcf4a58e27a4
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-7f2b416b8450b1bc321d2ab2
@@ -77,6 +89,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-789f30f8cdbcbf3c647ccf0d
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
+  - id: openwiki-source-86fb9c98fe7a8cb467f029a6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
@@ -155,6 +169,10 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
 
 ## Features
 
+If a list refresh is refused as unauthorized, Android rechecks team
+membership in case the person left or the team was deleted. Repeated
+failures trigger at most one membership refresh every 30 seconds.
+
 - Conversations with shared history, attachments, runtime controls,
   permissions and approval decisions, Connectors, account settings, read-only
   Monitoring and read-only Trigger runs, subject to team permissions and backend
@@ -182,6 +200,9 @@ The viewer requests binary frames and accepts the text format from older
 servers. The team-member UI describes the existing roles without changing
 server-side access. The first Bot is imported under the name picked before
 its initial conversation starts.
+
+Home opens on Bots, even before the first Bot is created. Tasks remain a
+separate tab, and loading chats does not switch the tab under the reader.
 
 ## Berga in the Bots list
 
@@ -272,6 +293,9 @@ The app follows the system language with localized resources
 the English matches; `lintDebug` fails on a missing translation. Legal and
 consent texts are only translated into reviewed languages, enforced by
 `LegalTextTest`.
+
+The Portuguese and Brazilian Portuguese team-role strings use the same current
+set of roles and capabilities as Desktop, including the confirmation text.
 
 ## Tests
 

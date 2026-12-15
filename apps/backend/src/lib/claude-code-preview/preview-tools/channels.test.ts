@@ -959,7 +959,9 @@ test('a channel post carries its admitted files into the owner card only when en
         decision: { error: 'Attachment not available for this question.' },
       },
     })
-    expect(appended[1]?.messages[0]?.parts.some((part) => part.type === 'entity-ref')).toBe(false)
+    expect(appended[1]?.messages[0]?.parts).not.toContainEqual(
+      expect.objectContaining({ type: 'entity-ref' }),
+    )
 
     config.mexericaDecisionFiles.enabled = false
     expect(await post([valid])).toMatchObject({

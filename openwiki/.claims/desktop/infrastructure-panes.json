@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b8f08ef6d71b821857383620616ea052d2b92209b03274ff887889eb04e99a2c",
+  "pageVersion": "sha256:5f67863308295126f8ba7b36b128feb25c7c03719d45e32c2d5999e6ec603aa8",
   "claims": [
     {
       "id": "claim_7b75fecfee604af1ac44f07c8135263d",
@@ -69,6 +69,24 @@
         {
           "resource": "repo://apps/desktop/electron/main/browser-sessions.ts",
           "version": "repo-file-v1:sha256:57f39bf0b1f5b2fb07795b1438f6398b316d22925540d30e68af60730cb0d673"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c29df54e43564d49ea3cfa9d36cd0fc",
+      "statement": "A quiet Kubernetes log stream remains open. A broken stream resumes from its last line without duplicates and closing the view cancels it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/k8s/log-stream-resume.test.ts",
+          "version": "repo-file-v1:sha256:ee0990a97130c89e946bdbdf9c7a92eb16031ce46e2af2b23bdc84894ae68211"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/k8s/follow-log.test.ts",
+          "version": "repo-file-v1:sha256:bee2d5b612566173e1892be33db4adb5228af1e0a3a41fe1c342595f9095cdf2"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/k8s/log-stream.ts",
+          "version": "repo-file-v1:sha256:7d5940d8fc647f53e9cb3004a5f2c15468567b06152c2721fe745be37a7a2f18"
         }
       ]
     }

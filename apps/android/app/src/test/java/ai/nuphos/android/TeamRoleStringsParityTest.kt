@@ -17,10 +17,11 @@ class TeamRoleStringsParityTest {
     /** `apps/android/app/src/main/res/values` → `apps`. */
     private val apps = generateSequence(values) { it.parentFile }.elementAt(6)
     private val desktop = File(apps, "desktop/src")
-    private val locales = mapOf("es" to "es", "fr" to "fr", "in" to "id", "ja" to "ja", "ko" to "ko", "th" to "th", "zh-rCN" to "zh-CN", "zh-rTW" to "zh-TW")
+    private val locales = mapOf("es" to "es", "fr" to "fr", "in" to "id", "ja" to "ja", "ko" to "ko", "pt" to "pt-BR", "pt-rBR" to "pt-BR", "th" to "th", "zh-rCN" to "zh-CN", "zh-rTW" to "zh-TW")
 
+    private val stringPattern = Regex("""<string name="([^"]+)">(.*?)</string>""")
     private fun stringsIn(dir: File): Map<String, String> = dir.listFiles { f -> f.name.startsWith("strings") && f.extension == "xml" }!!
-        .flatMap { Regex("""<string name="([^"]+)">(.*?)</string>""").findAll(it.readText()).map { m -> m.groupValues[1] to unescape(m.groupValues[2]) } }
+        .flatMap { stringPattern.findAll(it.readText()).map { m -> m.groupValues[1] to unescape(m.groupValues[2]) } }
         .toMap()
 
     private fun unescape(text: String) = text.replace("\\'", "'").replace("\\\"", "\"").replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
@@ -67,6 +68,15 @@ class TeamRoleStringsParityTest {
         for (folder in locales.keys) {
             val text = stringsIn(File(values.parentFile, "values-$folder"))["team_role_change_confirm"]
             for (arg in listOf("%1\$s", "%2\$s", "%3\$s")) assertEquals("values-$folder keeps $arg once", 1, text.orEmpty().split(arg).size - 1)
+        }
+    }
+
+    @Test fun bothPortugueseRoleFilesHaveOnlyCurrentKeys() {
+        val expected = (expectedEnglish().keys + "team_role_change_confirm").sorted()
+        for (folder in listOf("pt", "pt-rBR")) {
+            val file = File(values.parentFile, "values-$folder/strings_team_roles.xml")
+            val keys = stringPattern.findAll(file.readText()).map { it.groupValues[1] }.sorted().toList()
+            assertEquals("values-$folder roles", expected, keys)
         }
     }
 }
