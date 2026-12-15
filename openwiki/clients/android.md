@@ -230,6 +230,12 @@ the switch still shows the saved preference but sends use Auto Mode.
 The owner can turn the switch off; readers cannot. The app explains when a
 voice request did not run and suggests typing only if the server says it helps.
 
+Before applying a change to a suspended switch, Android reads its state
+again. A failed or incomplete response keeps the suspension notice. When
+the server confirms the suspension has ended, turning Full Access on still
+requires permission at write time. A failed save shows an error and keeps
+the last confirmed server state.
+
 When the server announces `voice.relay.geminiBot` in the version the app shows,
 a Gemini call asks once, after Google's terms, whether it may reach the
 person's Bot. Either answer is saved on the server and the call starts; "Not
