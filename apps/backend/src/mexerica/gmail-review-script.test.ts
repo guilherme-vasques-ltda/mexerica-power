@@ -106,14 +106,17 @@ describe('gmail-review.sh', () => {
     }
   })
 
-  test('a status it does not know is not taken as waiting', () => {
-    const result = run(message, {
-      FAKE_ANSWER: JSON.stringify({ approvalId: 'review-1', status: 'whatever' }),
-    })
+  test('a status it does not know, or that is not text, is not taken as waiting', () => {
+    for (const status of ['whatever', [], {}, 3, null, ['sent'], 'constructor']) {
+      const result = run(message, {
+        FAKE_ANSWER: JSON.stringify({ approvalId: 'review-1', status }),
+      })
 
-    expect(result.exitCode).toBe(1)
-    expect(result.stdout.toString()).toBe('')
-    expect(result.stderr.toString()).toContain('Não envie de novo')
+      expect(result.exitCode).toBe(1)
+      expect(result.stdout.toString()).toBe('')
+      expect(result.stderr.toString()).toContain('Não envie de novo')
+      expect(result.stderr.toString()).not.toContain('Traceback')
+    }
   })
 
   test('reuses a given request id, so a retry is the same proposal', () => {
@@ -169,5 +172,25 @@ describe('gmail-review.sh', () => {
     expect(run(message, { NUPHOS_BACKEND_URL: '', NUPHOS_API_URL: '' }).exitCode).toBe(1)
     expect(run(message, { NUPHOS_TOKEN: '' }).exitCode).toBe(1)
     expect(() => recorded()).toThrow()
+  })
+})
+
+describe('the skill text for the review mode', () => {
+  const skill = readFileSync(
+    join(import.meta.dir, '../lib/agent/builtin-skills/skills/google-workspace/SKILL.md'),
+    'utf8',
+  )
+  const section = skill.slice(
+    skill.indexOf('## Review before sending'),
+    skill.indexOf('## Gmail\n'),
+  )
+
+  test('says what a replay of a decided review prints, and never to send again on doubt', () => {
+    for (const state of ['pending', 'sent', 'unknown', 'expired', 'rejected']) {
+      expect(section).toContain(`\`${state}\``)
+    }
+    expect(section).toContain('exits 1')
+    expect(section).toContain('never send it again')
+    expect(section).not.toContain('On any failure it says nothing was sent')
   })
 })

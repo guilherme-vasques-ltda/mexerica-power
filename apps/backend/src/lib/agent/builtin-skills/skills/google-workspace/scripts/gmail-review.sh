@@ -67,15 +67,18 @@ OUTCOMES = {
     "stale": "A conta ou a ação mudou e a revisão %s foi encerrada. Nada foi enviado. Para tentar de novo, faça uma nova proposta (sem GMAIL_REVIEW_REQUEST_ID).",
     "failed_before_send": "A conta não pôde ser conferida e a revisão %s foi encerrada. Nada foi enviado. Para tentar de novo, faça uma nova proposta (sem GMAIL_REVIEW_REQUEST_ID).",
 }
-if status == "202" and isinstance(answer, dict) and isinstance(answer.get("approvalId"), str):
-    approval, state = answer["approvalId"], answer.get("status")
-    if state == "pending":
+if status == "202":
+    # Accepted: a new proposal, or the same request again, as it is now. Anything this
+    # script cannot read may already have been sent, so it is never retried.
+    approval = answer.get("approvalId") if isinstance(answer, dict) else None
+    state = answer.get("status") if isinstance(answer, dict) else None
+    if isinstance(approval, str) and state == "pending":
         print("Aguardando revisão no Desktop: proposta %s criada (expira em %s). Nada foi enviado ainda: o dono revisa, pode editar o assunto e o corpo, e decide no painel da conversa." % (approval, answer.get("expiresAt", "?")))
         sys.exit(0)
-    if state in OUTCOMES:
+    if isinstance(approval, str) and isinstance(state, str) and state in OUTCOMES:
         print(OUTCOMES[state] % approval)
         sys.exit(0)
-    print("A revisão %s está num estado que este script não conhece. Não envie de novo nem por outro caminho; peça ao dono para conferir o painel da conversa." % approval, file=sys.stderr)
+    print("A resposta da revisão não pôde ser lida. Não envie de novo nem por outro caminho; peça ao dono para conferir o painel da conversa.", file=sys.stderr)
     sys.exit(1)
 import re
 error = answer.get("error") if isinstance(answer, dict) else None
