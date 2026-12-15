@@ -626,8 +626,8 @@ fun ConversationScreen(
                         selection = (session.credentialAccess ?: ai.nuphos.android.model.CredentialSelection())
                             .reaching(store.credentialCatalog),
                         onSelectionChange = session::updateCredentials,
-                        mode = session.permissionMode,
-                        onModeChange = session::updatePermissionMode,
+                        mode = ai.nuphos.android.mexerica.voice.VoiceSwitch.shown(session),
+                        onModeChange = ai.nuphos.android.mexerica.voice.voiceSwitchChoice(session),
                         liveCall = { ai.nuphos.android.mexerica.voice.LiveCallButton(session) },
                     )
                 }

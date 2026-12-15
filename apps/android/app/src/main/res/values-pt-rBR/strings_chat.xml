@@ -137,7 +137,7 @@
     <string name="chat_tool_you_denied">Você negou este comando.</string>
     <string name="chat_tool_you_approved">Você aprovou este comando.</string>
     <string name="chat_tool_auto_read_only">Autorizado automaticamente: comando somente leitura.</string>
-    <string name="chat_tool_auto_bypass">Autorizado automaticamente: modo de bypass.</string>
+    <string name="chat_tool_auto_bypass">Autorizado automaticamente: modo de Acesso total.</string>
     <string name="chat_tool_auto_prior_grant">Autorizado automaticamente: já aprovado antes.</string>
     <string name="chat_authorization_required_reason">Autorização necessária — %1$s</string>
     <string name="chat_authorization_required">Autorização necessária</string>

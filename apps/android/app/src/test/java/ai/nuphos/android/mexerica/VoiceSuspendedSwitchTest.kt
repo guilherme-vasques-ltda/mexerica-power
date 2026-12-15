@@ -3,13 +3,20 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.SseEvent
 import ai.nuphos.android.mexerica.voice.VoiceSuspension
+import ai.nuphos.android.mexerica.voice.VoiceSwitch
+import ai.nuphos.android.mexerica.voice.readVoiceSuspension
+import ai.nuphos.android.mexerica.voice.voiceSuspensionReadable
 import ai.nuphos.android.model.AgentConversationDetail
 import ai.nuphos.android.model.PermissionMode
 import ai.nuphos.android.session.AiAccess
 import ai.nuphos.android.session.ChatSession
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -18,13 +25,17 @@ import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** A switch that is on but suspended shows as on, so that choosing the other mode really turns it off. */
+/**
+ * A switch that is on but suspended is drawn on, so that choosing the other mode really turns it off,
+ * while the mode in effect, the only one a send carries, stays what `bypass` says.
+ */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class VoiceSuspendedSwitchTest {
     @Before fun setup() { Dispatchers.setMain(UnconfinedTestDispatcher()) }
@@ -48,65 +59,178 @@ class VoiceSuspendedSwitchTest {
         }
         BackendOrigin.bind(token, "http://127.0.0.1:${server.address.port}")
         AiAccess.activate(token); AiAccess.grant(token)
-        return try { runBlocking { block(writes) } } finally { server.stop(0); AiAccess.clear() }
+        VoiceSwitch.note("s1", null)
+        return try { runBlocking { block(writes) } } finally { server.stop(0); AiAccess.clear(); VoiceSwitch.note("s1", null) }
     }
 
-    private fun on(answer: String) = VoiceSuspension.switchOn(JsonValue.parse(answer))
+    private val suspended = """{"enabled":true,"bypass":false,"suspended":{"by":"voice","waiting":false,"resume":"type"}}"""
+    private fun shownOn(answer: String) = VoiceSuspension.shownOn(JsonValue.parse(answer))
 
-    @Test fun theSwitchIsOnWhenItIsOnOrSuspendedByVoice() {
-        assertTrue(on("""{"enabled":true,"bypass":true}"""))
-        assertFalse(on("""{"enabled":true,"bypass":false}"""))
-        assertTrue(on("""{"enabled":true,"bypass":false,"suspended":{"by":"voice","waiting":false,"resume":"type"}}"""))
-        assertTrue(on("""{"enabled":true,"bypass":false,"suspended":{"by":"voice"}}"""))
-        assertFalse(on("""{"enabled":true,"bypass":false,"suspended":{"by":"policy","waiting":false}}"""))
-        assertFalse(on("""{"enabled":true,"bypass":false,"suspended":true}"""))
-        assertFalse(on("""{"enabled":true}"""))
-        assertFalse(on("""{"enabled":true,"bypass":"true"}"""))
-        assertFalse(VoiceSuspension.switchOn(null))
-    }
+    private suspend fun loaded(token: String, value: AgentConversationDetail = detail, readEvents: ((okhttp3.Request) -> Flow<SseEvent>)? = null) =
+        (if (readEvents == null) ChatSession(token, "team", "s1", aiAllowed = { true }, readDetail = { _, _, _ -> value })
+        else ChatSession(token, "team", "s1", aiAllowed = { true }, readDetail = { _, _, _ -> value }, readEvents = readEvents)).also { it.load() }
 
-    @Test fun theAppReadsTheSameStateFromTheServer() {
-        assertTrue(withServer("switch-read-on", """{"enabled":true,"bypass":true}""") { AgentChatApi.bypass("switch-read-on", "s1") })
-        assertFalse(withServer("switch-read-off", """{"enabled":true,"bypass":false}""") { AgentChatApi.bypass("switch-read-off", "s1") })
-        assertTrue(withServer("switch-read-held", """{"enabled":true,"bypass":false,"suspended":{"by":"voice","waiting":true}}""") { AgentChatApi.bypass("switch-read-held", "s1") })
-        assertFalse(withServer("switch-read-other", """{"enabled":true,"bypass":false,"suspended":{"by":"policy","waiting":true}}""") { AgentChatApi.bypass("switch-read-other", "s1") })
-    }
-
-    private suspend fun loaded(token: String) = ChatSession(token, "team", "s1", aiAllowed = { true }, readDetail = { _, _, _ -> detail }).also { it.load() }
+    /** What the notice does on screen: reads the switch and keeps what suspends it, for drawing. */
+    private suspend fun noted(token: String) = VoiceSwitch.note("s1", readVoiceSuspension(token, "s1"))
 
     private fun waitFor(done: () -> Boolean) {
         val until = System.currentTimeMillis() + 5_000
         while (!done() && System.currentTimeMillis() < until) Thread.sleep(20)
     }
 
+    @Test fun theSelectorDrawsTheSwitchOnWhenItIsOnOrSuspendedByVoice() {
+        assertTrue(shownOn("""{"enabled":true,"bypass":true}"""))
+        assertFalse(shownOn("""{"enabled":true,"bypass":false}"""))
+        assertTrue(shownOn(suspended))
+        assertTrue(shownOn("""{"enabled":true,"bypass":false,"suspended":{"by":"voice"}}"""))
+        assertFalse(shownOn("""{"enabled":true,"bypass":false,"suspended":{"by":"policy","waiting":false}}"""))
+        assertFalse(shownOn("""{"enabled":true,"bypass":false,"suspended":true}"""))
+        assertFalse(shownOn("""{"enabled":true}"""))
+        assertFalse(shownOn("""{"enabled":true,"bypass":"true"}"""))
+        assertFalse(VoiceSuspension.shownOn(null))
+    }
+
+    @Test fun theModeInEffectIsOnlyWhatBypassSays() {
+        assertTrue(withServer("switch-read-on", """{"enabled":true,"bypass":true}""") { AgentChatApi.bypass("switch-read-on", "s1") })
+        assertFalse(withServer("switch-read-off", """{"enabled":true,"bypass":false}""") { AgentChatApi.bypass("switch-read-off", "s1") })
+        assertFalse("suspended is not in effect", withServer("switch-read-held", suspended) { AgentChatApi.bypass("switch-read-held", "s1") })
+        assertFalse(withServer("switch-read-other", """{"enabled":true,"bypass":false,"suspended":{"by":"policy","waiting":true}}""") { AgentChatApi.bypass("switch-read-other", "s1") })
+    }
+
+    @Test fun aSuspendedSwitchIsDrawnOnWhileTheModeInEffectStaysAutomatic() {
+        withServer("switch-drawn", suspended) { _ ->
+            val session = loaded("switch-drawn")
+            assertEquals("before anything is noted", PermissionMode.Auto, session.permissionMode)
+            assertEquals(PermissionMode.Auto, VoiceSwitch.shown(session))
+            noted("switch-drawn")
+            assertEquals(VoiceSuspension(waiting = false, resume = VoiceSuspension.Resume.Type), VoiceSwitch.suspension("s1"))
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            assertEquals("with it noted, what is in effect does not move", PermissionMode.Auto, session.permissionMode)
+            session.disposeForConsent()
+        }
+    }
+
+    /** The app's only send that carries the mode: the first one of an empty conversation. */
+    private fun firstSendMode(token: String, note: Boolean): String? = withServer(token, suspended) { _ ->
+        val sent = CopyOnWriteArrayList<String>()
+        val empty = detail.copy(messages = emptyList())
+        val session = loaded(token, empty) { request ->
+            sent += okio.Buffer().also { request.body?.writeTo(it) }.readUtf8()
+            flow { awaitCancellation() }
+        }
+        if (note) noted(token)
+        assertEquals(if (note) PermissionMode.Bypass else PermissionMode.Auto, VoiceSwitch.shown(session))
+        assertTrue(session.send("open the report"))
+        waitFor { sent.isNotEmpty() }
+        session.disposeForConsent()
+        JsonValue.parse(sent.first())!!["permissionMode"]?.stringValue
+    }
+
+    @Test fun aSendFromASuspendedConversationNeverAsksForFullAccess() {
+        assertEquals("auto", firstSendMode("switch-send-plain", note = false))
+        assertEquals("with the suspension kept for drawing", "auto", firstSendMode("switch-send-noted", note = true))
+    }
+
     @Test fun choosingAutomaticWhileSuspendedSendsTheWriteThatTurnsItOff() {
-        withServer("switch-held", """{"enabled":true,"bypass":false,"suspended":{"by":"voice","waiting":false,"resume":"type"}}""") { writes ->
+        withServer("switch-held", suspended) { writes ->
             val session = loaded("switch-held")
+            noted("switch-held")
             assertTrue(session.canManage)
-            assertEquals(PermissionMode.Bypass, session.permissionMode)
-            session.updatePermissionMode(PermissionMode.Auto)
-            waitFor { writes.isNotEmpty() }
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            // Picking Full Access, already drawn on, sends nothing and gives nothing.
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-held")
+            assertEquals(emptyList<String>(), writes.toList())
+            assertEquals(PermissionMode.Auto, session.permissionMode)
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-held")
             assertEquals(1, writes.size)
             val sent = JsonValue.parse(writes.single())!!
             assertEquals(false, sent["bypass"]?.boolValue)
             assertEquals("s1", sent["sessionId"]?.stringValue)
             assertEquals("the app sends only what it always sent", setOf("sessionId", "bypass"), sent.objectValue!!.keys)
+            assertEquals(PermissionMode.Auto, VoiceSwitch.shown(session))
             assertEquals(PermissionMode.Auto, session.permissionMode)
+            assertNull(VoiceSwitch.suspension("s1"))
             session.disposeForConsent()
         }
     }
 
-    @Test fun anOlderServerOrAnUnknownHolderLeavesAutomaticAsItWas() {
+    @Test fun aSavedConversationStillEmptyCanBeTurnedOffWhileSuspended() {
+        withServer("switch-empty", suspended) { writes ->
+            val session = loaded("switch-empty", detail.copy(messages = emptyList()))
+            assertTrue("empty, as a new one is", session.isNew)
+            assertTrue("but the server has it, so its switch is read", voiceSuspensionReadable(session, "switch-empty"))
+            noted("switch-empty")
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-empty")
+            assertEquals(emptyList<String>(), writes.toList())
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-empty")
+            assertEquals(false, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+            assertNull("the notice goes", VoiceSwitch.suspension("s1"))
+            assertEquals(PermissionMode.Auto, VoiceSwitch.shown(session))
+            session.disposeForConsent()
+        }
+    }
+
+    @Test fun aConversationMadeHereAndNeverSentBehavesAsBefore() {
+        withServer("switch-fresh", suspended) { writes ->
+            val session = ChatSession.fresh("switch-fresh", "team")
+            assertTrue(session.isNew)
+            assertFalse("the server does not have it: its switch is never read", voiceSuspensionReadable(session, "switch-fresh"))
+            assertNull(VoiceSwitch.suspension(session.sessionId))
+            // The pick stays in the app and goes with the first send, as it always did.
+            VoiceSwitch.choose(session, PermissionMode.Bypass, "switch-fresh")
+            assertEquals(PermissionMode.Bypass, session.permissionMode)
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-fresh")
+            assertEquals(PermissionMode.Auto, session.permissionMode)
+            Thread.sleep(200)
+            assertEquals(emptyList<String>(), writes.toList())
+            session.disposeForConsent()
+        }
+    }
+
+    @Test fun aWriteThatFailsLeavesTheSwitchDrawnOnAndAReaderCannotTurnItOff() {
+        withServer("switch-fail", suspended) { writes ->
+            val session = loaded("switch-fail")
+            noted("switch-fail")
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-fail") { _, _, _ -> throw java.io.IOException("offline") }
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            val reader = loaded("switch-fail", detail.copy(isOwner = false, canManage = false, readOnly = true))
+            assertFalse(reader.canManage)
+            assertEquals("a reader still sees why", PermissionMode.Bypass, VoiceSwitch.shown(reader))
+            VoiceSwitch.choose(reader, PermissionMode.Auto, "switch-fail")
+            assertEquals(emptyList<String>(), writes.toList())
+            session.disposeForConsent(); reader.disposeForConsent()
+        }
+    }
+
+    @Test fun aConversationThatIsNotSuspendedBehavesAsBefore() {
         listOf("switch-old" to """{"enabled":true,"bypass":false}""",
             "switch-unknown" to """{"enabled":true,"bypass":false,"suspended":{"by":"policy","waiting":false}}""").forEach { (token, answer) ->
             withServer(token, answer) { writes ->
                 val session = loaded(token)
-                assertEquals(token, PermissionMode.Auto, session.permissionMode)
-                session.updatePermissionMode(PermissionMode.Auto)
+                noted(token)
+                assertNull(token, VoiceSwitch.suspension("s1"))
+                assertEquals(token, PermissionMode.Auto, VoiceSwitch.shown(session))
+                VoiceSwitch.choose(session, PermissionMode.Auto, token)
                 Thread.sleep(200)
                 assertEquals(token, emptyList<String>(), writes.toList())
+                // Turning it on goes through the session, as it always did.
+                VoiceSwitch.choose(session, PermissionMode.Bypass, token)
+                waitFor { writes.isNotEmpty() }
+                assertEquals(token, true, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+                assertEquals(token, PermissionMode.Bypass, session.permissionMode)
                 session.disposeForConsent()
             }
+        }
+        withServer("switch-on", """{"enabled":true,"bypass":true}""") { writes ->
+            val session = loaded("switch-on")
+            noted("switch-on")
+            assertEquals(PermissionMode.Bypass, session.permissionMode)
+            assertEquals(PermissionMode.Bypass, VoiceSwitch.shown(session))
+            VoiceSwitch.choose(session, PermissionMode.Auto, "switch-on")
+            waitFor { writes.isNotEmpty() }
+            assertEquals(false, JsonValue.parse(writes.single())!!["bypass"]?.boolValue)
+            session.disposeForConsent()
         }
     }
 }

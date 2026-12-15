@@ -56,10 +56,11 @@ data class VoiceSuspension(val waiting: Boolean, val resume: Resume? = null) {
 
     companion object {
         /**
-         * Whether the switch is on as stored. A suspended one answers `bypass: false`, so it shows as on
-         * with its notice beside it, and choosing the other mode really turns it off.
+         * Whether the selector draws the switch as on. A suspended one answers `bypass: false`, so it is
+         * drawn on with its notice beside it, to be turned off for real. For drawing only: what is in
+         * effect, and all that is ever sent or copied, is `bypass` alone.
          */
-        fun switchOn(answer: JsonValue?): Boolean = answer?.get("bypass")?.boolValue == true || parse(answer) != null
+        fun shownOn(answer: JsonValue?): Boolean = answer?.get("bypass")?.boolValue == true || parse(answer) != null
 
         /** From the answer of `GET agent/auto-mode/bypass`. Absent or held by something unknown: nothing to say. */
         fun parse(answer: JsonValue?): VoiceSuspension? {
