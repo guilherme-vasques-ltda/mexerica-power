@@ -22,6 +22,7 @@ for (const [key, value] of Object.entries({
 /** What the server answers for the switch, and what the app sent to change it. */
 let answer: Record<string, unknown> = { enabled: true, bypass: true }
 const sent: [string, boolean][] = []
+let saveFails = false
 
 const actual = await import('../../api')
 
@@ -32,6 +33,7 @@ mock.module('../../api', () => ({
     agentGetAutoModeBypass: async () => answer,
     agentSetAutoModeBypass: async (sessionId: string, bypass: boolean) => {
       sent.push([sessionId, bypass])
+      if (saveFails) throw new Error('not saved')
       // As the server does: a switch turned off has nothing suspending it.
       answer = { enabled: true, bypass }
 
@@ -273,4 +275,49 @@ test('a voice request that did not run is told by the code the server names, bef
 
   assert.ok(!unknown.text.includes(told))
   assert.equal(part({ code: 7 }).code, undefined)
+})
+
+test('a Bot’s own page: when turning it off is not saved, the switch and what suspends it are both back', async () => {
+  let control: ReturnType<typeof useBypassControl>
+  const Page = () => (
+    <Probe
+      use={useBotControl}
+      seen={(value) => {
+        control = value
+      }}
+      show={(value) => (
+        <>
+          {value?.active ? 'on' : 'off'}
+          <VoiceSuspendedNotice suspension={value?.suspension} />
+        </>
+      )}
+    />
+  )
+
+  answer = {
+    enabled: true,
+    bypass: false,
+    suspended: { by: 'voice', waiting: false, resume: 'type' },
+  }
+  sent.length = 0
+  saveFails = true
+  const view = await mount(<Page />)
+  const suspended =
+    'onAcesso total suspenso por um pedido de voz. Digite um novo pedido para retomar.'
+
+  assert.equal(view.text(), suspended)
+  try {
+    await act(async () => {
+      control!.onSelect(false)
+    })
+    await act(async () => {
+      await Promise.resolve()
+    })
+  } finally {
+    saveFails = false
+  }
+  assert.deepEqual(sent, [['bot', false]])
+  // Not saved: the server still holds it on and suspended, and the page says so again.
+  assert.equal(view.text(), suspended)
+  assert.deepEqual(control!.suspension, { waiting: false, typing: true })
 })
