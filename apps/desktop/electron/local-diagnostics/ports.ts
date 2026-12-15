@@ -20,7 +20,8 @@ export function parseEndpoint(endpoint: string, hint: Listener['family'] = 'unkn
   if (!split) return null
   const address = split[1].replace(/^\[(.*)\]$/, '$1')
   const port = Number(split[2])
-  const ip = isIP(address)
+  const scoped = /^([^%]+)%[\w.:-]+$/.exec(address)
+  const ip = scoped && isIP(scoped[1]) === 4 ? 4 : isIP(address)
 
   if (!validPort(port) || (!ip && address !== '*')) return null
 
@@ -176,16 +177,4 @@ export function normalizeListeners(records: Listener[]): Listener[] {
   }
 
   return [...unique.values()].sort((a, b) => a.port - b.port || a.address.localeCompare(b.address))
-}
-
-export function matchesConflict(row: Listener, port?: number, address?: string) {
-  if (port === undefined || row.port !== port) return false
-  if (!address || address === '*' || row.address === '*') return true
-  const family = isIP(address)
-
-  return (
-    (family === 4 && row.address === '0.0.0.0') ||
-    (family === 6 && canonicalAddress(row.address) === '[::]') ||
-    canonicalAddress(row.address) === canonicalAddress(address)
-  )
 }

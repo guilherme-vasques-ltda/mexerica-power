@@ -136,8 +136,9 @@ export function createPortCollector(
         default:
           return unavailable()
       }
-    } catch {
+    } catch (error) {
       if (signal.aborted) return unavailable()
+      if (platform === 'darwin' && lsofFoundNoListeners(error)) return { status: 'ok', rows: [] }
       try {
         if (platform === 'linux') return await proc(tracked, signal)
         if (platform === 'win32') {
@@ -152,6 +153,17 @@ export function createPortCollector(
       return unavailable()
     }
   }
+}
+
+function lsofFoundNoListeners(error: unknown) {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === 1 &&
+    'stderr' in error &&
+    error.stderr === '' &&
+    (!('stdout' in error) || error.stdout === '')
+  )
 }
 
 function fromOutput(output: string, parse: (output: string) => Listener[]): CollectedPorts {

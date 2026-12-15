@@ -1,6 +1,8 @@
 import { AddressInUseDetector, RecentConflicts } from './address-in-use.ts'
 
+import type { AddressConflict } from '../../src/api/local-diagnostics-types.ts'
 import type { ConflictEndpoint } from './address-in-use.ts'
+import type { PageOwner } from './process-registry.ts'
 
 export function watchConflictOutput(
   notify: (conflict: ConflictEndpoint) => void,
@@ -36,5 +38,39 @@ export function watchConflictOutput(
       closed = true
       flush()
     },
+  }
+}
+
+const CONFLICT_TTL_MS = 60_000
+
+type ActiveConflict = { notice: AddressConflict; timer: ReturnType<typeof setTimeout> }
+
+export class ConflictNotices {
+  private readonly notices = new Map<PageOwner | undefined, ActiveConflict>()
+
+  show(owner: PageOwner | undefined, notice: AddressConflict, expire: () => void) {
+    this.delete(owner)
+    const timer = setTimeout(() => {
+      this.delete(owner)
+      expire()
+    }, CONFLICT_TTL_MS).unref()
+
+    this.notices.set(owner, { notice, timer })
+  }
+
+  get(owner: PageOwner) {
+    const personal = this.notices.get(owner)?.notice
+    const global = this.notices.get(undefined)?.notice
+
+    return personal && (!global || personal.detectedAt >= global.detectedAt) ? personal : global
+  }
+
+  delete(owner: PageOwner | undefined) {
+    clearTimeout(this.notices.get(owner)?.timer)
+    this.notices.delete(owner)
+  }
+
+  clear() {
+    for (const owner of this.notices.keys()) this.delete(owner)
   }
 }

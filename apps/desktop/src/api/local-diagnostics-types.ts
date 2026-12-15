@@ -21,7 +21,6 @@ export type AddressConflict = {
   port?: number
   address?: string
   detectedAt: number
-  listeners: LocalListener[]
 }
 
 export type ThermalState = 'unknown' | 'nominal' | 'fair' | 'serious' | 'critical'
@@ -65,6 +64,6 @@ export type LocalDiagnosticsState = {
 }
 
 export type LocalDiagnosticsEvent = {
-  type: 'pressure' | 'port-conflict' | 'ports-changed' | 'process-changed'
+  type: 'pressure' | 'port-conflict' | 'process-changed'
   state: LocalDiagnosticsState
 }

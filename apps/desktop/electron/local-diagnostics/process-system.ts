@@ -243,7 +243,7 @@ function windowsProcesses(run: SystemCommand, signal: AbortSignal) {
   return run(
     powerShell(),
     powerShellArgs(
-      'Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,UserModeTime,KernelModeTime,@{n="Birth";e={$_.CreationDate.ToUniversalTime().ToString("o")}} | ConvertTo-Json -Compress',
+      'Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,UserModeTime,KernelModeTime,CreationDate | Select-Object ProcessId,ParentProcessId,Name,UserModeTime,KernelModeTime,@{n="Birth";e={$_.CreationDate.ToUniversalTime().ToString("o")}} | ConvertTo-Json -Compress',
     ),
     signal,
   ).then(parseCim)

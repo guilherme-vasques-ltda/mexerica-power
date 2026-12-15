@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  matchesConflict,
+  endpointKey,
   normalizeListeners,
   parseLsofListeners,
   parseNetstatListeners,
@@ -63,8 +63,7 @@ test('procfs handles TCP hex fields, connection state, inode, and loopback', () 
     v6.map(({ family, address }) => [family, address]),
     [['ipv6', '0:0:0:0:0:0:0:1']],
   )
-  assert.equal(matchesConflict(v6[0], 8080, '::1'), true)
-  assert.equal(matchesConflict(v6[0], 8080, '127.0.0.1'), false)
+  assert.equal(endpointKey(v6[0]), endpointKey({ address: '::1', port: 8080, family: 'ipv6' }))
 })
 
 test('Windows JSON accepts one, many and no listeners, with a localized netstat fallback', () => {
@@ -85,4 +84,21 @@ test('Windows JSON accepts one, many and no listeners, with a localized netstat 
     fallback.map(({ address, pid }) => [address, pid]),
     [['::', 400]],
   )
+})
+
+test('ss keeps a scoped IPv4 listener distinct from the same address on another interface', () => {
+  const rows = parseSsListeners(
+    'LISTEN 0 4096 127.0.0.53%lo:53 0.0.0.0:* users:(("resolver",pid=900,fd=12))\n' +
+      'LISTEN 0 4096 127.0.0.53%eth0:53 0.0.0.0:*\n' +
+      'LISTEN 0 4096 127.0.0.53%:53 0.0.0.0:*',
+  )
+
+  assert.deepEqual(
+    rows.map(({ address, family, port, pid }) => [address, family, port, pid]),
+    [
+      ['127.0.0.53%lo', 'ipv4', 53, 900],
+      ['127.0.0.53%eth0', 'ipv4', 53, null],
+    ],
+  )
+  assert.equal(normalizeListeners(rows).length, 2)
 })

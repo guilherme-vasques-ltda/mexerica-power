@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Plan } from './plan-types.ts'
 import type { K8sWatchEvent, K8sWatchKind } from './watch-types.ts'
 import type { WindowSurface } from './window-shell.ts'

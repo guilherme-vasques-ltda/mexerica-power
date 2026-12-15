@@ -22,9 +22,7 @@ async function confirmTermination(
     target.port === undefined
       ? process
       : t('{process} is listening on port {port}.', { process, port: target.port })
-  const scope = target.wholeExecution
-    ? t('This ends the entire command and its child processes.')
-    : t('This ends only the selected process.')
+  const scope = t('This ends only the selected process.')
   // eslint-disable-next-line no-restricted-properties -- Process termination requires an OS-native confirmation.
   const result = await dialog.showMessageBox(window, {
     type: 'warning',

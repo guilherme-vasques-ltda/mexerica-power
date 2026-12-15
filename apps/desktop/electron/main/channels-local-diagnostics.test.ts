@@ -47,7 +47,7 @@ mock.module('../local-diagnostics/service.ts', {
       ) => {
         actions.push({ owner, request, signal })
 
-        return confirm({ name: 'node', pid: 43218, port: 3000, wholeExecution: false })
+        return confirm({ name: 'node', pid: 43218, port: 3000 })
       },
     },
   },

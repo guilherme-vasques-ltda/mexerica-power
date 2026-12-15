@@ -22,7 +22,6 @@ export type TerminationDetails = {
   name: string | null
   pid: number
   port?: number
-  wholeExecution: boolean
 }
 
 type ActionDependencies = {
@@ -79,9 +78,12 @@ export class ProcessActions {
 
   describe(owner: PageOwner, target: Target): LocalProcess {
     const { root, row, endpoint } = target
-    const owned = root.owner === owner && validPid(row.pid) && row.pid !== process.pid
-    const canTerminate =
-      owned && (Boolean(endpoint) || row.pid !== root.pid || root.source === 'exec')
+    const owned =
+      root.source === 'terminal' &&
+      root.owner === owner &&
+      validPid(row.pid) &&
+      row.pid !== process.pid
+    const canTerminate = owned && (Boolean(endpoint) || row.pid !== root.pid)
     const canPause = canTerminate && this.posix && !endpoint
     const view = {
       name: row.name,
@@ -193,14 +195,13 @@ export class ProcessActions {
     signal: AbortSignal,
     confirm: (target: TerminationDetails) => Promise<boolean>,
   ): Promise<ProcessActionResult> {
-    const { root, row, endpoint } = grant
+    const { row, endpoint } = grant
     const key = targetKey(grant)
-    const wholeExecution = root.source === 'exec' && row.pid === root.pid
 
     signal.throwIfAborted()
     if (!this.current(grant, await this.deps.inspect(signal))) return failure('stale-process')
     if (action === 'terminate') {
-      if (!(await confirm({ name: row.name, pid: row.pid, port: endpoint?.port, wholeExecution })))
+      if (!(await confirm({ name: row.name, pid: row.pid, port: endpoint?.port })))
         return failure('cancelled')
       signal.throwIfAborted()
       if (endpoint && !(await this.deps.verifyEndpoint(row, endpoint, signal)))
@@ -222,10 +223,8 @@ export class ProcessActions {
       this.deps.signal(row.pid, 'SIGCONT')
       this.paused.delete(key)
     } else {
-      if (wholeExecution && !root.terminate) return failure('unsupported')
       if (this.paused.has(key)) this.resume(grant)
-      if (wholeExecution) root.terminate?.()
-      else this.deps.signal(row.pid, 'SIGTERM')
+      this.deps.signal(row.pid, 'SIGTERM')
       if (endpoint) this.forget(grant)
     }
     this.deps.changed()

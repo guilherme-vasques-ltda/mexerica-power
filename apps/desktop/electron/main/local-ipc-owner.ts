@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
 import type { IpcMainInvokeEvent } from 'electron'

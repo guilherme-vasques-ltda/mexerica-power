@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter, on } from 'node:events'
 import { test } from 'node:test'

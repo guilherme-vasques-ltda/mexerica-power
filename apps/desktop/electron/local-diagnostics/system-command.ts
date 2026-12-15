@@ -13,8 +13,9 @@ export const systemOptions = {
 
 export const runSystemCommand: SystemCommand = (file, args, signal) =>
   new Promise((resolve, reject) => {
-    execFile(file, args, { ...systemOptions, signal }, (error, stdout) => {
-      if (error) reject(error instanceof Error ? error : new Error('Diagnostics command failed'))
+    execFile(file, args, { ...systemOptions, signal }, (error, stdout, stderr) => {
+      if (error instanceof Error) reject(Object.assign(error, { stdout, stderr }))
+      else if (error) reject(new Error('Diagnostics command failed'))
       else resolve(stdout)
     })
   })

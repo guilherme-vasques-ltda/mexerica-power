@@ -11,9 +11,7 @@ export function LocalProcessActions({
   paused = false,
   onStopped,
 }: {
-  process: Pick<LocalProcess, 'processId' | 'canPause' | 'canTerminate'> & {
-    source?: LocalProcess['source']
-  }
+  process: Pick<LocalProcess, 'processId' | 'canPause' | 'canTerminate'>
   paused?: boolean
   onStopped?: () => void
 }) {
@@ -55,17 +53,7 @@ export function LocalProcessActions({
         </Button>
       )}
       {!paused && canPause && (
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={pending}
-          onClick={() => void act('pause')}
-          title={
-            process.source === 'exec'
-              ? t('The command timeout still runs while paused.')
-              : undefined
-          }
-        >
+        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void act('pause')}>
           {t('Pause')}
         </Button>
       )}

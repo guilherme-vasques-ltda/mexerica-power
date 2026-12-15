@@ -12,7 +12,6 @@ type Registration = {
   sessionId?: string
   terminalId?: string
   owner?: PageOwner
-  terminate?: () => void
 }
 
 export type TrackedProcess = Readonly<

@@ -138,7 +138,7 @@ test('terminate confirms the endpoint scope then revalidates occupancy, identity
 
   assert.deepEqual(await f.act('terminate', processId, no), { ok: false, reason: 'cancelled' })
   const stale = await f.act('terminate', processId, (details) => {
-    assert.deepEqual(details, { name: 'node', pid: f.row.pid, port: 5173, wholeExecution: false })
+    assert.deepEqual(details, { name: 'node', pid: f.row.pid, port: 5173 })
     f.env.occupies = false
 
     return yes()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { acceptDockTerminal } from '../agent/dock-terminal'
 import { localTerminals } from '../local-terminal'
 import { runtimeDesktops } from '../runtime-desktop'

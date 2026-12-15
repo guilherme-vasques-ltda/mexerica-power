@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { ancestry, parseCim, parseProcStat, parsePs } from './process-system.ts'
+import {
+  ancestry,
+  createProcessSystem,
+  parseCim,
+  parseProcStat,
+  parsePs,
+} from './process-system.ts'
 
 test('Linux stat uses native ticks and reads names with spaces and arbitrary parentheses', () => {
   const stat = '523 (node (dev) app) S 450 0 0 0 0 0 0 0 0 0 34 16 0 0 20 0 1 0 4551'
@@ -49,4 +55,18 @@ test('Windows CIM parses creation identity and converts 100 ns counters to milli
   assert.equal(table.size, 1)
   assert.equal(table.get(18)?.birth, item.Birth)
   assert.equal(table.get(18)?.cpuMs, 1300)
+})
+
+test('Windows asks CIM only for the fields used to identify and sample processes', async () => {
+  const system = createProcessSystem('win32', (file, args) => {
+    assert.ok(file.endsWith('powershell.exe'))
+    assert.match(
+      args.at(-1) ?? '',
+      /Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name,UserModeTime,KernelModeTime,CreationDate \|/,
+    )
+
+    return Promise.resolve('[]')
+  })
+
+  assert.equal((await system.list(new AbortController().signal)).size, 0)
 })

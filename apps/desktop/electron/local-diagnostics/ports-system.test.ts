@@ -41,6 +41,18 @@ test('Windows times out or rejects malformed PowerShell output, then uses netsta
   assert.deepEqual(result.rows.map(({ family }) => family).sort(), ['ipv4', 'ipv6'])
 })
 
+test('macOS lsof reports an empty successful scan only for a silent no-match exit', async () => {
+  const signal = new AbortController().signal
+  const scan = (stdout: string, stderr: string) =>
+    createPortCollector('darwin', () =>
+      Promise.reject(Object.assign(new Error('lsof exited'), { code: 1, stdout, stderr })),
+    )(new Map(), signal)
+
+  assert.deepEqual(await scan('', ''), { status: 'ok', rows: [] })
+  assert.deepEqual(await scan('', 'lsof: permission denied'), { status: 'unavailable', rows: [] })
+  assert.deepEqual(await scan('p123', ''), { status: 'unavailable', rows: [] })
+})
+
 test('unavailable macOS collection never returns an authoritative empty port list', async () => {
   const collect = createPortCollector('darwin', (file, args) => {
     assert.equal(file, '/usr/sbin/lsof')

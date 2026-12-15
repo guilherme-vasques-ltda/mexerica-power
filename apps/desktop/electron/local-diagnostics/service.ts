@@ -1,8 +1,7 @@
-import { watchConflictOutput } from './conflict-output.ts'
+import { ConflictNotices, watchConflictOutput } from './conflict-output.ts'
 import { DiagnosticsPorts } from './port-inspector.ts'
 import { createPortCollector } from './ports-system.ts'
-import { matchesConflict } from './ports.ts'
-import { CpuPressure, normalizeThermal, SAMPLE_MS, stepThermal } from './pressure.ts'
+import { CpuPressure, cpuSampleInterval, normalizeThermal, stepThermal } from './pressure.ts'
 import { ProcessActions } from './process-actions.ts'
 import { LocalProcessRegistry } from './process-registry.ts'
 import { createProcessSystem } from './process-system.ts'
@@ -13,12 +12,9 @@ import type {
   LocalProcessActionRequest,
 } from '../../src/api/local-diagnostics-types.ts'
 import type { ConflictEndpoint } from './address-in-use.ts'
-import type { PortCapture } from './port-inspector.ts'
 import type { TerminationDetails } from './process-actions.ts'
 import type { PageOwner, TrackedProcess } from './process-registry.ts'
-import type { SystemProcess } from './process-system.ts'
 
-type RawConflict = ConflictEndpoint & { detectedAt: number; ports?: PortCapture }
 type EventType = LocalDiagnosticsEvent['type']
 type Register = Parameters<LocalProcessRegistry['register']>[0]
 type Dependencies = {
@@ -34,14 +30,15 @@ export class LocalDiagnosticsService {
   private readonly registry: LocalProcessRegistry
   private readonly ports: DiagnosticsPorts
   private readonly actions: ProcessActions
-  private readonly cpu = new CpuPressure()
+  private readonly cpu: CpuPressure
+  private readonly sampleInterval: number
   private readonly abort = new AbortController()
-  private readonly conflicts = new Map<PageOwner | undefined, RawConflict>()
+  private readonly conflicts = new ConflictNotices()
   private readonly closedPages = new WeakSet<PageOwner>()
   private readonly outputs = new Map<TrackedProcess, ReturnType<typeof watchConflictOutput>>()
   private readonly subscribers = new Map<PageOwner, (event: LocalDiagnosticsEvent) => void>()
   private thermal = stepThermal({ thermal: 'unknown', thermalNotice: null }, 'unknown', 0)
-  private activeCpu = this.cpu.sample([], 0)
+  private activeCpu: ReturnType<CpuPressure['sample']> = new Map()
   private revision = 0
   private running = false
   private sleeping = false
@@ -58,6 +55,8 @@ export class LocalDiagnosticsService {
       signal: (pid, signal) => process.kill(pid, signal),
       ...deps,
     }
+    this.sampleInterval = cpuSampleInterval(system.platform)
+    this.cpu = new CpuPressure(this.sampleInterval)
     this.registry = new LocalProcessRegistry(system.readPosix, (root, removed) => {
       if (removed) {
         this.actions.release(root)
@@ -82,7 +81,7 @@ export class LocalDiagnosticsService {
     })
     this.ports = new DiagnosticsPorts({
       inspect: (signal) => this.inspect(signal),
-      ownerOf: (row, table) => this.ownerOf(row, table),
+      ownerOf: (row, table) => this.registry.resolveOwnership(row.pid, (pid) => table.get(pid)),
       describe: (owner, target) => this.actions.describe(owner, target),
       collect: this.deps.collect,
       now: this.deps.now,
@@ -118,33 +117,20 @@ export class LocalDiagnosticsService {
     return table
   }
 
-  private ownerOf(row: SystemProcess, table: Awaited<ReturnType<Dependencies['system']['list']>>) {
-    return this.registry.resolveOwnership(row.pid, (pid) => table.get(pid))
-  }
-
   listPorts(owner: PageOwner, fresh = false) {
     return this.ports.snapshot(owner, this.revision, fresh)
   }
 
   private conflict(owner: PageOwner | undefined, endpoint: ConflictEndpoint) {
     if (this.abort.signal.aborted || (owner && this.closedPages.has(owner))) return
-    const conflict: RawConflict = { ...endpoint, detectedAt: this.deps.now() }
-
-    this.conflicts.set(owner, conflict)
-    this.emit('port-conflict', owner)
+    this.conflicts.show(owner, { ...endpoint, detectedAt: this.deps.now() }, () =>
+      this.emit('port-conflict', owner),
+    )
     this.ports.invalidate()
-    void this.ports.list().then((ports) => {
-      if (this.conflicts.get(owner) !== conflict) return
-      conflict.ports = ports
-      this.emit('ports-changed', owner)
-    })
+    this.emit('port-conflict', owner)
   }
 
   state(owner: PageOwner): LocalDiagnosticsState {
-    const personal = this.conflicts.get(owner)
-    const global = this.conflicts.get(undefined)
-    const found =
-      personal && (!global || personal.detectedAt >= global.detectedAt) ? personal : global
     const cpu = this.registry.list().flatMap((root) => {
       const active = this.activeCpu.get(root.id)
 
@@ -153,32 +139,23 @@ export class LocalDiagnosticsService {
 
       return [{ ...view, cpu: Math.round(active.cpu), notice: active.notice, key: root.id }]
     })
-    const listeners =
-      found?.ports?.rows
-        .filter((row) => matchesConflict(row, found.port, found.address))
-        .map((row) =>
-          this.ports.listener(
-            owner,
-            row,
-            found.ports?.processes ?? new Map<number, SystemProcess>(),
-          ),
-        ) ?? []
 
     return {
       revision: this.revision,
       pressure: { ...this.thermal, cpu },
       paused: this.actions.pausedFor(owner),
-      conflict: found
-        ? { port: found.port, address: found.address, detectedAt: found.detectedAt, listeners }
-        : null,
+      conflict: this.conflicts.get(owner) ?? null,
     }
   }
 
   subscribe(owner: PageOwner, callback: (event: LocalDiagnosticsEvent) => void) {
-    if (!this.abort.signal.aborted) this.subscribers.set(owner, callback)
+    if (!this.abort.signal.aborted) {
+      this.subscribers.set(owner, callback)
+      this.schedule(0)
+    }
 
     return () => {
-      if (this.subscribers.get(owner) === callback) this.subscribers.delete(owner)
+      if (this.subscribers.get(owner) === callback) this.unsubscribe(owner)
     }
   }
 
@@ -192,9 +169,17 @@ export class LocalDiagnosticsService {
 
   pageGone(owner: PageOwner) {
     this.closedPages.add(owner)
-    this.subscribers.delete(owner)
+    this.unsubscribe(owner)
     this.conflicts.delete(owner)
     this.actions.release(undefined, owner)
+  }
+
+  private unsubscribe(owner: PageOwner) {
+    this.subscribers.delete(owner)
+    if (this.deps.system.platform !== 'win32' || this.subscribers.size) return
+    this.sampling?.abort()
+    this.cpu.reset()
+    this.activeCpu.clear()
   }
 
   action(
@@ -221,7 +206,7 @@ export class LocalDiagnosticsService {
     ) {
       this.thermal = next
       this.emit('pressure')
-      this.schedule(SAMPLE_MS)
+      this.schedule(this.sampleInterval)
     }
   }
 
@@ -236,9 +221,16 @@ export class LocalDiagnosticsService {
     this.schedule(0)
   }
 
+  private get shouldSampleCpu() {
+    return (
+      (this.deps.system.platform !== 'win32' || this.subscribers.size > 0) &&
+      this.registry.list().length > 0
+    )
+  }
+
   private schedule(delay: number) {
     if (!this.running || this.sleeping || this.sampling || this.timer) return
-    if (!this.registry.list().length && this.thermal.thermalNotice === null) return
+    if (!this.shouldSampleCpu && this.thermal.thermalNotice === null) return
     this.timer = setTimeout(() => {
       this.timer = undefined
       void this.sample()
@@ -251,14 +243,15 @@ export class LocalDiagnosticsService {
 
     this.sampling = controller
     try {
-      if (this.registry.list().length) {
+      if (this.shouldSampleCpu) {
         const table = await this.inspect(
           AbortSignal.any([controller.signal, AbortSignal.timeout(3_000)]),
         )
 
         if (controller.signal.aborted) return
+        const read = (pid: number) => table.get(pid)
         const owned = [...table.values()].flatMap((row) => {
-          const root = this.ownerOf(row, table)
+          const root = this.registry.resolveOwnership(row.pid, read)
 
           return root ? [{ rootId: root.id, process: row }] : []
         })
@@ -275,7 +268,7 @@ export class LocalDiagnosticsService {
       this.emit('pressure')
     } finally {
       this.sampling = undefined
-      this.schedule(SAMPLE_MS)
+      this.schedule(this.sampleInterval)
     }
   }
 

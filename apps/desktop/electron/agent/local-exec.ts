@@ -199,7 +199,6 @@ export function runLocalCommand(
         pid: child.pid,
         source: 'exec',
         sessionId,
-        terminate: onAbort,
       })
     }
 

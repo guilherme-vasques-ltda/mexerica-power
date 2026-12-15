@@ -2,7 +2,10 @@ import type { ThermalState } from '../../src/api/local-diagnostics-types.ts'
 import type { SystemProcess } from './process-system.ts'
 
 export const SAMPLE_MS = 5_000
-const MAX_SAMPLE_GAP_MS = SAMPLE_MS * 2
+const WINDOWS_SAMPLE_MS = 15_000
+
+export const cpuSampleInterval = (platform: NodeJS.Platform) =>
+  platform === 'win32' ? WINDOWS_SAMPLE_MS : SAMPLE_MS
 const CPU_HIGH = 85
 const CPU_LOW = 60
 const HIGH_DURATION_MS = 20_000
@@ -17,9 +20,14 @@ type CpuState = {
   at: number
 }
 
-export function stepCpu(previous: CpuState | undefined, cpu: number, now: number): CpuState {
+export function stepCpu(
+  previous: CpuState | undefined,
+  cpu: number,
+  now: number,
+  maxSampleGap = SAMPLE_MS * 2,
+): CpuState {
   const elapsed = previous ? now - previous.at : 0
-  const valid = elapsed > 0 && elapsed <= MAX_SAMPLE_GAP_MS
+  const valid = elapsed > 0 && elapsed <= maxSampleGap
   const highFor = cpu >= CPU_HIGH ? (valid ? (previous?.highFor ?? 0) + elapsed : 0) : 0
   const lowFor = cpu < CPU_LOW ? (valid ? (previous?.lowFor ?? 0) + elapsed : 0) : 0
   let notice = previous?.notice ?? null
@@ -35,9 +43,14 @@ type CpuGroup = { cpu: number; target: SystemProcess; notice: number }
 type OwnedSample = { rootId: string; process: SystemProcess }
 
 export class CpuPressure {
+  private readonly maxSampleGap: number
   private previous = new Map<number, OwnedSample>()
   private states = new Map<string, CpuState>()
   private last: number | undefined
+
+  constructor(sampleInterval = SAMPLE_MS) {
+    this.maxSampleGap = sampleInterval * 2
+  }
 
   reset() {
     this.previous.clear()
@@ -49,7 +62,7 @@ export class CpuPressure {
     const elapsed = this.last === undefined ? 0 : now - this.last
     const totals = new Map<string, { cpu: number; hottest: number; target: SystemProcess }>()
 
-    if (elapsed <= 0 || elapsed > MAX_SAMPLE_GAP_MS) this.reset()
+    if (elapsed <= 0 || elapsed > this.maxSampleGap) this.reset()
     for (const item of owned) {
       const current = item.process
       const prior = this.previous.get(current.pid)
@@ -73,7 +86,7 @@ export class CpuPressure {
     const notices = new Map<string, CpuGroup>()
 
     for (const [id, { cpu, target }] of totals) {
-      const state = stepCpu(this.states.get(id), cpu, now)
+      const state = stepCpu(this.states.get(id), cpu, now, this.maxSampleGap)
 
       next.set(id, state)
       if (state.notice !== null) notices.set(id, { cpu, target, notice: state.notice })
