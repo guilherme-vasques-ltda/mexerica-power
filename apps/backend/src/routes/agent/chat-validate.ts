@@ -111,6 +111,7 @@ export async function validateChatAdmission(
   teamId: string | undefined,
 ) {
   validateChatBody(body)
+
   return await appReceiptReplay(c, body, teamId)
 }
 
