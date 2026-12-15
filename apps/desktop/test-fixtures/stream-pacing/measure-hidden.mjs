@@ -33,8 +33,11 @@ async function connect(url) {
   await new Promise((resolve) => (ws.onopen = resolve))
   ws.onmessage = (event) => {
     const message = JSON.parse(event.data)
+    const settle = Number.isInteger(message.id) ? pending.get(message.id) : undefined
 
-    pending.get(message.id)?.(message)
+    if (typeof settle !== 'function') return
+    pending.delete(message.id)
+    settle(message)
   }
 
   return {
