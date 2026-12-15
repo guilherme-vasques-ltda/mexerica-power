@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:884513bdf612ec18fa7a078c854ddd470bcf6142552eb0462b0bb8f18415191b",
+  "pageVersion": "sha256:93ade870ec18cb58d4b02760c74d8bb0e491363433b7989424fd63274273b73d",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -100,7 +100,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
-          "version": "repo-file-v1:sha256:35cb6893e4d5f3a9edc32c604ed6a6d670e5a83a5ea1a4ff95310770a46ff7e1"
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx",
@@ -559,6 +559,24 @@
         {
           "resource": "repo://apps/desktop/src/mexerica/projects-area/view-state.ts",
           "version": "repo-file-v1:sha256:7e63243366fd464d9f7ca3c41ac05e9239f12b0d66a32ad1a16e47e203352c03"
+        }
+      ]
+    },
+    {
+      "id": "claim_0093a8306d2a540b797daa5284c84e30",
+      "statement": "An unsent plan preview explains missing recipients, prevents duplicate confirmation and keeps long identifiers under Details.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx",
+          "version": "repo-file-v1:sha256:691d718b50273b5b4cb6a8a17a57ce422027b444d9dd028e8d802e0742850ea2"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx",
+          "version": "repo-file-v1:sha256:7bcfec66d045e35418fdaa05e14e3366e66f33b7dd813cc9f12e4f0e7a472f3a"
+        },
+        {
+          "resource": "repo://apps/desktop/src/mexerica/plugins/PlanRow.tsx",
+          "version": "repo-file-v1:sha256:63a8d36c8bac78cb3b1b9e22a013701f5b7113af8801ee0ddf1fb814d6c6891d"
         }
       ]
     }

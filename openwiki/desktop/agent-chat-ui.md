@@ -113,6 +113,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/home/BotSubtasks.tsx
   - id: openwiki-source-dd6f2b08d79c334963afc0eb
     resource: repo://apps/desktop/src/mexerica/home/bot-subtasks.ts
+  - id: openwiki-source-6101838c3e872aef439928ec
+    resource: repo://apps/desktop/src/mexerica/plugins/PlanApproval.tsx
   - id: openwiki-source-f8c74cd7c8b521a1dd88f197
     resource: repo://apps/desktop/src/mexerica/plugins/PlanRow.test.tsx
   - id: openwiki-source-7fb3aefe76cff2d719b6cc49
@@ -123,6 +125,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/plugins/ServiceCard.tsx
   - id: openwiki-source-8e955e5a9f48b5da23e7e3f4
     resource: repo://apps/desktop/src/mexerica/plugins/chatPlanRows.tsx
+  - id: openwiki-source-f11179956271d8fe43cad94e
+    resource: repo://apps/desktop/src/mexerica/plugins/plan-preview.test.tsx
   - id: openwiki-source-48200ac08cfda0a8a7cd12ba
     resource: repo://apps/desktop/src/mexerica/projects-area/CaptainChat.tsx
   - id: openwiki-source-3535b3f61e35d1a994405de7
@@ -440,6 +444,11 @@ is hidden. The stop action is available while the Captain works on the
 latest message, even before the status catches up.
 
 ## Development plans in Bot chat
+
+A draft explicitly says nothing has been sent. If a step has no authorized
+recipient, the field and confirmation area explain what is missing. Repeated
+clicks or Enter presses submit only once. Long identifiers appear under
+**Details** rather than in the collapsed row.
 
 In the private chat of a Bot the person owns, only a draft waiting for
 confirmation stays above the composer. Sent, completed and cancelled plans
