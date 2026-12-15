@@ -17,8 +17,6 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
   - id: openwiki-source-a6a25c199813920a993d1233
     resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-ffb476bdd188f2d953211813
@@ -33,8 +31,14 @@ sources:
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-07048477ad94cd9bc7dc4b32
+    resource: repo://apps/runtime/test/acp-shim.test.mjs
   - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
+  - id: openwiki-source-019974677a3f37dc051e2bde
+    resource: repo://apps/runtime/test/opencode-initialize-cache.test.mjs
   - id: openwiki-source-c4a93a19a83a235572506ce7
     resource: repo://apps/runtime/test/voice-turn-profile.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -191,6 +195,12 @@ authoritative list is `RUNTIME_SOURCES` in
 `sync-skills.sh`, `hermes-login.mjs` and `tools/` are managed-only. Validate
 the Desktop bundle as well when modifying a listed file. See
 [Desktop local runtime](../desktop/local-runtime.md).
+
+The ACP shim repeats instructions for an agent without a system prompt slot
+on the next prompt after a sharp drop in that session's reported context.
+OpenCode can reuse a recognized initialization reply for the same executable
+and handshake, then start the session with its own configuration. Unrecognized
+metadata and separate provider or Vault settings stay on the normal startup path.
 
 ## Tests
 

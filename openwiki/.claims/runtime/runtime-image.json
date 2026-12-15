@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bde9d0ef9d6986286a72d94265daf8a6effda760c4819e0968c9fbf86242a2fb",
+  "pageVersion": "sha256:16e7ccd2245a146d9b6b50a44446822a4b63c1d55741e9f7db765be8b7eb6fa8",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -130,11 +130,11 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/image/opencode-session.mjs",
-          "version": "repo-file-v1:sha256:959e39cdf42b6944659364de6644dfa2373eeaf63405eb783cac19b17623ca7a"
+          "version": "repo-file-v1:sha256:faf47cd759e3aacca8ad886af77166e7935881de89c85b9220eb70d1c57cb775"
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:467bdf523f12981189c79bad265d4fcfa3f4b153bcf32d416528f8f349680cec"
+          "version": "repo-file-v1:sha256:a5691265d9d14e4a605ec5f3f062b9bc0b868b03eb1a107839240778b8d4971f"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
@@ -157,6 +157,28 @@
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
           "version": "repo-file-v1:sha256:30ba290f104ec3e5a6d0fb3eccc38a2d1694f4d2b8b2cc2b8460cc02a6880fdf"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c250d8fa815341e5ebaf00ff90a681c",
+      "statement": "The ACP shim restores instructions after a per-session context drop and can start one OpenCode process using a private cache of recognized handshake metadata.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/acp-shim.mjs",
+          "version": "repo-file-v1:sha256:a5691265d9d14e4a605ec5f3f062b9bc0b868b03eb1a107839240778b8d4971f"
+        },
+        {
+          "resource": "repo://apps/runtime/image/opencode-session.mjs",
+          "version": "repo-file-v1:sha256:faf47cd759e3aacca8ad886af77166e7935881de89c85b9220eb70d1c57cb775"
+        },
+        {
+          "resource": "repo://apps/runtime/test/acp-shim.test.mjs",
+          "version": "repo-file-v1:sha256:946fa7c64e411c7792a0ab52a6a5c7cf0c051f6490233a4236821cbb6faa5012"
+        },
+        {
+          "resource": "repo://apps/runtime/test/opencode-initialize-cache.test.mjs",
+          "version": "repo-file-v1:sha256:dd189dfb3363d04ea4140c75ab15422e003752ab23be95e8422eb179206114f6"
         }
       ]
     }

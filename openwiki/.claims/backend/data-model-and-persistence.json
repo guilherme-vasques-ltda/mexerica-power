@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:467bdf523f12981189c79bad265d4fcfa3f4b153bcf32d416528f8f349680cec"
+          "version": "repo-file-v1:sha256:a5691265d9d14e4a605ec5f3f062b9bc0b868b03eb1a107839240778b8d4971f"
         },
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a47d4897885f6f865c876f3334bf846eb6b8181ca80effada773d2d85cd470ee",
+  "pageVersion": "sha256:46b51720ab1f245a2cb3cf641d26ecf36f35022c33c342e32ce60b7ba09636bc",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:85c8c968635661d152b77871aab8d2245ed8db530d24c70b712e5178ac961fa3"
+          "version": "repo-file-v1:sha256:bc96ca5950f0ef538d5dbf6d9f1f9966f1a58d0dff731f408089a58e4a8154fd"
         }
       ]
     },
@@ -327,6 +327,28 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt",
           "version": "repo-file-v1:sha256:0504d0d7bc9a39128e7c8709a07276b22e459434b232d137c4b85e6523b9aa6d"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1f6578f7a91179bb5ea707d0a2fdae3",
+      "statement": "Android retains base64 fallback, explains existing team roles and imports the first Bot with its chosen name.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt",
+          "version": "repo-file-v1:sha256:351bbd9364eaf31e0325d049b8ec61a3aaca37c6747bdeca16832a55c774e9d3"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt",
+          "version": "repo-file-v1:sha256:52e727b4371b72f83ea3d983927ca2d843c5c4542a46b13a73c987d873cdd427"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt",
+          "version": "repo-file-v1:sha256:1f4ea4a2073c8cfe5ffcbe23b7c910622ba16825f7e5c78b210e10cb867fd649"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt",
+          "version": "repo-file-v1:sha256:3a2838343b20922173e4bc8507438c07603839302b8a7af0aba6b479decfe66c"
         }
       ]
     }

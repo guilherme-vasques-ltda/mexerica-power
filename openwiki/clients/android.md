@@ -19,6 +19,10 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AccountApi.kt
   - id: openwiki-source-552e253426d3b857bf6487b8
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-72970e59753a69f93a1767fd
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt
+  - id: openwiki-source-1f740c720f5d3d674400cd06
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt
   - id: openwiki-source-6106358146ddb2499685a09f
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
   - id: openwiki-source-2e48d2a691415dbe13d7e212
@@ -35,6 +39,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/GeminiBot.kt
   - id: openwiki-source-d0071c30dcc9add3a900b7fc
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSwitch.kt
+  - id: openwiki-source-5970e35c2d22f5f5b16ac2db
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt
   - id: openwiki-source-67080315f82d688eb5312c01
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ArtifactDocument.kt
   - id: openwiki-source-2cecf11cb74eaefc9359b843
@@ -69,6 +75,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceMarkTest.kt
   - id: openwiki-source-bf73033cfef796ad850ae503
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
+  - id: openwiki-source-789f30f8cdbcbf3c647ccf0d
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
@@ -169,6 +177,11 @@ field; see [MFA](../backend/auth-and-identity.md#mfa).
 The desktop viewer can switch to pushed RFB updates when the host offers
 continuous updates. It answers fences to pace those updates and still uses
 incremental requests with hosts that do not offer them.
+
+The viewer requests binary frames and accepts the text format from older
+servers. The team-member UI describes the existing roles without changing
+server-side access. The first Bot is imported under the name picked before
+its initial conversation starts.
 
 ## Berga in the Bots list
 

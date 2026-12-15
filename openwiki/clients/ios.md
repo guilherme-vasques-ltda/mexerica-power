@@ -35,18 +35,24 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-a6c4355c7ca2ad519a36be51
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift
+  - id: openwiki-source-9b702e1cc6f99ad8f0e49435
+    resource: repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
     resource: repo://apps/ios/nuphos-ios/Services/Analytics.swift
   - id: openwiki-source-4e06675929b53b1e2196c037
     resource: repo://apps/ios/nuphos-ios/Services/Chat/ArtifactPage.swift
   - id: openwiki-source-9c8ee526195be26e2b171b72
     resource: repo://apps/ios/nuphos-ios/Services/Chat/Visualize.swift
+  - id: openwiki-source-abfa57569e58188c6eb9d985
+    resource: repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift
   - id: openwiki-source-3a9f010e4e420cc06a6216f0
     resource: repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift
   - id: openwiki-source-d1ee0b48aac7571302ab6a88
     resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
   - id: openwiki-source-80c9ae5095d9bc2add18467f
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+  - id: openwiki-source-00af8ff663695ac3b47dab63
+    resource: repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift
   - id: openwiki-source-491e51382be6c6d6589ddc27
     resource: repo://apps/ios/nuphos-ios/Views/Chat/ToolCard.swift
   - id: openwiki-source-dde109f2397b3412c9d87a8d
@@ -81,6 +87,8 @@ sources:
     resource: repo://apps/ios/tests/MexericaBergaTests.swift
   - id: openwiki-source-35f617ba1a543535833438af
     resource: repo://apps/ios/tests/MexericaChatConnectTests.swift
+  - id: openwiki-source-70f33ebf16d2e30172b411a8
+    resource: repo://apps/ios/tests/SavedAccountsTests.swift
   - id: openwiki-source-fef3ce4ae1b17c4c48fa0ad7
     resource: repo://apps/ios/tests/VoiceMarkRowsTests.swift
   - id: openwiki-source-e5f39e2fc02cb94167c4ade8
@@ -132,6 +140,10 @@ away from the desk.
 The remote desktop viewer accepts continuous RFB updates only when the host
 offers them and uses incremental requests otherwise. Fence responses pace
 pushed updates.
+
+The desktop viewer requests binary frames and still accepts base64 from older
+servers. Existing team roles are explained in the member and invitation UI;
+a failed Keychain read does not allow replacing the saved accounts registry.
 
 ## Backend endpoint
 

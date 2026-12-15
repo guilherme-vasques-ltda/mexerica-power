@@ -201,8 +201,10 @@ export function runtimeTunnelEvents(
         })
     },
     onMessage: (event: MessageEvent) => {
-      if (typeof event.data !== 'string') return
-      const data = event.data
+      const frame: unknown = event.data
+
+      if (typeof frame !== 'string' && !(frame instanceof ArrayBuffer)) return
+      const data = typeof frame === 'string' ? frame : Buffer.from(frame)
 
       void tunnel?.then((attached) => {
         if (!socketClosed) attached?.receive(data)
