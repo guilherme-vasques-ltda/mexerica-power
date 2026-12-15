@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// What Mexerica keeps in its own collections, and what happens to each piece when a team is
-// exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
+// Mexerica collections: team ZIP import/export and team or account deletion (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
 
@@ -15,11 +14,13 @@ import {
 import { composioConnections } from '../composio-connections'
 
 import { ADMIN_DATA } from './admin-data'
+import { CHAT_RECEIPT_TEAM_DATA } from './chat-receipt-data'
 import { CODING_PLUGIN_DATA } from './coding-plugin-data'
 import { COMPUTER_ACCESS_TEAM_DATA } from './computer-access-data'
 import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import { GOOGLE_LINK_TEAM_DATA } from './google-link-data'
+import { MCP_DISCOVERY_DATA } from './mcp-discovery-data'
 import { MEMORY_DATA } from './memory-data'
 import {
   eraseDepartureMarks,
@@ -75,7 +76,9 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
+  ...CHAT_RECEIPT_TEAM_DATA,
   ...CODING_PLUGIN_DATA,
+  ...MCP_DISCOVERY_DATA,
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',

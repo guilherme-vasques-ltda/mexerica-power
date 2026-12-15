@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">เริ่มห้องนิรภัยใหม่</string>
+    <string name="vault_restart_entry_body">อุปกรณ์นี้ไม่ได้อยู่ในห้องนิรภัยของคุณ หากคุณทำอุปกรณ์หาย หรือไม่มีอุปกรณ์ใดเหลือที่จะอนุมัติอุปกรณ์นี้ คุณเริ่มห้องนิรภัยใหม่ได้ที่นี่</string>
+    <string name="vault_restart_warning_intro">การเริ่มใหม่จะสร้างห้องนิรภัยใหม่ที่ว่างเปล่าโดยมีอุปกรณ์นี้อยู่ด้วย ก่อนดำเนินการต่อ:</string>
+    <string name="vault_restart_warning_sealed">รายการเดิมของคุณยังถูกเก็บไว้ แต่จะเปิดไม่ได้อีก</string>
+    <string name="vault_restart_warning_devices">คอมพิวเตอร์และ Box ของคุณจะเข้าถึงห้องนิรภัยไม่ได้อีก</string>
+    <string name="vault_restart_warning_sessions">เซสชันอื่นของคุณจะถูกปิด เว้นแต่คุณจะยกเลิกตัวเลือกด้านล่าง</string>
+    <string name="vault_restart_warning_nothing_back">ไม่มีอะไรกลับมาเอง คุณต้องเพิ่มรายการใหม่อีกครั้ง</string>
+    <string name="vault_restart_end_sessions">ปิดเซสชันอื่นของฉัน</string>
+    <string name="vault_restart_accept">ฉันเข้าใจความหมายของสิ่งนี้</string>
+    <string name="vault_restart_continue">ดำเนินการต่อ</string>
+    <string name="vault_restart_method_title">ยืนยันว่าเป็นคุณ</string>
+    <string name="vault_restart_method_body">เลือกวิธีที่คุณลงชื่อเข้าใช้บัญชีนี้ คุณต้องลงชื่อเข้าใช้อีกครั้ง การเลือกบัญชีจากรายการอย่างเดียวไม่พอ</string>
+    <string name="vault_restart_method_password">รหัสผ่าน</string>
+    <string name="vault_restart_method_google">ลงชื่อเข้าใช้ด้วย Google</string>
+    <string name="vault_restart_method_apple">ลงชื่อเข้าใช้ด้วย Apple</string>
+    <string name="vault_restart_method_oidc">ลงชื่อเข้าใช้ขององค์กร (SSO)</string>
+    <string name="vault_restart_password_label">รหัสผ่านบัญชีของคุณ</string>
+    <string name="vault_restart_social_body">ลงชื่อเข้าใช้อีกครั้งในเบราว์เซอร์ เมื่อเสร็จแล้วให้กลับมาที่นี่</string>
+    <string name="vault_restart_social_open">เปิดเบราว์เซอร์</string>
+    <string name="vault_restart_social_back">ฉันกลับมาแล้ว</string>
+    <string name="vault_restart_email_body">เราจะส่งรหัสไปที่อีเมลของบัญชีคุณ</string>
+    <string name="vault_restart_email_sent">ส่งรหัสแล้ว ตรวจสอบอีเมลของคุณ</string>
+    <string name="vault_restart_email_send">ส่งรหัส</string>
+    <string name="vault_restart_email_label">รหัสจากอีเมล</string>
+    <string name="vault_restart_mfa_label">รหัสจากแอปยืนยันตัวตนของคุณ</string>
+    <string name="vault_restart_confirm">ยืนยัน</string>
+    <string name="vault_restart_other_method">เลือกวิธีอื่น</string>
+    <string name="vault_restart_finish_body">ขั้นตอนสุดท้าย: อุปกรณ์นี้จะสร้างกุญแจห้องนิรภัยใหม่และเก็บไว้ ซึ่งเปิดได้ด้วยการล็อกหน้าจอของคุณเท่านั้น</string>
+    <string name="vault_restart_keep_failed">ห้องนิรภัยของคุณเริ่มใหม่แล้ว แต่อุปกรณ์นี้ยังเก็บกุญแจใหม่ไม่ได้ ปลดล็อกแล้วลองอีกครั้ง</string>
+    <string name="vault_restart_keep_retry">ลองอีกครั้ง</string>
+    <string name="vault_restart_done_title">ห้องนิรภัยของคุณเริ่มใหม่แล้ว</string>
+    <string name="vault_restart_done_generation">นี่คือห้องนิรภัยรุ่นที่ %1$d ของคุณ โดยมีอุปกรณ์นี้อยู่ด้วย</string>
+    <string name="vault_restart_done_sessions_none">ไม่มีเซสชันอื่นถูกปิด</string>
+    <string name="vault_restart_done_sessions">เซสชันอื่นที่ถูกปิด: %1$d</string>
+    <string name="vault_restart_done_note">คุณยังลงชื่อเข้าใช้อยู่ที่นี่ และส่วนอื่นของบัญชียังเหมือนเดิม เพิ่มรายการในห้องนิรภัยอีกครั้งบนอุปกรณ์นี้</string>
+    <string name="vault_restart_done">เสร็จสิ้น</string>
+    <string name="vault_restart_retired_notice">ห้องนิรภัยของคุณถูกเริ่มใหม่เมื่อ %1$s (รุ่นที่ %2$d) อุปกรณ์นี้ไม่อยู่ในนั้นแล้วจึงเปลี่ยนแปลงห้องนิรภัยไม่ได้</string>
+    <string name="vault_restart_error_method">บัญชีนี้ไม่ได้ลงชื่อเข้าใช้ด้วยวิธีนี้</string>
+    <string name="vault_restart_error_attempts">ลองหลายครั้งเกินไป ลองใหม่ในอีก 1 ชั่วโมง</string>
+    <string name="vault_restart_error_challenge_invalid">เริ่มยืนยันตัวตนใหม่อีกครั้ง</string>
+    <string name="vault_restart_error_proof_invalid">ยืนยันตัวตนอีกครั้งเพื่อเริ่มห้องนิรภัยใหม่</string>
+    <string name="vault_restart_error_not_fresh">ลงชื่อเข้าใช้ที่ผู้ให้บริการอีกครั้งด้วยรหัสผ่าน</string>
+    <string name="vault_restart_error_identity">ไม่สามารถยืนยันได้ว่าเป็นคุณ</string>
+    <string name="vault_restart_error_code_sent">ไม่มีรหัสที่จะส่งสำหรับขั้นตอนนี้</string>
+    <string name="vault_restart_error_email_unavailable">ยืนยันที่นี่ไม่ได้ในขณะนี้ ติดต่อฝ่ายสนับสนุน</string>
+    <string name="vault_restart_error_limit">ห้องนิรภัยเพิ่งถูกเริ่มใหม่ ลองอีกครั้งพรุ่งนี้</string>
+    <string name="vault_restart_error_conflict">ห้องนิรภัยของคุณเปลี่ยนไป ลองอีกครั้ง</string>
+    <string name="vault_restart_error_restarted">ห้องนิรภัยของคุณถูกเริ่มใหม่บนอุปกรณ์อื่น อุปกรณ์นี้ไม่อยู่ในนั้นอีกต่อไป</string>
+    <string name="vault_restart_error_box_reader">ยังไม่ได้เริ่มใหม่ มีรายการที่เปิดได้เฉพาะบน Box เก็บสำเนาไว้บนอุปกรณ์ส่วนตัวและตรวจว่าเปิดได้ก่อนลองอีกครั้ง</string>
+</resources>

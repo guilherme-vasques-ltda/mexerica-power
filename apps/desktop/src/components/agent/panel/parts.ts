@@ -40,6 +40,7 @@ export type ImageAttachmentPart = {
 export type TransferUploadPart = {
   type: 'transfer-upload'
   groupId: string
+  draftId?: string
   // Overall lifecycle so the card can show a loading state while bytes stream to
   // S3 (the user's message renders immediately; the upload resolves after). Older
   // persisted parts have no `status` — treat those as already-uploaded.
@@ -48,7 +49,14 @@ export type TransferUploadPart = {
   // the agent is told to pull-and-extract it. Single-file uploads omit this.
   archive?: boolean
   archiveEntryCount?: number
-  files: { fileName: string; size: number | null; status: string; previewUrl?: string }[]
+  files: {
+    fileName: string
+    size: number | null
+    status: string
+    previewUrl?: string
+    progress?: number
+    draftIndex?: number
+  }[]
 }
 export function normalizeTransferUploadPart(
   value: Record<string, unknown>,
