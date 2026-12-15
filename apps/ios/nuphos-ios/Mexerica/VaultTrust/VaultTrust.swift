@@ -111,6 +111,13 @@ final class VaultTrust {
         return listed.filter { isConfirmed($0, me: me) }
     }
 
+    /// Forgets every device compared here and what they waited for: the Vault was started again (MEP-731).
+    func forgetAll() {
+        defaults.removeObject(forKey: trustedKey)
+        defaults.removeObject(forKey: waitingKey)
+        defaults.removeObject(forKey: boundKey)
+    }
+
     /// What `deviceId` missed, taken off the list.
     func takeWaiting(_ deviceId: String) -> [String] {
         let mine = waiting.filter { $0.hasPrefix("\(deviceId)\t") }

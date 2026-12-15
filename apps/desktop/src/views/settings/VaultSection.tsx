@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/query/keys'
 import { vaultStatusQuery } from '../../lib/query/vault'
 import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
 import { VaultEntries } from '../../mexerica/vault-entries/VaultEntries'
+import { VaultRestart, VaultRestartNotice } from '../../mexerica/vault-restart/VaultRestart'
 
 import { SectionHeader } from './shared'
 import { VaultDevices, vaultCard } from './VaultDevices'
@@ -51,6 +52,8 @@ export function VaultSection({ userId }: { userId: string }) {
         </p>
       )}
       {status.isSuccess && <ThisComputer userId={userId} mine={mine} first={!devices.length} />}
+      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestartNotice userId={userId} />}
+      {status.isSuccess && mine?.state !== 'enrolled' && <VaultRestart userId={userId} />}
       {devices.length > 0 && <VaultDevices userId={userId} devices={devices} mine={mine} />}
       {mine?.state === 'enrolled' && (
         <VaultEntries userId={userId} deviceIds={devices.map((d) => d.id)} />

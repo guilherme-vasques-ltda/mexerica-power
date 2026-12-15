@@ -36,7 +36,7 @@ import { engineWorkspace, workspacePrompt } from '@/mexerica/engine/workspace-of
 import { brandForModel, brandServerText } from '@/mexerica/model-brand'
 import { modelContextText } from '@/mexerica/model-context'
 import { settleOwnerRequest, turnQueue, typedByOwner } from '@/mexerica/owner-typed'
-import { settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
+import { resumedInputs, settleVoiceTurn } from '@/mexerica/voice/relay/voice-turn'
 import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { personalMemoryForTurn } from './chat-personal-memory'
@@ -348,7 +348,7 @@ export async function preparePreviewTurn(
       typedByOwner: typedByOwner(args),
       engine: args.endpoint.provider,
     },
-    args.resume ? carried : [...inputs, ...carried],
+    [...(args.resume ? resumedInputs(messages) : inputs), ...carried],
   )
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.
   const continuity = await loadBergaContinuity({
