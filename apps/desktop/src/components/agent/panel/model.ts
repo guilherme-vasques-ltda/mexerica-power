@@ -96,6 +96,8 @@ export type Tab = {
   /** The runtime's guess at the next prompt; Tab accepts it. */
   promptSuggestion?: string | null
   /** Answered questions still waiting for the agent, refreshed with every detail read. */
+  answeredInChat?: import('../../../api/agent-types').AgentConversation['answeredInChat']
+  approvalCards?: import('../../../api/agent-types').AgentConversation['approvalCards']
   waitingAnswers?: import('../../../api/agent-types').AgentConversation['waitingAnswers']
   /** When this tab loaded the session; timeline events after it animate in. */
   openedAt?: number

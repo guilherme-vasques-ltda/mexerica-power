@@ -1,10 +1,9 @@
 import { ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
-
-import { api } from '../../api'
 import { t } from '../../i18n'
 import { Button } from '../ui/button'
 
+import { ApprovalReplyStatus } from './ApprovalReplyStatus'
+import { useToolApproval } from './useToolApproval'
 import { ToolApprovalDetails } from './ToolApprovalDetails'
 
 import type { PendingToolApproval } from './toolApprovals'
@@ -23,18 +22,14 @@ export function BotChatToolApproval({
   botId: string
   approval: PendingToolApproval
 }) {
-  const [sent, setSent] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const reply = useToolApproval(
+    botId,
+    approval.toolCallId,
+    teamId,
+    approval.persistent ? approval.waitId : undefined,
+  )
 
-  if (sent) return null
-  const decide = (decision: 'allow' | 'reject') => {
-    setSent(true)
-    setFailed(false)
-    api.agentDecideToolApproval(botId, approval.toolCallId, teamId, decision).catch(() => {
-      setSent(false)
-      setFailed(true)
-    })
-  }
+  if (reply.result?.ok && !reply.result.late) return null
 
   return (
     <div
@@ -51,23 +46,27 @@ export function BotChatToolApproval({
         </span>
       </div>
       <ToolApprovalDetails description={approval.description} input={approval.input} />
-      {failed && (
-        <div className="mt-1.5 text-[12px] text-status-danger">
-          {t('Could not send your answer')}
+      <ApprovalReplyStatus timedOut={approval.timedOut} {...reply} />
+      {!reply.result?.ok && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            type="button"
+            disabled={reply.sending}
+            onClick={() => void reply.decide('allow')}
+          >
+            {approval.timedOut ? t('Send approval') : t('Approve once')}
+          </Button>
+          <button
+            type="button"
+            disabled={reply.sending}
+            onClick={() => void reply.decide('reject')}
+            className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
+          >
+            {approval.timedOut ? t('Send denial') : t('Deny')}
+          </button>
         </div>
       )}
-      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-        <Button size="sm" type="button" onClick={() => decide('allow')}>
-          {t('Approve once')}
-        </Button>
-        <button
-          type="button"
-          onClick={() => decide('reject')}
-          className="inline-flex h-8 items-center rounded-md px-3 text-[12px] font-medium text-tertiary transition-colors hover:text-status-danger"
-        >
-          {t('Deny')}
-        </button>
-      </div>
     </div>
   )
 }

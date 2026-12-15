@@ -12,7 +12,7 @@ import { Button } from '../../ui/button'
 import { MessageResponse } from '../MessageResponse'
 
 import { CardConversationContext, ConnectCardContext } from './connectCardContext'
-import { DecisionAnswersContext } from './decisionAnswers'
+import { AnsweredInChatContext, DecisionAnswersContext } from './decisionAnswers'
 import { clickOptions, formQuestions, ownBody } from './decisionFormModel'
 import { DecisionOptions, PILL, SelectToAnswer } from './DecisionOptions'
 import { DecisionTitle } from './DecisionTitle'
@@ -38,6 +38,7 @@ import type { CardAnswerState, DecisionCardRef } from './replyTarget'
  */
 export function ChoiceCard({
   toolCallId,
+  requestId,
   category,
   question,
   body,
@@ -49,6 +50,7 @@ export function ChoiceCard({
   selectOnly,
 }: {
   toolCallId: string
+  requestId?: string
   category: string
   question: string
   /** What the agent wrote to decide from: context, findings, links, risks. */
@@ -66,14 +68,14 @@ export function ChoiceCard({
 }) {
   const ctx = useContext(ConnectCardContext)
   const teamId = useContext(CardConversationContext)?.teamId
-  // What the server recorded when it woke the agent with the answer, read from the transcript.
   const recorded = useContext(DecisionAnswersContext).get(toolCallId)?.option
   const card = { toolCallId, question, options }
   const { chosen, failed, submit } = useSubmit(ctx, card, recorded)
   const [dismissed, setDismissed] = useState<'no' | 'sending' | 'yes'>('no')
   // Dismiss asks for its optional reason first, in a field under the options.
   const [asking, setAsking] = useState(false)
-  const canAct = state === 'open'
+  const answeredInChat = useContext(AnsweredInChatContext).has(requestId ?? toolCallId)
+  const canAct = state === 'open' && !answeredInChat
   const interactive = Boolean(ctx?.answer) && canAct && !chosen && dismissed !== 'yes'
   const answers = interactive && !selectOnly
   // A credential takes words only beside its options, never as its value (#4029).
@@ -129,13 +131,18 @@ export function ChoiceCard({
           <PushedFiles teamId={teamId} groupIds={files} />
         </div>
       )}
-      <AnswerStatus
-        recorded={recorded}
-        failed={failed}
-        dismissed={dismissed === 'yes'}
-        state={chosen ? 'open' : state}
-      />
-      {!chosen &&
+      {answeredInChat ? (
+        <div className="mt-2 text-[12.5px] text-secondary">{t('Answered in chat')}</div>
+      ) : (
+        <AnswerStatus
+          recorded={recorded}
+          failed={failed}
+          dismissed={dismissed === 'yes'}
+          state={chosen ? 'open' : state}
+        />
+      )}
+      {!answeredInChat &&
+        !chosen &&
         (selectOnly ? (
           <SelectToAnswer>{asides}</SelectToAnswer>
         ) : (
@@ -234,7 +241,6 @@ export function WhyNotOpen({ state, className }: { state: CardAnswerState; class
   const why = {
     open: null,
     loading: null,
-    // The record keeps no trace of how it closed: answered elsewhere, or withdrawn.
     closed: t('This question is no longer open. It was answered elsewhere or withdrawn.'),
     offline: t('You can read this question here but not answer it.'),
   }[state]

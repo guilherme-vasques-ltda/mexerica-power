@@ -138,7 +138,7 @@ function chatTurn(text: string): QueuedChatTurn {
 function human(text: string, actorUserId = OWNER): PendingUserMessage {
   return {
     ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId }),
-    chat: chatTurn(text),
+    chat: { ...chatTurn(text), composer: true },
   }
 }
 

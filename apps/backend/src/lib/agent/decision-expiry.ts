@@ -1,4 +1,7 @@
 import { logError } from '@/lib/observability'
+import { sweepComposerReceipts } from '@/mexerica/decision-cards/chat-reply'
+import { sweepLateAnswers } from '@/mexerica/decision-cards/late-answer'
+import { pruneClosedApprovalCards } from '@/mexerica/decision-cards/store'
 
 import { withdrawExpiredInputRequests } from './db/pending-decision'
 
@@ -9,7 +12,12 @@ export function startDecisionExpirySweep() {
     if (running) return
     running = true
     try {
-      await withdrawExpiredInputRequests()
+      await Promise.all([
+        withdrawExpiredInputRequests(),
+        pruneClosedApprovalCards(),
+        sweepLateAnswers(),
+        sweepComposerReceipts(),
+      ])
     } catch (error) {
       logError('agent.decision_expiry.sweep_failed', error)
     } finally {

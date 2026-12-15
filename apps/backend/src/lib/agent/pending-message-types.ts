@@ -22,6 +22,8 @@ export type QueuedChatTurn = {
   credentialAccess?: AgentCredentialAccess
   /** Mexerica: recorded by the server when the send came from a signed-in app (owner-typed.ts). */
   signedIn?: true
+  /** A verified composer send with text, eligible to close decision cards. */
+  composer?: true
 }
 
 export type PendingUserMessage = {

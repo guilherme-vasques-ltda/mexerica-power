@@ -4,6 +4,17 @@ import type { AgentProvider } from '../types/runtime.ts'
 import type { AgentCredentialSelection } from './agent-types.ts'
 import type { SessionConfigPick } from './session-config-types.ts'
 
+export type ToolApprovalIdentity = { waitId: string; resolutionId: string }
+
+export type ToolApprovalResult = {
+  ok: boolean
+  resolved?: boolean
+  late?: boolean
+  status?: 'answered' | 'answered_in_chat'
+  delivery?: 'pending' | 'delivered'
+  resolutionId?: string
+}
+
 export type AgentStartArgs = {
   attachmentScope?: string
   noFreshReplay?: boolean
@@ -54,7 +65,8 @@ export type AgentDecisionApi = {
     toolCallId: string,
     teamId: string | undefined,
     decision: 'allow' | 'reject',
-  ): Promise<{ ok: boolean }>
+    identity?: ToolApprovalIdentity,
+  ): Promise<ToolApprovalResult>
   agentSnoozeDecision(
     sessionId: string,
     requestId: string,

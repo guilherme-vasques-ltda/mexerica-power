@@ -1,3 +1,5 @@
+import type { ToolApprovalIdentity, ToolApprovalResult } from '../../src/api/agent-chat-types'
+
 import { callJson, teamQuery } from './http.ts'
 
 export function resolveDecision(
@@ -20,11 +22,12 @@ export function decideToolApproval(
   toolCallId: string,
   teamId: string | undefined,
   decision: 'allow' | 'reject',
-): Promise<{ ok: boolean }> {
+  identity?: ToolApprovalIdentity,
+): Promise<ToolApprovalResult> {
   return callJson(
     'POST',
     `/agent/conversations/${encodeURIComponent(sessionId)}/tool-approvals/${encodeURIComponent(toolCallId)}${teamQuery(teamId)}`,
-    { decision },
+    { decision, ...identity },
   )
 }
 

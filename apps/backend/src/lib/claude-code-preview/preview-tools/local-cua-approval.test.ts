@@ -53,7 +53,14 @@ describe('approveAppForComputerUse', () => {
     const card = frames[0]?.toolCallId
 
     expect(waits).toEqual([
-      { userId: 'u1', sessionId: 's1', waitId: card, kind: 'authorization-rule' },
+      {
+        userId: 'u1',
+        sessionId: 's1',
+        waitId: card,
+        kind: 'authorization-rule',
+        approvalCard: { toolName: 'local_cua', chatClosable: true },
+        timeoutMs: deps.timeoutMs,
+      },
     ])
 
     expect(frames.map((frame) => frame.type)).toEqual([

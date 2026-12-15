@@ -11,10 +11,11 @@ import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
+import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
-import { assertDecisionUnanswered, decisionReplyOf } from './decision-reply'
+import { assertDecisionUnanswered } from './decision-reply'
 import { claimAgentRunForSession, createAgentRun } from './run-registry'
 import { queuedChatBody } from './session-queue-body'
 import { getFirstUserMessage } from './transcript'
@@ -25,7 +26,8 @@ import type { AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { PendingUserMessage, QueuedChatTurn } from '@/lib/agent/pending-message-types'
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
 import type { UIMessage } from 'ai'
-import type { Context } from 'hono'
+
+export { queuedChatContext } from './session-queue-body'
 
 const QUEUED_TOKEN_TTL_SECONDS = 8 * 60 * 60
 
@@ -42,31 +44,6 @@ export type QueueableChat = {
   credentialAccess: AgentCredentialAccess | undefined
   /** Its Box is offline and resuming: the message waits in the queue for it. */
   runtimeOffline?: boolean
-}
-
-/** The per-turn desktop context a queued send runs with later. */
-export function queuedChatContext(
-  c: Context,
-  locale: string,
-  body: Pick<AgentChatBody, 'clientCapabilities' | 'decisionReplyTo'>,
-  kubeContext: string | undefined,
-): QueueableChat['context'] {
-  const canvasContext = c.req.header('X-Atlas-Canvas')
-  const diagramId = c.req.header('X-Atlas-Diagram-Id')?.trim()
-  const capabilities = body.clientCapabilities
-  const decisionReplyTo = decisionReplyOf(body)
-
-  return {
-    locale,
-    localTools: capabilities?.localTools === true,
-    ...(capabilities?.secretCard === true ? { secretCard: true } : {}),
-    ...(decisionReplyTo ? { decisionReplyTo } : {}),
-    currentUrl:
-      c.req.header('X-Atlas-Url') ?? c.req.header('referer') ?? c.req.header('origin') ?? null,
-    ...(kubeContext ? { kubeContext } : {}),
-    ...(canvasContext ? { canvasContext } : {}),
-    ...(diagramId ? { diagramId } : {}),
-  }
 }
 
 export function messageText(message: UIMessage): string {
@@ -110,7 +87,19 @@ export async function admitQueueableChat(
     args.runtimeOffline === true ||
     (Boolean(conversation?.claudeCodePreview) && args.snapshot?.state === 'disconnected')
 
-  if (conversation?.claudeCodePreview && args.snapshot?.schemaVersion !== 2 && !waits) return null
+  const legacyApproval =
+    args.context.composer &&
+    conversation?.approvalCards?.some(
+      (card) => card.status === 'waiting' && card.actorUserId === args.userId && card.chatClosable,
+    )
+
+  if (
+    conversation?.claudeCodePreview &&
+    args.snapshot?.schemaVersion !== 2 &&
+    !waits &&
+    !legacyApproval
+  )
+    return null
   if (!QUEUED_ID.test(message.id))
     throw new AppError(400, 'invalid_request', 'A message id may use letters, digits, - and _')
   if (JSON.stringify(message).length > MAX_QUEUED_MESSAGE_CHARS)
@@ -124,7 +113,8 @@ export async function admitQueueableChat(
     ? null
     : await claimAgentRunForSession(owner, sessionId)
   // Runtime-owned work (an automatic continuation) holds no backend claim.
-  const runtimeBusy = waits || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
+  const runtimeBusy =
+    waits || legacyApproval || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
   const item: PendingUserMessage = {
     ...buildPendingUserMessage({
@@ -148,6 +138,13 @@ export async function admitQueueableChat(
   if (!conversation || (release && !runtimeBusy))
     return { mode: 'run', release: release ?? (() => {}), item }
   const queued = await enqueuePendingUserMessage(owner, sessionId, item)
+
+  if (queued && args.context.composer)
+    await closeCardsForAcceptedSend(conversation, {
+      actorUserId: args.userId,
+      messageId: message.id,
+      acceptedAt: new Date(item.receivedAt),
+    })
 
   // Letting go of the claim starts the queue; otherwise nudge it ourselves.
   if (release) release()

@@ -48,6 +48,9 @@ export function runDecideAuthorization(
   const tab = tabsRef.current.find((t) => t.id === activeId)
 
   if (!tab?.sessionId || tab.readOnly) return
+  const card = tab.approvalCards?.find((entry) => entry.toolCallId === toolCallId)
+
+  if (card && (card.status !== 'waiting' || !card.canAnswer)) return
   const approved = decision !== 'deny'
   const stampResponse = (messages: typeof tab.messages) =>
     messages.map((m) => ({
@@ -90,6 +93,9 @@ export function runDecideAuthorization(
               (p): p is ToolPart =>
                 p.type === 'tool' &&
                 p.toolCallId === toolCallId &&
+                // OpenAB owns this approval and issues a client execution request only after it accepts.
+                p.approval?.source !== 'openab' &&
+                !card &&
                 CLIENT_SIDE_LOCAL_TOOLS.has(p.toolName),
             )
         : undefined

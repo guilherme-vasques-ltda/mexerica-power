@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ToolApprovalIdentity } from '../../src/api/agent-chat-types'
+
 import { ipcRenderer } from 'electron'
 
 import { withTranscriptTail } from '../agent/transcript-window.ts'
@@ -22,7 +24,16 @@ export const agentApi = {
     toolCallId: string,
     teamId: string | undefined,
     decision: 'allow' | 'reject',
-  ) => ipcRenderer.invoke('agent:decideToolApproval', sessionId, toolCallId, teamId, decision),
+    identity?: ToolApprovalIdentity,
+  ) =>
+    ipcRenderer.invoke(
+      'agent:decideToolApproval',
+      sessionId,
+      toolCallId,
+      teamId,
+      decision,
+      identity,
+    ),
   agentSnoozeDecision: (
     sessionId: string,
     requestId: string,

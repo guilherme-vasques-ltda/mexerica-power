@@ -111,7 +111,9 @@ describe('OpenAB permission bridge', () => {
     )
 
     expect(awaited).toBe(false)
-    expect(superseded).toEqual([{ userId: 'actor-1', sessionId: 'conversation-1' }])
+    expect(superseded).toEqual([
+      { userId: 'actor-1', sessionId: 'conversation-1', waitId: 'permission-wait-1' },
+    ])
     expect(frames.some((frame) => frame.type === 'tool-approval-request')).toBe(false)
     expect(outcome).toEqual({ outcome: { outcome: 'cancelled' } })
   })
@@ -227,6 +229,8 @@ describe('OpenAB permission bridge', () => {
         sessionId: 'conversation-1',
         kind: 'agent-permission',
         ref: 'tool-dangerous',
+        approvalCard: { toolName: 'bash', chatClosable: true },
+        timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
         toolCall: {
           title: 'Patch MongoDBCommunity',
           input: { command: 'kubectl patch mongodbcommunity example' },

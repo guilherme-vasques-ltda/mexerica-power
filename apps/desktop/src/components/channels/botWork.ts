@@ -79,11 +79,13 @@ export function botWorkOf(bot: Run | undefined, kids: Run[], channelId: string):
   const working = activeKids(kids)
   // Every open question of the Bot and the agents under it, the oldest first.
   // A tool call the Bot's turn waits on is asked too, by its title.
-  const approvals = pendingToolApprovals(bot?.runtimeState).map((approval) => ({
-    id: approval.toolCallId,
-    question: approval.title,
-    askedAt: new Date(approval.at).toISOString(),
-  }))
+  const approvals = pendingToolApprovals(bot?.runtimeState, bot?.conversation.approvalCards).map(
+    (approval) => ({
+      id: approval.toolCallId,
+      question: approval.title,
+      askedAt: new Date(approval.at).toISOString(),
+    }),
+  )
   const open = [
     ...approvals,
     ...[...(bot ? [bot] : []), ...kids].flatMap((run) => waitingInputRequests(run.conversation)),

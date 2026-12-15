@@ -12,7 +12,7 @@ import { awaitListedAgent } from './awaitListedAgent.ts'
 import { runDispatchTurn } from './dispatchTurn.ts'
 import { HOME_TAB_ID } from './model.ts'
 import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
-import { routeSend } from './sendRouting.ts'
+import { canQueuePastApproval, routeSend } from './sendRouting.ts'
 import { runStartChatWith } from './startChat.ts'
 import { fileNameFromPath } from './textUtils.ts'
 import { useQueueActions } from './useQueueActions.ts'
@@ -274,7 +274,11 @@ export function useTurnDispatch(acc: Acc) {
 
         return true
       }
-      if (!runtimeAllows(tab.runtimeState, 'reply') && !runtimeMayAcceptLater(tab.runtimeState)) {
+      if (
+        !runtimeAllows(tab.runtimeState, 'reply') &&
+        !runtimeMayAcceptLater(tab.runtimeState) &&
+        !(trimmed && !questionId && !turnKind && canQueuePastApproval(tab.approvalCards))
+      ) {
         toast.error(runtimeStateLabel(tab.runtimeState))
 
         return false

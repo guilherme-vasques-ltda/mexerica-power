@@ -10,7 +10,8 @@ export type ClosedInputRequest = {
   id: string
   question: string
   /** A dismissal reads as answered: the owner closed it. */
-  outcome: 'answered' | 'withdrawn'
+  outcome: 'answered' | 'withdrawn' | 'answered_in_chat'
+  messageId?: string
 }
 
 /** The latest closed requests a conversation keeps; older links read as unavailable. */
@@ -22,6 +23,7 @@ export async function closeInputRequest(
   id: string,
   outcome: ClosedInputRequest['outcome'],
   session?: ClientSession,
+  messageId?: string,
 ): Promise<boolean> {
   const open = await agentConversations().findOne(filter, {
     projection: { inputRequests: 1 },
@@ -30,7 +32,12 @@ export async function closeInputRequest(
   const request = open?.inputRequests?.find((entry) => entry.id === id)
 
   if (!request) return false
-  const closed: ClosedInputRequest = { id, question: request.question, outcome }
+  const closed: ClosedInputRequest = {
+    id,
+    question: request.question,
+    outcome,
+    ...(messageId && { messageId }),
+  }
   const result = await agentConversations().updateOne(
     filter,
     {

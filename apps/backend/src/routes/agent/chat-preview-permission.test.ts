@@ -5,9 +5,20 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import type { AgentRun } from './types'
 import type { OpenAbPermissionOutcome } from '@/lib/claude-code-preview/openab-acp-session'
 
+import { useDb } from '@/lib/test/doubles/db'
 import { useRedis } from '@/lib/test/doubles/redis'
 import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store'
 
+useDb({
+  db: () =>
+    ({
+      collection: () => ({
+        findOneAndUpdate: async () => null,
+        findOne: async () => null,
+        updateOne: async () => ({}),
+      }),
+    }) as never,
+})
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 const runtime = useFakeRuntimeRequests()
 
@@ -175,7 +186,7 @@ describe('an OpenAB permission request on a live preview turn', () => {
     const { run, state, handleTool, outcome } = startTurn(30)
 
     expect(await outcome).toEqual({ outcome: { outcome: 'cancelled' } })
-    expect(runtime.records.size).toBe(0)
+    expect([...runtime.records.values()][0]?.decision?.timedOut).toBe(true)
     expect(state.current()).toBe(run)
     expect(run.done).toBe(false)
 

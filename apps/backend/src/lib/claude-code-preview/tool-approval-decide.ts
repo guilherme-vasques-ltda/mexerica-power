@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { findPreviewWaitByRef, resolvePreviewDecision } from './decision-waiter'
+import {
+  findPreviewWaitByRef,
+  listPendingPreviewWaits,
+  resolvePreviewDecision,
+} from './decision-waiter'
 
 import type { AppClick } from '@/mexerica/berga/autonomy-read-click'
 
@@ -8,9 +12,14 @@ export type ToolApprovalDecision = 'allow' | 'reject'
 type Deps = {
   findWait: typeof findPreviewWaitByRef
   resolve: typeof resolvePreviewDecision
+  list?: typeof listPendingPreviewWaits
 }
 
-const defaultDeps: Deps = { findWait: findPreviewWaitByRef, resolve: resolvePreviewDecision }
+const defaultDeps: Deps = {
+  findWait: findPreviewWaitByRef,
+  resolve: resolvePreviewDecision,
+  list: listPendingPreviewWaits,
+}
 
 /**
  * Answers a tool approval a conversation's turn is waiting on, from outside its
@@ -22,12 +31,20 @@ export async function decideToolApproval(
     userId: string
     sessionId: string
     toolCallId: string
+    waitId?: string
     decision: ToolApprovalDecision
     appClick?: AppClick
   },
   deps: Deps = defaultDeps,
 ): Promise<'decided' | 'expired' | 'forbidden'> {
-  const wait = await deps.findWait('agent-permission', args.toolCallId)
+  const wait = args.waitId
+    ? (await deps.list?.(args.userId, args.sessionId))?.find(
+        (candidate) =>
+          candidate.waitId === args.waitId &&
+          (candidate.ref ?? candidate.waitId) === args.toolCallId &&
+          (candidate.kind === 'agent-permission' || candidate.kind === 'authorization-rule'),
+      )
+    : await deps.findWait('agent-permission', args.toolCallId)
 
   if (wait?.sessionId !== args.sessionId) return 'expired'
   if (wait.userId !== args.userId) return 'forbidden'

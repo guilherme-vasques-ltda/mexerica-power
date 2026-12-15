@@ -104,7 +104,8 @@ export async function hasWaitingMessageFrom(
 ) {
   return (await listPendingUserMessages(userId, sessionId)).some(
     (message) =>
-      !AGENT_SOURCES.includes(message.source) && (message.actorUserId ?? userId) === actorUserId,
+      (message.chat ? message.chat.composer === true : !AGENT_SOURCES.includes(message.source)) &&
+      (message.actorUserId ?? userId) === actorUserId,
   )
 }
 

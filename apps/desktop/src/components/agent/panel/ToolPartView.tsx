@@ -2,7 +2,7 @@
 import { Collapsible } from '@base-ui/react/collapsible'
 import clsx from 'clsx'
 import { ChevronRight, ShieldCheck, Terminal } from 'lucide-react'
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
@@ -11,6 +11,8 @@ import {
   readConnectorDiagnostic,
 } from '../../../mexerica/chat-connect/connector-diagnostic'
 
+import { ApprovalCardsContext } from './decisionAnswers'
+import { StoredApproval } from './StoredApproval'
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
@@ -37,7 +39,10 @@ export function ToolPartView({
 }) {
   // An approval request opens itself; a finished command collapses again.
   const [open, setOpen] = useState(initiallyOpen || part.state === 'approval-requested')
-  const done = part.state === 'output-available' || part.state === 'output-error'
+  const card = useContext(ApprovalCardsContext).get(part.toolCallId)
+  const storedEnd = card && card.status !== 'waiting' && card.status !== 'finished'
+  const approvalOpen = !card || (card.status === 'waiting' && card.canAnswer)
+  const done = storedEnd || part.state === 'output-available' || part.state === 'output-error'
   const label = getToolLabel(part)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
@@ -46,7 +51,7 @@ export function ToolPartView({
     ? extractCommandOutput(part.output).stdout || part.errorText
     : part.errorText
   const diagnosis =
-    done && (!commandTool || catalog)
+    done && !storedEnd && (!commandTool || catalog)
       ? (readConnectorDiagnostic(part.output) ?? readConnectorDiagnostic(payload))
       : null
 
@@ -144,14 +149,14 @@ export function ToolPartView({
               </div>
             )}
             {commandTool ? (
-              <CommandTerminalView part={part} />
+              <CommandTerminalView part={storedEnd ? { ...part, errorText: undefined } : part} />
             ) : (
               <>
                 {part.input !== undefined && <CodeSection label={t('Input')} value={part.input} />}
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
                 )}
-                {part.errorText && (
+                {part.errorText && !storedEnd && (
                   <CodeSection label={t('Error')} value={getToolErrorText(part)} />
                 )}
               </>
@@ -159,7 +164,8 @@ export function ToolPartView({
           </div>
         </Collapsible.Panel>
       </Collapsible.Root>
-      {part.state === 'approval-requested' && (
+      {card && storedEnd && <StoredApproval key={card.waitId} card={card} />}
+      {part.state === 'approval-requested' && approvalOpen && (
         <AuthorizationApprovalActions
           toolCallId={part.toolCallId}
           reason={part.authorization?.reason}

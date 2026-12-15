@@ -2,7 +2,7 @@
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
-import { capture } from '@/lib/posthog'
+import { finishApprovalWait } from '@/mexerica/decision-cards/store'
 import { refuseExecution } from '@/mexerica/berga/permission'
 import { rememberPermissionCard } from '@/mexerica/voice/relay/card-identity'
 
@@ -12,6 +12,7 @@ import {
   registerPreviewWait,
   supersedePendingAgentPermissions,
 } from './decision-waiter'
+import { approvalCardOf, logSupersededPermission } from './openab-permission-card'
 import { askableInOwnerBotChat } from './owner-bot-chat'
 import { allowedUnattended, unattendedDeniedText, unattendedTurn } from './unattended-permission'
 
@@ -31,7 +32,8 @@ import type { ReadPermissions } from '@/mexerica/berga/autonomy-read'
 // fails closed and returns control to the model instead of surfacing the
 // misleading "Timed out waiting for agent backend" transport error first.
 export const OPENAB_PERMISSION_DECISION_TIMEOUT_MS = 2 * 60_000
-export const PERMISSION_TIMED_OUT_TEXT = 'Permission request timed out'
+export const PERMISSION_TIMED_OUT_TEXT =
+  'Permission request timed out. Nothing ran. The person can still answer the card. Do not ask again in this turn.'
 const PERMISSION_CANCELLED_TEXT = 'Permission request was cancelled'
 const PERMISSION_SUPERSEDED_TEXT =
   'Not run: a new message cancelled the pending approval. Ask again if you still want it.'
@@ -46,6 +48,8 @@ type PermissionBridgeDeps = {
     kind: 'agent-permission'
     ref: string
     toolCall: PreviewToolCall
+    approvalCard?: NonNullable<PreviewWait['approvalCard']>
+    timeoutMs?: number
   }) => Promise<PreviewWait>
   awaitDecision: (
     args: Parameters<typeof awaitPreviewDecision>[0] & { timeoutMs: number },
@@ -200,6 +204,7 @@ export async function handleOpenAbPermissionRequest(
   if (read && args.signal?.aborted) return cancelled()
   if (read?.allowed === true)
     return allow('berga_autonomy', 'The owner authorized this internal read.')
+  const approvalCard = approvalCardOf(request.toolCall, args.knownTool, Boolean(read))
   const wait = await deps.registerWait({
     ...(read ? { waitId: read.waitId } : {}),
     userId: args.userId,
@@ -207,6 +212,8 @@ export async function handleOpenAbPermissionRequest(
     kind: 'agent-permission',
     ref: toolCallId,
     toolCall: previewToolCall(request.toolCall.title, request.toolCall.rawInput),
+    approvalCard,
+    timeoutMs: OPENAB_PERMISSION_DECISION_TIMEOUT_MS,
   })
 
   rememberPermissionCard(wait.waitId, request.toolCall)
@@ -215,27 +222,19 @@ export async function handleOpenAbPermissionRequest(
   const supersedePermissions = deps.supersedePermissions ?? supersedePendingAgentPermissions
 
   // Only the person whose turn this is supersedes it; an agent's message waits its turn.
-  if (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId)) {
+  if (
+    approvalCard.chatClosable &&
+    (await hasPendingMessages(conversationOwnerUserId, args.conversationId, args.userId))
+  ) {
     const superseded = await supersedePermissions({
       userId: args.userId,
       sessionId: args.conversationId,
+      waitId: wait.waitId,
     })
 
-    const properties = {
-      session_id: args.conversationId,
-      conversation_owner_user_id: conversationOwnerUserId,
-      active_actor_user_id: args.userId,
-      tool_call_id: toolCallId,
-      superseded_count: superseded,
-      source: 'openab_permission_bridge',
-      race_order: 'message_before_permission',
-    }
+    if (!deps.supersedePermissions && superseded) await finishApprovalWait(wait, 'finished')
 
-    logEvent('info', 'agent.permission.superseded_by_user_message', properties)
-    capture('agent_permission_superseded_by_user_message', {
-      distinctId: args.userId,
-      properties,
-    })
+    logSupersededPermission(wait, conversationOwnerUserId, superseded)
 
     return settleDenied(PERMISSION_SUPERSEDED_TEXT)
   }
