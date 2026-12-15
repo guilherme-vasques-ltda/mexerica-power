@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// What Mexerica keeps in its own collections, and what happens to each piece when a team is
-// exported to a ZIP, imported from one, deleted, or when its person deletes the account (MEP-183).
+// Mexerica collections: team ZIP import/export and team or account deletion (MEP-183).
 // Every collection Mexerica creates is listed here; registry.test.ts fails on one that is not.
 import { ObjectId } from 'mongodb'
 
