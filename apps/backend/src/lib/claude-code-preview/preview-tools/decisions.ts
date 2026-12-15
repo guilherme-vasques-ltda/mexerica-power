@@ -167,8 +167,6 @@ function requestHandler(
     // cards and a phone the secure input card; elsewhere (Slack, Discord, Lark) the question
     // goes out as plain text.
     const { providers: _providers, credentials: _credentials, ...phone } = args
-    const shown =
-      ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
     const target =
       cardProblem(args) ?? chatConnectProblem(args) ?? (await chatSettingsProblem(ctx, args))
 
@@ -179,6 +177,9 @@ function requestHandler(
     const files = await questionFiles(ctx, args.files)
 
     if (typeof files === 'string') return toolError(files)
+    const { files: _files, ...shown } =
+      ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
+    const card = files.length ? { ...shown, files } : shown
     const device = typeof args.device === 'string' ? args.device : undefined
     const desktop =
       args.category === 'computer'
@@ -187,8 +188,8 @@ function requestHandler(
 
     if (typeof desktop === 'string') return toolError(desktop)
 
-    return presentedByRuntime(options.publish, ctx, REQUEST, shown, async (toolCallId) => {
-      const output = (await tool.execute!(shown, {
+    return presentedByRuntime(options.publish, ctx, REQUEST, card, async (toolCallId) => {
+      const output = (await tool.execute!(card, {
         toolCallId,
         messages: [],
         abortSignal: new AbortController().signal,

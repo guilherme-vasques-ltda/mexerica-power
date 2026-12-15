@@ -18,6 +18,9 @@ const { ChatDemo } = await import('./chat')
 const { chatSnapshot } = await import('./chatData')
 
 await import('../../src/index.css')
+await import('../../src/mexerica/theme/classic.css')
+if (new URLSearchParams(location.search).get('style') === 'classic')
+  document.documentElement.setAttribute('data-mexerica-style', 'classic')
 
 const destinations: Destination[] = [
   {

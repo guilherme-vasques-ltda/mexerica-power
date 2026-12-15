@@ -10,6 +10,7 @@ import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence
 import { getAgentDevice } from '@/lib/agent/devices/store'
 
 import { hostOutdated } from './host-minimum-version'
+import { newerRuntimeVersion } from './runtime-release'
 
 import type { OutdatedHost } from './host-minimum-version'
 import type { SessionExecutionState } from './runtime-execution-snapshot'
@@ -140,10 +141,12 @@ export async function ownComputer(
   {
     userId,
     deviceId,
+    box,
     autoInstall: recorded,
     memoryProtection: recordedMemoryProtection,
     managesBox,
   }: LocalRuntimeRef & {
+    box?: unknown
     autoInstall?: boolean
     memoryProtection?: MemoryProtectionSetting
     /** The viewer manages this Box, so its desktop opens for them too (runtime-desktop.ts). */
@@ -154,6 +157,7 @@ export async function ownComputer(
 ): Promise<{
   desktopRuntimeId?: string
   app?: NonNullable<LocalRuntimeStatus['app']>
+  cliUpdate?: NonNullable<LocalRuntimeStatus['cliUpdate']>
   outdated?: OutdatedHost
   autoInstall?: boolean
   memoryProtection?: MemoryProtectionSetting
@@ -171,12 +175,22 @@ export async function ownComputer(
 
   if (userId !== viewerId && !managesBox) return outdated
   const status = present?.status
+  const cliUpdate =
+    userId === viewerId &&
+    !box &&
+    !status?.app &&
+    status?.cliVersion &&
+    status.cliUpdate?.mode === 'manual' &&
+    newerRuntimeVersion(status.cliUpdate.version, status.cliVersion)
+      ? status.cliUpdate
+      : undefined
 
   return {
     ...(status?.desktopOpen === true
       ? { desktopRuntimeId: localRuntimeId({ userId, deviceId, provider: 'claude-code' }) }
       : {}),
     ...(status?.app ? { app: status.app } : {}),
+    ...(cliUpdate ? { cliUpdate } : {}),
     ...outdated,
   }
 }

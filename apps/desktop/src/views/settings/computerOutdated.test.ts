@@ -19,6 +19,28 @@ test('a computer on a supported Nuphos says nothing', () => {
   assert.equal(outdatedNotice(computer({ outdated: undefined }), false), null)
 })
 
+test('only a running personal CLI with an announced update gets the local instructions', () => {
+  const own = computer({
+    outdated: undefined,
+    online: true,
+    cliUpdate: { mode: 'manual', version: '0.23.0' },
+  })
+
+  assert.deepEqual(outdatedNotice(own, false), {
+    text: 'Update available · 0.23.0',
+    hint: 'Run “mexerica update” on it.',
+  })
+  for (const changes of [
+    { access: 'manage' as const },
+    { access: 'use' as const },
+    { online: false },
+    { box },
+    { app: { version: '0.170.0' } },
+    { cliUpdate: undefined },
+  ])
+    assert.equal(outdatedNotice({ ...own, ...changes }, false), null)
+})
+
 test('every outdated computer says so in the same words', () => {
   for (const device of [computer({}), computer({ box, outdated: 'cli' })])
     assert.equal(outdatedNotice(device, false)?.text, 'Mexerica on this computer is out of date')
