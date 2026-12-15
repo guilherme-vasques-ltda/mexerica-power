@@ -5,10 +5,16 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T19:13:24.324Z
+    at: 2026-12-15T19:39:26.214Z
 sources:
+  - id: openwiki-source-a0cc7a866c10df99385f11dc
+    resource: repo://apps/backend/src/lib/agent/automation-input.ts
   - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+  - id: openwiki-source-f48b76adddab363d3c4075e4
+    resource: repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts
+  - id: openwiki-source-9084b4e1d7ef023ccbe3f8bc
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts
   - id: openwiki-source-fd2c024880ad9cff8e6249a5
     resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
@@ -21,6 +27,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts
   - id: openwiki-source-4585dc5453cb1c350f94ae47
     resource: repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts
+  - id: openwiki-source-dd68480dad0f4b5449c7cce0
+    resource: repo://apps/backend/src/routes/agent/chat-preview-turn.ts
   - id: openwiki-source-8f85437271bfa5308fae01d6
     resource: repo://apps/backend/src/routes/agent/trigger-run-execute.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
@@ -165,6 +173,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.test.ts
   - id: openwiki-source-4566505ad5c623987e7729ad
     resource: repo://apps/desktop/src/mexerica/voice/voice-mark.ts
+  - id: openwiki-source-e603eb5e987a390974bdbb5f
+    resource: repo://apps/runtime/image/claude-agent-acp/package.json
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -229,11 +239,19 @@ their position relative to the text.
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
-arguments three or six times in one turn. In an unattended routine or Task,
-the same notice appears once after three consecutive, non-overlapping calls to
-the same tool return the same failure with distinct inputs. The turn continues
-after either notice. A separate quiet indicator shows how long a running tool
-has gone without progress. These states belong to the current stream. See the
+arguments three or six times in one turn. When the server attributes the input
+to a routine or a delegated Task, the same notice appears once after three
+consecutive, non-overlapping calls to the same tool return the same failure
+with distinct inputs. Human input, including a queued decision answer, keeps
+only the identical-input notices. The turn continues after either notice.
+
+For Claude Code Bash, the observer requires a complete terminal output within
+its size limit and a matching reported failure exit code. Incomplete output,
+delta-only streams, native Codex commands without a stable tool identity, and
+calls that overlap their still-pending native subagent call stay outside this
+observation. The notice carries the call ID and count. A separate quiet
+indicator shows how long a running tool has gone without progress. These states
+belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI

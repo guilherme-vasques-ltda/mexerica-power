@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:94141e58e82db2077bbd8f089cde431f9bb609c0ceb8cc78d51982e92152e8b6",
+  "pageVersion": "sha256:3fc6d4f7f658665e9a7495a826517e2484d7d712e2dab3804e8cc8a057eaef2b",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -514,15 +514,35 @@
     },
     {
       "id": "claim_ab97c8ab152042498aac491d80136907",
-      "statement": "For unattended routines and delegated Tasks, three serial calls to the same tool with distinct inputs and an identical reported failure emit the existing repeat notice once per turn, while execution continues.",
+      "statement": "A turn with server-attributed routine or delegation inputs emits the existing repeat notice once after three serial calls to the same tool with distinct inputs and identical complete failure evidence. Claude Code Bash uses its full terminal output and reported nonzero exit code. The notice omits failure evidence and the turn continues. A human response in the inputs or carried queue disables this observation.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
-          "version": "repo-file-v1:sha256:bb5556eb14f66648c546e4b3c437313ab6df1a0a3bec08bb221c773907fa4ce7"
+          "version": "repo-file-v1:sha256:3ae6385cb6c838d9025b043c37192a89f71982f3455f07d01bfa96cc21eb88a3"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-turn.ts",
+          "version": "repo-file-v1:sha256:b5aeab78de5637f0543bcfc31cbe9fa1a3ae331ba880689ef2d3fac2f4eb0d15"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/automation-input.ts",
+          "version": "repo-file-v1:sha256:21604418f64aafdfac7eed80b72530aa39720f760667471d13d2cad6505e5e80"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-agent-update.ts",
+          "version": "repo-file-v1:sha256:052859c9de455577d35a39577a150cdf50eea0d8278e13083df0b24aaff3c085"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/bash-terminal-evidence.ts",
+          "version": "repo-file-v1:sha256:2b284c6bc57bbd6dbea858450341b259ab9c30445cdaae1fb98ff43f0544c57d"
+        },
+        {
+          "resource": "repo://apps/runtime/image/claude-agent-acp/package.json",
+          "version": "repo-file-v1:sha256:05e11d580ed8fc96db8a3fc78c1a94ceef53d0c5433ff5b33bc0788f550fff03"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
-          "version": "repo-file-v1:sha256:3130b03c2a4700c43879884d2065a1410880847a452e1d428f1ede1b11161172"
+          "version": "repo-file-v1:sha256:2a0e6e7a2aab3cf41b4eb6830aba55f6456afdfffd2704e67001e25b950d75c2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
@@ -530,13 +550,13 @@
         },
         {
           "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
-          "version": "repo-file-v1:sha256:2ce669f96efbebf3798f0c8ee8645230b55d2c6f2065000cdc1a4e72c32f08db"
+          "version": "repo-file-v1:sha256:515873027bc934a0e15a1ee8669c01104cdc5065f8516d743ba2a0af907db5e7"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T19:13:24.324Z"
+    "at": "2026-12-15T19:39:26.214Z"
   }
 }
