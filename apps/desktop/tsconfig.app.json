@@ -25,6 +25,7 @@
   "include": [
     "src",
     "shared/**/*.ts",
+    "test-fixtures/advisor/*.tsx",
     "test-fixtures/appearance/*.tsx",
     "test-fixtures/machine-memory/*.tsx",
     "test-fixtures/bot-pins/*.tsx",
