@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A session's one message queue, read in arrival order. Human sends and agent
 // messages wait in the same list; the turn that starts next takes its head.
-
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'

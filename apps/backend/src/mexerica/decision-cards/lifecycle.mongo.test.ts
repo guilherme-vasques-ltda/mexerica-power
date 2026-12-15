@@ -118,6 +118,7 @@ test.skipIf(!mongoEnabled)(
     rt.restart()
 
     const answer = { waitId, toolCallId: wait.ref!, actorUserId: userId, choice: 'allow' as const }
+
     membership = false
     const clicks = await Promise.all([
       clickFromReplica(row, waitId, wait.ref!),
@@ -225,6 +226,7 @@ test.skipIf(!mongoEnabled)(
 
     rt.restart()
     expect(await awaitPreviewDecision(wait)).toEqual({ timedOut: true, reason: 'vanished' })
+    expect((await load(row))?.approvalCards?.[0]?.status).toBe('finished')
     await cancelApprovalWaits({ sessionId: row.sessionId, userId, teamId })
     expect(
       await answerLateApproval(row, {

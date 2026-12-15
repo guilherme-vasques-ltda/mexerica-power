@@ -172,7 +172,9 @@ export async function askChatCardOutcome(
 
   if (approved) return 'approved'
 
-  return outcome.status === 'unanswered' ? 'unanswered' : 'rejected'
+  return outcome.status === 'unanswered' && outcome.payload.timedOut === true
+    ? 'unanswered'
+    : 'rejected'
 }
 
 /** The standing-access question: one card per access kind and computer. */

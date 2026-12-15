@@ -6,6 +6,8 @@ import {
   handleOpenAbPermissionRequest,
 } from './openab-permission-bridge'
 
+import { approvalCardOf } from './openab-permission-card'
+
 import type { KnownTool } from './unattended-permission'
 
 type BridgeDeps = NonNullable<Parameters<typeof handleOpenAbPermissionRequest>[1]>
@@ -22,6 +24,16 @@ const request = {
     { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
   ],
 }
+
+test('a connector with a command argument keeps its own approval policy', () => {
+  const tool = {
+    toolCallId: 'connector',
+    title: 'mcp__plugin__operation',
+    rawInput: { command: 'status' },
+  }
+
+  expect(approvalCardOf(tool, undefined, false).chatClosable).toBe(false)
+})
 
 describe('OpenAB permission bridge', () => {
   test('a request with no options cancels without emitting frames', async () => {

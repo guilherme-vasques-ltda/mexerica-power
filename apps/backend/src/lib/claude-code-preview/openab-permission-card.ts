@@ -2,6 +2,8 @@
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
 
+import { nuphosToolName, parseToolUpdate } from './preview-agent-update'
+
 import type { PreviewWait } from './decision-waiter'
 import type { OpenAbPermissionRequest } from './openab-acp-session'
 import type { KnownTool } from './unattended-permission'
@@ -29,9 +31,14 @@ export function approvalCardOf(
   known: KnownTool | undefined,
   read: boolean,
 ) {
+  const update = parseToolUpdate(tool.toolCallId, tool)
+  const mcpToolId = update.kind === 'tool' ? update.mcpToolId : undefined
+  const localTool = nuphosToolName(mcpToolId)
+
+  if (mcpToolId && !localTool) return { toolName: 'OpenAB tool', chatClosable: false }
   const input = tool.rawInput ?? known?.input
   const nativeShell = typeof (input as { command?: unknown } | null)?.command === 'string'
-  const name = known?.mcpToolName ?? tool.name ?? (nativeShell ? 'bash' : tool.title)
+  const name = known?.mcpToolName ?? localTool ?? tool.name ?? (nativeShell ? 'bash' : tool.title)
   const chatClosable = !read && CHAT_CLOSABLE_TOOLS.has(name.toLowerCase())
 
   return { toolName: chatClosable ? name : 'OpenAB tool', chatClosable }

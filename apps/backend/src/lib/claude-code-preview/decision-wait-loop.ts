@@ -62,7 +62,11 @@ export async function waitForPreviewDecision(
       return { timedOut: false, decision: current.decision }
     }
     // A restarted runtime has no request to answer.
-    if (!current.wait) return { timedOut: true, reason: 'vanished' }
+    if (!current.wait) {
+      await finishApprovalWait(args, 'finished').catch(() => undefined)
+
+      return { timedOut: true, reason: 'vanished' }
+    }
     await new Promise((resolve) =>
       setTimeout(resolve, Math.max(0, Math.min(args.pollMs ?? 500, deadline - Date.now()))),
     )
