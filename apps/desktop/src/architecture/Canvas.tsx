@@ -26,6 +26,7 @@ import type { Diagram, DiagramView } from './schema'
 import type { Edge, Node } from '@xyflow/react'
 
 type Props = {
+  task?: (prompt: string, options?: { draftTask?: boolean }) => void
   teamId: string
   initial: Diagram
   onRename?: (name: string) => void
@@ -34,14 +35,13 @@ type Props = {
   onOpenUrl?: (url: string) => void
 }
 
-export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onCopy }: Props) {
+export function DiagramCanvas(props: Props) {
+  const { teamId, initial, onRename, onOpenUrl, onAsk, onCopy } = props
   const [diagram, setDiagram] = useState<Diagram>(initial)
   const [viewId, setViewId] = useState<string>(initial.views[0]?.id ?? '')
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const { resolved: colorMode } = useTheme()
   const [threeD, setThreeD] = useState(false)
-  // Browse vs edit. Editing (drag/select/inspector) is only available in 2D; in
-  // browse mode (and always in 3D) a single click on a node jumps to its url.
   const [mode, setMode] = useState<'browse' | 'edit'>('browse')
   const { iso3d, setIso3d, iso3dRef, iso3dApi, isoPan } = useIso3d(threeD)
 
@@ -56,7 +56,6 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
     onRenameRef.current = onRename
   })
   const dragSnap = useRef<Snapshot | null>(null)
-  // Keep the live ReactFlow position while dragging.
   const [dragging, setDragging] = useState(false)
 
   const { past, future, setPast, setFuture, record, undo, redo } = useHistory(
@@ -104,7 +103,6 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
     [onOpenUrl],
   )
 
-  // --- ReactFlow graph for the current view --------------------------------
   const buildNodes = useCallback(
     (): Node[] =>
       buildFlowNodes({ nodes: diagram.nodes, view, selectedNodeId, editing, record, setDiagram }),
@@ -116,7 +114,6 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
     [view, record, editing],
   )
 
-  // ReactFlow owns positions until drag stop.
   const [rfNodes, setRfNodes] = useState<Node[]>([])
   const [rfEdges, setRfEdges] = useState<Edge[]>([])
   const rfNodesRef = useRef<Node[]>([])
@@ -189,6 +186,8 @@ export function DiagramCanvas({ teamId, initial, onRename, onOpenUrl, onAsk, onC
       />
 
       <ViewTabs
+        task={props.task}
+        saved={saveState === 'idle' || saveState === 'saved'}
         diagram={diagram}
         view={view}
         editing={editing}
