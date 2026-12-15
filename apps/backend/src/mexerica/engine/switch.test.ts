@@ -28,6 +28,9 @@ useEnabledEngine()
 
 test('only the selected Bot switches, retaining its transcript and return configuration after new writes', async () => {
   const first = bot('first')
+
+  first.visualOnlyAvatar = true
+  first.instructions = 'Organize the releases.'
   const second = bot('second')
   const other = structuredClone(second)
   const ended: string[] = []
@@ -45,6 +48,10 @@ test('only the selected Bot switches, retaining its transcript and return config
       })
       expect(update.$unset).toMatchObject({ claudeCodePreview: '', claudeCodePreviewContext: '' })
       expect(update.$set).not.toHaveProperty('messageCount')
+      for (const field of ['visualOnlyAvatar', 'instructions']) {
+        expect(update.$set).not.toHaveProperty(field)
+        expect(update.$unset).not.toHaveProperty(field)
+      }
       Object.assign(first, update.$set)
       delete first.claudeCodePreview
 

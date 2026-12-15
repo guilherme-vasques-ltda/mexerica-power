@@ -160,7 +160,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/components/sidebar/NewChatButton.test.tsx",
-          "version": "repo-file-v1:sha256:09750a1d098e2e5c84be74cb8ac78c54def8ca89baf6d70db7b1dc6d465deabc"
+          "version": "repo-file-v1:sha256:6684ccff44fc16cbaf62ca82d5779ddb0309f1b079cda3fd8e152ee67fbca9ca"
         }
       ]
     },
