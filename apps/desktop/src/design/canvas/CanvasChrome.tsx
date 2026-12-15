@@ -10,15 +10,16 @@ import { firstFrame } from './helpers'
 import { Toolbar } from './Toolbar'
 import { ZoomMenu } from './ZoomMenu'
 
+import type { Design, DesignPage, DesignShapeKind, FramePreset } from '../schema'
+import type { SaveState } from '../useDesignSync'
 import type { Tool } from './tools'
 import type { useCanvasPages } from './useCanvasPages'
 import type { useDesignHistory } from './useDesignHistory'
-import type { Design, DesignPage, DesignShapeKind, FramePreset } from '../schema'
-import type { SaveState } from '../useDesignSync'
 import type { useReactFlow } from '@xyflow/react'
 import type { Dispatch, SetStateAction } from 'react'
 
 type Props = {
+  onReview: (id: string) => void
   onAsk?: () => void
   selectedFrames: { id: string }[]
   design: Design
@@ -48,6 +49,7 @@ type Props = {
 
 /** The floating controls: the tool strip top-left, zoom and Play top-right. */
 export function CanvasChrome(p: Props) {
+  const target = p.selectedFrames[0] ?? firstFrame(p.page)
   const { isActive } = useWorkspaceTab()
 
   useLayoutEffect(() => {
@@ -62,7 +64,19 @@ export function CanvasChrome(p: Props) {
 
   return (
     <>
-      <div className="absolute bottom-4 right-4 z-10 flex gap-2">
+      <div className="absolute bottom-4 right-4 z-10 flex max-w-[90%] flex-wrap justify-end gap-2">
+        {target && p.design.reviews && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={
+              p.saveState === 'saving' || p.saveState === 'error' || p.selectedFrames.length > 1
+            }
+            onClick={() => p.onReview(target.id)}
+          >
+            {t('Review screen')}
+          </Button>
+        )}
         <VisualProject
           teamId={p.design.teamId}
           id={p.design.id}

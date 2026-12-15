@@ -132,6 +132,7 @@ export function teamPageLocation(
       navigation.architectureDetail
         ? `${base}/${pathSegment(navigation.architectureDetail.diagramId)}`
         : base,
+      navigation.architectureDetail?.focus,
     )
   }
   if (active === 'team.designs') {
@@ -139,6 +140,7 @@ export function teamPageLocation(
 
     return pageLocation(
       navigation.designDetail ? `${base}/${pathSegment(navigation.designDetail.designId)}` : base,
+      { approval: navigation.designDetail?.approval },
     )
   }
   if (active === 'team.dashboards') {
