@@ -222,6 +222,7 @@ export type AgentMessage = {
   turnOrigin?: 'autonomous'
   /** Bound to the exact post on a signed-in owner's private Bot chat. */
   signedInPostId?: string
+  receiptExecution?: { runtime: string; runtimeId?: string; model: string; mode: string }
   /** A user turn a surface generated for a plan approval, not typed text. */
   turnKind?: 'plan-approval'
   // Where this specific message came in from, for messages that arrived over an

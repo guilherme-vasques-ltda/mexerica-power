@@ -16,6 +16,7 @@ import {
   saveClipboardAttachments,
 } from './composerSerialize'
 import { useComposerRecall } from './useComposerRecall'
+import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
 
 import type { ComposerSend } from './composerMentionChips'
@@ -32,6 +33,7 @@ export function useComposerActions(
     sendBlocked = false,
     streaming,
     onSend,
+    onSendWhenOnline,
     pendingSeed,
     onSeedConsumed,
     dropRegisterRef,
@@ -41,6 +43,7 @@ export function useComposerActions(
     sendBlocked?: boolean
     streaming: boolean
     onSend: ComposerSend
+    onSendWhenOnline?: (text: string) => Promise<boolean>
     pendingSeed?: AgentPromptSeed | null
     onSeedConsumed?: () => void
     dropRegisterRef?: { current: ((dt: DataTransfer) => void) | null }
@@ -49,6 +52,12 @@ export function useComposerActions(
 ) {
   const recalls = useComposerRecall(state, readOnly, recall)
   const secretGuard = usePastedSecretGuard(state.ref, state.syncEmpty)
+  const submitOffline = useOfflineSubmit(
+    state,
+    secretGuard.hold,
+    clearDraft,
+    readOnly ? undefined : onSendWhenOnline,
+  )
 
   function clearDraft() {
     state.clearEditor()
@@ -276,6 +285,7 @@ export function useComposerActions(
 
   return {
     submit,
+    submitOffline,
     secretDialog: secretGuard.dialog,
     selectAttachment,
     selectFolderAttachment,

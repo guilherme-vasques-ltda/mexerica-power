@@ -19,6 +19,7 @@ import { useQueueActions } from './useQueueActions.ts'
 import { useSteering } from './useSteering.ts'
 
 import type { PanelCtx } from './ctx'
+import type { OutboxDelivery } from './dispatchTurn'
 import type { Message } from './model'
 import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
@@ -166,11 +167,13 @@ export function useTurnDispatch(acc: Acc) {
       turnKind?: Message['turnKind'],
       questionId?: string,
       mentions?: AgentMessageMention[],
+      outbox?: OutboxDelivery,
     ) =>
       runDispatchTurn(
         {
           currentUser,
           decisionReplyTo: questionId,
+          outbox,
           teamId,
           tabsRef,
           uploadingTabsRef,
