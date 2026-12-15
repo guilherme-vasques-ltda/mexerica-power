@@ -259,7 +259,7 @@ sealed class ChatRow {
                     is ChatPart.Other if interruption(part) != null -> {
                         val failure = requireNotNull(interruption(part))
                         body += Hint("interrupted.${message.id}.${failure.id}",
-                            if (failure.reason == "cancelled") Words(R.string.failed_turn_stopped) else failure.message,
+                            ai.nuphos.android.mexerica.voice.VoiceNotRun.text(part.value)?.let { Words(it) } ?: if (failure.reason == "cancelled") Words(R.string.failed_turn_stopped) else failure.message,
                             failure.reason != "cancelled")
                     }
                     is ChatPart.Data if part.name == "steering" -> {
