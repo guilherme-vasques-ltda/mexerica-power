@@ -126,7 +126,7 @@ extension ChatRow {
                     if let row = userRow(steer, id: "steering.\(id)", messageId: message.id) { body.append(row) }
                 }
             case .turnInterrupted(let p):
-                body.append(.hint(id: interruptedId(message.id, p.id), text: p.reason == .cancelled ? String(localized: "Stopped.") : MexericaVoiceRefusal.text(code: p.code) ?? p.message, isError: p.reason != .cancelled))
+                body.append(.hint(id: interruptedId(message.id, p.id), text: MexericaVoiceRefusal.text(code: p.code) ?? (p.reason == .cancelled ? String(localized: "Stopped.") : p.message), isError: p.reason != .cancelled))
             case .other(let v) where v["type"]?.stringValue == "memory-ingest":
                 let created = Int(v["memoriesCreated"]?.numberValue ?? 0), updated = Int(v["memoriesUpdated"]?.numberValue ?? 0)
                 guard created + updated > 0 else { continue }

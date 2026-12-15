@@ -42,22 +42,26 @@ enum VoiceMarkRowsTests {
         let kept = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(asked))
         check(kept.metadata == asked.metadata && kept.metadata?["voice"]?["provider"]?.stringValue == "openai", "the mark survives the app's own copy untouched")
 
-        // A voice request the server did not run: our line in place of the server's, and no one-tap resend.
-        let refused = message(#"{"id":"a1","role":"assistant","parts":[{"type":"turn-interrupted","id":"i1","reason":"error","message":"Engine closed","code":"voice_engine_closed","createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
-        check(hint(ChatRow.assistantRows(refused, live: false, lastApprovalCallId: nil)) == String(localized: "This voice request was not run. Type the request in the app."),
-              "the known code shows the voice line")
-        check(ChatRow.failedTurn(in: [asked, refused], userId: "me", foreignChat: false) == nil, "a request to type again is not resent by a tap")
-        let again = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(refused))
-        check(hint(ChatRow.assistantRows(again, live: false, lastApprovalCallId: nil)) == hint(ChatRow.assistantRows(refused, live: false, lastApprovalCallId: nil)),
-              "the code survives the app's own copy")
-        // No code (an older server) or one this app does not know: the server's line and Retry, as before.
-        for code in ["", #","code":"voice_engine_tomorrow""#, #","code":7"#, #","code":null"#] {
-            let failed = message(#"{"id":"a2","role":"assistant","parts":[{"type":"turn-interrupted","id":"i2","reason":"error","message":"Engine closed"\#(code),"createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
-            check(hint(ChatRow.assistantRows(failed, live: false, lastApprovalCallId: nil)) == "Engine closed", "today's line with \(code.isEmpty ? "no code" : code)")
-            check(ChatRow.failedTurn(in: [typed, failed], userId: "me", foreignChat: false)?.prompt == "Hello", "today's Retry with \(code.isEmpty ? "no code" : code)")
+        // A voice request the server did not run: our line in place of today's, whatever the reason, and no one-tap resend.
+        // The server stores it as a cancelled turn, which without the code reads Stopped.
+        let voiceLine = String(localized: "This voice request was not run. Type the request in the app.")
+        for reason in ["cancelled", "error", "timeout", "a-reason-of-tomorrow"] {
+            let refused = message(#"{"id":"a1","role":"assistant","parts":[{"type":"turn-interrupted","id":"i1","reason":"\#(reason)","message":"Engine closed","code":"voice_engine_closed","createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
+            check(hint(ChatRow.assistantRows(refused, live: false, lastApprovalCallId: nil)) == voiceLine, "the known code shows the voice line when the reason is \(reason)")
+            check(ChatRow.failedTurn(in: [asked, refused], userId: "me", foreignChat: false) == nil, "a request to type again is not resent by a tap (\(reason))")
+            let again = try JSONDecoder().decode(ChatMessage.self, from: JSONEncoder().encode(refused))
+            check(hint(ChatRow.assistantRows(again, live: false, lastApprovalCallId: nil)) == voiceLine, "the code survives the app's own copy (\(reason))")
         }
-        let stopped = message(#"{"id":"a3","role":"assistant","parts":[{"type":"turn-interrupted","id":"i3","reason":"cancelled","message":"x","code":"voice_engine_closed","createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
-        check(hint(ChatRow.assistantRows(stopped, live: false, lastApprovalCallId: nil)) == String(localized: "Stopped."), "a stopped turn still reads Stopped")
+        // No code (an older server) or one this app does not know: today's lines and Retry, as before.
+        for code in ["", #","code":"voice_engine_tomorrow""#, #","code":7"#, #","code":null"#] {
+            let name = code.isEmpty ? "no code" : code
+            let failed = message(#"{"id":"a2","role":"assistant","parts":[{"type":"turn-interrupted","id":"i2","reason":"error","message":"Engine closed"\#(code),"createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
+            check(hint(ChatRow.assistantRows(failed, live: false, lastApprovalCallId: nil)) == "Engine closed", "today's line with \(name)")
+            check(ChatRow.failedTurn(in: [typed, failed], userId: "me", foreignChat: false)?.prompt == "Hello", "today's Retry with \(name)")
+            let stopped = message(#"{"id":"a3","role":"assistant","parts":[{"type":"turn-interrupted","id":"i3","reason":"cancelled","message":"Engine closed"\#(code),"createdAt":"2026-12-14T10:00:00.000Z"}]}"#)
+            check(hint(ChatRow.assistantRows(stopped, live: false, lastApprovalCallId: nil)) == String(localized: "Stopped."), "a stopped turn still reads Stopped with \(name)")
+            check(ChatRow.failedTurn(in: [typed, stopped], userId: "me", foreignChat: false) == nil, "a stopped turn offers no Retry, as before, with \(name)")
+        }
         print("Voice mark rows tests passed")
     }
 }
