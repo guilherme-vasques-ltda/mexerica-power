@@ -165,6 +165,14 @@ export const localRuntimeStatusSchema = z.object({
   ownScreen: z.boolean().optional(),
   /** The `nuphos` CLI running this host; a Box updates by installing a newer one. */
   cliVersion: z.string().max(50).optional(),
+  cliUpdate: z
+    .object({
+      mode: z.literal('manual'),
+      version: z.string().regex(/^\d{1,5}\.\d{1,5}\.\d{1,5}$/u),
+    })
+    .strict()
+    .optional()
+    .catch(undefined),
   /** The Nuphos Desktop running this host, and an update it found: downloading, or staged for
    *  the restart its owner may ask for from another computer (`method: 'update'`). Never fatal. */
   app: z

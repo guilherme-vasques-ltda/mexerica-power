@@ -8,20 +8,26 @@ enum SkillPacksAPI {
         /// 409 `skill_pack_busy`: these skills are being changed elsewhere right now.
         case busy
         /// Any other refusal, by its `code`: the app words it in its own language.
-        case refused(code: String?)
+        case refused(code: String?, updating: Bool)
 
         var errorDescription: String? {
             switch self {
             case .reviewAgain: String(localized: "This review is no longer valid. Review the changes again before continuing.")
             case .busy: String(localized: "These skills are being changed right now. Try again in a few minutes.")
-            case .refused(let code): SkillPacksAPI.reason(code, otherwise: String(localized: "The server couldn't finish this. Try again."))
+            case .refused(let code, let updating): SkillPacksAPI.reason(code, updating: updating, otherwise: String(localized: "The server couldn't finish this. Try again."))
             }
         }
     }
 
     /// The words for a code the pack routes or a skill's check answer with; any other code gets `otherwise`.
-    static func reason(_ code: String?, otherwise: String) -> String {
+    static func reason(_ code: String?, updating: Bool = false, otherwise: String) -> String {
         switch code {
+        case "scan_blocked" where updating, "scan_review" where updating, "secret" where updating:
+            String(localized: "The new version did not pass the check. The installed version is still available.")
+        case "scan_blocked": String(localized: "This skill did not pass the check. Fix it at the source and try again.")
+        case "scan_review": String(localized: "This skill needs changes. Fix it at the source and try again.")
+        case "scan_incomplete" where updating: String(localized: "The new version could not be checked. Check that its files are text. The installed version is unchanged.")
+        case "scan_incomplete": String(localized: "This skill could not be checked and is unavailable. Check that its files are text.")
         case "skill_pack_not_found": String(localized: "This skill pack is no longer offered.")
         case "skill_pack_too_large", "too_large", "too_many_files": String(localized: "This is too large to install.")
         case "skill_pack_managed": String(localized: "These skills come from a pack and can't be changed here.")
@@ -120,7 +126,7 @@ enum SkillPacksAPI {
             let error = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error
             if http.statusCode == 409, SkillPacks.reviewAgainCodes.contains(error?.code ?? "") { throw Failure.reviewAgain }
             if http.statusCode == 409, error?.code == SkillPacks.busyCode { throw Failure.busy }
-            throw Failure.refused(code: error?.code)
+            throw Failure.refused(code: error?.code, updating: path.hasSuffix("/update"))
         }
     }
 }

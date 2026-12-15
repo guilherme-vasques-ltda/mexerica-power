@@ -12,6 +12,7 @@ import { toast } from '../../components/ui/toast'
 import { useLocalRuntimeState } from '../../hooks/useLocalRuntimeState'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { t } from '../../i18n'
+import { LocalPortsPanel } from '../../mexerica/computers/LocalPortsPanel'
 
 import { OpenAtLoginSettings } from './OpenAtLoginSettings'
 import { SleepPreventionSettings } from './SleepPreventionSettings'
@@ -312,6 +313,7 @@ export function ComputerSettingsDialog({
           <>
             <SleepPreventionSettings />
             <WorkspaceFolder />
+            {open && <LocalPortsPanel />}
           </>
         )}
       </div>

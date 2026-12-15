@@ -8,6 +8,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { api } from '../../api'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
 import { AppIconPicker } from '../../mexerica/AppIconPicker'
+import { StylePicker } from '../../mexerica/theme/StylePicker'
 import { AuditLogView } from '../AuditLogView'
 import { TeamMembersView } from '../TeamMembersView'
 
@@ -95,6 +96,7 @@ export function AppearanceSection({
         title={t('Appearance')}
         description={t('Choose how the app looks on this device.')}
       />
+      <StylePicker />
       <Field label={t('Theme')}>
         <div className="grid grid-cols-3 gap-2">
           {THEME_OPTIONS.map((option) => {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtempSync, promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -27,7 +28,17 @@ async function cacheSkill(scope: string, name: string, body: string) {
   await fs.writeFile(path.join(dir, 'skills', name, 'SKILL.md'), body, 'utf8')
   await fs.writeFile(
     path.join(dir, '.manifest.json'),
-    JSON.stringify({ scope, syncedAt: '2026-12-01T00:00:00.000Z', objects: {} }),
+    JSON.stringify({
+      scope,
+      syncedAt: '2026-12-01T00:00:00.000Z',
+      objects: {
+        [`skills/${name}/SKILL.md`]: {
+          etag: 'fixture',
+          size: Buffer.byteLength(body),
+          sha256: createHash('sha256').update(body).digest('hex'),
+        },
+      },
+    }),
   )
 }
 

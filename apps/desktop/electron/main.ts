@@ -48,6 +48,7 @@ import { gitChannels } from './main/channels-git'
 import { instructionsChannels } from './main/channels-instructions'
 import { integrationsChannels } from './main/channels-integrations'
 import { k8sChannels } from './main/channels-k8s'
+import { localDiagnosticsChannels } from './main/channels-local-diagnostics'
 import { localTerminalChannels } from './main/channels-local-terminal'
 import { monitoringChannels } from './main/channels-monitoring'
 import { posthogChannels } from './main/channels-posthog'
@@ -69,8 +70,9 @@ import {
   setFirstLaunchPending,
 } from './main/first-launch'
 import './main/account-leave'
-import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
+import { initLocalDiagnostics, stopLocalDiagnostics } from './main/local-diagnostics-electron'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
+import { chromeAgentChannels } from './main/mexerica/chrome-agent/channels'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
 import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { installApplicationMenu } from './main/menu'
@@ -180,6 +182,7 @@ function clearDeferredStartupTimer() {
 }
 
 function startDeferredStartup() {
+  initLocalDiagnostics()
   startBrowserExtensions()
   // Warm the shell env cache so the first local exec skips the shell probe.
   void resolveShellEnv().catch(() => {})
@@ -231,6 +234,7 @@ function runDeferredStartupOnce() {
 teardownOnQuit(app, () => {
   quitting = true
   clearDeferredStartupTimer()
+  stopLocalDiagnostics()
   captureMain('app_quit')
   closeLocalEncoder()
   githubInstall.cancelAllPending()
@@ -318,6 +322,7 @@ const channels = {
   ...appChannels,
   ...mexericaChannels,
   ...mexericaAgentChannels,
+  ...localDiagnosticsChannels,
   ...localTerminalChannels,
   ...teamChannels,
   ...accountsChannels,

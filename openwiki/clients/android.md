@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-9f9369621445ee87b9c25002
     resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-a3a047cd4c268cad03582d3c
+    resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/HomeNavigationFixtureDeviceTest.kt
   - id: openwiki-source-96fc8a346ec01a3e596730c3
     resource: repo://apps/android/app/src/androidTest/java/ai/nuphos/android/mexerica/berga/BergaRowDeviceTest.kt
   - id: openwiki-source-9b8dfedee15797de942567cf
@@ -51,6 +53,8 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ToolCardView.kt
   - id: openwiki-source-1abf0f2cb8d5ce8be0e4a98b
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+  - id: openwiki-source-52a67523f1bc4d2fe3205897
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/home/HomeScreen.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
   - id: openwiki-source-80a3ed2294ee86e228f158fc
@@ -196,6 +200,9 @@ The viewer requests binary frames and accepts the text format from older
 servers. The team-member UI describes the existing roles without changing
 server-side access. The first Bot is imported under the name picked before
 its initial conversation starts.
+
+Home opens on Bots, even before the first Bot is created. Tasks remain a
+separate tab, and loading chats does not switch the tab under the reader.
 
 ## Berga in the Bots list
 

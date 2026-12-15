@@ -3,6 +3,8 @@ import { createRequire } from 'node:module'
 import os from 'node:os'
 import { basename } from 'node:path'
 
+import { localDiagnostics } from './local-diagnostics/service.ts'
+import { diagnosticPage } from './main/local-diagnostics-page.ts'
 import { onPageGone } from './page-owner.ts'
 import { userShell } from './shell-env.ts'
 
@@ -31,6 +33,7 @@ type TerminalSession = {
   /** The conversation whose dock holds this tab; its agent may operate the shell. */
   conversationId?: string
   release: () => void
+  diagnostics?: ReturnType<typeof localDiagnostics.register>
 }
 
 export function isIdleShell(name: string, shell: string): boolean {
@@ -93,6 +96,16 @@ export class LocalTerminalSessions {
       cwd,
       env: { ...env, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'Nuphos' },
     })
+    const diagnostics =
+      pty.pid > 1
+        ? localDiagnostics.register({
+            pid: pty.pid,
+            source: 'terminal',
+            owner: diagnosticPage(owner),
+            terminalId: id,
+            sessionId: conversationId,
+          })
+        : undefined
     const session: TerminalSession = {
       owner,
       pty,
@@ -102,13 +115,18 @@ export class LocalTerminalSessions {
       replayed: false,
       exited: false,
       conversationId,
+      diagnostics,
       release: onPageGone(owner, () => this.close(owner, id)),
     }
 
     this.sessions.set(id, session)
-    pty.onData((data) => this.send(session, { id, type: 'data', data }))
+    pty.onData((data) => {
+      diagnostics?.output(data)
+      this.send(session, { id, type: 'data', data })
+    })
     pty.onExit(({ exitCode }) => {
       session.exited = true
+      diagnostics?.dispose()
       this.send(session, { id, type: 'exit', code: exitCode })
     })
 
@@ -216,6 +234,7 @@ export class LocalTerminalSessions {
 
     this.sessions.delete(id)
     session.release()
+    session.diagnostics?.dispose()
     // Hang up the terminal the way closing a window does. kill() only sends
     // SIGHUP and keeps the pty open, so a shell that does not act on it lives
     // on and holds this process open. destroy() is missing from IPty's types.

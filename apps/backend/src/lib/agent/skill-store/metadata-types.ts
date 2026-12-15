@@ -46,6 +46,8 @@ export type SkillRecord = {
   /** Idempotency receipts. Kept on the projection so a retry stays safe even
    * after a later mutation has replaced lastMutationId. */
   appliedMutations: { mutationId: string; revision: number }[]
+  /** Current package check, absent on records predating validation. */
+  scan?: { digest: string; policy: number } | null
 }
 
 /**
@@ -110,6 +112,7 @@ export type CompleteSkillMutationInput = BeginSkillMutationInput & {
   createdNew: boolean
   afterEtags?: Record<string, string>
   error?: string | null
+  scan?: NonNullable<SkillRecord['scan']> | null
 }
 
 export type FailSkillMutationInput = BeginSkillMutationInput & {

@@ -95833,6 +95833,180 @@
         }
       }
     },
+    "This skill could not be checked and is unavailable. Check that its files are text." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo revisar esta habilidad y no está disponible. Comprueba que sus archivos sean de texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier cette compétence. Elle est indisponible. Vérifiez que ses fichiers sont des fichiers texte."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini tidak dapat diperiksa dan tidak tersedia. Pastikan berkasnya berupa teks."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルは確認できなかったため利用できません。ファイルがテキスト形式か確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬은 검사를 완료하지 못해 사용할 수 없습니다. 파일이 텍스트 형식인지 확인하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conferir esta skill, e ela está indisponível. Confira se os arquivos são de texto."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบสกิลนี้ไม่ได้และไม่สามารถใช้งานได้ โปรดตรวจสอบว่าไฟล์เป็นไฟล์ข้อความ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查此技能，暂不可用。请确认其文件是文本格式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法檢查這項技能，暫時無法使用。請確認其檔案為文字格式。"
+          }
+        }
+      }
+    },
+    "This skill could not be used. Check the source and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo usar esta habilidad. Revisa el origen y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible d’utiliser cette compétence. Vérifiez la source et réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini tidak dapat digunakan. Periksa sumbernya dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルを利用できませんでした。提供元を確認して再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬을 사용할 수 없습니다. 원본을 확인한 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível usar esta skill. Confira a origem e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้สกิลนี้ไม่ได้ ตรวจสอบต้นทางแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用此技能。请检查来源后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法使用這項技能。請檢查來源後再試。"
+          }
+        }
+      }
+    },
+    "This skill did not pass the check. Fix it at the source and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta habilidad no superó la revisión. Corrígela en el origen y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette compétence n’a pas passé la vérification. Corrigez-la à la source et réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini tidak lulus pemeriksaan. Perbaiki di sumbernya dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルは確認に合格しませんでした。元のソースで修正し、再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬은 검사를 통과하지 못했습니다. 원본에서 수정한 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill não passou na conferência. Corrija na origem e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิลนี้ไม่ผ่านการตรวจสอบ แก้ไขที่ต้นทางแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能未通过检查。请在源处修正后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這項技能未通過檢查。請在來源修正後再試。"
+          }
+        }
+      }
+    },
     "This skill is no longer in the pack." : {
       "localizations" : {
         "es" : {
@@ -95887,6 +96061,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此技能已不在技能包中。"
+          }
+        }
+      }
+    },
+    "This skill needs changes. Fix it at the source and try again." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta habilidad necesita cambios. Corrígela en el origen y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette compétence doit être modifiée. Corrigez-la à la source et réessayez."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini perlu diperbaiki. Perbaiki di sumbernya dan coba lagi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルには修正が必要です。元のソースで修正し、再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬은 수정이 필요합니다. 원본에서 수정한 후 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill precisa de ajustes. Corrija na origem e tente de novo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิลนี้ต้องแก้ไข แก้ไขที่ต้นทางแล้วลองอีกครั้ง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能需要调整。请在源处修正后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這項技能需要調整。請在來源修正後再試。"
           }
         }
       }
@@ -116165,6 +116397,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已關閉。也請在手機的 WhatsApp > 已連結的裝置 中移除此裝置。"
+          }
+        }
+      }
+    },
+    "The new version could not be checked. Check that its files are text. The installed version is unchanged." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo revisar la versión nueva. Comprueba que sus archivos sean de texto. La versión instalada no cambió."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de vérifier la nouvelle version. Vérifiez que ses fichiers sont des fichiers texte. La version installée reste inchangée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi baru tidak dapat diperiksa. Pastikan berkasnya berupa teks. Versi terpasang tidak berubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンを確認できませんでした。ファイルがテキスト形式か確認してください。インストール済みのバージョンは変更されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 버전을 검사할 수 없습니다. 파일이 텍스트 형식인지 확인하세요. 설치된 버전은 변경되지 않았습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível conferir a nova versão. Confira se os arquivos são de texto. A versão instalada não mudou."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ตรวจสอบเวอร์ชันใหม่ไม่ได้ โปรดตรวจสอบว่าไฟล์เป็นไฟล์ข้อความ เวอร์ชันที่ติดตั้งไว้ยังไม่เปลี่ยนแปลง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法检查新版本。请确认其文件是文本格式。已安装的版本没有更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法檢查新版本。請確認其檔案為文字格式。已安裝的版本沒有變更。"
+          }
+        }
+      }
+    },
+    "The new version did not pass the check. The installed version is still available." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nueva versión no superó la revisión. La versión instalada sigue disponible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La nouvelle version n’a pas passé la vérification. La version installée reste disponible."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi baru tidak lulus pemeriksaan. Versi yang terpasang masih tersedia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンは確認に合格しませんでした。インストール済みのバージョンは引き続き使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 버전이 검사를 통과하지 못했습니다. 설치된 버전은 계속 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A nova versão não passou na conferência. A versão instalada continua valendo."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวอร์ชันใหม่ไม่ผ่านการตรวจสอบ เวอร์ชันที่ติดตั้งไว้ยังใช้งานได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本未通过检查。已安装的版本仍可使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本未通過檢查。已安裝的版本仍可使用。"
           }
         }
       }

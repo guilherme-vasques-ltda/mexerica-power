@@ -116,7 +116,17 @@ export type LocalSkillImportOutcome = {
   id: string
   name: string
   status: 'imported' | 'skipped' | 'failed'
-  reason?: 'name_taken' | 'builtin' | 'changed' | 'missing' | 'error' | 'incomplete' | 'too_large'
+  reason?:
+    | 'name_taken'
+    | 'builtin'
+    | 'changed'
+    | 'missing'
+    | 'error'
+    | 'scan_blocked'
+    | 'scan_review'
+    | 'scan_incomplete'
+    | 'incomplete'
+    | 'too_large'
   message?: string
   keys: string[]
   /** Files the store would have rejected for size. */
