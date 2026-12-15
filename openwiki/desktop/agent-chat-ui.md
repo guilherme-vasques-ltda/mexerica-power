@@ -5,7 +5,7 @@ description: How Desktop runs a conversation — the renderer asks the main proc
 tags: [desktop, chat, renderer, ipc, react, tanstack-query]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T00:20:19.777Z
+    at: 2026-12-15T18:42:36.800Z
 sources:
   - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
@@ -13,8 +13,16 @@ sources:
     resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
+  - id: openwiki-source-f71f6b4b0c791a3982d44922
+    resource: repo://apps/backend/src/mexerica/turn-guards/frames.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
+  - id: openwiki-source-9789b513aaa2ce062e32648d
+    resource: repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts
+  - id: openwiki-source-4585dc5453cb1c350f94ae47
+    resource: repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts
+  - id: openwiki-source-8f85437271bfa5308fae01d6
+    resource: repo://apps/backend/src/routes/agent/trigger-run-execute.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
   - id: openwiki-source-80e4ec3e11b72bce1609c491
@@ -192,9 +200,11 @@ swallowed by the IPC hop can be told apart from a backend failure.
 ### Repeated and quiet tool calls
 
 Desktop shows a notice next to **Stop** when a tool repeats the same
-arguments three or six times in one turn. The notice does not stop the
-turn. A separate quiet indicator shows how long a running tool has gone
-without progress. These states belong to the current stream. See the
+arguments three or six times in one turn. In an unattended routine or Task,
+the same notice appears once after three consecutive, non-overlapping calls to
+the same tool return the same failure with distinct inputs. The turn continues
+after either notice. A separate quiet indicator shows how long a running tool
+has gone without progress. These states belong to the current stream. See the
 [runtime deadlines](../backend/acp-runtime-bridge.md#connecting).
 
 ## The conversation UI

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e0b3206c6f45bf6080c04d39d39bab22b9add4f6f50eced40a52208cd1559652",
+  "pageVersion": "sha256:e5ffc0e740a96f2d294815c0f988a090af5e4ed0eaf05c9a6c0d2aa829bcf36f",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -242,7 +242,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts",
-          "version": "repo-file-v1:sha256:2c2690b2625eaa5098c47130b77c723c44790bffd906bee79d3a9b40dd33dfed"
+          "version": "repo-file-v1:sha256:c2270c3fdda55909e143062af7d5d04d6c4804e24606e60b2e6c8f6c8bc6ffb9"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/turn-guards/TurnGuardNotice.tsx",
@@ -453,10 +453,32 @@
           "version": "repo-lines-v1:sha256:b253c819a3275c02ea01b614ad8aef592311ae77b8b13e9e8dd0b1c1dd522009:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzI4MTY5YzQwNjAwMTkyMzdkNzEzMWE0Yzk0NDVlYTVhNzlhZTIwMDQ1ZWU3MDVlNDI0ZDY4MDdiNzQyYWNmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNmNDk1Y2FiOWEwYzZjMzE2OTMzMDg3YjIwZGViYzAwOTk4ZTM3ODhhYThiZWUwYmU4NTA3NmVjOGZiZDY1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjMzMDJmYjk0MTFjNTg0ZWUwZTAwMDcwOWE3NjMwNjM1OTQzZGY4YTFjMzgyNjMwYWQ2MjUzOThhMDI0YmM5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmM2ZDFhYzc0YjhiYWI0MmQwMTdkMDIwNzJjMzUzYmRmNTc0ZDQ5ZmFhN2RjNDUwODNmYjU1MjhmZWQyOWNiNyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_ab97c8ab152042498aac491d80136907",
+      "statement": "For unattended routines and delegated Tasks, three serial calls to the same tool with distinct inputs and an identical reported failure emit the existing repeat notice once per turn, while execution continues.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/trigger-run-execute.ts",
+          "version": "repo-file-v1:sha256:bb5556eb14f66648c546e4b3c437313ab6df1a0a3bec08bb221c773907fa4ce7"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/repeated-failures.ts",
+          "version": "repo-file-v1:sha256:3130b03c2a4700c43879884d2065a1410880847a452e1d428f1ede1b11161172"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/turn-guards/frames.ts",
+          "version": "repo-file-v1:sha256:cf6500c2cbfed3d94af44adfd609dbb7f1d72c848b09921a1ac955b91cb5e762"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-repeat.test.ts",
+          "version": "repo-file-v1:sha256:2ce669f96efbebf3798f0c8ee8645230b55d2c6f2065000cdc1a4e72c32f08db"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T00:20:20.714Z"
+    "at": "2026-12-15T18:42:36.800Z"
   }
 }
