@@ -71,7 +71,8 @@ test('a blocked storage reports that the choice was not kept', () => {
 })
 
 const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
-const bootScript = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
+const bootStart = html.indexOf('<script>') + '<script>'.length
+const bootScript = html.slice(bootStart, html.indexOf('</script>', bootStart))
 
 function boot(storage: Pick<Storage, 'getItem'>, systemLight = false) {
   const root = element()
