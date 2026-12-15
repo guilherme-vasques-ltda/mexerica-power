@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from 'react'
 
+import { fitPadding } from '../../lib/reactFlow'
+
 import { cloneObjects, copyObjects, pasteObjects } from './clipboard'
 import { takeFocus } from './focusRequest'
 import { useCanvasShortcuts } from './useCanvasShortcuts'
@@ -60,7 +62,11 @@ export function useCanvasController(a: Args) {
     const ids = [...graph.selectedIds]
 
     if (ids.length)
-      void flow.fitView({ nodes: ids.map((id) => ({ id })), padding: 0.3, duration: 200 })
+      void flow.fitView({
+        nodes: ids.map((id) => ({ id })),
+        padding: fitPadding(0.3),
+        duration: 200,
+      })
   }, [flow, graph.selectedIds])
 
   useEffect(() => {
@@ -78,7 +84,7 @@ export function useCanvasController(a: Args) {
 
       if (!id) return
       flow.setNodes(selectOnly(id))
-      void flow.fitView({ nodes: [{ id }], padding: 0.3, maxZoom: 1, duration: 200 })
+      void flow.fitView({ nodes: [{ id }], padding: fitPadding(0.3), maxZoom: 1, duration: 200 })
     })
 
     return () => cancelAnimationFrame(raf)

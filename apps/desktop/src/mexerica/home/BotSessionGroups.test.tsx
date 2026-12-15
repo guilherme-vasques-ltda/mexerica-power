@@ -122,7 +122,7 @@ test('with no Session the Bots list as before, and a New Session button', async 
   const view = await render()
 
   assert.deepEqual(rows(view.container), ['agent-session:a', 'agent-session:b', 'agent-session:c'])
-  assert.ok(view.container.textContent?.includes('New Session'))
+  assert.equal(view.container.textContent?.includes('New Session'), false)
   assert.equal(view.container.textContent?.includes('No session'), false)
   await view.unmount()
 })
@@ -137,7 +137,9 @@ test('Bots appear under their Session in its order, the rest under No session', 
 
   assert.equal(drops.length, 3)
   assert.deepEqual(rows(drops[0]), ['agent-session:c', 'agent-session:a'])
-  assert.ok(drops[1].textContent?.includes('Drag Bots here'))
+  assert.equal(drops[1].children.length, 1)
+  assert.equal(drops[1].textContent, 'Vazia0')
+  assert.equal(named(drops[1], 'Vazia, 0 Bots')?.getAttribute('aria-expanded'), 'true')
   assert.deepEqual(rows(drops[2]), ['agent-session:b'])
   assert.ok(drops[2].textContent?.includes('No session'))
   await view.unmount()
@@ -180,9 +182,9 @@ test('the hint closes for good', async () => {
   sections = [{ id: 's1', name: 'Loja', collapsed: false, sessionIds: ['a'] }]
   const view = await render()
 
-  assert.ok(view.container.textContent?.includes('Drag a Bot onto a Session'))
-  await act(async () => named(view.container, 'Close')?.click())
-  assert.equal(dom.localStorage.getItem('mexerica.sessions.hint.t1'), 'dismissed')
+  assert.equal(view.container.textContent?.includes('Drag a Bot onto a Session'), false)
+  dom.localStorage.setItem('mexerica.sessions.hint.t1', 'dismissed')
+  await view.draw()
   assert.equal(view.container.textContent?.includes('Drag a Bot onto a Session'), false)
   await view.unmount()
 })

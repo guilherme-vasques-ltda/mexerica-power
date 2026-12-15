@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:db033a6769fd5dcffc7929f3bd80f304d2e58054dea671a647bec2da0dc84463",
+  "pageVersion": "sha256:036789b4fc24ca39d77f36348e1c1db0e042de47b739975d857dab8eedfa2b1f",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:4b6a03926236e12e3d3b667b3f38c831465542a050f3004bb9feca590ba3bdfc"
+          "version": "repo-file-v1:sha256:aee266824743c6519293ed13cd9b5bf4042aa6bb81ff3289836bd8987c5ade3d"
         }
       ]
     },
@@ -279,6 +279,88 @@
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift",
           "version": "repo-file-v1:sha256:5345744361371f01d90085a18a4cff493194ca9093df01295277b0ac67752517"
+        }
+      ]
+    },
+    {
+      "id": "claim_f773c281e329027cfc8cacef7beba73c",
+      "statement": "iOS confirms Vault restart and reconciles the exact enrolled key after an uncertain response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
+          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift",
+          "version": "repo-file-v1:sha256:4c487e39beef956fb54254aa3117cc95d693d8e526d097da20a1b7e0e197c08e"
+        }
+      ]
+    },
+    {
+      "id": "claim_b0267cead552af91755509a68219baa8",
+      "statement": "iOS distinguishes spoken and delegated messages, recognizes requests that did not run and separates the saved Full Access switch from the effective mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/tests/VoiceMarkRowsTests.swift",
+          "version": "repo-file-v1:sha256:87ceaecb7e8513f1b608a725b2006d1a86c4d764b53dc63c3667805d436134c1"
+        },
+        {
+          "resource": "repo://apps/ios/tests/VoiceMarkTests.swift",
+          "version": "repo-file-v1:sha256:2930739508c4f1e3f7bddf1b679241bab0479bad2ae01701f4bec7ed3abfe503"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceMark.swift",
+          "version": "repo-file-v1:sha256:ce9c18ecbd5d77b0fda038b3639c26bf5c859889f41ed2c8146376221ff6e7a9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ee350c92389d6bb2844286d744504a4",
+      "statement": "iOS negotiates continuous RFB updates and answers fences; otherwise it keeps requesting incremental updates.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift",
+          "version": "repo-file-v1:sha256:7ee14b07376c6869b127fb9783d51ac7286ef01846f599d2a91860aed3c1dc60"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/DesktopTests.swift",
+          "version": "repo-file-v1:sha256:cf750c7d1838de27126f66b53690115a506287e54150daf460daec768668e13c"
+        }
+      ]
+    },
+    {
+      "id": "claim_063dec72e2b6b1debda0e9bf21adda5a",
+      "statement": "iOS retains text fallback for the desktop viewer, explains existing roles and does not overwrite an unreadable saved accounts registry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift",
+          "version": "repo-file-v1:sha256:e92a398f49ad95c25d65caa1b05fca62b7b1a81423093702975b0a334b812f6b"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Models/TeamRoleCapabilities.swift",
+          "version": "repo-file-v1:sha256:26aec0efef9054f44037d6afea38a79faaba84115fbcb6a585c254a6c69a9dec"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/SavedAccounts.swift",
+          "version": "repo-file-v1:sha256:5037ebde39e8127c2155d69830b6e0c56637dfb95d18b1670a9fcaf2b93c272b"
+        },
+        {
+          "resource": "repo://apps/ios/tests/SavedAccountsTests.swift",
+          "version": "repo-file-v1:sha256:3743824ef81bfdec1d7657cb307322603d8d8e93a0606b76dfb710cce41ea797"
+        }
+      ]
+    },
+    {
+      "id": "claim_a25f0a930dee93519031945377f0600f",
+      "statement": "iOS opens on Bots before or after onboarding without automatically switching tabs when chats load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Views/Home/HomeView.swift",
+          "version": "repo-file-v1:sha256:281b2b0e27d657482f4b6190cc81fac9a6523323583507873ed3def6e2f7c205"
+        },
+        {
+          "resource": "repo://apps/ios/UITests/MobileOnboardingReleaseUITests.swift",
+          "version": "repo-file-v1:sha256:f9875594ef07334745507209e4183fe5d1a3333b81eb9a2166e58316afa37c15"
         }
       ]
     }

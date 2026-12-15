@@ -176,20 +176,23 @@ test('delegated work still running is listed so a new provider follows it instea
   registerBergaOpenWork((scope) => {
     seen.push(scope)
 
-    return Promise.resolve([
-      {
-        id: 'req-1',
-        originSessionId: 'berga-chat',
-        status: 'running',
-        title: 'Contract reply',
-        steps: [
-          { title: 'Find the contract', status: 'done', botId: 'inbox' },
-          { title: 'Pick two slots', status: 'running', botId: 'agenda' },
-        ],
-      },
-      { id: 'req-2', originSessionId: 'berga-chat', status: 'completed', title: 'Old' },
-      { id: 'req-3', originSessionId: 'another-chat', status: 'running', title: 'Not here' },
-    ])
+    return Promise.resolve({
+      more: false,
+      requests: [
+        {
+          id: 'req-1',
+          originSessionId: 'berga-chat',
+          status: 'running',
+          title: 'Contract reply',
+          steps: [
+            { title: 'Find the contract', status: 'done' },
+            { title: 'Pick two slots', status: 'running' },
+          ],
+        },
+        { id: 'req-2', originSessionId: 'berga-chat', status: 'completed', title: 'Old' },
+        { id: 'req-3', originSessionId: 'another-chat', status: 'running', title: 'Not here' },
+      ],
+    })
   })
   const block = await loadBergaContinuity({
     conversation: berga(),
@@ -197,7 +200,7 @@ test('delegated work still running is listed so a new provider follows it instea
     prior: [user('m1', 'Reply to Aurora')],
   })
 
-  expect(seen).toEqual([{ teamId: TEAM, userId: 'owner' }])
+  expect(seen).toEqual([{ teamId: TEAM, userId: 'owner', sessionId: 'berga-chat' }])
   expect(block).toContain(
     '- Contract reply [running]: Find the contract [done]; Pick two slots [running] (request req-1)',
   )
@@ -250,6 +253,46 @@ test('the block stays bounded however long the coordination ran', () => {
   expect(block.length).toBeLessThanOrEqual(8_000)
   expect(block).toContain('(188 older entries left out)')
   expect(block).toContain('file-199.png')
+})
+
+test.each([5, 10])('keeps all %i work references and safety facts in a long chat', (count) => {
+  const prior = coordination('tool-berga_delegate').slice(0, -1)
+
+  prior.push(
+    user('correction', 'Lisbon instead', { source: 'nuphos', requestId: 'card-tz' }),
+    ...Array.from({ length: 200 }, (_, index) => user(`extra-${String(index)}`, 'z'.repeat(400))),
+  )
+  const openWork = Array.from({ length: count }, (_, index) => ({
+    id: `open-${String(index)}`,
+    status: 'running',
+    paused: index > 4,
+    title: 'x'.repeat(120),
+    steps: Array.from({ length: 6 }, () => ({ title: 'y'.repeat(120), status: 'pending' })),
+  }))
+  const text = bergaContinuity({
+    conversation: berga({
+      inputRequests: [
+        {
+          id: 'question-1',
+          category: 'approval',
+          question: 'Share the draft?',
+          askedAt: new Date(0),
+          status: 'open',
+        },
+      ],
+    }),
+    prior,
+    teamId: TEAM,
+    openWork,
+  })!
+
+  expect(text.length).toBeLessThanOrEqual(8_000)
+  for (const request of openWork) expect(text).toContain(`(request ${request.id})`)
+  if (count > 5) expect(text).toMatch(/paused.*\(request open-5\)/u)
+  expect(text).toContain('Share the draft?')
+  expect(text).toContain('Lisbon instead (card card-tz)')
+  expect(text).toContain('never repeat them')
+  expect(text).toContain('no result was recorded')
 })
 
 test('Antigravity is declared unsupported for import, not imported partly', async () => {

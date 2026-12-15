@@ -11,8 +11,14 @@ sources:
     resource: repo://apps/backend/src/middleware/auth/core.ts
   - id: openwiki-source-4f39dc6e7e57fbeb2f8b67c5
     resource: repo://apps/desktop/electron/atlas/grafana.ts
+  - id: openwiki-source-b8da1b428051ad6dcd93d241
+    resource: repo://apps/desktop/electron/k8s/follow-log.test.ts
   - id: openwiki-source-b7bc3502bd0660d393a70b8d
     resource: repo://apps/desktop/electron/k8s/kubeconfig.ts
+  - id: openwiki-source-217fc6af2be0ff4206612c74
+    resource: repo://apps/desktop/electron/k8s/log-stream-resume.test.ts
+  - id: openwiki-source-af073efd9e5cf45b13e42d0d
+    resource: repo://apps/desktop/electron/k8s/log-stream.ts
   - id: openwiki-source-1e150a426ec231ed7c8f663e
     resource: repo://apps/desktop/electron/main/browser-sessions.ts
   - id: openwiki-source-45d0dd09ee87c120a9eb19d5
@@ -55,8 +61,10 @@ Two main-process families back them:
   daemon sets, jobs and cron jobs, services and endpoint slices, config maps and
   secrets, nodes, RBAC and custom resources, with usage metrics
   (`list-*.ts`, `rows-*.ts`, `k8s-metrics*.ts`), YAML editing and mutations.
-- **Logs** stream per container (`log-stream.ts`); **port-forwards** are tracked
-  and all stopped on quit (`port-forward*.ts`).
+- **Logs** stream per container (`log-stream.ts`). A quiet container can stay
+  connected. After a dropped stream, Desktop follows again from the last line
+  and skips replayed lines. Closing the view aborts the stream without retrying.
+- **Port-forwards** are tracked and all stopped on quit (`port-forward*.ts`).
 - **Shells**: `electron/pod-exec/` opens exec sessions into pods and node shells
   through privileged node-shell pods, which are deleted when the session closes
   (quit waits briefly for that deletion).

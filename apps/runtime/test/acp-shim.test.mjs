@@ -102,6 +102,94 @@ const session = (systemPrompt) => ({
   },
 })
 
+const CACHED_OPEN_CODE = FAKE_AGENT.replace(
+  "  const result = m.method === 'session/new'",
+  "  if (m.method === 'initialize') return process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { protocolVersion: 1, agentInfo: { name: 'OpenCode', version: '1.0.0' } } }) + '\\n')\n  const result = m.method === 'session/new'",
+)
+
+test('OpenCode starts only the configured session process when initialize is already known', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'mexerica-shim-cache-'))
+  const shim = (build, run, platform = process.platform) =>
+    withShim('opencode', run, CACHED_OPEN_CODE, undefined, {
+      runtimeEnv: { HOME: home },
+      agentBuild: () => build,
+      platform,
+    })
+  try {
+    const params = { protocolVersion: 1 }
+    let initialized
+    await shim('fixture-a', async ({ call, children }) => {
+      initialized = (await call('initialize', params)).result
+      assert.equal(children.length, 1)
+    })
+    await shim('fixture-a', async ({ call, children }) => {
+      assert.deepEqual((await call('initialize', params)).result, initialized)
+      assert.equal(children.length, 0)
+      const { result } = await call('session/new', session(''))
+      assert.equal(children.length, 1)
+      assert.match(result.seen.env.HOME, /session-homes/u)
+      assert.equal(result.seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
+      assert.equal(result.seen.env.NUPHOS_TOKEN, 'token')
+      assert.equal(result.seen.env.EXTRA, undefined)
+    })
+    await shim(
+      'fixture-a',
+      async ({ call, children }) => {
+        await call('initialize', params)
+        assert.equal(children.length, 1)
+      },
+      'win32',
+    )
+    await shim('fixture-a', async ({ call, children }) => {
+      await call('initialize', { ...params, clientCapabilities: { fs: {} } })
+      assert.equal(children.length, 1)
+    })
+    await shim('fixture-b', async ({ call, children }) => {
+      await call('initialize', params)
+      assert.equal(children.length, 1)
+    })
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+test('instructions return after context compaction, not after a small or invalid usage change', async () => {
+  const reportingUsage = FAKE_AGENT.replace(
+    "  const result = m.method === 'session/new'",
+    `  if (m.method === 'session/prompt') {
+    const used = Number(m.params.prompt.at(-1).text)
+    const update = { sessionUpdate: 'usage_update', used }
+    process.stdout.write(JSON.stringify({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: m.params.sessionId, update } }) + '\\n')
+  }
+  const result = m.method === 'session/new'`,
+  )
+  await withShim(
+    'antigravity',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Use Mexerica.'))
+      const carriesInstructions = async (used) => {
+        const { result } = await call('session/prompt', {
+          sessionId: 's1',
+          prompt: [{ type: 'text', text: String(used) }],
+        })
+        return result.seen.params.prompt[0].text.includes('Use Mexerica.')
+      }
+      assert.equal(await carriesInstructions(1000), true)
+      assert.equal(await carriesInstructions(510), false)
+      assert.equal(await carriesInstructions(-1), false)
+      assert.equal(await carriesInstructions(100), false)
+      assert.equal(await carriesInstructions(120), true)
+      assert.equal(await carriesInstructions(140), false)
+      await call('session/load', { ...session(''), sessionId: 's1' })
+      assert.equal(await carriesInstructions(1000), false)
+      assert.equal(await carriesInstructions(10), false)
+      assert.equal(await carriesInstructions(20), false)
+    },
+    reportingUsage,
+  )
+})
+
 test('OpenCode gets a new model capability on session spawn and never gets the mint capability', async (t) => {
   const tokens = ['a'.repeat(43), 'b'.repeat(43)]
   const control = 'synthetic-bridge-control'

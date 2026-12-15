@@ -42,7 +42,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/home/BotSessionGroups.tsx",
-          "version": "repo-file-v1:sha256:a48c4259605cb8e82c0b668e6a3cc5e36577ad7d47f5e699bb04545d0f39a33a"
+          "version": "repo-file-v1:sha256:5623f8f3d92eaf7580b0e555c83b0b9ac7740f8e103ac202d6bb83ea05baecd5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-secret-card.ts",

@@ -161,6 +161,10 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('Audit retention to decide'),
   ],
   designs: [by('team-content'), none('Team content')],
+  desktop_crash_report_metadata: [
+    expires('Seven-day TTL; no team identifier'),
+    expires('Seven-day TTL; no account identifier'),
+  ],
   device_logins: [by('team-identity'), by('account-identity')],
   discord_agent_threads: [pending('disconnectDiscord(T)'), pending('The person’s mapping')],
   discord_channel_mappings: [pending('disconnectDiscord(T)'), none('Team channel')],

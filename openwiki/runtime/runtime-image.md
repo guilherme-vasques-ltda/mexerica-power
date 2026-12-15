@@ -15,22 +15,32 @@ sources:
     resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/tailnet-ssh/scripts/sock-path.sh
   - id: openwiki-source-e824a34d7041338b89c22485
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts
-  - id: openwiki-source-84516e859349142c7f3a6bad
-    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-a6a25c199813920a993d1233
+    resource: repo://apps/backend/src/mexerica/voice/relay/engine-list.ts
   - id: openwiki-source-7c6b8427f7535b1794b3c276
     resource: repo://apps/runtime/image/acp-shim.mjs
   - id: openwiki-source-ffb476bdd188f2d953211813
     resource: repo://apps/runtime/image/mcp-http-bridge.mjs
   - id: openwiki-source-f40ecd2ec35eccc3eaa7a000
     resource: repo://apps/runtime/image/mexerica/opencode-shell.mjs
+  - id: openwiki-source-4a5305cc3324337d0f540c4e
+    resource: repo://apps/runtime/image/mexerica/voice-turn-profile.mjs
   - id: openwiki-source-a10f3ec99afbde7dffcd0b70
     resource: repo://apps/runtime/image/opencode-session.mjs
   - id: openwiki-source-f83635332bef27f4c98e11f6
     resource: repo://apps/runtime/image/runtime-guard.sh
   - id: openwiki-source-5d7e554be7c108fda8ee2f53
     resource: repo://apps/runtime/image/session-home.mjs
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-07048477ad94cd9bc7dc4b32
+    resource: repo://apps/runtime/test/acp-shim.test.mjs
   - id: openwiki-source-ee2234ff2c2d9c6c7fece3b5
     resource: repo://apps/runtime/test/mexerica-opencode-shell.test.mjs
+  - id: openwiki-source-019974677a3f37dc051e2bde
+    resource: repo://apps/runtime/test/opencode-initialize-cache.test.mjs
+  - id: openwiki-source-c4a93a19a83a235572506ce7
+    resource: repo://apps/runtime/test/voice-turn-profile.test.mjs
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -144,6 +154,18 @@ window or authorize an unanswered command.
 The built-in private network SSH skill uses a short per-session socket path,
 so a long session home path does not prevent the local daemon from starting.
 
+### Voice turn profile
+
+The Claude Code adapter profile in `mexerica/voice-turn-profile.mjs` is
+designed for a fresh session, not a resume or fork. It keeps the Bot's
+tools and MCP servers but does not inherit project settings, hooks or
+standing approvals. The adapter supplies a fixed set of options. Each
+permission answer applies to one call only. Other sessions are unaffected.
+
+The profile and its tests do not enable live execution. The
+[backend's engine list](../backend/conversations-and-turns.md#live-calls)
+still decides whether a spoken request may start a Bot turn.
+
 ## Building
 
 Two builds in order: the **base** image builds OpenAB from `openab/`, and the
@@ -173,6 +195,12 @@ authoritative list is `RUNTIME_SOURCES` in
 `sync-skills.sh`, `hermes-login.mjs` and `tools/` are managed-only. Validate
 the Desktop bundle as well when modifying a listed file. See
 [Desktop local runtime](../desktop/local-runtime.md).
+
+The ACP shim repeats instructions for an agent without a system prompt slot
+on the next prompt after a sharp drop in that session's reported context.
+OpenCode can reuse a recognized initialization reply for the same executable
+and handshake, then start the session with its own configuration. Unrecognized
+metadata and separate provider or Vault settings stay on the normal startup path.
 
 ## Tests
 

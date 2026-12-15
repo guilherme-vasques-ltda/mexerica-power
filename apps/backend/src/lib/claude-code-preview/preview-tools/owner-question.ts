@@ -12,6 +12,7 @@ import {
   questionField,
 } from '@/lib/agent/tools-skilled/decision-fields'
 import { toolError } from '@/lib/mcp/protocol'
+import { decisionFilesEnabled } from '@/mexerica/decision-files'
 
 import { decisionToolModule } from './decisions'
 
@@ -44,12 +45,17 @@ export const ownerDecision = z
 export async function askOwner(
   ctx: PreviewToolContext,
   decision: z.infer<typeof ownerDecision>,
+  parts: readonly { groupId: string }[] = [],
 ): Promise<unknown> {
   const { request_user_decision: ask } = decisionToolModule().handlers(ctx)
   const result = ask
-    ? await ask({ label: decision.question, ...decision }).catch((err: unknown) =>
-        toolError(err instanceof Error ? err.message : String(err)),
-      )
+    ? await ask({
+        label: decision.question,
+        ...decision,
+        ...(parts.length && decisionFilesEnabled()
+          ? { files: parts.map(({ groupId }) => groupId) }
+          : {}),
+      }).catch((err: unknown) => toolError(err instanceof Error ? err.message : String(err)))
     : toolError('No decision card here.')
 
   return result.isError

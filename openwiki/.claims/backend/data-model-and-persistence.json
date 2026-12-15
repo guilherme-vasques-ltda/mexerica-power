@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5ed1d12b554a1cf3407fe7840b7385c01c18dd97c6758da502fe561342090867",
+  "pageVersion": "sha256:ea858fb9ecc269a472ab4c7ed09675686a994ca717245fe5f049f58d5680ace6",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -112,7 +112,7 @@
         },
         {
           "resource": "repo://apps/runtime/image/acp-shim.mjs",
-          "version": "repo-file-v1:sha256:467bdf523f12981189c79bad265d4fcfa3f4b153bcf32d416528f8f349680cec"
+          "version": "repo-file-v1:sha256:a5691265d9d14e4a605ec5f3f062b9bc0b868b03eb1a107839240778b8d4971f"
         },
         {
           "resource": "repo://apps/runtime/image/mexerica/vault-mask.mjs",
@@ -194,15 +194,23 @@
     },
     {
       "id": "claim_927ec1bc2c67ce52363fa21115b9a9ec",
-      "statement": "Desktop crash reports retain only metadata, not the raw dump.",
+      "statement": "For new Desktop crash reports, the backend keeps a single allowlisted metadata record in MongoDB, with a seven-day TTL and no retained minidump or duplicate native crash event. Legacy storage is not migrated or deleted.",
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/crash-reports.ts",
-          "version": "repo-file-v1:sha256:28e65932da387761a35d0be5c484782ce2add500595d08de66c21c4ce72b3f32"
+          "version": "repo-file-v1:sha256:72bd5f341994d4f01f72d0a4c4950fdf3893519a8980c646c64cb980f3ea1f12"
         },
         {
           "resource": "repo://apps/backend/src/routes/desktop-crash-reports.test.ts",
-          "version": "repo-file-v1:sha256:3a530cca04c4979e35dab6d40d3c38ffb97777b16c8e57b60da9a4996f08ad91"
+          "version": "repo-file-v1:sha256:ac7b98a20a89729e088dae5d0cacb1270d0b3a526a97f994b8379a6f15af8cb9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/crash-reports.mongo.test.ts",
+          "version": "repo-file-v1:sha256:f26ac6a469bf7b46ba54098dbe566feb0f8a676fb19ca017c8c1bcad913cbbee"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/team-data/origin/catalog-first.ts",
+          "version": "repo-file-v1:sha256:de27871241edf6d8d2b6617ed15b59ebf881756162900f4bf3f599c45a20a746"
         }
       ]
     },
@@ -212,7 +220,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/views/settings/VaultSection.tsx",
-          "version": "repo-file-v1:sha256:2f23453e04bbb0606013d867f9e4acc454520849ae241b03a0309a08bb5ecb8d"
+          "version": "repo-file-v1:sha256:175786d16a1ad9f3f6a829a9daaed6756e15afec61acc82e3d6a85fce12228df"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx",
@@ -244,7 +252,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt",
-          "version": "repo-file-v1:sha256:8696e4086c64ee1b684d6869f666ad08d9c0e5239b220488628df63fd8fa1213"
+          "version": "repo-file-v1:sha256:99c234d438eb630bd26e1b07f6bed7c110360f9d9e99de4ffbdc72dbd76dcb66"
         },
         {
           "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/vaultentries/VaultEntriesSection.kt",
@@ -258,7 +266,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Views/Vault/VaultView.swift",
-          "version": "repo-file-v1:sha256:b77c73a7bb078c486ac8a35938a6df8ebdf47ad0f52cc91a81991f9b477b1f9d"
+          "version": "repo-file-v1:sha256:a487e5cf3232be35cd09680f6834a2b2a53652ae693eadc65e72b83099f37faa"
         },
         {
           "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntryClient.swift",
@@ -450,7 +458,7 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e431a2957e183507c5200cf238974d0d4bf652075e048b1959f4db43ef93fbef"
+          "version": "repo-file-v1:sha256:b3fe6450de85b297277724158fd444a5721413523cc60800b9c2de61b3a1c888"
         }
       ]
     },
@@ -468,7 +476,33 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
-          "version": "repo-file-v1:sha256:e431a2957e183507c5200cf238974d0d4bf652075e048b1959f4db43ef93fbef"
+          "version": "repo-file-v1:sha256:b3fe6450de85b297277724158fd444a5721413523cc60800b9c2de61b3a1c888"
+        }
+      ]
+    },
+    {
+      "id": "claim_b51f9297d1a948320a1f03f22aaf8451",
+      "statement": "Clients share a Vault restart contract and reconcile an uncertain response against the exact replacement key.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/client-contract.json",
+          "version": "repo-file-v1:sha256:30b3a5e24ac3b5fe05c9e694a32b8c09aaae28bc1a95b9c8614b519d1e8e586e"
+        },
+        {
+          "resource": "repo://apps/cli/src/mexerica/vault_restart.rs",
+          "version": "repo-file-v1:sha256:ae851781ec9a2cc25cd77a21489a1e5135b7dab1e79eb25d59cb63a79c1b4dec"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/mexerica/vault-restart.test.ts",
+          "version": "repo-file-v1:sha256:6f4e72da78a8e4d4e48a2c0f362ef23a9a569aac432876b099ec7aab29ed4fc3"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
+          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
+          "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
         }
       ]
     }
