@@ -5,7 +5,7 @@ description: The Mexerica conversation model (owner, participants, access, archi
 tags: [backend, conversations, turns, queue, streaming]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-15T15:33:40.926Z
 sources:
   - id: openwiki-source-c38df3a6392516d0de5314fd
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/mexerica/voice/VoiceSettings.kt
@@ -35,6 +35,8 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts
+  - id: openwiki-source-4c8b142406b3848733bb3b59
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts
   - id: openwiki-source-ae7832303c0729b15549c1c2
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
@@ -117,6 +119,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts
   - id: openwiki-source-a03f5011296e00e09f3609c3
     resource: repo://apps/backend/src/mexerica/voice/relay/voice-turn.ts
+  - id: openwiki-source-19ae435610dcc99b751727aa
+    resource: repo://apps/backend/src/routes/agent/chat-preview-prepare.test.ts
+  - id: openwiki-source-16aa13b1c3a25ad1a8b212f0
+    resource: repo://apps/backend/src/routes/agent/chat-preview-prepare.ts
   - id: openwiki-source-639da5eadccc172dbaf1e7c4
     resource: repo://apps/backend/src/routes/agent/routes-auto-mode.test.ts
   - id: openwiki-source-d10fdd4aaf35cbabf90f65b0
@@ -133,15 +139,15 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
-  - id: openwiki-source-b8a54e626b933fdede103bb7
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-c89c8b6897eda28cca06a756
     resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
+  - id: openwiki-source-b8a54e626b933fdede103bb7
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-51c53a78fd11084f9e9532b5
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
     resource: repo://apps/ios/nuphos-ios/Services/AgentStore.swift
-generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "openwiki", at: "2026-12-15T15:33:40.926Z" }
 ---
 
 # Conversations, messages and turns
@@ -186,6 +192,8 @@ A channel has no computer, so posting follows its members and it may keep
 team-wide `reply`. A Bot is its owner's alone: nobody else is invited to it.
 
 ## From message to turn
+
+Ordinary runtime preparation reuses only the current turn’s task-name classification when a matching conversation was read. If there is no matching row, the prompt builder still makes its own title lookup and preserves the first-turn fallback. Berga coordination and Engine already skip the naming note. A concurrent manual rename remains protected by the tool’s write guard.
 
 Message authorship is distinct from a verified owner request. Only the
 conversation owner's own typed send from a signed-in app qualifies. A voice,

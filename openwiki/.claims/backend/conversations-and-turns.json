@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:89bf682b4ea224649e6929f1d3905483519d2260b285a6068bb871675df5d023",
+  "pageVersion": "sha256:29cb35ce260ac9a8373d3249597040b511cd5ab55a25570298d902b6ecf571fe",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -290,7 +290,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
-          "version": "repo-file-v1:sha256:e28e4348b8bb8a352841d6cf1e02c4b3b07a9d106fc11b75b22a588aac293056"
+          "version": "repo-file-v1:sha256:9ca0b20e6fc348d8449fd677da1065c7732bef903a11bba1ff038ca503085e6a"
         }
       ]
     },
@@ -481,10 +481,32 @@
           "version": "repo-file-v1:sha256:cd56564d74c912b9ab6b0940bcdac15e1fca14494b1917632c0de71d34fcc62e"
         }
       ]
+    },
+    {
+      "id": "claim_1d1b53369e7543f2a441924988382f3c",
+      "statement": "Ordinary runtime preparation reuses only the current turn’s task-name classification when a matching conversation was read. If there is no matching row, the prompt builder still makes its own title lookup and preserves the first-turn fallback. Berga coordination and Engine already skip the naming note. A concurrent manual rename remains protected by the tool’s write guard.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.test.ts",
+          "version": "repo-file-v1:sha256:9ca0b20e6fc348d8449fd677da1065c7732bef903a11bba1ff038ca503085e6a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-prompt.ts",
+          "version": "repo-file-v1:sha256:c5adffe50b2732e1e941c8df443ec464494f858fc2aa29ff351e98b2639e201f"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-prepare.test.ts",
+          "version": "repo-file-v1:sha256:fdb4fa2730360cc6db034ce8a5092013627d6f4e87b69e6b09d7ac7fb665a635"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/chat-preview-prepare.ts",
+          "version": "repo-file-v1:sha256:d3f6f6be92b1a7dfd7d0f8b725493c7c966587a3214ff008f8cf8ec602cb50c3"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-15T00:20:20.706Z"
+    "at": "2026-12-15T15:33:40.926Z"
   }
 }
