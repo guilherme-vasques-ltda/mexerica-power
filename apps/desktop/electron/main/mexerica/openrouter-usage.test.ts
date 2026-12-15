@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { routeFetchThroughChromium } from '../chromium-fetch.ts'
+import { nodeFetch, routeFetchThroughChromium } from '../chromium-fetch.ts'
 
 import {
   OPENROUTER_KEY_URL,
@@ -235,7 +235,10 @@ test('the main-process reader can inspect and refuse a redirect after Chromium r
     globalThis.fetch = original
   })
 
-  assert.deepEqual(await readOpenRouterUsage(KEY), { ok: false, reason: 'unavailable' })
+  assert.deepEqual(await readOpenRouterUsage(KEY, { fetchImpl: nodeFetch, now: () => now }), {
+    ok: false,
+    reason: 'unavailable',
+  })
   assert.equal(asked.length, 1)
   assert.equal(asked[0].url, OPENROUTER_KEY_URL)
   assert.equal(asked[0].init?.redirect, 'manual')

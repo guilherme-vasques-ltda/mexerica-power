@@ -17,6 +17,7 @@ import { privateRoomStreams, withDeviceHosts } from '../../mexerica/private-room
 import { projectPromptMemory } from '../../project-memory/service.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
+import { nodeFetch } from '../chromium-fetch.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
@@ -336,7 +337,8 @@ const openRouter = createOpenRouterSampler({
       ...engine,
     ]
   },
-  read: readOpenRouterUsage,
+  // Keep a 3xx response available for explicit rejection after Chromium replaces global fetch.
+  read: (key) => readOpenRouterUsage(key, { fetchImpl: nodeFetch, now: Date.now }),
   notify: () => tunnel?.sendStatus(),
 })
 
