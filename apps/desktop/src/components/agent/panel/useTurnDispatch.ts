@@ -169,14 +169,14 @@ export function useTurnDispatch(acc: Acc) {
       questionId?: string,
       mentions?: AgentMessageMention[],
       outbox?: OutboxDelivery,
-      computerWait?: boolean,
+      completeWait?: (accepted: boolean) => void,
     ) =>
       runDispatchTurn(
         {
           currentUser,
           decisionReplyTo: questionId,
           outbox,
-          computerWait,
+          completeWait,
           teamId,
           tabsRef,
           uploadingTabsRef,
@@ -229,6 +229,7 @@ export function useTurnDispatch(acc: Acc) {
       mentions?: AgentMessageMention[],
       mode?: ComposerSendMode,
       handoff?: CloudSetupHandoffPart,
+      completeWait?: (accepted: boolean) => void,
     ): boolean => {
       const trimmed = text.trim()
 
@@ -239,6 +240,7 @@ export function useTurnDispatch(acc: Acc) {
         return false
       }
       if (activeId === HOME_TAB_ID) {
+        if (mode === 'computerWait') return false
         const title = trimmed || filePaths.map(fileNameFromPath).join(', ')
         // First message: attachments use the deferred upload. The backend
         // session doesn't exist until startChatWith runs agentStart, so that
@@ -259,6 +261,16 @@ export function useTurnDispatch(acc: Acc) {
       const tab = tabsRef.current.find((t) => t.id === activeId)
 
       if (!tab || tab.readOnly) return false
+      if (
+        mode === 'computerWait' &&
+        (!completeWait ||
+          !tab.runtimeId ||
+          tab.unsaved ||
+          filePaths.length ||
+          turnKind ||
+          questionId)
+      )
+        return false
       // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
       const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
 
@@ -278,7 +290,11 @@ export function useTurnDispatch(acc: Acc) {
 
         return true
       }
-      if (!runtimeAllows(tab.runtimeState, 'reply') && !runtimeMayAcceptLater(tab.runtimeState)) {
+      if (
+        mode !== 'computerWait' &&
+        !runtimeAllows(tab.runtimeState, 'reply') &&
+        !runtimeMayAcceptLater(tab.runtimeState)
+      ) {
         toast.error(runtimeStateLabel(tab.runtimeState))
 
         return false
@@ -298,7 +314,7 @@ export function useTurnDispatch(acc: Acc) {
         route.decisionReplyTo,
         mentions,
         undefined,
-        mode === 'computerWait',
+        completeWait,
       )
 
       return true

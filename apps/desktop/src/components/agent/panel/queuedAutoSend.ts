@@ -19,6 +19,8 @@ export type SendDraft = {
   text: string
   filePaths: string[]
   turnKind?: Message['turnKind']
+  pendingComputerWait?: boolean
+  completeWait?: (accepted: boolean) => void
 }
 
 const dispatchedDrafts = new Map<string, SendDraft>()
@@ -88,14 +90,26 @@ export function syncQueued(
     .filter((item) => item.mine && !takenBack.has(item.id))
     .map((item) => {
       // The server holds it, so it was sent after all (a request that threw can still arrive).
-      const { failed: _failed, ...waits } =
-        local.get(item.id) ??
-        fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
+      const {
+        failed: _failed,
+        pendingComputerWait: _pending,
+        ...waits
+      } = local.get(item.id) ??
+      fromServerPreview<QueuedMessage>({ id: item.id, text: item.text, filePaths: [] })
       // Held for an offline computer (MEP-796): its deadline on this computer's clock.
       const wait = item.computerWait
-      const expiresAt = wait && new Date(localDeadline(wait.expiresAt, serverNow)).toISOString()
+      const deadline = wait && localDeadline(wait.expiresAt, serverNow)
 
-      return wait && expiresAt ? { ...waits, computerWait: { ...wait, expiresAt } } : waits
+      return wait && Number.isFinite(deadline)
+        ? {
+            ...waits,
+            computerWait: {
+              ...wait,
+              expiresAt: new Date(deadline!).toISOString(),
+              serverExpiresAt: wait.expiresAt,
+            },
+          }
+        : waits
     })
   const known = new Set(waiting.map((item) => item.id))
   const inTranscript = new Set(tab.messages.map((message) => message.id))

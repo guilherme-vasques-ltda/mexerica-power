@@ -101,7 +101,9 @@ export function QueuedStrip({
                 <div className="flex flex-wrap gap-x-2 text-[11px] text-tertiary">
                   {item.failed && (
                     <span role="status" className="text-error">
-                      {t('Your message was not sent: {reason}', { reason: item.failed })}
+                      {item.pendingComputerWait
+                        ? t('Delivery could not be confirmed.')
+                        : t('Your message was not sent: {reason}', { reason: item.failed })}
                     </span>
                   )}
                   {/* Held on the server for its offline computer (MEP-796). */}
@@ -144,6 +146,7 @@ export function QueuedStrip({
                 )}
               {/* A held send runs on its own turn: no retry or steer, only cancel (MEP-796). */}
               {!item.computerWait &&
+                !item.pendingComputerWait &&
                 (item.failed ? (
                   <button
                     type="button"
@@ -173,11 +176,20 @@ export function QueuedStrip({
               <button
                 type="button"
                 onClick={() => onRemove(item.id)}
+                disabled={
+                  item.pendingComputerWait ||
+                  item.cancellingComputerWait ||
+                  item.computerWait?.sending
+                }
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors hover:bg-state-hover hover:text-main"
                 title={item.computerWait ? t('Cancel wait') : t('Take back')}
                 aria-label={item.computerWait ? t('Cancel wait') : t('Take back')}
               >
-                <X className="h-3 w-3" strokeWidth={2.2} />
+                {item.cancellingComputerWait ? (
+                  <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />
+                ) : (
+                  <X className="h-3 w-3" strokeWidth={2.2} />
+                )}
               </button>
             </div>
           )

@@ -33,7 +33,7 @@ export type OutboxDelivery = { id: string; scope: string; sessionId: string }
 export type DispatchTurnCtx = {
   decisionReplyTo?: string
   outbox?: OutboxDelivery
-  computerWait?: boolean
+  completeWait?: (accepted: boolean) => void
 } & Pick<
   PanelCtx,
   | 'currentUser'
@@ -128,7 +128,15 @@ export async function runDispatchTurn(
   const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  if (!ctx.outbox) rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
+  const sendDraft = {
+    id: messageId,
+    text,
+    filePaths,
+    turnKind,
+    ...(ctx.completeWait ? { pendingComputerWait: true, completeWait: ctx.completeWait } : {}),
+  }
+
+  if (!ctx.outbox) rememberDispatchedDraft(streamId, sendDraft)
   // Patch the optimistic message by id against the latest tab state (it was
   // already rendered for uploads); append for the no-attachment case.
   const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
@@ -161,7 +169,7 @@ export async function runDispatchTurn(
           ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
           : {}),
         ...(ctx.outbox ? { noFreshReplay: true } : {}),
-        ...(ctx.computerWait ? { computerWait: { intentId: `wait-${messageId}` } } : {}),
+        ...(ctx.completeWait ? { computerWait: { intentId: `wait-${messageId}` } } : {}),
       }),
     )
 
@@ -172,21 +180,25 @@ export async function runDispatchTurn(
   // The tab shows a running turn: send at once without taking its stream. The
   // server queues the message behind that turn, or starts it if it just ended.
   // A fork's first turn may still be importing: start after that turn, never import.
-  if (current.streaming && current.streamId) {
+  if (ctx.completeWait || (current.streaming && current.streamId)) {
     rememberSideSend(streamId, tabId)
     setTabs((prev) =>
       prev.map((t) =>
         t.id === tabId
-          ? showQueued(
-              { ...t, messages: t.messages.filter((m) => m.id !== messageId) },
-              { id: messageId, text, filePaths, turnKind },
-            )
+          ? showQueued({ ...t, messages: t.messages.filter((m) => m.id !== messageId) }, sendDraft)
           : t,
       ),
     )
     void (forkImports.get(tabId) ?? Promise.resolve())
-      .then(() => startTurn([...current.messages.filter((m) => m.id !== messageId), userMsg]))
+      .then(() =>
+        startTurn(
+          ctx.completeWait
+            ? [userMsg]
+            : [...current.messages.filter((m) => m.id !== messageId), userMsg],
+        ),
+      )
       .catch((err: unknown) => {
+        ctx.completeWait?.(false)
         setTabs((prev) => prev.map((t) => (t.id === tabId ? failQueued(t, messageId, err) : t)))
       })
 

@@ -83,8 +83,12 @@ export async function postChatAttempt(
       base_index: baseIndex ?? 0,
     },
   )
+  const path = args.computerWait
+    ? `/agent/conversations/${encodeURIComponent(sessionId)}/computer-waits`
+    : '/agent/chat'
+
   try {
-    res = await fetch(`${account.api}/agent/chat`, {
+    res = await fetch(`${account.api}${path}`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
@@ -137,7 +141,7 @@ export async function postChatAttempt(
         },
         'warn',
       )
-      throw backendFailure(fetchErr, '/agent/chat', requestId)
+      throw backendFailure(fetchErr, path, requestId)
     }
     state.firstByteTimeouts += 1
     traceStream(

@@ -2,6 +2,7 @@
 import { COMPUTER_WAIT_STALE_DISPATCH_MS, RECOVERABLE, computerWaits } from './store'
 
 import type { ComputerWait } from './store'
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 /** Waiting sends whose deadline passed, oldest first. */
 export async function overdueComputerWaits(now: Date, limit: number): Promise<ComputerWait[]> {
@@ -27,7 +28,7 @@ export async function staleComputerWaitDispatches(now: Date, limit: number) {
 export async function waitingComputerWaits(now: Date, limit: number): Promise<ComputerWait[]> {
   return await computerWaits()
     .find({ status: 'waiting', expiresAt: { $gt: now } })
-    .sort({ expiresAt: 1 })
+    .sort({ lastQueueCheckAt: 1, expiresAt: 1 })
     .limit(limit)
     .toArray()
 }
@@ -55,8 +56,6 @@ export async function recoverableComputerWaits(
     .find({
       ...scope,
       status: { $in: [...RECOVERABLE] },
-      // A cancel puts the text back in the composer at once; only what lapsed is offered later.
-      terminalReason: { $ne: 'sender_cancelled' },
       item: { $exists: true },
       draftDismissedAt: { $exists: false },
       purgeAt: { $gt: now },
@@ -76,6 +75,7 @@ export async function recoverableComputerWait(
     _id: waitId,
     status: { $in: [...RECOVERABLE] },
     item: { $exists: true },
+    purgeAt: { $gt: new Date() },
   })
 }
 
@@ -91,4 +91,43 @@ export async function dismissComputerWaitDraft(
   )
 
   return result.matchedCount > 0
+}
+
+/** A durable reservation remains a barrier while its Redis reference is being repaired. */
+export async function waitingComputerWaitHead(ownerUserId: string, sessionId: string) {
+  return await computerWaits().findOne(
+    { ownerUserId, sessionId, status: 'waiting', expiresAt: { $gt: new Date() } },
+    { sort: { acceptedAt: 1, _id: 1 }, projection: { _id: 1, 'item.receivedAt': 1 } },
+  )
+}
+
+export async function beforeMissingComputerWait(
+  ownerUserId: string,
+  sessionId: string,
+  queue: PendingUserMessage[],
+): Promise<PendingUserMessage[]> {
+  const reservation = await waitingComputerWaitHead(ownerUserId, sessionId)
+  const receivedAt = reservation?.item?.receivedAt
+
+  if (!receivedAt || queue.some((entry) => entry.computerWait?.waitId === reservation._id))
+    return queue
+  const firstLater = queue.findIndex((entry) => entry.receivedAt >= receivedAt)
+
+  return firstLater < 0 ? queue : queue.slice(0, firstLater)
+}
+
+/** Retire expired payloads while retaining their terminal intent IDs and digests. */
+export async function purgeComputerWaitPayloads(now: Date, limit: number): Promise<void> {
+  const due = { purgeAt: { $lte: now }, item: { $exists: true } }
+  const waits = await computerWaits()
+    .find(due, { projection: { _id: 1 } })
+    .sort({ purgeAt: 1 })
+    .limit(limit)
+    .toArray()
+
+  if (waits.length > 0)
+    await computerWaits().updateMany(
+      { ...due, _id: { $in: waits.map((wait) => wait._id) } },
+      { $unset: { item: '' } },
+    )
 }

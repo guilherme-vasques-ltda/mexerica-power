@@ -185,7 +185,12 @@ export function Composer({
       <div className="relative w-full">
         {queued}
         {!isEmpty && !filePaths.length && !readOnly && (
-          <OfflineComposeActions outbox={outbox} control={runtimeControl} actions={actions} />
+          <OfflineComposeActions
+            outbox={outbox}
+            control={runtimeControl}
+            actions={actions}
+            waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
+          />
         )}
         <ComposerOverlays
           {...{ aboveStatus, readOnly, runtimeControl, hero, switchAgent, modelControl }}

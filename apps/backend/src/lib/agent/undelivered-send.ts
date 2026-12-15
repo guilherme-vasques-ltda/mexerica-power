@@ -170,11 +170,7 @@ export async function keepUndelivered(
   }
   // A send held for its computer is said without its text, which its sender gets back as a draft.
   if (message.chat && message.computerWait)
-    await keepUndeliveredComputerWait(
-      data,
-      { ...message, computerWait: message.computerWait },
-      reason,
-    )
+    await keepUndeliveredComputerWait({ ...message, computerWait: message.computerWait }, reason)
   else if (message.chat) await keepUndeliveredSend(data, message, `This message ${reason}`)
   // An answer whose turn a restart cut off was read: it stays answered (#5109), see requeuedAfter.
   if (message.answers && reason !== LOST_TURN)

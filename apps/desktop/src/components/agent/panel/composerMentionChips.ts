@@ -23,6 +23,7 @@ export type ComposerSend = (
   options?: {
     /** `computerWait`: the person chose to wait up to 24 hours for the offline computer (MEP-796). */
     mode?: ComposerSendMode
+    completeWait?: (accepted: boolean) => void
     imageThumbs?: Readonly<Record<string, string>>
     handoff?: CloudSetupHandoffPart
   },

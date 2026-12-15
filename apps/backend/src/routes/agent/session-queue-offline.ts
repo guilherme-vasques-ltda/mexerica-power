@@ -1,4 +1,3 @@
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A send to an offline computer waits in the session queue while it reconnects, or resumes.
 import { stampConversationRuntimeInstance } from '@/lib/agent/db'
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
@@ -44,14 +43,7 @@ export async function queueForOfflineComputer(
       placement.runtimeId,
       placement.runtimeLabel,
     )
-  // Mexerica (MEP-796): the placement just stamped, which a send held for this computer waits on.
-  const placed = conversation.runtimeId ? conversation : { ...conversation, ...placement }
-  const queued = await admitQueueableChat({
-    ...args,
-    conversation: placed,
-    snapshot: undefined,
-    runtimeOffline: true,
-  })
+  const queued = await admitQueueableChat({ ...args, snapshot: undefined, runtimeOffline: true })
 
   if (queued?.mode === 'queued') return null
   throw error

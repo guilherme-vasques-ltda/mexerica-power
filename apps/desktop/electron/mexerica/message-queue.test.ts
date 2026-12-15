@@ -40,6 +40,8 @@ test('a server with the queue announces its parts', async () => {
 })
 
 test('a server that holds sends for an offline computer says so (MEP-796)', async () => {
-  capabilities = () => ({ computerWait: { version: 1, maxWaitSeconds: 86_400 } })
+  capabilities = () => ({
+    computerWait: { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true },
+  })
   assert.equal((await queue.readQueueCapabilities()).computerWait, true)
 })

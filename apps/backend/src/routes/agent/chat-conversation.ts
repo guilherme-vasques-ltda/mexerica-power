@@ -13,19 +13,24 @@ import type { AgentChatBody } from './types'
  * has no agent, so it is refused here, before any of the post is written.
  */
 export async function resolveChatConversation(
-  body: Pick<AgentChatBody, 'id' | 'resume' | 'agentRuntime' | 'runtimeId' | 'workspace'>,
+  body: Pick<
+    AgentChatBody,
+    'id' | 'resume' | 'agentRuntime' | 'runtimeId' | 'workspace' | 'computerWait'
+  >,
   userId: string,
   teamId: Parameters<typeof assertConversationSendable>[2],
 ) {
   const conversation = body.resume
     ? await resolveReadableConversationForResume(body.id, userId, teamId)
-    : await fallBackBeforeTurn(await assertConversationSendable(body.id, userId, teamId), userId)
+    : await assertConversationSendable(body.id, userId, teamId)
+  const target =
+    body.resume || body.computerWait ? conversation : await fallBackBeforeTurn(conversation, userId)
 
-  assertNotChannel(conversation)
-  if (!isEngineBot(conversation) || body.workspace) {
+  assertNotChannel(target)
+  if (!isEngineBot(target) || body.workspace) {
     assertGeneralRuntime(body.agentRuntime, body.runtimeId)
-    assertGeneralRuntime(conversation?.agentRuntime, conversation?.runtimeId)
+    assertGeneralRuntime(target?.agentRuntime, target?.runtimeId)
   }
 
-  return conversation
+  return target
 }

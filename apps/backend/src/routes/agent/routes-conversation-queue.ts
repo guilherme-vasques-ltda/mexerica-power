@@ -3,15 +3,18 @@
 // run, in order. Only a message's sender can take it back or move it.
 
 import { getReadableConversation } from '@/lib/agent/db'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { TRANSCRIPT_SOURCES, usageHeld } from '@/lib/agent/pending-message-types'
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { reorderPendingUserMessages } from '@/lib/agent/pending-reorder'
 import { activeRunForSession } from '@/lib/agent/run-admission'
+import { sessionReleased } from '@/lib/agent/session-released'
 import { AppError } from '@/lib/errors'
 import { z } from 'zod'
 import { recoverableComputerWaits } from '@/mexerica/computer-wait/queries'
 import { computerWaitPinned, crossesComputerWait } from '@/mexerica/computer-wait/rules'
+import { computerWaits } from '@/mexerica/computer-wait/store'
 import { cancelComputerWait } from '@/mexerica/computer-wait/transitions'
 
 import { parseWithSchema } from './api-route'
@@ -57,6 +60,7 @@ async function computerWaitRecovery(
     waitId: wait._id,
     messageId: wait.messageId,
     status: wait.status,
+    ...(wait.terminalReason === 'delivery_uncertain' ? { deliveryUncertain: true } : {}),
     text: wait.item?.renderedText ?? '',
     ...(wait.runtimeLabel ? { runtimeLabel: wait.runtimeLabel } : {}),
     expiresAt: wait.expiresAt.toISOString(),
@@ -69,30 +73,60 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
   const owner = conversation.userId
   const queue = await listPendingUserMessages(conversation.userId, conversation.sessionId)
   const held = usageHeld(queue[0])
-  const recovery = await computerWaitRecovery(conversation, userId)
+  const canReply = await canReplyIn(conversation, userId)
+  const ids = queue.flatMap((message) => message.computerWait?.waitId ?? [])
+  const activeWaits =
+    ids.length > 0
+      ? await computerWaits()
+          .find(
+            {
+              _id: { $in: ids },
+              teamId: conversation.teamId,
+              sessionId: conversation.sessionId,
+              status: { $in: ['waiting', 'dispatching'] },
+            },
+            { projection: { actorUserId: 1, status: 1, 'item.renderedText': 1 } },
+          )
+          .toArray()
+      : []
+  const active = new Map(activeWaits.map((wait) => [wait._id, wait]))
+  const recovery = canReply ? await computerWaitRecovery(conversation, userId) : []
+
+  if (recovery.length > 0 || active.size > 0) c.header('Cache-Control', 'no-store')
 
   return c.json({
     ...(held ? { held } : {}),
-    messages: queue.filter(inTranscript).map((message) => ({
-      id: message.id,
-      source: message.source,
-      senderUserId: message.actorUserId ?? owner,
-      mine: message.source === 'app' && (message.actorUserId ?? owner) === userId,
-      text: message.renderedText,
-      receivedAt: message.receivedAt,
-      ...(message.metadata ? { metadata: message.metadata } : {}),
-      ...(message.chat ? { streamId: message.chat.streamId } : {}),
-      ...(message.computerWait ? { computerWait: message.computerWait } : {}),
-    })),
+    messages: queue.filter(inTranscript).flatMap((message) => {
+      const senderUserId = message.actorUserId ?? owner
+      const wait = message.computerWait && active.get(message.computerWait.waitId)
+
+      if (message.computerWait && !wait) return []
+      const mine = wait
+        ? wait.actorUserId === userId
+        : message.source === 'app' && senderUserId === userId
+
+      return [
+        {
+          id: message.id,
+          source: message.source,
+          senderUserId,
+          mine,
+          text: wait && mine && canReply ? (wait.item?.renderedText ?? '') : message.renderedText,
+          receivedAt: message.receivedAt,
+          ...(message.metadata ? { metadata: message.metadata } : {}),
+          ...(message.chat ? { streamId: message.chat.streamId } : {}),
+          ...(wait && message.computerWait
+            ? { computerWait: { ...message.computerWait, sending: wait.status === 'dispatching' } }
+            : {}),
+        },
+      ]
+    }),
     ...(recovery.length > 0 ? { computerWaitRecovery: recovery } : {}),
-    // Held sends count down to their deadline: the app corrects its clock by this.
-    ...(recovery.length > 0 || queue.some((message) => message.computerWait)
-      ? { serverNow: new Date().toISOString() }
-      : {}),
+    ...(recovery.length > 0 || active.size > 0 ? { serverNow: new Date().toISOString() } : {}),
   })
 })
 
-const TAKEABLE = new Set(['app', 'mcp'])
+const TAKEABLE = new Set(['app', 'app.computer_wait', 'mcp'])
 
 /** A message sent through the app or an MCP client is its sender's to take back or move. */
 const sentBy = (message: PendingUserMessage, owner: string, userId: string) =>
@@ -129,7 +163,8 @@ export async function takeOwnQueued(
     messageId,
   )
 
-  if (!removed) throw new AppError(404, 'not_found', 'This message is no longer waiting')
+  if (!removed && !message.computerWait)
+    throw new AppError(404, 'not_found', 'This message is no longer waiting')
 
   return message
 }
@@ -137,6 +172,7 @@ export async function takeOwnQueued(
 async function cancelHeld(waitId: string, userId: string) {
   const outcome = await cancelComputerWait(waitId, userId)
 
+  if (outcome === 'gone') throw new AppError(404, 'not_found', 'This message is no longer waiting')
   if (outcome === 'started')
     throw new AppError(
       409,
@@ -153,7 +189,29 @@ async function cancelHeld(waitId: string, userId: string) {
 
 agent.delete('/conversations/:sessionId/queue/:messageId', async (c) => {
   const { userId, conversation } = await readableConversation(c)
-  const message = await takeOwnQueued(conversation, userId, c.req.param('messageId'))
+  const messageId = c.req.param('messageId')
+  const wait = conversation.teamId
+    ? await computerWaits().findOne(
+        {
+          teamId: conversation.teamId,
+          sessionId: conversation.sessionId,
+          actorUserId: userId,
+          messageId,
+        },
+        { projection: { _id: 1 } },
+      )
+    : null
+
+  if (wait) {
+    if (!(await canReplyIn(conversation, userId)))
+      throw new AppError(403, 'conversation_read_only', 'You can only view this conversation')
+    await cancelHeld(wait._id, userId)
+    await removePendingUserMessage(conversation.userId, conversation.sessionId, messageId)
+    sessionReleased(conversation.userId, conversation.sessionId)
+
+    return c.json({ ok: true, text: '' })
+  }
+  const message = await takeOwnQueued(conversation, userId, messageId)
 
   return c.json({
     ok: true,

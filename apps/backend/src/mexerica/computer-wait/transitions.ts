@@ -13,24 +13,13 @@ export async function beginComputerWaitDispatch(
   now = new Date(),
 ): Promise<ComputerWait | null> {
   return await computerWaits().findOneAndUpdate(
-    { _id: waitId, status: { $in: ['waiting', 'dispatching'] }, expiresAt: { $gt: now } },
+    { _id: waitId, status: 'waiting', expiresAt: { $gt: now } },
     {
       $set: { status: 'dispatching', dispatchStartedAt: now, updatedAt: now },
       $inc: { attempts: 1 },
     },
     { returnDocument: 'after' },
   )
-}
-
-/** The runtime never took it and it waits in the queue again; past its deadline it expires instead. */
-export async function reopenComputerWait(waitId: string, now = new Date()): Promise<void> {
-  const reopened = await computerWaits().updateOne(
-    { _id: waitId, status: 'dispatching', expiresAt: { $gt: now } },
-    { $set: { status: 'waiting', updatedAt: now }, $unset: { dispatchStartedAt: '' } },
-  )
-
-  if (reopened.matchedCount === 0)
-    await settleComputerWait(waitId, 'expired', 'computer_wait_deadline', now, ['dispatching'])
 }
 
 /** A held send put back in the queue retries no sooner than this, unless its computer reconnects. */
@@ -43,22 +32,23 @@ export function computerWaitRecheckAt(
   ).toISOString()
 }
 
-/** The send went back in the queue without reaching the agent: it waits again. */
-export async function computerWaitRequeued(item: PendingUserMessage | undefined): Promise<void> {
-  const waitId = item?.computerWait?.waitId
-
-  if (waitId) await reopenComputerWait(waitId)
-}
-
 /** The agent took the send: the message is in the conversation now, so its copy here goes. */
-export async function markComputerWaitDispatched(waitId: string, now = new Date()): Promise<void> {
-  await computerWaits().updateOne(
-    { _id: waitId, status: { $in: ['waiting', 'dispatching'] } },
+export async function markComputerWaitDispatched(
+  waitId: string,
+  now = new Date(),
+  persist?: () => Promise<void>,
+): Promise<void> {
+  const claimed = await computerWaits().updateOne(
+    { _id: waitId, status: 'dispatching' },
     {
       $set: { status: 'dispatched', ...settled(now) },
-      $unset: { item: '', dispatchStartedAt: '' },
+      $unset: { dispatchStartedAt: '' },
     },
   )
+
+  if (claimed.matchedCount === 0) return
+  await persist?.()
+  await computerWaits().updateOne({ _id: waitId, status: 'dispatched' }, { $unset: { item: '' } })
 }
 
 /** Moves a record that has not run to a final state; null when another outcome came first. */
@@ -67,7 +57,7 @@ export async function settleComputerWait(
   status: 'expired' | 'failed' | 'cancelled',
   reason: string,
   now = new Date(),
-  from: readonly ComputerWaitStatus[] = ['waiting', 'dispatching'],
+  from: readonly ComputerWaitStatus[] = ['waiting'],
 ): Promise<ComputerWait | null> {
   return await computerWaits().findOneAndUpdate(
     {

@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
@@ -10,12 +10,14 @@ import type { ComputerWaitRecovery } from './contract'
 const heading = (item: ComputerWaitRecovery) =>
   item.status === 'expired'
     ? t('The 24-hour wait has expired')
-    : t('Delivery could not be confirmed.')
+    : item.status === 'cancelled'
+      ? t('Cancelled')
+      : t('Delivery could not be confirmed.')
 
 /**
  * This person's held sends that did not run (MEP-796), each with a way back: its text into the
  * composer, added after whatever is already there, to be reviewed and sent by hand. Preparing the
- * draft never sends it; the record then lets it go, so the card does not come back.
+ * draft keeps the server copy available until the sender discards it.
  */
 export function ComputerWaitRecoveryCards({
   items,
@@ -29,6 +31,16 @@ export function ComputerWaitRecoveryCards({
   /** Puts text into this conversation's composer without sending it; absent while it cannot. */
   insert: ((text: string) => void) | undefined
 }) {
+  const mounted = useRef(false)
+
+  useLayoutEffect(() => {
+    mounted.current = true
+
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
   const [settled, setSettled] = useState<ReadonlySet<string>>(new Set())
   const [busy, setBusy] = useState<string | null>(null)
   const shown = items.filter((item) => !settled.has(item.waitId))
@@ -42,11 +54,10 @@ export function ComputerWaitRecoveryCards({
     try {
       const draft = await window.api.mexericaComputerWaitDraft(sessionId, item.waitId, teamId)
 
+      if (!mounted.current) return
       insert(draft.text)
       settle(item.waitId)
       toast.success(t('Draft prepared. Review it before sending.'))
-      // The text is in the composer now, kept with its draft; the server's copy can go.
-      await dismiss(item.waitId).catch(() => undefined)
     } catch (error) {
       toast.apiError(t('Could not prepare the draft'), error)
     } finally {
@@ -80,7 +91,8 @@ export function ComputerWaitRecoveryCards({
           <div className="min-w-0 flex-1">
             <div className="text-[12.5px] font-medium text-main">{heading(item)}</div>
             <div className="text-[12px] text-secondary">
-              {t('This message was not sent. You can prepare a draft and send it again yourself.')}
+              {!item.deliveryUncertain &&
+                t('This message was not sent. You can prepare a draft and send it again yourself.')}
             </div>
             {item.text && (
               <div className="mt-0.5 truncate text-[12px] text-tertiary" title={item.text}>

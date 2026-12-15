@@ -27,13 +27,15 @@ export function ComputerWaitStatus({ wait }: { wait: ComputerWaitRef }) {
     : t('Waiting for the computer to come back online')
 
   return (
-    <span role="status" title={new Date(deadline).toLocaleString()}>
-      {left > 0
-        ? t('{status} · {time} left · Sends automatically', {
-            status: label,
-            time: remainingLabel(left),
-          })
-        : t('The 24-hour wait has ended. Checking…')}
+    <span role="status" title={new Date(wait.serverExpiresAt ?? wait.expiresAt).toLocaleString()}>
+      {wait.sending
+        ? t('Sending…')
+        : left > 0
+          ? t('{status} · {time} left · Sends automatically', {
+              status: label,
+              time: remainingLabel(left),
+            })
+          : t('The 24-hour wait has ended. Checking…')}
     </span>
   )
 }

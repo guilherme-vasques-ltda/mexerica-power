@@ -11,31 +11,23 @@ import {
 } from '@/lib/agent/pending-queue'
 import { activeRunForSession } from '@/lib/agent/run-admission'
 import { sessionReleased } from '@/lib/agent/session-released'
-import { keepUndelivered } from '@/lib/agent/undelivered-send'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
-import { COMPUTER_WAIT_EXPIRED_REASON, sayComputerWaitUndelivered } from './notice'
+import { publishComputerWaitExpiry } from './notice'
 import {
   computerWaitsOnDevice,
   overdueComputerWaits,
+  purgeComputerWaitPayloads,
   staleComputerWaitDispatches,
   waitingComputerWaits,
 } from './queries'
-import { stampComputerWait } from './store'
-import {
-  beginComputerWaitDispatch,
-  findComputerWait,
-  markComputerWaitDispatched,
-  reopenComputerWait,
-  settleComputerWait,
-} from './transitions'
+import { computerWaits, stampComputerWait } from './store'
+import { findComputerWait, settleComputerWait } from './transitions'
 
 import type { ComputerWait } from './store'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
-
-type QueueTarget = { userId: string; teamId?: string; sessionId: string }
 
 const BATCH = 100
 
@@ -44,54 +36,40 @@ const fields = (wait: Pick<ComputerWait, '_id' | 'sessionId'>) => ({
   session_id: wait.sessionId,
 })
 
-/**
- * True when a turn may start on `item` now. A held send passes only while it waits and its
- * deadline is ahead; otherwise it leaves the queue here, said once if it expired, and the
- * caller lets the session go so whatever waits behind it runs.
- */
-export async function passComputerWaitGate(
-  target: QueueTarget,
+/** Complete a queued attempt with no runtime acknowledgement. */
+async function concludeComputerWaitRun(
   item: PendingUserMessage,
-): Promise<boolean> {
+  userId: string,
+  sessionId: string,
+) {
   const waitId = item.computerWait?.waitId
 
-  if (!waitId || (await beginComputerWaitDispatch(waitId))) return true
-  const wait = await findComputerWait(waitId)
-  const taken = await takePendingUserMessages(target.userId, target.sessionId, [item])
-
-  logEvent('info', 'agent.computer_wait.gate_closed', {
-    wait_id: waitId,
-    session_id: target.sessionId,
-    status: wait?.status ?? 'missing',
-  })
-  // Cancelled, ran already or failed: nothing more to say. Lapsed or lost: say it once.
-  if (taken.length > 0 && (!wait || wait.status === 'waiting' || wait.status === 'dispatching'))
-    await keepUndelivered(
-      { userId: target.userId, teamId: target.teamId, targetSessionId: target.sessionId },
-      item,
-      COMPUTER_WAIT_EXPIRED_REASON,
-    )
-
-  return false
-}
-
-/**
- * The turn that started on a held send ended. One that put it back left it waiting; one that
- * ended cleanly delivered it; one that failed after starting may or may not have reached the
- * agent, so it is never sent again on its own: its sender gets the draft back.
- */
-export async function concludeComputerWaitRun(
-  item: PendingUserMessage | undefined,
-  ok: boolean,
-): Promise<void> {
-  const waitId = item?.computerWait?.waitId
-
   if (!waitId) return
-  if (ok) await markComputerWaitDispatched(waitId)
-  else if (
+  const wait = await findComputerWait(waitId)
+
+  if (wait?.status === 'dispatching') {
     await settleComputerWait(waitId, 'failed', 'delivery_uncertain', new Date(), ['dispatching'])
-  )
     logEvent('warn', 'agent.computer_wait.delivery_uncertain', { wait_id: waitId })
+
+    return
+  }
+  if (wait?.status === 'waiting' && !(await queuedCopy(wait))) {
+    const now = new Date()
+    const expired = wait.expiresAt <= now
+
+    await settleComputerWait(
+      waitId,
+      expired ? 'expired' : 'failed',
+      expired ? 'computer_wait_deadline' : 'dispatch_failed',
+      now,
+    )
+  }
+  if (wait)
+    logEvent('info', 'agent.computer_wait.attempt_ended', {
+      wait_id: waitId,
+      user_id: userId,
+      session_id: sessionId,
+    })
 }
 
 /** A send the queue launched is done with its turn: it leaves the queue, and a held one settles. */
@@ -99,10 +77,9 @@ export async function queuedTurnEnded(
   userId: string,
   sessionId: string,
   item: PendingUserMessage,
-  ok: boolean,
 ): Promise<void> {
   await takeLaunched(userId, sessionId, item).catch(() => {})
-  await concludeComputerWaitRun(item, ok).catch((error: unknown) => {
+  await concludeComputerWaitRun(item, userId, sessionId).catch((error: unknown) => {
     logError('agent.computer_wait.conclude_failed', error, { session_id: sessionId })
   })
 }
@@ -136,47 +113,34 @@ async function queuedCopy(wait: ComputerWait) {
   )
 }
 
-const targetOf = (wait: ComputerWait) => ({
-  userId: wait.ownerUserId,
-  teamId: wait.teamId,
-  targetSessionId: wait.sessionId,
-})
-
 /**
  * Past its deadline while still waiting: settled as expired first, so whatever else holds it
  * (a queue retry, a reconnect) finds it closed; then off the queue and said once, its draft kept.
  */
 async function expireOverdue(wait: ComputerWait, now: Date) {
-  if (!(await settleComputerWait(wait._id, 'expired', 'computer_wait_deadline', now))) return
+  const expired = await settleComputerWait(wait._id, 'expired', 'computer_wait_deadline', now)
+
+  if (!expired) return
   const queued = await queuedCopy(wait)
 
   if (queued) await takePendingUserMessages(wait.ownerUserId, wait.sessionId, [queued])
-  await sayComputerWaitUndelivered(
-    targetOf(wait),
-    { waitId: wait._id, messageId: wait.messageId },
-    true,
-  )
+  await publishComputerWaitExpiry(expired)
   sessionReleased(wait.ownerUserId, wait.sessionId)
 }
 
-/**
- * A start that neither handed the send over nor put it back in time, as after a restart mid-start.
- * Still queued, it never left: it waits again. Gone from the queue with no turn running, it may
- * have reached the agent: it is not sent again on its own.
- */
+/** Once submitted, a stale attempt with no authoritative receipt stays uncertain. */
 async function recoverStaleDispatch(wait: ComputerWait) {
   if (await activeRunForSession(wait.ownerUserId, wait.sessionId)) return
-  if (await queuedCopy(wait)) {
-    await reopenComputerWait(wait._id)
-    logEvent('info', 'agent.computer_wait.claim_recovered', fields(wait))
-    sessionReleased(wait.ownerUserId, wait.sessionId)
 
-    return
-  }
   if (
     await settleComputerWait(wait._id, 'failed', 'delivery_uncertain', new Date(), ['dispatching'])
-  )
+  ) {
     logEvent('warn', 'agent.computer_wait.delivery_uncertain', fields(wait))
+    const queued = await queuedCopy(wait)
+
+    if (queued) await takePendingUserMessages(wait.ownerUserId, wait.sessionId, [queued])
+    sessionReleased(wait.ownerUserId, wait.sessionId)
+  }
 }
 
 /**
@@ -221,7 +185,18 @@ async function each(waits: ComputerWait[], run: (wait: ComputerWait) => Promise<
 export async function sweepComputerWaits(now = new Date()): Promise<void> {
   await each(await overdueComputerWaits(now, BATCH), (wait) => expireOverdue(wait, now))
   await each(await staleComputerWaitDispatches(now, BATCH), recoverStaleDispatch)
-  await each(await waitingComputerWaits(now, BATCH), (wait) => restoreLost(wait, now))
+  await each(
+    await computerWaits()
+      .find({ status: 'expired', noticedAt: { $exists: false } })
+      .limit(BATCH)
+      .toArray(),
+    publishComputerWaitExpiry,
+  )
+  await purgeComputerWaitPayloads(now, BATCH)
+  await each(await waitingComputerWaits(now, BATCH), async (wait) => {
+    await computerWaits().updateOne({ _id: wait._id }, { $set: { lastQueueCheckAt: now } })
+    await restoreLost(wait, now)
+  })
 }
 
 const SWEEP_MS = 30_000

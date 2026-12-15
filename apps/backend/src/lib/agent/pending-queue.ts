@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// A session's one message queue, read in arrival order. Human sends and agent
-// messages wait in the same list; the turn that starts next takes its head.
+// A session’s message queue, read in arrival order.
 
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
@@ -225,7 +224,8 @@ export async function takeTurnQueue(
   channelTurn?: boolean,
 ): Promise<PendingUserMessage[]> {
   const queue = await listPendingUserMessages(userId, sessionId)
-  const own = queue.filter(
+  const heldAt = queue.findIndex((message) => message.computerWait)
+  const own = (heldAt < 0 ? queue : queue.slice(0, heldAt)).filter(
     (message) =>
       !AGENT_SOURCES.includes(message.source) &&
       (message.actorUserId ?? userId) === actorUserId &&

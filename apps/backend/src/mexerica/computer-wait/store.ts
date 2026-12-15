@@ -2,13 +2,15 @@
 // The session queue keeps its place; this record keeps the consent, the deadline, the
 // message in full and the outcome, so a restart, a cancel or a late reconnect never runs
 // it twice or after its time.
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 
-import { MongoServerError } from 'mongodb'
+import { BSON, MongoServerError } from 'mongodb'
 
+import { config } from '@/config'
 import { parseLocalRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
+import { canonicalize } from '@/lib/journal/canonical'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
@@ -39,6 +41,7 @@ export type ComputerWait = {
   /** Who sent it and chose to wait; only they cancel it or recover it. */
   actorUserId: string
   intentId: string
+  intentDigest?: string
   messageId: string
   runtimeId: string
   runtimeLabel?: string
@@ -51,12 +54,14 @@ export type ComputerWait = {
   updatedAt: Date
   attempts: number
   dispatchStartedAt?: Date
+  lastQueueCheckAt?: Date
   terminalAt?: Date
+  noticedAt?: Date
   terminalReason?: string
   /** The queued send in full; dropped once it ran or its draft was discarded. */
   item?: PendingUserMessage
   draftDismissedAt?: Date
-  /** Erased after this (TTL); only set once the record is settled. */
+  /** The draft payload can be erased after this. Keep the compact delivery record. */
   purgeAt?: Date
 }
 
@@ -80,10 +85,23 @@ export async function setupComputerWaitIndexes(): Promise<void> {
     { teamId: 1, sessionId: 1, actorUserId: 1, updatedAt: -1 },
     { name: 'computer_wait_sender' },
   )
-  // Never on expiresAt: a record must expire through its own transition, with its draft kept.
+  await computerWaits().createIndex(
+    { ownerUserId: 1, sessionId: 1, status: 1, expiresAt: 1 },
+    { name: 'computer_wait_session' },
+  )
+  await computerWaits().createIndex(
+    { status: 1, lastQueueCheckAt: 1, expiresAt: 1 },
+    { name: 'computer_wait_repair' },
+  )
+  // A TTL would erase the terminal intent and make a delayed retry eligible for a new wait.
+  await computerWaits()
+    .dropIndex('computer_wait_purge')
+    .catch((error: unknown) => {
+      if (!(error instanceof MongoServerError) || error.code !== 27) throw error
+    })
   await computerWaits().createIndex(
     { purgeAt: 1 },
-    { name: 'computer_wait_purge', expireAfterSeconds: 0 },
+    { name: 'computer_wait_payload_purge', partialFilterExpression: { item: { $exists: true } } },
   )
 }
 
@@ -111,6 +129,7 @@ export async function acceptComputerWait(
   now = new Date(),
 ): Promise<ComputerWait> {
   const device = parseLocalRuntimeId(args.runtimeId)
+  const intentDigest = computerWaitDigest(args.runtimeId, args.item)
   const wait: ComputerWait = {
     _id: randomUUID(),
     teamId: args.teamId,
@@ -118,6 +137,7 @@ export async function acceptComputerWait(
     ownerUserId: args.ownerUserId,
     actorUserId: args.actorUserId,
     intentId: args.intentId,
+    intentDigest,
     messageId: args.item.id,
     runtimeId: args.runtimeId,
     ...(args.runtimeLabel ? { runtimeLabel: args.runtimeLabel } : {}),
@@ -130,6 +150,8 @@ export async function acceptComputerWait(
     item: args.item,
   }
 
+  if (BSON.calculateObjectSize(wait) > 1024 * 1024)
+    throw new AppError(413, 'message_too_large', 'This message is too large to hold')
   try {
     await computerWaits().insertOne(wait)
 
@@ -146,15 +168,11 @@ export async function acceptComputerWait(
   if (
     existing?.actorUserId !== args.actorUserId ||
     existing.intentId !== args.intentId ||
-    existing.messageId !== args.item.id
+    existing.messageId !== args.item.id ||
+    (existing.intentDigest ??
+      (existing.item && computerWaitDigest(existing.runtimeId, existing.item))) !== intentDigest
   )
-    throw new AppError(
-      409,
-      'computer_wait_intent_conflict',
-      'This message was already sent another way. Reload the conversation.',
-    )
-  if (existing.status !== 'waiting')
-    throw new AppError(409, `computer_wait_${existing.status}`, 'This message no longer waits.')
+    throw computerWaitConflict()
 
   return existing
 }
@@ -165,11 +183,56 @@ export function stampComputerWait(
   wait: Pick<ComputerWait, '_id' | 'expiresAt' | 'runtimeLabel'>,
 ): PendingUserMessage {
   return {
-    ...item,
+    id: item.id,
+    source: 'app.computer_wait',
+    actorUserId: item.actorUserId,
+    renderedText: '',
+    receivedAt: item.receivedAt,
+    ...(item.chat
+      ? {
+          chat: {
+            streamId: item.chat.streamId,
+            message: { id: item.id, role: 'user', parts: [] },
+            locale: item.chat.locale,
+            localTools: false,
+          },
+        }
+      : {}),
     computerWait: {
       waitId: wait._id,
       expiresAt: wait.expiresAt.toISOString(),
       ...(wait.runtimeLabel ? { runtimeLabel: wait.runtimeLabel } : {}),
     },
   }
+}
+
+function computerWaitDigest(runtimeId: string, item: PendingUserMessage): string {
+  const key = config.auth.jwtSecret
+
+  if (!key)
+    throw new AppError(503, 'computer_wait_storage_unavailable', 'Computer waits are unavailable')
+
+  return createHmac('sha256', key)
+    .update('mep796/intent/v2\0')
+    .update(
+      canonicalize({
+        runtimeId,
+        parts: item.chat?.message.parts ?? [],
+        mentions: item.metadata?.mentions?.map((mention) => mention.id) ?? [],
+        locale: item.chat?.locale ?? null,
+      }),
+    )
+    .digest('hex')
+}
+
+export const computerWaitConflict = () =>
+  new AppError(
+    409,
+    'computer_wait_intent_conflict',
+    'This message was already sent another way. Reload the conversation.',
+  )
+
+export async function assertNotHeldMessage(teamId: string, sessionId: string, messageId: string) {
+  if (await computerWaits().findOne({ teamId, sessionId, messageId }, { projection: { _id: 1 } }))
+    throw computerWaitConflict()
 }

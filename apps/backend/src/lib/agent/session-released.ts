@@ -6,7 +6,7 @@ import { AppError } from '@/lib/errors'
 import { isShuttingDown } from '@/lib/lifecycle'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
-import { computerWaitRecheckAt, computerWaitRequeued } from '@/mexerica/computer-wait/transitions'
+import { computerWaitRecheckAt } from '@/mexerica/computer-wait/transitions'
 import { sweepStaleClaims } from '@/mexerica/steer-claim-store'
 
 import { getConversationBySessionId } from './db'
@@ -163,8 +163,6 @@ export async function requeueTurnQueue(
     ],
     waiting,
   )
-  // Back in the queue, never having reached the agent: a held send waits again (MEP-796).
-  await computerWaitRequeued(queued)
 }
 
 /**

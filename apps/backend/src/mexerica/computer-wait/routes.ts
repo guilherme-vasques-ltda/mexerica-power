@@ -6,17 +6,19 @@ import { getReadableConversation } from '@/lib/agent/db'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { admitComputerWaitRequest } from '@/routes/agent/chat-computer-wait'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { dismissComputerWaitDraft, recoverableComputerWait } from './queries'
-import { COMPUTER_WAIT_MAX_MS } from './store'
+import { COMPUTER_WAIT_MAX_MS, computerWaits } from './store'
 
+import type { AgentChatBody } from '@/routes/agent/types'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
 /** What /agent/mexerica-queue/capabilities says about held sends. */
 export const COMPUTER_WAIT_CAPABILITY = {
-  version: 1,
+  version: 2,
   maxWaitSeconds: COMPUTER_WAIT_MAX_MS / 1000,
   cancel: true,
   prepareDraft: true,
@@ -39,6 +41,39 @@ const notFound = () => new AppError(404, 'not_found', 'This message is no longer
 
 export function createComputerWaitRoutes() {
   const app = new Hono<{ Variables: AuthVariables }>()
+
+  app.post('/conversations/:sessionId/computer-waits', async (c) => {
+    const body = await c.req.json<AgentChatBody>().catch(() => null)
+
+    if (!body || body.id !== c.req.param('sessionId'))
+      throw new AppError(400, 'invalid_request', 'Conversation scope does not match')
+    const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c, body.teamId))
+
+    return await admitComputerWaitRequest(
+      c,
+      body,
+      teamId,
+      c.req.header('X-Atlas-Locale') ?? 'en-US',
+    )
+  })
+
+  app.get('/conversations/:sessionId/computer-waits/by-intent/:intentId', async (c) => {
+    const scope = await senderScope(c)
+    const intentId = c.req.param('intentId')
+    const wait = await computerWaits().findOne({ ...scope, intentId })
+
+    if (!wait) throw notFound()
+    c.header('Cache-Control', 'no-store')
+
+    return c.json({
+      waitId: wait._id,
+      intentId: wait.intentId,
+      messageId: wait.messageId,
+      status: wait.status,
+      expiresAt: wait.expiresAt.toISOString(),
+      serverNow: new Date().toISOString(),
+    })
+  })
 
   app.get('/conversations/:sessionId/computer-waits/:waitId/draft', async (c) => {
     const scope = await senderScope(c)

@@ -29,14 +29,17 @@ export function OfflineComposeActions({
   outbox,
   control,
   actions,
+  waitBlocked,
 }: {
   outbox: OfflineComposer | undefined
   control: RuntimeControl | undefined
+  waitBlocked: boolean
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit' | 'submitOffline'>
 }) {
   if (outbox?.isOffline)
     return outbox.queue ? <OfflineComposeAction submit={actions.submitOffline} /> : null
-  if (!outbox?.computerWait || selectedAgentReachability(control) !== 'offline') return null
+  if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')
+    return null
 
   return <ComputerWaitOffer submit={() => actions.submit('computerWait')} />
 }

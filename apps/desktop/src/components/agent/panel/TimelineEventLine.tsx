@@ -41,6 +41,8 @@ function EventLine({
   const title = new Date(event.at).toLocaleString()
   const { actor, target, from, to } = event
 
+  if (event.kind === 'computer_wait_expired')
+    return <Rule title={title}>{t('The 24-hour wait has expired')}</Rule>
   if (event.kind === 'settings_changed') return <SettingsRule event={event} time={title} />
   // An event from an older backend carries only its sentence.
   if (!actor) return <Rule title={title}>{event.text}</Rule>

@@ -213,6 +213,8 @@ export type QueuedMessage = {
   failed?: string
   /** Held on the server for its offline computer, until `expiresAt` on this computer's clock (MEP-796). */
   computerWait?: ComputerWaitRef
+  pendingComputerWait?: boolean
+  cancellingComputerWait?: boolean
 }
 
 export type { Tab as AgentSessionSnapshot }

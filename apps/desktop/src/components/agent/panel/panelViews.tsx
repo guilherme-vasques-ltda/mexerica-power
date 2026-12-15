@@ -104,7 +104,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     isOffline: offline.isOffline,
     queue: offline.canQueue ? (text: string) => offline.queue(text) : undefined,
     computerWait: Boolean(
-      queueCapabilities.computerWait && activeTab && serverHasConversation(activeTab),
+      queueCapabilities.computerWait &&
+      activeTab?.runtimeId?.startsWith('local_') &&
+      serverHasConversation(activeTab),
     ),
   }
   const activeMessages = activeTab?.messages
@@ -224,14 +226,16 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     />
   )
   const voiceHeld = shown && <VoiceSuspendedNotice suspension={voiceSuspension} />
-  const heldRecovery = shown?.computerWaitRecovery?.length ? (
-    <ComputerWaitRecoveryCards
-      items={shown.computerWaitRecovery}
-      sessionId={shown.sessionId}
-      teamId={teamId}
-      insert={prompt.actions?.insert}
-    />
-  ) : null
+  const heldRecovery =
+    !shown?.readOnly && shown?.computerWaitRecovery?.length ? (
+      <ComputerWaitRecoveryCards
+        key={JSON.stringify([currentUserId, teamId, shown.sessionId])}
+        items={shown.computerWaitRecovery}
+        sessionId={shown.sessionId}
+        teamId={teamId}
+        insert={prompt.actions?.insert}
+      />
+    ) : null
   const queued = offline.items.length ? (
     <>
       <OfflineQueuedStrip
@@ -326,8 +330,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                     <DelayedPanelReveal>
                       <Composer
                         outbox={localDelivery}
-                        onSend={(text, filePaths, mentions, { mode } = {}) =>
-                          sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                        onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                          sendInActive(
+                            text,
+                            filePaths,
+                            undefined,
+                            undefined,
+                            mentions,
+                            mode,
+                            undefined,
+                            completeWait,
+                          )
                         }
                         onStop={stopActive}
                         autoFocus={focusComposerOnOpen}
@@ -355,8 +368,17 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                   ) : (
                     <Composer
                       outbox={localDelivery}
-                      onSend={(text, filePaths, mentions, { mode } = {}) =>
-                        sendInActive(text, filePaths, undefined, undefined, mentions, mode)
+                      onSend={(text, filePaths, mentions, { mode, completeWait } = {}) =>
+                        sendInActive(
+                          text,
+                          filePaths,
+                          undefined,
+                          undefined,
+                          mentions,
+                          mode,
+                          undefined,
+                          completeWait,
+                        )
                       }
                       onStop={stopActive}
                       promptSuggestion={

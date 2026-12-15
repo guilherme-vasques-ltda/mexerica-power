@@ -571,3 +571,49 @@ test('offline text can be queued explicitly, but attachments keep the draft loca
     await close()
   }
 })
+
+test('a computer wait requires a click and clears only the accepted draft', async () => {
+  const offlineRuntime = { ...runtime, local: { ...runtime.local, online: false } }
+  const offline = { value: offlineRuntime, options: [offlineRuntime] }
+  let complete: ((accepted: boolean) => void) | undefined
+  const onSend = mock<import('./composerMentionChips').ComposerSend>(
+    (_text, _files, _mentions, options) => {
+      complete = options?.completeWait
+
+      return true
+    },
+  )
+  const { host, close } = await mount(
+    <Composer
+      {...chat}
+      runtimeControl={offline}
+      onSend={onSend}
+      outbox={{ isOffline: false, computerWait: true }}
+    />,
+  )
+
+  try {
+    const editor = host.querySelector<HTMLElement>('[aria-label="Message"]')
+
+    assert.ok(editor)
+    await act(async () => {
+      editor.textContent = 'Hold this until the computer reconnects'
+      editor.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const action = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Send and wait for the computer to come back online',
+    )
+
+    assert.ok(action)
+    assert.equal(onSend.mock.calls.length, 0)
+    await act(async () => action.click())
+    await act(async () => action.click())
+    assert.equal(onSend.mock.calls.length, 1)
+    assert.equal(onSend.mock.calls[0]?.[3]?.mode, 'computerWait')
+    assert.equal(editor.textContent, 'Hold this until the computer reconnects')
+    await act(async () => complete?.(true))
+    assert.equal(editor.textContent, '')
+  } finally {
+    await close()
+  }
+})

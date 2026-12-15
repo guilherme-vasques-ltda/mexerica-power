@@ -11,6 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { requestClient } from '@/lib/request-origin'
 import { appClick } from '@/mexerica/berga/autonomy-read-click'
 import { fromSignedInApp, isAgentCaller, isBerga, withSessionProof } from '@/mexerica/berga/guard'
+import { assertNotHeldChat } from './chat-held-message'
 import { catalogSignIn } from '@/mexerica/mcp-discovery/client-capability'
 import { resolveChatConversation } from './chat-conversation'
 import { shouldInitializePermissionMode } from './chat-permission-mode'
@@ -46,6 +47,7 @@ agent.post('/chat', async (c) => {
   const receipt = await validateChatAdmission(c, body, teamId)
 
   if (receipt) return receipt
+  await assertNotHeldChat(body, teamId)
   const localToolsEnabled = body.clientCapabilities?.localTools === true
   const conversationForResume = await resolveChatConversation(body, userId, teamId)
   const runOwnerUserId = conversationForResume?.userId ?? userId
@@ -185,7 +187,6 @@ agent.post('/chat', async (c) => {
       chatRuntime,
     }
 
-    // Persist before the first frame. The app reads participants and model config on acceptance.
     if (!conversationForResume && !teamId) {
       throw new AppError(400, 'invalid_request', 'An agent conversation is missing its Team scope.')
     }
@@ -226,7 +227,6 @@ agent.post('/chat', async (c) => {
       requestId,
       streamId,
       userId,
-      // Never this sign-in: the runtime gets its own token; a CLI token passes as is (team limit).
       nuphosToken: c.get('cliToken') ? c.get('authToken') : signNuphosToken(userId, 8 * 60 * 60),
       locale,
       currentUrl: header('X-Atlas-Url') ?? header('referer') ?? header('origin') ?? null,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { OpenAbProvider } from '@/lib/claude-code-preview/runtime-provider'
 
 /** What set, changed or took away a conversation's face. */
@@ -11,6 +12,7 @@ export type RuntimeFallbackReason = 'quota' | 'offline' | 'failure'
 
 // Not in agent_messages: transcript sync replaces those and feeds them to the model.
 export type ConversationTimelineEvent = { at: Date; actorId: string } & (
+  | { kind: 'computer_wait_expired'; waitId: string }
   | { kind: 'participant_invited' | 'participant_removed'; targetId: string }
   | {
       kind: 'runtime_moved'

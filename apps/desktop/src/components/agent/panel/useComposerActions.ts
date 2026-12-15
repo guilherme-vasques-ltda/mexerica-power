@@ -18,8 +18,9 @@ import {
 import { useComposerRecall } from './useComposerRecall'
 import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
+import { useComposerSubmit } from './useComposerSubmit'
 
-import type { ComposerSend, ComposerSendMode } from './composerMentionChips'
+import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
@@ -102,20 +103,13 @@ export function useComposerActions(
     insertMention,
   })
 
-  function submit(mode?: ComposerSendMode, anyway = false) {
-    // Only an offline computer blocks a send the person chose to hold for it (MEP-796).
-    if (readOnly || (sendBlocked && mode !== 'computerWait')) return
-    if (state.composingRef.current) return
-    const v = state.readText().trim()
-
-    if (!v && state.filePaths.length === 0) return
-    // Mexerica: a key in the message is held until the person picks (mexerica/paste-secret).
-    if (!anyway && secretGuard.hold(v, () => submit(mode, true))) return
-    // A send that reports false refused the draft before it went anywhere, so
-    // the text, its attachments and its folder chips stay for another try.
-    if (!onSend(v, state.filePaths, undefined, { mode })) return
-    clearDraft()
-  }
+  const submit = useComposerSubmit(state, {
+    readOnly,
+    sendBlocked,
+    onSend,
+    clearDraft,
+    secretGuard,
+  })
 
   async function selectFile() {
     if (readOnly) return

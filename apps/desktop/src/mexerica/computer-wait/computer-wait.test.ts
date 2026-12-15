@@ -10,9 +10,11 @@ import type { Tab } from '../../components/agent/panel/model.ts'
 
 const HOUR = 60 * 60_000
 
-test('only a server announcing version 1 holds sends for an offline computer', () => {
+test('only a server announcing version 2 holds sends for an offline computer', () => {
   assert.equal(
-    announcesComputerWait({ computerWait: { version: 1, maxWaitSeconds: 86_400 } }),
+    announcesComputerWait({
+      computerWait: { version: 2, maxWaitSeconds: 86_400, cancel: true, prepareDraft: true },
+    }),
     true,
   )
   for (const body of [
@@ -20,7 +22,7 @@ test('only a server announcing version 1 holds sends for an offline computer', (
     null,
     {},
     { computerWait: true },
-    { computerWait: { version: 2 } },
+    { computerWait: { version: 1 } },
   ])
     assert.equal(announcesComputerWait(body), false)
 })

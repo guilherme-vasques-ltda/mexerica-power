@@ -64,7 +64,7 @@ export type PendingUserMessage = {
 // events keep one each, and the parked one keeps its acknowledged id. An app
 // message keeps its client id, so a resent copy of one already waiting is the same.
 export function wakeUpKey(message: PendingUserMessage): string {
-  if (message.source === 'app') return `app ${message.id}`
+  if (message.source === 'app' || message.computerWait) return `app ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
   return url ? `${url} ${message.renderedText}` : ''
@@ -86,7 +86,13 @@ export const speaksInOf = (message: PendingUserMessage) =>
 
 // Answered in the transcript, so any turn can take them. A channel message
 // (Slack, Lark, Discord) is answered in its channel by the handler that got it.
-export const TRANSCRIPT_SOURCES = ['agent.thread', 'agent.resource', 'mcp', 'app'] as const
+export const TRANSCRIPT_SOURCES = [
+  'agent.thread',
+  'agent.resource',
+  'mcp',
+  'app',
+  'app.computer_wait',
+] as const
 
 // The queue owner's own messages may predate actor stamping.
 export function parkedFor(userId: string, actorUserId: string, sources?: readonly string[]) {

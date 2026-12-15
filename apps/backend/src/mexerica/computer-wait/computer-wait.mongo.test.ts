@@ -7,11 +7,15 @@ import { ObjectId } from 'mongodb'
 
 import { agentMessages } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
-import { clearPendingUserMessages, enqueuePendingUserMessage } from '@/lib/agent/pending-messages'
+import {
+  clearPendingUserMessages,
+  drainPendingUserMessages,
+  enqueuePendingUserMessage,
+} from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { passComputerWaitGate, queuedTurnEnded, sweepComputerWaits } from './delivery'
+import { queuedTurnEnded, sweepComputerWaits } from './delivery'
 import { dismissComputerWaitDraft, recoverableComputerWaits } from './queries'
 import {
   COMPUTER_WAIT_MAX_MS,
@@ -24,7 +28,8 @@ import {
   beginComputerWaitDispatch,
   cancelComputerWait,
   findComputerWait,
-  reopenComputerWait,
+  markComputerWaitDispatched,
+  settleComputerWait,
 } from './transitions'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
@@ -63,7 +68,6 @@ const accept = (item: PendingUserMessage, now = T0, intentId = `intent-${item.id
     now,
   )
 const queuedIds = async () => (await listPendingUserMessages(owner, sessionId)).map((m) => m.id)
-const target = { userId: owner, teamId, sessionId }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline computer', () => {
   beforeAll(async () => {
@@ -83,6 +87,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
   })
 
   beforeEach(async () => {
+    await computerWaits().deleteMany({ teamId })
     await clearPendingUserMessages(owner, sessionId)
   })
 
@@ -106,9 +111,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
 
     expect(new Set(results.map((wait) => wait._id)).size).toBe(1)
     expect(await computerWaits().countDocuments({ messageId: item.id })).toBe(1)
-    await expect(accept(sendOf(), T0, `intent-${item.id}`)).rejects.toMatchObject({
+    const conflicting = {
+      ...item,
+      chat: {
+        ...item.chat!,
+        message: {
+          ...item.chat!.message,
+          parts: [{ type: 'text' as const, text: 'Different content' }],
+        },
+      },
+    }
+
+    await expect(accept(conflicting)).rejects.toMatchObject({
       code: 'computer_wait_intent_conflict',
     })
+    await beginComputerWaitDispatch(results[0]!._id, T0)
+    await markComputerWaitDispatched(results[0]!._id)
+    expect(await accept(item)).toMatchObject({ _id: results[0]!._id, status: 'dispatched' })
   })
 
   test('the message is kept in full, past the queue preview', async () => {
@@ -126,9 +145,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
       Array.from({ length: 5 }, () => beginComputerWaitDispatch(wait._id)),
     )
 
-    // Every pass is the same start; the session claim lets only one turn run it.
-    expect(passed.every(Boolean)).toBe(true)
-    expect((await findComputerWait(wait._id))?.attempts).toBe(5)
+    expect(passed.filter(Boolean)).toHaveLength(1)
+    expect((await findComputerWait(wait._id))?.attempts).toBe(1)
   })
 
   test('a cancel and the gate racing: whichever lands first decides, never both', async () => {
@@ -157,15 +175,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     expect(await cancelComputerWait(wait._id, owner)).toBe('cancelled')
     expect(await cancelComputerWait(wait._id, owner)).toBe('cancelled')
     expect(await beginComputerWaitDispatch(wait._id)).toBeNull()
-    await reopenComputerWait(wait._id)
     expect((await findComputerWait(wait._id))?.status).toBe('cancelled')
   })
 
   test('at the deadline nothing starts it, however it is woken', async () => {
     const wait = await accept(sendOf())
 
-    expect(await beginComputerWaitDispatch(wait._id, at(COMPUTER_WAIT_MAX_MS - 1))).not.toBeNull()
-    await reopenComputerWait(wait._id, at(COMPUTER_WAIT_MAX_MS - 1))
+    const justInTime = await accept(sendOf())
+
+    expect(
+      await beginComputerWaitDispatch(justInTime._id, at(COMPUTER_WAIT_MAX_MS - 1)),
+    ).not.toBeNull()
     expect(await beginComputerWaitDispatch(wait._id, at(COMPUTER_WAIT_MAX_MS))).toBeNull()
     expect(await beginComputerWaitDispatch(wait._id, at(COMPUTER_WAIT_MAX_MS + 1))).toBeNull()
     expect(await cancelComputerWait(wait._id, owner, at(COMPUTER_WAIT_MAX_MS))).toBe('expired')
@@ -175,7 +195,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     const wait = await accept(sendOf())
 
     await beginComputerWaitDispatch(wait._id, at(1_000))
-    await reopenComputerWait(wait._id, at(COMPUTER_WAIT_MAX_MS + 5))
+    await settleComputerWait(
+      wait._id,
+      'expired',
+      'computer_wait_deadline',
+      at(COMPUTER_WAIT_MAX_MS + 5),
+      ['dispatching'],
+    )
     expect((await findComputerWait(wait._id))?.status).toBe('expired')
   })
 
@@ -190,9 +216,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
 
     expect(await queuedIds()).not.toContain(item.id)
     expect((await findComputerWait(wait._id))?.status).toBe('expired')
-    const notices = await agentMessages()
-      .find({ sessionId, messageId: `${item.id}-undelivered` })
-      .toArray()
+    const conversation = await agentConversations().findOne({ sessionId })
+    const notices = conversation?.timelineEvents?.filter(
+      (event) => event.kind === 'computer_wait_expired' && event.waitId === wait._id,
+    )
 
     expect(notices).toHaveLength(1)
     // The send itself never joins the transcript: the agent never got it.
@@ -224,15 +251,35 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     await cancelComputerWait(lostWait._id, owner)
   })
 
-  test('the gate takes a cancelled send off the queue without starting it', async () => {
-    const item = sendOf()
-    const wait = await accept(item, new Date())
-    const stamped = stampComputerWait(item, wait)
+  test('queue drains leave the wait and any later messages in order', async () => {
+    const earlier = { ...sendOf(), receivedAt: at(1).toISOString() }
+    const held = { ...sendOf(), receivedAt: at(2).toISOString() }
+    const later = { ...sendOf(), receivedAt: at(3).toISOString() }
+    const wait = await accept(held, new Date())
 
-    await enqueuePendingUserMessage(owner, sessionId, stamped)
-    await cancelComputerWait(wait._id, owner)
-    expect(await passComputerWaitGate(target, stamped)).toBe(false)
-    expect(await queuedIds()).not.toContain(item.id)
+    await enqueuePendingUserMessage(owner, sessionId, earlier)
+    await enqueuePendingUserMessage(owner, sessionId, later)
+    await enqueuePendingUserMessage(owner, sessionId, stampComputerWait(held, wait))
+    expect(await queuedIds()).toEqual([earlier.id, held.id, later.id])
+    expect(
+      (await drainPendingUserMessages(owner, sessionId, owner)).map((item) => item.id),
+    ).toEqual([earlier.id])
+    expect(await drainPendingUserMessages(owner, sessionId)).toEqual([])
+    expect(await queuedIds()).toEqual([held.id, later.id])
+  })
+
+  test('stale dispatch with a remaining queue reference cannot reopen', async () => {
+    const item = sendOf()
+    const wait = await accept(item)
+
+    await enqueuePendingUserMessage(owner, sessionId, stampComputerWait(item, wait))
+    await beginComputerWaitDispatch(wait._id, at(1))
+    await sweepComputerWaits(at(6 * 60_000))
+    expect(await beginComputerWaitDispatch(wait._id, at(7 * 60_000))).toBeNull()
+    expect(await findComputerWait(wait._id)).toMatchObject({
+      status: 'failed',
+      terminalReason: 'delivery_uncertain',
+    })
   })
 
   test('a turn that ended cleanly delivered it; one that failed after starting is not sent again', async () => {
@@ -242,8 +289,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     const failedWait = await accept(failed, new Date())
 
     for (const wait of [okWait, failedWait]) await beginComputerWaitDispatch(wait._id)
-    await queuedTurnEnded(owner, sessionId, stampComputerWait(ok, okWait), true)
-    await queuedTurnEnded(owner, sessionId, stampComputerWait(failed, failedWait), false)
+    await markComputerWaitDispatched(okWait._id)
+    await queuedTurnEnded(owner, sessionId, stampComputerWait(ok, okWait))
+    await queuedTurnEnded(owner, sessionId, stampComputerWait(failed, failedWait))
 
     const delivered = await findComputerWait(okWait._id)
     const uncertain = await findComputerWait(failedWait._id)
@@ -254,15 +302,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('held sends for an offline comput
     expect(await beginComputerWaitDispatch(failedWait._id)).toBeNull()
   })
 
+  test('draft expiry erases the payload and never makes the original intent executable again', async () => {
+    const item = sendOf()
+    const wait = await accept(item)
+
+    await cancelComputerWait(wait._id, owner, at(1))
+    const afterRetention = at(31 * COMPUTER_WAIT_MAX_MS)
+
+    await sweepComputerWaits(afterRetention)
+    expect(await findComputerWait(wait._id)).toMatchObject({ status: 'cancelled' })
+    expect((await findComputerWait(wait._id))?.item).toBeUndefined()
+    expect(await accept(item, afterRetention)).toMatchObject({ _id: wait._id, status: 'cancelled' })
+    expect(await beginComputerWaitDispatch(wait._id, afterRetention)).toBeNull()
+  })
+
   test('the indexes hold one record per intent and per message', async () => {
     const indexes = await computerWaits().indexes()
     const byName = new Map(indexes.map((index) => [index.name, index]))
 
     expect(byName.get('computer_wait_intent_unique')?.unique).toBe(true)
     expect(byName.get('computer_wait_message_unique')?.unique).toBe(true)
-    expect(byName.get('computer_wait_purge')?.expireAfterSeconds).toBe(0)
+    expect(byName.get('computer_wait_payload_purge')?.expireAfterSeconds).toBeUndefined()
     expect(
-      indexes.some((index) => 'expiresAt' in index.key && index.expireAfterSeconds !== undefined),
+      indexes.some(
+        (index) =>
+          ('expiresAt' in index.key || 'purgeAt' in index.key) &&
+          index.expireAfterSeconds !== undefined,
+      ),
     ).toBe(false)
   })
 })

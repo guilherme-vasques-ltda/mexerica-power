@@ -144,9 +144,10 @@ export async function startChat(args: StartChatArgs): Promise<void> {
 
       try {
         const shouldResume =
-          (args.noFreshReplay === true && attempted) ||
-          (!state.forceFreshStart &&
-            (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0))
+          !args.computerWait &&
+          ((args.noFreshReplay === true && attempted) ||
+            (!state.forceFreshStart &&
+              (explicitResume || state.reconnectAttempts > 0 || state.resumeFrom > 0)))
 
         state.forceFreshStart = false
         attempted = true

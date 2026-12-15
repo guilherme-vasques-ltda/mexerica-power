@@ -2,12 +2,19 @@
 // Electron and the renderer, so both read the server's answers the same way.
 
 /** A held send in the server queue: its record, its deadline, and the computer it waits for. */
-export type ComputerWaitRef = { waitId: string; expiresAt: string; runtimeLabel?: string }
+export type ComputerWaitRef = {
+  waitId: string
+  expiresAt: string
+  serverExpiresAt?: string
+  sending?: boolean
+  runtimeLabel?: string
+}
 
 /** A held send that did not run, which its sender can take back as a draft. */
 export type ComputerWaitRecovery = {
   waitId: string
   messageId: string
+  deliveryUncertain?: boolean
   status: 'expired' | 'failed' | 'cancelled'
   text: string
   runtimeLabel?: string
@@ -28,9 +35,17 @@ const record = (value: unknown): Record<string, unknown> | null =>
     ? (value as Record<string, unknown>)
     : null
 
-/** Only a server that announces version 1 holds sends; anything else keeps the short grace. */
-export const announcesComputerWait = (capabilities: unknown) =>
-  record(record(capabilities)?.computerWait)?.version === 1
+/** Only a server that announces version 2 holds sends; anything else keeps the short grace. */
+export function announcesComputerWait(capabilities: unknown) {
+  const wait = record(record(capabilities)?.computerWait)
+
+  return (
+    wait?.version === 2 &&
+    wait.maxWaitSeconds === 86_400 &&
+    wait.cancel === true &&
+    wait.prepareDraft === true
+  )
+}
 
 /**
  * The deadline on this computer's clock. The server's clock decides when a send expires; this

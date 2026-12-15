@@ -45,7 +45,7 @@ export function useQueueSync({
   }, [stale, tabId, setTabs])
 
   useEffect(() => {
-    if (!tabId || !sessionId || (busy && !holding)) return
+    if (!tabId || !sessionId) return
     let current = true
     const read = () =>
       void api
@@ -66,7 +66,7 @@ export function useQueueSync({
         .catch(() => {})
 
     read()
-    const timer = waiting ? setInterval(read, QUEUE_POLL_MS) : undefined
+    const timer = waiting && (!busy || holding) ? setInterval(read, QUEUE_POLL_MS) : undefined
 
     return () => {
       current = false

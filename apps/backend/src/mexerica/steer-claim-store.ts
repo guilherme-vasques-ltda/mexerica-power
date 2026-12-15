@@ -14,6 +14,8 @@ import {
 } from '@/lib/agent/pending-messages'
 import { withRedis } from '@/lib/redis'
 
+import { computerWaitPinned } from './computer-wait/rules'
+
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { Redis } from 'ioredis'
 
@@ -53,6 +55,7 @@ function parse(raw: unknown): PendingUserMessage | null {
 const CLAIM = `
   for _, raw in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
     local ok, item = pcall(cjson.decode, raw)
+    if ok and type(item) == 'table' and item.computerWait then return -1 end
     if ok and type(item) == 'table' and item.id == ARGV[1] then
       redis.call('LREM', KEYS[1], 1, raw)
       redis.call('HSET', KEYS[2], ARGV[1],
@@ -103,6 +106,8 @@ export async function claimQueued(
   const index = local.findIndex((message) => message.id === messageId)
 
   if (index >= 0) {
+    if (local.slice(0, index + 1).some((message) => message.computerWait))
+      throw computerWaitPinned()
     const [message] = local.splice(index, 1)
 
     if (local.length === 0) localQueues.delete(key)
@@ -129,6 +134,8 @@ export async function claimQueued(
       queuedSession(userId, sessionId),
     ),
   )
+
+  if (raw === -1) throw computerWaitPinned()
 
   return parse(raw)
 }

@@ -3,9 +3,9 @@
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { runsBehindAcpShim } from './runtime-provider'
 
+import type { ProjectMemoryGrant } from './private-task'
 import type { OpenAbPermissionRequest } from './openab-acp-permission'
 import type { PreviewAgentUpdate, PreviewTextMetadata } from './preview-agent-update'
-import type { ProjectMemoryGrant } from './private-task'
 import type { OpenAbProvider } from './runtime-provider'
 import type { TurnWatchdog } from '@/mexerica/turn-guards/turn-watchdog'
 
@@ -200,6 +200,7 @@ export type PromptSessionContext = {
   /** Changed standing instructions for this prompt only; the Codex adapter injects them. */
   instructionsUpdate?: string
   projectMemory?: ProjectMemoryGrant
+  computerWaitDelivery?: { id: string; expiresAtMs: number }
 }
 
 // Re-presents the turn's session context on every prompt. OpenAB stores it for
@@ -213,6 +214,14 @@ export function promptMeta(
     ...(context
       ? {
           ...(context.projectMemory ? { 'ai.mexerica/projectMemory': context.projectMemory } : {}),
+          ...(context.computerWaitDelivery
+            ? {
+                'ai.mexerica/computerWait': {
+                  ...context.computerWaitDelivery,
+                  sentAtMs: Date.now(),
+                },
+              }
+            : {}),
           'dev.openab/sessionMeta': {
             ...(sessionMeta(context.systemPrompt, context.runtime)._meta as object),
             // Other agents read it in the prompt text.
@@ -241,40 +250,7 @@ export function resumeSessionAlive(result: Record<string, unknown>): boolean {
   return (meta as Record<string, unknown>)['dev.openab/sessionAlive'] !== false
 }
 
-/** Build identity from `initialize`. Unstamped runtimes omit these keys. */
-export function runtimeBuildInfo(initializeResult: unknown): {
-  buildSha?: string
-  adapterVersion?: string
-} {
-  if (!initializeResult || typeof initializeResult !== 'object') return {}
-  const capabilities = (initializeResult as Record<string, unknown>).agentCapabilities
-
-  if (!capabilities || typeof capabilities !== 'object') return {}
-  const meta = (capabilities as Record<string, unknown>)._meta
-
-  if (!meta || typeof meta !== 'object') return {}
-  const record = meta as Record<string, unknown>
-  const buildSha = record['dev.openab/buildSha']
-  const adapterVersion = record['dev.openab/adapterVersion']
-
-  return {
-    ...(typeof buildSha === 'string' && buildSha ? { buildSha } : {}),
-    ...(typeof adapterVersion === 'string' && adapterVersion ? { adapterVersion } : {}),
-  }
-}
-
-export function runtimeJobs(initializeResult: unknown): string[] {
-  if (!initializeResult || typeof initializeResult !== 'object') return []
-  const capabilities = (initializeResult as Record<string, unknown>).agentCapabilities
-
-  if (!capabilities || typeof capabilities !== 'object') return []
-  const meta = (capabilities as Record<string, unknown>)._meta
-
-  if (!meta || typeof meta !== 'object') return []
-  const jobs = (meta as Record<string, unknown>)['dev.openab/runtimeJobs']
-
-  return Array.isArray(jobs) ? jobs.filter((job): job is string => typeof job === 'string') : []
-}
+export { runtimeBuildInfo, runtimeJobs } from './openab-acp-runtime-meta'
 
 /** Runtime acknowledgement selects the output owner among concurrent commands. */
 export function acceptRuntimePrompt(pendingCalls: Map<number, PendingCall>, raw: unknown): void {

@@ -1,4 +1,4 @@
-// All clients share the session queue. Releasing the active turn starts the next one.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { agentMessages } from '@/lib/agent/db'
@@ -10,7 +10,9 @@ import { startTraceSpan } from '@/lib/agent/tracing'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
-import { gatedChatRuntime, heldSend } from '@/mexerica/computer-wait/admission'
+import { queuedComputerWaitInput } from '@/mexerica/computer-wait/admission'
+import { resolveConversationChatRuntime } from '@/lib/claude-code-preview/agent-chat-runtime'
+import { waitingComputerWaitHead } from '@/mexerica/computer-wait/queries'
 
 import { launchAcceptedChatTurn } from './chat-post-run'
 import { buildSlackBoundTurnPlan, findSlackBoundThread } from './chat-slack-bound'
@@ -119,10 +121,11 @@ export async function admitQueueableChat(
     await assertDecisionUnanswered(conversation, args.context.decisionReplyTo, message.id)
   const owner = args.runOwnerUserId
   const sessionId = args.body.id
-  // Nothing overtakes a message that is already waiting.
-  const release = (await hasQueuedTranscriptMessage(owner, sessionId))
-    ? null
-    : await claimAgentRunForSession(owner, sessionId)
+  const release =
+    (await hasQueuedTranscriptMessage(owner, sessionId)) ||
+    (conversation && (await waitingComputerWaitHead(owner, sessionId)))
+      ? null
+      : await claimAgentRunForSession(owner, sessionId)
   // Runtime-owned work (an automatic continuation) holds no backend claim.
   const runtimeBusy = waits || (args.snapshot?.schemaVersion === 2 && !args.snapshot.actions?.send)
 
@@ -147,7 +150,7 @@ export async function admitQueueableChat(
   // the runtime can refuse, so nothing ever waits for a conversation that may never exist.
   if (!conversation || (release && !runtimeBusy))
     return { mode: 'run', release: release ?? (() => {}), item }
-  const queued = await enqueuePendingUserMessage(owner, sessionId, await heldSend(args, item))
+  const queued = await enqueuePendingUserMessage(owner, sessionId, item)
 
   // Letting go of the claim starts the queue; otherwise nudge it ourselves.
   if (release) release()
@@ -187,25 +190,18 @@ export function queuedChatReply(
   })
 }
 
-/**
- * Runs a queued app send as its sender's chat turn, with the context and stream
- * the sender's device sent it with. The caller's session claim passes to the
- * turn, which lets go of it when it ends.
- */
+/** Runs a queued app send as its sender and passes the session claim to the turn. */
 export async function launchQueuedChatTurn(
   conversation: AgentConversation,
   item: PendingUserMessage & { chat: QueuedChatTurn },
   releaseClaim: () => void,
 ): Promise<void> {
-  const { chat } = item
   const sessionId = conversation.sessionId
   const teamId = conversation.teamId
   const actorUserId = item.actorUserId ?? conversation.userId
 
   if (!teamId) throw new Error('A queued message lost its conversation team.')
-  // A refused attempt stored its input before calling the runtime; a copy left behind is not a run.
-  // Only unattempted deliveries can use input presence as the duplicate guard:
-  // a counted retry explicitly did not run and still needs to reach the agent.
+  // Ordinary refused attempts can leave behind a transcript copy before the retry.
   const retrying = (item.attempts ?? 0) > 0
 
   if (
@@ -219,6 +215,8 @@ export async function launchQueuedChatTurn(
 
     return
   }
+  const input = await queuedComputerWaitInput(item, { ...conversation, teamId }, actorUserId)
+  const chat = input ? { ...input, streamId: item.chat.streamId } : item.chat
   const body = queuedChatBody(sessionId, teamId, chat)
   const slackThread = await findSlackBoundThread(sessionId, conversation.metadata?.source)
   const { messages, mirror } = await buildSlackBoundTurnPlan({
@@ -229,9 +227,9 @@ export async function launchQueuedChatTurn(
     runOwnerUserId: conversation.userId,
     teamId,
   })
-  const chatRuntime = await gatedChatRuntime(teamId, conversation, item, actorUserId, releaseClaim)
-
-  if (!chatRuntime) return
+  const chatRuntime = await resolveConversationChatRuntime(teamId, conversation, {
+    userId: actorUserId,
+  })
   const requestId = randomUUID()
   const chatSpan = startTraceSpan({
     name: 'turn',
@@ -273,7 +271,7 @@ export async function launchQueuedChatTurn(
     message_id: item.id,
     waited_ms: Date.now() - Date.parse(item.receivedAt),
   })
-  acceptAgentRun(run, messages)
+  acceptAgentRun(run, item.computerWait ? [] : messages)
   launchAcceptedChatTurn({
     run,
     chatCtx,

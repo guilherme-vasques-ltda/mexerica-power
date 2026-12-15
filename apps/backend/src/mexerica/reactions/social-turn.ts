@@ -15,6 +15,7 @@ export async function chatTurnOrReaction(
   args: PreviewChatTurnArgs & { signedIn?: boolean },
   deps = { react: reactInsteadOfTurn, turn: runClaudeCodePreviewChatTurn },
 ): Promise<TurnEnd> {
+  if (args.queued?.computerWait) return deps.turn(args)
   const { run } = args
   const reacted = await deps.react(args).catch((error: unknown) => {
     logError('mexerica.social_reaction.failed', error, { session_id: args.sessionId })

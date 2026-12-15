@@ -9,7 +9,8 @@ export const COMPUTER_WAIT_TEAM_DATA: TeamDataEntry[] = [
       'Sends held for an offline computer (MEP-796): consent, deadline, outcome and the message until it runs or its draft is discarded',
     exported: false,
     why: 'A held send belongs to the server and computer it waited for; another server must not run it',
-    expiresWithin: '30 days after the send ran, expired, failed or was cancelled',
+    expiresWithin:
+      'Draft payloads expire 30 days after settlement; compact outcomes remain until team or account erasure',
     eraseTeam: (teamId) => computerWaits().deleteMany({ teamId }),
     eraseAccount: (userId) =>
       computerWaits().deleteMany({
