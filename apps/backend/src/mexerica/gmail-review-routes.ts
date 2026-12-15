@@ -4,13 +4,11 @@
 // agent run or shared viewer. Another scope reads as not found.
 import { Hono } from 'hono'
 
-import { getReadableConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
 import { LIMITS } from './approval-edit'
 import { gmailReviewEnabled, liveGmailReviewService } from './gmail-review-live'
+import { liveConversationScope } from './gmail-review-scope'
 import { gmailReviewStore } from './gmail-review-store'
 import { readCappedBody } from './strict-json'
 
@@ -28,22 +26,6 @@ export type ReviewRouteDeps = {
   service: Pick<GmailReviewService, 'decide'>
   enabled: () => boolean
   now: () => number
-}
-
-async function liveConversationScope(c: Ctx, userId: string, sessionId: string) {
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
-  const conversation = await getReadableConversation(sessionId, userId, teamId)
-
-  if (
-    !conversation?.teamId ||
-    conversation.archivedAt ||
-    conversation.userId !== userId ||
-    !(await getTeamMembership(userId, conversation.teamId))
-  ) {
-    return null
-  }
-
-  return { teamId: conversation.teamId, ownerId: userId, sessionId }
 }
 
 const liveDeps: ReviewRouteDeps = {
