@@ -110,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-guard.ts",
-          "version": "repo-file-v1:sha256:d3485b516e0606acd83592a8e48e7f1a71268275fe210b3cbecddd3f805a4828"
+          "version": "repo-file-v1:sha256:b8b8f2f3df9ada180e8dda04a91fcbf0929f5d44c6ee3e4c8ec5bc7f1294d1c2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts",
@@ -146,7 +146,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
-          "version": "repo-file-v1:sha256:1c7f8995ed06cb698e9f5e84cd3cd343fba21e9b9fffe549b54a82f4f8055b02"
+          "version": "repo-file-v1:sha256:0c92ac68d2d7d5271e1ef8e0d3c238239fba3b31b1b2127c97fecf9f033787e4"
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua-approval.ts",

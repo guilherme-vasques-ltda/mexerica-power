@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:688aa7f3f0e7fd899dcc0c8e6a1b9b5001ad2ef94ba768425853a91bc9a7cb0f",
+  "pageVersion": "sha256:5ed1d12b554a1cf3407fe7840b7385c01c18dd97c6758da502fe561342090867",
   "claims": [
     {
       "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
@@ -420,7 +420,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
-          "version": "repo-file-v1:sha256:f963a09be958e20166cd96487fe5c87ec37b89df1ec3db2cd9176da4c17a1522"
+          "version": "repo-file-v1:sha256:7322ae5446b8cfe622f901e9f7965fa0a4ec8746bca408108f1cd23a1450c752"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
@@ -442,7 +442,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.ts",
-          "version": "repo-file-v1:sha256:1d054ac05b84718fa62855d275b022c6e14120375acd810902ff6da609aa670e"
+          "version": "repo-file-v1:sha256:4e142b804543967a6fe55f47d28a86ad8cf5b33c3c5cd322e5ffabc6eb0d65b5"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/generation.ts",
@@ -450,7 +450,25 @@
         },
         {
           "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
-          "version": "repo-file-v1:sha256:0dd691e9b52a198db74e1319dcc1914cd2a4d396a93e15245273751414fb2fea"
+          "version": "repo-file-v1:sha256:e431a2957e183507c5200cf238974d0d4bf652075e048b1959f4db43ef93fbef"
+        }
+      ]
+    },
+    {
+      "id": "claim_0dfc879e966567fa2f5d063cdc41604d",
+      "statement": "A Box-only item blocks the restart challenge and the restart itself without consuming a receipt; verify a personal copy before retrying.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-readers.ts",
+          "version": "repo-file-v1:sha256:7322ae5446b8cfe622f901e9f7965fa0a4ec8746bca408108f1cd23a1450c752"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/identity.ts",
+          "version": "repo-file-v1:sha256:c0e8aa92e6fdd75d0e6374282b17b91b562d150b100226b97783fb4675ee67f9"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts",
+          "version": "repo-file-v1:sha256:e431a2957e183507c5200cf238974d0d4bf652075e048b1959f4db43ef93fbef"
         }
       ]
     }
