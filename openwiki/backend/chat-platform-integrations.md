@@ -7,12 +7,20 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-d296e57467c69e4eb24726d0
+    resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-46d6f914e6ce2c1a197b87b0
     resource: repo://apps/backend/src/lib/discord/gateway.ts
   - id: openwiki-source-f45c6e5f39e98fcbf9eeba49
     resource: repo://apps/backend/src/lib/lark/agent-bot.ts
   - id: openwiki-source-17b3762b947e9e6914e7b36d
     resource: repo://apps/backend/src/lib/lark/stream-sink.ts
+  - id: openwiki-source-f4f438b825e8231ae0b56f8a
+    resource: repo://apps/backend/src/lib/slack/agent-outbound/read.ts
+  - id: openwiki-source-e43c83682b4a52c527990b2c
+    resource: repo://apps/backend/src/lib/slack/external-chat-post.test.ts
+  - id: openwiki-source-a0056d2319089cbb3b9a07e9
+    resource: repo://apps/backend/src/lib/slack/external-chat-post.ts
   - id: openwiki-source-fe47b87b489057697893b668
     resource: repo://apps/backend/src/lib/slack/stream-sink.ts
   - id: openwiki-source-91b0c49f866d81920522046d
@@ -27,14 +35,12 @@ sources:
     resource: repo://apps/backend/src/routes/lark.ts
   - id: openwiki-source-db0761832f4afaefbede25e6
     resource: repo://apps/backend/src/routes/slack/events.ts
+  - id: openwiki-source-932b947c75ef6bd0ddcf0697
+    resource: repo://apps/backend/src/routes/slack/history-files.ts
   - id: openwiki-source-6cce6031d056d7d363d4d424
     resource: repo://apps/backend/src/routes/slack/tool-approval-decide.ts
   - id: openwiki-source-53dca0cbc9ac76fc68b39a12
     resource: repo://apps/desktop/src/mexerica/whatsapp/WhatsappPane.tsx
-  - id: openwiki-source-932b947c75ef6bd0ddcf0697
-    resource: repo://apps/backend/src/routes/slack/history-files.ts
-  - id: openwiki-source-f4f438b825e8231ae0b56f8a
-    resource: repo://apps/backend/src/lib/slack/agent-outbound/read.ts
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -97,6 +103,10 @@ Slack I/O runs on a serial queue. Produced files are attached after the turn.
 File entries in Slack history are shown as references by default. When file
 content is requested, the Slack integration reads it through the conversation,
 without placing private Slack URLs in the returned message history.
+
+A Bot can add `inThread` with a reply to a known message to open a Slack
+thread. Without it, a top-level reply stays in the channel; replies already in
+threads stay there. Internal chats and Telegram behave as before.
 
 ### Approvals from Slack
 

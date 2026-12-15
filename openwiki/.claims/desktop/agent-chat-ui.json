@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:25ee71da23139b54e83cbd26bb8e89d087c9a0da04a2279504965c33a93ce0fb",
+  "pageVersion": "sha256:7a20cdb7eef40415f07b51f3ace64c93cf4d127d66a3b0b3fdabf6fa17721a19",
   "claims": [
     {
       "id": "claim_1831766ed424442c822b313d50b1a946",
@@ -407,6 +407,28 @@
         {
           "resource": "repo://apps/desktop/src/components/channels/useBotTaskEntry.ts",
           "version": "repo-file-v1:sha256:878398203ac50394550109b4e976affba6b7e20769860b77ec7c481bda4f2423"
+        }
+      ]
+    },
+    {
+      "id": "claim_920fb8aec4688c43b0a9ade60e6a5208",
+      "statement": "The Bot reply failure notice does not itself block composing; internal group photo editing uses the existing ownership check and picker.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx",
+          "version": "repo-file-v1:sha256:099c5b26395372361778cb6be75b8ac42a103bdc1d0f89e003f564b412223495"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts",
+          "version": "repo-file-v1:sha256:4d0198a7968028b20003361ae8f71d3a5440bd82d579159ca9129539aa206f83"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts",
+          "version": "repo-file-v1:sha256:ca246b4c453f1ed2a290062412a57bdf49b4bc2a6c3f1281c571a49036e2b690"
+        },
+        {
+          "resource": "repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx",
+          "version": "repo-file-v1:sha256:c3c01559475b26682152f4cbde04776a9feee55ce5ea3c717bb42d10a0061844"
         }
       ]
     }

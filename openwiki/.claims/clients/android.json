@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cdba306f57b64f45664fac2d664abb787e6f8388f6346b497dbd4dd82c78d14d",
+  "pageVersion": "sha256:299c83d85c9f0759972ce6df8358e61c7543ca65779e33df9855f88dacea25c4",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/android/package.json",
-          "version": "repo-file-v1:sha256:85c8c968635661d152b77871aab8d2245ed8db530d24c70b712e5178ac961fa3"
+          "version": "repo-file-v1:sha256:bc96ca5950f0ef538d5dbf6d9f1f9966f1a58d0dff731f408089a58e4a8154fd"
         }
       ]
     },
@@ -340,7 +340,47 @@
         },
         {
           "resource": "repo://apps/android/app/src/androidTest/java/ai/nuphos/android/RemovedTeamFixtureDeviceTest.kt",
-          "version": "repo-file-v1:sha256:2221b34f58cfea004b38fb566038936e894a25754c545a321617290635eefc99"
+          "version": "repo-file-v1:sha256:466796255882d8327ded5cc15b9e076c42f7393bbf91f0a6d7f87dcd2e235557"
+        }
+      ]
+    },
+    {
+      "id": "claim_f1f6578f7a91179bb5ea707d0a2fdae3",
+      "statement": "Android retains base64 fallback, explains existing team roles and imports the first Bot with its chosen name.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/desktop/DesktopSession.kt",
+          "version": "repo-file-v1:sha256:351bbd9364eaf31e0325d049b8ec61a3aaca37c6747bdeca16832a55c774e9d3"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/model/TeamRoleCapabilities.kt",
+          "version": "repo-file-v1:sha256:52e727b4371b72f83ea3d983927ca2d843c5c4542a46b13a73c987d873cdd427"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/NubieOnboardingImport.kt",
+          "version": "repo-file-v1:sha256:1f4ea4a2073c8cfe5ffcbe23b7c910622ba16825f7e5c78b210e10cb867fd649"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt",
+          "version": "repo-file-v1:sha256:3a2838343b20922173e4bc8507438c07603839302b8a7af0aba6b479decfe66c"
+        }
+      ]
+    },
+    {
+      "id": "claim_7527a022905050b196a1cfee4eafd858",
+      "statement": "Android guards the full set and Desktop parity of team-role strings in both Portuguese resource directories.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml",
+          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+        },
+        {
+          "resource": "repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml",
+          "version": "repo-file-v1:sha256:703e86a75470d380764a612c8e027e40d8f5a566bc1bdaeab02f00b45886ca01"
+        },
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt",
+          "version": "repo-file-v1:sha256:003c3805315ad11b46123022094bf84b9470d9357d92705bc89e347317d9fdea"
         }
       ]
     }

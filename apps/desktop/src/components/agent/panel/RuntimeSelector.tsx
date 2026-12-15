@@ -54,9 +54,9 @@ export type RuntimeControl = {
   /** Nothing can be picked right now: a move is in flight. A running turn does not block one (#4619). */
   selectDisabled?: boolean
   unavailable?: boolean
-  /** A group chat's: no runtime of its own, only member Bots that cannot reply (#3308, #6838). */
+  /** A group chat's unavailable Bots, or a Bot's own last reply failure. */
   offlineAgent?: {
-    kind: 'offline' | 'signIn' | 'gone'
+    kind: 'offline' | 'signIn' | 'gone' | 'failed'
     text: string
     action: { label: string; run: () => void } | null
   }

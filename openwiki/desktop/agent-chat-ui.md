@@ -59,8 +59,16 @@ sources:
     resource: repo://apps/desktop/src/components/channels/botEarlierChat.test.ts
   - id: openwiki-source-411dd5ea06287295527493df
     resource: repo://apps/desktop/src/components/channels/botEarlierChat.ts
+  - id: openwiki-source-e3f516267864c67e7cd970a0
+    resource: repo://apps/desktop/src/components/channels/botPresenceRuntime.test.ts
+  - id: openwiki-source-53e300431cbbb78a0982feaa
+    resource: repo://apps/desktop/src/components/channels/canChangeGroupPhoto.ts
+  - id: openwiki-source-0193b9c5bf62da40c7280a6b
+    resource: repo://apps/desktop/src/components/channels/useBotComposerControls.test.tsx
   - id: openwiki-source-79aebb0b389f7a51cb0cae3e
     resource: repo://apps/desktop/src/components/channels/useBotTaskEntry.ts
+  - id: openwiki-source-37f00a6007c5953a79399e47
+    resource: repo://apps/desktop/src/components/sidebar/item-context-menu.test.tsx
   - id: openwiki-source-579c5c517780070532c9cf2d
     resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
@@ -304,6 +312,10 @@ state without requiring the author to post a new message.
 When a Bot chat is empty and the viewer may open the Bot's task, Desktop
 can link to messages already in that task. This also covers a task made
 into a Bot: a naming turn no longer hides the existing history.
+
+The Bot chat can explain why the last reply failed without blocking the next
+message. The owner of an internal group chat can open the same photo picker
+from the chat row or the header.
 
 ## Bot sub-tasks
 

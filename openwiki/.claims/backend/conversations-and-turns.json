@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:833e5d7157cc27594cd7f860af4ebb1f5ec11328f3bc6832b261786ff8fd443b",
+  "pageVersion": "sha256:0a5f3828571f35c7affaf431db463d5c241ec7b5cd4d2f5990c21c79fb8712db",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -489,6 +489,24 @@
         {
           "resource": "repo://apps/backend/src/lib/agent/ai-sdk-history-compat.test.ts",
           "version": "repo-file-v1:sha256:2f76ef9c54e424e784151fed38d70a04fb8926e21f7afc6985623111195a7021"
+        }
+      ]
+    },
+    {
+      "id": "claim_26ccfdc060122b9dd06fbdd3e2483a73",
+      "statement": "Recovery jobs do not reclaim answers released by a failed turn; normal triggers still deliver them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts",
+          "version": "repo-file-v1:sha256:d0d732ce0899aa05a8e2b7c3124ef5358da1006411f22a4fd564bc7c8c9ce5fb"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts",
+          "version": "repo-file-v1:sha256:5393c1e848b6e56751e239c3808b5f0af9add8518e1de9ce8ac86eb4316d132a"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts",
+          "version": "repo-file-v1:sha256:3ee3b7d0cd6786bbc4da47b92b611a589513e1851dfda9b782b4cdd12362830a"
         }
       ]
     }

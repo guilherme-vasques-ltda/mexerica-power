@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:39169e2a3c069abc5350c8e4620a160f61bea244d998ac1556a8248e4722750b",
+  "pageVersion": "sha256:deb368e75b9413639e22ba3783eefb593400fecfbb6b50ec35b9ee34e1087b94",
   "claims": [
     {
       "id": "claim_8767832068f045fca42c5ce5ab19c884",
@@ -68,7 +68,7 @@
       "evidence": [
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:9f8024a7612bdc3ed9248dc88396db47c3355816c8d7805b78e6930a2991763e"
         }
       ]
     },
@@ -78,15 +78,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/package.json",
-          "version": "repo-file-v1:sha256:14f5d3f2ec34eab844d294dfe46a4f28c7d01438b3d5f0b3775738985d6dc066"
+          "version": "repo-file-v1:sha256:a80299e7113970e834a4528d8dbb979a01d167f92577c7e60faca2375d255cd0"
         },
         {
           "resource": "repo://apps/backend/package.json",
-          "version": "repo-file-v1:sha256:5c72c573faf2ea817e19bf7c6b48be1eb1123bee46888b80c25cdfb541e0364d"
+          "version": "repo-file-v1:sha256:a4b32daf37e87d6e1ab4aa9294c126f15364ca8692b4492d6032bd90df3a8e05"
         },
         {
           "resource": "repo://apps/runtime/package.json",
-          "version": "repo-file-v1:sha256:ee0cc7282390ee4860f89a0ed3dd33ddeeb6bc1600eb452cec7f3636919888ac"
+          "version": "repo-file-v1:sha256:9f8024a7612bdc3ed9248dc88396db47c3355816c8d7805b78e6930a2991763e"
         },
         {
           "resource": "repo://apps/cli/Cargo.toml",

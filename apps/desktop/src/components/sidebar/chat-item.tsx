@@ -13,6 +13,7 @@ import { awaitsToolApproval, rowDot } from '../../lib/subAgentState'
 import { conversationProjectId } from '../../mexerica/projects/sidebar'
 import { botOfChannel } from '../channels/botChannel'
 import { ChatIcon } from '../channels/channelParts'
+import { canChangeGroupPhoto } from '../channels/canChangeGroupPhoto'
 
 import { chatPreview, chatTime } from './chat-preview'
 import { chatRowAccess } from './chat-row-access'
@@ -83,6 +84,9 @@ export function chatSidebarItem({
           channel: true,
           botChannelOf: botOfChannel(conversation),
           channelAgentIds: conversation.agentSessionIds,
+          ...(canChangeGroupPhoto(conversation) && {
+            groupPhotoChat: { faces: conversation.faces, groupPhoto: conversation.groupPhoto },
+          }),
         }
       : {}),
     ...(isBot

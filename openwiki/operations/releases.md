@@ -129,7 +129,7 @@ read-only cache is unchanged. This exception does not apply to other
 platforms or skip the integrity check.
 
 A source import is not a release. For example, the source can declare
-Desktop 0.169.0 and backend 0.190.0 without publishing either release. Read each component's own version
+Desktop 0.170.0 and backend 0.190.1 without publishing either release. Read each component's own version
 file, including the CLI's `Cargo.toml`, rather than applying the Desktop version
 to the server or runtime. Check contract changes against older clients and
 self-hosted servers before publishing.

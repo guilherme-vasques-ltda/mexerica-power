@@ -39,6 +39,10 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/box-update.test.ts
   - id: openwiki-source-c86f75e240ac6947e31e92d7
     resource: repo://apps/backend/src/lib/claude-code-preview/box-update.ts
+  - id: openwiki-source-faf53114249f79de42b85964
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop-stream.ts
+  - id: openwiki-source-21a6508407c610b974ee4bfd
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-desktop.test.ts
   - id: openwiki-source-d73489c75bd5e527874f682e
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-ecdeef3f6eef0d731f6aec37
@@ -49,6 +53,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
+  - id: openwiki-source-599fc2586a16fb3e92623e51
+    resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.test.ts
   - id: openwiki-source-cf79eca242e2e1eb3c33868f
     resource: repo://apps/desktop/src/mexerica/computers/Computers.test.tsx
   - id: openwiki-source-744eec9fa8e971c6337936e0
@@ -126,6 +132,9 @@ sequenceDiagram
 - Once both ends are on the same replica, stream data is forwarded locally
   rather than serialized through Redis. The existing pub/sub path still carries
   frames between replicas and establishes the streams.
+- Desktop and browser video use binary frames only when the receiver opts in.
+  Older clients and hosts still exchange base64; cross-replica pub/sub also
+  uses base64. Control and agent transport remain text-only.
 - `local-runtime/socket.ts` exposes a stream as a WebSocket-shaped ACP socket,
   which is what `openab-acp-connect.ts` uses for `nuphos-device:` URLs.
 - `local-runtime/presence.ts`: presence exists exactly while a tunnel socket is

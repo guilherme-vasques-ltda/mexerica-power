@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/db/access.ts
   - id: openwiki-source-1af5a9cac0e31555cace4625
     resource: repo://apps/backend/src/lib/agent/db/shared.ts
+  - id: openwiki-source-40b33f339e92df30b430e6e3
+    resource: repo://apps/backend/src/lib/agent/deliver-waiting-answers.ts
   - id: openwiki-source-82bc6889088ed27c0c6daf6b
     resource: repo://apps/backend/src/lib/agent/pending-messages.ts
   - id: openwiki-source-ba12308d700629e537f6e474
@@ -33,6 +35,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts
   - id: openwiki-source-895d607db5af991985890d8e
     resource: repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts
+  - id: openwiki-source-c874c06985c39aa0960e9038
+    resource: repo://apps/backend/src/lib/agent/trigger-scheduler.ts
+  - id: openwiki-source-6ac1e19355679ed18f350b52
+    resource: repo://apps/backend/src/lib/agent/waiting-answers.mongo.test.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
@@ -135,10 +141,10 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
-  - id: openwiki-source-b8a54e626b933fdede103bb7
-    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-c89c8b6897eda28cca06a756
     resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
+  - id: openwiki-source-b8a54e626b933fdede103bb7
+    resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
   - id: openwiki-source-51c53a78fd11084f9e9532b5
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
@@ -298,6 +304,9 @@ runtime, never a pending flag or decision payload. Agents also ask questions wit
 `request_user_decision`, which registers them in the "Needs your input" inbox;
 the answer arrives as a new message. Routes for answering are in
 `routes-conversation-decisions.ts`.
+
+A lease or recheck job recovers only a previously claimed answer. If a failed
+turn released the claim, its answer waits for a normal delivery trigger.
 
 ## Other conversation routes
 
