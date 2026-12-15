@@ -27,6 +27,8 @@ sources:
     resource: repo://apps/backend/src/lib/agent/entity-refs.ts
   - id: openwiki-source-fb958706942973dd95d8671a
     resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-9c155e54bedd07e1c54a39f7
+    resource: repo://apps/backend/src/lib/agent/mexeriquinhas.ts
   - id: openwiki-source-d296e57467c69e4eb24726d0
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts
   - id: openwiki-source-4071569e1bc1b8fabc8b2c1e
