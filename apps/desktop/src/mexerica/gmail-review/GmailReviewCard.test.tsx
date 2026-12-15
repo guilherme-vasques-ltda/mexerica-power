@@ -405,3 +405,22 @@ test('more emails than one page say so', async () => {
   expect(host.textContent).not.toContain('2 more emails waiting')
   await close(root)
 })
+
+test('the newest outcome is shown, whatever order the receipts come in', async () => {
+  list = {
+    version: 1,
+    enabled: true,
+    pending: [],
+    nextCursor: null,
+    receipts: [
+      receipt('sent', 10, 'older'),
+      receipt('unknown', 1, 'newer'),
+    ] as ReviewList['receipts'],
+  }
+  const { host, root } = await render()
+
+  expect(host.textContent).toBe(
+    'Could not confirm the email was sent. Check Sent before trying again.',
+  )
+  await close(root)
+})

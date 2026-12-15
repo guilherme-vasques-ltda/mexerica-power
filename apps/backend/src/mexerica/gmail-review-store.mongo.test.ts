@@ -243,6 +243,29 @@ describe.skipIf(!mongoEnabled)('Gmail review store with MongoDB', () => {
     expect(receipts[0]?.content).toBeUndefined()
   })
 
+  test('receipts come newest outcome first, whatever order the proposals were made in', async () => {
+    const base = Date.now()
+    const older = review({ createdAt: new Date(base - 60_000) })
+    const newer = review({ createdAt: new Date(base - 30_000) })
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 15))
+
+    await a.create(older)
+    await a.create(newer)
+    // The newer proposal is decided first, sent; the older one last, unknown.
+    await a.claim(claimOf(newer, 'n', 'executing'))
+    await a.finish({ id: newer._id, attemptId: 'n', status: 'sent' })
+    await pause()
+    await b.claim(claimOf(older, 'o', 'executing'))
+    await b.finish({ id: older._id, attemptId: 'o', status: 'unknown' })
+
+    const receipts = await b.listReceipts(scope, 10)
+
+    expect(receipts.map((item) => [item._id, item.status])).toEqual([
+      [older._id, 'unknown'],
+      [newer._id, 'sent'],
+    ])
+  })
+
   test('team and account erasure remove the rows', async () => {
     await a.create(review())
     await a.create(review({ teamId: 't2', ownerId: 'u2' }))

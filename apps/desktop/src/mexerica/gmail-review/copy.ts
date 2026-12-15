@@ -97,7 +97,11 @@ const RECENT_MS = 60 * 60_000
 
 /** The newest outcome in this chat, as the server recorded it, if still worth showing. */
 export function receiptNotice(receipts: ReviewReceipt[], nowMs: number): Notice | null {
-  const latest = receipts.at(0)
+  // By when it happened, not by list order.
+  const latest = receipts.reduce<ReviewReceipt | undefined>(
+    (best, receipt) => (best && Date.parse(best.at) >= Date.parse(receipt.at) ? best : receipt),
+    undefined,
+  )
 
   if (!latest) return null
   if (latest.status !== 'unknown' && nowMs - Date.parse(latest.at) > RECENT_MS) return null

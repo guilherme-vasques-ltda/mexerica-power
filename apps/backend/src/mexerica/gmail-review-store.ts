@@ -76,6 +76,20 @@ const reviewIndexes = (collection: () => Collection<GmailReview>) =>
 const DROP_CONTENT = { content: '', sealed: '' } as const
 const DROP_CONTENT_PROJECTION = { content: 0, sealed: 0 } as const
 
+/** Outcomes newest first by when they happened, then by id; never any message text. */
+const receiptsPipeline = (scope: ReviewScope, limit: number) => [
+  { $match: { ...scopeFilter(scope), status: { $ne: 'pending' } } },
+  { $project: DROP_CONTENT_PROJECTION },
+  {
+    $addFields: {
+      outcomeAt: { $ifNull: ['$finishedAt', { $ifNull: ['$decidedAt', '$createdAt'] }] },
+    },
+  },
+  { $sort: { outcomeAt: -1, _id: -1 } },
+  { $limit: Math.min(Math.max(limit, 1), PAGE_MAX) },
+  { $project: { outcomeAt: 0 } },
+]
+
 export function createGmailReviewStore(
   collection: () => Collection<GmailReview>,
   sealer: ContentSealer = gmailReviewSealer,
@@ -154,14 +168,7 @@ export function createGmailReviewStore(
 
     /** Recent outcomes, newest first, with no message text. */
     listReceipts: (scope: ReviewScope, limit: number) =>
-      collection()
-        .find(
-          { ...scopeFilter(scope), status: { $ne: 'pending' } },
-          { projection: DROP_CONTENT_PROJECTION },
-        )
-        .sort({ createdAt: -1, _id: -1 })
-        .limit(Math.min(Math.max(limit, 1), PAGE_MAX))
-        .toArray(),
+      collection().aggregate<GmailReview>(receiptsPipeline(scope, limit)).toArray(),
 
     /**
      * Moves a pending review out of pending, once: by the database clock its deadline

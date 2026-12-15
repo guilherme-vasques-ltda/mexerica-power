@@ -13,6 +13,8 @@ import type {
 const inScope = (doc: GmailReview, scope: ReviewScope) =>
   doc.teamId === scope.teamId && doc.ownerId === scope.ownerId && doc.sessionId === scope.sessionId
 
+const outcomeAt = (doc: GmailReview) => (doc.finishedAt ?? doc.decidedAt ?? doc.createdAt).getTime()
+
 export function memoryReviewStore(now: () => number) {
   const rows = new Map<string, GmailReview>()
   const copy = (doc: GmailReview | undefined) => (doc ? structuredClone(doc) : null)
@@ -117,6 +119,7 @@ export function memoryReviewStore(now: () => number) {
     async listReceipts(scope: ReviewScope) {
       return [...rows.values()]
         .filter((doc) => inScope(doc, scope) && doc.status !== 'pending')
+        .sort((a, b) => outcomeAt(b) - outcomeAt(a) || (a._id < b._id ? 1 : -1))
         .map(({ content: _, ...doc }) => structuredClone(doc) as GmailReview)
     },
   }
