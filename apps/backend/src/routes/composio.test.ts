@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -977,9 +977,16 @@ describe('agents running Microsoft tools through Composio', () => {
 // MEP-805: the reviewed send sits beside /execute and never reaches Composio by itself.
 describe('Gmail review proposals', () => {
   const previousReview = config.byos.mexericaGmailReview
+  // The review is on only with a key to seal pending messages with.
+  const previousKey = process.env.LINODE_BYOK_ENCRYPTION_KEY
 
+  beforeAll(() => {
+    process.env.LINODE_BYOK_ENCRYPTION_KEY = 'cd'.repeat(32)
+  })
   afterAll(() => {
     config.byos.mexericaGmailReview = previousReview
+    if (previousKey === undefined) delete process.env.LINODE_BYOK_ENCRYPTION_KEY
+    else process.env.LINODE_BYOK_ENCRYPTION_KEY = previousKey
   })
 
   const propose = (token: string, body: string) =>
