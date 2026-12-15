@@ -699,3 +699,104 @@ test('the Inbox calls an unnamed chat by everyone but the viewer', async () => {
 
   expect(mine.mentions).toMatchObject([{ channelId, title: 'Olive' }])
 })
+
+describe('Bot chips in a person’s post (MEP-792)', () => {
+  async function channelWithBots() {
+    const channelId = await createChannel()
+
+    await seedAgent('berga', OWNER, { title: 'Berga' })
+    await seedAgent('pesquisa', OWNER, { title: 'Pesquisa' })
+    await agentConversations().updateOne(
+      { sessionId: channelId },
+      { $set: { agentSessionIds: ['berga', 'pesquisa'] } },
+    )
+
+    return channelId
+  }
+
+  const text = '@Berga, revise o que o @Pesquisa respondeu'
+
+  test('the agents list says the server takes them', async () => {
+    const channelId = await channelWithBots()
+    const body = (await (await send('GET', `/conversations/${channelId}/agents`)).json()) as {
+      botMentionModes?: boolean
+    }
+
+    expect(body.botMentionModes).toBe(true)
+  })
+
+  test('are stored as the server names them, apart from people, with who they woke', async () => {
+    const channelId = await channelWithBots()
+    const response = await send('POST', `/conversations/${channelId}/channel-messages`, {
+      id: 'm1',
+      text,
+      mentions: [TEAMMATE],
+      botMentions: [
+        { id: 'berga', start: 0, end: 6, mode: 'wake', displayName: 'Someone else' },
+        { id: 'pesquisa', start: 23, end: 32, mode: 'reference' },
+      ],
+    })
+
+    expect(response.status).toBe(201)
+    const metadata = appended[0]?.messages[0]?.metadata
+
+    expect(metadata?.mentions).toEqual([{ id: TEAMMATE, displayName: 'Tom' }])
+    expect(metadata?.botMentions).toEqual([
+      { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' },
+      { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32, mode: 'reference' },
+    ])
+    expect(metadata?.channelWakeAgentIds).toEqual(['berga'])
+  })
+
+  test('a post without chips is stored as before', async () => {
+    const channelId = await channelWithBots()
+
+    await send('POST', `/conversations/${channelId}/channel-messages`, { id: 'm1', text })
+    const metadata = appended[0]?.messages[0]?.metadata
+
+    expect(metadata?.botMentions).toBeUndefined()
+    expect(metadata?.channelWakeAgentIds).toBeUndefined()
+  })
+
+  test('a chip that does not hold is refused before anything is stored', async () => {
+    const channelId = await channelWithBots()
+
+    await seedAgent('outsider', OWNER, { title: 'Berga' })
+    for (const botMentions of [
+      [{ id: 'pesquisa', start: 0, end: 6 }],
+      [{ id: 'outsider', start: 0, end: 6 }],
+      [{ id: 'berga', start: 0, end: 6, mode: 'silent' }],
+      'berga',
+    ])
+      expect(
+        (
+          await send('POST', `/conversations/${channelId}/channel-messages`, {
+            text,
+            botMentions,
+          })
+        ).status,
+      ).toBe(400)
+    expect(appended).toHaveLength(0)
+  })
+
+  test('a Bot token cannot post them', async () => {
+    const channelId = await channelWithBots()
+
+    token = {
+      id: 'token-1',
+      kind: 'agent',
+      name: 'Mac script',
+      teamId: TEAM,
+      botSessionId: 'berga',
+    }
+    expect(
+      (
+        await send('POST', `/conversations/${channelId}/channel-messages`, {
+          text: '@Pesquisa hi',
+          botMentions: [{ id: 'pesquisa', start: 0, end: 9, mode: 'reference' }],
+        })
+      ).status,
+    ).toBe(400)
+    expect(appended).toHaveLength(0)
+  })
+})

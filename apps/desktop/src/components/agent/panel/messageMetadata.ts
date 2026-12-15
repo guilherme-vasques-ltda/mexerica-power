@@ -3,7 +3,7 @@ import { trustedAvatarURL } from '../../../lib/avatarUrl.ts'
 import { voiceMarkOf } from '../../../mexerica/voice/voice-mark.ts'
 import { AGENT_PROVIDERS } from '../../../types/runtime.ts'
 
-import { parseMentions } from './messageMentionText.ts'
+import { parseBotMentions, parseMentions } from './messageMentionText.ts'
 
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
@@ -92,6 +92,8 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
   const avatarURL = trustedAvatarURL(m.sender.avatarURL)
   const replyTo = parseReplyTo(m.replyTo)
   const mentions = m.source === 'nuphos' ? parseMentions(m.mentions) : undefined
+  const botMentions =
+    m.source === 'nuphos' && senderType === 'user' ? parseBotMentions(m.botMentions) : undefined
   const channelPost =
     m.source === 'agent.resource' && m.sender.id.startsWith('channel:')
       ? parseChannelPost(m.channelPost)
@@ -136,6 +138,7 @@ export function parseMessageMetadata(value: unknown): AgentMessageMetadata | und
       : {}),
     ...(m.source === 'discord' && m.unattested === true ? { unattested: true as const } : {}),
     ...(mentions ? { mentions } : {}),
+    ...(botMentions ? { botMentions } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...voiceMarkOf(m),

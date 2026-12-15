@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { isImageAttachmentPath } from './attachments.ts'
 import { loadComposerDraft, saveComposerDraft } from './composerDrafts.ts'
-import { restoreEditorText } from './composerSerialize.ts'
+import { readEditorContent, restoreEditorText } from './composerSerialize.ts'
 
 import type { ComposerDraft } from './composerDrafts.ts'
 import type { ComposerState } from './useComposerState'
@@ -43,11 +43,14 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
 
     if (!key || !ref.current) return
     const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
+    // The Bot chips' places are in the draft's text, before a send trims it.
+    const { botMentions } = readEditorContent(ref.current)
 
     pending.current = {
       key,
       draft: {
         text: readText(),
+        ...(botMentions.length > 0 && { botMentions }),
         filePaths: attachments.filePaths,
         folderPaths: [...folderPaths],
         ...(attachments.deferredPreviewPaths?.length && {
@@ -77,6 +80,7 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         el,
         draft?.text ?? '',
         draft?.filePaths.filter(isImageAttachmentPath).length,
+        draft?.botMentions,
       )
       const restored = {
         filePaths: draft?.filePaths ?? [],

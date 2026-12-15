@@ -2,12 +2,14 @@ import { keptVoiceMark } from '@/mexerica/voice/relay/voice-mark'
 
 import { trustedAvatarURL } from '../identity/avatar-url'
 
+import { parseBotMentions, parseWakeAgentIds } from './channel-bot-mention-types'
 import { parseCreatedTriggers } from './message-created-triggers'
 import { answeredCardPreview, parseChannelPost } from './message-previews'
 import { messageThread } from './message-thread'
 import { REMINDER_NOTE, resourceInstructions } from './resource-instructions'
 import { fenceUntrusted } from './untrusted-content'
 
+import type { ChannelBotMention } from './channel-bot-mention-types'
 import type { CreatedTrigger } from './message-created-triggers'
 
 export type { CreatedTrigger } from './message-created-triggers'
@@ -51,6 +53,10 @@ export type MessageMetadata = {
   cliTokenId?: string
   /** Team members it @mentions, resolved by the server from the composer's chips. */
   mentions?: MessageMention[]
+  /** A person's channel post: each chip of a channel Bot, to wake it or only cite it (MEP-792). */
+  botMentions?: ChannelBotMention[]
+  /** The Bots those chips woke, decided by the server as posted; `[]` woke none. */
+  channelWakeAgentIds?: string[]
   /** A channel's wake notice: the newest post it brings, for the line people see. */
   channelPost?: ChannelPostPreview
   /** Triggers a Bot was set up with, shown as a line above its first message. */
@@ -129,6 +135,10 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
 
   const device = parseDevice(m.device)
   const mentions = m.source === 'nuphos' ? parseMentions(m.mentions) : undefined
+  // Only a person's own post in the app routes by chip; nothing imported or run can claim it.
+  const person = m.source === 'nuphos' && senderType === 'user'
+  const botMentions = person ? parseBotMentions(m.botMentions) : undefined
+  const channelWakeAgentIds = person ? parseWakeAgentIds(m.channelWakeAgentIds) : undefined
   const channelPost =
     m.source === 'agent.resource' && m.sender.id.startsWith('channel:')
       ? parseChannelPost(m.channelPost)
@@ -176,6 +186,8 @@ export function parseMessageMetadata(value: unknown): MessageMetadata | undefine
     ...(m.unattested === true && UNATTESTED.has(m.source) ? { unattested: true as const } : {}),
     ...(nonEmpty(m.cliTokenId) ? { cliTokenId: m.cliTokenId } : {}),
     ...(mentions ? { mentions } : {}),
+    ...(botMentions ? { botMentions } : {}),
+    ...(channelWakeAgentIds ? { channelWakeAgentIds } : {}),
     ...(channelPost ? { channelPost } : {}),
     ...(createdTriggers ? { createdTriggers } : {}),
     ...keptVoiceMark(m), // Mexerica: a request said in a live call stays one when stored
@@ -207,11 +219,13 @@ export function attributionHeader(id: string, metadata: unknown): string {
 
   // An unattested author gets no trusted block: the fenced body names them.
   if (!attribution || attribution.unattested) return ''
-  // The newest post is members' words: the notice's body carries it, fenced.
+  // The newest post is members' words: the notice's body carries it, fenced. So are Bot chips.
   const {
     replyTo,
     channelPost: _channelPost,
     answeredCard: _answeredCard,
+    botMentions: _botMentions,
+    channelWakeAgentIds: _channelWakeAgentIds,
     ...trusted
   } = attribution
   const { avatarURL: _avatarURL, ...sender } = attribution.sender

@@ -189,6 +189,8 @@ const plainNote = (channel: AgentConversation, post: ChannelPost) =>
   post.metadata.sender.id === channel.userId &&
   !post.metadata.replyTo &&
   !post.metadata.mentions?.length &&
+  // Bot chips say who answers, so the router decides (MEP-792).
+  !post.metadata.botMentions?.length &&
   !post.files?.length &&
   socialReaction(post.text) !== null
 

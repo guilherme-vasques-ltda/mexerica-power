@@ -12,6 +12,7 @@ import { useChannelChat } from '@/lib/test/doubles/channel-chat'
 
 import { wakeMissedPosts, wakeOnRuntime } from './channel-missed-posts'
 import { setupAgentIndexes } from './db/events'
+import { READ_PAGE } from './db/channels'
 import { clearReplyFailed } from './db/participants'
 import { agentConversations, agentMessages } from './db/shared'
 import { deliverWaitingAnswersOn, onDevice } from './deliver-waiting-answers'
@@ -48,6 +49,12 @@ const AIR_CHANNEL = `${TEAM}-air-channel`
 const LAPTOP = `local_${OWNER}_laptop`
 const TOO_LONG = `${TEAM}-too-long`
 const LAPTOP_CHANNEL = `${TEAM}-laptop-channel`
+// On a seventh computer: two Bots behind on a page of posts that only cited them (MEP-792),
+// and then one post that woke the second.
+const IPAD = `local_${OWNER}_ipad`
+const CITED = `${TEAM}-cited`
+const LATER = `${TEAM}-later`
+const CITE_CHANNEL = `${TEAM}-cite-channel`
 const woken: string[] = []
 // Whether each wake waits for a running turn to end, as an agent's post does online.
 const fromAgent = new Map<string, boolean>()
@@ -278,6 +285,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a computer reconnecting', () => 
           OWN_CHANNEL,
           AIR_CHANNEL,
           LAPTOP_CHANNEL,
+          CITE_CHANNEL,
         ],
       },
     })
@@ -388,5 +396,64 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('a computer reconnecting', () => 
     await wakeMissedPosts({ teamId: TEAM, runtimeId: LAPTOP })
 
     expect(woken).toEqual([TOO_LONG])
+  })
+
+  // A post whose Bot chips only cited a Bot never woke it, so a reconnect must not either; a
+  // page of such posts must not hide a later one that did wake it.
+  test('a reconnect wakes no Bot for posts that only cited it, past a page of them', async () => {
+    const post = (index: number, channelWakeAgentIds: string[]) => ({
+      sessionId: CITE_CHANNEL,
+      userId: OWNER,
+      messageId: `cite-${String(index)}`,
+      index,
+      role: 'user',
+      parts: [{ type: 'text', text: 'As @Cited said' }],
+      metadata: {
+        version: 1,
+        source: 'nuphos',
+        sender: { type: 'user', id: OWNER, displayName: 'Ada' },
+        sentAt: new Date().toISOString(),
+        botMentions: [{ id: CITED, displayName: 'Cited', start: 3, end: 9, mode: 'reference' }],
+        channelWakeAgentIds,
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+    await agentConversations().insertMany([
+      ...[CITED, LATER].map((sessionId) => ({
+        sessionId,
+        teamId: TEAM,
+        userId: OWNER,
+        title: 'agent',
+        runtimeId: IPAD,
+        lastActiveAt: new Date(),
+        createdAt: new Date(),
+      })),
+      {
+        sessionId: CITE_CHANNEL,
+        teamId: TEAM,
+        userId: OWNER,
+        title: 'channel',
+        kind: 'channel',
+        agentSessionIds: [CITED, LATER],
+        agentReadIndex: { [CITED]: 0, [LATER]: 0 },
+        messageCount: READ_PAGE + 2,
+        lastActiveAt: new Date(),
+        createdAt: new Date(),
+      },
+    ] as never)
+    await agentMessages().insertMany([
+      ...Array.from({ length: READ_PAGE }, (_, i) => post(i + 1, [])),
+      post(READ_PAGE + 1, [LATER]),
+    ] as never)
+    woken.length = 0
+    await wakeMissedPosts({ teamId: TEAM, runtimeId: IPAD })
+
+    expect(woken).toEqual([LATER])
+    // Nothing was marked read: a later wake still shows each Bot every post, as context.
+    expect(
+      (await agentConversations().findOne({ sessionId: CITE_CHANNEL }))?.agentReadIndex,
+    ).toEqual({ [CITED]: 0, [LATER]: 0 })
   })
 })

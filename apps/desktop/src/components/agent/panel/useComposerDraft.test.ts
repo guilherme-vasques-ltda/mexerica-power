@@ -16,7 +16,12 @@ mock.module('react', {
     useRef: <T>(current: T) => ({ current }),
   },
 })
-mock.module('./composerSerialize.ts', { namedExports: { restoreEditorText: () => {} } })
+mock.module('./composerSerialize.ts', {
+  namedExports: {
+    restoreEditorText: () => {},
+    readEditorContent: () => ({ text: '', botMentions: [] }),
+  },
+})
 mock.module('./attachments.ts', { namedExports: { isImageAttachmentPath: () => false } })
 
 const items = new Map<string, string>()

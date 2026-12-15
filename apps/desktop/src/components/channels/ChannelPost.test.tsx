@@ -146,7 +146,11 @@ test('every post row is the inline-size container the quote measures', () => {
   }
 })
 
-const mentioning = (text: string, mentions?: { id: string; displayName: string }[]) =>
+const mentioning = (
+  text: string,
+  mentions?: { id: string; displayName: string }[],
+  botMentions?: unknown[],
+) =>
   renderToStaticMarkup(
     <ChannelMessage
       message={
@@ -161,6 +165,7 @@ const mentioning = (text: string, mentions?: { id: string; displayName: string }
             source: 'nuphos',
             sentAt: '2026-11-18T09:00:00Z',
             mentions,
+            botMentions,
           },
         } as unknown as AgentPersistedMessage
       }
@@ -187,6 +192,16 @@ test('a person keeps a name the chat’s agent shares', () => {
 
   assert.match(markup, /href="#mention:u2"/)
   assert.doesNotMatch(markup, /agent%3A/)
+})
+
+test('a Bot the post only cited links as a citation, the one it woke as that agent', () => {
+  const markup = mentioning('@測試助手 ask @Other', undefined, [
+    { id: 'bot-1', displayName: '測試助手', start: 0, end: 5, mode: 'wake' },
+    { id: 'bot-2', displayName: 'Other', start: 10, end: 16, mode: 'reference' },
+  ])
+
+  assert.match(markup, /href="#mention:agent%3Abot-1"/)
+  assert.match(markup, /href="#mention:agent-reference%3Abot-2"/)
 })
 
 test('a post shows its reactions under the bubble, apart from any answer', () => {

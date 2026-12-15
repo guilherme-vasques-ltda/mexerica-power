@@ -1,11 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 
+import { botMentionChip, botMentionName } from './composerBotMentions'
 import { sessionMentionUrl } from './composerMention'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { AgentMessageMention } from '../../../api/agent-types'
+import type { BotMentionMode, ChannelBotMention } from '../../../api/mention-types'
 import type { MentionSession } from './composerMention'
 import type { TeamMember } from '../../../types'
 
@@ -22,6 +24,8 @@ export type ComposerSend = (
     mode?: 'queue'
     imageThumbs?: Readonly<Record<string, string>>
     handoff?: CloudSetupHandoffPart
+    /** The chat's Bot chips in `text`: each wakes its Bot or only cites it (MEP-792). */
+    botMentions?: ChannelBotMention[]
   },
 ) => boolean
 
@@ -70,11 +74,13 @@ export function optionKey(option: MentionOption): string {
 
 /** What a picked option leaves in the editor. */
 /** A chat's own agent is named, as a person is, so it knows it was addressed;
- *  any other Bot or task is its link chip, so the agent can read or reach it. */
+ *  any other Bot or task is its link chip, so the agent can read or reach it.
+ *  Where the server takes it, a chat's agent is a Bot chip with a mode (MEP-792). */
 export function optionChip(
   option: MentionOption,
   teamId: string,
   chatAgentIds: string[] = [],
+  botMode?: BotMentionMode,
 ): HTMLElement {
   switch (option.kind) {
     case 'member':
@@ -82,8 +88,11 @@ export function optionChip(
     case 'device':
       return nameChip(option.device.label)
     case 'session':
-      return chatAgentIds.includes(option.session.sessionId)
-        ? nameChip(option.session.title || option.session.sessionId)
-        : renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
+      if (!chatAgentIds.includes(option.session.sessionId))
+        return renderMentionChip(sessionMentionUrl(teamId, option.session.sessionId))
+
+      return botMode
+        ? botMentionChip(option.session.sessionId, botMentionName(option.session), botMode)
+        : nameChip(option.session.title || option.session.sessionId)
   }
 }

@@ -2,6 +2,8 @@
 // channel, wakes only the Bots it addresses. Any other post, a post that is not a person's (a
 // trigger's, say) or a failed lookup wakes every Bot, as before, unless
 // the Jev classifier, when it is on, picks who answers a person's post the rule left open.
+// A post whose Bot chips say who they wake or only cite (MEP-792) is decided by them alone.
+import { botMentionIntent, maskBotMentions } from '@/lib/agent/channel-bot-mention-types'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { logError } from '@/lib/observability'
@@ -18,7 +20,13 @@ export async function addressedAgents(
   recipients: string[],
   post: Addressing | undefined,
 ): Promise<string[]> {
-  if (!post || post.metadata.sender.type !== 'user' || recipients.length < 2) return recipients
+  if (!post || post.metadata.sender.type !== 'user') return recipients
+  const decided = post.metadata.channelWakeAgentIds
+
+  // Decided as it was stored: only those Bots, and none for a post that only cites.
+  if (decided) return recipients.filter((id) => decided.includes(id))
+  if (post.metadata.botMentions?.length) return chipAddressedAgents(channel, recipients, post)
+  if (recipients.length < 2) return recipients
   try {
     const addressed = new Set([
       ...(await repliedAgent(channel, post.metadata)),
@@ -34,6 +42,54 @@ export async function addressedAgents(
 
     return recipients
   }
+}
+
+/**
+ * Who a post with Bot chips wakes: the Bots a chip wakes, any `@Name` typed outside the chips,
+ * and the replied-to Bot unless the post only cites it. Nobody is a final answer here, with no
+ * Jev and no everyone: the person said who. A failed lookup only loses what it looked up.
+ */
+export async function chipAddressedAgents(
+  channel: Pick<AgentConversation, 'sessionId' | 'userId'>,
+  recipients: string[],
+  post: Addressing,
+): Promise<string[]> {
+  const mentions = post.metadata.botMentions ?? []
+  const { wake, referenceOnly } = botMentionIntent(mentions)
+  const failed = (error: unknown): string[] => {
+    logError('mexerica.channel_router.chips_failed', error, { channel_id: channel.sessionId })
+
+    return []
+  }
+  const [named, replied] = await Promise.all([
+    namedAgents(recipients, maskBotMentions(post.text, mentions)).catch(failed),
+    repliedAgent(channel, post.metadata).catch(failed),
+  ])
+
+  for (const id of named) wake.add(id)
+  for (const id of replied) if (!referenceOnly.has(id) || wake.has(id)) wake.add(id)
+
+  return [...new Set(recipients)].filter((id) => wake.has(id))
+}
+
+/**
+ * A person's post with Bot chips keeps who they woke, decided once as it is stored, so a
+ * reconnect or a reminder later wakes no Bot the post only cited.
+ */
+export async function withChipWakes<P extends Addressing>(
+  channel: Pick<AgentConversation, 'sessionId' | 'userId' | 'agentSessionIds'>,
+  post: P,
+): Promise<P> {
+  const { metadata } = post
+
+  if (metadata.sender.type !== 'user' || !metadata.botMentions?.length) return post
+  const channelWakeAgentIds = await chipAddressedAgents(
+    channel,
+    channel.agentSessionIds ?? [],
+    post,
+  )
+
+  return { ...post, metadata: { ...metadata, channelWakeAgentIds } }
 }
 
 async function repliedAgent(

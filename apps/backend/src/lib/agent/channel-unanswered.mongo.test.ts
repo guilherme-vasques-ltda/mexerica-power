@@ -45,7 +45,12 @@ async function silentTurnsFrom(
   }
 }
 
-async function say(channelId: string, text: string, index: number) {
+async function say(
+  channelId: string,
+  text: string,
+  index: number,
+  extra: Record<string, unknown> = {},
+) {
   await agentMessages().insertOne({
     sessionId: channelId,
     userId: owner,
@@ -53,7 +58,7 @@ async function say(channelId: string, text: string, index: number) {
     messageId: `m${String(index)}`,
     role: 'user',
     parts: [{ type: 'text', text }],
-    metadata: { version: 1, sender, source: 'nuphos', sentAt: new Date().toISOString() },
+    metadata: { version: 1, sender, source: 'nuphos', sentAt: new Date().toISOString(), ...extra },
   } as never)
   await agentConversations().updateOne(
     { sessionId: channelId },
@@ -73,7 +78,7 @@ const wakeNotice = async (channelId: string) => {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('reminders against a real MongoDB', () => {
-  const channels = [chat('one'), chat('group')]
+  const channels = [chat('one'), chat('group'), chat('cite')]
 
   beforeAll(async () => {
     await connectDb()
@@ -100,6 +105,14 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reminders against a real MongoDB
         ...base,
         sessionId: channels[1],
         title: 'group',
+        kind: 'channel',
+        agentSessionIds: bots,
+        agentReadIndex: { [bots[0]!]: 5, [bots[1]!]: 5 },
+      },
+      {
+        ...base,
+        sessionId: channels[2],
+        title: 'cite',
         kind: 'channel',
         agentSessionIds: bots,
         agentReadIndex: { [bots[0]!]: 5, [bots[1]!]: 5 },
@@ -171,6 +184,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('reminders against a real MongoDB
     for (const id of bots)
       await silentTurnsFrom((await agentConversations().findOne({ sessionId: id }))!, [
         await wakeNotice(channels[1]!),
+      ])
+    expect(started).toEqual([])
+  })
+
+  // MEP-792: a post whose Bot chips woke only one Bot asks nothing of the one it only cited.
+  test('a Bot a post only cited is never reminded of it; the one it woke is', async () => {
+    started = []
+    await say(channels[2]!, `@${bots[0]!} check what @${bots[1]!} said`, 0, {
+      botMentions: [
+        { id: bots[0], displayName: bots[0], start: 0, end: bots[0]!.length + 1, mode: 'wake' },
+      ],
+      channelWakeAgentIds: [bots[0]],
+    })
+    for (const id of bots)
+      await silentTurnsFrom((await agentConversations().findOne({ sessionId: id }))!, [
+        await wakeNotice(channels[2]!),
+      ])
+    expect(started.filter((s) => s.to === bots[0])).toHaveLength(MAX_REMINDERS)
+    expect(started.filter((s) => s.to === bots[1])).toEqual([])
+    started = []
+    await say(channels[2]!, `as @${bots[0]!} said`, 1, { channelWakeAgentIds: [] })
+    for (const id of bots)
+      await silentTurnsFrom((await agentConversations().findOne({ sessionId: id }))!, [
+        await wakeNotice(channels[2]!),
       ])
     expect(started).toEqual([])
   })

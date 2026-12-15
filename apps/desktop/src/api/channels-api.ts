@@ -1,5 +1,7 @@
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 
+import type { ChannelBotMentionInput } from './mention-types.ts'
+
 export const channelsApi = {
   agentGetBotImportStatus: (...args: Parameters<typeof window.api.agentGetBotImportStatus>) =>
     window.api.agentGetBotImportStatus(...args),
@@ -51,5 +53,16 @@ export const channelsApi = {
     upload?: string,
     mentions?: string[],
     replyTo?: string,
-  ) => window.api.agentPostChannelMessage(channelId, teamId, text, id, upload, mentions, replyTo),
+    botMentions?: ChannelBotMentionInput[],
+  ) =>
+    window.api.agentPostChannelMessage(
+      channelId,
+      teamId,
+      text,
+      id,
+      upload,
+      mentions,
+      replyTo,
+      botMentions,
+    ),
 }

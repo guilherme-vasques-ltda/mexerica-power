@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './agent-credential-types.ts'
 import type { AgentInputRequest } from './agent-input-request.ts'
-import type { AgentChannelPost, AgentMessageMention, AgentMessageReply } from './mention-types.ts'
+import type { AgentChannelPost, AgentMessageMentions, AgentMessageReply } from './mention-types.ts'
 import type { AgentMessageReaction } from './reaction-types.ts'
 import type { SessionResource } from './session-resource-types'
 import type { AgentProvider } from '../types/runtime.ts'
@@ -219,7 +219,7 @@ export type AgentActiveRun = {
   startedAt: string | null
 }
 
-export type AgentMessageMetadata = {
+export type AgentMessageMetadata = AgentMessageMentions & {
   version: 1
   sender: {
     type: 'user' | 'agent' | 'system'
@@ -242,8 +242,6 @@ export type AgentMessageMetadata = {
   answeredCard?: { body?: string; options: string[][] }
   /** A Discord author with no verified Nuphos identity; the name is theirs to choose. */
   unattested?: true
-  /** Teammates it @mentions, as the server resolved them. */
-  mentions?: AgentMessageMention[]
   /** A channel's wake notice: the newest post it brought. */
   channelPost?: AgentChannelPost
   /** Triggers a Bot was set up with, created paused. */

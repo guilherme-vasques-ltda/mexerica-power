@@ -13,8 +13,10 @@ import { matchDevices, matchMembers, matchSessions, mentionQuery } from './compo
 import { mentionedMembers, optionChip } from './composerMentionChips'
 import { MentionPicker } from './composerMentionOptions'
 import { announceTimelineChange } from './timelineEvents'
+import { useComposerBotMentions } from './useComposerBotMentions'
 
 import type { ChannelAgent } from '../../../api/agent-types'
+import type { BotMentionMode } from '../../../api/mention-types'
 import type { ComputerUseRequest } from '../computerUse'
 import type { MentionSession } from './composerMention'
 import type { ComposerSend, MentionOption } from './composerMentionChips'
@@ -48,7 +50,12 @@ export function useComposerMentions(
     teamId: string
     sessionId?: string
     /** A chat's own people and agents: only those people are offered, and not the sender. */
-    only?: { agents: ChannelAgent[]; selfId: string }
+    only?: {
+      agents: ChannelAgent[]
+      selfId: string
+      /** The server lets a chip of the chat's Bot cite it without waking it (MEP-792). */
+      botMentionModes?: boolean
+    }
   },
   credentials?: Pick<CredentialSelectorControl, 'options' | 'value' | 'onChange'>,
 ) {
@@ -88,6 +95,12 @@ export function useComposerMentions(
     ),
   ]
   const loading = team.isLoading || access.isLoading || chats.isLoading
+  const bots = useComposerBotMentions(
+    editorRef,
+    onEdited,
+    `${teamId}:${scope?.sessionId ?? ''}`,
+    only,
+  )
   const matches: MentionOption[] =
     query === null || loading
       ? []
@@ -120,7 +133,7 @@ export function useComposerMentions(
     setAnchor({ getBoundingClientRect: () => range.getBoundingClientRect(), contextElement: el })
   }
 
-  function select(option: MentionOption) {
+  function select(option: MentionOption, mode: BotMentionMode = 'wake') {
     const el = editorRef.current
     const caret = el && caretText(el)
 
@@ -130,11 +143,7 @@ export function useComposerMentions(
     range.setStart(caret.node, caret.offset - query.length - 1)
     range.setEnd(caret.node, caret.offset)
     range.deleteContents()
-    const chip = optionChip(
-      option,
-      scope.teamId,
-      scope.only?.agents.map((agent) => agent.sessionId),
-    )
+    const chip = optionChip(option, scope.teamId, bots.chatAgentIds, bots.modes ? mode : undefined)
 
     if (
       option.kind === 'device' &&
@@ -167,6 +176,9 @@ export function useComposerMentions(
       const step = e.key === 'ArrowDown' ? 1 : -1
 
       setActive((index) => (index + step + matches.length) % matches.length)
+    } else if (e.key === 'Enter' && e.altKey && !e.shiftKey && bots.isChatBot(matches[active])) {
+      // Alt (Option) + Enter cites the chat's Bot without waking it.
+      select(matches[active]!, 'reference')
     } else if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
       select(matches[active] ?? matches[0])
     } else if (e.key === 'Escape') {
@@ -194,9 +206,15 @@ export function useComposerMentions(
   /** Read the mentions before the composer clears; ask about them once sent. */
   function wrapSend(send: ComposerSend): ComposerSend {
     return (text, filePaths, _mentions, options) => {
+      const botMentions = bots.toSend(text)
+
+      if (botMentions === null) return false
       const mentions = mentionedMembers(editorRef.current)
       const ids = mentions.map((mention) => mention.id)
-      const accepted = send(text, filePaths, mentions, options)
+      const accepted = send(text, filePaths, mentions, {
+        ...options,
+        ...(botMentions ? { botMentions } : {}),
+      })
 
       setQuery(null)
       // Only a message that went out addresses anyone; a refused send leaves
@@ -218,7 +236,9 @@ export function useComposerMentions(
         onSelect={select}
         onActive={setActive}
         onClose={() => setQuery(null)}
+        canReference={bots.isChatBot}
       />
+      {bots.menu}
       <AppAlertDialog
         open={uninvited.length > 0}
         title={

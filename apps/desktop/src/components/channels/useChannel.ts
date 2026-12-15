@@ -23,7 +23,13 @@ const PRESENCE_MS = 10_000
 const RETRY_MAX_MS = 60_000
 const TAIL = 200
 
-type Channel = { detail: AgentConversationDetail; agents: ChannelAgent[]; revision: string }
+type Channel = {
+  detail: AgentConversationDetail
+  agents: ChannelAgent[]
+  revision: string
+  /** The server lets a Bot chip cite a Bot without waking it (MEP-792). */
+  botMentionModes?: boolean
+}
 
 /**
  * Who is here on every load, since their presence changes without the chat. With a copy on
@@ -41,10 +47,13 @@ export async function loadChannel(client: QueryClient, teamId: string, channelId
     api.agentListChannelAgents(channelId, teamId),
   ])
 
-  if (last?.revision === channelRevision(read)) return { ...last, agents: listed.agents }
+  const botMentionModes = listed.botMentionModes === true
+
+  if (last?.revision === channelRevision(read))
+    return { ...last, agents: listed.agents, botMentionModes }
   const detail = last?.revision ? await all() : read
 
-  return { detail, agents: listed.agents, revision: channelRevision(detail) }
+  return { detail, agents: listed.agents, revision: channelRevision(detail), botMentionModes }
 }
 
 /** Loads a Bot chat before it is opened, so it opens from memory. */
@@ -167,6 +176,7 @@ export function useChannel(teamId: string, channelId: string) {
     detail,
     chat: detail ?? listedConversation(teamId, channelId),
     agents: data?.agents ?? [],
+    botMentionModes: data?.botMentionModes === true,
     refresh,
   }
 }

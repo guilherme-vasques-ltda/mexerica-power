@@ -1,9 +1,13 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ChannelBotMention } from '../../../api/mention-types'
+
 export type ComposerDraft = {
   text: string
   filePaths: string[]
   folderPaths: string[]
   deferredPreviewPaths?: string[]
+  /** A channel Bot's chips in `text`, each with its mode (MEP-792). */
+  botMentions?: ChannelBotMention[]
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -33,6 +37,20 @@ function strings(value: unknown): string[] {
     : []
 }
 
+/** The stored chips that are well formed; whether each still reads in the text is the restore's call. */
+function botMentions(value: unknown): ChannelBotMention[] {
+  return Array.isArray(value)
+    ? value.filter(
+        (item: Partial<ChannelBotMention> | null): item is ChannelBotMention =>
+          typeof item?.id === 'string' &&
+          typeof item.displayName === 'string' &&
+          typeof item.start === 'number' &&
+          typeof item.end === 'number' &&
+          (item.mode === 'wake' || item.mode === 'reference'),
+      )
+    : []
+}
+
 function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
   if (typeof value?.text !== 'string') return null
   const paths = strings(value.filePaths)
@@ -50,11 +68,14 @@ function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
     deferred.push(path)
   }
 
+  const bots = botMentions(value.botMentions)
+
   return {
     text: value.text,
     filePaths: paths,
     folderPaths: strings(value.folderPaths),
     ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
+    ...(bots.length > 0 && { botMentions: bots }),
     updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
   }
 }
@@ -157,6 +178,7 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
         ...(draft.deferredPreviewPaths?.length && {
           deferredPreviewPaths: draft.deferredPreviewPaths,
         }),
+        ...(draft.botMentions?.length && { botMentions: draft.botMentions }),
       }
     : null
 }

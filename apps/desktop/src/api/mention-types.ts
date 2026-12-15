@@ -21,6 +21,34 @@ export type ChannelMention = {
 /** A teammate a message @mentions, as the server resolved them. */
 export type AgentMessageMention = { id: string; displayName: string }
 
+/** Whether a channel Bot's chip wakes it, or only cites it as context (MEP-792). */
+export type BotMentionMode = 'wake' | 'reference'
+
+/**
+ * One chip of a channel's Bot in a post, as the composer sends it: UTF-16 offsets into the
+ * sent text, `@` included, `end` exclusive. The server names the Bot; an absent mode wakes.
+ */
+export type ChannelBotMentionInput = {
+  id: string
+  start: number
+  end: number
+  mode?: BotMentionMode
+}
+
+/** A channel Bot's chip as stored with the post: what the text there reads, and its mode. */
+export type ChannelBotMention = ChannelBotMentionInput & {
+  displayName: string
+  mode: BotMentionMode
+}
+
+/** Who a message names with chips: teammates, and in a channel its Bots (MEP-792). */
+export type AgentMessageMentions = {
+  /** Teammates it @mentions, as the server resolved them. */
+  mentions?: AgentMessageMention[]
+  /** A person's channel post: each chip of a channel Bot, to wake it or only cite it. */
+  botMentions?: ChannelBotMention[]
+}
+
 /** The message a message replies to, e.g. a Discord reply; `id` is a channel post's. */
 export type AgentMessageReply = { id?: string; authorName: string; text: string }
 

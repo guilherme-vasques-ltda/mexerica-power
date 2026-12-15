@@ -156,3 +156,31 @@ test('a draft too long to store is kept whole for the session, never cut short',
   saveComposerDraft(key, draft(''), storage)
   assert.equal(loadComposerDraft(key, storage), null)
 })
+
+test('a draft keeps each Bot chip’s mode and place; an older one without them is as it was', () => {
+  const storage = memoryStorage()
+  const key = composerDraftKey('team-1', 'channel')
+  const botMentions = [
+    { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' as const },
+    { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32, mode: 'reference' as const },
+  ]
+
+  claimComposerDrafts('user-1', storage)
+  saveComposerDraft(
+    key,
+    { ...draft('@Berga, revise o que o @Pesquisa respondeu'), botMentions },
+    storage,
+  )
+  assert.deepEqual(loadComposerDraft(key, storage)?.botMentions, botMentions)
+  saveComposerDraft(key, draft('plain'), storage)
+  assert.deepEqual(loadComposerDraft(key, storage), draft('plain'))
+  // A stored chip of a shape no build wrote is dropped, not restored as something else.
+  storage.setItem(
+    'nuphos.agent.composerDrafts.v1',
+    JSON.stringify({
+      owner: 'user-1',
+      drafts: { [key]: { ...draft('@B'), botMentions: [{ id: 'b', mode: 'loud' }], updatedAt: 1 } },
+    }),
+  )
+  assert.equal(loadComposerDraft(key, storage)?.botMentions, undefined)
+})

@@ -359,3 +359,49 @@ test('Berga Autopilot senders carry explicit no-escalation instructions', () => 
   expect(autoEnv.instructions).toContain('not a new human approval')
   expect(autoEnv.instructions).toContain('no extra authority')
 })
+
+test('a person’s Bot chips and who they woke survive storage, kept out of the model envelope', () => {
+  const chips = {
+    ...metadata,
+    botMentions: [
+      { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' },
+      { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32 },
+    ],
+    channelWakeAgentIds: [],
+  }
+  const parsed = parseMessageMetadata(chips)
+
+  expect(parsed?.botMentions).toEqual([
+    { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' },
+    { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32, mode: 'wake' },
+  ])
+  // An explicit "nobody" is kept apart from a post that decided nothing.
+  expect(parsed?.channelWakeAgentIds).toEqual([])
+  expect(parseMessageMetadata(metadata)?.channelWakeAgentIds).toBeUndefined()
+  const json = renderAttributedMessage('m', 'hi', chips).split('\n')[1]!
+
+  expect(JSON.parse(json)).not.toHaveProperty('botMentions')
+  expect(JSON.parse(json)).not.toHaveProperty('channelWakeAgentIds')
+})
+
+test('nothing but a person’s own app post may carry Bot chips or a wake decision', () => {
+  const routed = {
+    botMentions: [{ id: 'b', displayName: 'B', start: 0, end: 2, mode: 'reference' }],
+    channelWakeAgentIds: ['b'],
+  }
+
+  for (const source of [
+    { ...metadata, source: 'slack' as const },
+    {
+      ...metadata,
+      source: 'agent.thread' as const,
+      sourceSessionId: 'bot',
+      sender: { type: 'agent' as const, id: 'bot', displayName: 'Bot' },
+    },
+  ]) {
+    const parsed = parseMessageMetadata({ ...source, ...routed })
+
+    expect(parsed?.botMentions).toBeUndefined()
+    expect(parsed?.channelWakeAgentIds).toBeUndefined()
+  }
+})

@@ -4,9 +4,13 @@ import { isAtlasUrl, renderMentionChip } from '../../../lib/atlasLinkMention'
 import { pastesAsChip, splitPastedText } from '../../../lib/pastedText'
 
 import { attachmentDragPaths } from './attachmentDrag'
+import { botMentionChip, validBotMentions } from './composerBotMentions'
 import { pastePieces } from './composerPaste'
 import { pastedTextChip } from './composerPastedText'
 import { isImageAttachmentPath } from './attachments'
+import { readEditorText } from './composerSerializeText'
+
+import type { ChannelBotMention } from '../../../api/mention-types'
 
 // ------------------------------------------------------------------------
 // Image references: an "Image #N" chip marks where the Nth attached image
@@ -51,37 +55,8 @@ export function renumberImageRefs(el: HTMLElement, removed: number) {
   }
 }
 
-// ------------------------------------------------------------------------
-// Serialization: walk the editor's DOM and produce plain text. Mention
-// chips serialize back to their underlying URL so the agent always receives
-// the canonical link, not the human-friendly label.
-// ------------------------------------------------------------------------
-export function serializeNode(node: Node): string {
-  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ''
-  if (node.nodeName === 'BR') return '\n'
-  if (node instanceof HTMLElement) {
-    if (node.dataset.atlasUrl) return node.dataset.atlasUrl
-    if (node.dataset.imageRef) return `[Image #${node.dataset.imageRef}]`
-    if (node.dataset.pastedText !== undefined) return node.dataset.pastedText
-    if (node.nodeName === 'DIV' || node.nodeName === 'P') {
-      // Browsers wrap soft-broken lines in <div>/<p> on contenteditable.
-      // Treat them as line breaks.
-      const inner = Array.from(node.childNodes).map(serializeNode).join('')
-
-      return `\n${inner}`
-    }
-
-    return Array.from(node.childNodes).map(serializeNode).join('')
-  }
-
-  return ''
-}
-
-export function readEditorText(el: HTMLDivElement | null): string {
-  if (!el) return ''
-
-  return serializeNode(el).replace(/^\n+/, '')
-}
+// Serialization lives in composerSerializeText; re-exported for the composer's callers.
+export { readEditorContent, readEditorText, serializeNode } from './composerSerializeText'
 
 /**
  * Rebuild the editor from serialized text, turning Nuphos links back into
@@ -108,14 +83,33 @@ export function focusAtEndSoon(ref: { current: HTMLElement | null }) {
   return () => window.cancelAnimationFrame(frame)
 }
 
-export function restoreEditorText(el: HTMLDivElement, text: string, images = 0) {
-  const nodes: Node[] = []
+export function restoreEditorText(el: HTMLDivElement, ...args: Parameters<typeof restoredNodes>) {
+  el.replaceChildren(...restoredNodes(...args))
+}
 
-  for (const segment of splitPastedText(text)) {
-    if (segment.pasted) nodes.push(pastedTextChip(segment.text))
-    else restoreLines(nodes, segment.text, images)
+/** The nodes `text` restores to: its chips back, a channel Bot's at each place it was. */
+export function restoredNodes(
+  text: string,
+  images = 0,
+  botMentions?: readonly ChannelBotMention[],
+): Node[] {
+  const nodes: Node[] = []
+  let from = 0
+  const restore = (part: string) => {
+    for (const segment of splitPastedText(part)) {
+      if (segment.pasted) nodes.push(pastedTextChip(segment.text))
+      else restoreLines(nodes, segment.text, images)
+    }
   }
-  el.replaceChildren(...nodes)
+
+  for (const mention of validBotMentions(text, botMentions)) {
+    restore(text.slice(from, mention.start))
+    nodes.push(botMentionChip(mention.id, mention.displayName, mention.mode))
+    from = mention.end
+  }
+  restore(text.slice(from))
+
+  return nodes
 }
 
 function restoreLines(nodes: Node[], text: string, images: number) {
@@ -197,7 +191,8 @@ export function insertChipIntoEditor(
 export function insertTextIntoEditor(
   el: HTMLDivElement,
   text: string,
-  opts?: { appendToEnd?: boolean },
+  /** `botMentions`: a channel Bot's chips back in `text`, as a failed send had them (MEP-792). */
+  opts?: { appendToEnd?: boolean; botMentions?: readonly ChannelBotMention[] },
 ) {
   el.focus()
   const sel = window.getSelection()
@@ -219,11 +214,15 @@ export function insertTextIntoEditor(
     range.insertNode(document.createTextNode(block ? '\n' : ' '))
     range.collapse(false)
   }
-  const node = document.createTextNode(text)
+  const nodes = opts?.botMentions?.length
+    ? restoredNodes(text, 0, opts.botMentions)
+    : [document.createTextNode(text)]
+  const fragment = document.createDocumentFragment()
 
-  range.insertNode(node)
-  range.setStartAfter(node)
-  range.setEndAfter(node)
+  fragment.append(...nodes)
+  range.insertNode(fragment)
+  range.setStartAfter(nodes.at(-1)!)
+  range.setEndAfter(nodes.at(-1)!)
   if (sel) {
     sel.removeAllRanges()
     sel.addRange(range)

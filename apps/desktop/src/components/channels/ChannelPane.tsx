@@ -32,7 +32,7 @@ import { consumeChannelSeed, useChannelSeed } from './channelSeed'
 import { ChannelTitlebar } from './ChannelTitlebar'
 import { GroupBotDetails } from './GroupBotDetails'
 import { OnboardingConnectorActions } from './OnboardingConnectorActions'
-import { sendingPost, stillSending } from './sendingPosts'
+import { sendingPost, sendKey, stillSending } from './sendingPosts'
 import { toolApprovalRows } from './toolApprovalRows'
 import { useBotChatCards } from './useBotChatCards'
 import { useBotChatQuestions } from './useBotChatQuestions'
@@ -82,7 +82,7 @@ export function ChannelPane({
   /** Opens the settings where the team's computers and their agents are kept. */
   onOpenAgentSettings?: () => void
 }) {
-  const { detail, chat, agents, refresh } = useChannel(teamId, channelId)
+  const { detail, chat, agents, botMentionModes, refresh } = useChannel(teamId, channelId)
 
   useConversationRead(channelId, visible)
   const [restore, setRestore] = useState<AgentPromptSeed | null>(null)
@@ -160,7 +160,9 @@ export function ChannelPane({
   async function postDraft(...[text, paths, mentions, options]: Parameters<ComposerSend>) {
     if (!text.trim() && paths.length === 0) return
     const reply = replying ?? undefined
-    const key = [reply?.id, text, ...paths].join('\n')
+    const botMentions = options?.botMentions
+    // The same words with a chip in another mode are another message, never a resend of it.
+    const key = sendKey(text, paths, reply, mentions, botMentions)
     const id = unsent.current?.key === key ? unsent.current.id : crypto.randomUUID()
     const files = paths.length
       ? makeAttachmentTurn(text, paths, teamId, { previews: options?.imageThumbs })
@@ -171,7 +173,7 @@ export function ChannelPane({
     setReplying(null)
     setSending((posts) => [
       ...posts,
-      sendingPost(id, text, user, files?.optimisticPart(), mentions, reply),
+      sendingPost(id, text, user, files?.optimisticPart(), mentions, reply, botMentions),
     ])
     try {
       const upload = files ? (await files.runUpload()).groupId : undefined
@@ -184,11 +186,17 @@ export function ChannelPane({
         upload,
         mentions?.map((mention) => mention.id),
         reply?.id,
+        botMentions?.map(({ id, start, end, mode }) => ({ id, start, end, mode })),
       )
     } catch (error) {
       setSending((posts) => posts.filter((post) => post.id !== id))
       toast.apiError(t('Could not send the message'), error)
-      setRestore({ text, filePaths: paths, nonce: Date.now() })
+      setRestore({
+        text,
+        filePaths: paths,
+        nonce: Date.now(),
+        ...(botMentions?.length ? { botMentions } : {}),
+      })
       setReplying(reply ?? null)
 
       return
@@ -310,7 +318,7 @@ export function ChannelPane({
                 mentionScope={{
                   teamId,
                   sessionId: channelId,
-                  only: { agents, selfId: user.id },
+                  only: { agents, selfId: user.id, botMentionModes },
                 }}
                 placeholder={t('Message {name}', { name: title })}
                 runtimeControl={controls.runtimeControl}

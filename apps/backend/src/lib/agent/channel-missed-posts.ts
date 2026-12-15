@@ -39,6 +39,14 @@ function missedIn(
   )
 }
 
+/** The posts that may wake the agent: not one whose Bot chips did not wake it (MEP-792). */
+const wakingFor = (sessionId: string) => ({
+  $or: [
+    { 'metadata.channelWakeAgentIds': { $exists: false } },
+    { 'metadata.channelWakeAgentIds': sessionId },
+  ],
+})
+
 /**
  * The agents `filter` picks can run again (their computer is back): each one a
  * post in a channel never reached is woken for it, as the post would have. Its
@@ -76,7 +84,13 @@ export async function wakeMissedPosts(filter: Record<string, unknown>): Promise<
         // One agent that cannot be woken now (being moved, say) keeps its place for
         // the next wake and does not hold back the others (#4831).
         try {
-          const { messages } = await readChannelMessages(channel, sessionId, channel.userId, true)
+          // A post whose Bot chips did not wake it never woke it, so it was not missed (MEP-792).
+          const { messages } = await readChannelMessages(
+            channel,
+            sessionId,
+            channel.userId,
+            wakingFor(sessionId),
+          )
           const fromPerson = messages.some((message) => message.sender?.type === 'user')
 
           // Every post wakes the other agents online (#5454), so one it missed does too. Agents'

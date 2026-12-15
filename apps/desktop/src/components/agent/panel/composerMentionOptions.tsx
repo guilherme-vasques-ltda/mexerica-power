@@ -4,6 +4,7 @@ import { useId } from 'react'
 
 import { t } from '../../../i18n'
 import { Avatar } from '../../Avatar'
+import { ShortcutHint } from '../../ui/shortcut-hint'
 import { AgentAvatar } from '../AgentAvatar'
 
 import { deviceDetail } from './composerMention'
@@ -87,6 +88,7 @@ export function MentionPicker({
   onActive,
   onClose,
   allDevices,
+  canReference,
 }: {
   options: MentionOption[]
   /** Every device, not just the matches shown, so a repeated name is caught. */
@@ -96,6 +98,8 @@ export function MentionPicker({
   onSelect: (option: MentionOption) => void
   onActive: (index: number) => void
   onClose: () => void
+  /** The chat's own Bots, which Alt+Enter cites without waking (MEP-792). */
+  canReference?: (option: MentionOption) => boolean
 }) {
   const headingId = useId()
   // Each kind is contiguous; `index` stays the option's place in the whole list.
@@ -132,6 +136,12 @@ export function MentionPicker({
               onActive={() => onActive(index)}
             >
               <MentionOptionRow option={option} devices={allDevices} />
+              {index === active && canReference?.(option) && (
+                <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-tertiary">
+                  <ShortcutHint combo="alt+enter" />
+                  {t('Reference only')}
+                </span>
+              )}
             </ComposerPickerRow>
           ))}
         </div>

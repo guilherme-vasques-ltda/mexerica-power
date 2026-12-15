@@ -5,7 +5,7 @@ import { getTeamMembership } from '@/lib/identity'
 import { isUpstreamRateLimit } from '@/lib/claude-code-preview/acp-refusal-notice'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
-import { addressedAgents } from '@/mexerica/channel-router'
+import { addressedAgents, withChipWakes } from '@/mexerica/channel-router'
 import { installGuestChat } from '@/mexerica/guest-turn/post'
 import { stampSignedInPost } from '@/mexerica/notebooks/post'
 import { isPublicBot } from '@/mexerica/public-bots'
@@ -46,12 +46,14 @@ type Post = {
  */
 export async function postChannelMessage(
   channel: AgentConversation,
-  post: Post,
+  sent: Post,
   authorSessionId?: string,
 ): Promise<boolean> {
   const teamId = channel.teamId
 
-  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, post.id))) return false
+  if (!teamId || (await hasChannelPost(channel.sessionId, channel.userId, sent.id))) return false
+  const post = authorSessionId ? sent : await withChipWakes(channel, sent)
+
   await appendConversationMessages({
     sessionId: channel.sessionId,
     userId: channel.userId,

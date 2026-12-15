@@ -21,6 +21,7 @@ import {
 import { addConversationParticipants } from '@/lib/agent/db/participants'
 import { channelUploadPart, resolveChannelFiles } from '@/lib/agent/channel-attachments'
 import { greetFromTask } from '@/lib/agent/bot-onboarding'
+import { refuseBotTokenMentions, resolveChannelBotMentions } from '@/lib/agent/channel-bot-mentions'
 import { withPresence } from '@/lib/agent/channel-agent-presence'
 import { channelFacesField } from '@/lib/agent/channel-faces'
 import { postChannelMessage } from '@/lib/agent/channel-chat'
@@ -85,7 +86,10 @@ function channelOrNotFound(conversation: AgentConversation | null): AgentConvers
 async function agentsResponse(channel: AgentConversation | null) {
   const found = channelOrNotFound(channel)
 
-  return { agents: await withPresence(found.teamId, await listChannelAgents(found)) }
+  return {
+    agents: await withPresence(found.teamId, await listChannelAgents(found)),
+    botMentionModes: true, // A Bot chip may cite a Bot without waking it (MEP-792).
+  }
 }
 
 channelRoutes.post('/channels', async (c) => {
@@ -244,6 +248,8 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
     const text = requireText(body.text, 'text', MAX_MESSAGE_LENGTH)
     const replyTo = typeof body.replyTo === 'number' ? body.replyTo : undefined
 
+    refuseBotTokenMentions(body.botMentions)
+
     return c.json(await postAsBot(c, token.botSessionId, text, replyTo), 201)
   }
   const teamId = await requireTeam(c, body)
@@ -261,7 +267,7 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
       : requireText(body.text, 'text', MAX_MESSAGE_LENGTH)
   // A client id makes a resend the same message; the transcript skips ids it has.
   const id = typeof body.id === 'string' && body.id.length <= 100 ? body.id : randomUUID()
-  const [metadata, mentions] = await Promise.all([
+  const [metadata, mentions, botMentions] = await Promise.all([
     createMessageMetadata(
       userId,
       'nuphos',
@@ -270,9 +276,11 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
         undefined,
     ),
     resolveMentions(teamId, body.mentions, userId),
+    resolveChannelBotMentions(channel, text, body.botMentions),
   ])
 
   if (mentions.length > 0) metadata.mentions = mentions
+  if (botMentions.length > 0) metadata.botMentions = botMentions
   // A reply quotes what it answers, as the server read it; an unknown id is no reply.
   const replyTo = await replyQuote(channel, body.replyTo)
 

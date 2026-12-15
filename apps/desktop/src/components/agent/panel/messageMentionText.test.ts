@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { linkMentions, parseMentions } from './messageMentionText.ts'
+import {
+  linkChannelMentions,
+  linkMentions,
+  parseBotMentions,
+  parseMentions,
+} from './messageMentionText.ts'
 
 const mei = { id: 'u-mei', displayName: 'Mei Chen' }
 const daniel = { id: 'u-daniel', displayName: 'daniel_t@example.com' }
@@ -67,4 +72,60 @@ test('text around fences keeps every line, and an unclosed fence stays code', ()
     linkMentions('@Mei Chen\n```html\n@Mei Chen', [mei]),
     '[@Mei Chen](#mention:u-mei)\n```html\n@Mei Chen',
   )
+})
+
+test('a post’s Bot chips link by their stored id and mode, apart from names typed (MEP-792)', () => {
+  const text = '@Berga, revise o que o @Pesquisa respondeu; @Pesquisa?'
+  const linked = linkChannelMentions(
+    text,
+    [
+      { id: 'berga', displayName: 'Berga', start: 0, end: 6, mode: 'wake' },
+      { id: 'pesquisa', displayName: 'Pesquisa', start: 23, end: 32, mode: 'reference' },
+    ],
+    [{ id: 'agent:pesquisa-now', displayName: 'Pesquisa' }],
+  )
+
+  assert.equal(
+    linked,
+    '[@Berga](#mention:agent%3Aberga), revise o que o ' +
+      '[@Pesquisa](#mention:agent-reference%3Apesquisa) respondeu; ' +
+      '[@Pesquisa](#mention:agent%3Apesquisa-now)?',
+  )
+})
+
+test('a chip that no longer reads in the text, or one in a fence, stays words', () => {
+  const fenced = 'see\n```\n@Pesquisa\n```'
+
+  assert.equal(
+    linkChannelMentions(
+      fenced,
+      [{ id: 'pesquisa', displayName: 'Pesquisa', start: 8, end: 17, mode: 'reference' }],
+      [],
+    ),
+    fenced,
+  )
+  assert.equal(
+    linkChannelMentions(
+      'hi @Ana',
+      [{ id: 'x', displayName: 'Bob', start: 3, end: 7, mode: 'reference' }],
+      [{ id: 'u-ana', displayName: 'Ana' }],
+    ),
+    'hi [@Ana](#mention:u-ana)',
+  )
+})
+
+test('stored Bot chips parse with an absent mode a wake, and malformed ones dropped', () => {
+  assert.deepEqual(
+    parseBotMentions([
+      { id: 'a', displayName: 'A', start: 0, end: 2 },
+      { id: 'b', displayName: 'B', start: 3, end: 5, mode: 'reference' },
+      { id: 'c', displayName: 'C', start: 'x', end: 5 },
+      { id: 'd', displayName: 'D', start: 0, end: 2, mode: 'loud' },
+    ]),
+    [
+      { id: 'a', displayName: 'A', start: 0, end: 2, mode: 'wake' },
+      { id: 'b', displayName: 'B', start: 3, end: 5, mode: 'reference' },
+    ],
+  )
+  assert.equal(parseBotMentions(undefined), undefined)
 })

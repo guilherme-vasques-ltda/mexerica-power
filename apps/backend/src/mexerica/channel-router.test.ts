@@ -159,3 +159,184 @@ describe('who a person’s channel post wakes', () => {
     )
   })
 })
+
+type Chip = [id: string, name: string, mode?: 'wake' | 'reference']
+
+/** A person's post with Bot chips, each at the next place the text shows its `@Name`. */
+function withChips(text: string, chips: Chip[], metadata: MessageMetadata = person) {
+  let from = 0
+  const botMentions = chips.map(([id, name, mode]) => {
+    const start = text.indexOf(`@${name}`, from)
+
+    from = start + name.length + 1
+
+    return { id, displayName: name, start, end: from, mode: mode ?? 'wake' }
+  })
+
+  return { ...metadata, botMentions }
+}
+
+async function stored(messageId: string) {
+  return (await agentMessages().findOne({ sessionId: 'channel', messageId }))?.metadata
+}
+
+describe('Bot chips that wake or only cite (MEP-792)', () => {
+  test('wakes the Bot a chip wakes, never the one it only cites', async () => {
+    const text = '@Ana, review what @Rui said'
+
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['ana', 'Ana'],
+          ['rui', 'Rui', 'reference'],
+        ]),
+      ),
+    ).toEqual(['ana'])
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['ana', 'Ana', 'reference'],
+          ['rui', 'Rui'],
+        ]),
+      ),
+    ).toEqual(['rui'])
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['ana', 'Ana'],
+          ['rui', 'Rui'],
+        ]),
+      ),
+    ).toEqual(['ana', 'rui'])
+  })
+
+  test('a post that only cites wakes nobody, and says so where it is stored', async () => {
+    const text = 'As @Rui found, and @Ana agreed.'
+
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['rui', 'Rui', 'reference'],
+          ['ana', 'Ana', 'reference'],
+        ]),
+      ),
+    ).toEqual([])
+    expect((await stored(`m${String(posts)}`))?.channelWakeAgentIds).toEqual([])
+  })
+
+  test('a citation in a one-Bot channel wakes nobody either', async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { agentSessionIds: ['rui'] } },
+    )
+    const text = '@Rui already has the numbers.'
+
+    expect(await say(text, withChips(text, [['rui', 'Rui', 'reference']]))).toEqual([])
+    expect(await say('thanks', person)).toEqual(['rui'])
+  })
+
+  test('a wake anywhere wins over a citation of the same Bot, in either order, once', async () => {
+    const text = '@Rui, compare this with what @Rui said yesterday'
+
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['rui', 'Rui'],
+          ['rui', 'Rui', 'reference'],
+        ]),
+      ),
+    ).toEqual(['rui'])
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['rui', 'Rui', 'reference'],
+          ['rui', 'Rui'],
+        ]),
+      ),
+    ).toEqual(['rui'])
+    expect(
+      await say(
+        text,
+        withChips(text, [
+          ['rui', 'Rui', 'reference'],
+          ['rui', 'Rui', 'reference'],
+        ]),
+      ),
+    ).toEqual([])
+  })
+
+  test('a chip with no mode wakes, as before', async () => {
+    const text = '@Rui can you check?'
+    const metadata = withChips(text, [['rui', 'Rui']])
+
+    metadata.botMentions = metadata.botMentions.map(({ mode: _mode, ...rest }) => rest as never)
+
+    expect(await say(text, metadata)).toEqual(['rui'])
+  })
+
+  test('an @Name typed outside the chips still wakes; a cited name is not found again', async () => {
+    const text = '@Ana see what @Rui said'
+
+    expect(await say(text, withChips(text, [['rui', 'Rui', 'reference']]))).toEqual(['ana'])
+    const twice = '@Rui, and as @Rui said'
+    const second = withChips(twice, [['rui', 'Rui', 'reference']])
+
+    second.botMentions[0] = { ...second.botMentions[0]!, start: 13, end: 17 }
+    expect(await say(twice, second)).toEqual(['rui'])
+  })
+
+  test('citing the longer name wakes neither it nor the shorter one inside it', async () => {
+    const text = 'per @Ana Maria'
+
+    expect(await say(text, withChips(text, [['ana-maria', 'Ana Maria', 'reference']]))).toEqual([])
+  })
+
+  test('a reply wakes the replied-to Bot unless the post only cites it', async () => {
+    const reply = { ...person, replyTo: { id: 'from-rui', authorName: 'Rui', text: 'Done' } }
+    const cites = 'as @Rui said'
+
+    expect(await say(cites, withChips(cites, [['rui', 'Rui', 'reference']], reply))).toEqual([])
+    const both = '@Ana check what @Rui said'
+
+    expect(
+      await say(
+        both,
+        withChips(
+          both,
+          [
+            ['ana', 'Ana'],
+            ['rui', 'Rui', 'reference'],
+          ],
+          reply,
+        ),
+      ),
+    ).toEqual(['ana'])
+    const other = 'as @Ana said'
+
+    expect(await say(other, withChips(other, [['ana', 'Ana', 'reference']], reply))).toEqual([
+      'rui',
+    ])
+  })
+
+  test('the decision stored with the post is the one later wakes follow', async () => {
+    const text = '@Ana, review what @Rui said'
+
+    await say(
+      text,
+      withChips(text, [
+        ['ana', 'Ana'],
+        ['rui', 'Rui', 'reference'],
+      ]),
+    )
+    const metadata = await stored(`m${String(posts)}`)
+
+    expect(metadata?.channelWakeAgentIds).toEqual(['ana'])
+    expect(metadata?.botMentions?.map((mention) => mention.mode)).toEqual(['wake', 'reference'])
+  })
+})

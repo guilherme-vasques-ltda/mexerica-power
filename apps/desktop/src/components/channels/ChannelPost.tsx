@@ -9,7 +9,7 @@ import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { EntityList } from '../../mexerica/entity-refs/EntityList'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { MessageResponse } from '../agent/MessageResponse'
-import { linkMentions } from '../agent/panel/messageMentionText'
+import { linkChannelMentions } from '../agent/panel/messageMentionText'
 import { parseMessageMetadata } from '../agent/panel/messageMetadata'
 import { ReplyQuote } from '../agent/panel/ReplyQuote'
 import { hasVisualizeFence } from '../agent/visualize/visualizeSandbox'
@@ -105,11 +105,13 @@ export const ChannelMessage = memo(function ChannelMessage({
       renderLink={links.renderLink}
       onLinkClick={links.onLinkClick}
     >
-      {/* People last, so a person keeps a name an agent shares. */}
-      {linkMentions(linkEntityRefs(text), [
-        ...(links.agentMentions ?? []),
-        ...(metadata.mentions ?? []),
-      ])}
+      {/* People last, so a person keeps a name an agent shares. A Bot chip is its own. */}
+      {linkChannelMentions(
+        text,
+        metadata.botMentions,
+        [...(links.agentMentions ?? []), ...(metadata.mentions ?? [])],
+        linkEntityRefs,
+      )}
     </MessageResponse>
   )
 

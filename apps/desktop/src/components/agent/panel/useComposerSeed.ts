@@ -7,7 +7,10 @@ import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 
-type InsertInto = (text: string, opts?: { appendToEnd?: boolean }) => void
+type InsertInto = (
+  text: string,
+  opts?: { appendToEnd?: boolean; botMentions?: AgentPromptSeed['botMentions'] },
+) => void
 
 /** Seeds the editor when a row link is "Open in chat"'d, or sends the seed outright. */
 export function useComposerSeed(
@@ -73,7 +76,10 @@ export function useComposerSeed(
         if (pendingSeed.mode === 'mention') {
           insertMention(pendingSeed.text, { appendToEnd: true })
         } else {
-          insertText(pendingSeed.text, { appendToEnd: true })
+          insertText(pendingSeed.text, {
+            appendToEnd: true,
+            ...(pendingSeed.botMentions?.length ? { botMentions: pendingSeed.botMentions } : {}),
+          })
         }
       }
       onSeedConsumed?.()
