@@ -2,12 +2,14 @@ import clsx from 'clsx'
 import { GitBranch, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { api, parseAtlasError } from '../../api'
+import { api } from '../../api'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { fieldClass } from '../../components/ui/input-group'
+import { toast } from '../../components/ui/toast'
 import { formatBytes } from '../../grafana/format'
 import { t } from '../../i18n'
+import { skillPreviewTitle, skillProblemText } from '../../mexerica/skill-problem'
 
 import { installableNames, MAX_INSTALL_NAMES, previewSourceLabel } from './githubSkillInstall'
 import { SkillImportResults } from './SkillImportResults'
@@ -19,7 +21,12 @@ import type { GithubSkillCandidate, GithubSkillPreview, SkillScope } from '../..
 
 /** Why a candidate cannot be installed, or which of its links stay behind. */
 function candidateDetail(skill: GithubSkillCandidate) {
-  if (skill.problem) return <span className="text-status-danger">{skill.problem.message}</span>
+  if (skill.problem)
+    return (
+      <span className={skill.problem.code === 'exists' ? 'text-secondary' : 'text-status-danger'}>
+        {skillProblemText(skill.problem.code)}
+      </span>
+    )
   if (skill.skipped.length === 0) return null
 
   return <span>{t('Links not installed: {names}', { names: skill.skipped.join(', ') })}</span>
@@ -31,11 +38,11 @@ function pickerItems(preview: GithubSkillPreview, selected: readonly string[]): 
 
   return preview.skills.map((skill) => ({
     id: skill.name,
-    title: skill.name,
+    title: skillPreviewTitle(skill.name, skill.problem !== null),
     subtitle: [
       t('{count} files', { count: String(skill.fileCount) }),
       formatBytes(skill.totalBytes),
-      skill.description,
+      skill.problem ? null : skill.description,
     ]
       .filter(Boolean)
       .join(' · '),
@@ -137,7 +144,6 @@ export function GithubSkillInstallDialog({ teamId, scope, disabled, onInstalled 
   const [preview, setPreview] = useState<(GithubSkillPreview & { source: string }) | null>(null)
   const [selected, setSelected] = useState<string[]>([])
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   // The install succeeded: what it installed, from where.
   const [installed, setInstalled] = useState<{ results: SkillImportResult[]; from: string } | null>(
     null,
@@ -146,7 +152,6 @@ export function GithubSkillInstallDialog({ teamId, scope, disabled, onInstalled 
   const reset = () => {
     setPreview(null)
     setSelected([])
-    setError(null)
     setInstalled(null)
   }
 
@@ -154,25 +159,25 @@ export function GithubSkillInstallDialog({ teamId, scope, disabled, onInstalled 
   const choose = (from: GithubSkillPreview, next: ReadonlySet<string>) =>
     setSelected(
       from.skills
+        .filter((skill) => !skill.problem)
         .map((skill) => skill.name)
         .filter((name) => next.has(name))
         .slice(0, MAX_INSTALL_NAMES),
     )
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (title: string, action: () => Promise<void>) => {
     setPending(true)
-    setError(null)
     try {
       await action()
     } catch (err) {
-      setError(parseAtlasError(err).message)
+      toast.apiError(title, err, { safeDescription: skillProblemText })
     } finally {
       setPending(false)
     }
   }
 
   const find = () =>
-    run(async () => {
+    run(t('Failed to load skill'), async () => {
       const requested = source.trim()
       const result = await api.teamSkillsGithubPreview(teamId, requested, scope)
 
@@ -181,7 +186,7 @@ export function GithubSkillInstallDialog({ teamId, scope, disabled, onInstalled 
     })
 
   const install = (from: GithubSkillPreview & { source: string }) =>
-    run(async () => {
+    run(t('Could not install the skills'), async () => {
       const { installed: skills } = await api.teamSkillsGithubInstall(
         teamId,
         { source: from.source, commitSha: from.commitSha, names: selected },
@@ -279,11 +284,6 @@ export function GithubSkillInstallDialog({ teamId, scope, disabled, onInstalled 
               onFind={() => void find()}
               onChoose={(next) => preview && choose(preview, next)}
             />
-          )}
-          {error && (
-            <div className="mt-2 rounded-md border border-error/25 bg-error/10 px-2.5 py-2 text-[12px] text-error">
-              {error}
-            </div>
           )}
         </div>
       </Modal>

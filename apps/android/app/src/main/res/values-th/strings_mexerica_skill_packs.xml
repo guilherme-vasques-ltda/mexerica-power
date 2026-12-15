@@ -38,4 +38,15 @@
     <string name="mexerica_skill_packs_review_again">แพ็กสกิลเปลี่ยนไปหรือการตรวจสอบหมดอายุแล้ว โปรดตรวจสอบอีกครั้ง</string>
     <string name="mexerica_skill_packs_busy">สกิลเหล่านี้กำลังถูกเปลี่ยนแปลง โปรดลองอีกครั้งในอีกไม่กี่นาที</string>
     <string name="mexerica_skill_packs_half_written">แพ็กสกิลทิ้งสกิลไว้โดยเขียนไม่เสร็จ ลบออกแล้วติดตั้งใหม่อีกครั้ง</string>
+    <string name="mexerica_skill_packs_scan_blocked">สกิลนี้ไม่ผ่านการตรวจสอบ แก้ไขที่ต้นทางแล้วลองอีกครั้ง</string>
+    <string name="mexerica_skill_packs_scan_review">สกิลนี้ต้องแก้ไข แก้ไขที่ต้นทางแล้วลองอีกครั้ง</string>
+    <string name="mexerica_skill_packs_scan_incomplete">ตรวจสอบสกิลนี้ไม่ได้และไม่สามารถใช้งานได้ โปรดตรวจสอบว่าไฟล์เป็นไฟล์ข้อความ</string>
+    <string name="mexerica_skill_packs_scan_update">เวอร์ชันใหม่ไม่ผ่านการตรวจสอบ เวอร์ชันที่ติดตั้งไว้ยังใช้งานได้</string>
+    <string name="mexerica_skill_packs_scan_generic">ใช้สกิลนี้ไม่ได้ ตรวจสอบต้นทางแล้วลองอีกครั้ง</string>
+    <string name="mexerica_skill_packs_already_installed">ติดตั้งแล้ว</string>
+    <string name="mexerica_skill_packs_skill_too_large">มีขนาดใหญ่เกินกว่าจะติดตั้งได้</string>
+    <string name="mexerica_skill_packs_invalid_name">ใช้ชื่อของสกิลนี้ไม่ได้</string>
+    <string name="mexerica_skill_packs_unsafe_path">ไม่สามารถอ่านไฟล์ของสกิลนี้ได้อย่างปลอดภัย</string>
+    <string name="mexerica_skill_packs_unavailable">ไม่พร้อมใช้งาน</string>
+    <string name="mexerica_skill_packs_scan_incomplete_update">ตรวจสอบเวอร์ชันใหม่ไม่ได้ โปรดตรวจสอบว่าไฟล์เป็นไฟล์ข้อความ เวอร์ชันที่ติดตั้งไว้ยังไม่เปลี่ยนแปลง</string>
 </resources>

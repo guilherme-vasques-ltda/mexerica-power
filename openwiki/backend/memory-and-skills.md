@@ -23,10 +23,22 @@ sources:
     resource: repo://apps/backend/src/lib/agent/memory-native/types.ts
   - id: openwiki-source-a072e25c85f7f7622a1cdbc4
     resource: repo://apps/backend/src/lib/agent/memory-slots/index.ts
+  - id: openwiki-source-32185a50adbf099e34b961f3
+    resource: repo://apps/backend/src/lib/agent/skill-store/github/install.test.ts
   - id: openwiki-source-13f32e56082df6680254e262
     resource: repo://apps/backend/src/lib/agent/skill-store/github/install.ts
+  - id: openwiki-source-fc625f66b6b0d956eeeee27f
+    resource: repo://apps/backend/src/lib/agent/skill-store/github/updates.ts
+  - id: openwiki-source-ad792dde244cb4d764434047
+    resource: repo://apps/backend/src/lib/agent/skill-store/merge.ts
   - id: openwiki-source-121c12dfdd13485262ad7ef5
     resource: repo://apps/backend/src/lib/agent/skill-store/scope.ts
+  - id: openwiki-source-a7eed2d6b4cc512b9e57b35b
+    resource: repo://apps/backend/src/lib/agent/skill-store/service/delete.ts
+  - id: openwiki-source-ec49d56ea758a5813c947078
+    resource: repo://apps/backend/src/lib/agent/skill-store/service/promote.ts
+  - id: openwiki-source-bd189d2b9db31b32e0d7c87d
+    resource: repo://apps/backend/src/lib/agent/skill-store/service/put.ts
   - id: openwiki-source-e54807c7a9b45c9207b706c3
     resource: repo://apps/backend/src/lib/agent/skill-store/skills-s3.ts
   - id: openwiki-source-bc13e07fd1cb1fc107756438
@@ -73,8 +85,22 @@ sources:
     resource: repo://apps/backend/src/mexerica/projects/sealed.mongo.test.ts
   - id: openwiki-source-f09a30b95ea9525b36f8ca9b
     resource: repo://apps/backend/src/mexerica/projects/sealed.ts
+  - id: openwiki-source-59e407df60f4557a45e0aa67
+    resource: repo://apps/backend/src/mexerica/skill-packs/pack-updates.ts
+  - id: openwiki-source-d5dd7ce3054f5542ea6fcb25
+    resource: repo://apps/backend/src/mexerica/skill-packs/packs.ts
+  - id: openwiki-source-550294fd6bcbb14a23f4ab87
+    resource: repo://apps/backend/src/mexerica/skill-validation/delivery.ts
+  - id: openwiki-source-220b16e69b0fe33f98dd6bfb
+    resource: repo://apps/backend/src/mexerica/skill-validation/problem.ts
+  - id: openwiki-source-66db1dca30ca56d99c0c42dd
+    resource: repo://apps/backend/src/mexerica/skill-validation/scan.ts
+  - id: openwiki-source-2396ae190a325e291e762d09
+    resource: repo://apps/backend/src/mexerica/skill-validation/store-snapshot.ts
   - id: openwiki-source-446b07d3e43907552d658a83
     resource: repo://apps/backend/src/routes/agent/chat-system-messages.test.ts
+  - id: openwiki-source-27bee8066bd1c758635f6ae9
+    resource: repo://apps/backend/src/routes/claude-code-runtime-skills.test.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
   - id: openwiki-source-50ace6a01501ac1af8305e96
@@ -93,12 +119,12 @@ sources:
     resource: repo://apps/desktop/src/mexerica/berga/AutopilotRuleCard.tsx
   - id: openwiki-source-37b57097d836dd89c63fdff0
     resource: repo://apps/desktop/src/mexerica/notebooks/useTakeHome.ts
+  - id: openwiki-source-f74194bf41e827ceeeff4c1e
+    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
   - id: openwiki-source-d8de7ff9f7cc961e093e70d7
     resource: repo://apps/desktop/src/mexerica/projects-area/BergaSuggestion.tsx
   - id: openwiki-source-f0d6a7ea0ff81d59ba8c8f0f
     resource: repo://apps/desktop/src/mexerica/projects-area/ProjectsPage.test.tsx
-  - id: openwiki-source-f74194bf41e827ceeeff4c1e
-    resource: repo://apps/desktop/src/mexerica/projects-area/berga-suggestion.test.tsx
   - id: openwiki-source-a859eabb6bc6901b9f1d3d50
     resource: repo://apps/desktop/src/mexerica/projects-area/suggest.test.ts
   - id: openwiki-source-27058ecf86679587888b4752
@@ -113,6 +139,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/projects/ProjectNotes.tsx
   - id: openwiki-source-59c9d024a7d64cfc798dc3e2
     resource: repo://apps/desktop/src/mexerica/projects/workspace-nav.test.tsx
+  - id: openwiki-source-8ff6354fc0a5659bd5ee5fa5
+    resource: repo://apps/desktop/src/mexerica/skill-problem.ts
   - id: openwiki-source-ab73246066bbd4ccb1990a80
     resource: repo://docs/mexerica/berga.md
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
@@ -204,7 +232,7 @@ process-level one from `ATLAS_SKILLS_*`; the resolver already accepts a team id
 so a per-team bucket could be added later (`skills-s3.ts`). The backend keeps a
 local cache per scope (`sync.ts`) with one sync per scope at a time and
 concurrent fetches, and a revision token for cache invalidation. `merge.ts`
-layers global, team and personal scopes.
+layers built-in, global and team skills. Personal skills are delivered separately.
 
 Team skill routes (`routes/team-skills.ts`) expose the manifest, objects,
 single object and history, plus writes, promotion and deletion
@@ -212,6 +240,22 @@ single object and history, plus writes, promotion and deletion
 GitHub at the exact commit the member previewed (`github/install.ts`), and
 updates are discovered and retried (`github/updates.ts`). Agents can author team
 skills through `nuphos-tools`.
+
+### Validating external skills
+
+GitHub installs, curated packs, updates, uploads and promotions check the
+complete resulting package before accepting a write. A partial edit checks
+the untouched files too, and a refused update leaves the installed version
+unchanged. Removing a refused file is allowed even if other files still
+prevent delivery. Only a pass allows runtime delivery; a legacy package
+without a recorded pass must pass a current check to be delivered. Built-in
+skills are not subject to this external-content check.
+
+A refused GitHub preview row shows the skill's name only if it passes a
+separate check; otherwise the row uses a numbered label. Refused rows omit
+the source path, description and attachment names. Clients use known reason
+codes rather than displaying text from the source. An inconclusive check
+asks the member to confirm that the files are text.
 
 ### Built-in skills
 
@@ -229,11 +273,13 @@ carries agent CLI settings applied in the runtime. Install scripts under
 Runtimes pull a **bundle** from `GET /internal/claude-code-runtime-skills/:teamId`
 (`routes/claude-code-runtime-skills.ts`), authenticated with a runtime-skills
 token whose `teamId` must match. Without `scope` it returns the team bundle
-(built-in plus team skills, `nativeSkillBundle`); `?scope=personal` returns the
-personal skills of the member the credential names (automation actors get an
-empty bundle). Responses carry the bundle revision as an `ETag`, and a matching
-`If-None-Match` returns `304` without reading the bundle, which makes per-session
-re-syncs cheap. A bundle is capped at 2,000 files (`MAX_RUNTIME_SKILL_FILES` in
+(built-in, global and team skills, `nativeSkillBundle`). With `?scope=personal`
+it returns the personal skills of the member the credential names (automation
+actors get an empty bundle). Responses carry the verified bundle revision as an `ETag`.
+A matching `If-None-Match` returns `304` without sending the bundle. The native
+runtime still checks the external bytes first, even when it can reuse a
+previously assembled shared bundle with the same verified fingerprint.
+A bundle is capped at 2,000 files (`MAX_RUNTIME_SKILL_FILES` in
 `native-skills.ts`); a single GitHub-installed skill may use at most half of it.
 On the runtime side, `nuphos-sync-skills` swaps the bundle in atomically (see
 [Runtime image](../runtime/runtime-image.md)).

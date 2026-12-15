@@ -141,13 +141,16 @@ function lintStart(start: number): number {
 export async function findSecrets(
   text: string,
   profile: ScanProfile = 'everything',
+  signal?: AbortSignal,
 ): Promise<SecretFinding[]> {
+  signal?.throwIfAborted()
   if (text.length === 0) return []
   const findings: SecretFinding[] = findNuphosSecrets(text, PROFILES[profile])
 
   for (const [chunk, [chunkStart, end]] of chunkBounds(text).entries()) {
     // Let other requests run between the synchronous parts of each lint.
     if (chunk > 0) await new Promise((resolve) => setImmediate(resolve))
+    signal?.throwIfAborted()
     const start = lintStart(chunkStart)
     const result = await lintSource({
       source: {
@@ -251,8 +254,11 @@ const EMBEDDED_SECRET_LABELS: Record<string, string> = {
 }
 
 /** Why `text` must not be stored as shared content, or null when it holds no key. */
-export async function findEmbeddedSecret(text: string): Promise<string | null> {
-  const [finding] = await findSecrets(text, 'storedContent')
+export async function findEmbeddedSecret(
+  text: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const [finding] = await findSecrets(text, 'storedContent', signal)
 
   if (!finding) return null
   const label = EMBEDDED_SECRET_LABELS[finding.kind] ?? `a secret (${finding.kind})`

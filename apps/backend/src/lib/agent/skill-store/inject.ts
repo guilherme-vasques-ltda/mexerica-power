@@ -2,6 +2,13 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import {
+  flattenSkillPackages,
+  groupSkillFiles,
+  SKILL_MERGE_FORMAT,
+} from '@/mexerica/skill-validation/delivery'
+import { skillPackageDigest, SKILL_SCAN_POLICY } from '@/mexerica/skill-validation/scan'
+
 import { safeJoinUnder } from './safe-path'
 
 type InjectableSandbox = {
@@ -70,13 +77,43 @@ export async function collectSkillFiles(
   return out
 }
 
+export async function collectApprovedSkillFiles(directory: string) {
+  if (directory === CODE_SKILLS_DIRECTORY) return collectSkillFiles(directory)
+  try {
+    const file = safeJoinUnder(directory, MERGE_FINGERPRINT_FILE)
+    const raw = await fs.readFile(file, 'utf8')
+    const receipt = JSON.parse(raw) as {
+      version?: number
+      policy?: number
+      packages?: [string, string][]
+    }
+
+    if (
+      receipt.version !== SKILL_MERGE_FORMAT ||
+      receipt.policy !== SKILL_SCAN_POLICY ||
+      !Array.isArray(receipt.packages)
+    )
+      return []
+    const expected = new Map(receipt.packages)
+    const groups = groupSkillFiles(await collectSkillFiles(directory))
+
+    if ((await fs.readFile(file, 'utf8')) !== raw) return []
+    for (const [name, files] of groups)
+      if (expected.get(name) !== skillPackageDigest(files)) groups.delete(name)
+
+    return flattenSkillPackages(groups)
+  } catch {
+    return []
+  }
+}
+
 export async function injectSkills(
   sandbox: InjectableSandbox,
   skillsDirectory: string,
   workdir?: string,
 ): Promise<{ workdir: string; fileCount: number }> {
   const resolvedWorkdir = workdir ?? (await probeSandboxWorkdir(sandbox))
-  const files = await collectSkillFiles(skillsDirectory)
+  const files = await collectApprovedSkillFiles(skillsDirectory)
 
   await sandbox.writeFiles(
     files.map((file) => ({
