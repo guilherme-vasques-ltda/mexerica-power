@@ -49,6 +49,10 @@ sources:
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
   - id: openwiki-source-970edcd163b12eebc6d7594a
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+  - id: openwiki-source-80a3ed2294ee86e228f158fc
+    resource: repo://apps/android/app/src/main/res/values-pt-rBR/strings_team_roles.xml
+  - id: openwiki-source-1153cc0febfcf5e704e58f2d
+    resource: repo://apps/android/app/src/main/res/values-pt/strings_team_roles.xml
   - id: openwiki-source-63881aefede9fcf4a58e27a4
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/chats/ChannelTest.kt
   - id: openwiki-source-7f2b416b8450b1bc321d2ab2
@@ -77,6 +81,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/VoiceSuspendedSwitchTest.kt
   - id: openwiki-source-789f30f8cdbcbf3c647ccf0d
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/NubieOnboardingImportTest.kt
+  - id: openwiki-source-86fb9c98fe7a8cb467f029a6
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/TeamRoleStringsParityTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/ui/chat/ArtifactDocumentTest.kt
   - id: openwiki-source-117819f3730cc069fa5d6f41
@@ -272,6 +278,9 @@ The app follows the system language with localized resources
 the English matches; `lintDebug` fails on a missing translation. Legal and
 consent texts are only translated into reviewed languages, enforced by
 `LegalTextTest`.
+
+The Portuguese and Brazilian Portuguese team-role strings use the same current
+set of roles and capabilities as Desktop, including the confirmation text.
 
 ## Tests
 

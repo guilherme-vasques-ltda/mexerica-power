@@ -62,7 +62,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts",
-          "version": "repo-file-v1:sha256:ce8f38155b46897daa8135a960cf649ece1e7f9651c2eab7a03b3cd51eaff657"
+          "version": "repo-file-v1:sha256:e5a7d39d22a6aa437943014396312cf3ff836413bfe26b69245a75869c475986"
         }
       ]
     },
@@ -140,7 +140,7 @@
         },
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/channels.ts",
-          "version": "repo-file-v1:sha256:310386916b4c484f67c1b2828702e19490054a9c461686b3f037c6d4e9cc4712"
+          "version": "repo-file-v1:sha256:aa806744548e9e0702a6b6d900794b0f060eb7f9f0941e0be7122230f047b28e"
         }
       ]
     },
