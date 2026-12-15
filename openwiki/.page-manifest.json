@@ -6,11 +6,11 @@
       "gitHead": "c7324768c00afb4d4381a19532ebec384178fc9f"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:4fa6c377b598d7909e503f0a954eaefce7c8e3ca1b2a068f8508b49b97b05136",
+      "pageVersion": "sha256:bb7866d8057783d9560ae8dde9e9c9586d4cd0cc2a24efd2263480fb3d499748",
       "completedBy": "openwiki",
-      "completedRunId": "586567d8-5dba-4976-b16b-d66623f9b55e",
-      "gitHead": "402ccd2d055a2d1cefbc45130167139af0db4011",
-      "sourceFingerprint": "sha256:f2d4082fd707b43e40682952df025a3fd0a3ade2c191e2932b2af976ed989448"
+      "completedRunId": "4020b7aa-10e3-4f52-8c97-ff15433bad1a",
+      "gitHead": "34e92e0d7817c2bd992f5ff65fa04163c6fb6cc6",
+      "sourceFingerprint": "sha256:e12d4e6a62a2420ae030f6798e0705ade1849b017a21cc371a0c0f66a60239db"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:a4e3cf4849e48e0947fd662311f63a5484b27fb851dd0678475bfdd0a738cac0",

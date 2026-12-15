@@ -5,7 +5,7 @@ description: How the Mexerica backend, Desktop, agent runtimes, mobile apps and 
 tags: [architecture, overview, agent-turn, acp]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-15T15:31:48.188Z
+    at: 2026-12-15T15:50:29.255Z
 sources:
   - id: openwiki-source-59df317e89c1892d57549540
     resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
@@ -61,6 +61,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/dispatch-claims.ts
   - id: openwiki-source-61af1844184c0a75370e6ed1
     resource: repo://apps/backend/src/mexerica/berga/dispatch-pause.ts
+  - id: openwiki-source-0eed01c9ebec6d3e8740e63a
+    resource: repo://apps/backend/src/mexerica/berga/dispatch-reads.ts
   - id: openwiki-source-f3fbac13ada88ff813f4819e
     resource: repo://apps/backend/src/mexerica/berga/dispatch-slots.ts
   - id: openwiki-source-055c40cad3ea217211c3de64
@@ -69,6 +71,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
   - id: openwiki-source-f758b852e3a069948e130fab
     resource: repo://apps/backend/src/mexerica/berga/dispatch.ts
+  - id: openwiki-source-658e0ea53ff28b13a3135f7b
+    resource: repo://apps/backend/src/mexerica/berga/history-budget.ts
   - id: openwiki-source-587d93e89e4273f87ac57d8f
     resource: repo://apps/backend/src/mexerica/berga/history.mongo.test.ts
   - id: openwiki-source-b8de45cb8f9308ed9c00f657
