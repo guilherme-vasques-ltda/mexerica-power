@@ -7,12 +7,18 @@ verified:
   - by: openwiki/0.9.0
     at: 2026-12-01T18:49:58.420Z
 sources:
+  - id: openwiki-source-31ef6b168a6071e2ae9aa0ce
+    resource: repo://apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+  - id: openwiki-source-fd2c024880ad9cff8e6249a5
+    resource: repo://apps/backend/src/lib/designs/review.ts
   - id: openwiki-source-90b58fe5937b1359cf5ddafd
     resource: repo://apps/backend/src/mexerica/entity-ref-changes.ts
   - id: openwiki-source-ac132517b8e3af2ca7208a2e
     resource: repo://apps/backend/src/mexerica/turn-guards/repeat-detector.ts
   - id: openwiki-source-838650e62104cee8d5d4401d
     resource: repo://apps/backend/src/routes/architecture-diagrams.test.ts
+  - id: openwiki-source-80e4ec3e11b72bce1609c491
+    resource: repo://apps/backend/src/routes/design-review.test.ts
   - id: openwiki-source-2bbf672b11231c15df4bf505
     resource: repo://apps/desktop/CLAUDE.md
   - id: openwiki-source-aad65489ec34dc1148da15ec
@@ -35,6 +41,8 @@ sources:
     resource: repo://apps/desktop/src/components/agent/artifacts/ArtifactFrame.test.tsx
   - id: openwiki-source-bc58d051d1d0e4c07d4ad7a5
     resource: repo://apps/desktop/src/components/agent/artifacts/artifactSandbox.test.ts
+  - id: openwiki-source-579c5c517780070532c9cf2d
+    resource: repo://apps/desktop/src/design/review.test.ts
   - id: openwiki-source-2ce3b09b769a6052440469e7
     resource: repo://apps/desktop/src/i18n/languages.ts
   - id: openwiki-source-a488f0fd6bbd628af202fee4
@@ -204,6 +212,20 @@ map, never to an unconditional write.
 Screen simulations handle clicks locally. They do not open browser tabs,
 submit real orders or activate services. These restrictions apply to
 simulations, not to every [live artifact](electron-architecture.md#live-artifacts).
+
+### Testing and approving a step
+
+In a map's **Steps** list, link a screen and test each labeled path,
+including failure and recovery. Typing in a field does not advance the
+simulation. **Review screen** lets a signed-in team editor compare the
+last approved version, comment and edit text or buttons. Changing the
+screen, destinations, step owner or outcomes requires review again.
+Moving a node without changing the process does not.
+
+An implementation request references the exact approval, step and acceptance
+criterion. Reopening an old task must not substitute a newer approval.
+If the approval or linked step is stale, request review again. Approval
+does not authorize publishing or starting an automation.
 
 ## Live cards in channel posts
 
