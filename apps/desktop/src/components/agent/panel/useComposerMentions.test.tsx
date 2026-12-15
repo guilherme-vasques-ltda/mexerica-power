@@ -205,17 +205,23 @@ test('Alt+Enter cites the group’s Bot, and the send carries it as a citation',
     },
     async (type, { editor, mentions }) => {
       await type('@Pes')
+      const composing = { ...key({ key: 'Enter', altKey: true }), nativeEvent: { keyCode: 229 } }
+
+      assert.equal(mentions().onKeyDown(composing), false)
+      assert.equal(editor.textContent, '@Pes')
       await act(async () => {
         mentions().onKeyDown(key({ key: 'Enter', altKey: true }))
       })
       assert.equal(editor.textContent?.trim(), '@Pesquisa')
       const sent: unknown[] = []
 
-      mentions().wrapSend((...args) => {
-        sent.push(args[3])
+      await act(() => {
+        mentions().wrapSend((...args) => {
+          sent.push(args[3])
 
-        return true
-      })('@Pesquisa', [], undefined, { mode: 'queue', fromEditor: true })
+          return true
+        })('@Pesquisa', [], undefined, { mode: 'queue', fromEditor: true })
+      })
       assert.deepEqual(sent, [
         {
           mode: 'queue',
@@ -245,7 +251,9 @@ test('a citation is held back from a server that would wake the Bot, and a stale
       assert.deepEqual(toasts, ['Update the server to send context-only mentions.'])
       // A wake still goes, as the `@Name` an older server reads it by.
       editor.replaceChildren(botMentionChip('b1', 'Pesquisa'), ' ok')
-      assert.equal(send('@Pesquisa ok', [], undefined, { fromEditor: true }), true)
+      await act(() => {
+        assert.equal(send('@Pesquisa ok', [], undefined, { fromEditor: true }), true)
+      })
       assert.deepEqual(calls, [{}])
       // A Bot no longer in the group cannot be sent as a chip.
       toasts.length = 0
@@ -267,11 +275,13 @@ test('a seed with identical text does not inherit the editor’s citation', asyn
     },
     async (_type, { editor, mentions }) => {
       editor.replaceChildren(botMentionChip('b1', 'Pesquisa', 'reference'))
-      mentions().wrapSend((_text, _paths, _people, options) => {
-        assert.equal(options?.botMentions, undefined)
+      await act(() => {
+        mentions().wrapSend((_text, _paths, _people, options) => {
+          assert.equal(options?.botMentions, undefined)
 
-        return true
-      })('@Pesquisa', [])
+          return true
+        })('@Pesquisa', [])
+      })
     },
   )
 })

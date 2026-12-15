@@ -173,7 +173,8 @@ export function useComposerMentions(
   /** Handles the picker's keys; true when the key was its to take. */
   function onKeyDown(e: ReactKeyboardEvent<HTMLDivElement>): boolean {
     // An IME's Enter confirms its candidate, not a member.
-    if (matches.length === 0 || e.nativeEvent.isComposing) return false
+    if (matches.length === 0 || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229)
+      return false
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const step = e.key === 'ArrowDown' ? 1 : -1
 
