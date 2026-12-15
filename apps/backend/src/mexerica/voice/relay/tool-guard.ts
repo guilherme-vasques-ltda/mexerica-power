@@ -1,3 +1,4 @@
+import { agentConversations } from '@/lib/agent/db/shared'
 import { ownerBotChat } from '@/lib/agent/decision-channel-reply'
 import { toolError } from '@/lib/mcp/protocol'
 import { brandModules } from '@/mexerica/model-brand'
@@ -19,13 +20,28 @@ type Deps = {
   ownerChat: (sessionId: string, userId: string) => Promise<string | undefined>
 }
 
-const real: Deps = { held: heldByVoice, ownerChat: ownerBotChat }
+/**
+ * The owner's one private chat with this Bot, and only that: a chat started as a group is not it,
+ * even while the owner and the Bot are alone there, since anyone may be brought in.
+ */
+async function oneToOneChat(sessionId: string, userId: string) {
+  const chat = await ownerBotChat(sessionId, userId)
+  const group =
+    chat && (await agentConversations().countDocuments({ sessionId: chat, group: true }))
+
+  return chat && group === 0 ? chat : undefined
+}
+
+const real: Deps = { held: (sessionId) => heldByVoice(sessionId), ownerChat: oneToOneChat }
+
+/** Reads that are not on the list of turn-guard.ts: what the Berga is asked for in a call. */
+const READS_TOO: readonly string[] = ['berga_overview']
 
 /**
  * The server's own tools ask nobody before they act, in any access mode. So in a conversation held
  * as started from a live call they are decided here, once, for all of them: only the tools a turn
  * may use after reading another service's data pass (reads, the confirmation card and the reply in
- * the owner's private chat; the same list, turn-guard.ts). Anything else is refused, a tool added
+ * the owner's private chat; the same list, turn-guard.ts, and the Berga's overview). Anything else is refused, a tool added
  * later included, and so is every tool when it cannot be told whether the conversation is held.
  */
 export function guardVoiceTurn(
@@ -43,6 +59,7 @@ export function guardVoiceTurn(
           name,
           async (args) => {
             if (await deps.held(ctx.sessionId).catch(() => true)) {
+              if (READS_TOO.includes(name)) return handler(args)
               const allowed = Object.hasOwn(AFTER_READ, name) ? AFTER_READ[name] : undefined
               const chat =
                 name === 'channel_post'

@@ -18,6 +18,7 @@ const names = [
   'trigger_create',
   'berga_delegate',
   'a_tool_added_later',
+  'berga_overview',
 ]
 
 function guarded(held: () => Promise<boolean>, ownerChat = 'private') {
@@ -56,11 +57,12 @@ test('a held conversation only reads and answers its owner: every other tool is 
 
     expect([name, Boolean(result.isError)]).toEqual([
       name,
-      !Object.hasOwn(AFTER_READ, name) || name === 'channel_post',
+      (!Object.hasOwn(AFTER_READ, name) && name !== 'berga_overview') || name === 'channel_post',
     ])
   }
+  // The Berga's overview is a read too: what it is asked for in a call.
   expect(calls.toSorted((a, b) => a.localeCompare(b))).toEqual(
-    Object.keys(AFTER_READ)
+    [...Object.keys(AFTER_READ), 'berga_overview']
       .filter((name) => name !== 'channel_post')
       .toSorted((a, b) => a.localeCompare(b)),
   )

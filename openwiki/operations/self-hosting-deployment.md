@@ -17,6 +17,8 @@ sources:
     resource: repo://apps/backend/src/config.ts
   - id: openwiki-source-2dc6ca9ddc5e9d11c6bc7afc
     resource: repo://apps/backend/src/config/mexerica-berga-autopilot.ts
+  - id: openwiki-source-57b490f9f2d10d0695359964
+    resource: repo://apps/backend/src/config/mexerica-computer-use.ts
   - id: openwiki-source-285debd9e1273ddf4e5c523f
     resource: repo://apps/backend/src/config/mexerica-memory.ts
   - id: openwiki-source-e6f563f6dad85595ca2a8209
@@ -27,6 +29,8 @@ sources:
     resource: repo://apps/backend/src/mexerica/berga/autopilot-auto.test.ts
   - id: openwiki-source-483f1fdb5eec3bdf4ffdb0e2
     resource: repo://apps/backend/src/mexerica/berga/autopilot-scheduler.test.ts
+  - id: openwiki-source-f4db49f4007a530e96493c45
+    resource: repo://apps/backend/src/mexerica/computer-use/cua-guard.ts
   - id: openwiki-source-6741a7ecee321c57d5da471f
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-d5c45bc60dd8407bf05f6212
@@ -51,6 +55,8 @@ sources:
     resource: repo://deploy/helm/README.md
   - id: openwiki-source-502f218d23390c966904f648
     resource: repo://deploy/mexerica/README.md
+  - id: openwiki-source-555b712697d7337c79673626
+    resource: repo://deploy/mexerica/backup/README.md
   - id: openwiki-source-b91cc9a9e395ed2f7bee2b8d
     resource: repo://deploy/mexerica/backup/backup.sh
   - id: openwiki-source-36804fffab892e468fd6ab51
@@ -193,9 +199,16 @@ See [Desktop activation](../../docs/mexerica/engine-desktop.md#activation-is-sep
 
 ### Feature settings
 
-`MEXERICA_VAULT_APPROVAL_V2` defaults to false in both the backend and the
-deployment recipe. When enabled, `/mexerica-vault/capabilities` advertises
-`vaultApproval: 2` independently of typed entries. See
+`MEXERICA_CUA_ALLOWED_APPS` is optional. An empty list leaves app filtering
+off. When configured, [Computer Use](../desktop/local-runtime.md#computer-use-permissions)
+rejects whole-screen capture, JavaScript and unlisted apps. Computers that
+do not advertise list enforcement cannot receive these requests.
+
+`MEXERICA_VAULT_RESTART` and `MEXERICA_VAULT_APPROVAL_V2` default to false.
+The first enables [starting over](../backend/data-model-and-persistence.md#starting-the-vault-again)
+and advertises `vaultRestart: 1`. Both must be enabled for
+`/mexerica-vault/capabilities` to advertise `vaultApproval: 2`.
+These switches are independent of typed entries. See
 [device confirmation](../backend/data-model-and-persistence.md#device-confirmation).
 
 `MEXERICA_PROJECTS_AREA` defaults to false. When disabled, the server omits
@@ -242,6 +255,12 @@ It skips unfinished `.partial` files. Allow space for a full copy on each run:
 the files are already encrypted and compress poorly. This volume copy does
 not cover a separately configured object bucket. The disposable restore test
 checks file contents, ownership and permissions for both Bot and Vault files.
+
+Restore preview checks each volume archive in an isolated container without
+mounting the destination or stopping the stack. The required image must
+already be available locally. Before clearing any volume, restore checks the
+archive checksums again. An empty file inventory is valid: empty directories,
+ownership and permissions are restored too.
 
 Follow [the deployment recipe](../../deploy/mexerica/README.md) for the
 Mexerica overlay. Compare `env.exemplo` with `docker-compose.override.yml`:

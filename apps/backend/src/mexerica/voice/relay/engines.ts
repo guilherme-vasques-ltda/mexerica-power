@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto'
 
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
 import { turnInterruptedPart } from '@/lib/claude-code-preview/preview-transcript'
 import { AppError } from '@/lib/errors'
 
 import { provenVoiceEngines } from './engine-list'
-import { heldByVoice } from './origin'
+import { voiceMarked } from './origin'
 
 /** Whether a turn started from a live call may run on this engine (engine-list.ts). */
 export const voiceEngineOpen = (engine: string | undefined) =>
@@ -40,7 +41,10 @@ export async function refuseClosedEngine(
 ) {
   if (voiceEngineOpen(turn.engine)) return
   if (!said && turn.typedByOwner) return
-  if (!said && !(await heldByVoice(turn.sessionId))) return
+  // A conversation with no record yet (a first turn) holds nothing: only a mark that is there stops it.
+  const source = (await credentialSourceOf(turn.sessionId))?.sessionId
+
+  if (!said && !(await voiceMarked(turn.sessionId, source))) return
   await closeRefused(turn)
   throw new AppError(409, 'voice_engine_closed', NOT_RUN)
 }

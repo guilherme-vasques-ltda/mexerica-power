@@ -152,7 +152,7 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts",
-          "version": "repo-file-v1:sha256:da1285010b8867c8e96dffefdd321c0770753c78b4cd056f2bf364ce245b7a76"
+          "version": "repo-file-v1:sha256:f502160561159d39127eb133119f3af13fa53e2e72b1af01b53e0bddd5c3e7c6"
         },
         {
           "resource": "repo://apps/desktop/src/mexerica/computers/Computers.test.tsx",

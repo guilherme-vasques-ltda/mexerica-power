@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
+import { z } from 'zod'
 
 import { applyDiagramOps, createSchema, opsSchema, updateSchema } from '@/lib/diagram-ops'
 import { AppError } from '@/lib/errors'
@@ -13,6 +14,9 @@ import type { ArchitectureDiagram } from '@/models'
 
 export const architectureDiagramsRoutes = new Hono<{ Variables: TeamAuthVariables }>()
 
+const capabilities = { mapOps: true, conditionalPut: true }
+const putSchema = z.union([updateSchema, updateSchema.omit({ updatedAt: true })])
+
 function serializeDiagram(doc: ArchitectureDiagram) {
   return {
     id: doc._id.toHexString(),
@@ -22,6 +26,7 @@ function serializeDiagram(doc: ArchitectureDiagram) {
     views: doc.views,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
+    capabilities,
   }
 }
 
@@ -30,6 +35,7 @@ architectureDiagramsRoutes.get('/', async (c) => {
   const docs = await architectureDiagrams().find({ teamId }).sort({ updatedAt: -1 }).toArray()
 
   return c.json({
+    capabilities,
     diagrams: docs.map((doc) => ({
       id: doc._id.toHexString(),
       name: doc.name,
@@ -96,13 +102,20 @@ type Contents = Pick<ArchitectureDiagram, 'name' | 'nodes' | 'views'>
 async function saveMap(
   team: string,
   id: string,
-  stamp: string,
+  stamp: string | undefined,
   edit: (doc: ArchitectureDiagram) => Partial<Contents>,
 ) {
   const key = { _id: parseObjectId(id, 'diagramId'), teamId: parseObjectId(team, 'teamId') }
   const doc = await architectureDiagrams().findOne(key)
 
   if (!doc) throw new AppError(404, 'diagram_not_found', 'Map not found')
+  if (stamp === undefined) {
+    throw new AppError(
+      428,
+      'diagram_revision_required',
+      'Update the app to edit this map. Changes were not saved.',
+    )
+  }
   const conflict = new AppError(
     409,
     'diagram_conflict',
@@ -125,16 +138,17 @@ async function saveMap(
 architectureDiagramsRoutes.put(
   '/:diagramId',
   requireTeamRole('ADMINISTRATOR', 'EDITOR'),
-  zv('json', updateSchema),
+  zv('json', putSchema),
   async (c) => {
-    const { updatedAt, ...patch } = c.req.valid('json')
+    const patch = c.req.valid('json')
+    const { updatedAt, ...contents } = { updatedAt: undefined, ...patch }
 
     return c.json(
       await saveMap(
         c.get('teamId'),
         c.req.param('diagramId'),
         updatedAt,
-        () => patch as Partial<Contents>,
+        () => contents as Partial<Contents>,
       ),
     )
   },

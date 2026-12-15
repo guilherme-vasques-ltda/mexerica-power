@@ -75,6 +75,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/vault-readers.mongo.test.ts
   - id: openwiki-source-cc89c150478e8fc24016d256
     resource: repo://apps/backend/src/mexerica/vault-readers.ts
+  - id: openwiki-source-31707471c43ab84072495583
+    resource: repo://apps/backend/src/mexerica/vault-restart/generation.ts
+  - id: openwiki-source-2fd44a7e8be1c645dfa3cad9
+    resource: repo://apps/backend/src/mexerica/vault-restart/identity.ts
+  - id: openwiki-source-3a985bd4498191a912cebac8
+    resource: repo://apps/backend/src/mexerica/vault-restart/restart.mongo.test.ts
+  - id: openwiki-source-22f6dd3d71e3f8fd5c6a08f6
+    resource: repo://apps/backend/src/mexerica/vault-restart/restart.ts
   - id: openwiki-source-1c83b8be0cca6c2bcdbfd32f
     resource: repo://apps/backend/src/mexerica/vault-secret-card.ts
   - id: openwiki-source-84269ae7dfd4c5499af0722a
@@ -234,7 +242,7 @@ one per person (`mexerica vault keygen --user`). See [CLI](../clients/cli.md).
 
 ### Device confirmation
 
-Desktop and the CLI first attempt the normal approval or removal. Only a
+Desktop, Android, iOS and the CLI first attempt normal approval or removal. Only a
 `vault_approver_required` response and an advertised `vaultApproval: 2`
 trigger a proof from the enrolled device. The proof binds the response to
 the challenge ID rather than a session identifier unknown to the client.
@@ -246,7 +254,8 @@ non-Desktop computer can receive shared items but cannot approve devices.
 Removal requires an eligible personal device or the target's own session.
 The last enrolled device and the last eligible approver cannot be removed,
 even when another computer is enrolled.
-Only an account that has never had a Vault gets first-device enrollment.
+Accounts predating the enrollment records require fresh verification even
+for a first device. A previously used Vault cannot silently start over.
 A session is linked when it adds a device or proves possession of its key.
 Removing a device ends its linked session in the same transaction unless
 that session requested removal. Other sessions stay intact. If no session is linked, sign
@@ -267,6 +276,23 @@ its local confirmations. Other clients forget it when a complete, valid list
 for the same account no longer includes it. An offline device still listed
 is not removed. Failed or partial reads do not clear trust. Desktop does
 not add a recipient just because the server lists it during rotation.
+
+### Starting the Vault again
+
+If every enrolled device is lost, a server advertising `vaultRestart: 1`
+can start an empty Vault after fresh identity verification. This is not
+recovery of the old contents. Prior items, entries and files remain sealed
+in a retired generation and are not available to the new device.
+
+Before issuing a challenge and again before committing the restart, the
+server checks whether any legacy item or typed entry can only be opened
+on a Box. If so, it refuses the restart without spending the receipt.
+Save and verify a copy on a personal device before retrying.
+
+The server consumes a single-use receipt, retires the old devices and enrolls
+the new one in a single transaction. A failure rolls back all three changes.
+A second restart within 24 hours is refused. Sessions linked to retired
+devices end; other sessions except the verified one also end by default.
 
 ### Linking a computer
 

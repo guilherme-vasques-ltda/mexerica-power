@@ -13,6 +13,7 @@ import { isMfaEnabled, verifySecondFactor } from '@/lib/identity/mfa'
 import { signInWithPassword } from '@/lib/identity/password'
 import { SOCIAL_ID_FIELDS } from '@/lib/identity/social'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
+import { checkRestartReaders } from '@/mexerica/vault-readers'
 
 import {
   ACT,
@@ -53,6 +54,7 @@ export async function startChallenge(
 
   if (!has)
     throw new AppError(400, 'vault_restart_method', 'This account does not sign in this way')
+  await checkRestartReaders(userId)
   const now = new Date()
   const since = new Date(now.getTime() - 60 * 60 * 1000)
 

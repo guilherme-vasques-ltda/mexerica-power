@@ -1,9 +1,13 @@
+import { mapSaveRequest } from '../../src/architecture/mapProtocol.ts'
+
 import { call } from './client'
 
-export async function archListDiagrams(teamId: string): Promise<unknown> {
-  const data = await call<{ diagrams: unknown[] }>('GET', `/teams/${teamId}/architecture-diagrams`)
+import type { MapList, MapPatch } from '../../src/architecture/schema.ts'
 
-  return data.diagrams ?? []
+export async function archListDiagrams(teamId: string): Promise<MapList> {
+  const data = await call<Partial<MapList>>('GET', `/teams/${teamId}/architecture-diagrams`)
+
+  return { diagrams: data.diagrams ?? [], capabilities: data.capabilities }
 }
 
 export async function archGetDiagram(teamId: string, diagramId: string): Promise<unknown> {
@@ -30,11 +34,11 @@ export async function archCreateDiagram(
 export async function archSaveDiagram(
   teamId: string,
   diagramId: string,
-  patch: unknown,
+  patch: MapPatch,
 ): Promise<unknown> {
-  return call('POST', `/teams/${teamId}/architecture-diagrams/${diagramId}/ops`, patch, {
-    retry: false,
-  })
+  const [method, path, body] = mapSaveRequest(teamId, diagramId, patch)
+
+  return call(method, path, body, { retry: false })
 }
 
 export async function archDeleteDiagram(teamId: string, diagramId: string): Promise<void> {

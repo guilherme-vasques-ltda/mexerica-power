@@ -1,15 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 const API = 'https://backend.composio.dev/api/v3.1'
 
-export async function composioRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function composioRequest<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  timeoutMs = 30_000,
+): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     method,
     headers: { 'x-api-key': config.byos.composio.apiKey ?? '', 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     redirect: 'error',
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
   })
   const json = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } }
 

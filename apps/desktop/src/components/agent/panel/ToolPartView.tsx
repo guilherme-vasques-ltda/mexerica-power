@@ -5,12 +5,23 @@ import { ChevronRight, ShieldCheck, Terminal } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../../i18n'
+import { ConnectorDiagnostic } from '../../../mexerica/chat-connect/ConnectorDiagnostic'
+import {
+  isCatalogExecution,
+  readConnectorDiagnostic,
+} from '../../../mexerica/chat-connect/connector-diagnostic'
 
 import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
 import { describeAutoAuthorization } from './parts'
-import { getToolErrorText, getToolLabel, isCommandTool } from './toolPartUtils'
+import {
+  extractCommandOutput,
+  getCommandFromInput,
+  getToolErrorText,
+  getToolLabel,
+  isCommandTool,
+} from './toolPartUtils'
 
 import type { ToolPart } from './parts'
 
@@ -30,6 +41,14 @@ export function ToolPartView({
   const label = getToolLabel(part)
   const commandTool = isCommandTool(part)
   const hasLiveOutput = Boolean(part.liveOutput?.stdout || part.liveOutput?.stderr)
+  const catalog = done && commandTool && isCatalogExecution(getCommandFromInput(part.input))
+  const payload = catalog
+    ? extractCommandOutput(part.output).stdout || part.errorText
+    : part.errorText
+  const diagnosis =
+    done && (!commandTool || catalog)
+      ? (readConnectorDiagnostic(part.output) ?? readConnectorDiagnostic(payload))
+      : null
 
   const [openedFor, setOpenedFor] = useState({
     commandTool,
@@ -57,6 +76,9 @@ export function ToolPartView({
     else if (commandTool && done) setOpen(false)
     else if (commandTool && hasLiveOutput && !openedFor.hasLiveOutput) setOpen(true)
   }
+
+  if (diagnosis && diagnosis.provider === (catalog ? 'mexerica_plugins' : 'mcp'))
+    return <ConnectorDiagnostic key={part.toolCallId} initial={diagnosis} />
 
   return (
     <div className="text-[12.5px]" data-tool-call-id={part.toolCallId}>

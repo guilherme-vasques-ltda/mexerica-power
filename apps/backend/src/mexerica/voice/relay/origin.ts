@@ -37,6 +37,11 @@ const marks = { projection: { parentSessionId: 1, voiceTurn: 1, voiceBorn: 1 } }
  * a voice turn or was opened by one. Full Access never applies then, whatever the switch says.
  */
 export async function voiceMarked(sessionId: string, source = sessionId): Promise<boolean> {
+  return (await markOf(sessionId, source)) === true
+}
+
+/** The mark as far as it can be told: undefined when the conversation itself is not there to read. */
+async function markOf(sessionId: string, source: string): Promise<boolean | undefined> {
   const seen = new Set<string>()
   let at: string | undefined = sessionId
 
@@ -45,6 +50,7 @@ export async function voiceMarked(sessionId: string, source = sessionId): Promis
     seen.add(at)
     const doc: Marked | null = await agentConversations().findOne({ sessionId: at }, marks)
 
+    if (!doc && at === sessionId) return undefined
     if (doc?.voiceTurn || doc?.voiceBorn) return true
     at = at === source ? undefined : doc?.parentSessionId
   }
@@ -104,9 +110,15 @@ export async function workMark(sessionId: string) {
   return (await heldByVoice(sessionId)) ? saidByVoice({}, DELEGATED) : {}
 }
 
-/** Whether this conversation is held, itself or through the conversation its mode comes from. */
+/**
+ * Whether this conversation is held, itself or through the conversation its mode comes from. For
+ * what decides whether something may act: a conversation that is not there to read (gone between
+ * the start of a call and its check) is not "one with no mark", and counts as held.
+ */
 export async function heldByVoice(sessionId: string) {
-  return voiceMarked(sessionId, (await credentialSourceOf(sessionId))?.sessionId)
+  const source = (await credentialSourceOf(sessionId))?.sessionId ?? sessionId
+
+  return (await markOf(sessionId, source)) !== false
 }
 
 /**
