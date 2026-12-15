@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b3cfda0fe4a5995c3473c298970fc4a7a0a86c0781110f86960520cf809aec48",
+  "pageVersion": "sha256:bde9d0ef9d6986286a72d94265daf8a6effda760c4819e0968c9fbf86242a2fb",
   "claims": [
     {
       "id": "claim_e81b743340a34cefb6a1d90015582cb4",
@@ -139,6 +139,24 @@
         {
           "resource": "repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-cua.ts",
           "version": "repo-file-v1:sha256:0c92ac68d2d7d5271e1ef8e0d3c238239fba3b31b1b2127c97fecf9f033787e4"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b4fd8038665b974bb60c17a824f3488",
+      "statement": "The optional Claude Code voice profile uses fresh sessions, fixed query options and single-call approvals without inheriting project settings. Eligibility is decided separately by the backend.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/mexerica/voice-turn-profile.mjs",
+          "version": "repo-file-v1:sha256:3677d904dbf92116e2640dda63ec528bcb4b806197a565058bd234648488e452"
+        },
+        {
+          "resource": "repo://apps/runtime/test/voice-turn-profile.test.mjs",
+          "version": "repo-file-v1:sha256:d935b021846e4f966d2022a7d1ad64ba2a2c6df981df178db5dd5045a153e98e"
+        },
+        {
+          "resource": "repo://apps/backend/src/mexerica/voice/relay/engine-list.ts",
+          "version": "repo-file-v1:sha256:30ba290f104ec3e5a6d0fb3eccc38a2d1694f4d2b8b2cc2b8460cc02a6880fdf"
         }
       ]
     }
