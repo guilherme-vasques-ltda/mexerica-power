@@ -646,6 +646,44 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('BERGA dispatch', () => {
     expect((await requestOf()).status).toBe('done')
   })
 
+  test('a step under a Bot held as started from a live call: its Task is held, and what it reports goes on by reference only', async () => {
+    const marked = (sessionId: string) =>
+      agentConversations().countDocuments({
+        sessionId,
+        $or: [{ voiceBorn: true }, { voiceTurn: { $exists: true } }],
+      } as never)
+
+    // The specialist is held when the owner's typed request reaches it.
+    await agentConversations().updateOne({ sessionId: INBOX }, {
+      $set: { voiceBorn: true },
+    } as never)
+    const view = await dispatchBerga(actor, 'turn-1', steps)
+    const first = (await requestOf()).steps[0]!.sessionId
+
+    // Its Task is opened under the held Bot, so it is held from its first write.
+    expect(await marked(first)).toBe(1)
+    await deliverTaskReport(await report(first, INBOX, 'done', 'Contract signed in March.'))
+    // The step that depends on it is told where that work is, never what it said:
+    expect(started).toHaveLength(2)
+    expect(started[1]!.botId).toBe(AGENDA)
+    expect(started[1]!.prompt).toContain(first)
+    expect(started[1]!.prompt).not.toContain('Contract signed in March.')
+    // and it runs under its own Bot, which is not held, as any Task that reads another does.
+    const second = (await requestOf()).steps[1]!.sessionId
+
+    expect(await marked(second)).toBe(0)
+    expect(await marked(AGENDA)).toBe(0)
+    await deliverTaskReport(await report(second, AGENDA, 'done', 'Meeting booked.'))
+    // The result is told once, to the coordinator that asked, as a system notice and not a request:
+    expect(turns).toEqual([
+      expect.objectContaining({ sessionId: BERGA, messageId: `berga-result-${view.id}` }),
+    ])
+    expect(turns[0]!.text).toContain('Contract signed in March.')
+    // the coordinator is not held by it, and never runs in Full Access (permission-mode.ts).
+    expect(await marked(BERGA)).toBe(0)
+    expect(await getSessionBypass(BERGA, USER)).toBe(false)
+  })
+
   test('a standard Full Access Bot takes a step without passing that mode to its Task or descendants', async () => {
     await db()
       .collection('auto_mode_authorizations')

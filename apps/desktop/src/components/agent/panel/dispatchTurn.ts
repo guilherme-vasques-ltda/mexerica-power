@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canvasAtSend } from '../../../activeCanvas.ts'
 import { t } from '../../../i18n/index.ts'
 import { track, trackError } from '../../../lib/analytics.ts'
@@ -5,6 +6,7 @@ import { answeringInbox } from '../../../views/inbox/useInbox.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
+import { prepareAttachmentTurn } from './prepareAttachmentTurn.ts'
 import { supersedePendingApprovals, finalizeIncompleteTools } from './clientTools.ts'
 import {
   failQueued,
@@ -18,7 +20,6 @@ import { toPersistedMessages, toUiMessages } from './toUiMessages.ts'
 
 import type { PanelCtx } from './ctx'
 import type { Message } from './model'
-import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
 
 // Each tab's latest fork history import, which a message sent meanwhile waits for.
@@ -28,7 +29,8 @@ const forkImports = new Map<string, Promise<void>>()
 export const forkImport = (tabId: string) => forkImports.get(tabId)
 
 /** `decisionReplyTo`: the question a card's answer names. */
-export type DispatchTurnCtx = { decisionReplyTo?: string } & Pick<
+export type OutboxDelivery = { id: string; scope: string; sessionId: string }
+export type DispatchTurnCtx = { decisionReplyTo?: string; outbox?: OutboxDelivery } & Pick<
   PanelCtx,
   | 'currentUser'
   | 'credentialAccessRef'
@@ -61,7 +63,6 @@ export async function runDispatchTurn(
     syncTranscriptNow,
     tabsRef,
     teamId,
-    uploadingTabsRef,
     urlRef,
   } = ctx
 
@@ -79,62 +80,39 @@ export async function runDispatchTurn(
 
   if (!tab) return
   if (tab.readOnly) return
+  if (
+    ctx.outbox &&
+    (ctx.outbox.sessionId !== tab.sessionId ||
+      tab.unsaved ||
+      tab.foreign ||
+      tab.slackThread ||
+      tab.streaming ||
+      !tab.agentRuntime ||
+      filePaths.length ||
+      turnKind ||
+      ctx.decisionReplyTo)
+  )
+    return
   stoppedRunIdsRef.current.delete(tab.sessionId)
 
-  const { messageId, optimisticPart, buildUserMsg, runUpload } = makeAttachmentTurn(
-    text,
-    filePaths,
-    teamId!,
-    { turnKind, currentUser, mentions },
-  )
+  const draft = makeAttachmentTurn(text, filePaths, teamId!, {
+    turnKind,
+    currentUser,
+    mentions,
+    draftMessageId: ctx.outbox?.id,
+  })
+  const { messageId, buildUserMsg } = draft
   const baseMessages =
     tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
 
-  let uploadPart: TransferUploadPart | null = null
+  const prepared = filePaths.length
+    ? await prepareAttachmentTurn(ctx, tab, baseMessages, draft, filePaths, trimmed)
+    : null
 
-  if (filePaths.length > 0) {
-    // Mark the tab busy so a second send queues instead of racing the upload.
-    uploadingTabsRef.current.add(tabId)
-    // Surface the message + loading card before the (potentially slow) upload.
-    setTabs((prev) =>
-      prev.map((t) =>
-        t.id === tabId ? { ...t, messages: [...baseMessages, buildUserMsg(optimisticPart())] } : t,
-      ),
-    )
-    try {
-      uploadPart = await runUpload()
-    } catch (err) {
-      uploadingTabsRef.current.delete(tabId)
-      // Patch the card to error against the latest tab state, then persist so
-      // a reopened conversation doesn't show a stale uploading card.
-      const current = tabsRef.current.find((t) => t.id === tabId)
-      const patchedMessages = (current?.messages ?? []).map((m) =>
-        m.id === messageId
-          ? {
-              ...m,
-              parts: m.parts.map((p) =>
-                p.type === 'transfer-upload'
-                  ? {
-                      ...p,
-                      status: 'error' as const,
-                      files: p.files.map((f) => ({ ...f, status: 'failed' })),
-                    }
-                  : p,
-              ),
-            }
-          : m,
-      )
-
-      setTabs((prev) => prev.map((t) => (t.id === tabId ? { ...t, messages: patchedMessages } : t)))
-      if (current) syncTranscriptNow({ ...current, messages: patchedMessages })
-      toast.apiError(t('Upload failed'), err)
-
-      return
-    }
-    uploadingTabsRef.current.delete(tabId)
-  }
+  if (filePaths.length && !prepared) return
+  const attachmentScope = prepared?.attachmentScope ?? ctx.outbox?.scope
 
   track('agent_message_sent', {
     message_length: trimmed.length,
@@ -142,11 +120,11 @@ export async function runDispatchTurn(
     has_files: filePaths.length > 0,
     turn_index: tab.messages.length,
   })
-  const userMsg = buildUserMsg(uploadPart)
-  const streamId = newAgentStreamId()
+  const userMsg = buildUserMsg(prepared?.uploadPart ?? null)
+  const streamId = ctx.outbox?.id ?? newAgentStreamId()
   const streamStartedAt = Date.now()
 
-  rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
+  if (!ctx.outbox) rememberDispatchedDraft(streamId, { id: messageId, text, filePaths, turnKind })
   // Patch the optimistic message by id against the latest tab state (it was
   // already rendered for uploads); append for the no-attachment case.
   const current = tabsRef.current.find((t) => t.id === tabId) ?? tab
@@ -175,6 +153,10 @@ export async function runDispatchTurn(
         kubeContext: kubeContextRef.current ?? undefined,
         canvasContext,
         credentialAccess,
+        ...((attachmentScope ?? ctx.outbox?.scope)
+          ? { attachmentScope: attachmentScope ?? ctx.outbox?.scope }
+          : {}),
+        ...(ctx.outbox ? { noFreshReplay: true } : {}),
       }),
     )
 
@@ -230,7 +212,7 @@ export async function runDispatchTurn(
         : t,
     ),
   )
-  if (!forkHistory) {
+  if (!forkHistory && !ctx.outbox) {
     syncTranscriptNow({
       ...tab,
       messages: nextMessages,

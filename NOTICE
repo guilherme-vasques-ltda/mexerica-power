@@ -1600,6 +1600,37 @@ Modified paths for approving and removing Vault devices from another enrolled de
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/vault.ts
 
+Modified paths for Desktop attachment controls and the local outbox:
+
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/db/shared.ts
+- apps/backend/src/lib/agent/db/transcript.ts
+- apps/backend/src/routes/agent/chat-validate.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat.ts
+- apps/desktop/electron/agent/chat-shared.ts
+- apps/desktop/electron/atlas/misc.ts
+- apps/desktop/electron/fileTransfer/types.ts
+- apps/desktop/electron/fileTransfer/upload.ts
+- apps/desktop/electron/fileTransfer/upload-entries.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload.ts
+- apps/desktop/electron/preload-parts/api-cloud-ops.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/Composer.tsx
+- apps/desktop/src/components/agent/panel/attachments.ts
+- apps/desktop/src/components/agent/panel/ctx.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.test.ts
+- apps/desktop/src/components/agent/panel/dispatchTurn.ts
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/components/agent/panel/parts.ts
+- apps/desktop/src/components/agent/panel/toUiMessages.ts
+- apps/desktop/src/components/agent/panel/uploadedFilesCard.tsx
+- apps/desktop/src/components/agent/panel/useComposerActions.ts
+- apps/desktop/src/components/agent/panel/useTurnDispatch.ts
+- apps/desktop/src/i18n/locales/{es,fr,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json
+
 Modified paths for displaying and retesting connector failures in the chat:
 
 - apps/backend/src/lib/composio.ts
@@ -1630,6 +1661,20 @@ Modified paths for starting the Vault again after losing every device in it:
 - apps/backend/src/models/indexes.ts
 - apps/backend/src/routes/auth-social.ts
 - apps/backend/src/routes/vault.ts
+
+Modified paths for starting the Vault again from Desktop and the CLI:
+
+- apps/cli/src/main.rs
+- apps/cli/src/vault.rs
+- apps/desktop/electron/vault/vault.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
+Modified paths for starting the Vault again from Android and iOS:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/vault/VaultPage.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Views/Vault/VaultView.swift
 
 Modified inherited paths for the Computer Use guard (observe and control
 modes, apps that are never reached, allowed apps):
@@ -1674,6 +1719,31 @@ a Bot never replaces a memory the owner wrote or approved:
 - apps/backend/src/lib/claude-code-preview/preview-tools/memory-guard.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
 - apps/backend/src/routes/agent/routes-chat-post.ts
+
+Inherited files modified for budgeted, scoped discovery of remote conversational
+MCP tools and their development-only approval card:
+
+- apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+- apps/backend/src/lib/mcp/declaration-budget.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/remote-declaration.ts
+- apps/backend/src/lib/mcp/session-servers.ts
+- apps/backend/src/lib/mcp/session-servers.test.ts
+- apps/backend/src/routes/agent-sessions.ts
+- apps/backend/src/routes/agent/chat-post-run.ts
+- apps/backend/src/routes/agent/chat-preview-access.ts
+- apps/backend/src/routes/agent/chat-preview-run.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
+- apps/backend/src/routes/agent/types.ts
+- apps/desktop/electron/agent/chat-attempt.ts
+- apps/desktop/electron/main/channels-agent.ts
+- apps/desktop/electron/preload-parts/api-agent.ts
+- apps/desktop/src/api/agent-chat-types.ts
+- apps/desktop/src/components/agent/panel/AuthorizationActions.tsx
+- apps/desktop/src/components/agent/panel/panelViews.tsx
+- apps/desktop/src/lib/query/keys.ts
+- docs/mcp.md
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

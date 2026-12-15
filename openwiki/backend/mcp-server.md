@@ -31,6 +31,10 @@ sources:
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.test.ts
   - id: openwiki-source-d362ad5092a79ab93cf161ef
     resource: repo://apps/backend/src/mexerica/chat-mcp-status.ts
+  - id: openwiki-source-481e0761aa4fa34e6fbfe80c
+    resource: repo://apps/backend/src/mexerica/composio-team-reconnect.ts
+  - id: openwiki-source-b032eb6b17d1658ed51ab32c
+    resource: repo://apps/backend/src/mexerica/connector-diagnostics.ts
   - id: openwiki-source-b3950a4ba04a50eff62cfbfa
     resource: repo://apps/backend/src/mexerica/mcp-assist/app-proof.test.ts
   - id: openwiki-source-29a934de172902e792fcd339
@@ -41,6 +45,42 @@ sources:
     resource: repo://apps/backend/src/mexerica/mcp-assist/read-profile.ts
   - id: openwiki-source-bb69055e0d3c1cb6739b9e37
     resource: repo://apps/backend/src/mexerica/mcp-assist/selection.mongo.test.ts
+  - id: openwiki-source-9405e124b7ea0eceea3f95ac
+    resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
+  - id: openwiki-source-234566d976ce4dae557fb8f2
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/approval-arguments.ts
+  - id: openwiki-source-b0d341d04ae6a750a671480c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/bridge.ts
+  - id: openwiki-source-2637a49688c12987b8a80a2c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.test.ts
+  - id: openwiki-source-9991349c5e10a30200dfe45c
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/budget.ts
+  - id: openwiki-source-f679165b53aed71b64094e70
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.test.ts
+  - id: openwiki-source-8ef7319701e8dfcd80728311
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/catalog-cache.ts
+  - id: openwiki-source-845577e6f776281d1999f6b3
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/client-capability.ts
+  - id: openwiki-source-4e4d5cd39049181d822ec86d
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/dispatch.ts
+  - id: openwiki-source-55aac9481b20356a50150b4f
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/external-read.ts
+  - id: openwiki-source-8fb4788df0f0060de6487d90
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-reply.ts
+  - id: openwiki-source-0c98bb1b4039ab55cd0e32a7
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/ordinary-transport.ts
+  - id: openwiki-source-f3ef8d105ee0aa2318553cce
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-call-state.ts
+  - id: openwiki-source-1d1eeb52fd10c62c0ebe5e17
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-dispatch.ts
+  - id: openwiki-source-f67546adcdcafa03c85f1bfc
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/owner-turn.ts
+  - id: openwiki-source-5190e02e731d047dd7ec791d
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/runtime-catalog.ts
+  - id: openwiki-source-77f15ca4a2abdde1fd3e8733
+    resource: repo://apps/backend/src/mexerica/mcp-discovery/tool-search.ts
+  - id: openwiki-source-4c1e4657da87983d14ccbf66
+    resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
   - id: openwiki-source-0b2a8bff257d0a4d283a0d55
     resource: repo://apps/backend/src/routes/mcp.ts
   - id: openwiki-source-0e2c552a227e0a98b2b63a5d
@@ -53,6 +93,8 @@ sources:
     resource: repo://apps/backend/src/routes/oauth/token.ts
   - id: openwiki-source-2a8c4e3791063d2a7ed76011
     resource: repo://apps/backend/src/routes/team-mcp-servers.ts
+  - id: openwiki-source-6c67e3ed8719c431e53638a1
+    resource: repo://apps/desktop/electron/mexerica/mcp-catalog.ts
   - id: openwiki-source-ae085922dd246f2a0e91c551
     resource: repo://apps/desktop/electron/mexerica/mcp-login/app-proof.ts
   - id: openwiki-source-1d8be2b234e71a0e3e06edfb
@@ -67,8 +109,12 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/mcp-login/possession.ts
   - id: openwiki-source-c39a25e7ff8a2806bd573056
     resource: repo://apps/desktop/electron/mexerica/mcp-login/verify.ts
+  - id: openwiki-source-87208f2d202fe5fee45e5cc5
+    resource: repo://apps/desktop/src/mexerica/McpCatalogApproval.tsx
   - id: openwiki-source-0325d3cf9e4b31f54725cc91
     resource: repo://apps/desktop/src/mexerica/chat-connect/ChatConnectOr.test.tsx
+  - id: openwiki-source-fb41877efabade6601faa6be
+    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
   - id: openwiki-source-d077dc1f68cbfd33f9c652bb
     resource: repo://apps/desktop/src/mexerica/chat-connect/owner-card.test.ts
   - id: openwiki-source-d4aa037679be2ec6084fc57b
@@ -83,16 +129,6 @@ sources:
     resource: repo://apps/ios/tests/McpDeviceBindingTests.swift
   - id: openwiki-source-901e7aceec6f8736d86de9d4
     resource: repo://docs/mcp.md
-  - id: openwiki-source-4c1e4657da87983d14ccbf66
-    resource: repo://apps/backend/src/mexerica/plugins/mcp-transport.ts
-  - id: openwiki-source-b032eb6b17d1658ed51ab32c
-    resource: repo://apps/backend/src/mexerica/connector-diagnostics.ts
-  - id: openwiki-source-9405e124b7ea0eceea3f95ac
-    resource: repo://apps/backend/src/mexerica/mcp-call-diagnostic.ts
-  - id: openwiki-source-481e0761aa4fa34e6fbfe80c
-    resource: repo://apps/backend/src/mexerica/composio-team-reconnect.ts
-  - id: openwiki-source-fb41877efabade6601faa6be
-    resource: repo://apps/desktop/src/mexerica/chat-connect/SharedConnectorReconnect.tsx
 generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
@@ -209,8 +245,7 @@ keeps its id, but members and bot grants are not restored automatically.
 
 `assembleConversationMcpServers` (`lib/mcp/session-servers.ts`) turns the
 conversation's selected server ids into ACP HTTP MCP entries, in selection order,
-with a notice for each server it had to drop (not registered, headers no longer
-decrypt, egress blocked, or too large for Antigravity). With the proxy enabled —
+with notices for skipped servers. With the proxy enabled —
 always the case for agent sessions — the runtime receives a **backend proxy URL**
 and the conversation bearer, never the upstream URL or decrypted headers.
 
@@ -260,5 +295,49 @@ the server or resume the Bot.
 Antigravity keeps one byte budget per session for every MCP server's tool
 declarations and silently drops tools past it. `declaration-budget.ts` reserves a
 ceiling for Mexerica's own servers (under a 32 KiB guard) and a custom server is
-only attached if its declaration fits in what remains; a test fails if Mexerica's
-own declaration grows past the ceiling.
+only attached directly if its declaration fits in what remains; a test fails if
+Mexerica's own declaration grows past the ceiling.
+
+### Local catalog and directed approval
+
+On the local development stack, an Electron/Linux development client can request
+the catalog for a new turn in its owner’s conversation. The backend measures
+both core surfaces and the two catalog declarations in UTF-8. The bridge
+is not attached when all selected declarations fit.
+
+The declaration budget is 32 KiB per session. Only an authenticated local
+app session can negotiate this path, not a CLI or agent session. If the
+bridge pair cannot fit or there are no searchable overflow tools, the
+existing directly attached tools remain available.
+
+The catalog keeps at most 128 snapshots and 128 runtime grants in separate
+in-memory stores, each with a 60-second lifetime. The lifetime does not
+delay revocation. Search descriptions are limited to 180 characters and
+up to 32 argument names per tool, not full schemas. The discovery request
+body is limited to 16 KiB. An ordinary approval must show the complete
+arguments within 4 KiB, eight levels and 128 values; over-limit inputs are
+refused rather than truncated. The ordinary reply reader accepts up to
+512 KiB. See the [external MCP guide](../../docs/mcp.md).
+
+`mcp_search` returns up to 24 compact records; names that do not resolve to
+a single tool are refused. Results are untrusted metadata, not instructions.
+The catalog is scoped to the team, conversation, actor and execution. It
+uses only selected overflow servers and rechecks live access before reuse.
+If the conversation is held by a live call, the catalog does not reveal or
+run its tools; the conversation keeps its existing voice protections.
+
+`mcp_call` reuses reviewed profiles and the normal MCP proxy. For a
+normal unclassified action, a scoped connection policy or explicitly
+selected legacy connection is required, with a separate one-use card
+showing the exact target and complete arguments. The backend compares
+the declaration in the same upstream session and rechecks access after
+DNS resolution before the tool can run.
+
+The normal proxy does not open device-assisted sign-in. Provider errors
+are not relayed as authentication instructions. Eager calls retain the
+connector diagnostics; ordinary catalog calls keep the stricter bounded
+reader instead of having those diagnostics transform the upstream reply.
+Remote results are marked
+as external data before publication; failure to record the marker blocks
+publication. Packaged and older clients keep the eager behavior, and the
+public `/mcp` contract is unchanged.

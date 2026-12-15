@@ -57,6 +57,8 @@ sources:
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySchemaTest.kt
   - id: openwiki-source-078b75803655a9214e3ccbf6
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultentries/EntrySealTest.kt
+  - id: openwiki-source-6359e4d1369cdc6cf659dac2
+    resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt
   - id: openwiki-source-5720fba4e1e5a5d795875fb9
     resource: repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaulttrust/VaultTrustTest.kt
   - id: openwiki-source-006e5c11ef9bd21083d2e980
@@ -186,6 +188,11 @@ Visualization frames also reject JavaScript URLs and restrict WebRTC.
 See the [iOS counterpart](ios.md#live-artifacts).
 
 ## Typed Vault entries
+
+When the server offers [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again),
+Android follows the requested identity checks. Pending restart keys are
+separate for each account and server. A server change cannot complete an
+earlier restart with the wrong account.
 
 With [approval v2](../backend/data-model-and-persistence.md#device-confirmation),
 Android can prove this phone holds its enrolled key and retry a refused

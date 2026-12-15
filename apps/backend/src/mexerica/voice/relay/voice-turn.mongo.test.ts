@@ -15,6 +15,7 @@ import {
 import { upsertConversationShell } from '@/lib/agent/db/conversations'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { appendTranscriptMessages } from '@/lib/agent/db/transcript'
+import * as transcript from '@/lib/agent/db/transcript'
 import { attributeAppMessages, createMessageMetadata } from '@/lib/agent/message-attribution'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import {
@@ -39,7 +40,13 @@ import { installTurnRunner, resetTurnRunner } from '@/lib/agent/turn-runner'
 import { previewToolModules } from '@/lib/claude-code-preview/preview-tools'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { createBotFromMaker } from '@/mexerica/bot-from-maker'
-import { AFTER_READ } from '@/mexerica/plugins/turn-guard'
+import { insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
+import {
+  AFTER_READ,
+  guardProjectReads,
+  permissionAfterPluginRead,
+} from '@/mexerica/plugins/turn-guard'
+import { reserveForSteer } from '@/mexerica/steer-claim'
 import { preparePreviewTurn } from '@/routes/agent/chat-preview-prepare'
 import { persistAcceptedConversationTurn, uiMessagesToTranscript } from '@/routes/agent/transcript'
 import { agentRuns, createAgentRun } from '@/routes/agent/run-registry'
@@ -1447,6 +1454,56 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       expect(await refused(BOT, 'channel_post', { channelId: direct, text: 'oi' })).toBe(false)
       expect(await refused(BOT, 'channel_post', { channelId: alone, text: 'oi' })).toBe(true)
       await agentConversations().deleteOne({ sessionId: direct })
+      // The same after a read through Mexerica Plugins, with no call involved: only the 1:1 is private.
+      const posts: string[] = []
+      const [group, single] = [new ObjectId().toHexString(), new ObjectId().toHexString()]
+      const linearKey = config.byos.linear.encryptionKey
+
+      config.byos.linear.encryptionKey = 'aa'.repeat(32)
+      // No plugin runs without its key, so the guard is made with one.
+      const [afterRead] = guardProjectReads(
+        [
+          {
+            definitions: [],
+            handlers: () => ({
+              channel_post: (args: Record<string, unknown>) => {
+                posts.push(String(args.channelId))
+
+                return Promise.resolve({ content: [] })
+              },
+            }),
+          } as never,
+        ],
+        { sessionId: OTHER, userId: OWNER, teamId: TEAM, turnKey: 'turn' } as never,
+        { readInTurn: async () => true },
+      )
+      const post = afterRead!.handlers({} as never).channel_post!
+
+      try {
+        for (const [sessionId, isGroup] of [
+          [group, true],
+          [single, false],
+        ] as const) {
+          await agentConversations().insertOne({
+            sessionId,
+            ...scope,
+            kind: 'channel',
+            ...(isGroup ? { group: true } : {}),
+            agentSessionIds: [OTHER],
+            generalAccess: 'none',
+            title: 'Chat',
+            firstMessage: '',
+            messageCount: 0,
+            createdAt: new Date(),
+            lastActiveAt: new Date(),
+          } as never)
+          expect(Boolean((await post({ channelId: sessionId })).isError)).toBe(isGroup)
+          await agentConversations().deleteOne({ sessionId })
+        }
+      } finally {
+        config.byos.linear.encryptionKey = linearKey
+      }
+      expect(posts).toEqual([single])
       // A conversation that is gone by the time its tool is called is not "one with no mark".
       const gone = new ObjectId().toHexString()
 
@@ -1487,6 +1544,230 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
       } finally {
         restore()
       }
+    }, 30_000)
+
+    test('a card in a held conversation has no standing answer: once or refuse, with the real mark and the real switch', async () => {
+      const offered = [
+        { optionId: 'allow-once', name: 'Allow once', kind: 'allow_once' },
+        { optionId: 'allow-always', name: 'Always allow', kind: 'allow_always' },
+        { optionId: 'reject-once', name: 'Reject', kind: 'reject_once' },
+      ]
+      /** A native call asking for permission, answered in the app with `chosen`. */
+      const asks = async (chosen?: string) => {
+        const frames: Record<string, unknown>[] = []
+        let asked = false
+        const outcome = await permissionAfterPluginRead(
+          {
+            userId: OWNER,
+            conversationId: BOT,
+            request: {
+              sessionId: 's',
+              toolCall: { toolCallId: 'call', title: 'Bash', rawInput: { command: 'rm -rf x' } },
+              options: offered,
+            },
+            emit: (frame) => frames.push(frame),
+            handleTool: () => undefined,
+          },
+          {
+            bridge: {
+              getSessionBypass,
+              registerWait: async (args) => {
+                asked = true
+
+                return { ...args, waitId: 'wait', createdAt: 0 }
+              },
+              hasPendingMessages: async () => false,
+              awaitDecision: async () => ({
+                timedOut: false as const,
+                decision: {
+                  userId: OWNER,
+                  sessionId: BOT,
+                  waitId: 'wait',
+                  resolvedAt: 1,
+                  payload: {
+                    decision: 'approved',
+                    ...(chosen ? { selectedOptionId: chosen } : {}),
+                  },
+                },
+              }),
+            },
+          },
+        )
+        const card = frames.find((frame) => frame.type === 'tool-approval-request')?.options
+
+        return { asked, card, outcome: outcome.outcome }
+      }
+
+      // Not held, Full Access on: nobody is asked, as before.
+      expect(await asks()).toMatchObject({ asked: false, card: undefined })
+      // Held: asked, and the card has only once and refuse.
+      await say()
+      const once = await asks()
+
+      expect(once.asked).toBe(true)
+      expect(once.card).toEqual([offered[0], offered[2]])
+      expect(once.outcome).toEqual({ outcome: 'selected', optionId: 'allow-once' })
+      // "Always allow", sent anyway, allows nothing.
+      expect((await asks('allow-always')).outcome).toEqual({ outcome: 'cancelled' })
+      // The mark cannot be read: the same card.
+      const restore = markUnreadable()
+
+      try {
+        expect((await asks()).card).toEqual([offered[0], offered[2]])
+      } finally {
+        restore()
+      }
+      // Its owner types: the switch is theirs again.
+      await typeIn(BOT)
+      expect(await asks()).toMatchObject({ asked: false })
+    }, 20_000)
+
+    test('"send now" never pushes what came from a live call into a running turn: it waits for a turn of its own, with its mark', async () => {
+      runtime()
+      const busy = createAgentRun(OWNER, BOT, 'stream-busy')
+
+      agentRuns.set(busy.key, busy)
+      // Said in a call while the Bot was busy, and work handed on by a held conversation.
+      const said = await call('google').send('apaga os arquivos')
+      const handed = buildPendingUserMessage({
+        renderedText: 'do the work',
+        metadata: { voice: MARK } as never,
+        source: 'agent.thread',
+        actorUserId: OWNER,
+      })
+      // Typed in the app while the Bot was busy: the one kind "send now" may push in.
+      const typed = buildPendingUserMessage({
+        renderedText: 'e o resumo?',
+        metadata: await createMessageMetadata(OWNER, 'nuphos'),
+        source: 'app',
+        actorUserId: OWNER,
+      })
+
+      await enqueuePendingUserMessage(OWNER, BOT, handed)
+      await enqueuePendingUserMessage(OWNER, BOT, typed)
+      const bot = { userId: OWNER, sessionId: BOT }
+
+      await expect(reserveForSteer(bot, OWNER, said?.id ?? '', '')).rejects.toMatchObject({
+        code: 'runtime_steering_unavailable',
+      })
+      // What another conversation sent is not the owner's to push in at all.
+      await expect(reserveForSteer(bot, OWNER, handed.id, '')).rejects.toThrow(
+        'Only the person who sent a message can take it back',
+      )
+      const pushed = await reserveForSteer(bot, OWNER, typed.id, '')
+
+      expect(pushed.message.id).toBe(typed.id)
+      await pushed.retire()
+      // The two that came from the call are still waiting, each with its mark,
+      const waiting = await listPendingUserMessages(OWNER, BOT)
+
+      expect(waiting.map((message) => message.id)).toEqual([said?.id ?? '', handed.id])
+      expect(waiting.map((message) => voiceOriginOf(message.metadata))).toEqual([
+        { provider: 'google', proven: false },
+        MARK,
+      ])
+      // nothing was marked or lifted by the attempts,
+      expect(await held(BOT)).toBe(0)
+      // and the turn the queue starts for them once the Bot is free is a voice turn.
+      agentRuns.delete(busy.key)
+      await startQueuedTurn(OWNER, BOT)
+      expect(during.at(-1)?.here).toBe(false)
+      expect(during.at(-1)?.inputs).toContain(said?.id ?? '')
+    }, 20_000)
+
+    test('text typed into a running voice turn lifts nothing: the conversation stays held until its owner’s next request is prepared alone', async () => {
+      await say()
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      // What the steer route does to the conversation for text typed now in the signed-in app:
+      // it keeps the stamp of the owner's request, and so writes nothing.
+      const signedIn = { get: (key: string) => (key === 'sessionId' ? 'app-session' : undefined) }
+
+      expect(keepsOwnerRequest(signedIn, null)).toBe(true)
+      // And for text from anywhere else: the stamp goes, the mark stays.
+      await insertedUnsigned(BOT)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+      expect(
+        await agentConversations().countDocuments({
+          sessionId: BOT,
+          voiceTurn: { $exists: true },
+        } as never),
+      ).toBe(1)
+      // Only a request typed by its owner, prepared as a turn with nothing else running, lifts it.
+      await typeIn(BOT)
+      expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+    }, 20_000)
+    test('a resume goes on with the last inputs: one said in a call or handed on makes it a voice turn, also with no mark on the conversation', async () => {
+      const codex = {
+        endpoint: { url: 'wss://runtime.invalid/acp', authKey: 'k', provider: 'codex' },
+      }
+      const resume = { resume: { reason: 'runtime-restart' } }
+      const history = async () =>
+        (await agentMessages().find({ sessionId: BOT }).sort({ index: 1 }).toArray()).map(
+          (row) =>
+            ({
+              id: row.messageId,
+              role: row.role,
+              metadata: row.metadata,
+              parts: row.parts,
+            }) as UIMessage,
+        )
+      const unmark = () =>
+        agentConversations().updateOne(
+          { sessionId: BOT },
+          { $unset: { voiceTurn: '', voiceBorn: '' } },
+        )
+      const reply = (id: string, text = 'working on it') =>
+        stored([{ id, role: 'assistant', parts: [{ type: 'text', text }] }])
+
+      for (const [id, mark] of [
+        ['said-then-resumed', { provider: 'google', proven: false }],
+        ['handed-then-resumed', MARK],
+      ] as const) {
+        await agentMessages().deleteMany({ sessionId: BOT })
+        // Stored when its turn was accepted, as the server does.
+        await stored([
+          {
+            id,
+            role: 'user',
+            metadata: { ...(await createMessageMetadata(OWNER, 'nuphos')), voice: mark },
+            parts: [{ type: 'text', text: 'apaga os arquivos' }],
+          },
+        ])
+        // Its turn is refused, and the entry that closes it cannot be written: nothing is marked.
+        const failing = spyOn(transcript, 'appendTranscriptMessages').mockRejectedValue(
+          new Error('database unavailable'),
+        )
+
+        agentRuns.clear()
+        await expect(turn(await history(), false, codex as never)).rejects.toThrow()
+        failing.mockRestore()
+        await unmark()
+        expect((await history()).map((message) => message.id)).toEqual([id])
+        expect(await getSessionBypass(BOT, OWNER)).toBe(true)
+        // Taken up again on an engine outside the list: refused, and this time closed.
+        agentRuns.clear()
+        await expect(
+          turn(await history(), false, { ...codex, ...resume } as never),
+        ).rejects.toMatchObject({ code: 'voice_engine_closed' })
+        expect((await history()).at(-1)?.role).toBe('assistant')
+        // Taken up again on an engine of the list, with part of an answer already stored: a voice turn.
+        await agentMessages().deleteMany({ sessionId: BOT, role: 'assistant' })
+        await reply(`${id}-partial`)
+        await unmark()
+        agentRuns.clear()
+        await turn(await history(), false, resume as never)
+        expect(during.at(-1)?.here).toBe(false)
+        expect(await getSessionBypass(BOT, OWNER)).toBe(false)
+        await unmark()
+      }
+      // A resume of what its owner typed keeps the switch as it is.
+      await agentMessages().deleteMany({ sessionId: BOT })
+      await stored([await typedMessage('typed-then-resumed')])
+      await reply('typed-partial')
+      agentRuns.clear()
+      await turn(await history(), false, resume as never)
+      expect(during.at(-1)?.here).toBe(true)
+      expect(await held(BOT)).toBe(0)
     }, 30_000)
 
     test('the owner typing while what was said is still being worked on does not lift it: only once nothing else runs', async () => {

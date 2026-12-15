@@ -33,10 +33,14 @@ sources:
     resource: repo://apps/backend/src/mexerica/engine/routes.test.ts
   - id: openwiki-source-1aad64df82dcf973f5497529
     resource: repo://apps/backend/src/mexerica/plugins/turn-guard.ts
+  - id: openwiki-source-0d4bd593ed2d862eb4b5e686
+    resource: repo://apps/backend/src/mexerica/plugins/turn-permission.test.ts
   - id: openwiki-source-fcdd29398e3379c7207ad23c
     resource: repo://apps/backend/src/mexerica/plugins/turn-session.mongo.test.ts
   - id: openwiki-source-5185149be998070a26545712
     resource: repo://apps/backend/src/mexerica/turn-guards/acp-watchdog.clock.test.ts
+  - id: openwiki-source-b610e04bd84a24b32d08d0bf
+    resource: repo://apps/backend/src/mexerica/turn-guards/once-only.ts
   - id: openwiki-source-03a50c21d94f339ace4b31ed
     resource: repo://apps/backend/src/mexerica/turn-guards/turn-watchdog.test.ts
   - id: openwiki-source-41f4ffbaf2619c87ef238125
@@ -137,6 +141,11 @@ calls even under Full Access. This also applies to scheduled wake-ups and
 resumed background tasks while a read marker is active and the owner has
 not sent a [standalone typed request](conversations-and-turns.md#from-message-to-turn)
 from a signed-in app. Mexerica tools use their own allowlist.
+
+For a voice-held conversation, a decision is required even for Mexerica
+tools. A card presented to the person after an external read or voice hold
+cannot grant standing permission. If a runtime offers only a permanent
+approval, the request is refused.
 
 `handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
 agent's ordinary tool-permission request is answered outside that exception:

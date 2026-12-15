@@ -31,6 +31,7 @@ import type {
 } from './device-apps/contract'
 import type { EngineApi } from './engine/contract'
 import type { StorageWindowApi } from './files/window-api'
+import type { DraftWindowApi } from './files/attachment-upload'
 import type { GmailAccounts, GmailChange } from './gmail-contract'
 import type { AccountSocialLinks, GoogleLinkStatus } from './google-link'
 import type { HomeOperation, HomeResponse } from './home/contract'
@@ -68,6 +69,7 @@ export type WhatsappPairingMessage = { botId: string; event: PairingEvent }
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = SealedWindowApi &
   StorageWindowApi &
+  DraftWindowApi &
   CatalogWindowApi &
   MexericaBridge
 

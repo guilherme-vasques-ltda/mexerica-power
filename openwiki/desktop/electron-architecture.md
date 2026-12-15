@@ -5,7 +5,7 @@ description: How Mexerica Desktop is built — Vite builds the React renderer an
 tags: [desktop, electron, ipc, preload, architecture]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-01T18:49:58.420Z
+    at: 2026-12-15T00:20:20.354Z
 sources:
   - id: openwiki-source-0b9e87afc071b4c108653e48
     resource: repo://apps/desktop/electron/analytics.ts
@@ -23,6 +23,10 @@ sources:
     resource: repo://apps/desktop/electron/main/mexerica/vision/service.test.ts
   - id: openwiki-source-d00558f9f0104ba9899d773c
     resource: repo://apps/desktop/electron/main/visualize-frame-guard.test.ts
+  - id: openwiki-source-4c075fd245188de1aeedc883
+    resource: repo://apps/desktop/electron/mexerica/draft-preload.ts
+  - id: openwiki-source-83f837cd4d5c72d87bca21e9
+    resource: repo://apps/desktop/electron/mexerica/offline-outbox-channels.ts
   - id: openwiki-source-8e6c9cd73d23d17143533c2c
     resource: repo://apps/desktop/electron/mexerica/vault-approval.ts
   - id: openwiki-source-d85c7f6978120f6b703ac193
@@ -33,6 +37,8 @@ sources:
     resource: repo://apps/desktop/electron/mexerica/vault-entries/file.ts
   - id: openwiki-source-2276cdea9e348baf2000f3e5
     resource: repo://apps/desktop/electron/mexerica/vault-entries/files.ts
+  - id: openwiki-source-8c8862a71b62475a4b268c60
+    resource: repo://apps/desktop/electron/mexerica/vault-restart.test.ts
   - id: openwiki-source-f3af4922fd2e21c5554d49d8
     resource: repo://apps/desktop/electron/mexerica/voice-relay.test.ts
   - id: openwiki-source-f5a531dd4e9cb08fda3b35d5
@@ -57,6 +63,8 @@ sources:
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.test.tsx
   - id: openwiki-source-60009d5ae27ad444cdb3baa7
     resource: repo://apps/desktop/src/mexerica/vault-entries/VaultEntries.tsx
+  - id: openwiki-source-501a361273f5f6675a581534
+    resource: repo://apps/desktop/src/mexerica/vault-restart/VaultRestart.test.tsx
   - id: openwiki-source-3350d0470a129247b686a2a8
     resource: repo://apps/desktop/src/mexerica/vaultRemoval.test.ts
   - id: openwiki-source-b8e95c100d4d13ef58f16370
@@ -124,6 +132,11 @@ flowchart LR
 - **Renderer** (`src/`): React views and components; it never touches Node or
   the network directly for backend data. Its conventions (Base UI, toasts,
   TanStack Query, i18n) are covered in [agent chat UI](agent-chat-ui.md).
+  The attachment and offline-draft bridge is also restricted to the app main frame.
+  File progress events carry no presigned destination. Local draft commands are bound
+  to the signed-in hub and account, and refuse persistence when operating-system
+  encryption is unavailable.
+
 - **Browser preload** (`electron/browser-preload.ts`): a separate preload for
   the built-in browser's web contents.
 
@@ -194,6 +207,12 @@ account switch or cancellation invalidates the pending result. A failed
 request does not fall back to another connection.
 
 ## Typed Vault entries
+
+Desktop hides [Vault restart](../backend/data-model-and-persistence.md#starting-the-vault-again)
+when the server does not advertise it. On a supported server the user must
+acknowledge the loss warning before verification. The main process keeps
+the pending key separate until it confirms enrollment. A refused restart
+does not replace the previous key.
 
 For [device approval](../backend/data-model-and-persistence.md#device-confirmation),
 the main process handles the one-time proof and retries the operation.

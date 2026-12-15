@@ -33,6 +33,8 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/EntrySchema.swift
   - id: openwiki-source-ab84ae67c7b231f227423c3e
     resource: repo://apps/ios/nuphos-ios/Mexerica/VaultEntries/VaultEntriesSection.swift
+  - id: openwiki-source-9c45bdd384662d8d5cd5f91f
+    resource: repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift
   - id: openwiki-source-d0f5eeb6f56ae9ce27758915
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/LiveCallModel.swift
   - id: openwiki-source-78f6d62c50ccc007d8366fc2
@@ -63,6 +65,8 @@ sources:
     resource: repo://apps/ios/nuphos-iosTests/VaultCardTrustTests.swift
   - id: openwiki-source-7ad53bb2ef26a6c208257e4e
     resource: repo://apps/ios/nuphos-iosTests/VaultEntriesTests.swift
+  - id: openwiki-source-0a4a70071bd875b1b58a290e
+    resource: repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift
   - id: openwiki-source-36597486147fc55737e4e59a
     resource: repo://apps/ios/nuphos-iosTests/VaultTrustTests.swift
   - id: openwiki-source-0a85fa798e38e69d666985d8
@@ -200,6 +204,11 @@ version calls without asking and never counts as a yes. Settings > Voice shows
 the choice and lets the person change it. Desktop follows the same rule.
 
 ## Typed Vault entries
+
+On a compatible server, the [restart flow](../backend/data-model-and-persistence.md#starting-the-vault-again)
+requires confirmation before creating an empty Vault. If the response is
+lost, the iPhone reconciles the pending key with the exact enrolled device
+instead of assuming the restart succeeded.
 
 The iPhone supports [device approval v2](../backend/data-model-and-persistence.md#device-confirmation).
 It distinguishes a removed device's session ending from leaving the Vault

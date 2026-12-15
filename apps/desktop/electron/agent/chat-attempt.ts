@@ -2,6 +2,7 @@
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version'
 import { backendFailure, tagRequest } from '../fetch-error.ts'
 import { readDeviceIdentity } from '../main/device-identity.ts'
+import { catalogDevelopment } from '../mexerica/mcp-catalog.ts'
 
 import {
   CHAT_STREAM_FIRST_BYTE_MAX_ATTEMPTS,
@@ -50,6 +51,7 @@ export async function postChatAttempt(
   if (url) headers['x-atlas-url'] = url
   if (kubeContext) headers['x-atlas-kube-context'] = kubeContext
   if (canvasContext) headers['x-atlas-canvas'] = canvasContext
+  if (!shouldResume && catalogDevelopment(account.api)) headers['x-mexerica-mcp-approval'] = '1'
   const requestId = tagRequest(headers)
 
   let firstByteTimedOut = false

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:db033a6769fd5dcffc7929f3bd80f304d2e58054dea671a647bec2da0dc84463",
+  "pageVersion": "sha256:f1a1463d5a6bfe3cac7465db1fa6d213318f0f4f543a93a64759591475c6f255",
   "claims": [
     {
       "id": "claim_a22bf627204442f987ffb4ffd9561adc",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift",
-          "version": "repo-file-v1:sha256:4b6a03926236e12e3d3b667b3f38c831465542a050f3004bb9feca590ba3bdfc"
+          "version": "repo-file-v1:sha256:aee266824743c6519293ed13cd9b5bf4042aa6bb81ff3289836bd8987c5ade3d"
         }
       ]
     },
@@ -279,6 +279,20 @@
         {
           "resource": "repo://apps/ios/nuphos-iosTests/VaultApprovalTests.swift",
           "version": "repo-file-v1:sha256:5345744361371f01d90085a18a4cff493194ca9093df01295277b0ac67752517"
+        }
+      ]
+    },
+    {
+      "id": "claim_f773c281e329027cfc8cacef7beba73c",
+      "statement": "iOS confirms Vault restart and reconciles the exact enrolled key after an uncertain response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-iosTests/VaultRestartTests.swift",
+          "version": "repo-file-v1:sha256:eb095c835b3c97a299dee60fbee0ef6e39a134a3c07bae4602a7ac99c121da39"
+        },
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Mexerica/VaultRestart/VaultRestartFlow.swift",
+          "version": "repo-file-v1:sha256:4c487e39beef956fb54254aa3117cc95d693d8e526d097da20a1b7e0e197c08e"
         }
       ]
     }

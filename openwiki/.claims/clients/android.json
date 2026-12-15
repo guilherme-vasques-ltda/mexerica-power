@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5489c5f8c99dbdd5eb260220e7e7ee9198ff8e24e2191288bd53e8f745c7cf66",
+  "pageVersion": "sha256:bd5ed9b18829fc9efef7ed85a14919f315a8cadd9b4c88dd49e329c1cf0126b1",
   "claims": [
     {
       "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
@@ -271,6 +271,16 @@
         {
           "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultapproval/VaultApprovalTest.kt",
           "version": "repo-file-v1:sha256:1834b16424b3ea3eba015be44bfc3f7a8d4369c1cabc8bb022d6256bdc653266"
+        }
+      ]
+    },
+    {
+      "id": "claim_b8ef8b8e43d573c5fe04e8a513107c07",
+      "statement": "Android keeps pending restart state per account and server and reconciles only the matching device.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/test/java/ai/nuphos/android/mexerica/vaultrestart/VaultRestartTest.kt",
+          "version": "repo-file-v1:sha256:f48dba99c2258b467175f068a001dc55d7844c7279bf559cf10883ad23f07c81"
         }
       ]
     }

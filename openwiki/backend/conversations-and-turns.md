@@ -39,6 +39,20 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.ts
   - id: openwiki-source-c0acfd7bc4302c11bad5a1a9
     resource: repo://apps/backend/src/lib/diagram-ops.test.ts
+  - id: openwiki-source-b3a555d1e473cc8fd4d6771f
+    resource: repo://apps/backend/src/mexerica/berga/dispatch.mongo.test.ts
+  - id: openwiki-source-ffdb1f729b669df23932e340
+    resource: repo://apps/backend/src/mexerica/chat-receipts/acceptance.ts
+  - id: openwiki-source-7d4a8f97bcf50db1cbdf5325
+    resource: repo://apps/backend/src/mexerica/chat-receipts/chat-gate.ts
+  - id: openwiki-source-e13d92f70c05a7e2a88f0535
+    resource: repo://apps/backend/src/mexerica/chat-receipts/delivery.ts
+  - id: openwiki-source-ec8b1e9dc7e29245ed20bf5e
+    resource: repo://apps/backend/src/mexerica/chat-receipts/transcript.ts
+  - id: openwiki-source-3f7c0cb32fbb101afbc9e144
+    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab-store.ts
+  - id: openwiki-source-5a5de935eab0514b11efc2fc
+    resource: repo://apps/backend/src/mexerica/chat-receipts/upload-lab.ts
   - id: openwiki-source-89a4936dcf0e7150bc358d13
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts
   - id: openwiki-source-d2860384f9680e062464ae47
@@ -235,6 +249,19 @@ Operations and conditional snapshots compete against the same revision.
 An older client can read a map but cannot overwrite it without that revision.
 See [Desktop negotiation](../desktop/agent-chat-ui.md#maps-and-screens).
 
+### Unadvertised delivery receipts
+
+A staged, unadvertised receipt path is separate from ordinary chat admission. A durable
+receipt binds an authenticated actor and conversation to an immutable intent; repeats
+can return that receipt before entering turn or permission logic. The transaction
+holds the ordinary message and one pending delivery. A worker may claim the delivery
+only once, and uncertainty after a launch attempt does not authorize a second launch.
+Old clients keep the existing chat path. This does not expose a new active offline
+delivery capability or promise atomicity of work done by external services.
+The transfer laboratory is an unmounted route factory that requires a simulated
+adapter. It reserves and verifies tickets against the existing group and part
+without production registration or a public capability announcement.
+
 ## Runs and streaming
 
 An `AgentRun` (`routes/agent/run-registry.ts`) is an in-memory record keyed by
@@ -338,10 +365,20 @@ actions and newly added tools outside the allowlist are refused. If the
 conversation or its status cannot be verified, the server still restricts
 actions. If it cannot identify the private chat, it does not post a reply.
 
+A card requiring a person's decision offers one approval or refusal, never
+a standing approval. **Send now** cannot insert a queued spoken request into
+another running turn. A resumed turn checks its last inputs, including
+delegated voice work, even if the conversation itself has no current mark.
+Typing into a running turn does not release the hold.
+
 A Task report records its voice origin when the report is saved. Delivery
 to the parent conversation preserves that restriction even if the owner
 typed in the Task or parent before delivery. Reports from ordinary work
 do not acquire a voice restriction merely by being delivered.
+
+Berga passes the result of a held step to the next step by reference,
+not as an instruction. The coordinator still needs the owner's own request
+to act. A reference alone is not authorization.
 
 In a Berga call, the person can ask about team activity, requests and recent
 work. Forwarding a request, stopping work or proposing a Bot requires a
