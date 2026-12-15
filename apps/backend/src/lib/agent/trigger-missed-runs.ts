@@ -228,9 +228,9 @@ export async function sweepMissedTriggerRuns(
 
 export type Delivered = { source?: string; metadata?: MessageMetadata } & FireMessage
 
-/** The fires among the messages of a turn that ran, each with its slot and when it arrived. */
-export async function recordFiresRan(messages: readonly Delivered[]): Promise<void> {
-  const ran = new Map<string, { id: string; dueAt?: Date; startedAt: Date }>()
+/** Each Trigger slot among a turn's fires, with when its latest fire there arrived. */
+export function firesBySlot(messages: readonly Delivered[]) {
+  const slots = new Map<string, { id: string; dueAt?: Date; startedAt: Date }>()
 
   for (const message of messages) {
     const id = triggerIdOf(message)
@@ -238,11 +238,17 @@ export async function recordFiresRan(messages: readonly Delivered[]): Promise<vo
     if (!id) continue
     const { dueAt, firedAt } = droppedFireOf(id, message)
     const key = `${id} ${message.scheduledFor ?? ''}`
-    const startedAt = new Date(Math.max(firedAt.getTime(), ran.get(key)?.startedAt.getTime() ?? 0))
+    const latest = Math.max(firedAt.getTime(), slots.get(key)?.startedAt.getTime() ?? 0)
 
-    ran.set(key, { id, startedAt, ...(dueAt ? { dueAt } : {}) })
+    slots.set(key, { id, startedAt: new Date(latest), ...(dueAt ? { dueAt } : {}) })
   }
-  for (const { id, dueAt, startedAt } of ran.values())
+
+  return [...slots.values()]
+}
+
+/** The fires among the messages of a turn that ran, each with its slot and when it arrived. */
+export async function recordFiresRan(messages: readonly Delivered[]): Promise<void> {
+  for (const { id, dueAt, startedAt } of firesBySlot(messages))
     await recordTriggerRan(id, runDeps(), dueAt, startedAt)
 }
 

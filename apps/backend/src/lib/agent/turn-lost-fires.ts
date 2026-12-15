@@ -4,8 +4,9 @@ import { ObjectId } from 'mongodb'
 import { logError } from '@/lib/observability'
 
 import { requeueTurnQueue } from './session-released'
+import { writeRunSettled } from './trigger-anomaly-write'
 import { agentTriggers } from './trigger-db'
-import { recordFiresRan, triggerIdOf } from './trigger-missed-runs'
+import { firesBySlot, triggerIdOf } from './trigger-missed-runs'
 import { LOST_TURN, lostTurnFate, requeuedAfter } from './undelivered-send'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -17,10 +18,11 @@ type Report = (
 ) => Promise<void>
 
 /**
- * The Triggers whose fires a lost turn started: they ran as far as `lastRunAt` and a run of
- * failures go, but no slot is reconciled as run and no outage closed. A failed write is logged.
+ * The Triggers whose fires a lost turn started, recorded when the turn ends, as for any turn:
+ * `lastRunAt` and the end of a run of failures. Their slots and outage wait for the restart
+ * check (reportIfRestarted), so a later failure is never undone by it. A failed write is logged.
  */
-async function recordFiresStarted(messages: readonly PendingUserMessage[]): Promise<void> {
+export async function recordFiresStarted(messages: readonly PendingUserMessage[]): Promise<void> {
   for (const id of new Set(messages.map(triggerIdOf))) {
     if (!id) continue
     await agentTriggers()
@@ -34,13 +36,22 @@ async function recordFiresStarted(messages: readonly PendingUserMessage[]): Prom
   }
 }
 
+/** A kept turn's fires settle their slots and outage only (writeRunSettled), no counter. */
+async function settleFires(messages: readonly PendingUserMessage[]): Promise<void> {
+  for (const { id, dueAt, startedAt } of firesBySlot(messages))
+    await writeRunSettled(agentTriggers(), id, startedAt, dueAt).catch((error: unknown) => {
+      logError('agent.trigger.ran_record_failed', error, { trigger_id: id })
+    })
+}
+
 /**
- * A turn whose runtime connection dropped. Its Triggers' fires are settled only once a restart
- * is ruled in or out, never before (MEP-781): a runtime that kept the turn ran them; a restart
- * after a tool cut them off (requeuedAfter records it on the entry a sweep may already hold);
- * one before any tool sends them again, and their run records them later. When the runtime
- * proves neither (lostTurnFate), they only started. Until a proof a sweep's "did not run" and
- * the marker stay, so no window loses the occurrence or alerts it twice.
+ * A turn whose runtime connection dropped; its fires already count as started
+ * (recordFiresStarted). Their slots and outage are settled only once a restart is ruled in or
+ * out, never before (MEP-781): a runtime that kept the turn ran them; a restart after a tool cut
+ * them off (requeuedAfter records it on the entry a sweep may already hold); one before any tool
+ * sends them again, and their run settles them later. When the runtime proves neither
+ * (lostTurnFate), nothing is settled. Until a proof a sweep's "did not run" and the marker stay,
+ * so no window loses the occurrence or alerts it twice.
  */
 export async function reportIfRestarted(
   data: Parameters<Report>[0],
@@ -62,20 +73,13 @@ export async function reportIfRestarted(
   }
   try {
     if (fate === 'kept') {
-      await recordFiresRan(messages)
+      await settleFires(messages)
 
       return
     }
-    // Whether the turn went on is unknown: its fires started, but none is reconciled as run.
-    if (fate === 'unknown') {
-      await recordFiresStarted(messages)
-
-      return
-    }
+    // Whether the turn went on is unknown: none of its fires is reconciled as run.
+    if (fate === 'unknown') return
     const again = await requeuedAfter(data, messages, ranTools)
-
-    // Fires cut off after a tool are not sent again; the turn did start them.
-    if (ranTools) await recordFiresStarted(messages)
     const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
 
     await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)

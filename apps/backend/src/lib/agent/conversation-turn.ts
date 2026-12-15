@@ -19,7 +19,7 @@ import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { reportIfRestarted } from './turn-lost-fires'
+import { recordFiresStarted, reportIfRestarted } from './turn-lost-fires'
 import { keepUndelivered } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
@@ -198,8 +198,8 @@ export async function runTurn(
       throw new Error('Thread run failed; inspect the target conversation.')
     const lost = outcome.finishReason?.startsWith('connection-lost')
 
-    // A lost turn's fires are settled once a restart is ruled in or out (reportIfRestarted).
-    if (!lost) await recordFiresRan(fresh)
+    // A lost turn's fires started now; their slots wait for the restart check (reportIfRestarted).
+    await (lost ? recordFiresStarted(fresh) : recordFiresRan(fresh))
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (lost)
       void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost', {

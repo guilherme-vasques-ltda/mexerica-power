@@ -176,10 +176,13 @@ export function writeRunAnomaly(
 
 /**
  * What a fire's run settles in the history, in one update: the sweep's "did not run" of the
- * fire's own slot (`dueAt`) goes; a cut-off there, earlier slots and Run now entries stay. The
- * outage marker goes only if it is no later than when the run's fire arrived (`startedAt`, not
- * when this is written: a late proof never ends a loss recorded after it began) or it named the
- * entry this drops and no other.
+ * fire's own slot (`dueAt`) goes; a cut-off there, earlier slots and Run now entries stay.
+ * `startedAt` is when the run's fire arrived, not when this is written, so a late proof never
+ * ends a loss recorded after it began. The outage marker:
+ * - goes if it is no later than `startedAt`;
+ * - if it named only the entry this drops, moves to the newest loss left that came after
+ *   `startedAt` (by arrival, else due time, as when the history drops an entry), or goes if none;
+ * - stays otherwise, a legacy marker that names no entry included.
  */
 export function writeRunSettled(
   triggers: Pick<Collection<AgentTrigger>, 'updateOne'>,
@@ -205,24 +208,35 @@ export function writeRunSettled(
     },
     {
       $set: {
+        __orphan: {
+          $and: [names('$missedRunAt', LIST), { $not: [names('$missedRunAt', '$__left')] }],
+        },
+        __next: {
+          $max: {
+            $filter: {
+              input: {
+                $map: { input: '$__left', as: 'a', in: { $ifNull: ['$$a.firedAt', '$$a.at'] } },
+              },
+              as: 't',
+              cond: { $gt: ['$$t', startedAt] },
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
         runAnomalies: { $cond: [{ $isArray: '$runAnomalies' }, '$__left', '$$REMOVE'] },
         missedRunAt: {
           $cond: [
-            {
-              $or: [
-                { $lte: ['$missedRunAt', startedAt] },
-                {
-                  $and: [names('$missedRunAt', LIST), { $not: [names('$missedRunAt', '$__left')] }],
-                },
-              ],
-            },
+            { $lte: ['$missedRunAt', startedAt] },
             '$$REMOVE',
-            '$missedRunAt',
+            { $cond: ['$__orphan', { $ifNull: ['$__next', '$$REMOVE'] }, '$missedRunAt'] },
           ],
         },
       },
     },
-    { $unset: ['__left'] },
+    { $unset: ['__left', '__orphan', '__next'] },
   ])
 }
 

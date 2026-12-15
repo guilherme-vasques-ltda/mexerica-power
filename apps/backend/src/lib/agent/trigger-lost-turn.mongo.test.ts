@@ -23,6 +23,7 @@ import { systemSender } from './message-metadata'
 import { clearPendingUserMessages } from './pending-messages'
 import { listPendingUserMessages } from './pending-queue'
 import { agentTriggers } from './trigger-db'
+import { recordFailedFires } from './trigger-failed-runs'
 import { recordDroppedFire, sweepMissedTriggerRuns } from './trigger-missed-runs'
 
 import type { AgentConversation, AgentCredentialAccess } from './db'
@@ -132,7 +133,7 @@ function reattach(back: keyof typeof RUNTIME, pending?: Promise<unknown>) {
 }
 
 /** A routine the 5-minute sweep already found had not run at 09:00, and told its owner. */
-async function missedRoutine(): Promise<string> {
+async function missedRoutine(swept = true): Promise<string> {
   // Alone, so the sweep below finds no earlier scenario's routine.
   await agentTriggers().deleteMany({ teamId: TEAM })
   const { insertedId } = await agentTriggers().insertOne({
@@ -153,7 +154,7 @@ async function missedRoutine(): Promise<string> {
   })
 
   nudges.length = 0
-  await sweepAfter(0)
+  if (swept) await sweepAfter(0)
 
   return insertedId.toHexString()
 }
@@ -336,11 +337,104 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: a lost turn settles its
     expect(await state(id)).toEqual({
       history: [[SLOT_ID, 'did-not-run', false]],
       marker: SLOT.toISOString(),
-      ran: false,
-      failures: 1,
+      // The turn started: it ended a run of failures, as any turn did before MEP-781.
+      ran: true,
+      failures: undefined,
       queued: [`fire-${id}`],
     })
     expect(nudges).toEqual(['Trigger missed a run'])
+  })
+
+  test('a late proof hands the marker its own slot took to the later loss still kept', async () => {
+    const id = await missedRoutine(false)
+    let release = () => {}
+    const reconnected = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const at = (n: number) => `scheduled:${hour(n).toISOString()}`
+    const minutes = (n: number, m: number) => new Date(hour(n).getTime() + m * 60_000)
+
+    ranTool = true
+    reattach('running', reconnected)
+    await lateFire(id)
+    // While 09:00's check waits: 10:00 is lost (arrived 10:25), then 09:00's own fire, dropped
+    // on another delivery, arrives 10:40 and takes the marker.
+    await recordDroppedFire(id, { firedAt: minutes(1, 25), scheduled: true, dueAt: hour(1) })
+    await recordDroppedFire(id, { firedAt: minutes(1, 40), scheduled: true, dueAt: SLOT })
+    expect((await state(id)).marker).toBe(minutes(1, 40).toISOString())
+    release()
+    await until(id, (now) => !now.history.some(([slot]) => slot === at(0)))
+    await settled(id)
+    // 09:00 ran; 10:00's loss stays and the outage goes on under its time.
+    expect(await state(id)).toMatchObject({
+      history: [[at(1), 'did-not-run', true]],
+      marker: minutes(1, 25).toISOString(),
+    })
+    expect(nudges).toEqual(['Trigger missed a run'])
+    // The 11:00 sweep finds the same outage: kept, no second alert.
+    await sweepAfter(2)
+    expect((await state(id)).history.map(([slot]) => slot)).toEqual([at(1), at(2)])
+    expect(nudges).toEqual(['Trigger missed a run'])
+  })
+
+  test('failures after the loss outlast its late proof, and the fifth still pauses', async () => {
+    const tooLong = new Error('prompt is too long: 240000 tokens > 200000 maximum')
+    const laterFire = (id: string) => ({
+      source: 'agent.resource',
+      metadata: systemSender(`trigger:${id}`, 'Nightly'),
+      receivedAt: new Date().toISOString(),
+    })
+
+    for (const back of ['running', 'state unknown'] as const) {
+      const id = await missedRoutine()
+      let release = () => {}
+      const reconnected = new Promise<void>((resolve) => {
+        release = resolve
+      })
+
+      ranTool = true
+      reattach(back, reconnected)
+      await lateFire(id)
+      // While the check waits, four later deliveries of the routine fail for good.
+      for (let n = 0; n < 4; n++) await recordFailedFires(tooLong, [laterFire(id)])
+      const counted = (await agentTriggers().findOne({ _id: new ObjectId(id) }))!
+
+      expect({ back, failed: counted.failedRunCount, streak: counted.consecutiveFailures }).toEqual(
+        { back, failed: 4, streak: 4 },
+      )
+      release()
+      await until(id, (now) => (back === 'running' ? now.history.length === 0 : true))
+      await settled(id)
+      const after = (await agentTriggers().findOne({ _id: new ObjectId(id) }))!
+
+      // The proof settles the slot (or, unknown, nothing) and leaves the count alone.
+      expect({
+        back,
+        failed: after.failedRunCount,
+        streak: after.consecutiveFailures,
+        lastRunAt: after.lastRunAt,
+        enabled: after.enabled,
+        history: (await state(id)).history,
+      }).toEqual({
+        back,
+        failed: 4,
+        streak: 4,
+        lastRunAt: counted.lastRunAt,
+        enabled: true,
+        history: back === 'running' ? [] : [[SLOT_ID, 'did-not-run', false]],
+      })
+      // One alert so far, the sweep's; the fifth failure in a row then pauses it, and says so.
+      expect({ back, nudges: [...nudges] }).toEqual({ back, nudges: ['Trigger missed a run'] })
+      await recordFailedFires(tooLong, [laterFire(id)])
+      const paused = (await agentTriggers().findOne({ _id: new ObjectId(id) }))!
+
+      expect({
+        back,
+        enabled: paused.enabled,
+        why: paused.executionAuthorizationError?.slice(0, 26),
+        told: nudges.length,
+      }).toEqual({ back, enabled: false, why: 'Paused after 5 runs in a r', told: 2 })
+    }
   })
 
   test('a reconnection that proves nothing keeps the loss, though the fire started', async () => {

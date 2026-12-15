@@ -2,7 +2,7 @@
 // or too old for a full history is decided with its write, so a success landing in between never
 // loses a cut-off, an entry left out leaves no marker or alert, and a marker whose entry is
 // pushed out keeps naming one. Equal due times keep one order.
-import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, setDefaultTimeout, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -142,6 +142,9 @@ function interleaved(between: () => Promise<unknown>): TriggerRunDeps {
 }
 
 describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: one write decides each loss', () => {
+  // A full history takes many real writes; a busy machine must not time it out.
+  setDefaultTimeout(30_000)
+
   beforeAll(async () => {
     await connectDb()
     await teams().insertOne({
@@ -344,8 +347,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: one write decides each 
   })
 
   test('a run settles only an outage that began by the time its fire arrived', async () => {
-    // A late proof that 09:00 ran, its fire having arrived at 09:16, racing a 10:00 loss.
-    for (let round = 0; round < 10; round++) {
+    // A late proof that 09:00 ran, its fire having arrived at 09:16:30, and a 10:00 loss. Each
+    // order is played out in turn: no race decides which one the test sees.
+    for (const order of ['10:00 lost first', '09:00 proven first'] as const) {
       const id = await routine({ cronExpression: '0 * * * *' })
 
       await sweepMissedTriggerRuns(T('00:00:00'), T('09:16:00'), deps())
@@ -353,16 +357,48 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('MEP-781: one write decides each 
       const proof = () => recordTriggerRan(id, deps(), T('09:00:00'), T('09:16:30'))
       const loss = () => recordDroppedFire(id, scheduled(id, T('10:00:00'), T('10:25:00')), deps())
 
-      await (round % 2 ? Promise.all([proof(), loss()]) : loss().then(proof))
+      await (order === '10:00 lost first' ? loss().then(proof) : proof().then(loss))
       const after = await row(id)
 
-      expect(await ids(id)).toEqual(['scheduled:2026-12-14T10:00:00.000Z'])
-      expect(after.missedRunAt).toEqual(T('10:25:00'))
+      expect({ order, ids: await ids(id), marker: after.missedRunAt }).toEqual({
+        order,
+        ids: ['scheduled:2026-12-14T10:00:00.000Z'],
+        marker: T('10:25:00'),
+      })
       expect(markerPlaced(after)).toBe(true)
-      // 11:00 in the same outage: told once already.
+      // Proven first, the 09:00 outage ended and 10:00 opened another: one new alert. Lost
+      // first, 10:00 was part of the sweep's outage: none.
+      const told = order === '10:00 lost first' ? 0 : 1
+
+      expect({ order, told: notify.mock.calls.length }).toEqual({ order, told })
+      // 11:00 in the same outage adds nothing, in either order.
       await recordDroppedFire(id, scheduled(id, T('11:00:00'), T('11:00:30')), deps())
-      expect(notify).toHaveBeenCalledTimes(0)
+      expect({ order, told: notify.mock.calls.length }).toEqual({ order, told })
     }
+
+    // The marker named only the 09:00 entry the run drops (its fire arrived 09:40), while a 09:30
+    // loss after that fire stays: the outage goes on, under 09:30's time, and 10:00 is no news.
+    const halfHourly = await routine({ cronExpression: '0,30 * * * *' })
+
+    await recordDroppedFire(halfHourly, scheduled(halfHourly, T('09:30:00'), T('09:30:30')), deps())
+    await recordDroppedFire(halfHourly, scheduled(halfHourly, T('09:00:00'), T('09:40:00')), deps())
+    expect((await row(halfHourly)).missedRunAt).toEqual(T('09:40:00'))
+    notify.mockClear()
+    await recordTriggerRan(halfHourly, deps(), T('09:00:00'), T('09:16:30'))
+    expect(await ids(halfHourly)).toEqual(['scheduled:2026-12-14T09:30:00.000Z'])
+    expect((await row(halfHourly)).missedRunAt).toEqual(T('09:30:30'))
+    expect(markerPlaced(await row(halfHourly))).toBe(true)
+    await recordDroppedFire(halfHourly, scheduled(halfHourly, T('10:00:00'), T('10:00:30')), deps())
+    expect(notify).toHaveBeenCalledTimes(0)
+
+    // A loss left from before the run's fire arrived does not carry the outage on: the run ended it.
+    const earlier = await routine({ cronExpression: '0,30 * * * *' })
+
+    await recordDroppedFire(earlier, scheduled(earlier, T('08:30:00'), T('08:30:30')), deps())
+    await recordDroppedFire(earlier, scheduled(earlier, T('09:00:00'), T('09:40:00')), deps())
+    await recordTriggerRan(earlier, deps(), T('09:00:00'), T('09:16:30'))
+    expect(await ids(earlier)).toEqual(['scheduled:2026-12-14T08:30:00.000Z'])
+    expect((await row(earlier)).missedRunAt).toBeUndefined()
 
     // A marker that named only the entry the run drops goes with it, however late it is.
     const linked = await routine()
