@@ -973,3 +973,52 @@ describe('agents running Microsoft tools through Composio', () => {
     expect((await get('onedrive')).status).toBe(404)
   })
 })
+
+// MEP-805: the reviewed send sits beside /execute and never reaches Composio by itself.
+describe('Gmail review proposals', () => {
+  const previousReview = config.byos.mexericaGmailReview
+
+  afterAll(() => {
+    config.byos.mexericaGmailReview = previousReview
+  })
+
+  const propose = (token: string, body: string) =>
+    app.request('/composio/gmail-reviews', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body,
+    })
+  const valid = JSON.stringify({
+    requestId: '0b4bb1b2-3a7e-4a54-9a0e-0f6a6f2b7c11',
+    recipient_email: 'a@b.test',
+    subject: 'Oi',
+    body: 'Olá',
+  })
+
+  test('is off by default and calls nothing', async () => {
+    config.byos.mexericaGmailReview = false
+    const res = await propose(await turn('owner', true), valid)
+
+    expect(res.status).toBe(404)
+    expect(await res.json()).toEqual({ code: 'gmail_review_disabled' })
+    expect(requests).toHaveLength(0)
+  })
+
+  test('refuses a malformed proposal before any check, and never falls back to execute', async () => {
+    config.byos.mexericaGmailReview = true
+    const token = await turn('owner', true)
+
+    for (const body of ['{', `${valid.slice(0, -1)},"tool":"GMAIL_SEND_EMAIL"}`]) {
+      expect((await propose(token, body)).status).toBe(400)
+    }
+    expect(requests).toHaveLength(0)
+  })
+
+  test('a token that is not a conversation token proposes nothing', async () => {
+    config.byos.mexericaGmailReview = true
+    const res = await propose('not-a-token', valid)
+
+    expect(res.status).toBe(403)
+    expect(requests).toHaveLength(0)
+  })
+})

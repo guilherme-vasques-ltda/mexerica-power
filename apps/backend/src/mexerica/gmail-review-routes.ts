@@ -1,0 +1,174 @@
+// The owner's side of the Gmail review (MEP-805), under /agent: list and read the
+// proposals of their own live conversation, and decide one. Only a person signed in
+// with a session may call these: no CLI token (personal ones included), agent token,
+// agent run or shared viewer. Another scope reads as not found.
+import { Hono } from 'hono'
+
+import { getReadableConversation } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
+import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
+
+import { LIMITS } from './approval-edit'
+import { gmailReviewEnabled, liveGmailReviewService } from './gmail-review-live'
+import { gmailReviewStore } from './gmail-review-store'
+import { readCappedBody } from './strict-json'
+
+import type { GmailReviewService } from './gmail-review-service'
+import type { GmailReview, GmailReviewStore, ReviewScope } from './gmail-review-store'
+import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
+
+type Ctx = Context<{ Variables: AuthVariables }>
+
+export type ReviewRouteDeps = {
+  /** The owner's scope in this live conversation of their team, or null. */
+  conversationScope: (c: Ctx, userId: string, sessionId: string) => Promise<ReviewScope | null>
+  store: Pick<GmailReviewStore, 'listPending' | 'listReceipts' | 'get'>
+  service: Pick<GmailReviewService, 'decide'>
+  enabled: () => boolean
+  now: () => number
+}
+
+async function liveConversationScope(c: Ctx, userId: string, sessionId: string) {
+  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
+  const conversation = await getReadableConversation(sessionId, userId, teamId)
+
+  if (
+    !conversation?.teamId ||
+    conversation.archivedAt ||
+    conversation.userId !== userId ||
+    !(await getTeamMembership(userId, conversation.teamId))
+  ) {
+    return null
+  }
+
+  return { teamId: conversation.teamId, ownerId: userId, sessionId }
+}
+
+const liveDeps: ReviewRouteDeps = {
+  conversationScope: liveConversationScope,
+  store: gmailReviewStore,
+  service: liveGmailReviewService,
+  enabled: gmailReviewEnabled,
+  now: () => Date.now(),
+}
+
+const ID = /^[A-Za-z0-9-]{1,64}$/u
+const CURSOR = /^[A-Za-z0-9_-]{1,200}$/u
+/** The reasons a receipt may show; anything else reads as its status. */
+const SAFE_CODES = new Set([
+  'rejected',
+  'sent',
+  'stale',
+  'expired',
+  'unknown',
+  'failed_before_send',
+  'check_unavailable',
+  'execution_budget',
+  'execution_deadline',
+  'provider_refused',
+])
+
+const pendingView = (review: GmailReview) => ({
+  approvalId: review._id,
+  kind: review.kind,
+  revision: review.revision,
+  expiresAt: review.expiresAt.toISOString(),
+  from: review.from,
+  to: review.content?.to ?? '',
+  subject: review.content?.subject ?? '',
+  body: review.content?.body ?? '',
+  status: 'pending' as const,
+})
+
+function receiptView(review: GmailReview, nowMs: number) {
+  const lapsed = review.status === 'pending' && review.expiresAt.getTime() <= nowMs
+  const status = lapsed ? 'expired' : review.status
+  const at = lapsed ? review.expiresAt : (review.finishedAt ?? review.decidedAt ?? review.createdAt)
+
+  return {
+    approvalId: review._id,
+    status,
+    at: at.toISOString(),
+    code: review.reason && SAFE_CODES.has(review.reason) ? review.reason : status,
+  }
+}
+
+const showable = (review: GmailReview, nowMs: number) =>
+  review.status === 'pending' && review.expiresAt.getTime() > nowMs && review.content
+
+export function createGmailReviewRoutes(deps: ReviewRouteDeps = liveDeps) {
+  const routes = new Hono<{ Variables: AuthVariables }>()
+
+  /** A person's own sign-in session, never a token that acts for them. */
+  async function scopeOf(c: Ctx): Promise<ReviewScope> {
+    c.header('Cache-Control', 'no-store')
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
+      throw new AppError(403, 'session_required', 'Sign in on this device to review this message')
+    }
+    const scope = await deps.conversationScope(c, c.get('userId'), c.req.param('sessionId') ?? '')
+
+    if (!scope) throw new AppError(404, 'not_found', 'Conversation not found')
+
+    return scope
+  }
+
+  routes.get('/conversations/:sessionId/gmail-reviews', async (c) => {
+    const scope = await scopeOf(c)
+    const cursor = c.req.query('cursor')
+
+    if (cursor !== undefined && !CURSOR.test(cursor)) {
+      throw new AppError(400, 'invalid_request', 'Invalid cursor')
+    }
+    const enabled = deps.enabled()
+    const now = deps.now()
+    const page = enabled
+      ? await deps.store.listPending(scope, { limit: 20, ...(cursor ? { cursor } : {}) })
+      : { items: [], nextCursor: null }
+    const receipts = await deps.store.listReceipts(scope, 20)
+
+    return c.json({
+      version: 1,
+      enabled,
+      pending: page.items.filter((review) => showable(review, now)).map(pendingView),
+      nextCursor: page.nextCursor,
+      receipts: receipts.map((review) => receiptView(review, now)),
+    })
+  })
+
+  routes.get('/conversations/:sessionId/gmail-reviews/:approvalId', async (c) => {
+    const scope = await scopeOf(c)
+    const id = c.req.param('approvalId')
+    const review = ID.test(id) ? await deps.store.get(scope, id) : null
+
+    if (!review) throw new AppError(404, 'not_found', 'Not found')
+    const now = deps.now()
+
+    return c.json(
+      deps.enabled() && showable(review, now) ? pendingView(review) : receiptView(review, now),
+    )
+  })
+
+  routes.post('/conversations/:sessionId/gmail-reviews/:approvalId/decision', async (c) => {
+    const scope = await scopeOf(c)
+    const id = c.req.param('approvalId')
+
+    if (!ID.test(id)) throw new AppError(404, 'not_found', 'Not found')
+    if (!deps.enabled()) {
+      throw new AppError(
+        409,
+        'gmail_review_disabled',
+        'Gmail review is turned off. Nothing was sent.',
+      )
+    }
+    const raw = await readCappedBody(c.req.raw, LIMITS.decisionBytes)
+
+    if (!raw) return c.json({ code: 'payload_too_large' }, 413)
+    const result = await deps.service.decide(scope, id, raw)
+
+    return c.json(result.body, result.status)
+  })
+
+  return routes
+}

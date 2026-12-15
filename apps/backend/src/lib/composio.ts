@@ -40,6 +40,30 @@ export async function composioRequest<T>(
   return json
 }
 
+/** What one request that must not be repeated got back; a network failure or timeout throws. */
+export type ComposioOnceResult = { status: number; json: unknown }
+
+/**
+ * One POST whose body is already serialized, so the bytes sent are the bytes the
+ * caller checked. Never retried, and its failures are left for the caller to read:
+ * a write may have reached the provider even when the answer is lost.
+ */
+export async function composioPostOnce(
+  path: string,
+  body: string,
+  timeoutMs: number,
+): Promise<ComposioOnceResult> {
+  const res = await fetch(`${API}${path}`, {
+    method: 'POST',
+    headers: { 'x-api-key': config.byos.composio.apiKey ?? '', 'Content-Type': 'application/json' },
+    body,
+    redirect: 'error',
+    signal: AbortSignal.timeout(timeoutMs),
+  })
+
+  return { status: res.status, json: await res.json().catch(() => undefined) }
+}
+
 type AuthConfig = { id: string; created_at?: string; auth_scheme?: string }
 
 const oldest = (items: AuthConfig[]) =>
