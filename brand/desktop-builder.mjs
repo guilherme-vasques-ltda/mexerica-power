@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { chmodSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import identity from '../apps/backend/src/mexerica/identity.json' with { type: 'json' }
@@ -26,7 +28,13 @@ export default {
     const { checkDesktopEngine } =
       await import('../apps/desktop/local-runtime/mexerica/engine/mac.mjs')
 
-    checkDesktopEngine(packager.getResourcesDir(appOutDir), electronPlatformName)
+    const resources = packager.getResourcesDir(appOutDir)
+
+    checkDesktopEngine(resources, electronPlatformName)
+    if (electronPlatformName === 'darwin') {
+      for (const file of engineResource.filter)
+        chmodSync(join(resources, engineResource.to, file), 0o644)
+    }
   },
   protocols: [{ name: identity.profileName, schemes: [identity.publicScheme] }],
   extraMetadata: {
