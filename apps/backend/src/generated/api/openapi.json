@@ -16848,6 +16848,16 @@
                                 "type": "number"
                               },
                               "payloadFilters": {},
+                              "overlapPolicy": {
+                                "type": "string",
+                                "enum": [
+                                  "queue",
+                                  "skip"
+                                ]
+                              },
+                              "readOnly": {
+                                "type": "boolean"
+                              },
                               "credentialMode": {
                                 "type": "string"
                               },
@@ -16901,6 +16911,16 @@
                                 "type": "number"
                               },
                               "payloadFilters": {},
+                              "overlapPolicy": {
+                                "type": "string",
+                                "enum": [
+                                  "queue",
+                                  "skip"
+                                ]
+                              },
+                              "readOnly": {
+                                "type": "boolean"
+                              },
                               "credentialMode": {
                                 "type": "string"
                               },
@@ -16937,6 +16957,182 @@
                   },
                   "required": [
                     "changes"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/agent/triggers/{triggerId}/executions": {
+      "get": {
+        "operationId": "agent.triggerExecutions.list",
+        "tags": [
+          "Triggers"
+        ],
+        "summary": "List trigger executions",
+        "description": "List recent executions of a readable Trigger, including deliberate overlap skips.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "triggerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z:[\\da-f]{24}$"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "queued",
+                "running",
+                "completed",
+                "failed",
+                "skipped",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "executions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "fireId": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "scheduled",
+                              "webhook",
+                              "event",
+                              "manual"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "queued",
+                              "running",
+                              "completed",
+                              "failed",
+                              "skipped",
+                              "cancelled"
+                            ]
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "active_turn"
+                            ]
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "startedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "overlapPolicy": {
+                            "type": "string",
+                            "enum": [
+                              "queue",
+                              "skip"
+                            ]
+                          },
+                          "readOnly": {
+                            "type": "boolean"
+                          },
+                          "deliveryCount": {
+                            "type": "integer"
+                          },
+                          "errorCode": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "fireId",
+                          "kind",
+                          "status",
+                          "receivedAt",
+                          "overlapPolicy",
+                          "readOnly"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "executions",
+                    "nextCursor"
                   ],
                   "additionalProperties": false
                 }

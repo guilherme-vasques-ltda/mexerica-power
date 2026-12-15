@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
+import { triggerPolicySchema } from '@/lib/agent/trigger-policy'
+
 export const MIGRATION_LIMITS = {
   compressedBytes: 100_000_000,
   expandedBytes: 500 * 1024 * 1024,
@@ -198,6 +200,7 @@ export const portableSchemas = {
       expiresAt: date.optional(),
       minIntervalSeconds: z.number().optional(),
       payloadFilters: z.unknown().optional(),
+      ...triggerPolicySchema.shape,
     })
     .transform((row) => ({ ...row, enabled: false as const })),
   panel: z.object({

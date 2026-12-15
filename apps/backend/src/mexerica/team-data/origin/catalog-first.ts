@@ -107,6 +107,7 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('purgeConversationTraces(C) after the writers stop'),
     pending('Traces of the person’s conversations'),
   ],
+  agent_trigger_executions: [by('team-content'), by('account-personal')],
   agent_trigger_history: [
     pending('After deleteTrigger, by T, C and proven personal triggers'),
     pending('Proven personal triggers'),

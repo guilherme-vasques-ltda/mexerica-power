@@ -5,6 +5,11 @@ import { withTranscriptTail } from '../agent/transcript-window.ts'
 import type { AgentProvider } from '../../src/types/runtime'
 import type { catalogApproval } from '../mexerica/mcp-catalog.ts'
 
+import type {
+  TriggerExecutionQuery,
+  UpdateAgentTriggerInput,
+} from '../../src/api/agent-trigger-types'
+
 export const agentApi = {
   agentCatalogApproval: (...args: Parameters<typeof catalogApproval>) =>
     ipcRenderer.invoke('agent:catalogApproval', ...args) as ReturnType<typeof catalogApproval>,
@@ -202,17 +207,13 @@ export const agentApi = {
     ipcRenderer.invoke('agent:listTriggers', teamId, targetSessionId),
   agentGetTrigger: (triggerId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:getTrigger', triggerId, teamId),
-  agentUpdateTrigger: (
+  agentListTriggerExecutions: (
     triggerId: string,
-    patch: {
-      name?: string
-      messageTemplate?: string
-      cronExpression?: string
-      targetSessionId?: string
-      enabled?: boolean
-    },
+    options?: TriggerExecutionQuery,
     teamId?: string,
-  ) => ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
+  ) => ipcRenderer.invoke('agent:listTriggerExecutions', triggerId, options, teamId),
+  agentUpdateTrigger: (triggerId: string, patch: UpdateAgentTriggerInput, teamId?: string) =>
+    ipcRenderer.invoke('agent:updateTrigger', triggerId, patch, teamId),
   agentDeleteTrigger: (triggerId: string, teamId?: string) =>
     ipcRenderer.invoke('agent:deleteTrigger', triggerId, teamId),
   appOpenExternal: (url: string) => ipcRenderer.invoke('app:openExternal', url),

@@ -7,14 +7,15 @@ import { ObjectId } from 'mongodb'
 import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-
 import { draftForAgent, isAgentCaller } from '@/mexerica/trigger-guard'
+import { assertReadOnlyTriggerAvailable } from '@/mexerica/trigger-read-only'
 
 import { agentConversations } from '../db/shared'
 import { assertCanCreateTrigger } from '../trigger-access'
 import { agentTriggers, generateWebhookSecret } from '../trigger-db'
 import { changedBy, writeTrigger } from '../trigger-history'
 import { parsePayloadFilters } from '../trigger-payload-filter'
+import { parseTriggerPolicy, triggerExecutionPolicy } from '../trigger-policy'
 import { scheduleCronTrigger } from '../trigger-scheduler'
 
 import { resolveComposioBinding, startComposioInstance } from './composio'
@@ -56,7 +57,10 @@ export async function createTrigger(
   if (!name) throw new AppError(400, 'invalid_request', 'name is required')
 
   validateCreateTriggerShape(input)
-  await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
+  const policy = triggerExecutionPolicy(parseTriggerPolicy(input))
+  const target = await assertBindableSession(input.targetSessionId, ctx.teamId, ctx.userId)
+
+  if (policy.readOnly && input.enabled !== false) assertReadOnlyTriggerAvailable(target.kind)
 
   const messageTemplate = input.messageTemplate.trim()
 
@@ -132,6 +136,7 @@ export async function createTrigger(
       targetSessionId: input.targetSessionId,
       messageTemplate,
       enabled: input.enabled ?? true,
+      ...policy,
       ...(agentDraft ? { lifecycle: 'draft' as const } : {}),
       ...(ctx.source !== 'user' ? { source: ctx.source } : {}),
       ...(ctx.sourceContext ? { sourceContext: ctx.sourceContext } : {}),

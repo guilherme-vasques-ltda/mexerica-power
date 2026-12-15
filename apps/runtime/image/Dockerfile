@@ -106,7 +106,7 @@ ENV PATH="/opt/nuphos-claude-agent-acp/node_modules/.bin:${PATH}" \
 COPY mexerica/whatsapp-turn-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-turn-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
-ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1"
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp-turn.1+mexerica-guest-turn.1+mexerica-toolless-turn.1+mexerica-readonly-turn.1"
 
 # Mexerica: the runtime a bot woken by WhatsApp runs in, with only its WhatsApp MCP
 # server (mexerica/whatsapp-profile.mjs). The claude-code stage above stays as it is.

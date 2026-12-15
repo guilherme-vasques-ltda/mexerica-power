@@ -165,10 +165,13 @@ export async function setConversationPreviewContext(
   teamId: string,
   context: ConversationPreviewContext,
 ): Promise<void> {
-  await agentConversations().updateOne(
+  const result = await agentConversations().updateOne(
     { sessionId, teamId },
     { $set: { claudeCodePreviewContext: context } },
   )
+
+  if (context.activeTurnReadOnly && result.matchedCount !== 1)
+    throw new Error('The read-only turn context could not be saved.')
 }
 
 export async function updateConversationCredentialAccess(

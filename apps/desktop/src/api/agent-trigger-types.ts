@@ -1,3 +1,7 @@
+import type { AgentTriggerRunKind } from './agent-types'
+
+export type AgentTriggerOverlapPolicy = 'queue' | 'skip'
+
 export type AgentTriggerType = 'cron' | 'webhook' | 'composio'
 
 /** An email or calendar Trigger: the account event it wakes on, through Composio. */
@@ -40,6 +44,8 @@ export type AgentTrigger = {
   targetSessionId?: string
   messageTemplate: string
   enabled: boolean
+  overlapPolicy?: AgentTriggerOverlapPolicy
+  readOnly?: boolean
   source?: AgentTriggerSource
   sourceContext?: { sessionId?: string }
   // Auto-disable time (expiry sweep) — set on time-boxed / automation triggers.
@@ -62,6 +68,8 @@ export type AgentTrigger = {
 }
 
 export type UpdateAgentTriggerInput = {
+  overlapPolicy?: AgentTriggerOverlapPolicy
+  readOnly?: boolean
   name?: string
   messageTemplate?: string
   cronExpression?: string
@@ -71,3 +79,28 @@ export type UpdateAgentTriggerInput = {
 }
 
 export type DeleteAgentTriggerResult = { ok: true; deleted: true }
+
+export type TriggerExecutionStatus =
+  'queued' | 'running' | 'completed' | 'failed' | 'skipped' | 'cancelled'
+
+export type TriggerExecution = {
+  fireId: string
+  kind: AgentTriggerRunKind
+  status: TriggerExecutionStatus
+  reason?: 'active_turn'
+  receivedAt: string
+  startedAt?: string
+  finishedAt?: string
+  overlapPolicy: AgentTriggerOverlapPolicy
+  readOnly: boolean
+  deliveryCount?: number
+  errorCode?: string
+}
+
+export type TriggerExecutionQuery = {
+  limit?: number
+  cursor?: string
+  status?: TriggerExecutionStatus
+}
+
+export type TriggerExecutionPage = { executions: TriggerExecution[]; nextCursor: string | null }

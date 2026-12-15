@@ -17,7 +17,14 @@ const usageCollection = {
   },
 }
 
-useDb({ db: () => ({ collection: () => usageCollection }) })
+useDb({
+  db: () => ({
+    collection: (name: string) =>
+      name === 'agent_trigger_executions'
+        ? { aggregate: () => ({ toArray: async () => [] }) }
+        : usageCollection,
+  }),
+})
 
 beforeEach(() => {
   rows = []

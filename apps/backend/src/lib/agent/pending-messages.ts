@@ -2,20 +2,21 @@
 // to the replica owning the run; the local map serves single-process setups.
 import { randomUUID } from 'node:crypto'
 
-import type { MessageMetadata } from './message-metadata'
-import type { Redis } from 'ioredis'
-
 import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 import { withRedis } from '@/lib/redis'
 
+import { ENQUEUE_PENDING_MESSAGE } from './pending-enqueue-script'
 import { parkedFor, wakeUpKey } from './pending-message-types'
+
+import type { MessageMetadata } from './message-metadata'
+import type { PendingUserMessage } from './pending-message-types'
+import type { Redis } from 'ioredis'
 
 export { renderInjectedUserMessages } from './pending-message-render'
 
 export { TRANSCRIPT_SOURCES, speaksInOf } from './pending-message-types'
 export type { PendingUserMessage } from './pending-message-types'
-import type { PendingUserMessage } from './pending-message-types'
 
 // A queue has no size cap and no expiry: an accepted message waits until it runs,
 // or until its sender is told why it will not.
@@ -88,7 +89,15 @@ export async function enqueuePendingUserMessage(
   if (!config.redis.enabled) {
     const queue = localQueues.get(key) ?? []
 
-    if (wakeUp && queue.some((parked) => wakeUpKey(parked) === wakeUp)) return true
+    if (queue.some((parked) => parked.id === message.id)) return true
+    const matching = wakeUp && queue.find((parked) => wakeUpKey(parked) === wakeUp)
+
+    if (matching) {
+      if (message.triggerContexts)
+        matching.triggerContexts = [...(matching.triggerContexts ?? []), ...message.triggerContexts]
+
+      return true
+    }
     queue.push(message)
     localQueues.set(key, queue)
 
@@ -96,19 +105,7 @@ export async function enqueuePendingUserMessage(
   }
   const stored = await tryRedis((c) =>
     c.eval(
-      `
-        redis.call('SADD', KEYS[2], ARGV[3])
-        for _, raw in ipairs(ARGV[2] ~= '' and redis.call('LRANGE', KEYS[1], 0, -1) or {}) do
-          local ok, item = pcall(cjson.decode, raw)
-          if ok and type(item) == 'table' and (item.source == 'app' and 'app ' .. tostring(item.id)
-            or item.source == 'agent.resource' and type(item.metadata) == 'table'
-            and tostring(item.metadata.resourceUrl) .. ' ' .. tostring(item.renderedText)) == ARGV[2] then
-            return 1
-          end
-        end
-        redis.call('RPUSH', KEYS[1], ARGV[1])
-        return 1
-      `,
+      ENQUEUE_PENDING_MESSAGE,
       2,
       key,
       QUEUED_SESSIONS_KEY,
@@ -193,6 +190,7 @@ export async function drainPendingUserMessages(
                 item.actorUserId == ARGV[1] or
                 (item.actorUserId == nil and ARGV[2] == '1')
               )
+              if matches and item.triggerContexts then matches = false end
               if matches and sources then
                 local listed = false
                 for _, source in ipairs(sources) do

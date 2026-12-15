@@ -15,6 +15,8 @@ import type { ConversationMoveCheck } from './agent-types.ts'
 import type {
   AgentTrigger,
   DeleteAgentTriggerResult,
+  TriggerExecutionPage,
+  TriggerExecutionQuery,
   UpdateAgentTriggerInput,
 } from './agent-trigger-types.ts'
 import type {
@@ -262,6 +264,11 @@ export type WindowAgentApi = AgentDecisionApi & {
   agentGetPlan(planId: string, teamId?: string): Promise<Plan>
   agentListTriggers(teamId?: string, targetSessionId?: string): Promise<AgentTrigger[]>
   agentGetTrigger(triggerId: string, teamId?: string): Promise<AgentTrigger>
+  agentListTriggerExecutions(
+    triggerId: string,
+    options?: TriggerExecutionQuery,
+    teamId?: string,
+  ): Promise<TriggerExecutionPage>
   agentUpdateTrigger(
     triggerId: string,
     patch: UpdateAgentTriggerInput,

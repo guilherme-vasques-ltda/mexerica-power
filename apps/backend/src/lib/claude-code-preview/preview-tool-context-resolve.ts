@@ -30,6 +30,7 @@ export async function resolvePreviewToolContext(args: {
     teamId: args.teamId,
     sessionId: args.sessionId,
     ...(bergaRole && context?.ownerRequestId ? { ownerRequestId: context.ownerRequestId } : {}),
+    ...(context?.activeTurnReadOnly ? { turnReadOnly: true } : {}),
     ...(context?.activeTurnKey ? { turnKey: context.activeTurnKey } : {}),
     ...(context?.activeTurnOrigin ? { turnOrigin: context.activeTurnOrigin } : {}),
     ...(context?.activeTurnHuman === true ? { turnHuman: true } : {}),

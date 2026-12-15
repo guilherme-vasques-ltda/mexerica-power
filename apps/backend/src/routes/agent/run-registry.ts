@@ -176,7 +176,7 @@ export async function admitChannelTurn(
   if (claim.mode === 'run') {
     return { ...claim, carried: claim.carried.filter((entry) => entry.id !== args.message.id) }
   }
-  if (claim.mode === 'dropped') return claim
+  if (claim.mode === 'skipped' || claim.mode === 'dropped') return { mode: 'dropped' }
   await args.onQueued?.(claim.activeActorUserId)
 
   return awaitQueuedTurn({ ...args, messageId: args.message.id }, timing)

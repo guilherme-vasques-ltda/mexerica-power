@@ -12,7 +12,7 @@ export {
   requestAgentRunCancellation,
   startAgentRunOwnership,
 } from './run-store/ownership'
-export { reserveActiveAgentRunForSession } from './run-store/reservation'
+export { reserveActiveAgentRunForSession, reserveSessionRun } from './run-store/reservation'
 export { addRunChannels, knownRunChannels, readRunChannels } from './run-store/run-channels'
 export { streamAgentRunFromRedis } from './run-store/stream'
 export { getRedis } from '@/lib/redis'

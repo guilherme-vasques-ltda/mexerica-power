@@ -5,6 +5,7 @@ import { feedbackApiOperations } from './feedback'
 import { oauthApiOperations } from './oauth'
 import { planApiOperations } from './plans'
 import { reminderApiOperations } from './reminders'
+import { triggerExecutionApiOperations } from './trigger-executions'
 import { triggerHistoryApiOperations } from './trigger-history'
 import { zeaburProviderApiOperations } from './zeabur-providers'
 
@@ -17,6 +18,7 @@ export const atlasApiOperations = [
   ...feedbackApiOperations,
   ...oauthApiOperations,
   ...triggerHistoryApiOperations,
+  ...triggerExecutionApiOperations,
   ...reminderApiOperations,
 ] as const
 

@@ -12,6 +12,7 @@ export type AgentRef = {
    * never has to trust a runtime named by the request or read back by a route.
    */
   runtimeId?: string
+  turnReadOnly?: boolean
   /** Durable conversation/run owner when execution is delegated from a shared channel. */
   conversationOwnerUserId?: string
   /**
@@ -34,12 +35,17 @@ export async function verifyAgent(userId: string, sessionId: string): Promise<Ag
   if (!sessionId || sessionId.length === 0) return null
   const conv = await agentConversations().findOne(
     { sessionId, userId },
-    { projection: { _id: 1, runtimeId: 1 } },
+    { projection: { _id: 1, runtimeId: 1, 'claudeCodePreviewContext.activeTurnReadOnly': 1 } },
   )
 
   if (!conv) return null
 
-  return { userId, sessionId, ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}) }
+  return {
+    userId,
+    sessionId,
+    ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
+    ...(conv.claudeCodePreviewContext?.activeTurnReadOnly ? { turnReadOnly: true as const } : {}),
+  }
 }
 
 /**
@@ -63,6 +69,7 @@ export async function verifyAgentForActor(
         _id: 0,
         ...ACCESS_PROJECTION,
         runtimeId: 1,
+        'claudeCodePreviewContext.activeTurnReadOnly': 1,
       },
     },
   )
@@ -73,6 +80,7 @@ export async function verifyAgentForActor(
     userId: actorUserId,
     sessionId,
     conversationOwnerUserId,
+    ...(conv.claudeCodePreviewContext?.activeTurnReadOnly ? { turnReadOnly: true as const } : {}),
     ...(conv.runtimeId ? { runtimeId: conv.runtimeId } : {}),
   }
 }

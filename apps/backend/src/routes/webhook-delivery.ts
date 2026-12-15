@@ -1,18 +1,28 @@
 import { deliveryRunKind } from '@/lib/agent/conversation-trigger-run'
+import { findTriggerExecutionStatus } from '@/lib/agent/trigger-executions'
 import { fireTrigger } from '@/lib/agent/trigger-executor'
-import { TRIGGER_PAUSED } from '@/lib/agent/trigger-executor-authorization'
-import { claimWindow } from '@/lib/agent/trigger-held-claim'
+import {
+  resolveExecutionAuthorization,
+  TRIGGER_PAUSED,
+} from '@/lib/agent/trigger-executor-authorization'
+import {
+  claimedDeliveryPayload,
+  claimWindow,
+  finishWindowClaim,
+} from '@/lib/agent/trigger-held-claim'
 import { holdDelivery } from '@/lib/agent/trigger-held-deliveries'
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 
 import type { AgentTrigger } from '@/lib/agent/trigger-db'
+import type { ClaimedTriggerDelivery } from '@/lib/agent/trigger-held-claim'
 import type { Context } from 'hono'
 
 const QUEUE_RETRY_SECONDS = 30
 
 export type DeliveryOutcome =
   | { kind: 'fired' }
+  | { kind: 'skipped'; reason: 'active_turn' }
   | { kind: 'held'; firesInSeconds: number }
   | { kind: 'paused'; reason: string }
   | { kind: 'retry'; reason: string; retryAfterSeconds: number }
@@ -26,30 +36,58 @@ export type DeliveryOutcome =
 export async function deliverToTrigger(
   trigger: AgentTrigger,
   payload: unknown,
+  fireId?: string,
 ): Promise<DeliveryOutcome> {
   const triggerId = String(trigger._id)
-  let fired = payload
+  let claimed: ClaimedTriggerDelivery | undefined
+
+  if (fireId) {
+    const known = await findTriggerExecutionStatus(triggerId, fireId)
+
+    if (known) {
+      await resolveExecutionAuthorization(trigger)
+      if (known === 'admitting')
+        return {
+          kind: 'retry',
+          reason: 'trigger_admission_pending',
+          retryAfterSeconds: QUEUE_RETRY_SECONDS,
+        }
+      if (trigger.claimedDelivery?.fireId === fireId) await finishWindowClaim(trigger, fireId)
+
+      return known === 'skipped' ? { kind: 'skipped', reason: 'active_turn' } : { kind: 'fired' }
+    }
+  }
 
   if ((trigger.minIntervalSeconds ?? 0) > 0) {
-    const claim = await claimWindow(trigger, payload)
+    const claim =
+      trigger.claimedDelivery && fireId === trigger.claimedDelivery.fireId
+        ? trigger.claimedDelivery
+        : await claimWindow(trigger, payload, fireId)
 
     if ('waitSeconds' in claim) {
-      if (!(await holdDelivery(trigger, payload, claim.waitSeconds))) {
+      if (!(await holdDelivery(trigger, payload, claim.waitSeconds, fireId))) {
         return { kind: 'retry', reason: 'rate_limited', retryAfterSeconds: claim.waitSeconds }
       }
       logEvent('info', 'webhook.held', { trigger_id: triggerId, fires_in: claim.waitSeconds })
 
       return { kind: 'held', firesInSeconds: claim.waitSeconds }
     }
-    fired = claim.payload
+    claimed = claim
   }
   try {
-    const { run } = await fireTrigger(trigger, fired, {
+    const result = await fireTrigger(trigger, claimed ? claimedDeliveryPayload(claimed) : payload, {
       runKind: deliveryRunKind(trigger.triggerType),
+      ...(claimed || fireId ? { fireId: claimed?.fireId ?? fireId } : {}),
+      ...(claimed
+        ? { deliveryCount: claimed.deliveries.length, deliveryIds: claimed.deliveryIds }
+        : {}),
     })
 
+    if (claimed) await finishWindowClaim(trigger, claimed.fireId)
+
     // Accepted: the turn runs in the background, after the sender has its answer.
-    void run.catch((err: unknown) => {
+    if (result.status === 'skipped') return { kind: 'skipped', reason: result.reason }
+    void result.run.catch((err: unknown) => {
       logError('webhook.trigger_execution_failed', err, { trigger_id: triggerId })
     })
   } catch (error) {
@@ -59,8 +97,11 @@ export async function deliverToTrigger(
       return { kind: 'retry', reason: error.code, retryAfterSeconds: QUEUE_RETRY_SECONDS }
     // The Trigger was just paused for a reason its owner is told; like a disabled one, a sender
     // retrying would not help, and a 4xx can make it turn the webhook off.
-    if (error instanceof AppError && TRIGGER_PAUSED.has(error.code))
+    if (error instanceof AppError && TRIGGER_PAUSED.has(error.code)) {
+      if (claimed) await finishWindowClaim(trigger, claimed.fireId)
+
       return { kind: 'paused', reason: error.code }
+    }
     throw error
   }
 
@@ -72,6 +113,8 @@ export function deliveryResponse(c: Context, outcome: DeliveryOutcome) {
   switch (outcome.kind) {
     case 'fired':
       return c.json({ ok: true })
+    case 'skipped':
+      return c.json({ ok: true, skipped: true, reason: outcome.reason })
     case 'held':
       return c.json({ ok: true, held: true, firesInSeconds: outcome.firesInSeconds }, 202)
     case 'paused':

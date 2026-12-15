@@ -16,7 +16,16 @@ useDb({
   db: () => ({
     collection: () => ({
       findOne: () => Promise.resolve(stored),
-      findOneAndUpdate: () => Promise.resolve(windowOpen ? stored : null),
+      findOneAndUpdate: () =>
+        Promise.resolve(
+          windowOpen
+            ? {
+                ...stored,
+                claimedDelivery: { fireId: 'held-fire', deliveries: stored?.heldDeliveries ?? [] },
+              }
+            : null,
+        ),
+      updateOne: async () => ({}),
     }),
   }),
 })
@@ -25,7 +34,12 @@ useTriggerExecutor({
     fires.push(payload)
     kinds.push(options?.runKind)
 
-    return Promise.resolve({ sessionId: 's', run: Promise.resolve() })
+    return Promise.resolve({
+      status: 'started' as const,
+      sessionId: 's',
+      fireId: 'held-fire',
+      run: Promise.resolve(),
+    })
   },
 })
 const enqueue = (delayMs: number) => {

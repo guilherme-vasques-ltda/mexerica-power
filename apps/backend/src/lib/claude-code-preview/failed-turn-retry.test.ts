@@ -90,7 +90,7 @@ useDb({ db: () => memory })
 useRedis({ redisEnabled: () => true })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => null,
-  reserveActiveAgentRunForSession: async () => async () => {},
+  reserveSessionRun: async () => ({ mode: 'acquired', release: async () => {} }),
 })
 useRuntimeModels({ runtimeModelCatalog: async () => ({ models: [] }) })
 useRuntimeCatalog({

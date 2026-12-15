@@ -157,3 +157,12 @@ export function withRunChannels<T extends SessionExecutionState>(
 
   return (snapshot.state === 'active' ? { ...rest, channelIds: run?.channelIds ?? [] } : rest) as T
 }
+
+export const runtimeTurnActive = (state: SessionExecutionState): boolean =>
+  state.schemaVersion === 2 &&
+  state.state === 'active' &&
+  (state.providerState === 'active' ||
+    state.automation?.running === true ||
+    state.operation === 'prompt' ||
+    state.requestPending === true ||
+    Boolean(state.requests?.length))

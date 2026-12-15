@@ -5,6 +5,7 @@
 import { createHash } from 'node:crypto'
 
 import { brandSurface } from '@/mexerica/model-brand'
+import { READ_ONLY_TURN_SERVER } from '@/mexerica/trigger-read-only'
 
 import { mergeToolHandlers } from './preview-tool-context'
 import { resolvePreviewToolContext } from './preview-tool-context-resolve'
@@ -71,7 +72,13 @@ export async function nuphosToolsMcp(
   const modules = await previewToolModules(ctx)
 
   return {
-    surface: nuphosToolsSurface(modules, ctx.agentRuntime, ctx.bergaRole),
+    surface: ctx.turnReadOnly
+      ? {
+          serverName: READ_ONLY_TURN_SERVER,
+          instructions: 'Only the listed read operations are available in this trigger turn.',
+          toolDefinitions: modules.flatMap((module) => [...module.definitions]),
+        }
+      : nuphosToolsSurface(modules, ctx.agentRuntime, ctx.bergaRole),
     tools: mergeToolHandlers(modules, ctx),
   }
 }

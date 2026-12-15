@@ -4223,7 +4223,15 @@ async fn handle_session_prompt(
                 .is_some_and(|op| op != "none")
             || !state.acp_session_requests.pending(&channel_id).is_empty()
         {
-            let response = JsonRpcResponse::error(id, -32001, "Runtime session is busy");
+            let message = if provider["state"] == "active"
+                || provider["automation"]["running"] == true
+                || provider["operation"] == "prompt"
+            {
+                "Runtime session has an active turn"
+            } else {
+                "Runtime session is busy"
+            };
+            let response = JsonRpcResponse::error(id, -32001, message);
             let _ = out_tx.send(serde_json::to_string(&response).unwrap());
             release_prompt(sessions, &session_id).await;
             return;

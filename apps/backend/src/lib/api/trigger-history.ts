@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { triggerPolicySchema } from '@/lib/agent/trigger-policy'
+
 import type { ApiOperation } from './registry'
 
 const configSchema = z
@@ -14,6 +16,7 @@ const configSchema = z
     expiresAt: z.string().optional(),
     minIntervalSeconds: z.number().optional(),
     payloadFilters: z.unknown().optional(),
+    ...triggerPolicySchema.shape,
     credentialMode: z.string().optional(),
     executionCredentialAccess: z.unknown().optional(),
     source: z.string().optional(),

@@ -1,11 +1,15 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialAccess } from './db'
-import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { TriggerCredentialMode } from './trigger-credential-access'
+import type { ClaimedTriggerDelivery } from './trigger-held-claim'
 import type { PayloadFilter } from './trigger-payload-filter'
+import type { ComposioTriggerConfig, ComposioTriggerEvent } from '@/lib/composio-triggers'
 import type { ObjectId } from 'mongodb'
 
 export const TRIGGER_TYPES = ['cron', 'webhook', 'composio'] as const
+
+export const TRIGGER_OVERLAP_POLICIES = ['queue', 'skip'] as const
+export type TriggerOverlapPolicy = (typeof TRIGGER_OVERLAP_POLICIES)[number]
 
 export type TriggerType = (typeof TRIGGER_TYPES)[number]
 
@@ -74,6 +78,8 @@ export type AgentTrigger = {
   targetSessionId?: string
   messageTemplate: string
   enabled: boolean
+  overlapPolicy?: TriggerOverlapPolicy
+  readOnly?: boolean
   source?: TriggerSource
   sourceContext?: TriggerSourceContext
   /** Auto-disable after this time (hourly expiry sweep). */
@@ -95,10 +101,15 @@ export type AgentTrigger = {
    */
   configRevision?: number
   lastRunAt?: Date
+  /** Most recent webhook delivery window consumed, even if its turn was skipped. */
+  lastWindowClaimAt?: Date
   /** Task archive epoch in which this Trigger was created. */
   archiveEpoch?: number
   /** Webhook deliveries that arrived inside the minimum-interval window, oldest first. */
   heldDeliveries?: unknown[]
+  heldDeliveryIds?: string[]
+  /** A claimed batch stays recoverable until its fire is durably disposed of. */
+  claimedDelivery?: ClaimedTriggerDelivery
   /** When a scheduled fire last reached the worker, whatever the turn's outcome. */
   lastFiredAt?: Date
   /** Time of the latest fire that never ran; unset by the next turn that runs. */

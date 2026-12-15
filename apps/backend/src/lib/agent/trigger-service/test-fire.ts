@@ -1,10 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { logError } from '@/lib/observability'
-
 import { assertAgentMayFire } from '@/mexerica/trigger-guard'
 
 import { assertTriggerAccess } from '../trigger-access'
-import { executeTrigger } from '../trigger-executor'
+import { fireTrigger } from '../trigger-executor'
 
 import { findManagedTrigger, parseTriggerId } from './shared'
 
@@ -21,7 +20,7 @@ export async function testFireTrigger(
   triggerId: string,
   actor: TriggerActor,
   payloadOverride?: unknown,
-): Promise<{ name: string }> {
+): Promise<{ name: string; skipped?: true; reason?: 'active_turn' }> {
   const trigger = await findManagedTrigger(parseTriggerId(triggerId))
 
   await assertTriggerAccess(trigger, actor, 'manage')
@@ -35,7 +34,11 @@ export async function testFireTrigger(
         ? { event: trigger.composio.event, test: true }
         : undefined
 
-  void executeTrigger(trigger, payload, { runKind: 'manual' }).catch((err: unknown) => {
+  const result = await fireTrigger(trigger, payload, { runKind: 'manual' })
+
+  if (result.status === 'skipped')
+    return { name: trigger.name, skipped: true, reason: result.reason }
+  void result.run.catch((err: unknown) => {
     logError('agent.trigger.test_fire_failed', err, { trigger_id: triggerId })
   })
 

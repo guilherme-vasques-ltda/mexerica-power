@@ -1,3 +1,4 @@
+import { TriggerPolicyLabels } from '../../components/agent/panel/TriggerCardBody'
 import { t, locale } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { zoneLabel } from '../../views/triggers/cronTime'
@@ -44,6 +45,7 @@ export function OccurrenceDetails({
       {row.trigger.scheduleDescription && (
         <p className="break-words">{row.trigger.scheduleDescription}</p>
       )}
+      <TriggerPolicyLabels trigger={row.trigger} />
       {target && (
         <a
           className="inline-block max-w-full break-words rounded-sm text-primary underline focus-visible:ring-2 focus-visible:ring-line-focus"

@@ -65,6 +65,9 @@ export async function initTriggerScheduler(): Promise<boolean> {
           const { recoverBergaDispatch } = berga()
 
           await recoverBergaDispatch()
+          const { recoverHeldTriggerClaims } = await import('./trigger-held-flush')
+
+          await recoverHeldTriggerClaims(enqueueHeldFlush)
 
           return
         }
@@ -123,14 +126,14 @@ export async function initTriggerScheduler(): Promise<boolean> {
   )
 
   _worker.on('failed', (job, err) => {
-    void whoseJob(job).then((owner) =>
+    void whoseJob(job).then((owner) => {
       logError('agent.trigger_scheduler.job_failed', err, {
         job_id: job?.id,
         job_name: job?.name,
         attempt: job?.attemptsMade,
         ...owner,
-      }),
-    )
+      })
+    })
     if (job?.name === 'task-report') {
       void taskReports()
         .updateOne(

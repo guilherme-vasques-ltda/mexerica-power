@@ -72,8 +72,42 @@ function keys(node: ts.Node | undefined): { name: string; value?: ts.Node }[] | 
   return found
 }
 
+// The held window moves deliveries with a Mongo update pipeline. Only these
+// literal stages have effects the guard can account for.
+function pipelineWrites(pipeline: ts.ArrayLiteralExpression): string[] | undefined {
+  const written: string[] = []
+
+  for (const stage of pipeline.elements) {
+    const properties = keys(stage)
+
+    if (properties?.length !== 1) return undefined
+    const [property] = properties
+
+    if (property?.name === '$set') {
+      const fields = keys(property.value)
+
+      if (!fields) return undefined
+      written.push(...fields.map((field) => field.name))
+    } else if (property?.name === '$unset' && property.value) {
+      const fields = ts.isArrayLiteralExpression(property.value)
+        ? property.value.elements
+        : [property.value]
+
+      for (const field of fields) {
+        if (!ts.isStringLiteral(field)) return undefined
+        written.push(field.text)
+      }
+    } else {
+      return undefined
+    }
+  }
+
+  return written.filter((field) => CONFIG.has(field.split('.')[0]!))
+}
+
 // What an update writes to a Trigger's configuration; undefined when it cannot be told.
 function configWritten(update: ts.Node | undefined): string[] | undefined {
+  if (update && ts.isArrayLiteralExpression(update)) return pipelineWrites(update)
   const operators = keys(update)
 
   if (!operators) return undefined
@@ -147,6 +181,15 @@ test('the guard sees each kind of unrecorded write, and lets run state through',
     'probe.ts:1 updateOne of an update it cannot read',
   ])
   expect(probe(`agentTriggers().updateOne({ _id }, { $set: { lastFiredAt: now } })`)).toEqual([])
+  expect(
+    probe(`agentTriggers().findOneAndUpdate({ _id }, [
+    { $set: { lastWindowClaimAt: now, claimedDelivery: batch } },
+    { $unset: ['heldDeliveries'] },
+  ])`),
+  ).toEqual([])
+  expect(probe(`agentTriggers().findOneAndUpdate({ _id }, [{ $unset: ['readOnly'] }])`)).toEqual([
+    'probe.ts:1 findOneAndUpdate of readOnly',
+  ])
   expect(
     probe(`writeTrigger(change, (session) => agentTriggers().deleteOne({ _id }, { session }))`),
   ).toEqual([])

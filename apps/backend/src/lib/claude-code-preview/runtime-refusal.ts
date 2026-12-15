@@ -1,5 +1,5 @@
-import { getAgentDevice } from '@/lib/agent/devices/store'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
@@ -16,7 +16,18 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
  * turn (a delegated thread, a background-task continuation) took it after
  * admission. Clients that resend keep the message and send it again.
  */
-export const refusal = (label: string) => new AppError(409, 'runtime_not_accepting_message', label)
+const busyRejections = new WeakSet<AppError>()
+
+export const refusal = (label: string, activeTurn = false) => {
+  const error = new AppError(409, 'runtime_not_accepting_message', label)
+
+  if (activeTurn) busyRejections.add(error)
+
+  return error
+}
+
+export const activeTurnRefusal = (error: unknown) =>
+  error instanceof AppError && busyRejections.has(error)
 
 export const isRuntimeRefusal = (error: unknown) =>
   error instanceof AppError && error.code === 'runtime_not_accepting_message'
@@ -139,7 +150,7 @@ export async function noteOutdated(
 
       return hostUpdateHint(presence, device?.label)
     })
-    .catch(() => undefined)
+    .catch(() => {})
 
   if (hint) error.message += `${/[.!?]$/u.test(error.message) ? '' : '.'}\n\n${hint}`
 }

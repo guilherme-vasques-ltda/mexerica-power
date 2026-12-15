@@ -4,8 +4,8 @@ import { ObjectId } from 'mongodb'
 
 import { cliTokens } from '@/lib/identity/cli-tokens'
 import { users } from '@/lib/identity/shared'
-import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 import { normalizeInviteeEmail } from '@/lib/team-invitations'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 import { teamInvitations } from '@/models'
 
 import { collection, stepsDomain } from './steps'
@@ -144,6 +144,7 @@ export const accountPersonal = stepsDomain(
   [
     'agent_instructions',
     'agent_memories',
+    'agent_trigger_executions',
     'push_devices',
     'push_live_activity_sessions',
     'computer_alert_subscriptions',
@@ -151,7 +152,7 @@ export const accountPersonal = stepsDomain(
   (target) => [
     { collection: 'agent_instructions', filter: { scope: 'personal', userId: target.id } },
     { collection: 'agent_memories', filter: { scope: 'personal', ownerUserId: target.id } },
-    ...byUser(target, 'push_devices', 'computer_alert_subscriptions'),
+    ...byUser(target, 'agent_trigger_executions', 'push_devices', 'computer_alert_subscriptions'),
     {
       collection: 'push_live_activity_sessions',
       filter: { 'tokens.userId': target.id },

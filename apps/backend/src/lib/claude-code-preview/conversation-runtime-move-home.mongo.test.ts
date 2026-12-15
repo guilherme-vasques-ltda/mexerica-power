@@ -31,7 +31,7 @@ const reachable = [runA, runB, runB2, claude, codex]
 useRedis({ redisEnabled: () => true })
 useAgentRunStore({
   getActiveAgentRunForSession: async () => null,
-  reserveActiveAgentRunForSession: async () => async () => {},
+  reserveSessionRun: async () => ({ mode: 'acquired', release: async () => {} }),
 })
 usePendingQueue({ hasQueuedTranscriptMessage: async () => false })
 useRuntimeModels({

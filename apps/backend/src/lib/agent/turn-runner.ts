@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { TriggerOverlapPolicy } from './trigger-db-types'
 import type { ConversationTriggerRun } from '@/lib/agent/conversation-trigger-run'
 import type { AgentClientMeta, AgentConversation, AgentCredentialAccess } from '@/lib/agent/db'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
@@ -15,6 +16,9 @@ export type AgentRunFrameSink = {
 
 export type TriggerRunParams = {
   scheduledTriggerId?: string
+  readOnly?: boolean
+  /** Immediate skip-policy fire waits for the native prompt admission acknowledgement. */
+  onAdmission?: () => Promise<void>
   // Actor for this turn. Tools and credentials always resolve as this user.
   userId: string
   // Durable conversation owner when a shared external thread is continued by
@@ -67,6 +71,8 @@ export type ClaimOrEnqueueArgs = {
   sessionId: string
   message: PendingUserMessage
   actorUserId?: string
+  overlapPolicy?: TriggerOverlapPolicy
+  runtimeBusy?: () => Promise<boolean>
 }
 
 export type ChannelTurnArgs = ClaimOrEnqueueArgs & {
@@ -76,6 +82,7 @@ export type ChannelTurnArgs = ClaimOrEnqueueArgs & {
 export type ClaimOrEnqueueResult =
   | { mode: 'run'; release: () => void; carried: PendingUserMessage[] }
   | { mode: 'queued'; activeActorUserId?: string }
+  | { mode: 'skipped'; reason: 'active_turn' }
   // The caller must surface that this message could not be parked.
   | { mode: 'dropped' }
 

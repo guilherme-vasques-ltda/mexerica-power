@@ -2,6 +2,7 @@
 import type { InputRequest } from './db/pending-decision'
 import type { AgentCredentialAccess } from './db/shared'
 import type { MessageMetadata } from './message-metadata'
+import type { TriggerTurnContext } from './trigger-executions'
 import type { UIMessage } from 'ai'
 
 /** An app send the backend queued. It runs later as its sender's own chat turn,
@@ -25,6 +26,9 @@ export type QueuedChatTurn = {
 }
 
 export type PendingUserMessage = {
+  /** Trusted fire snapshots, including identical deliveries coalesced into this message. */
+  triggerContexts?: TriggerTurnContext[]
+  triggerReadOnly?: true
   /** Server-side provenance for a single cron fire, including delayed delivery. */
   scheduledTriggerId?: string
   id: string
@@ -62,7 +66,11 @@ export function wakeUpKey(message: PendingUserMessage): string {
   if (message.source === 'app') return `app ${message.id}`
   const url = message.source === 'agent.resource' ? message.metadata?.resourceUrl : undefined
 
-  return url ? `${url} ${message.renderedText}` : ''
+  return url &&
+    !message.triggerReadOnly &&
+    !message.triggerContexts?.some((context) => context.readOnly)
+    ? `${url} ${message.renderedText}`
+    : ''
 }
 
 /** The usage limit holding the queue: its reset only when known, and none once it has passed. */
@@ -86,6 +94,7 @@ export const TRANSCRIPT_SOURCES = ['agent.thread', 'agent.resource', 'mcp', 'app
 // The queue owner's own messages may predate actor stamping.
 export function parkedFor(userId: string, actorUserId: string, sources?: readonly string[]) {
   return (message: PendingUserMessage) =>
+    !message.triggerContexts &&
     (message.actorUserId === actorUserId || (!message.actorUserId && actorUserId === userId)) &&
     (!sources || sources.includes(message.source))
 }
@@ -94,5 +103,7 @@ export function parkedFor(userId: string, actorUserId: string, sources?: readonl
 export const requiresOwnTurn = (message: PendingUserMessage) =>
   Boolean(
     message.chat ||
+    message.triggerReadOnly ||
+    message.triggerContexts?.some((context) => context.readOnly) ||
     (message.source === 'agent.resource' && message.metadata?.sender.id === 'mexerica:plugins'),
   )

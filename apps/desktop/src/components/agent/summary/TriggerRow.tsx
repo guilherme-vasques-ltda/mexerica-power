@@ -5,12 +5,13 @@ import { composioConditions } from '../../../views/triggers/composioEvent'
 import { viewerTimeZone } from '../../../views/triggers/cronTime'
 import { sourceScheduleRule } from '../../../views/triggers/scheduleDisplay'
 import { Switch } from '../../ui/Switch'
+import { TriggerExecutionHistory } from '../panel/TriggerExecutionHistory'
 import { NextRuns } from '../panel/TriggerCardBody'
 import { triggerSchedule } from '../panel/triggerSchedule'
 
 import { TriggerIcon } from './triggerIcon'
 
-import type { AgentTrigger } from '../../../api/agent-trigger-types'
+import type { AgentTrigger, UpdateAgentTriggerInput } from '../../../api/agent-trigger-types'
 
 /** What narrows an email or calendar Trigger; other Triggers show their filters elsewhere. */
 function eventConditions(trigger: AgentTrigger): string[] {
@@ -33,6 +34,7 @@ export function TriggerRow({
   busy,
   onToggleOpen,
   onToggle,
+  onUpdatePolicy,
   onEdit,
   askHint,
 }: {
@@ -41,6 +43,7 @@ export function TriggerRow({
   busy: boolean
   onToggleOpen: () => void
   onToggle: (enabled: boolean) => void
+  onUpdatePolicy: (patch: UpdateAgentTriggerInput) => void
   onEdit?: (message: string) => void
   /** Where to ask for a change when there is no Edit. */
   askHint?: string
@@ -104,6 +107,43 @@ export function TriggerRow({
           ))}
           {/* A paused row already says why above. */}
           {trigger.triggerType === 'cron' && trigger.enabled && <NextRuns trigger={trigger} />}
+          <section className="space-y-2 text-xs">
+            <h4 className="font-medium text-main">{t('Execution settings')}</h4>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-main">{t('Skip when busy')}</p>
+                <p className="text-tertiary">
+                  {t('Skip and log the execution if the Task is already running.')}
+                </p>
+              </div>
+              <Switch
+                checked={trigger.overlapPolicy === 'skip'}
+                disabled={!trigger.canManage || busy}
+                label={t('Skip when busy')}
+                onChange={(skip) => onUpdatePolicy({ overlapPolicy: skip ? 'skip' : 'queue' })}
+              />
+            </div>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-main">{t('Read-only execution')}</p>
+                <p className="text-tertiary">{t('Allow approved read tools only.')}</p>
+                {trigger.readOnly && (
+                  <p className="text-status-warning">
+                    {t('Requires a compatible Claude Code runtime and a Task target.')}
+                  </p>
+                )}
+              </div>
+              <Switch
+                checked={trigger.readOnly === true}
+                disabled={!trigger.canManage || busy}
+                label={t('Read-only execution')}
+                onChange={(readOnly) => onUpdatePolicy({ readOnly })}
+              />
+            </div>
+          </section>
+          {trigger.overlapPolicy !== undefined && (
+            <TriggerExecutionHistory triggerId={trigger.id} teamId={trigger.teamId} />
+          )}
           {onEdit ? (
             <button
               type="button"

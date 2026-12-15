@@ -5,7 +5,7 @@ import { writeTrigger } from '../trigger-history'
 import { scheduleCronTrigger, unscheduleCronTrigger } from '../trigger-scheduler'
 
 import type { AgentTrigger } from '../trigger-db'
-import type { ObjectId } from 'mongodb'
+import type { ObjectId, UpdateFilter } from 'mongodb'
 
 export async function rollbackTriggerUpdate(input: {
   _id: ObjectId
@@ -17,7 +17,41 @@ export async function rollbackTriggerUpdate(input: {
   reconcileCron: boolean
 }): Promise<void> {
   const { _id, triggerId, trigger, updated, currentConfigRevision, reconcileCron } = input
-  // Revert only if nobody changed or claimed the row after our write.
+  // Reverse configuration only. A concurrent webhook can consume a window
+  // without moving configRevision, so replacing the row could resurrect its batch.
+  const keys = [
+    'name',
+    'messageTemplate',
+    'enabled',
+    'cronExpression',
+    'timeZone',
+    'minIntervalSeconds',
+    'expiresAt',
+    'payloadFilters',
+    'composio',
+    'overlapPolicy',
+    'readOnly',
+    'configRevision',
+    'updatedAt',
+    'lifecycle',
+    'executionAuthorizationError',
+    'missedRunAt',
+    'consecutiveFailures',
+    'failingSince',
+    'autoPausedAt',
+    'autoPauseReason',
+  ] as const
+  const changed = keys.filter(
+    (key) => JSON.stringify(trigger[key]) !== JSON.stringify(updated[key]),
+  )
+  const update: UpdateFilter<AgentTrigger> = {
+    $set: Object.fromEntries(
+      changed.flatMap((key) => (trigger[key] === undefined ? [] : [[key, trigger[key]]])),
+    ),
+    $unset: Object.fromEntries(
+      changed.flatMap((key) => (trigger[key] === undefined ? [[key, true as const]] : [])),
+    ),
+  }
   const rolledBack = await writeTrigger(
     {
       before: updated,
@@ -27,9 +61,9 @@ export async function rollbackTriggerUpdate(input: {
     },
     async (session) =>
       (
-        await agentTriggers().replaceOne(
+        await agentTriggers().updateOne(
           { _id, ...triggerConfigRevisionFilter(currentConfigRevision + 1) },
-          trigger,
+          update,
           { session },
         )
       ).matchedCount > 0,

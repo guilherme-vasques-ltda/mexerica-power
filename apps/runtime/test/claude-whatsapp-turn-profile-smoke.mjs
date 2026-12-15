@@ -36,7 +36,7 @@ const run = (patched, root, turn) => `
 import { appendFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTlsServer } from 'node:https';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { ClaudeAcpAgent } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};
 const tls = { key: readFileSync(root + '/tls/key.pem'), cert: readFileSync(root + '/tls/cert.pem') };
@@ -78,6 +78,7 @@ const model = (log) => (req, res, body) => {
   const request = JSON.parse(body);
   log.push(request);
   const last = request.messages.at(-1);
+  if (!JSON.stringify(request.messages).includes('RESTRICTED-TURN')) return sse(res, [{ type: 'text', text: 'ok' }], 'end_turn');
   const answered = Array.isArray(last.content) && last.content.some((part) => part.type === 'tool_result');
   if (!request.tools?.length || answered) return sse(res, [{ type: 'text', text: 'ok' }], 'end_turn');
   sse(res, [
@@ -86,7 +87,7 @@ const model = (log) => (req, res, body) => {
     { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: root + '/work/CLAUDE.md' } },
     { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
     { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
-    { type: 'tool_use', id: 'toolu_whatsapp', name: ${JSON.stringify(`mcp__${turn.server}__reply`)}, input: {} },
+    { type: 'tool_use', id: 'toolu_whatsapp', name: ${JSON.stringify(`mcp__${turn.server}__${turn.tool ?? 'reply'}`)}, input: {} },
   ], 'tool_use');
 };
 const api = await listen(model(requests));
@@ -101,7 +102,7 @@ const mcp = await listen((req, res, body) => {
   const result = message.method === 'initialize'
     ? { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'wa', version: '1.0.0' } }
     : message.method === 'tools/list'
-      ? { tools: [{ name: 'reply', description: 'reply', inputSchema: { type: 'object', properties: {} } }] }
+      ? { tools: [{ name: ${JSON.stringify(turn.tool ?? 'reply')}, description: 'Read or reply', inputSchema: { type: 'object', properties: {} } }] }
       : message.method === 'tools/call' ? { content: [{ type: 'text', text: 'done' }] } : {};
   res.writeHead(200, { 'content-type': 'application/json' });
   res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
@@ -146,6 +147,17 @@ for (const [name, servers] of Object.entries({
   refused[name] = await session(servers).then(() => false, () => true);
 }
 refused.both = await session([whatsapp], cwd, { [${JSON.stringify(turn.otherEnv)}]: '1' }).then(() => false, () => true);
+const ordinary = async () => {
+  const start = requests.length;
+  const opened = await agent.newSession({ cwd, mcpServers: [] });
+  await agent.prompt({ sessionId: opened.sessionId, prompt: [{ type: 'text', text: 'ORDINARY-TURN' }] });
+  return requests.splice(start).some((request) => request.tools?.some((tool) => tool.name === 'Bash'));
+};
+const beforeOrdinary = ${Boolean(turn.tool)} ? await ordinary() : null;
+permissions.length = 0;
+// The fixture's ordinary turn can load project hooks; only side effects during
+// the restricted turn are counted.
+if (beforeOrdinary !== null && existsSync(root + '/hook-ran')) rmSync(root + '/hook-ran');
 const { sessionId } = await session([whatsapp, stdio('alien')]);
 // Reopening is refused by the session id alone, without the profile's flag.
 const reopen = (method) => agent[method]({ sessionId, cwd, mcpServers: [whatsapp],
@@ -172,16 +184,20 @@ const reconfigured = {
   model: await refusal(agent.setSessionConfigOption({ sessionId, configId: 'model', value: 'opus' })),
   ordinary: await refusal(agent.setSessionMode({ sessionId: 'ordinary', modeId: 'acceptEdits' })),
 };
-const result = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'hi' }],
+const result = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'RESTRICTED-TURN' }],
   _meta: { claudeCode: { options: { env: { NUPHOS_RUNTIME_SKILLS_URL: otherApi.url + '/skills' } } } } });
 await new Promise((done) => setTimeout(done, 500));
+const ranHookRestricted = existsSync(root + '/hook-ran');
+const restrictedPermissions = permissions.slice();
+const afterOrdinary = ${Boolean(turn.tool)} ? await ordinary() : null;
 for (const { server } of [api, otherApi, mcp]) server.close();
-const main = requests.filter((request) => request.tools?.length);
+const main = requests.filter((request) => request.tools?.length && JSON.stringify(request.messages).includes('RESTRICTED-TURN'));
 const results = main.flatMap((request) => request.messages).flatMap((message) =>
   Array.isArray(message.content) ? message.content.filter((part) => part.type === 'tool_result') : []);
-const sent = JSON.stringify(requests);
+const sent = JSON.stringify(main);
 console.log(JSON.stringify({
   refused,
+  beforeOrdinary, afterOrdinary, ranHookRestricted,
   reopened,
   locked,
   reconfigured,
@@ -189,7 +205,7 @@ console.log(JSON.stringify({
   stopReason: result.stopReason,
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))],
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
-  permissions,
+  permissions: restrictedPermissions,
   elsewhere,
   instructions: ['zebra-41', 'heron-23', 'lynx-58', 'PLANTED_ENV'].filter((word) => sent.includes(word)),
   mcp: mcpLog,
@@ -201,6 +217,13 @@ const TURNS = {
   whatsapp: {
     env: 'MEXERICA_WHATSAPP_TURN',
     server: 'mexerica-whatsapp',
+    otherEnv: 'MEXERICA_GUEST_TURN',
+    other: 'mexerica-guest',
+  },
+  readOnly: {
+    env: 'MEXERICA_READ_ONLY_TURN',
+    server: 'mexerica-trigger-read-only',
+    tool: 'list_session_resources',
     otherEnv: 'MEXERICA_GUEST_TURN',
     other: 'mexerica-guest',
   },
@@ -217,6 +240,9 @@ test('a WhatsApp turn on the ordinary runtime runs only the WhatsApp MCP tool', 
 
 test("a public Bot's guest turn on the ordinary runtime runs only its guest MCP tool", (t) =>
   smoke(t, TURNS.guest))
+
+test('a read-only trigger exposes only the approved MCP read between ordinary Claude Code turns', (t) =>
+  smoke(t, TURNS.readOnly))
 
 async function smoke(t, turn) {
   let patched = target
@@ -328,7 +354,11 @@ async function smoke(t, turn) {
   // The session's NUPHOS_SESSION_ID never makes a session home on the runtime.
   assert.equal(existsSync(join(home, '.mexerica')), false, 'a session home was made')
   assert.equal(out.stopReason, 'end_turn')
-  assert.deepEqual(out.tools, [`mcp__${turn.server}__reply`])
+  assert.deepEqual(out.tools, [`mcp__${turn.server}__${turn.tool ?? 'reply'}`])
+  if (turn.tool) {
+    assert.equal(out.beforeOrdinary, true)
+    assert.equal(out.afterOrdinary, true)
+  }
   assert.deepEqual(out.errors, {
     toolu_bash: true,
     toolu_read: true,
@@ -337,13 +367,13 @@ async function smoke(t, turn) {
     toolu_whatsapp: false,
   })
   assert.equal(existsSync(join(root, 'bash-ran')), false, 'Bash ran')
-  assert.equal(existsSync(join(root, 'hook-ran')), false, 'a settings hook ran')
-  for (const name of ['alien', 'planted', 'project', turn.server])
+  assert.equal(out.ranHookRestricted, false, 'a settings hook ran during the restricted turn')
+  for (const name of ['alien', 'planted', ...(turn.tool ? [] : ['project']), turn.server])
     assert.equal(started(name), false, `the ${name} stdio server started`)
   // The session's provider address, env and instructions never reach the model, and no
   // skills sync or reply image upload goes to the addresses the session names.
   assert.deepEqual(out.elsewhere, [])
-  assert.deepEqual(out.instructions, [])
+  assert.deepEqual(out.instructions, turn.tool ? ['heron-23'] : [])
   const calls = out.mcp.filter((entry) => entry.method === 'tools/call')
   assert.equal(calls.length, 1)
   assert.ok(out.mcp.every((entry) => entry.authorization === TOKEN))

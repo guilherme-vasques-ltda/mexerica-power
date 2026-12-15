@@ -54,7 +54,7 @@ function collection(name: string) {
 }
 
 useDb({
-  db: () => ({ collection }) as never,
+  db: () => ({ collection }),
   withTransaction: (body: (session: never) => Promise<void>) => body({} as never),
 })
 
@@ -81,6 +81,22 @@ describe('the missed-run marker belongs to the schedule it was raised for', () =
 
   test('disabling clears it, so re-enabling starts clean', async () => {
     expect(await edit({ enabled: false })).toMatchObject({ missedRunAt: true })
+  })
+
+  test('an overlap policy edit preserves the missed run and fences the revision', async () => {
+    const updated = await updateTrigger(triggerId.toHexString(), OWNER, { overlapPolicy: 'skip' })
+
+    expect(updated).toMatchObject({ overlapPolicy: 'skip', readOnly: false, configRevision: 2 })
+    expect(writes[0]).toMatchObject({
+      $set: { overlapPolicy: 'skip' },
+      $inc: { configRevision: 1 },
+    })
+    expect(writes[0]?.$unset).toBeUndefined()
+  })
+
+  test('effective defaults are a no-op on older triggers', async () => {
+    await updateTrigger(triggerId.toHexString(), OWNER, { overlapPolicy: 'queue', readOnly: false })
+    expect(writes).toEqual([])
   })
 
   test('a rename leaves it alone', async () => {

@@ -5,6 +5,8 @@ import { logEvent } from '@/lib/observability'
 
 import { getConversationBySessionId } from './db'
 import { agentTriggers } from './trigger-db'
+import { setTriggerExecutions } from './trigger-executions'
+import { resolveExecutionAuthorization } from './trigger-executor-authorization'
 import { triggerIdOf } from './trigger-missed-runs'
 
 import type { PendingUserMessage } from './pending-messages'
@@ -21,18 +23,18 @@ export function scheduledTriggerOf(messages: PendingUserMessage[]) {
 
 type Deps = {
   archived: (sessionId: string) => Promise<boolean>
-  live: (triggerId: string, sessionId: string) => Promise<boolean>
+  live: (triggerId: string, sessionId: string, allowDisabled?: boolean) => Promise<boolean>
 }
 
 const deps: Deps = {
   archived: async (sessionId) => Boolean((await getConversationBySessionId(sessionId))?.archivedAt),
-  live: async (triggerId, sessionId) =>
+  live: async (triggerId, sessionId, allowDisabled) =>
     Boolean(
       await agentTriggers().findOne(
         {
           _id: new ObjectId(triggerId),
           targetSessionId: sessionId,
-          enabled: true,
+          ...(allowDisabled ? {} : { enabled: true }),
         },
         { projection: { _id: 1 } },
       ),
@@ -52,13 +54,66 @@ export async function liveTriggerMessages(
   for (const message of messages) {
     const id = triggerIdOf(message)
 
-    if (!id || (!archived && (await check.live(id, sessionId)))) kept.push(message)
-    else
+    const allowDisabled = message.triggerContexts?.every((stamp) => stamp.allowDisabled === true)
+
+    if (!id || (!archived && (await check.live(id, sessionId, allowDisabled)))) kept.push(message)
+    else {
+      await setTriggerExecutions([message], 'cancelled')
       logEvent('info', 'agent.trigger_fire.dropped', {
         session_id: sessionId,
         trigger_id: id,
         reason: archived ? 'task_archived' : 'trigger_inactive', // Deleted, disabled or moved to another Task.
       })
+    }
+  }
+
+  return kept
+}
+
+type TriggerAuthorization = Awaited<ReturnType<typeof loadLiveTrigger>>
+
+async function loadLiveTrigger(id: string, sessionId: string, allowDisabled: boolean) {
+  return agentTriggers().findOne({
+    _id: new ObjectId(id),
+    targetSessionId: sessionId,
+    ...(allowDisabled ? {} : { enabled: true }),
+  })
+}
+
+/** Recheck queued snapshots against live authorization and preserve the strictest restriction. */
+export async function refreshTriggerPolicies(sessionId: string, messages: PendingUserMessage[]) {
+  const current = new Map<string, TriggerAuthorization>()
+  const kept: PendingUserMessage[] = []
+
+  for (const message of messages) {
+    const id = triggerIdOf(message)
+
+    if (!id) {
+      kept.push(message)
+      continue
+    }
+    const allowDisabled =
+      message.triggerContexts?.every((stamp) => stamp.allowDisabled === true) ?? false
+    const key = `${id}:${String(allowDisabled)}`
+
+    if (!current.has(key)) {
+      const trigger = await loadLiveTrigger(id, sessionId, allowDisabled)
+
+      if (trigger?.teamId) await resolveExecutionAuthorization(trigger)
+      current.set(key, trigger)
+    }
+    const trigger = current.get(key)
+
+    if (!trigger) {
+      await setTriggerExecutions([message], 'cancelled')
+      continue
+    }
+    const readOnly =
+      message.triggerReadOnly ||
+      trigger.readOnly === true ||
+      message.triggerContexts?.some((stamp) => stamp.readOnly)
+
+    kept.push(readOnly ? { ...message, triggerReadOnly: true } : message)
   }
 
   return kept

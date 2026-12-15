@@ -66,7 +66,7 @@ const isTranscriptMessage = (message: PendingUserMessage) =>
   (TRANSCRIPT_SOURCES as readonly string[]).includes(message.source)
 
 // An agent or a resource event speaks for no person: it never joins a person's turn.
-const AGENT_SOURCES: readonly string[] = ['agent.thread', 'agent.resource']
+const AGENT_SOURCES: ReadonlySet<string> = new Set(['agent.thread', 'agent.resource'])
 
 /**
  * The messages the next turn answers: every waiting transcript message up to the
@@ -104,14 +104,11 @@ export async function hasWaitingMessageFrom(
 ) {
   return (await listPendingUserMessages(userId, sessionId)).some(
     (message) =>
-      !AGENT_SOURCES.includes(message.source) && (message.actorUserId ?? userId) === actorUserId,
+      !AGENT_SOURCES.has(message.source) && (message.actorUserId ?? userId) === actorUserId,
   )
 }
 
-/**
- * Remove exactly these messages. Each stored entry is removed by its own value,
- * so of two drains racing for one message only one gets it.
- */
+/** Remove by stored value so only one competing drain can take each entry. */
 export async function takePendingUserMessages(
   userId: string,
   sessionId: string,
@@ -120,23 +117,27 @@ export async function takePendingUserMessages(
   if (messages.length === 0) return []
   const key = pendingKey(userId, sessionId)
   const ids = new Set(messages.map((message) => message.id))
-  const taken = new Set<string>()
+  const taken = new Map<string, PendingUserMessage>()
   const local = localQueues.get(key) ?? []
   const remaining = local.filter((message) => !ids.has(message.id))
 
-  for (const message of local) if (ids.has(message.id)) taken.add(message.id)
+  for (const message of local) if (ids.has(message.id)) taken.set(message.id, message)
   if (remaining.length > 0) localQueues.set(key, remaining)
   else localQueues.delete(key)
   const raw = await tryRedis((c) => c.lrange(key, 0, -1))
 
   for (const value of Array.isArray(raw) ? raw : []) {
-    const id = parse(value)?.id
+    const message = parse(value)
 
-    if (!id || !ids.has(id) || taken.has(id)) continue
-    if ((await tryRedis((c) => c.lrem(key, 1, value))) === 1) taken.add(id)
+    if (!message || !ids.has(message.id) || taken.has(message.id)) continue
+    if ((await tryRedis((c) => c.lrem(key, 1, value))) === 1) taken.set(message.id, message)
   }
 
-  return messages.filter((message) => taken.has(message.id))
+  return messages.flatMap((message) => {
+    const stored = taken.get(message.id)
+
+    return stored ? [stored.triggerContexts ? stored : message] : []
+  })
 }
 
 /**
@@ -213,11 +214,7 @@ export async function takeLaunched(
   await tryRedis((c) => c.lrem(key, 1, value))
 }
 
-/**
- * What a starting turn folds in besides its own input: only messages its own
- * sender parked, never an agent's. A channel turn also takes its actor's
- * channel messages, since only it can answer there.
- */
+/** A starting turn takes only its sender's input, including channel replies it can answer. */
 export async function takeTurnQueue(
   userId: string,
   sessionId: string,
@@ -227,9 +224,10 @@ export async function takeTurnQueue(
   const queue = await listPendingUserMessages(userId, sessionId)
   const own = queue.filter(
     (message) =>
-      !AGENT_SOURCES.includes(message.source) &&
+      !AGENT_SOURCES.has(message.source) &&
       (message.actorUserId ?? userId) === actorUserId &&
-      !message.chat &&
+      !requiresOwnTurn(message) &&
+      !message.triggerContexts &&
       (channelTurn || isTranscriptMessage(message)),
   )
 

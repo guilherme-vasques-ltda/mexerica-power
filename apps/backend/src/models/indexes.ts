@@ -24,6 +24,7 @@ import { setupSkillMetadataIndexes } from '@/lib/agent/skill-store/metadata'
 import { setupTodoIndexes } from '@/lib/agent/todos'
 import { setupTokenUsageIndexes } from '@/lib/agent/token-usage'
 import { setupTriggerIndexes } from '@/lib/agent/trigger-db'
+import { setupTriggerExecutionIndexes } from '@/lib/agent/trigger-executions'
 import { setupTriggerHistoryIndexes } from '@/lib/agent/trigger-history'
 import { setupRuntimeAuthRefusalIndexes } from '@/lib/claude-code-preview/runtime-auth-refusal'
 import { setupRuntimeImageAuditIndexes } from '@/lib/claude-code-preview/runtime-image-audit'
@@ -49,17 +50,17 @@ import { setupPushDeviceIndexes } from '@/lib/push/devices'
 import { setupLiveActivityIndexes } from '@/lib/push/live-activity-store'
 import { setupSlackAgentIndexes } from '@/lib/slack/agent-bot'
 import { unwatchExternalChats } from '@/lib/slack/external-chats'
-import { setupVaultIndexes } from '@/lib/vault'
-import { setupVaultApprovalIndexes } from '@/mexerica/vault-approval/proof'
-import { setupVaultGenerationIndexes } from '@/mexerica/vault-restart/generation'
-import { setupVaultRestartIndexes } from '@/mexerica/vault-restart/identity'
-import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupTelegramIndexes } from '@/lib/telegram/store'
+import { setupVaultIndexes } from '@/lib/vault'
+import { setupWebhookIndexes } from '@/lib/webhooks/store'
 import { setupWhatsAppIndexes } from '@/lib/whatsapp/store'
 import { setupBergaIndexes } from '@/mexerica/berga/setup'
 import { setupPrivateRoomIndexes } from '@/mexerica/private-rooms/store'
+import { setupVaultApprovalIndexes } from '@/mexerica/vault-approval/proof'
 import { setupVaultFileIndexes } from '@/mexerica/vault-entries/files'
 import { setupVaultEntryIndexes } from '@/mexerica/vault-entries/store'
+import { setupVaultGenerationIndexes } from '@/mexerica/vault-restart/generation'
+import { setupVaultRestartIndexes } from '@/mexerica/vault-restart/identity'
 import { ensureBoardFolderIndexes } from '@/models/board-folders'
 import { ensureBoardIndexes } from '@/models/boards'
 import { setupCoreIndexes } from '@/models/indexes-core'
@@ -127,6 +128,7 @@ export async function setupIndexes(): Promise<void> {
     ['token-usage', setupTokenUsageIndexes],
     ['triggers', setupTriggerIndexes],
     ['trigger-history', setupTriggerHistoryIndexes],
+    ['trigger-executions', setupTriggerExecutionIndexes],
     ['reminders', setupReminderIndexes],
     ['todos', setupTodoIndexes],
     ['plans', setupPlanIndexes],

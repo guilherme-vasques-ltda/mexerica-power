@@ -84,6 +84,8 @@ async function schedules(
         {
           name: routine.name,
           ...kind,
+          overlapPolicy: routine.overlapPolicy,
+          readOnly: routine.readOnly,
           targetSessionId: item.sessionId,
           messageTemplate,
           enabled:

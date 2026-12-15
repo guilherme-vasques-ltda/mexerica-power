@@ -1,31 +1,30 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { randomUUID } from 'node:crypto'
-
 import { outOfUsageUntilReset, refusedForNow } from '@/lib/claude-code-preview/runtime-refusal'
 import { AppError } from '@/lib/errors'
 import { signNuphosToken } from '@/lib/identity'
-import { logError } from '@/lib/observability'
+import { assertReadOnlyTriggerAvailable } from '@/mexerica/trigger-read-only'
 import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 
 import { channelIdOf, remindUnanswered, withChannelPosts } from './channel-wake'
-import { agentMessages, getConversationBySessionId } from './db'
-import { systemSender } from './message-metadata'
+import { reportDeliveryFailure, reportIfRestarted } from './conversation-delivery-report'
+import { agentMessages } from './db'
 import { buildPendingUserMessage, hasPendingUserMessage, speaksInOf } from './pending-messages'
+import { requeuePendingAtHead } from './pending-queue'
 import { noteIfComputerDropped, noteReplyFailed, usageResetsAtOf } from './reply-failed'
 import { requeueTurnQueue } from './session-released'
-import { recordFailedFires } from './trigger-failed-runs'
+import { setTriggerExecutions } from './trigger-executions'
 import { recordFiresRan } from './trigger-missed-runs'
-import { liveTriggerMessages, scheduledTriggerOf } from './trigger-pending'
+import { liveTriggerMessages, refreshTriggerPolicies, scheduledTriggerOf } from './trigger-pending'
 import { readTurnHistory } from './turn-history'
 import { reconnecting, undeliveredLead } from './turn-offline'
 import { turnRunner } from './turn-runner'
-import { keepUndelivered, LOST_TURN, runtimeRestarted, requeuedAfter } from './undelivered-send'
 import { failureLine, keepAnswersThatWait } from './waiting-answers'
 
-import type { ConversationTriggerRun } from './conversation-trigger-run'
 import type { AgentConversation } from './db'
 import type { MessageMetadata } from './message-metadata'
 import type { PendingUserMessage } from './pending-messages'
+import type { TriggerOverlapPolicy } from './trigger-db-types'
+import type { TriggerTurnContext } from './trigger-executions'
 import type { UIMessage } from 'ai'
 
 type ConversationTurn = {
@@ -35,7 +34,9 @@ type ConversationTurn = {
   messageId: string
   locale: string
   /** The Trigger fire this turn answers, when it came from one. */
-  trigger?: ConversationTriggerRun
+  trigger?: TriggerTurnContext
+  overlapPolicy?: TriggerOverlapPolicy
+  runtimeBusy?: () => Promise<boolean>
   // `answers`: the question this message answers, when it carries a person's answer to one.
 } & Pick<PendingUserMessage, 'answers' | 'speaksIn'>
 
@@ -49,17 +50,23 @@ type TurnArgs = [
 
 /** Shared durable delivery path for agent messages and authenticated resource events. */
 export async function executeConversationTurn(...args: TurnArgs): Promise<void> {
-  await startConversationTurn(...args).then(({ run }) => run)
+  const outcome = await startConversationTurn(...args)
+
+  if (outcome.status !== 'skipped') await outcome.run
 }
+
+type ConversationTurnResult =
+  | { status: 'started' | 'queued'; run: Promise<string | undefined> }
+  | { status: 'skipped'; run: Promise<undefined> }
+
+const SKIPPED = { status: 'skipped', run: Promise.resolve(undefined) } as const
 
 /** Queued messages run together across senders. App sends always run alone. */
 export async function startConversationTurn(
   ...[data, target, renderedText, source, metadata]: TurnArgs
-): Promise<{ status: 'started' | 'queued'; run: Promise<string | undefined> }> {
-  // Also the answer for a redelivery already accepted, not only for a busy target.
+): Promise<ConversationTurnResult> {
   const queued = { status: 'queued' as const, run: Promise.resolve(undefined) }
 
-  // A stalled queue delivery may have reached an active turn before its ACK.
   if (await hasPendingUserMessage(data.userId, data.targetSessionId, data.messageId)) return queued
 
   if (
@@ -72,6 +79,7 @@ export async function startConversationTurn(
   const message = {
     ...buildPendingUserMessage({ renderedText, metadata, source, actorUserId: data.userId }),
     id: data.messageId,
+    ...(data.trigger ? { triggerContexts: [data.trigger] } : {}),
     ...(data.trigger?.kind === 'scheduled' ? { scheduledTriggerId: data.trigger.id } : {}),
     ...(data.answers ? { answers: data.answers } : {}),
     ...(data.speaksIn ? { speaksIn: data.speaksIn } : {}),
@@ -80,25 +88,54 @@ export async function startConversationTurn(
     userId: data.userId,
     sessionId: data.targetSessionId,
     message,
+    overlapPolicy: data.overlapPolicy,
+    runtimeBusy: data.runtimeBusy,
   })
+
+  if (claim.mode === 'skipped') return SKIPPED
 
   if (claim.mode === 'dropped')
     throw new AppError(429, 'conversation_queue_unavailable', 'Thread message could not be queued.')
   if (claim.mode === 'queued') return queued
 
+  const awaitAdmission = data.overlapPolicy === 'skip'
+  const admitted = Promise.withResolvers<void>()
   const run = async (): Promise<string | undefined> => {
     try {
-      // A recovered queue already contains this delivery; never append it twice.
-      return await runTurn(data, target, source, claim.carried.length ? claim.carried : [message])
+      return await runTurn(
+        data,
+        target,
+        source,
+        claim.carried.length ? claim.carried : [message],
+        awaitAdmission ? admitted.resolve : undefined,
+      )
     } finally {
       claim.release()
     }
   }
 
-  return { status: 'started', run: run() }
+  const execution = run()
+
+  if (awaitAdmission) {
+    const result = await Promise.race([
+      admitted.promise.then(() => 'admitted' as const),
+      execution.then(() => 'settled' as const),
+    ]).catch((error: unknown) => {
+      if (isTriggerOverlap(error)) return SKIPPED
+      throw error
+    })
+
+    if (result === SKIPPED) return SKIPPED
+    if (result === 'settled') return { status: 'queued', run: execution }
+  }
+
+  return { status: 'started', run: execution }
 }
 
-type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
+const isTriggerOverlap = (error: unknown) =>
+  error instanceof AppError && error.code === 'trigger_overlap_active_turn'
+
+export type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId'> & {
   locale?: string
 }
 
@@ -107,10 +144,11 @@ type DeliveredTo = Pick<ConversationTurn, 'userId' | 'teamId' | 'targetSessionId
  * thread message it takes and cannot run is reported to its sender.
  */
 export async function runTurn(
-  data: DeliveredTo & Pick<ConversationTurn, 'trigger'>,
+  data: DeliveredTo,
   target: AgentConversation,
   source: string,
   pending: PendingUserMessage[],
+  onAdmission?: () => void,
 ): Promise<string | undefined> {
   let taken = pending
   let started = false
@@ -119,7 +157,27 @@ export async function runTurn(
   try {
     pending = await liveTriggerMessages(data.targetSessionId, pending)
     taken = pending
+    pending = await refreshTriggerPolicies(data.targetSessionId, pending)
+    taken = pending
+    const isolated = pending.findIndex((message) => message.triggerReadOnly)
+    const end = isolated === 0 ? 1 : isolated
+
+    if (end > 0 && end < pending.length) {
+      // A policy can tighten while a batch waits. Return the rest without
+      // charging it as a retry or consuming unrelated input in the restricted turn.
+      await requeuePendingAtHead(data.userId, data.targetSessionId, pending.slice(end))
+      pending = pending.slice(0, end)
+      taken = pending
+    }
     if (pending.length === 0) return
+    const fires = pending.flatMap((message) => message.triggerContexts ?? [])
+    const readOnly = pending.some((message) => message.triggerReadOnly)
+
+    if (readOnly) assertReadOnlyTriggerAvailable(target.kind)
+
+    const markRunning = () => setTriggerExecutions(pending, 'running', { readOnly })
+
+    if (!onAdmission) await markRunning()
     const history = await readTurnHistory(data, pending, source)
 
     if (!history) throw new Error('Target conversation no longer exists.')
@@ -131,7 +189,11 @@ export async function runTurn(
     const [head, ...rest] = fresh
 
     taken = fresh
-    if (!head) return
+    if (!head) {
+      await setTriggerExecutions(pending, 'completed')
+
+      return
+    }
     unmarkRead = await markRead()
     const prior = history.messages
       .filter((message) => !fresh.some((entry) => entry.id === message.messageId))
@@ -166,9 +228,21 @@ export async function runTurn(
         clientResendsRefusal: true,
         // An answer keeps its own wait, with its question (#3055).
         ...(fresh.some((message) => message.answers) ? {} : { waitsOutUsage: true }),
-        ...(data.trigger ? { trigger: data.trigger } : {}),
+        ...(fires[0]
+          ? { trigger: { id: fires[0].id, kind: fires[0].kind, fireId: fires[0].fireId } }
+          : {}),
+        ...(readOnly ? { readOnly } : {}),
+        ...(onAdmission
+          ? {
+              onAdmission: async () => {
+                await markRunning()
+                onAdmission()
+              },
+            }
+          : {}),
       })
       .catch(async (error: unknown) => {
+        if (isTriggerOverlap(error)) throw error
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)
@@ -182,6 +256,7 @@ export async function runTurn(
         if (!offline && !draining && !limited && !refusedForNow(error)) throw error
         taken = []
         await unmarkRead?.()
+        await setTriggerExecutions(fresh, 'queued', { retry: true })
         await requeueTurnQueue(data.userId, data.targetSessionId, rest, requeued, usage)
         // A channel that woke it says why, once per post, however often it retries.
         if (limited)
@@ -195,14 +270,17 @@ export async function runTurn(
     await noteIfComputerDropped(outcome.finishReason, fresh.map(channelIdOf), target.sessionId)
     if (outcome.status === 'failed')
       throw new Error('Thread run failed; inspect the target conversation.')
+    if (!outcome.finishReason?.includes('connection-lost'))
+      await setTriggerExecutions(fresh, 'completed')
     await recordFiresRan(fresh)
     await remindUnanswered(target, fresh, outcome.finishReason, startConversationTurn)
     if (outcome.finishReason?.startsWith('connection-lost'))
-      void reportIfRestarted(data, fresh, unmarkRead, outcome.finishReason !== 'connection-lost')
+      void reportIfRestarted(reportUndelivered, data, fresh, unmarkRead, outcome.finishReason)
 
     return outcome.finishReason
   } catch (error) {
     await unmarkRead?.()
+    if (isTriggerOverlap(error)) throw error
     await reportUndelivered(
       data,
       await keepAnswersThatWait(target, taken, error),
@@ -213,88 +291,4 @@ export async function runTurn(
   }
 }
 
-async function reportIfRestarted(
-  data: DeliveredTo,
-  messages: PendingUserMessage[],
-  unmarkRead: ((cutOff?: PendingUserMessage[]) => Promise<PendingUserMessage[]>) | undefined,
-  ranTools: boolean,
-): Promise<void> {
-  try {
-    if (!(await runtimeRestarted(data))) return
-    const again = await requeuedAfter(data, messages, ranTools)
-    const [head, ...rest] = ((await unmarkRead?.(messages)) ?? messages).filter(again)
-
-    await requeueTurnQueue(data.userId, data.targetSessionId, rest, head)
-    // An answer in it was read: requeuedAfter said the cut, and it stays answered (#5109).
-    await reportUndelivered(
-      data,
-      messages.filter((m) => !again(m)),
-      LOST_TURN,
-    )
-  } catch (error) {
-    logError('agent.thread.lost_turn_check_failed', error, { session_id: data.targetSessionId })
-  }
-}
-
-/**
- * The one rule for an accepted message: it runs as a turn of its target, or its
- * sender is told, once, that it did not. A thread message is answered in its
- * sender's thread; a person's send stays in the conversation, with the reason;
- * a channel's wake notice is a line in that channel; a Trigger's fire is
- * recorded on the Trigger, which has no sender to tell.
- */
-export async function reportUndelivered(
-  data: Omit<DeliveredTo, 'teamId'> & { teamId?: string },
-  messages: readonly PendingUserMessage[],
-  reason: string,
-  error?: unknown,
-): Promise<void> {
-  await recordFailedFires(error, messages)
-  for (const message of messages) {
-    const senderId = message.metadata?.sourceSessionId
-
-    await keepUndelivered(data, message, reason, error)
-    // Only an agent's message is answered. The answer is Nuphos's own notice,
-    // never an agent's, so it is never reported back: threads cannot ping-pong.
-    if (message.source !== 'agent.thread' || !senderId) continue
-    const failed = (error: unknown) => {
-      logError('agent.thread.undelivered_report_failed', error, {
-        session_id: data.targetSessionId,
-        source_session_id: senderId,
-        message_id: message.id,
-      })
-    }
-
-    try {
-      const sender = await getConversationBySessionId(senderId)
-
-      // The same owner and team the delivery was authorized for; an archived one is restored.
-      if (
-        sender?.userId !== data.userId ||
-        !sender.teamId ||
-        (data.teamId && sender.teamId !== data.teamId)
-      )
-        continue
-      const excerpt = message.renderedText.slice(0, 200)
-      const notice = `Your message to thread ${data.targetSessionId} ${reason} It began: "${excerpt}". Check that thread before resending anything, since work may be partly done. If its agent is unavailable, move it to a running agent (update_task runtimeId) first.`
-      // Not awaited: this turn still holds its own target, and the sender may be busy.
-      const { run } = await startConversationTurn(
-        {
-          ...data,
-          teamId: sender.teamId,
-          targetSessionId: senderId,
-          messageId: randomUUID(),
-          locale: data.locale ?? 'en',
-        },
-        sender,
-        notice,
-        'agent.resource',
-        systemSender('nuphos', 'Nuphos', `/teams/${sender.teamId}/agent/${data.targetSessionId}`),
-      )
-
-      run.catch(failed)
-    } catch (error) {
-      failed(error)
-    }
-  }
-}
+export const reportUndelivered = reportDeliveryFailure.bind(undefined, startConversationTurn)
