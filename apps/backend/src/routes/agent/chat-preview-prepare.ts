@@ -327,7 +327,13 @@ export async function preparePreviewTurn(
 
   // Mexerica: a turn any of whose inputs was said in a live call is a voice turn (voice/relay/origin.ts).
   await settleVoiceTurn(
-    { sessionId, userId, streamId: args.run.streamId, typedByOwner: typedByOwner(args) },
+    {
+      sessionId,
+      userId,
+      streamId: args.run.streamId,
+      typedByOwner: typedByOwner(args),
+      engine: args.endpoint.provider,
+    },
     args.resume ? carried : [...inputs, ...carried],
   )
   // Mexerica: BERGA's intent, open requests and done actions survive a provider change.

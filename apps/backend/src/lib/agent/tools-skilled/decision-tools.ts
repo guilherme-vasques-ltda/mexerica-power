@@ -183,9 +183,9 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         VAULT_SECRET_DESCRIPTION +
         "When you are filling in a form on a website and it needs the user's own details (an ID number, a date of birth, a booking reference), ask for all of them in one such card: add `fields`, one per detail, and `site`, the host they will be entered on. Decide the page's other options yourself, then enter the saved values with local_browser `fill`. " +
         (COMPUTER_CARDS
-          ? "For a step only the person can do on a computer, such as a sign-in whose password you do not have, a QR code or a human check, use category `computer` for the computer where that page is open: you are not tied to one computer, and any computer selected for this conversation can be handed over. Open the page there first (local_browser on that device, or the nuphos-desktop tools on your own desktop), then pass its deviceId in `device`; omit `device` for the computer you run on. The user gets a card with a live view of that computer's desktop and Take over, I'm done and Skip, and your input tools on it wait while they hold it. Say in `body` what they need to do there. Do not set `options`; the card has its own. "
+          ? "For a step only the person can do on a computer, such as a sign-in whose password you do not have, a QR code or a human check, use category `computer` for the computer where that page is open: you are not tied to one computer, and any computer selected for this conversation can be handed over. Open the page there first (local_browser on that device, or the nuphos-desktop tools on your own desktop), then pass its deviceId in `device`; omit `device` for the computer you run on. The user gets a card with a live view of that computer's desktop and Take over, I'm done and Skip, and your input tools on it wait while they hold it. Say in `body` what they need to do there. Do not set `options`; the card has its own. For a one-time verification code (OTP / 2FA), have the user enter it directly in the service. Never ask them to send the code to you in chat or on a decision card. Wait for confirmation that sign-in is complete. "
           : '') +
-        'Put choices in `options`, never in the question text. The user can always answer in their own words instead. ' +
+        'Put choices in `options`, never in the question text. Put the recommended choice first, explain tradeoffs briefly in `body`, and never include an "Other" option: the user can always answer in their own words instead. ' +
         'Ask related questions together in one call through `questions` rather than one card after another. ' +
         "Write `question`, `body` and `options` in the user's language from the Response language section, even when the messages you received are in another language: the user reads the card, not your prompt. " +
         'The card is listed in the Inbox until answered, so `body` must hold all they need to decide, without the chat. It is required, except for `credential` and `integration` questions, whose own card explains them. ' +
@@ -194,7 +194,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
         ) +
         'When it is about a PR or issue linked with bind_session_resource, or another of your conversations (a sub-agent thread, or the session that will act on the answer), name them in `about`: their changes then remind you of the question, to withdraw or update it, and the conversations named are told the answer too, so they need not ask again. ' +
         'The result carries a `requestId`; while the question is open, update_user_decision corrects it and withdraw_user_decision removes it once it no longer applies. ' +
-        'After it returns, never make the choice yourself or do the work that depends on it. You may continue with work that does not depend on the answer, or end your turn: the answer arrives as a new message either way.',
+        'After it returns, never make the choice yourself or do the work that depends on it. Elapsed time is never an answer or approval. You may continue with work that does not depend on the answer, or end your turn: the answer arrives as a new message either way.',
       // Strict: a misnamed field, e.g. `choices` for `options`, is refused rather than dropped.
       inputSchema: z
         .strictObject({
@@ -270,7 +270,7 @@ export function createUserDecisionTools(deps: UserDecisionDeps): Record<string, 
                 ? 'The user sees a Connect card for these below your message; point to it in one short sentence that refers to "the card below" (never "above"). Once one is selected for this conversation, you are told so in a new message and continue from there.'
                 : secretName
                   ? secretInstruction(fields)
-                  : 'Do not choose on their behalf or do the work that depends on the answer. Continue only with work that does not depend on it, or end your turn; the answer arrives as a new message.',
+                  : 'Do not choose on their behalf or do the work that depends on the answer. Elapsed time is never an answer or approval. Continue only with work that does not depend on it, or end your turn; the answer arrives as a new message.',
         }
       },
     })
