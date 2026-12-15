@@ -27,6 +27,10 @@ sources:
     resource: repo://apps/backend/src/lib/agent/task-reports.ts
   - id: openwiki-source-fe97bf5bfc000d1a398dc7f0
     resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-secrets.ts
+  - id: openwiki-source-38745c2c8cc2527bd565289e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts
+  - id: openwiki-source-895d607db5af991985890d8e
+    resource: repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts
   - id: openwiki-source-4b1591a11c36afff76a7173c
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-f5d3802b59beff600742c6b2
@@ -277,6 +281,12 @@ Group chats cannot request private decisions, and a preference card does
 not apply settings without the person's choice.
 
 ## Auto Mode
+
+A command approval card can include a short justification of up to 200
+characters. Approval applies to one execution, not to a command prefix.
+Repeating a command requires a new answer. Elapsed time is not consent.
+For a sign-in or human check, the person completes the step in the service
+rather than sending credentials in chat.
 
 New conversations default to Auto Mode when no valid choice is saved. Desktop
 remembers the last composer choice. Auto Mode is not Full Access: commands

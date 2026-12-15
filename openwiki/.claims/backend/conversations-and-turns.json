@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7d15ef75f6ef04a515dfc25a7a660b7b477e5697c0fd08f0414d3cf7ae050a30",
+  "pageVersion": "sha256:79bac61e2b652be9722fd9c844fff40970adf10f3fde8efeb41373eb012bdf86",
   "claims": [
     {
       "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
@@ -114,11 +114,11 @@
       "evidence": [
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.ts",
-          "version": "repo-file-v1:sha256:00f03146cecd6c93b9b7e3d78ac349c9af6c03ce3a48b7df92312cad339d0cfe"
+          "version": "repo-file-v1:sha256:dac8b7e6e99f34a64ca4aa80db08708722836a62233530ea7026ea1c0fbe7566"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
-          "version": "repo-file-v1:sha256:9a616e8be4ecd1038f2a46421fda32038e6edd2bdd4e5a4655743496653bd8d8"
+          "version": "repo-file-v1:sha256:8abfff6ab46c1e87035a593447e9602bdaa630c41d969a0d1e46750102537ac2"
         },
         {
           "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval-bot-chat.test.ts",
@@ -363,6 +363,24 @@
         {
           "resource": "repo://apps/backend/src/mexerica/voice/relay/voice-turn.mongo.test.ts",
           "version": "repo-file-v1:sha256:e17b0dd52a64f2e3d842d3cd2aa523006febf59fccb56ac784a16a82b4826fee"
+        }
+      ]
+    },
+    {
+      "id": "claim_690256397de4cc7ed3124a0c4be2501c",
+      "statement": "A justification on a command card is limited to 200 characters. Approval is single-use; human sign-in steps are completed in the service.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts",
+          "version": "repo-file-v1:sha256:8abfff6ab46c1e87035a593447e9602bdaa630c41d969a0d1e46750102537ac2"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/local-tools.ts",
+          "version": "repo-file-v1:sha256:7a4835867f9244a05a14e574cbf50fc5dd03802c89e99eb9093fffab102ff376"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/tools-skilled/decision-tools.ts",
+          "version": "repo-file-v1:sha256:45ab4c353e2c27e16bb4432b1a51b73d4e3929a649dc664925a0b95d031ca632"
         }
       ]
     }
