@@ -1,7 +1,7 @@
 //! Single `mcp` meta-tool the LLM sees. See ADR §5.2 + §5.3.
 //!
-//! Scope: action enum + dispatch wiring + all six actions
-//! (`help`, `list_servers`, `list_tools`, `describe_tool`, `call`, `status`).
+//! Scope: action enum + dispatch wiring + all seven actions
+//! (`help`, `list_servers`, `list_tools`, `search_tools`, `describe_tool`, `call`, `status`).
 //! OAuth `login` / `complete_login` are CLI-only (`mcp login`), not
 //! LLM-facing meta-tool actions.
 
@@ -30,6 +30,12 @@ pub enum Action {
     ListTools {
         server: String,
     },
+    SearchTools {
+        #[serde(default)]
+        query: String,
+        #[serde(default)]
+        server: Option<String>,
+    },
     DescribeTool {
         server: String,
         tool: String,
@@ -56,6 +62,11 @@ pub async fn dispatch(
         Action::Help => Ok((json!(HELP), None)),
         Action::ListServers => Ok((list_servers(manager).await, None)),
         Action::ListTools { server } => list_tools(manager, &server).await.map(|v| (v, None)),
+        Action::SearchTools { query, server } => {
+            search_tools(manager, &query, server.as_deref())
+                .await
+                .map(|v| (v, None))
+        }
         Action::DescribeTool { server, tool } => describe_tool(manager, &server, &tool)
             .await
             .map(|v| (v, None)),
@@ -75,6 +86,7 @@ Actions:
   help                         show this message
   list_servers                 list configured servers and status
   list_tools(server)           list tools exposed by a server
+  search_tools(query, server?) search tools by name/description across servers
   describe_tool(server, tool)  show input_schema for one tool
   call(server, tool, args)     invoke a tool
   status(server?)              per-server health + last error
@@ -572,6 +584,70 @@ async fn list_tools(manager: &McpRuntimeManager, server: &str) -> Result<Value> 
         .map(|t| tool_summary(&t))
         .collect();
     Ok(Value::Array(entries))
+}
+
+fn tool_matches_query(server: &str, tool: &rmcp::model::Tool, terms: &[String]) -> bool {
+    if terms.is_empty() {
+        return true;
+    }
+    let haystack = format!(
+        "{} {} {} {}",
+        server,
+        tool.name,
+        tool.title.as_deref().unwrap_or(""),
+        tool.description.as_deref().unwrap_or("")
+    )
+    .to_lowercase();
+    terms.iter().all(|term| haystack.contains(&term.to_lowercase()))
+}
+
+async fn search_tools(
+    manager: &McpRuntimeManager,
+    query: &str,
+    server_filter: Option<&str>,
+) -> Result<Value> {
+    let terms: Vec<String> = query
+        .split_whitespace()
+        .map(|term| term.to_lowercase())
+        .collect();
+    let targets: Vec<String> = match server_filter {
+        Some(server) => vec![server.to_string()],
+        None => manager
+            .catalog()
+            .into_iter()
+            .map(|entry| entry.name.clone())
+            .collect(),
+    };
+    let mut matches = Vec::new();
+    let mut errors = Vec::new();
+    for server in targets {
+        match fetch_tools(manager, &server).await {
+            Ok(tools) => {
+                for tool in tools {
+                    if !tool_matches_query(&server, &tool, &terms) {
+                        continue;
+                    }
+                    let mut entry = tool_summary(&tool);
+                    if let Some(obj) = entry.as_object_mut() {
+                        obj.insert("server".into(), json!(server));
+                    }
+                    matches.push(entry);
+                }
+            }
+            Err(err) => {
+                if server_filter.is_some() {
+                    return Err(err);
+                }
+                errors.push(json!({ "server": server, "error": format!("{err:#}") }));
+            }
+        }
+    }
+    let mut out = serde_json::Map::new();
+    out.insert("matches".into(), Value::Array(matches));
+    if !errors.is_empty() {
+        out.insert("errors".into(), Value::Array(errors));
+    }
+    Ok(Value::Object(out))
 }
 
 async fn describe_tool(manager: &McpRuntimeManager, server: &str, tool: &str) -> Result<Value> {
@@ -1180,6 +1256,69 @@ mod tests {
             }
             other => panic!("expected Call, got {other:?}"),
         }
+    }
+
+    #[test]
+    fn action_search_tools_deserializes() {
+        let payload = json!({
+            "action": "search_tools",
+            "query": "create issue",
+            "server": "github"
+        });
+        let action: Action = serde_json::from_value(payload).unwrap();
+        match action {
+            Action::SearchTools { query, server } => {
+                assert_eq!(query, "create issue");
+                assert_eq!(server.as_deref(), Some("github"));
+            }
+            other => panic!("expected SearchTools, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn search_tools_surfaces_broken_servers_without_aborting_cross_server_search() {
+        let mgr = mgr_from(
+            r#"{
+                "mcpServers": {
+                    "broken": {
+                        "type": "stdio",
+                        "command": "/nonexistent/openab-mcp-search-stub-zzz"
+                    }
+                }
+            }"#,
+        );
+        let (result, _) = dispatch(
+            &mgr,
+            Action::SearchTools {
+                query: "issue".into(),
+                server: None,
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(result["matches"].as_array().unwrap().len(), 0);
+        let errors = result["errors"].as_array().unwrap();
+        assert_eq!(errors.len(), 1);
+        assert_eq!(errors[0]["server"], "broken");
+    }
+
+    #[test]
+    fn tool_matches_query_requires_all_terms_case_insensitively() {
+        let tool = rmcp::model::Tool::new(
+            "create_issue",
+            "Open a new GitHub issue in a repository",
+            std::sync::Arc::new(serde_json::Map::new()),
+        );
+        assert!(tool_matches_query(
+            "github",
+            &tool,
+            &["github".into(), "ISSUE".into()]
+        ));
+        assert!(!tool_matches_query(
+            "github",
+            &tool,
+            &["github".into(), "calendar".into()]
+        ));
     }
 
     #[test]

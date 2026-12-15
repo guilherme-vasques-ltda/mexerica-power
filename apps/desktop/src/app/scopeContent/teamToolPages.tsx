@@ -236,8 +236,10 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
     filter,
     onCount,
     onLoading,
-    onOpenAgentChat: (text: string, options?: { send?: boolean }) =>
-      options?.send ? onOpenAgentChat(text, options) : ctx.openInChat(text, { mode: 'text' }),
+    onOpenAgentChat: (text: string, options?: { send?: boolean; draftTask?: boolean }) =>
+      options?.draftTask || options?.send
+        ? onOpenAgentChat(text, { send: !options.draftTask })
+        : ctx.openInChat(text, { mode: 'text' }),
   }
 
   if (active === 'team.architecture') {
@@ -247,6 +249,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       <Network className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <LazyArchitectureView
         {...visualProps}
+        focus={architectureDetail?.focus}
         openDiagramId={architectureDetail?.diagramId ?? null}
         onOpenDiagram={(id, name) => setArchitectureDetail({ diagramId: id, diagramName: name })}
         onCloseDiagram={() => setArchitectureDetail(null)}
@@ -265,6 +268,7 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): ReactNode | undefi
       <Palette className="w-3.5 h-3.5 text-tertiary" strokeWidth={1.8} />,
       <LazyDesignsView
         {...visualProps}
+        approval={designDetail?.approval}
         openDesignId={designDetail?.designId ?? null}
         openDesignName={designDetail?.designName ?? null}
         onOpenDesign={(id, name) => setDesignDetail({ designId: id, designName: name })}

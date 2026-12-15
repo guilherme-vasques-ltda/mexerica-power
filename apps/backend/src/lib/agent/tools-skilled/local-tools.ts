@@ -122,6 +122,8 @@ export function describeDevices(devices: LocalExecDevice[]): string {
   return devices.map((d) => `${d.deviceId} (${d.label})`).join(', ')
 }
 
+const commandReason = z.string().trim().min(1).max(200).optional()
+
 /** Wakes a paused Box for a command: null once it is up, else why not. A plan refusal (402) says why. */
 export async function wakeRefusal(deviceId: string, wake: (() => Promise<boolean>) | undefined) {
   if (!wake) return null
@@ -289,12 +291,8 @@ export function createLocalExecTool(
     },
     {
       command: z.string().describe('Shell command to run on the local device'),
-      device: z
-        .string()
-        .optional()
-        .describe(
-          'deviceId to run on. Omit it when only one device is available; otherwise the error lists the current device ids.',
-        ),
+      device: z.string().optional().describe('deviceId to run on; omit if only one device.'),
+      justification: commandReason.describe('Short reason shown on the approval card.'),
     },
   )
 }
