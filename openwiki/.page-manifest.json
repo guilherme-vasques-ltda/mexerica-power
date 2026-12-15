@@ -6,12 +6,12 @@
       "sourceFingerprint": "sha256:cd4cac66b963c0c71bdb2236ad5ebf7c2f3ca27dcdc7b2ff4685fa31776f8fb5"
     },
     "/openwiki/architecture/system-overview.md": {
-      "pageVersion": "sha256:75ee0d5e2a34ed21826614ce5efaec1f91c89401710a5eeef1cc5240267d2e19",
-      "gitHead": "cca1f606a0d4856e5bc8e122e3c790208ce9b702"
+      "gitHead": "a1eb9476503173b8b37b45c1fcf9e00489614d73",
+      "pageVersion": "sha256:41c87b1c8cc8f044548c29e2c8114a691b5dc5ad9b12688552e9c5ddeee1c499"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
-      "pageVersion": "sha256:fd2a84ba85ba4cce53166667b9082e883ba14aac0e36c52b9ccd6c60c1b957ba",
-      "gitHead": "cca1f606a0d4856e5bc8e122e3c790208ce9b702"
+      "gitHead": "a1eb9476503173b8b37b45c1fcf9e00489614d73",
+      "pageVersion": "sha256:324f3357a409fed2bf9b685fd934e6f1e14ec6687bebe5a1f1588ad55099500c"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:aa89154077cd74d5705f5aae5dbd188b313bc3dddb05adb4f09549628f58f484",
@@ -26,8 +26,8 @@
       "sourceFingerprint": "sha256:4394bb71cdd0ab53e4887b63268cdcfcedf3cee8f54a6d57698d764461ea3eb7"
     },
     "/openwiki/backend/conversations-and-turns.md": {
-      "gitHead": "b3f18e6e54e6331fd1c9855e7b682afe7107c268",
-      "pageVersion": "sha256:a243804cd7a06bdb3c1f3f4943d8ec91e842f6594c29359bc603c81c71f28db9"
+      "gitHead": "a1eb9476503173b8b37b45c1fcf9e00489614d73",
+      "pageVersion": "sha256:d3975b90e15930ed8e97871489a6744fb170fee416310728b0e31cb538187eb8"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "pageVersion": "sha256:ea858fb9ecc269a472ab4c7ed09675686a994ca717245fe5f049f58d5680ace6",
@@ -70,8 +70,8 @@
       "pageVersion": "sha256:1129a946945b35631609a60be84bcb5c98dca19fc2cc3eabfb10c29bf5b32bdc"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
-      "pageVersion": "sha256:54f8ea95ae82ae04591777a768e0f2814649c8b502e9ebe6720e6db1d71b52e5",
-      "gitHead": "cca1f606a0d4856e5bc8e122e3c790208ce9b702"
+      "pageVersion": "sha256:1c4f16e7f77f70d9fc92b314e8619ff8d8190a521805332978e03ece144fd480",
+      "gitHead": "a1eb9476503173b8b37b45c1fcf9e00489614d73"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "gitHead": "8ec5ae1542559e049edad964afa5c84e3603e307",
@@ -110,8 +110,8 @@
       "sourceFingerprint": "sha256:977508b7def2287858ff9a687c9b32457e67e4f5b528320e3ed4fccb96932467"
     },
     "/openwiki/runtime/runtime-image.md": {
-      "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26",
-      "gitHead": "cca1f606a0d4856e5bc8e122e3c790208ce9b702"
+      "gitHead": "a1eb9476503173b8b37b45c1fcf9e00489614d73",
+      "pageVersion": "sha256:70d76b6742ca9ff95d6b60380acd81093c2238854e9b686badaab12f31407d26"
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:59809e2a38e9c88401b0a8558579c5bbb978344b483cba0919301bc3f2002fd1",
