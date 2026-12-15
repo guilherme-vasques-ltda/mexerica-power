@@ -1,0 +1,64 @@
+// While a login's one-time code setup window is open (MEP-804), no agent stream that sees or
+// drives the screen or the app's browser runs: Computer Use, the screen share (VNC), a browser
+// call (scripts, captures, recordings, network logs, devtools) and a phone watching a browser
+// tab. Opening the window closes the ones already running, from any conversation, and refuses
+// new ones until the last setup window is gone. Every local stream passes through `guardStream`
+// (tunnel-streams.ts).
+
+/** What this needs of a local stream. */
+type Stream = {
+  close: (code?: number, reason?: string) => void
+  addEventListener: (type: string, listener: () => void) => void
+}
+
+/** The stream purposes that see or drive the screen or a browser tab. */
+export const SEEING_PURPOSES: ReadonlySet<string> = new Set([
+  'cua',
+  'vnc',
+  'browser',
+  'browserView',
+])
+/** The close reason the agent's tool reads. */
+export const HELD_REASON = 'A Vault setup window is open on this computer'
+
+let held = 0
+const running = new Set<Stream>()
+
+/** Opens the stream for `purpose`, or refuses it with null while a setup window is open. */
+export function guardStream<T extends Stream>(
+  purpose: string,
+  open: () => T | null | undefined,
+): T | null | undefined {
+  if (!SEEING_PURPOSES.has(purpose)) return open()
+  if (held > 0) return null
+  const stream = open()
+
+  if (stream) {
+    running.add(stream)
+    stream.addEventListener('close', () => running.delete(stream))
+  }
+
+  return stream
+}
+
+/** Whether a setup window is open now. */
+export const captureHeld = () => held > 0
+
+/**
+ * Closes every seeing stream and holds new ones off until the returned release runs, once.
+ * Release it when the setup window is gone.
+ */
+export function holdCapture(): () => void {
+  held += 1
+  for (const stream of running) {
+    running.delete(stream)
+    stream.close(1008, HELD_REASON)
+  }
+  let released = false
+
+  return () => {
+    if (released) return
+    released = true
+    held -= 1
+  }
+}
