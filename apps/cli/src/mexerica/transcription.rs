@@ -269,15 +269,11 @@ fn require_safe_origin(api: &Api, language: Option<&str>) -> Result<()> {
 
 /// The client for the key calls: no redirect is followed, and saving or testing sends the AI notice version.
 fn key_client(api: &Api, consent: bool, language: Option<&str>) -> Result<Api> {
-    let headers: &[(&'static str, &str)] =
-        if consent {
-            &[
-                ("x-mexerica-ai-consent-version", AI_CONSENT_VERSION),
-                ("x-nuphos-ai-consent-version", AI_CONSENT_VERSION),
-            ]
-        } else {
-            &[]
-        };
+    let headers: &[(&'static str, &str)] = if consent {
+        &[("x-mexerica-ai-consent-version", AI_CONSENT_VERSION), ("x-nuphos-ai-consent-version", AI_CONSENT_VERSION)]
+    } else {
+        &[]
+    };
     api.pinned(headers).map_err(|e| anyhow!(refusal(&e, language)))
 }
 

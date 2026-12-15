@@ -8,6 +8,8 @@ import { encryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { errorHandler } from '@/lib/errors'
 import { OutboundBlockedError } from '@/lib/net/safe-outbound'
 import { useDb } from '@/lib/test/doubles/db'
+import { withOrdinaryCatalogForward } from '@/mexerica/mcp-discovery/forward-scope'
+import { readOrdinaryReply } from '@/mexerica/mcp-discovery/ordinary-reply'
 
 import { createTeamMcpProxyHandler } from './proxy'
 
@@ -59,6 +61,10 @@ function serverDoc(overrides: Partial<TeamMcpServer> = {}): TeamMcpServer {
 function makeApp(options: {
   selectedIds: string[]
   fetch: NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['fetch']
+  discovery?: NonNullable<NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['discovery']>
+  ordinaryTransport?: NonNullable<
+    NonNullable<Parameters<typeof createTeamMcpProxyHandler>[0]>['ordinaryTransport']
+  >
 }) {
   const app = new Hono()
 
@@ -71,6 +77,8 @@ function makeApp(options: {
   })
   const handler = createTeamMcpProxyHandler({
     fetch: options.fetch,
+    discovery: options.discovery,
+    ordinaryTransport: options.ordinaryTransport,
     getAccess: async () =>
       ({
         mcpServerIds: options.selectedIds,
@@ -94,6 +102,97 @@ afterAll(() => {
 })
 
 describe('createTeamMcpProxyHandler', () => {
+  test('only the eager lane projects connector diagnostics; the scoped catalog keeps its own bounded reader', async () => {
+    const server = serverDoc()
+    const id = server._id.toHexString()
+    let ordinaryDials = 0
+    const body = JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: 'search' },
+    })
+
+    rows.push(server)
+    const response = () =>
+      new Response('fixture-private-provider-response', {
+        status: 401,
+        headers: { 'WWW-Authenticate': 'Bearer fixture-provider-challenge' },
+      })
+    const app = makeApp({
+      selectedIds: [id],
+      fetch: () => Promise.resolve(response()),
+      ordinaryTransport: {
+        resolve: () =>
+          Promise.resolve({ hostname: 'mcp.example.com', address: '192.0.2.5', family: 4 }),
+        request: () => {
+          ordinaryDials++
+
+          return Promise.resolve(response())
+        },
+      },
+    })
+    const request = () => app.request(`/mcp-servers/${id}`, { method: 'POST', body })
+    const eager = await request()
+
+    expect(eager.status).toBe(200)
+    const diagnosed = await eager.text()
+
+    expect(diagnosed).toContain('connectorDiagnostic')
+    expect(diagnosed).not.toContain('fixture-private-provider-response')
+    const scoped = await withOrdinaryCatalogForward(id, body, () => Promise.resolve(true), request)
+
+    expect(scoped.status).toBe(401)
+    expect(scoped.headers.get('WWW-Authenticate')).toBeNull()
+    await expect(readOrdinaryReply(scoped, 1)).rejects.toThrow('Remote MCP request failed')
+
+    const revoked = await withOrdinaryCatalogForward(
+      id,
+      body,
+      () => Promise.resolve(false),
+      request,
+    )
+
+    expect(revoked.status).toBe(403)
+    await expect(readOrdinaryReply(revoked, 1)).rejects.toThrow('Remote MCP request failed')
+    expect(ordinaryDials).toBe(1)
+  })
+
+  test('serves the catalog mount only for the validated runtime audience', async () => {
+    const app = makeApp({
+      selectedIds: [],
+      fetch: () => {
+        throw new Error('catalog handshake must not dial upstream')
+      },
+      discovery: ({ agent, teamId, authorization }) =>
+        Promise.resolve(
+          agent.userId === 'admin-1' && teamId === 'team-1' && authorization === 'Bearer fixture'
+            ? {
+                read: () => Promise.resolve([]),
+                call: () => {
+                  throw new Error('list must not run a tool')
+                },
+              }
+            : undefined,
+        ),
+    })
+    const route = '/mcp-servers/catalog'
+    const body = '{"jsonrpc":"2.0","method":"tools/list","id":1}'
+    const unauthenticated = await app.request(route, { method: 'POST', body })
+    const allowed = await app.request(route, {
+      method: 'POST',
+      body,
+      headers: { Authorization: 'Bearer fixture' },
+    })
+
+    expect(unauthenticated.status).toBe(403)
+    expect(allowed.status).toBe(200)
+    expect(await allowed.json()).toMatchObject({
+      result: { tools: [{ name: 'mcp_search' }, { name: 'mcp_call' }] },
+    })
+    expect((await app.request(route)).status).toBe(405)
+  })
+
   test('reports the registered app and HTTP status for a real tool call, without forwarding the error body', async () => {
     const server = serverDoc({ name: 'example-tools' })
     let requests = 0

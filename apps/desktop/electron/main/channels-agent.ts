@@ -4,6 +4,7 @@ import { BrowserWindow, dialog } from 'electron'
 import * as agent from '../agent'
 import { writeComplianceExportZip } from '../complianceExport'
 import { authSession } from '../auth-session.ts'
+import { catalogApproval } from '../mexerica/mcp-catalog'
 import { workspaceTestBuild } from './mexerica/engine/workspace-test-build.ts'
 
 import { agentTriggerChannels } from './channels-agent-triggers'
@@ -15,6 +16,8 @@ export const agentChannels = {
     agent.resolveDecision(...args),
   'agent:decideToolApproval': (_e: unknown, ...args: Parameters<typeof agent.decideToolApproval>) =>
     agent.decideToolApproval(...args),
+  'agent:catalogApproval': (_e: unknown, ...args: Parameters<typeof catalogApproval>) =>
+    catalogApproval(...args),
   'agent:snoozeDecision': (_e: unknown, ...args: Parameters<typeof agent.snoozeDecision>) =>
     agent.snoozeDecision(...args),
   'agent:getSessionConfig': (_e: unknown, sessionId: string, teamId: string) =>
@@ -33,6 +36,8 @@ export const agentChannels = {
       teamId?: string
       messages: unknown[]
       decisionReplyTo?: string
+      attachmentScope?: string
+      noFreshReplay?: boolean
       baseIndex?: number
       locale?: string
       url?: string

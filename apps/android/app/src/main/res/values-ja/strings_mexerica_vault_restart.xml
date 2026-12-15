@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Starting the Vault again (MEP-731). -->
+<resources>
+    <string name="vault_restart_title">ボールトをやり直す</string>
+    <string name="vault_restart_entry_body">このデバイスはボールトに入っていません。デバイスをなくした場合や、このデバイスを承認できるデバイスが残っていない場合は、ここでボールトをやり直せます。</string>
+    <string name="vault_restart_warning_intro">やり直すと、このデバイスが入った新しい空のボールトが作られます。続ける前に:</string>
+    <string name="vault_restart_warning_sealed">以前の項目は保存されたままですが、開けなくなります。</string>
+    <string name="vault_restart_warning_devices">コンピュータと Box はボールトにアクセスできなくなります。</string>
+    <string name="vault_restart_warning_sessions">下のオプションのチェックを外さない限り、ほかのセッションは終了します。</string>
+    <string name="vault_restart_warning_nothing_back">自動では何も戻りません。項目はもう一度追加してください。</string>
+    <string name="vault_restart_end_sessions">ほかのセッションを終了する</string>
+    <string name="vault_restart_accept">内容を理解しました</string>
+    <string name="vault_restart_continue">続ける</string>
+    <string name="vault_restart_method_title">本人確認</string>
+    <string name="vault_restart_method_body">このアカウントへのサインイン方法を選んでください。もう一度サインインが必要で、一覧からアカウントを選ぶだけでは確認になりません。</string>
+    <string name="vault_restart_method_password">パスワード</string>
+    <string name="vault_restart_method_google">Google でサインイン</string>
+    <string name="vault_restart_method_apple">Apple でサインイン</string>
+    <string name="vault_restart_method_oidc">会社のサインイン (SSO)</string>
+    <string name="vault_restart_password_label">アカウントのパスワード</string>
+    <string name="vault_restart_social_body">ブラウザでもう一度サインインしてください。終わったらここに戻ってください。</string>
+    <string name="vault_restart_social_open">ブラウザを開く</string>
+    <string name="vault_restart_social_back">戻りました</string>
+    <string name="vault_restart_email_body">アカウントのメールアドレスにコードを送ります。</string>
+    <string name="vault_restart_email_sent">コードを送信しました。メールを確認してください。</string>
+    <string name="vault_restart_email_send">コードを送信</string>
+    <string name="vault_restart_email_label">メールのコード</string>
+    <string name="vault_restart_mfa_label">認証アプリのコード</string>
+    <string name="vault_restart_confirm">確認</string>
+    <string name="vault_restart_other_method">別の方法を選ぶ</string>
+    <string name="vault_restart_finish_body">最後の手順: このデバイスが新しいボールトキーを作成して保存します。キーは画面ロックでのみ開けます。</string>
+    <string name="vault_restart_keep_failed">ボールトはやり直されましたが、このデバイスはまだ新しいキーを保存できていません。ロックを解除してもう一度お試しください。</string>
+    <string name="vault_restart_keep_retry">もう一度試す</string>
+    <string name="vault_restart_done_title">ボールトをやり直しました</string>
+    <string name="vault_restart_done_generation">これはボールトの第 %1$d 世代で、このデバイスが入っています。</string>
+    <string name="vault_restart_done_sessions_none">ほかのセッションは終了していません。</string>
+    <string name="vault_restart_done_sessions">終了したほかのセッション: %1$d</string>
+    <string name="vault_restart_done_note">このデバイスではサインインしたままで、アカウントのほかの部分も変わりません。このデバイスでボールトの項目をもう一度追加してください。</string>
+    <string name="vault_restart_done">完了</string>
+    <string name="vault_restart_retired_notice">ボールトは %1$s にやり直されました (第 %2$d 世代)。このデバイスはもう含まれていないため、ボールトを変更できません。</string>
+    <string name="vault_restart_error_method">このアカウントはこの方法ではサインインしません。</string>
+    <string name="vault_restart_error_attempts">試行回数が多すぎます。1時間後にもう一度お試しください。</string>
+    <string name="vault_restart_error_challenge_invalid">本人確認を最初からやり直してください。</string>
+    <string name="vault_restart_error_proof_invalid">ボールトをやり直すには、もう一度本人確認をしてください。</string>
+    <string name="vault_restart_error_not_fresh">プロバイダでパスワードを使ってもう一度サインインしてください。</string>
+    <string name="vault_restart_error_identity">ご本人であることを確認できませんでした。</string>
+    <string name="vault_restart_error_code_sent">この手順で送信するコードはありません。</string>
+    <string name="vault_restart_error_email_unavailable">現在ここでは確認できません。サポートにお問い合わせください。</string>
+    <string name="vault_restart_error_limit">ボールトは最近やり直されました。明日もう一度お試しください。</string>
+    <string name="vault_restart_error_conflict">ボールトが変更されました。もう一度お試しください。</string>
+    <string name="vault_restart_error_restarted">ボールトは別のデバイスでやり直されました。このデバイスはもう含まれていません。</string>
+    <string name="vault_restart_error_box_reader">やり直しは行われませんでした。Box でしか開けない項目があります。個人のデバイスにコピーを保存し、開けることを確認してからもう一度お試しください。</string>
+</resources>

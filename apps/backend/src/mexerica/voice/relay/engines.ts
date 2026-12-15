@@ -41,6 +41,7 @@ export async function refuseClosedEngine(
 ) {
   if (voiceEngineOpen(turn.engine)) return
   if (!said && turn.typedByOwner) return
+  // A conversation with no record yet (a first turn) holds nothing: only a mark that is there stops it.
   const source = (await credentialSourceOf(turn.sessionId))?.sessionId
 
   if (!said && !(await voiceMarked(turn.sessionId, source))) return

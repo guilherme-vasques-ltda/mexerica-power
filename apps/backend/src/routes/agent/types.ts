@@ -9,6 +9,7 @@ import type { UIMessage } from 'ai'
 export type AgentChatBody = {
   id: string
   teamId?: string
+  clientMessageId?: string
   messages: UIMessage[]
   /** Absolute transcript index of messages[0]. When > 0 the client holds only
    *  a tail of the transcript (paginated open) and the server prepends the
@@ -94,6 +95,7 @@ export type InternalChatCtx = {
   // in the user's text loses to the explicit instructions around it.
   chatSurface?: string
   signedIn?: boolean
+  catalogSignInId?: string
 }
 
 export type AgentRunSubscriber = {
