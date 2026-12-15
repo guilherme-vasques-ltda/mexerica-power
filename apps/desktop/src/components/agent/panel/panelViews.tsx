@@ -6,17 +6,17 @@ import { api } from '../../../api'
 import { useCurrentUser } from '../../../hooks/useCurrentUser'
 import { useStableCallback } from '../../../hooks/useStableCallback'
 import { runtimeIsExecuting, runtimeAllows } from '../../../lib/runtimeExecution'
-import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { ComputerWaitRecoveryCards } from '../../../mexerica/computer-wait/ComputerWaitRecovery'
 import { promoteQueued } from '../../../mexerica/computer-wait/promote'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields'
+import { McpCatalogApproval } from '../../../mexerica/McpCatalogApproval'
 import { MexericaQueuedStrip } from '../../../mexerica/queue/MexericaQueuedStrip'
 import { useQueueCapabilities } from '../../../mexerica/queue/state'
+import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
+import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { suspendedControl } from '../../../mexerica/voice/suspended-control'
 import { useVoiceSuspension } from '../../../mexerica/voice/useVoiceSuspension'
 import { VoiceSuspendedNotice } from '../../../mexerica/voice/VoiceSuspendedNotice'
-import { TurnGuardNotice } from '../../../mexerica/turn-guards/TurnGuardNotice'
-import { MexericaLiveCall } from '../../../mexerica/voice/live-call/LiveCall'
 import { cardAsides } from '../../../views/inbox/dismissQuestion'
 import { cardAnswers } from '../../../views/inbox/useInbox'
 import { PermissionResumeContext } from '../permissionResumeContext'
@@ -36,14 +36,15 @@ import { OfflineQueuedStrip } from './OfflineQueuedStrip'
 import { AuthorizationActionContext } from './parts'
 import { ownsPermissionMode } from './permissionModeMenu'
 import { canStopTurn, usageHoldNotice, waitingMessages } from './queuedAutoSend'
-import { useSignInHold } from './useSignInHold'
-import { useOfflineOutbox } from './useOfflineOutbox'
 import { cardReplyId } from './replyTarget'
+import { canQueuePastApproval } from './sendRouting'
 import { serverHasConversation } from './sessionActions'
 import { TurnSwitchAgentContext } from './turnFailureActions'
 import { TurnRetryContext, useFailedTurnRetry } from './turnRetryContext'
-import { useTurnFailureActions } from './useTurnFailureActions'
 import { useOfferedSend } from './useOfferedSend'
+import { useOfflineOutbox } from './useOfflineOutbox'
+import { useSignInHold } from './useSignInHold'
+import { useTurnFailureActions } from './useTurnFailureActions'
 import { useViewOnlyNotice } from './useViewOnlyNotice'
 
 import type { ConnectCardContextValue } from './connectCardContext'
@@ -109,7 +110,9 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => sentHistory(activeMessages ?? [], currentUserId, foreignChat),
     [activeMessages, currentUserId, foreignChat],
   )
-  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, sendInActive)
+  const turnRetry = useFailedTurnRetry(activeTab, currentUserId, foreignChat, (...args) => {
+    Promise.resolve(sendInActive(...args)).catch(() => {})
+  })
   // Visualizations and follow-up chips seed this conversation's own composer.
   const prompt = useLocalPromptSeed(
     pendingPromptReady,
@@ -144,7 +147,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     () => ({
       credentials: activeReadOnly ? undefined : conversationCredentialSelector,
       send: (text, card) =>
-        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)),
+        stableSendInActive(text, [], undefined, card && cardReplyId(card, questions)) === true,
       answer: canReply ? cardAnswers(teamId, activeSessionId, questions) : undefined,
       // Offered only on a card that can be answered, so `answer` already gates it.
       ...(hasActiveTab
@@ -228,9 +231,11 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
       onPromote={(item) => void promoteQueued(setTabs, shown, teamId, item)}
       onRetry={(item) => {
         // The request may have reached the server, so take it back before sending again.
-        void removeQueued(shown.id, item.id).then((gone) => {
-          if (gone) sendInActive(item.text, item.filePaths, item.turnKind)
-        })
+        removeQueued(shown.id, item.id)
+          .then(async (gone) => {
+            if (gone) await sendInActive(item.text, item.filePaths, item.turnKind)
+          })
+          .catch(() => {})
       }}
     />
   )
@@ -354,6 +359,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                         onStop={stopActive}
                         autoFocus={focusComposerOnOpen}
                         runtimeState={shown.runtimeState}
+                        queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                         executing={runtimeIsExecuting(shown.runtimeState)}
                         readOnly={shown.readOnly}
                         readOnlyNotice={readOnlyNotice}
@@ -397,6 +403,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
                       }
                       autoFocus={focusComposerOnOpen}
                       runtimeState={shown.runtimeState}
+                      queueWhileAwaitingApproval={canQueuePastApproval(shown.approvalCards)}
                       canStop={canStopTurn(shown)}
                       readOnly={shown.readOnly}
                       readOnlyNotice={readOnlyNotice}

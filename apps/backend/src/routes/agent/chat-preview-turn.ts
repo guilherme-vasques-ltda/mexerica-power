@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
 
+import { isAutomationQueueEntry } from '@/lib/agent/automation-input'
 import { recordLocalRuntimeTurn } from '@/lib/agent/devices/local-runtime/activity'
 import { takeSteerSender } from '@/lib/agent/steer-senders'
 import {
@@ -76,7 +77,19 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const acc = { text: '', reasoning: '' }
   const orderedParts = createPreviewAssistantPartAccumulator()
   const toolLog = createPreviewToolLog()
-  const state = createPreviewRunState({ run, userId, sessionId })
+  const repeats = createTurnRepeatGuard((frame) => {
+    state.emit(frame)
+  }, args.observeRepeatedFailures)
+  const state = createPreviewRunState({
+    run,
+    userId,
+    sessionId,
+    observeFrame: (frame) => {
+      if (frame.type === 'tool-approval-request') repeats.stopFailures()
+    },
+  })
+
+  state.signal.addEventListener('abort', repeats.stopFailures, { once: true })
   const tracking = turnSnapshots(run, { sessionId, runtimeId: args.endpoint.runtimeId })
   const diagnostic = createTurnDiagnostics(
     { streamId: run.streamId, startedAt, runtimeId: args.endpoint.runtimeId },
@@ -90,7 +103,6 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   const steered: UIMessage[] = []
   const steer = trackSteerCutOff(state.emit, toolLog)
   const handOff = queuedHandOff(args, state)
-  const repeats = createTurnRepeatGuard(state.emit)
   const wait = args.queued?.computerWait
   const receipt: { started?: boolean; accepted?: Promise<void> } = {}
 
@@ -100,6 +112,9 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     tracking,
   ])
   const clearActiveTurn = () => prepared.clearActiveTurn()
+
+  if (args.observeRepeatedFailures && !prepared.carried.every(isAutomationQueueEntry))
+    repeats.stopFailures()
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
@@ -124,6 +139,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
     sessionId,
     signal: pauses.signal,
     onPause: (wait) => {
+      repeats.stopFailures()
       state.onPause(wait)
     },
     onResume: (_wait, decision) => {
@@ -210,6 +226,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
           return
         }
         if (update.kind === 'runtime-state') {
+          if (update.snapshot.requests?.length) repeats.stopFailures()
           diagnostic.observe()
           state.emit({ type: 'runtime-state', snapshot: desktops.with(update.snapshot) })
 
@@ -218,6 +235,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
         if (!consumeTurnUsage(update, args.onTurnUsage)) return
         steer.observe(update)
         if (update.kind === 'steering') {
+          repeats.stopFailures()
           // Placed in order now, attributed once its sender is read back by id.
           const placed = steeringReceipt(update.id, update.text)
 

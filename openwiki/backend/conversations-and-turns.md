@@ -75,6 +75,12 @@ sources:
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.test.ts
   - id: openwiki-source-2eb74e91e36b4702dffa48d5
     resource: repo://apps/backend/src/mexerica/computer-access/command-approval.ts
+  - id: openwiki-source-34bc7aca9a0bb1fa5632babc
+    resource: repo://apps/backend/src/mexerica/decision-cards/late-answer.ts
+  - id: openwiki-source-ef1b443182082f67cedc7b35
+    resource: repo://apps/backend/src/mexerica/decision-cards/lifecycle.mongo.test.ts
+  - id: openwiki-source-ec8d0a72cb7e6155f16e0a43
+    resource: repo://apps/backend/src/mexerica/decision-cards/store.ts
   - id: openwiki-source-0460a12d6648c9fa6c007c71
     resource: repo://apps/backend/src/mexerica/engine/actions.test.ts
   - id: openwiki-source-b5ae8fc74188165b1f27cbf2
@@ -149,10 +155,10 @@ sources:
     resource: repo://apps/cli/src/config.rs
   - id: openwiki-source-d26b7de94cbdcf2f9a8d3c45
     resource: repo://apps/desktop/src/lib/permissionMode.ts
-  - id: openwiki-source-c89c8b6897eda28cca06a756
-    resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
   - id: openwiki-source-b8a54e626b933fdede103bb7
     resource: repo://apps/desktop/src/mexerica/voice/VoiceSettingsSection.tsx
+  - id: openwiki-source-c89c8b6897eda28cca06a756
+    resource: repo://apps/desktop/src/mexerica/voice/call-answers-notice.test.ts
   - id: openwiki-source-51c53a78fd11084f9e9532b5
     resource: repo://apps/ios/nuphos-ios/Mexerica/Voice/VoiceSettingsView.swift
   - id: openwiki-source-c2136518ab15313b5e1a09d6
@@ -304,6 +310,14 @@ Turn phases are appended as frames (`saving-turn`, `connecting-model`,
 
 ## Decisions and approvals
 
+The live wait and the persisted approval card have separate lifetimes.
+When the wait times out, the action does not run. The card can still take
+a late reply for up to seven days. A late click records one intent for
+delivery to the conversation; it cannot revive the expired runtime request.
+Concurrent clicks do not create duplicate messages. An admitted message
+closes eligible questions and only the sender's eligible approvals, not
+another person's approvals or protected questions.
+
 A turn can wait for a person: tool permission requests, permission grants,
 client-side tools that run in Desktop, and approval cards a Mexerica tool shows
 (`PreviewWaitKind` in `lib/claude-code-preview/decision-waiter.ts`). Blocking
@@ -367,7 +381,8 @@ An unanswered command does not run: the server remembers that request for
 the turn and declines repeated attempts on the same computer while cached.
 The process keeps at most 500 requests, evicting the oldest first and dropping
 entries older than 30 minutes during lookup.
-In a user-initiated turn, the person can ask again after a timeout.
+After the 45-second command wait, use the existing card for a late answer.
+The same turn should not ask for the command again.
 
 ## Live calls
 

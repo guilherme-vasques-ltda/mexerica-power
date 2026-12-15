@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import type { AgentChatBody } from './types'
@@ -7,8 +8,12 @@ import { useFakeRuntimeRequests } from '@/lib/test/doubles/runtime-request-store
 
 useRedis({ redisEnabled: () => false, withRedis: async () => null })
 
-const { awaitPreviewDecision, registerPreviewWait, resetLocalPreviewWaits } =
-  await import('@/lib/claude-code-preview/decision-waiter')
+const {
+  awaitPreviewDecision,
+  listPendingPreviewWaits,
+  registerPreviewWait,
+  resetLocalPreviewWaits,
+} = await import('@/lib/claude-code-preview/decision-waiter')
 const { resolvePreviewWaitFromChat } = await import('./chat-preview-resume')
 
 function body(messages: AgentChatBody['messages'], extra: Partial<AgentChatBody> = {}) {
@@ -236,22 +241,22 @@ describe('resolvePreviewWaitFromChat', () => {
     expect(decision.payload.decision).toBeUndefined()
   })
 
-  test('a plain user reply resolves the newest wait with its text', async () => {
+  test('composer text leaves parked requests to the admission path', async () => {
     const wait = await registerPreviewWait({
       userId: 'u1',
       sessionId: 'conv-1',
       kind: 'agent-permission',
     })
 
-    await resolvePreviewWaitFromChat({
-      userId: 'u1',
-      sessionId: 'conv-1',
-      streamId: 'st-4',
-      body: body([{ id: 'm3', role: 'user', parts: [{ type: 'text', text: 'ap-south 就好' }] }]),
-    })
     expect(
-      await awaitPreviewDecision({ userId: 'u1', sessionId: 'conv-1', waitId: wait.waitId }),
-    ).toMatchObject({ decision: { payload: { userMessage: 'ap-south 就好' }, streamId: 'st-4' } })
+      await resolvePreviewWaitFromChat({
+        userId: 'u1',
+        sessionId: 'conv-1',
+        streamId: 'st-4',
+        body: body([{ id: 'm3', role: 'user', parts: [{ type: 'text', text: 'yes' }] }]),
+      }),
+    ).toBeNull()
+    expect(await listPendingPreviewWaits('u1', 'conv-1')).toEqual([wait])
   })
 })
 
@@ -279,7 +284,7 @@ describe('resolvePreviewWaitFromChat with the runtime snapshot', () => {
     ).toBeNull()
   })
 
-  test('a snapshot that lists a request still resolves it', async () => {
+  test('a listed request still requires a matching continuation', async () => {
     const wait = await registerPreviewWait({
       userId: 'u1',
       sessionId: 'conv-1',
@@ -298,6 +303,6 @@ describe('resolvePreviewWaitFromChat with the runtime snapshot', () => {
       },
     })
 
-    expect(resolved?.waitId).toBe(wait.waitId)
+    expect(resolved).toBeNull()
   })
 })

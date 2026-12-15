@@ -1,10 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// The detached execution of an accepted /agent/chat turn: persist the user
-// turn, run the model, pump its frames into the run, and — for Slack-bound
-// conversations — mirror the turn into the bound thread. Split from
-// routes-chat-post.ts so the route reads as request orchestration and stays
-// within the file-size budget.
-
 import { agentConversations } from '@/lib/agent/db'
 import { keepFirstSessionPick } from '@/lib/agent/db/conversations-runtime'
 import { trackAgentProducer } from '@/lib/agent/producer-drain'
@@ -96,6 +90,7 @@ export function launchAcceptedChatTurn(args: {
   direct?: boolean
   /** A new conversation's turn, already stored by the route before the run was accepted. */
   storedTurn?: { isNew: boolean } | null
+  onPersisted?: () => Promise<void>
 }): void {
   const { run, chatCtx, chatSpan, body, teamId, messages, slack, chatRuntime } = args
   const sessionId = body.id
@@ -138,7 +133,11 @@ export function launchAcceptedChatTurn(args: {
             ? Promise.resolve(null)
             : persistAppTurn(run.userId, args)
       const isNewConversationPromise = persisted
-        .then((acceptedTurn) => acceptedTurn?.isNew ?? false)
+        .then(async (acceptedTurn) => {
+          if (acceptedTurn) await args.onPersisted?.()
+
+          return acceptedTurn?.isNew ?? false
+        })
         .catch((err: unknown) => {
           traceAgentChatError('agent.chat.accepted_turn_persist.error', err, run.trace, {
             credential_access_requested: args.credentialAccessRequested,

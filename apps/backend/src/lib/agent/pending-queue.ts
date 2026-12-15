@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// A session’s message queue, read in arrival order.
-
+// One queue per session, in arrival order, for people's sends and agents' messages alike.
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
 import { answeringMessages } from '@/mexerica/chat-connect-reply'
@@ -103,7 +102,8 @@ export async function hasWaitingMessageFrom(
 ) {
   return (await listPendingUserMessages(userId, sessionId)).some(
     (message) =>
-      !AGENT_SOURCES.includes(message.source) && (message.actorUserId ?? userId) === actorUserId,
+      (message.chat ? message.chat.composer === true : !AGENT_SOURCES.includes(message.source)) &&
+      (message.actorUserId ?? userId) === actorUserId,
   )
 }
 

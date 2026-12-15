@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
@@ -16,6 +17,7 @@ import type { AgentPromptSeed } from './model'
 import type { ModelControl } from './ModelSelector'
 import type { RuntimeControl } from './RuntimeSelector'
 import type { OfflineComposer } from './useOfflineSubmit'
+import type { ReactNode } from 'react'
 
 export function AgentHomePage({
   onSend,
@@ -35,6 +37,7 @@ export function AgentHomePage({
   userName,
   project,
   projectLabel,
+  workspaceControl,
   onImportSession,
   isTeamAdmin = false,
   outbox,
@@ -65,6 +68,7 @@ export function AgentHomePage({
   /** The project the task starts in, named instead of the greeting. */
   project?: string | null
   projectLabel?: string
+  workspaceControl?: ReactNode
   /** Continue a local Claude Code / Codex session on the selected agent. */
   onImportSession?: (session: LocalAgentSessionInfo, withChildren?: boolean) => void
   /** Administrators can make their home layout the team default. */
@@ -109,6 +113,7 @@ export function AgentHomePage({
                 <Composer
                   variant="hero"
                   newChat
+                  workspaceControl={workspaceControl}
                   onSend={onSend}
                   outbox={outbox}
                   onStop={onStop}

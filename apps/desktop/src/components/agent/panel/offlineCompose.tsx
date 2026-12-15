@@ -31,20 +31,20 @@ export function OfflineComposeActions({
   control,
   actions,
   waitBlocked,
-  hasDraft = true,
-  hasFiles = false,
+  isEmpty = false,
+  filePaths = [],
 }: {
   outbox: OfflineComposer | undefined
   control: RuntimeControl | undefined
   waitBlocked: boolean
-  hasDraft?: boolean
-  hasFiles?: boolean
+  isEmpty?: boolean
+  filePaths?: readonly string[]
   actions: Pick<ReturnType<typeof useComposerActions>, 'submit' | 'submitOffline'>
 }) {
   if (outbox?.offered) return <ComputerWaitOfferCard {...outbox.offered} />
-  if (!hasDraft) return null
+  if (isEmpty && filePaths.length === 0) return null
   if (outbox?.isOffline)
-    return outbox.queue && !hasFiles ? (
+    return outbox.queue && filePaths.length === 0 ? (
       <OfflineComposeAction submit={actions.submitOffline} />
     ) : null
   if (waitBlocked || !outbox?.computerWait || selectedAgentReachability(control) !== 'offline')

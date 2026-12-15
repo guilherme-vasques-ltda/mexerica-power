@@ -108,7 +108,7 @@ export async function runDispatchTurn(
   })
   const { messageId, buildUserMsg } = draft
   const baseMessages =
-    tab.runtimeState?.schemaVersion === 2
+    tab.claudeCodeRuntimeAttached || tab.runtimeState?.schemaVersion === 2
       ? tab.messages
       : supersedePendingApprovals(finalizeIncompleteTools(tab.messages, INTERRUPTED_TOOL_MESSAGE))
 

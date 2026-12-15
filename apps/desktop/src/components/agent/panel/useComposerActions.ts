@@ -16,15 +16,15 @@ import {
   saveClipboardAttachments,
 } from './composerSerialize'
 import { useComposerRecall } from './useComposerRecall'
-import { useOfflineSubmit } from './useOfflineSubmit.ts'
 import { useComposerSeed } from './useComposerSeed'
-import { useComposerSubmit } from './useComposerSubmit'
+import { useComposerSubmit } from './useComposerSubmit.ts'
+import { useOfflineSubmit } from './useOfflineSubmit.ts'
 
+import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { ComposerSend } from './composerMentionChips'
 import type { ComposerRecall } from './composerRecall'
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
-import type { LocalAgentSessionInfo, LocalSessionSource } from '../../../api'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 
 export function useComposerActions(
@@ -103,12 +103,13 @@ export function useComposerActions(
     insertMention,
   })
 
-  const submit = useComposerSubmit(state, {
+  const submit = useComposerSubmit({
+    state,
     readOnly,
     sendBlocked,
     onSend,
+    hold: secretGuard.hold,
     clearDraft,
-    secretGuard,
   })
 
   async function selectFile() {

@@ -4,10 +4,10 @@ import { renderMentionChip } from '../../../lib/atlasLinkMention'
 import { sessionMentionUrl } from './composerMention'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
-import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { AgentMessageMention } from '../../../api/agent-types'
-import type { MentionSession } from './composerMention'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { TeamMember } from '../../../types'
+import type { MentionSession } from './composerMention'
 
 export const MENTION_ATTR = 'data-mention-user-id'
 
@@ -27,7 +27,7 @@ export type ComposerSend = (
     imageThumbs?: Readonly<Record<string, string>>
     handoff?: CloudSetupHandoffPart
   },
-) => boolean
+) => boolean | Promise<boolean>
 
 /** The teammates the editor's chips mention, once each, named as the chip shows them. */
 export function mentionedMembers(el: HTMLElement | null): AgentMessageMention[] {

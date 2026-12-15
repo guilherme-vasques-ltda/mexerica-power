@@ -21,7 +21,7 @@ type Send = (
   mode?: ComposerSendMode,
   handoff?: undefined,
   completeWait?: (accepted: boolean) => void,
-) => boolean
+) => boolean | Promise<boolean>
 
 /** The offer card's actions for the open conversation, or nothing when it has no offer. */
 export function useOfferedSend(
@@ -60,12 +60,17 @@ export function useOfferedSend(
         },
       )
 
-      if (!taken) setBusy(false)
+      // A conversation in a worktree answers after checking it is still there (MEP-788).
+      void Promise.resolve(taken).then((took) => {
+        if (!took) setBusy(false)
+      })
     },
     tryNormally: () => {
       declineComputerWaitOffer(tab.sessionId)
-      if (send(text, filePaths, turnKind, undefined, mentions)) clear()
-      else forgetDeclinedOffer(tab.sessionId)
+      void Promise.resolve(send(text, filePaths, turnKind, undefined, mentions)).then((took) => {
+        if (took) clear()
+        else forgetDeclinedOffer(tab.sessionId)
+      })
     },
     keepEditing: () => {
       if (!insert) return

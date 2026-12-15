@@ -3,9 +3,16 @@ import { useCallback } from 'react'
 
 import { api } from '../../../api.ts'
 import { useCurrentUser } from '../../../hooks/useCurrentUser.ts'
+import { useStableCallback } from '../../../hooks/useStableCallback.ts'
 import { t } from '../../../i18n/index.ts'
 import { runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
+import { markTaskWorkspacePreparing, nextTaskIntent } from '../../../lib/taskProjects.ts'
 import { onLocalRuntime } from '../../../mexerica/computer-wait/sendFields.ts'
+import {
+  knownConversationWorktree,
+  refreshWorktrees,
+  workspaceRequest,
+} from '../../../mexerica/project-workspaces/projectWorkspaceClient.ts'
 import { toast } from '../../ui/toast.ts'
 
 import { makeAttachmentTurn } from './attachments.ts'
@@ -14,19 +21,20 @@ import { runDispatchTurn } from './dispatchTurn.ts'
 import { openHeldConversation } from './heldConversation.ts'
 import { HOME_TAB_ID } from './model.ts'
 import { runtimeMayAcceptLater } from './queuedAutoSend.ts'
-import { routeSend } from './sendRouting.ts'
+import { canQueuePastApproval, routeSend } from './sendRouting.ts'
+import { uid } from './stall.ts'
 import { runStartChatWith } from './startChat.ts'
 import { fileNameFromPath } from './textUtils.ts'
 import { useQueueActions } from './useQueueActions.ts'
 import { useSteering } from './useSteering.ts'
 
-import type { PanelCtx } from './ctx'
-import type { OutboxDelivery } from './dispatchTurn'
-import type { ComposerSendMode } from './composerMentionChips'
-import type { Message } from './model'
-import type { TransferUploadPart } from './parts'
 import type { AgentMessageMention } from '../../../api/agent-types'
 import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
+import type { ComposerSendMode } from './composerMentionChips'
+import type { PanelCtx } from './ctx'
+import type { OutboxDelivery } from './dispatchTurn'
+import type { Message } from './model'
+import type { TransferUploadPart } from './parts'
 
 type Acc = Pick<
   PanelCtx,
@@ -52,6 +60,8 @@ type Acc = Pick<
   | 'urlRef'
 >
 
+const workspacePreparations = new WeakSet<object>()
+
 export function useTurnDispatch(acc: Acc) {
   const currentUser = useCurrentUser()
   const {
@@ -76,6 +86,13 @@ export function useTurnDispatch(acc: Acc) {
     uploadingTabsRef,
     urlRef,
   } = acc
+  const selectionCurrent = useStableCallback(
+    (team: string, runtime: string, user: typeof currentUser) =>
+      team === teamId &&
+      runtime === newConversationRuntime?.id &&
+      user?.id === currentUser?.id &&
+      activeId === HOME_TAB_ID,
+  )
   const startChatWith = useCallback(
     (
       prompt: string,
@@ -87,8 +104,13 @@ export function useTurnDispatch(acc: Acc) {
         messageId: string
         run: () => Promise<TransferUploadPart>
       },
-    ): boolean => {
-      const start = (runtime: typeof newConversationRuntime) =>
+      // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
+      // eslint-disable-next-line sonarjs/function-return-type
+    ): boolean | Promise<boolean> => {
+      const start = (
+        runtime: typeof newConversationRuntime,
+        prepared?: Parameters<typeof runStartChatWith>[4],
+      ) =>
         runStartChatWith(
           {
             currentUser,
@@ -111,7 +133,69 @@ export function useTurnDispatch(acc: Acc) {
           prompt,
           initialMessage,
           deferredUpload,
+          prepared,
         )
+
+      const intent = nextTaskIntent(teamId)
+      const selection = intent?.workspace
+
+      if (intent?.path && selection && selection.mode !== 'folder' && teamId) {
+        const chosen = newConversationRuntime
+
+        if (chosen?.status !== 'active' || workspacePreparations.has(intent)) return false
+        const folder = intent.path
+
+        workspacePreparations.add(intent)
+        markTaskWorkspacePreparing(intent, true)
+
+        return (async () => {
+          try {
+            const project = await workspaceRequest('project-workspaces:project', teamId, {
+              path: folder,
+            })
+
+            if (
+              !project ||
+              nextTaskIntent(teamId) !== intent ||
+              !selectionCurrent(teamId, chosen.id, currentUser)
+            )
+              return false
+            const reservation = { sessionId: uid(), projectId: project.id, runtimeId: chosen.id }
+            const result =
+              selection.mode === 'worktree'
+                ? await workspaceRequest('project-workspaces:create', teamId, {
+                    ...reservation,
+                    branchSlug: selection.branchSlug,
+                  })
+                : await workspaceRequest('project-workspaces:attach', teamId, {
+                    ...reservation,
+                    id: selection.worktreeId,
+                  })
+
+            if (
+              nextTaskIntent(teamId) !== intent ||
+              !selectionCurrent(teamId, chosen.id, currentUser)
+            ) {
+              await workspaceRequest('project-workspaces:release', teamId, {
+                id: result.id,
+                sessionId: reservation.sessionId,
+              })
+
+              return false
+            }
+            void refreshWorktrees(teamId).catch(() => {})
+
+            return start(chosen, result)
+          } catch {
+            toast.error(t('Could not prepare worktree. Your draft is still here.'))
+
+            return false
+          } finally {
+            workspacePreparations.delete(intent)
+            markTaskWorkspacePreparing(intent, false)
+          }
+        })()
+      }
 
       if (!newConversationRuntime?.starting || !teamId) return start(newConversationRuntime)
 
@@ -150,6 +234,7 @@ export function useTurnDispatch(acc: Acc) {
       kubeContextRef,
       uploadingTabsRef,
       onOpenAgentSettings,
+      selectionCurrent,
     ],
   )
 
@@ -222,6 +307,10 @@ export function useTurnDispatch(acc: Acc) {
 
   // Reports whether the send took the draft. Every refusal below happens before
   // a message or queued entry exists, so the composer keeps the draft.
+  const stillOnTab = useStableCallback(
+    (tabId: string, team: string, user: typeof currentUser) =>
+      activeId === tabId && teamId === team && user?.id === currentUser?.id,
+  )
   const sendInActive = useCallback(
     (
       text: string,
@@ -232,7 +321,9 @@ export function useTurnDispatch(acc: Acc) {
       mode?: ComposerSendMode,
       handoff?: CloudSetupHandoffPart,
       completeWait?: (accepted: boolean) => void,
-    ): boolean => {
+      // A prepared worktree takes the draft only after IPC. Regular sends keep their synchronous result.
+      // eslint-disable-next-line sonarjs/function-return-type
+    ): boolean | Promise<boolean> => {
       const trimmed = text.trim()
 
       if (!trimmed && filePaths.length === 0) return false
@@ -300,53 +391,71 @@ export function useTurnDispatch(acc: Acc) {
         (!completeWait || !onLocalRuntime(tab.runtimeId) || tab.unsaved || turnKind || questionId)
       )
         return false
-      // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
-      const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
+      const send = () => {
+        // A send held for an offline computer (MEP-796) waits its own turn, as a queued one does.
+        const route = routeSend(tab.runtimeState, turnKind, questionId, mode && 'queue')
 
-      // A refused steer falls back to the same server queue as an explicit queued send.
-      if (route.steer) {
-        // A steer belongs to the session it steers. With none registered yet
-        // sendSteering would drop it in silence, so refuse it instead.
-        if (!tab.sessionId) {
-          toast.error(
-            t("The runtime isn't ready yet"),
-            t('Your message was not sent. Send it again.'),
-          )
+        // A refused steer falls back to the same server queue as an explicit queued send.
+        if (route.steer) {
+          // A steer belongs to the session it steers. With none registered yet
+          // sendSteering would drop it in silence, so refuse it instead.
+          if (!tab.sessionId) {
+            toast.error(
+              t("The runtime isn't ready yet"),
+              t('Your message was not sent. Send it again.'),
+            )
+
+            return false
+          }
+          void sendSteering(activeId, trimmed, filePaths)
+
+          return true
+        }
+        if (
+          mode !== 'computerWait' &&
+          !runtimeAllows(tab.runtimeState, 'reply') &&
+          !runtimeMayAcceptLater(tab.runtimeState) &&
+          !(trimmed && !questionId && !turnKind && canQueuePastApproval(tab.approvalCards))
+        ) {
+          toast.error(runtimeStateLabel(tab.runtimeState))
 
           return false
         }
-        void sendSteering(activeId, trimmed, filePaths)
+        if (uploadingTabsRef.current.has(activeId)) {
+          toast.error(t('Attachment upload is still in progress'))
+
+          return false
+        }
+        // Past the checks above, dispatchTurn renders the message or queues it
+        // before anything it awaits; a later failure shows in the conversation.
+        void dispatchTurn(
+          activeId,
+          trimmed,
+          filePaths,
+          turnKind,
+          route.decisionReplyTo,
+          mentions,
+          undefined,
+          completeWait,
+        )
 
         return true
       }
-      if (
-        mode !== 'computerWait' &&
-        !runtimeAllows(tab.runtimeState, 'reply') &&
-        !runtimeMayAcceptLater(tab.runtimeState)
-      ) {
-        toast.error(runtimeStateLabel(tab.runtimeState))
 
-        return false
-      }
-      if (uploadingTabsRef.current.has(activeId)) {
-        toast.error(t('Attachment upload is still in progress'))
+      if (!teamId || !tab.sessionId || !knownConversationWorktree(teamId, tab.sessionId))
+        return send()
 
-        return false
-      }
-      // Past the checks above, dispatchTurn renders the message or queues it
-      // before anything it awaits; a later failure shows in the conversation.
-      void dispatchTurn(
-        activeId,
-        trimmed,
-        filePaths,
-        turnKind,
-        route.decisionReplyTo,
-        mentions,
-        undefined,
-        completeWait,
+      return workspaceRequest('project-workspaces:can-send', teamId, {
+        sessionId: tab.sessionId,
+        runtimeId: tab.runtimeId,
+      }).then(
+        (allowed) => allowed && stillOnTab(tab.id, teamId, currentUser) && send(),
+        () => {
+          toast.error(t('This worktree is unavailable. Open a new conversation in a worktree.'))
+
+          return false
+        },
       )
-
-      return true
     },
     [
       activeId,
@@ -355,6 +464,7 @@ export function useTurnDispatch(acc: Acc) {
       sendSteering,
       teamId,
       currentUser,
+      stillOnTab,
       credentialAccessRef,
       newConversationCredentialAccess,
       newConversationRuntime,

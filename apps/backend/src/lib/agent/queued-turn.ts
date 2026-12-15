@@ -8,6 +8,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 import { runnableQueue } from '@/mexerica/computer-wait/queries'
+import { recoverQueuedCardReplies } from '@/mexerica/decision-cards/chat-reply'
+import { isLateApprovalNotice } from '@/mexerica/decision-cards/store'
 
 import { reportUndelivered, runTurn } from './conversation-turn'
 import { getConversationBySessionId } from './db'
@@ -124,21 +126,20 @@ async function waitForBox(
 }
 
 /**
- * Starts the next turn from the session queue. Called whenever the session is
- * released, so whatever arrived first, a person's message or an agent's, runs
- * next, and a message accepted for a turn that ended without reading it does
- * not wait for one that may never come.
+ * Starts the next turn from the session queue. Called whenever the session is released, so
+ * whatever arrived first, a person's message or an agent's, runs next, and a message accepted
+ * for a turn that ended without reading it does not wait for one that may never come.
  */
 export async function startQueuedTurn(
   userId: string,
   sessionId: string,
   released = false,
 ): Promise<void> {
-  // Before the claim, whose release would start the queue again.
-  const waiting = queueHead(await listPendingUserMessages(userId, sessionId), userId)[0]
-
-  if (waitingOutRefusal(waiting, released)) return
+  const pending = await listPendingUserMessages(userId, sessionId)
   const target = await getConversationBySessionId(sessionId)
+
+  await recoverQueuedCardReplies(target, pending)
+  if (waitingOutRefusal(queueHead(pending, userId)[0], released)) return
   const runtime = await ready(userId, sessionId, target)
 
   if (!runtime) return
@@ -245,9 +246,8 @@ async function launchChat(
   const actorUserId = item.actorUserId ?? target.userId
   const fields = { user_id: target.userId, session_id: target.sessionId, message_id: item.id }
 
-  // Someone removed from the conversation or the team since sending no longer speaks in it.
   const member =
-    actorUserId === target.userId ||
+    (actorUserId === target.userId && !isLateApprovalNotice(item)) ||
     (Boolean(target.teamId) && (await getTeamMembership(actorUserId, target.teamId ?? '')) !== null)
 
   if (!member || !(await canReplyIn(target, actorUserId))) {

@@ -46,6 +46,7 @@ export function Composer({
   onStop,
   canStop,
   runtimeState,
+  queueWhileAwaitingApproval,
   executing = false,
   readOnly = false,
   readOnlyNotice,
@@ -68,6 +69,7 @@ export function Composer({
   promptSuggestion,
   recall,
   agentMenu,
+  workspaceControl,
   queued,
   aboveStatus,
 }: {
@@ -79,6 +81,7 @@ export function Composer({
   /** Something is ahead of this person (canStopTurn); without it, what the runtime can cancel. */
   canStop?: boolean
   runtimeState?: RuntimeExecution
+  queueWhileAwaitingApproval?: boolean
   executing?: boolean
   readOnly?: boolean
   /** While `readOnly`: the viewer's way on, beside the read-only copy. */
@@ -113,10 +116,11 @@ export function Composer({
   promptSuggestion?: string | null
   recall?: ComposerRecall
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
+  workspaceControl?: ReactNode
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>) {
   const streaming = false
-  const runtimeSendBlock = runtimeSendRefusal(runtimeState)
+  const runtimeSendBlock = queueWhileAwaitingApproval ? null : runtimeSendRefusal(runtimeState)
   const runtimeCanCancel = canStop ?? runtimeAllows(runtimeState, 'cancel')
   const modelControl = useSessionConfig(
     modelSession,
@@ -184,13 +188,9 @@ export function Composer({
     >
       <div className="relative w-full">
         {queued}
-        {(Boolean(outbox?.offered) || !isEmpty || filePaths.length > 0) && !readOnly && (
+        {!readOnly && (
           <OfflineComposeActions
-            outbox={outbox}
-            control={runtimeControl}
-            actions={actions}
-            hasDraft={!isEmpty || filePaths.length > 0}
-            hasFiles={filePaths.length > 0}
+            {...{ outbox, actions, isEmpty, filePaths, control: runtimeControl }}
             waitBlocked={modelControl.saving || Boolean(runtimeSendBlock) || streaming}
           />
         )}
@@ -205,6 +205,7 @@ export function Composer({
             !hero && (sidebar ? 'rounded-lg [corner-shape:round]' : 'rounded-[14px]'),
           )}
         >
+          {workspaceControl}
           {mentions.ui}
           {slash.ui}
           {sources.dialog}

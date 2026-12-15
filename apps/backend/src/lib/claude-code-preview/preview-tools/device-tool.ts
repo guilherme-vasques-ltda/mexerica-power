@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A device tool sends one call frame down the owner's device tunnel and waits
 // for its result frame, answering any approval prompt the device raises on the
 // way. `local_cua` and `local_browser` are the two; each only names its stream
@@ -18,6 +19,7 @@ import { assertConversationSendable } from '@/routes/agent/team-scope'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
+import { deviceOutputFrame } from './device-tool-frames'
 import { approveAppForComputerUse } from './local-cua-approval'
 import { resolveAvailableLocalExecDevices } from './local-exec'
 
@@ -74,8 +76,14 @@ export type DeviceTool = {
   ) => Record<string, unknown> | Promise<Record<string, unknown>>
   /** What the device audit log records as the command. */
   audit: (args: Record<string, unknown>) => string
+  publishedInput?: (args: Record<string, unknown>) => Record<string, unknown>
+  privateOutput?: (args: Record<string, unknown>) => boolean
+  available?: (
+    args: Record<string, unknown>,
+    target: { deviceId: string; ownerUserId: string },
+  ) => Promise<string | undefined>
   /** The standing-access kind this call needs (MEP-393); read-only calls need `screen`. */
-  accessKind?: (args: Record<string, unknown>) => 'screen' | 'apps'
+  accessKind?: (args: Record<string, unknown>) => 'screen' | 'apps' | undefined
   errorReason: string
   noDevice: string
   unsupported: string
@@ -105,13 +113,6 @@ export const defaultDeviceToolDeps: DeviceToolDeps = {
   publish: publishPreviewFrame,
   audit: recordDeviceExecAudit,
   timeoutMs: DEVICE_TOOL_TIMEOUT_MS,
-}
-
-/** Screenshots go to the model, not into the conversation's stored frames. */
-function framesOutput(result: ToolResult): unknown {
-  return result.content.map((part) =>
-    part.type === 'image' ? { type: 'image', mimeType: part.mimeType } : part,
-  )
 }
 
 function dispatch(
@@ -232,6 +233,9 @@ export function createDeviceToolHandler(
 
     if (!ownerUserId) return toolError('This device is not available to you.')
 
+    const unavailable = await tool.available?.(args, { deviceId, ownerUserId })
+
+    if (unavailable) return toolError(unavailable)
     const toolCallId = `nuphos-${randomUUID()}`
     const requestedAt = new Date()
 
@@ -240,7 +244,7 @@ export function createDeviceToolHandler(
         type: 'tool-input-available',
         toolCallId,
         toolName: tool.name,
-        input: args,
+        input: tool.publishedInput?.(args) ?? args,
       })
       .catch(() => {})
     const intent = {
@@ -279,18 +283,7 @@ export function createDeviceToolHandler(
       )
 
     await deps
-      .publish(
-        ctx,
-        final.isError
-          ? {
-              type: 'tool-output-error',
-              toolCallId,
-              errorText: final.content
-                .map((part) => (part.type === 'text' ? part.text : ''))
-                .join('\n'),
-            }
-          : { type: 'tool-output-available', toolCallId, output: framesOutput(final) },
-      )
+      .publish(ctx, deviceOutputFrame(toolCallId, final, tool.privateOutput?.(args) === true))
       .catch(() => {})
 
     return final

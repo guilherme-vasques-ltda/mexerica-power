@@ -39,10 +39,20 @@ sources:
     resource: repo://apps/desktop/local-runtime/engine-upgrade.test.mjs
   - id: openwiki-source-bd419873501c28f93dc23d21
     resource: repo://apps/desktop/package.json
+  - id: openwiki-source-058c6d353f0ea079de04014b
+    resource: repo://apps/desktop/scripts/chrome-extension.test.ts
+  - id: openwiki-source-9e2a1fd67e3a0d8710cbbbd4
+    resource: repo://apps/desktop/scripts/mexerica/README.md
+  - id: openwiki-source-3bedc82ad147b3a7cc169c65
+    resource: repo://apps/desktop/scripts/mexerica/smoke-cdp-client.test.mjs
+  - id: openwiki-source-9c60f1b83f54b8798e7cbd11
+    resource: repo://apps/desktop/scripts/mexerica/smoke-cdp.test.mjs
   - id: openwiki-source-c3a7d64c7c697529fa8c6c42
     resource: repo://apps/desktop/scripts/test-ui.mjs
   - id: openwiki-source-e33b3ffc5d818087ed0a9921
     resource: repo://scripts/e2e/acp-fixture.mjs
+  - id: openwiki-source-72f18282a2ed52472e922c5d
+    resource: repo://scripts/e2e/browser-hand-back-scenarios.ts
   - id: openwiki-source-eabd9b804e4f0f709619a8b9
     resource: repo://scripts/e2e/playwright.config.ts
   - id: openwiki-source-1e5adbb7a66e5a5cc0619ae9
@@ -92,6 +102,21 @@ integration tests need a replica set for transactions. The inherited `ci.yml`
 describes additional jobs, not a guarantee that they ran for a particular PR.
 
 ## Desktop
+
+For the [Chrome profile integration](../desktop/local-runtime.md#chrome-profile),
+`scripts/chrome-extension.test.ts` covers the extension and
+`scripts/e2e/browser-hand-back-scenarios.ts` at the repository root checks
+window identity when returning control of a tab.
+
+For a trusted packaged build, run `pnpm smoke:desktop <target>` from
+`apps/desktop` with Node 24 or Node 22 with native WebSocket support.
+The [packaged smoke guide](../../apps/desktop/scripts/mexerica/README.md)
+lists supported macOS bundles and disk images, Linux AppImages and Debian
+packages, and the installed Windows executable (not the installer).
+The smoke checks the temporary profile, reloads the packaged renderer,
+checks version and platform IPC, then types and clears a test address
+without submitting the sign-in form. `pnpm test` exercises the harness
+with fixtures; it does not run the packaged application.
 
 `pnpm test` runs Node's test runner over the main-process, renderer-logic and
 local-runtime tests with `--experimental-strip-types` and module mocks. Some tests

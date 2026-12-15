@@ -13,6 +13,7 @@ import { steeringMessageId, steeringReceipt } from '@/lib/claude-code-preview/st
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 import { resolveByReply, steeredReply } from '@/mexerica/chat-connect-reply'
+import { closeCardsForAcceptedSend } from '@/mexerica/decision-cards/chat-reply'
 import { insertedUnsigned, keepsOwnerRequest } from '@/mexerica/owner-typed'
 import { reserveForSteer } from '@/mexerica/steer-claim'
 
@@ -103,6 +104,7 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
   // Mexerica: only text proven to come from the owner's signed-in app keeps the stamp (owner-typed.ts).
   if (!keepsOwnerRequest(c, claimed)) await insertedUnsigned(sessionId)
   const messageId = reserved?.messageId ?? steeringMessageId(groupId)
+  const acceptedAt = new Date()
   const sent = await steerConversationRuntime(
     conversation,
     {
@@ -144,6 +146,9 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
       answers,
       steeredReply(claimed, text, groupId),
     )
+
+  if (text && !answers && keepsOwnerRequest(c, claimed))
+    await closeCardsForAcceptedSend(conversation, { actorUserId: userId, messageId, acceptedAt })
 
   return c.json({
     ok: true,
