@@ -2,6 +2,11 @@
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
+import {
+  checkStoredSkill,
+  sameSkillEtags,
+  skillSnapshotChanged,
+} from '@/mexerica/skill-validation/store-snapshot'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
@@ -57,6 +62,30 @@ export async function deleteSkillObject(
   if (!head) {
     throw new AppError(404, 'skill_object_not_found', `Skill object not found: ${relKey}`)
   }
+  const beforeEtags = etagsByRelativeKey(normalized, beforeObjects)
+
+  if (beforeEtags[relKey] !== head.etag || (expectedEtag && expectedEtag !== head.etag))
+    throw skillSnapshotChanged()
+  const scan =
+    beforeObjects.length > 1
+      ? await checkStoredSkill(
+          normalized,
+          `skills/${skillName}/`,
+          beforeObjects,
+          new Map(),
+          s3.getObjectBody.bind(s3),
+          new Set([relKey]),
+          true,
+        )
+      : null
+
+  if (
+    !sameSkillEtags(
+      beforeEtags,
+      etagsByRelativeKey(normalized, await listSkillPackageObjects(s3, normalized, skillName)),
+    )
+  )
+    throw skillSnapshotChanged()
   const mutation = {
     mutationId,
     scope: normalized,
@@ -64,12 +93,12 @@ export async function deleteSkillObject(
     action: 'delete_object' as const,
     actor: context.actor,
     changedKeys: [relKey],
-    beforeEtags: etagsByRelativeKey(normalized, beforeObjects),
+    beforeEtags,
   }
 
   await repository.begin(mutation)
   try {
-    await s3.deleteObject(s3Key, expectedEtag ? { ifMatch: expectedEtag } : undefined)
+    await s3.deleteObject(s3Key, { ifMatch: head.etag })
   } catch (err) {
     await repository.fail({ ...mutation, error: mutationError(err) })
     if (err instanceof PreconditionFailedError)
@@ -77,15 +106,22 @@ export async function deleteSkillObject(
     throw err
   }
   const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)
+  const expectedAfter = { ...beforeEtags }
+
+  delete expectedAfter[relKey]
+  const afterEtags = etagsByRelativeKey(normalized, afterObjects)
+  const unchanged = sameSkillEtags(expectedAfter, afterEtags)
 
   await repository.complete({
     ...mutation,
-    status: 'applied',
+    status: unchanged ? 'applied' : 'partial',
     recordStatus: afterObjects.length > 0 ? 'active' : 'deleted',
     createdNew: false,
-    afterEtags: etagsByRelativeKey(normalized, afterObjects),
+    afterEtags,
+    scan: unchanged && scan?.hasEntry ? { digest: scan.digest, policy: scan.policy } : null,
   })
   await refreshScopeAfterMutation(normalized)
+  if (!unchanged) throw skillSnapshotChanged()
 }
 
 /** Delete every object under skills/<name>/ in one server-side batch (single cache refresh). */
@@ -93,6 +129,7 @@ export async function deleteSkillByName(
   scope: string,
   name: string,
   context: SkillMutationContext,
+  options: { expectedEtags?: Record<string, string> } = {},
 ): Promise<DeleteSkillResult> {
   const normalized = normalizeSkillScope(scope)
   const skillName = validateSkillName(name)
@@ -122,6 +159,10 @@ export async function deleteSkillByName(
   if (objects.length === 0) {
     throw new AppError(404, 'skill_not_found', `Skill not found: ${skillName}`)
   }
+  const beforeEtags = etagsByRelativeKey(normalized, objects)
+
+  if (options.expectedEtags && !sameSkillEtags(options.expectedEtags, beforeEtags))
+    throw skillSnapshotChanged()
 
   const mutation = {
     mutationId,
@@ -130,7 +171,7 @@ export async function deleteSkillByName(
     action: 'delete_skill' as const,
     actor: context.actor,
     changedKeys: objects.map((object) => scopeRelativeKey(normalized, object.key)),
-    beforeEtags: etagsByRelativeKey(normalized, objects),
+    beforeEtags,
   }
 
   await repository.begin(mutation)
@@ -139,7 +180,7 @@ export async function deleteSkillByName(
 
   try {
     for (const obj of objects) {
-      await s3.deleteObject(obj.key)
+      await s3.deleteObject(obj.key, { ifMatch: obj.etag })
       keys.push(scopeRelativeKey(normalized, obj.key))
     }
   } catch (err) {
@@ -167,6 +208,7 @@ export async function deleteSkillByName(
         changedKeys: keys,
         afterEtags: etagsByRelativeKey(normalized, afterObjects),
         error: message,
+        scan: null,
       })
     } else {
       await repository.fail({ ...mutation, error: message })
@@ -180,6 +222,7 @@ export async function deleteSkillByName(
     recordStatus: 'deleted',
     createdNew: false,
     afterEtags: {},
+    scan: null,
   })
   await refreshScopeAfterMutation(normalized)
 

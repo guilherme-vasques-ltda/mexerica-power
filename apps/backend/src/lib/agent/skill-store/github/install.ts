@@ -10,8 +10,10 @@ import {
   validateSkillRelativePath,
 } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
+import { mapPool } from '@/lib/concurrency'
 import { pinnedFetch } from '@/lib/net/safe-outbound'
-import { findEmbeddedSecret, findSecrets } from '@/lib/secrets/scan'
+import { scanProblem, scanProblemError } from '@/mexerica/skill-validation/problem'
+import { scanSkill, SKILL_SCAN_LIMITS } from '@/mexerica/skill-validation/scan'
 
 import { claimSkillNames, completedBefore } from './claims'
 import { discoverSkills } from './discover'
@@ -27,7 +29,7 @@ import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
 // `files` is half of what one runtime bundle carries (MAX_RUNTIME_SKILL_FILES, 2,000
 // for the built-in skills and all of a team's together). Past the bundle's limit the
 // sync fails for the whole team, so one skill may not fill it on its own.
-export const GITHUB_SKILL_LIMITS = { files: 1_000, bytes: 25_000_000, listed: 100 }
+export const GITHUB_SKILL_LIMITS = { ...SKILL_SCAN_LIMITS, listed: 100 }
 
 export type GithubSkillCandidate = {
   name: string
@@ -73,16 +75,6 @@ export async function fetchRepoArchive(source: GithubSkillSource, ref: string | 
   return archive as RepoArchive & { commitSha: string }
 }
 
-async function secretIn(data: Uint8Array): Promise<string | null> {
-  try {
-    return await findEmbeddedSecret(new TextDecoder('utf-8', { fatal: true }).decode(data))
-  } catch {
-    const [hit] = await findSecrets(new TextDecoder().decode(data), 'tokenShapes')
-
-    return hit ? `content appears to contain a secret (${hit.kind})` : null
-  }
-}
-
 const fail = (code: string, message: string) => ({ code, message })
 
 export type Taken = { builtin: Set<string>; existing: Set<string> }
@@ -97,7 +89,7 @@ export async function assess(
   try {
     validateSkillName(skill.name)
   } catch {
-    return fail('invalid_name', `"${skill.name}" is not a valid skill name`)
+    return fail('invalid_name', 'Skill name is not valid')
   }
   if (taken.builtin.has(skill.name)) return fail('reserved_name', 'A built-in skill uses this name')
   if (taken.existing.has(skill.name)) return fail('exists', 'A skill with this name already exists')
@@ -111,18 +103,23 @@ export async function assess(
     sizes.reduce((a, b) => a + b, 0) > GITHUB_SKILL_LIMITS.bytes
   )
     return fail('too_large', 'Skill is too large')
-  for (const [path, data] of skill.files) {
+  for (const path of skill.files.keys()) {
     try {
       validateSkillRelativePath(path)
     } catch {
-      return fail('unsafe_path', `Unsupported file path: ${path}`)
+      return fail('unsafe_path', 'Skill has an unsupported file path')
     }
-    const secret = await secretIn(data)
-
-    if (secret) return fail('secret', `${path}: ${secret}`)
   }
+  const result = await scanSkill(
+    new Map([...skill.files].map(([path, data]) => [path, Buffer.from(data)])),
+  )
 
-  return null
+  if (result.outcome === 'pass') return null
+  if (result.reason === 'secret') return fail('secret', 'Skill appears to contain a secret')
+  if (result.reason === 'unsafe_path')
+    return fail('unsafe_path', 'Skill has an unsupported file path')
+
+  return scanProblem(result.outcome)
 }
 
 async function candidates(scope: string, archive: RepoArchive, subpath: string | null) {
@@ -135,24 +132,27 @@ async function candidates(scope: string, archive: RepoArchive, subpath: string |
   if (manifest.truncated)
     for (const { name } of listed) if (await skillPackageExists(scope, name)) existing.add(name)
   const taken = { builtin: new Set(builtin), existing }
-  const assessed = await Promise.all(
-    listed.map(async (skill) => {
-      const prefix = skill.path ? `${skill.path}/` : ''
-      const candidate: GithubSkillCandidate = {
-        name: skill.name,
-        description: skill.description,
-        path: skill.path,
-        fileCount: skill.files.size,
-        totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
-        skipped: archive.skipped
-          .filter((path) => path.startsWith(prefix))
-          .map((path) => path.slice(prefix.length)),
-        problem: await assess(skill, taken),
-      }
+  const assessed: { skill: DiscoveredSkill; candidate: GithubSkillCandidate }[] = []
 
-      return { skill, candidate }
-    }),
-  )
+  await mapPool([...listed.entries()], 4, async ([index, skill]) => {
+    const prefix = skill.path ? `${skill.path}/` : ''
+    const problem = await assess(skill, taken)
+    const candidate: GithubSkillCandidate = {
+      name: skill.name,
+      description: problem ? null : skill.description,
+      path: skill.path,
+      fileCount: skill.files.size,
+      totalBytes: [...skill.files.values()].reduce((sum, data) => sum + data.byteLength, 0),
+      skipped: problem
+        ? []
+        : archive.skipped
+            .filter((path) => path.startsWith(prefix))
+            .map((path) => path.slice(prefix.length)),
+      problem,
+    }
+
+    assessed[index] = { skill, candidate }
+  })
 
   return { assessed, truncated: found.length > listed.length }
 }
@@ -188,7 +188,7 @@ async function writeSkill(
     key: skillObjectKeyForName(skill.name, path),
     body: Buffer.from(body),
   }))
-  const saved = await putSkillObjects(scope, writes, context)
+  const saved = await putSkillObjects(scope, writes, context, { expectedEtags: {} })
 
   await recordSkillOrigin({
     scope,
@@ -227,12 +227,11 @@ export async function installGithubSkills(
   for (const name of input.names) {
     const entry = assessed.find((item) => item.candidate.name === name)
 
-    if (!entry) throw new AppError(404, 'skill_not_found', `No skill named ${name} in this source`)
+    if (!entry) throw new AppError(404, 'skill_not_found', 'The skill is not in this source')
     const replay = await completedBefore(mutationOf(name))
     const { problem } = entry.candidate
 
-    if (problem && !(replay && problem.code === 'exists'))
-      throw new AppError(409, 'skill_not_installable', `${name}: ${problem.message}`)
+    if (problem && !(replay && problem.code === 'exists')) throw scanProblemError(problem)
     chosen.push({ ...entry, replay })
   }
   const release = await claimSkillNames(scope, input.names, mutationOf)
@@ -240,11 +239,7 @@ export async function installGithubSkills(
   try {
     for (const { skill, replay } of chosen)
       if (!replay && (await skillPackageExists(scope, skill.name)))
-        throw new AppError(
-          409,
-          'skill_exists',
-          `${skill.name}: A skill with this name already exists`,
-        )
+        throw new AppError(409, 'skill_exists', 'A skill with this name already exists')
     for (const { skill } of chosen)
       await writeSkill(scope, source, archive.commitSha, skill, {
         ...context,

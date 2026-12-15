@@ -1,5 +1,57 @@
 {
   "codes": {
+    "scan_blocked": {
+      "match": "exact",
+      "en": "This skill did not pass the check. Fix it at the source and try again.",
+      "pt-BR": "Esta skill não passou na conferência. Corrija na origem e tente de novo.",
+      "es": "Esta habilidad no superó la revisión. Corrígela en el origen y vuelve a intentarlo.",
+      "fr": "Cette compétence n’a pas passé la vérification. Corrigez-la à la source et réessayez.",
+      "id": "Skill ini tidak lulus pemeriksaan. Perbaiki di sumbernya dan coba lagi.",
+      "ja": "このスキルは確認に合格しませんでした。元のソースで修正し、再試行してください。",
+      "ko": "이 스킬은 검사를 통과하지 못했습니다. 원본에서 수정한 후 다시 시도하세요.",
+      "th": "สกิลนี้ไม่ผ่านการตรวจสอบ แก้ไขที่ต้นทางแล้วลองอีกครั้ง",
+      "zh-Hans": "此技能未通过检查。请在源处修正后重试。",
+      "zh-Hant": "這項技能未通過檢查。請在來源修正後再試。"
+    },
+    "scan_review": {
+      "match": "exact",
+      "en": "This skill needs changes. Fix it at the source and try again.",
+      "pt-BR": "Esta skill precisa de ajustes. Corrija na origem e tente de novo.",
+      "es": "Esta habilidad necesita cambios. Corrígela en el origen y vuelve a intentarlo.",
+      "fr": "Cette compétence doit être modifiée. Corrigez-la à la source et réessayez.",
+      "id": "Skill ini perlu diperbaiki. Perbaiki di sumbernya dan coba lagi.",
+      "ja": "このスキルには修正が必要です。元のソースで修正し、再試行してください。",
+      "ko": "이 스킬은 수정이 필요합니다. 원본에서 수정한 후 다시 시도하세요.",
+      "th": "สกิลนี้ต้องแก้ไข แก้ไขที่ต้นทางแล้วลองอีกครั้ง",
+      "zh-Hans": "此技能需要调整。请在源处修正后重试。",
+      "zh-Hant": "這項技能需要調整。請在來源修正後再試。"
+    },
+    "scan_incomplete": {
+      "match": "exact",
+      "en": "This skill could not be checked. Try again later.",
+      "pt-BR": "Não foi possível conferir esta skill. Tente de novo mais tarde.",
+      "es": "No se pudo revisar esta habilidad. Vuelve a intentarlo más tarde.",
+      "fr": "Impossible de vérifier cette compétence. Réessayez plus tard.",
+      "id": "Skill ini tidak dapat diperiksa. Coba lagi nanti.",
+      "ja": "このスキルを確認できませんでした。後でもう一度お試しください。",
+      "ko": "이 스킬을 검사할 수 없습니다. 나중에 다시 시도하세요.",
+      "th": "ตรวจสอบสกิลนี้ไม่ได้ โปรดลองอีกครั้งในภายหลัง",
+      "zh-Hans": "无法检查此技能。请稍后重试。",
+      "zh-Hant": "無法檢查這項技能。請稍後再試。"
+    },
+    "skill_not_installable": {
+      "match": "exact",
+      "en": "This skill cannot be installed.",
+      "pt-BR": "Não foi possível usar esta skill. Confira a origem e tente de novo.",
+      "es": "No se pudo usar esta habilidad. Revisa el origen y vuelve a intentarlo.",
+      "fr": "Impossible d’utiliser cette compétence. Vérifiez la source et réessayez.",
+      "id": "Skill ini tidak dapat digunakan. Periksa sumbernya dan coba lagi.",
+      "ja": "このスキルを利用できませんでした。提供元を確認して再試行してください。",
+      "ko": "이 스킬을 사용할 수 없습니다. 원본을 확인한 후 다시 시도하세요.",
+      "th": "ใช้สกิลนี้ไม่ได้ ตรวจสอบต้นทางแล้วลองอีกครั้ง",
+      "zh-Hans": "无法使用此技能。请检查来源后重试。",
+      "zh-Hant": "無法使用這項技能。請檢查來源後再試。"
+    },
     "invalid_credentials": {
       "match": "exact",
       "en": "Incorrect email or password",

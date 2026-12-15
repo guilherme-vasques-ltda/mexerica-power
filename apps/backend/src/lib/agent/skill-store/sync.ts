@@ -1,9 +1,12 @@
+import { createHash, randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
 import { config } from '@/config'
 import { mapPool } from '@/lib/concurrency'
 import { AppError } from '@/lib/errors'
+import { isSafeSkillPath } from '@/mexerica/skill-validation/scan'
+import { readSkillSnapshotObject } from '@/mexerica/skill-validation/store-snapshot'
 
 import { safeJoinUnder } from './safe-path'
 import { normalizeSkillScope, s3KeyToCacheRelativePath, skillScopeS3Prefix } from './scope'
@@ -17,11 +20,13 @@ type ManifestEntry = {
   etag: string
   size: number
   lastModified: string | null
+  sha256?: string
 }
 
 type ScopeManifest = {
   scope: string
   syncedAt: string
+  revision?: string
   objects: Record<string, ManifestEntry>
 }
 
@@ -65,7 +70,7 @@ export async function readScopeManifest(scope: string): Promise<ScopeManifest | 
 export async function getScopeSyncRevision(scope: string): Promise<string | null> {
   const manifest = await readScopeManifest(scope)
 
-  return manifest?.syncedAt ?? null
+  return manifest?.revision ?? manifest?.syncedAt ?? null
 }
 
 async function readManifest(scopeDir: string, scope: string): Promise<ScopeManifest | null> {
@@ -103,7 +108,7 @@ function needsDownload(
 
   if (!prior) return true
 
-  return prior.etag !== obj.etag || prior.size !== obj.size
+  return !prior.sha256 || prior.etag !== obj.etag || prior.size !== obj.size
 }
 
 /** Remove cached skill directories that are completely empty (ghost dirs left after S3 delete). */
@@ -201,7 +206,9 @@ async function runSync(normalized: string): Promise<SkillSyncResult> {
       lastModified: obj.lastModified?.toISOString() ?? null,
     }
 
+    if (!isSafeSkillPath(relPath)) continue
     if (!needsDownload(relPath, obj, previous)) {
+      nextObjects[relPath]!.sha256 = previous?.objects[relPath]?.sha256
       skipped += 1
       totalBytes += obj.size
       continue
@@ -210,26 +217,28 @@ async function runSync(normalized: string): Promise<SkillSyncResult> {
   }
 
   await mapPool(toFetch, DOWNLOAD_CONCURRENCY, async ({ obj, relPath }) => {
-    const body = await s3.getObjectBody(obj.key)
+    const body = await readSkillSnapshotObject(obj, s3.getObjectBody.bind(s3))
     const dest = safeJoinUnder(scopeDir, relPath)
 
     await fs.mkdir(path.dirname(dest), { recursive: true })
-    const tmp = `${dest}.tmp`
+    const tmp = safeJoinUnder(scopeDir, `.object-${randomUUID()}.tmp`)
 
-    await fs.writeFile(tmp, body)
-    await fs.rename(tmp, dest)
+    try {
+      await fs.writeFile(tmp, body)
+      await fs.rename(tmp, dest)
+    } finally {
+      await fs.rm(tmp, { force: true })
+    }
+    nextObjects[relPath]!.sha256 = createHash('sha256').update(body).digest('hex')
     downloaded += 1
     totalBytes += body.byteLength
   })
 
   let deleted = 0
-  const remoteRelPaths = new Set(
-    remoteObjects.map((obj) => s3KeyToCacheRelativePath(normalized, obj.key)),
-  )
 
   if (previous) {
     for (const relPath of Object.keys(previous.objects)) {
-      if (remoteRelPaths.has(relPath)) continue
+      if (Object.hasOwn(nextObjects, relPath) || !isSafeSkillPath(relPath)) continue
       const stale = safeJoinUnder(scopeDir, relPath)
 
       try {
@@ -243,44 +252,28 @@ async function runSync(normalized: string): Promise<SkillSyncResult> {
 
   const pruned = await pruneInvalidCachedSkillDirs(scopeDir)
 
-  if (previous && downloaded === 0 && deleted === 0 && pruned === 0) {
-    return {
-      scope: normalized,
-      cacheDir: scopeDir,
-      downloaded,
-      deleted,
-      skipped,
-      totalBytes,
-    }
-  }
+  const unchanged =
+    previous &&
+    downloaded === 0 &&
+    deleted === 0 &&
+    pruned === 0 &&
+    Object.keys(previous.objects).length === Object.keys(nextObjects).length &&
+    Object.entries(nextObjects).every(([key, value]) => previous.objects[key]?.etag === value.etag)
 
-  if (previous && downloaded === 0 && deleted === 0 && pruned > 0) {
+  if (!unchanged) {
     await writeManifest(scopeDir, {
-      ...previous,
-      syncedAt: new Date().toISOString(),
-    })
-
-    return {
       scope: normalized,
-      cacheDir: scopeDir,
-      downloaded,
-      deleted: deleted + pruned,
-      skipped,
-      totalBytes,
-    }
+      syncedAt: new Date().toISOString(),
+      revision: randomUUID(),
+      objects: nextObjects,
+    })
   }
-
-  await writeManifest(scopeDir, {
-    scope: normalized,
-    syncedAt: new Date().toISOString(),
-    objects: nextObjects,
-  })
 
   return {
     scope: normalized,
     cacheDir: scopeDir,
     downloaded,
-    deleted,
+    deleted: deleted + pruned,
     skipped,
     totalBytes,
   }
