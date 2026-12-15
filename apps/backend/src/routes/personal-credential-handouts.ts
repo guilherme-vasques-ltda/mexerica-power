@@ -31,7 +31,9 @@ import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { genericGmailAccount, gmailGenericEnabled } from '@/mexerica/gmail-generic'
 import { gmailAccountId, legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { mailDispatchError, sanitizeMailResult } from '@/mexerica/mail-sanitize'
 
+import type { MailSource } from '@/mexerica/mail-sanitize'
 import type { PersonalCredentialProvider } from '@/models'
 
 // The handouts of a member's own grants to an agent conversation. They check the
@@ -237,12 +239,16 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   await enforcePersonalConnectionPolicy(claims, credential)
   await assertOlderRecordCurrent(credential)
 
-  const result = await executeComposioTool({
+  const source: MailSource = { channel: 'personal', toolkit: provider, action: tool }
+  const raw = await executeComposioTool({
     tool,
     connectedAccountId: credential.composioAccountId,
     composioUserId: composioUserId(claims.tid, claims.own),
     arguments: args,
+  }).catch((error: unknown) => {
+    throw mailDispatchError(source, error)
   })
+  const result = sanitizeMailResult(source, raw)
 
   return c.json({
     ...result,

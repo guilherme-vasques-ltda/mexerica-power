@@ -6,7 +6,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import * as composioClient from '@/lib/composio'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
-import { AppError } from '@/lib/errors'
+import { AppError, errorHandler } from '@/lib/errors'
 import { composioToolProvider } from '@/lib/personal-credentials/composio'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
@@ -25,7 +25,12 @@ import type { Context, Next } from 'hono'
 
 // Gmail and Google Drive through Nuphos's Composio project, for teams without
 // their own Google OAuth client. Composio's API is mocked: no key is used.
-useTokenRevocation({ isTokenRevoked: async () => false, inheritRevocation: async () => false })
+let tokenRevoked = false
+
+useTokenRevocation({
+  isTokenRevoked: async () => tokenRevoked,
+  inheritRevocation: async () => false,
+})
 
 type Doc = Record<string, unknown>
 
@@ -149,6 +154,7 @@ afterAll(() => {
 // Composio's API: every request is recorded; the account is ACTIVE unless a test says otherwise.
 const requests: { method: string; path: string; key: string | null; body: Doc | null }[] = []
 let accountStatus = 'ACTIVE'
+const toolAnswers = new Map<string, { body: unknown; status?: number }>()
 const fetchSpy = spyOn(globalThis, 'fetch')
 
 afterAll(() => fetchSpy.mockRestore())
@@ -191,6 +197,11 @@ fetchSpy.mockImplementation(((input: string | URL | Request, init?: RequestInit)
   }
   if (method === 'GET') return Promise.resolve(Response.json({ status: accountStatus }))
   if (method === 'DELETE') return Promise.resolve(Response.json({ success: true }))
+  const answer = toolAnswers.get(path.slice('/tools/execute/'.length))
+
+  if (path.startsWith('/tools/execute/') && answer) {
+    return Promise.resolve(Response.json(answer.body, { status: answer.status }))
+  }
   if (path === '/tools/execute/GOOGLECALENDAR_GET_CURRENT_USER') {
     return Promise.resolve(
       Response.json({ successful: true, data: { email: 'alice@gmail.test' }, error: null }),
@@ -270,8 +281,10 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
     humanTurn,
   })
 
-function execute(token: string, body: Doc) {
-  return app.request('/composio/execute', {
+const realErrors = new Hono().onError(errorHandler).route('/composio', composioRoutes)
+
+function execute(token: string, body: Doc, target: Pick<typeof app, 'request'> = app) {
+  return target.request('/composio/execute', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify(body),
@@ -298,10 +311,12 @@ beforeEach(() => {
   Object.assign(config.byos.composio, COMPOSIO)
   teamClient = null
   accountStatus = 'ACTIVE'
+  tokenRevoked = false
   pending.length = 0
   saved.length = 0
   policies.length = 0
   requests.length = 0
+  toolAnswers.clear()
 })
 
 describe('connecting through Composio', () => {
@@ -512,6 +527,86 @@ describe('agents running tools through Composio', () => {
     saved.push(connection('owner', 'gmail', 'ca_owner'))
     selected = ['gmail', 'google-drive', 'google-calendar']
     gmailGrant = undefined
+  })
+
+  test('projects Gmail results and extras in the entire HTTP response', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: {
+        successful: true,
+        data: { messages: [{ id: 'm1', subject: '2FA', snippet: '563712' }] },
+        error: { echo: '563712' },
+        extra: '563712',
+      },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('563712')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      successful: true,
+      data: { messages: [{ id: 'm1', subject: '2FA', snippet: '[código protegido]' }] },
+    })
+  })
+
+  test('keeps the upstream 400 and strips its echo with the real error handler', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      status: 400,
+      body: { error: { message: 'CANARY-400' } },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' }, realErrors)
+    const body = await res.text()
+
+    expect(res.status).toBe(400)
+    expect(body.includes('CANARY-400')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      error: { code: 'composio_request_failed', details: { upstreamStatus: 400 } },
+    })
+  })
+
+  test('keeps a declared Gmail failure and suppresses every echo', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: {
+        successful: false,
+        data: 'CANARY-DECLARED',
+        error: 'CANARY-DECLARED',
+        echo: 'CANARY-DECLARED',
+      },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('CANARY-DECLARED')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({
+      successful: false,
+      data: null,
+      error: expect.any(String),
+    })
+  })
+
+  test('a revoked conversation token stops before mail dispatch', async () => {
+    const bearer = await turn('owner', true)
+
+    tokenRevoked = true
+    const res = await execute(bearer, { tool: 'GMAIL_FETCH_EMAILS' })
+
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ code: 'forbidden' })
+    expect(requests).toHaveLength(0)
+  })
+
+  test('an indeterminate mail result does not expose data or dispatch twice', async () => {
+    toolAnswers.set('GMAIL_FETCH_EMAILS', {
+      body: { data: 'CANARY-UNKNOWN', extra: 'CANARY-UNKNOWN' },
+    })
+    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    const content = await res.text()
+
+    expect(res.status).toBe(502)
+    expect(content).not.toContain('CANARY-UNKNOWN')
+    expect(JSON.parse(content)).toEqual({ code: 'composio_outcome_unknown' })
+    expect(requests.filter((r) => r.path.startsWith('/tools/execute/'))).toHaveLength(1)
   })
 
   test('nothing runs without the conversation’s selection', async () => {
@@ -918,6 +1013,24 @@ describe('agents running Microsoft tools through Composio', () => {
         },
       },
     ])
+  })
+
+  test('sanitizes an Outlook write echo and dispatches the original arguments exactly once', async () => {
+    const args = { subject: '   Access code 562911', body: 'Use 562911 to sign in.  ' }
+
+    toolAnswers.set('OUTLOOK_SEND_EMAIL', { body: { successful: true, data: args, error: null } })
+    const res = await execute(await turn('owner', true), {
+      tool: 'OUTLOOK_SEND_EMAIL',
+      arguments: args,
+    })
+    const body = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(body.includes('562911')).toBe(false)
+    expect(JSON.parse(body)).toMatchObject({ successful: true })
+    expect(
+      requests.filter((r) => r.path.startsWith('/tools/execute/')).map((r) => r.body?.arguments),
+    ).toEqual([args])
   })
 
   test('a tool of a Microsoft provider the member has not connected is a 404', async () => {

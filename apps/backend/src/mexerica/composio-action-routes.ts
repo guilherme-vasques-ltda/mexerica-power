@@ -10,7 +10,6 @@ import { pluginsBrandText } from './brand'
 import { chatConnectAvailable, connectsBy } from './chat-connect'
 import {
   actionSlug,
-  boundedResult,
   classifyTool,
   createCatalogActions,
   resolveCatalogBot,
@@ -21,6 +20,7 @@ import { catalogDiagnostic } from './composio-diagnostics'
 import { restrictedCatalogTool } from './composio-restricted-tools'
 import { decideConnectionAction, policyGrantsAny } from './connection-policy'
 import { resolveLanguage } from './error-copy'
+import { boundedCatalogMailResult } from './mail-catalog-result'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -279,7 +279,7 @@ export function createComposioActionRoutes(
       : catalogDiagnostic(done.connection, { category: 'outcome_unknown' }, locale)
     const result = diagnostic
       ? { successful: false, data: null, error: diagnostic.userMessage, truncated: false }
-      : boundedResult(done.result)
+      : boundedCatalogMailResult(done)
 
     return c.json({
       connection: await named(bot, done.connection),
