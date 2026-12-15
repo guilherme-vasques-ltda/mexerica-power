@@ -102,6 +102,17 @@ export async function setSessionBypass(
   )
 }
 
+/** Mexerica: the switch as it is stored, whatever suspends it meanwhile (voice/relay/suspension.ts). */
+export async function sessionSwitchOn(conversationId: string, userId: string): Promise<boolean> {
+  const source = await modeSource(conversationId)
+  const doc = await authorizations().findOne(
+    { conversationId: source, userId },
+    { projection: { bypass: 1 } },
+  )
+
+  return Boolean(doc?.bypass)
+}
+
 export async function getSessionBypass(conversationId: string, userId: string): Promise<boolean> {
   const source = await modeSource(conversationId)
   const doc = await authorizations().findOne(
