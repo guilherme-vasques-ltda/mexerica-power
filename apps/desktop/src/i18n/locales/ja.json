@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• 保存済み",
   "≥ at least": "≥ 以上",
   "≥ {pct}% of Limit": "制限の {pct}% 以上",
-  "✓ used": "✓ 使用済み"
+  "✓ used": "✓ 使用済み",
+  "Only this time": "今回のみ",
+  "7 days": "7日間",
+  "Permission duration": "許可の期間",
+  "Plan status permissions": "計画の進捗を確認する権限",
+  "No active permissions": "有効な権限はありません",
+  "Plan {number}": "計画 {number}",
+  "Expires: {date}": "有効期限: {date}",
+  "Could not revoke permission": "権限を取り消せませんでした",
+  "View progress for plan {number}": "計画 {number} の進捗を確認",
+  "Respond by {date}": "回答期限: {date}"
 }

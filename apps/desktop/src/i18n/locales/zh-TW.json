@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• 已儲存",
   "≥ at least": "≥ 至少",
   "≥ {pct}% of Limit": "≥ 限制的 {pct}%",
-  "✓ used": "✓ 已使用"
+  "✓ used": "✓ 已使用",
+  "Only this time": "僅此一次",
+  "7 days": "7 天",
+  "Permission duration": "權限期限",
+  "Plan status permissions": "計畫進度權限",
+  "No active permissions": "沒有有效權限",
+  "Plan {number}": "計畫 {number}",
+  "Expires: {date}": "到期時間：{date}",
+  "Could not revoke permission": "無法撤銷權限",
+  "View progress for plan {number}": "查看計畫 {number} 的進度",
+  "Respond by {date}": "請於 {date} 前回覆"
 }

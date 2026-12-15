@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• salva",
   "≥ at least": "≥ pelo menos",
   "≥ {pct}% of Limit": "≥ {pct}% do limite",
-  "✓ used": "✓ usada"
+  "✓ used": "✓ usada",
+  "Only this time": "Só desta vez",
+  "7 days": "7 dias",
+  "Permission duration": "Prazo da permissão",
+  "Plan status permissions": "Permissões de andamento dos planos",
+  "No active permissions": "Nenhuma permissão ativa",
+  "Plan {number}": "Plano {number}",
+  "Expires: {date}": "Vence em: {date}",
+  "Could not revoke permission": "Não foi possível revogar a permissão",
+  "View progress for plan {number}": "Ver o andamento do plano {number}",
+  "Respond by {date}": "Responda até {date}"
 }

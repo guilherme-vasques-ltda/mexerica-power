@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• enregistrée",
   "≥ at least": "≥ au moins",
   "≥ {pct}% of Limit": "≥ {pct} % de la limite",
-  "✓ used": "✓ utilisée"
+  "✓ used": "✓ utilisée",
+  "Only this time": "Cette fois seulement",
+  "7 days": "7 jours",
+  "Permission duration": "Durée de l’autorisation",
+  "Plan status permissions": "Autorisations de suivi des plans",
+  "No active permissions": "Aucune autorisation active",
+  "Plan {number}": "Plan {number}",
+  "Expires: {date}": "Expire le {date}",
+  "Could not revoke permission": "Impossible de révoquer l’autorisation",
+  "View progress for plan {number}": "Voir la progression du plan {number}",
+  "Respond by {date}": "Répondre avant le {date}"
 }

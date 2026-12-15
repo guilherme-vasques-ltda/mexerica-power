@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• บันทึกแล้ว",
   "≥ at least": "≥ อย่างน้อย",
   "≥ {pct}% of Limit": "≥ {pct}% ของขีดจำกัด",
-  "✓ used": "✓ ใช้แล้ว"
+  "✓ used": "✓ ใช้แล้ว",
+  "Only this time": "ครั้งนี้เท่านั้น",
+  "7 days": "7 วัน",
+  "Permission duration": "ระยะเวลาการอนุญาต",
+  "Plan status permissions": "สิทธิ์ดูความคืบหน้าของแผน",
+  "No active permissions": "ไม่มีสิทธิ์ที่ยังใช้งานอยู่",
+  "Plan {number}": "แผน {number}",
+  "Expires: {date}": "หมดอายุ: {date}",
+  "Could not revoke permission": "เพิกถอนสิทธิ์ไม่ได้",
+  "View progress for plan {number}": "ดูความคืบหน้าของแผน {number}",
+  "Respond by {date}": "ตอบกลับภายใน {date}"
 }

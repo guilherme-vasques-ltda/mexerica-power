@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• 저장됨",
   "≥ at least": "≥ 이상",
   "≥ {pct}% of Limit": "제한의 {pct}% 이상",
-  "✓ used": "✓ 사용됨"
+  "✓ used": "✓ 사용됨",
+  "Only this time": "이번만",
+  "7 days": "7일",
+  "Permission duration": "권한 기간",
+  "Plan status permissions": "계획 진행 상황 권한",
+  "No active permissions": "활성 권한 없음",
+  "Plan {number}": "계획 {number}",
+  "Expires: {date}": "만료: {date}",
+  "Could not revoke permission": "권한을 취소하지 못했습니다",
+  "View progress for plan {number}": "계획 {number}의 진행 상황 보기",
+  "Respond by {date}": "응답 기한: {date}"
 }

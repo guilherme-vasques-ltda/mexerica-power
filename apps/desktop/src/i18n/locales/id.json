@@ -8639,5 +8639,15 @@
   "•••• saved": "•••• tersimpan",
   "≥ at least": "≥ minimal",
   "≥ {pct}% of Limit": "≥ {pct}% dari batas",
-  "✓ used": "✓ dipakai"
+  "✓ used": "✓ dipakai",
+  "Only this time": "Hanya kali ini",
+  "7 days": "7 hari",
+  "Permission duration": "Durasi izin",
+  "Plan status permissions": "Izin progres rencana",
+  "No active permissions": "Tidak ada izin aktif",
+  "Plan {number}": "Rencana {number}",
+  "Expires: {date}": "Berakhir: {date}",
+  "Could not revoke permission": "Tidak dapat mencabut izin",
+  "View progress for plan {number}": "Lihat progres rencana {number}",
+  "Respond by {date}": "Jawab sebelum {date}"
 }
