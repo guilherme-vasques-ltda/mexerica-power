@@ -177,6 +177,9 @@ describe('sendOnce', () => {
       { threadId: '18c2f0a1b2c3d4e5' },
       { id: 'has spaces in it', threadId: '18c2f0a1b2c3d4e5' },
       { ...receipt, labelIds: ['DRAFT'] },
+      { ...receipt, labelIds: ['SENT', 'DRAFT'] },
+      { ...receipt, labelIds: ['DRAFT', 'SENT', 'INBOX'] },
+      { response_data: { ...receipt, labelIds: ['SENT', 'DRAFT'] } },
       { response_data: {} },
       'sent',
     ]) {

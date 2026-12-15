@@ -157,7 +157,7 @@ const GMAIL_ID = /^[A-Za-z0-9_-]{6,128}$/u
 
 /**
  * Gmail's own receipt for messages.send: the new message's id and thread, and, when
- * labels come back, SENT among them. The pinned tool answers it under `data`, or
+ * labels come back, SENT among them and never DRAFT, which only a draft carries. The pinned tool answers it under `data`, or
  * under `data.response_data`; anything less is not proof the message went out.
  */
 function gmailReceipt(data: unknown): boolean {
@@ -171,7 +171,8 @@ function gmailReceipt(data: unknown): boolean {
     GMAIL_ID.test(id) &&
     typeof threadId === 'string' &&
     GMAIL_ID.test(threadId) &&
-    (labelIds === undefined || (Array.isArray(labelIds) && labelIds.includes('SENT')))
+    (labelIds === undefined ||
+      (Array.isArray(labelIds) && labelIds.includes('SENT') && !labelIds.includes('DRAFT')))
   )
 }
 
