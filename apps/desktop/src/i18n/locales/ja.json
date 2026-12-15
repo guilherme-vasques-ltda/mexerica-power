@@ -2389,8 +2389,6 @@
   "Draft pull requests cannot be merged until they are marked ready for review.": "ドラフトのプルリクエストは、レビュー準備完了にするまでマージできません。",
   "Draft, approve and run database changes": "データベースの変更を作成、承認、実行",
   "Drafted replies to 3 emails": "3 件のメールに返信を下書き",
-  "Drag Bots here": "ここに Bot をドラッグ",
-  "Drag a Bot onto a Session. Click a Session's name to open or close it.": "Bot をセッションにドラッグします。セッション名をクリックすると開閉できます。",
   "Drag a task to change its group.": "タスクをドラッグしてグループを変更できます。",
   "Drag the handle or use the arrow keys to reorder sections.": "ハンドルをドラッグするか、矢印キーでセクションを並べ替えます。",
   "Drag to move this pane": "ドラッグしてこのペインを移動",

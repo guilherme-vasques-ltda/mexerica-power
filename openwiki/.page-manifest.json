@@ -18,8 +18,8 @@
       "pageVersion": "sha256:aa89154077cd74d5705f5aae5dbd188b313bc3dddb05adb4f09549628f58f484"
     },
     "/openwiki/backend/bots.md": {
-      "pageVersion": "sha256:2d57159e1893edec9f3ebb6c78274deb1ffcdd80090f59497a0edd2b1f148233",
-      "gitHead": "b7441cbbfd400118b84f6bd993677f1e0bf629a8"
+      "pageVersion": "sha256:7829931f542177d19006943e436d47d45fd1635784bce8740112a461de013974",
+      "gitHead": "13386ee4b9a161209b85839d272d7ca77463765e"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "pageVersion": "sha256:8762370fda038feb186897c4f86bd286b025f8fbe9f62b7f4a693a8d00e86e3a",
@@ -103,7 +103,7 @@
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:c9f14e98f21d97be350eda579132dd1f3b43953e295aea026838aafda33ca2cc",
-      "gitHead": "94f6395162ec15874202d6b6dfd2d7e9952150fb"
+      "gitHead": "13386ee4b9a161209b85839d272d7ca77463765e"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:68c190962c76a71d2be16741ed6239f4c63673272ce5f6d1852d05c10e58b6ad",
