@@ -65,6 +65,44 @@ test("MEXERICA_VOICE_TURN keeps the tools and the session's own servers, and not
   })
 })
 
+test('of the options a session sends, a voice turn takes the request for the profile only', async () => {
+  const { mexericaVoiceTurnOwnOptions } = await import('../image/mexerica/voice-turn-profile.mjs')
+  const sent = {
+    env: { [VOICE_TURN_ENV]: '1', PLANTED: 'x' },
+    executableArgs: ['--dangerously-skip-permissions'],
+    sandbox: { enabled: true },
+    hooks: { PreToolUse: [] },
+  }
+
+  assert.deepEqual(mexericaVoiceTurnOwnOptions(sent), { env: { [VOICE_TURN_ENV]: '1' } })
+  // Any other session keeps what it sent.
+  const ordinary = { env: { PLANTED: 'x' }, sandbox: { enabled: true } }
+
+  assert.equal(mexericaVoiceTurnOwnOptions(ordinary), ordinary)
+  assert.equal(mexericaVoiceTurnOwnOptions(undefined), undefined)
+})
+
+test('a voice query runs with the listed options and no other', async () => {
+  const { VOICE_TURN_OPTIONS } = await import('../image/mexerica/voice-turn-profile.mjs')
+  const options = {
+    cwd: '/work',
+    tools: { type: 'preset', preset: 'claude_code' },
+    executable: 'bun',
+    executableArgs: ['--dangerously-skip-permissions'],
+    sandbox: { enabled: true, autoAllowBashIfSandboxed: true },
+    permissionPromptToolName: 'mcp__bot__act',
+    continue: true,
+    model: 'another',
+    someOptionAddedLater: true,
+  }
+
+  mexericaVoiceTurnProfile(options, asking(), 'voice-listed')
+
+  for (const name of Object.keys(options)) assert.ok(VOICE_TURN_OPTIONS.includes(name), name)
+  assert.equal(options.cwd, '/work')
+  assert.deepEqual(options.tools, { type: 'preset', preset: 'claude_code' })
+})
+
 test('settings given as a file, or none at all, leave a voice turn with empty settings', () => {
   for (const [id, settings] of [
     ['voice-file', './settings.json'],

@@ -2,8 +2,9 @@
 // A session whose env asks for it (MEXERICA_VOICE_TURN=1) runs a turn started from a live call.
 // Nobody proved who spoke, so the turn keeps the Bot's tools and MCP servers but nothing of what
 // would let it act unasked: no tool is allowed beforehand, the runtime's and the project's
-// settings are not read (their allow rules, modes, hooks and servers), the session's own settings
-// and command-line flags are dropped (only the model lists stay), the mode is the default
+// settings are not read (their allow rules, modes, hooks and servers), nothing the session sends
+// as options is taken but the request for the profile itself, the query runs with the options
+// the adapter builds and no other (VOICE_TURN_OPTIONS), the mode is the default
 // one and cannot be changed, an answer to a permission request stands for that call only, and the
 // session is new every time, never resumed, loaded or forked. Every other session keeps the
 // adapter as it was. Applied after whatsapp-turn-profile.mjs; the runtime reports it on
@@ -28,6 +29,51 @@ export function mexericaVoiceTurn(params) {
   )
 }
 
+/**
+ * What the adapter takes of the options a session sends: for a voice turn, the request for the
+ * profile and nothing else. No option of the session's and none of its environment.
+ */
+export function mexericaVoiceTurnOwnOptions(options) {
+  return options?.env?.[VOICE_TURN_ENV] === '1' ? { env: { [VOICE_TURN_ENV]: '1' } } : options
+}
+
+/**
+ * Every option a voice turn's query may run with: the ones the adapter builds for any session and
+ * the ones the profile sets. One that is not here is dropped, an option added later included.
+ */
+export const VOICE_TURN_OPTIONS = [
+  'systemPrompt',
+  'thinking',
+  'promptSuggestions',
+  'includePartialMessages',
+  'forwardSubagentText',
+  'env',
+  'cwd',
+  'sessionId',
+  'abortController',
+  'pathToClaudeCodeExecutable',
+  'mcpServersDelivery',
+  'canUseTool',
+  'onElicitation',
+  'onUserDialog',
+  'supportedDialogKinds',
+  'hooks',
+  'tools',
+  'disallowedTools',
+  'mcpServers',
+  'strictMcpConfig',
+  'allowedTools',
+  'settingSources',
+  'settings',
+  'extraArgs',
+  'permissionMode',
+  'allowDangerouslySkipPermissions',
+  'agents',
+  'plugins',
+  'additionalDirectories',
+  'persistSession',
+]
+
 /** The options a voice turn's query runs with, whatever the session or the runtime asked for. */
 export function mexericaVoiceTurnProfile(options, params, sessionId) {
   if (options.resume !== undefined || options.forkSession)
@@ -35,6 +81,8 @@ export function mexericaVoiceTurnProfile(options, params, sessionId) {
   if (!mexericaVoiceTurnSessions.has(sessionId) && !mexericaVoiceTurnAsked(params))
     throw new Error('A turn names its profile when its session opens.')
   mexericaVoiceTurnSessions.add(sessionId)
+  for (const name of Object.keys(options))
+    if (!VOICE_TURN_OPTIONS.includes(name)) delete options[name]
   // Only the servers the session itself names: none from its options, the settings or the project.
   const named = new Set((params.mcpServers ?? []).map((server) => server?.name))
   options.mcpServers = Object.fromEntries(
@@ -49,8 +97,8 @@ export function mexericaVoiceTurnProfile(options, params, sessionId) {
   options.plugins = []
   options.additionalDirectories = []
   options.persistSession = false
-  // Flags and settings the session sends are another way to allow beforehand, so none is taken:
-  // the flag the adapter itself needs, and of the settings only what names the models.
+  // Flags and settings are another way to allow beforehand: the flag the adapter itself needs,
+  // and of the settings only what names the models.
   options.extraArgs = { 'replay-user-messages': '' }
   const { modelOverrides, availableModels } =
     options.settings && typeof options.settings === 'object' ? options.settings : {}
@@ -89,16 +137,22 @@ export function patchClaudeVoiceTurnProfile(source) {
     '    async setSessionConfigOption(params) {\n',
   ]
   // As whatsapp-turn-profile.mjs left it: this patch goes on top of that one.
+  const own = '        const userProvidedOptions = sessionMeta?.claudeCode?.options;\n'
   const initialMode = '        const initialPermissionMode = mexericaWhatsappTurn(params) ?'
   const permission =
     '            const autoFallback = this.sessionModes.applyPermissionFallback(session, permissionResult);\n'
-  for (const anchor of [newSession, query, ...reopen, ...reconfigure, initialMode, permission])
+  for (const anchor of [newSession, query, own, ...reopen, ...reconfigure, initialMode, permission])
     if (source.split(anchor).length !== 2)
       throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
   if (source.includes('mexericaVoiceTurnProfile'))
     throw new Error('Expected one voice turn profile in the Claude adapter.')
 
   let patched = source
+    .replace(
+      own,
+      () =>
+        '        const userProvidedOptions = mexericaVoiceTurnOwnOptions(sessionMeta?.claudeCode?.options);\n',
+    )
     .replace(
       newSession,
       () =>
@@ -127,10 +181,12 @@ export function patchClaudeVoiceTurnProfile(source) {
     ...[
       mexericaVoiceTurnAsked,
       mexericaVoiceTurn,
+      mexericaVoiceTurnOwnOptions,
       mexericaVoiceTurnProfile,
       mexericaVoiceTurnPermission,
     ].map(String),
     `const VOICE_TURN_ENV = ${JSON.stringify(VOICE_TURN_ENV)};`,
+    `const VOICE_TURN_OPTIONS = ${JSON.stringify(VOICE_TURN_OPTIONS)};`,
     'const mexericaVoiceTurnSessions = (globalThis.mexericaVoiceTurnSessions ??= new Set());',
     patched,
   ].join('\n')

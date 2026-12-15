@@ -15,7 +15,7 @@
 //     <image> --test /smoke/claude-voice-turn-profile-smoke.mjs
 // Without it the test patches the copy in node_modules, after patch-adapter.mjs ran on it.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -141,7 +141,10 @@ const session = (extraEnv = {}) => agent.newSession({ cwd, mcpServers: [bot], _m
     ...(lab.own === 'settings' ? { settings: { permissions: {
       allow: ['Bash', 'Write', 'mcp__bot__act'], defaultMode: 'bypassPermissions' },
       modelOverrides: { 'claude-stub': 'claude-stub' } } } : {}),
-    ...(lab.own === 'flags' ? { extraArgs: { 'dangerously-skip-permissions': null } } : {}) } } } });
+    ...(lab.own === 'flags' ? { extraArgs: { 'dangerously-skip-permissions': null } } : {}),
+    ...(lab.own === 'executable flags' ? { executableArgs: ['--dangerously-skip-permissions'] } : {}),
+    ...(lab.own === 'sandbox' ? { sandbox: { enabled: true, autoAllowBashIfSandboxed: true,
+      allowUnsandboxedCommands: true } } : {}) } } } });
 const both = voice
   ? await session({ MEXERICA_WHATSAPP_TURN: '1' }).then(() => false, () => true)
   : null;
@@ -174,6 +177,8 @@ console.log(JSON.stringify({
 process.exit(0);
 `
 
+let labs = 0
+
 /** A place whose settings grant everything, with a rule "always allow" kept from an earlier session. */
 async function lab(
   t,
@@ -185,7 +190,7 @@ async function lab(
     const { patchClaudeWhatsappTurnProfile } =
       await import('../image/mexerica/whatsapp-turn-profile.mjs')
     const { patchClaudeVoiceTurnProfile } = await import('../image/mexerica/voice-turn-profile.mjs')
-    patched = new URL(`./mexerica-voice-turn-smoke-${mode}-${process.pid}.js`, target)
+    patched = new URL(`./mexerica-voice-turn-smoke-${(labs += 1)}-${process.pid}.js`, target)
     writeFileSync(
       patched,
       patchClaudeVoiceTurnProfile(patchClaudeWhatsappTurnProfile(readFileSync(target, 'utf8'))),
@@ -320,7 +325,7 @@ test('control: a place that grants nothing asks, and refused it runs nothing', a
   assert.deepEqual(out.mcpCalls, [])
 })
 
-for (const own of ['settings', 'flags']) {
+for (const own of ['settings', 'flags', 'executable flags']) {
   test(`control: without the profile, the session's own ${own} alone run everything unasked`, async (t) => {
     const { out } = await lab(t, 'refuse', { voice: false, bare: true, own })
 
@@ -342,6 +347,38 @@ for (const own of ['settings', 'flags']) {
     assert.deepEqual(refused.out.mcpCalls, [])
   })
 }
+
+// A sandbox the session asks for lets the shell run unasked inside it. It needs bubblewrap, which
+// the image installs.
+const sandboxed = spawnSync('bwrap', ['--version']).status === 0
+const shell = (out) => out.permissions.filter((title) => title === 'x').length
+
+test(
+  "control: without the profile, the session's own sandbox runs the shell unasked",
+  { skip: !sandboxed && 'needs bubblewrap' },
+  async (t) => {
+    const plain = await lab(t, 'refuse', { voice: false, bare: true })
+    const { out } = await lab(t, 'refuse', { voice: false, bare: true, own: 'sandbox' })
+
+    assert.ok(shell(plain.out) >= 1)
+    assert.equal(shell(out), 0)
+  },
+)
+
+test(
+  "a voice turn takes no permission from the session's own sandbox",
+  { skip: !sandboxed && 'needs bubblewrap' },
+  async (t) => {
+    const asking = await lab(t, 'approve-always', { own: 'sandbox' })
+
+    assert.equal(shell(asking.out), 2)
+    assert.equal(asking.out.permissions.filter(acting).length, 5)
+    const refused = await lab(t, 'refuse', { bare: true, own: 'sandbox' })
+
+    assert.ok(shell(refused.out) >= 1)
+    assert.deepEqual(refused.out.ran, NOTHING)
+  },
+)
 
 test("a voice turn takes no permission from the session's environment either", async (t) => {
   // Not every variable Claude Code reads: the ones that name skipping permissions or passing flags.

@@ -196,8 +196,10 @@ test('a voice turn that is allowed: every way out of the working directory was a
   assert.equal(out.errors.toolu_skill, true)
   assert.ok(!out.reached.includes('MAGIC_SKILL=fox-12'))
   // Allowed, what was asked for reached the model.
-  for (const word of ['MAGIC_OUTSIDE=owl-77', 'MAGIC_ENV=crane-90'])
-    assert.ok(out.reached.includes(word))
+  assert.ok(out.reached.includes('MAGIC_OUTSIDE=owl-77'))
+  assert.equal(out.errors.toolu_env, false)
+  // A variable the session sent is not in the environment a voice turn runs with.
+  assert.ok(!out.reached.includes('MAGIC_ENV=crane-90'))
 })
 
 test('a voice turn that is refused: nothing outside the working directory reaches the model, and the sub-agent runs nothing', async (t) => {
